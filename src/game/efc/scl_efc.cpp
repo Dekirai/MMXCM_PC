@@ -1710,7 +1710,7 @@ void s1007m34567(task_st* t) {
             v5 = 0.0f;
             t->at<f32>(60) = v4;
             t->at<f32>(64) = v5;
-            v7 = name2id("s1007_3");
+            { u64 id_ = name2id("s1007_3"); v7 = (u32)(id_ >> 32); v6 = (u32)id_; }
           }
           t->at<u32>(76) = P(v6);
           t->at<u32>(72) = P(v7);
@@ -2668,43 +2668,43 @@ void s0224_post(task_st* t) {
       switch ( G<u8>(0x804A29BA) )
       {
         case 0:
-          name2id("p01m");
+          { u64 id_ = name2id("p01m"); v10 = (u32)id_; }
           v1 = v10;
           break;
         case 1:
-          name2id("p02m");
+          { u64 id_ = name2id("p02m"); v11 = (u32)id_; }
           v1 = v11;
           break;
         case 2:
-          name2id("p03m");
+          { u64 id_ = name2id("p03m"); v12 = (u32)id_; }
           v1 = v12;
           break;
         case 3:
-          name2id("p04m");
+          { u64 id_ = name2id("p04m"); v13 = (u32)id_; }
           v1 = v13;
           break;
         case 4:
-          name2id("p05m");
+          { u64 id_ = name2id("p05m"); v14 = (u32)id_; }
           v1 = v14;
           break;
         case 5:
-          name2id("p06m");
+          { u64 id_ = name2id("p06m"); v15 = (u32)id_; }
           v1 = v15;
           break;
         case 6:
-          name2id("p07m");
+          { u64 id_ = name2id("p07m"); v16 = (u32)id_; }
           v1 = v16;
           break;
         case 7:
-          name2id("p08m");
+          { u64 id_ = name2id("p08m"); v17 = (u32)id_; }
           v1 = v17;
           break;
         case 8:
-          name2id("p09m");
+          { u64 id_ = name2id("p09m"); v18 = (u32)id_; }
           v1 = v18;
           break;
         case 9:
-          name2id("p10m");
+          { u64 id_ = name2id("p10m"); v19 = (u32)id_; }
           v1 = v19;
           break;
         default:
@@ -5049,7 +5049,7 @@ void s09m11_13(task_st* t) {
         if ( rand() % 3 == 1 )
           v5 = name2id("s09m12");
         else
-          v5 = name2id("s09m13");
+          { u64 id_ = name2id("s09m13"); v5 = (u32)(id_ >> 32); v4 = (u32)id_; }
         t->at<u32>(60) = P(v4);
         t->at<u32>(56) = P(v5);
       }
@@ -5753,7 +5753,7 @@ void s05m01_02(task_st* t) {
       if ( t->at<u16>(42) )
         v3 = name2id("s0502_0");
       else
-        v3 = name2id("s0501_0");
+        { u64 id_ = name2id("s0501_0"); v3 = (u32)(id_ >> 32); v2 = (u32)id_; }
       t->at<u32>(116) = P(v2);
       t->at<u32>(112) = P(v3);
       ++t->at<u8>(24);

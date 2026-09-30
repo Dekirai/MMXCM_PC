@@ -2182,7 +2182,7 @@ s32 disp_minimap_2d_cocpit(u8* a1) {
     s64& v106 = *reinterpret_cast<s64*>(frame_ + 72);
     s64& v107 = *reinterpret_cast<s64*>(frame_ + 80);
     s32 v7 = 0;
-    u64 v8 = 0;
+    s32 v8 = 0;
     u32 v9 = 0;
     u32 v10 = 0;
     f64 v11 = 0;
@@ -2213,7 +2213,6 @@ s32 disp_minimap_2d_cocpit(u8* a1) {
     f64 v36 = 0;
     s16 v37 = 0;
     u64 v38 = 0;
-    s32 v39 = 0;
     f64 v40 = 0;
     f64 v41 = 0;
     f64 v42 = 0;
@@ -2280,7 +2279,7 @@ s32 disp_minimap_2d_cocpit(u8* a1) {
   v104[2] = mem<s32>(gc<u8>(0x8024F0E0));
   v104[3] = mem<s32>(gc<u8>(0x8024F0E4));
   strcpy(P(v105), "!\"#$%&'())**++,,--..//001122233344455556666");
-  v8 = name2id("noiz4");
+  { u64 id_ = name2id("noiz4"); v8 = (u32)(id_ >> 32); v9 = (u32)id_; }
   v106 = mem<s16>(a1 + 4) ^ 0x80000000 | 0x4330000000000000LL;
   v10 = v9;
   v11 = (f32)((f32)((f64)(s32)(mem<s16>(a1 + 4))) / 100.0f);
@@ -2338,7 +2337,6 @@ s32 disp_minimap_2d_cocpit(u8* a1) {
   if ( mem<u16>(a1) )
   {
     v38 = name2id("noiz6");
-    v38 = v39;
     v107 = (64 - mem<s16>(a1)) ^ 0x80000000 | 0x4330000000000000LL;
     v106 = v107;
     v40 = (f32)((f64)(s32)((64 - mem<s16>(a1))));

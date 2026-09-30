@@ -1164,7 +1164,7 @@ s32 _sinit_ef006_cpp() {
     s32 result = 0;
     s32 v2 = 0;
 
-  mem<s32>(gc<u8>(0x803B2108)) = P(name2id("white"));
+  { u64 id_ = name2id("white"); mem<s32>(gc<u8>(0x803B2108)) = (u32)(id_ >> 32); v0 = (u32)id_; }
   mem<s32>(gc<u8>(0x803B210C)) = P(v0);
   { u64 id_ = name2id("white"); result = (u32)(id_ >> 32); v2 = (u32)id_; }
   mem<s32>(gc<u8>(0x803B213C)) = P(v2);
@@ -5595,7 +5595,7 @@ void effect029_move(task_st* t) {
           case 2564:
             if ( !G<u8>(0x805ABE60) )
             {
-              name2id("RXHT_01E");
+              { u64 id_ = name2id("RXHT_01E"); v10 = (u32)id_; }
               mem<s16>(gc<u8>(0x803B6DE4)) = P(v10);
               G<u8>(0x805ABE60) = 1;
             }

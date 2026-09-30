@@ -34,7 +34,6 @@ s32 disp_turuhasi(u8* a1) {
     u64 v2 = 0;
     u64 v3 = 0;
     u64 v4 = 0;
-    s32 v5 = 0;
     u64 v6 = 0;
     u64 v7 = 0;
     u64 v8 = 0;
@@ -42,20 +41,18 @@ s32 disp_turuhasi(u8* a1) {
     u64 v10 = 0;
     u64 v11 = 0;
     u64 v12 = 0;
-    s32 v13 = 0;
     u64 v14 = 0;
     u64 v15 = 0;
     u64 v16 = 0;
     u64 v17 = 0;
     u64 v18 = 0;
     u64 v19 = 0;
-    s32 v20 = 0;
     u64 v21 = 0;
     u64 v22 = 0;
     u64 v23 = 0;
     u64 v24 = 0;
     u64 v25 = 0;
-    u64 v26 = 0;
+    s32 v26 = 0;
     u32 v27 = 0;
     u32 v28 = 0;
     u64 v29 = 0;
@@ -69,7 +66,6 @@ s32 disp_turuhasi(u8* a1) {
   v2 = name2id("f96t");
   v3 = v2;
   v4 = name2id("f92");
-  v4 = v5;
   v6 = name2id(P(mem<u32>(a1 + 28)));
   if ( v6 == v4 )
   {
@@ -108,7 +104,6 @@ s32 disp_turuhasi(u8* a1) {
     return (u32)((u64)(v11) >> 32);
   }
   v12 = name2id("f93");
-  v12 = v13;
   v14 = name2id(P(mem<u32>(a1 + 28)));
   if ( v14 == v12 )
   {
@@ -147,7 +142,6 @@ s32 disp_turuhasi(u8* a1) {
     return (u32)((u64)(v11) >> 32);
   }
   v19 = name2id("f94");
-  v19 = v20;
   v21 = name2id(P(mem<u32>(a1 + 28)));
   if ( v21 == v19 )
   {
@@ -187,7 +181,7 @@ LABEL_60:
   }
   else
   {
-    v26 = name2id("f95");
+    { u64 id_ = name2id("f95"); v26 = (u32)(id_ >> 32); v27 = (u32)id_; }
     v28 = v27;
     v11 = name2id(P(mem<u32>(a1 + 28)));
     if ( v11 == ((u64)(v26) << 32 | (u32)(v28)) )
@@ -366,7 +360,7 @@ LABEL_17:
           t->at<u16>(56) = -5461;
           do
           {
-            v20 = name2id(P(*(char **)v17));
+            v20 = name2id(P(mem<u32>(v17)));
             if ( mem<u64>(&t->at<u8>(320)) == v20 )
             {
               v21 = 65536.0f;
@@ -758,9 +752,8 @@ void make_npc_face(s16 a1, u64 a2, const char* a3, u32 a4, task_st* t) {
     f64 v27 = 0;
     f64 v28 = 0;
     u64 v29 = 0;
-    s32 v30 = 0;
     s32 v31 = 0;
-    u64 v32 = 0;
+    s32 v32 = 0;
     u32 v33 = 0;
     u32 v34 = 0;
 
@@ -835,9 +828,8 @@ LABEL_10:
   mem<u16>(task__FPFP7task_st_vP7task_stUl + 56) = -5461;
   do
   {
-    v25 = mem<u32>(task__FPFP7task_st_vP7task_stUl + 320) ^ name2id(P(*(char **)v22));
-    v26 = set_hidword(v26, P(mem<u32>(task__FPFP7task_st_vP7task_stUl + 324) ^ v26));
-    if ( !((u32)((u64)(v26) >> 32) | v25) )
+    v26 = name2id(P(mem<u32>(v22)));
+    if ( v26 == mem<u64>(task__FPFP7task_st_vP7task_stUl + 320) )
     {
       v27 = 65536.0f;
       mem<f32>(task__FPFP7task_st_vP7task_stUl + 48) = mem<f32>(v22 + (3));
@@ -848,7 +840,6 @@ LABEL_10:
       if ( mem<u32>(reinterpret_cast<u8*>(v22) + 4) )
       {
         v29 = name2id("bn00");
-        v29 = v30;
         v26 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v22) + 4)));
         if ( v26 == v29 )
         {
@@ -864,7 +855,7 @@ LABEL_10:
         }
         else
         {
-          v32 = name2id("bn01");
+          { u64 id_ = name2id("bn01"); v32 = (u32)(id_ >> 32); v33 = (u32)id_; }
           v34 = v33;
           v26 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v22) + 4)));
           if ( v26 == ((u64)(v32) << 32 | (u32)(v34)) && t->at<u16>(150) == 8 )
@@ -1012,7 +1003,7 @@ void npc0(task_st* t) {
     s32 v38 = 0;
     s32 v39 = 0;
     s32 v40 = 0;
-    u64 v41 = 0;
+    s32 v41 = 0;
     u32 v42 = 0;
     u32 v43 = 0;
     u64 v44 = 0;
@@ -1020,7 +1011,7 @@ void npc0(task_st* t) {
     s32 v46 = 0;
     u32 v47 = 0;
     s16 v48 = 0;
-    u64 v49 = 0;
+    s32 v49 = 0;
     u32 v50 = 0;
     u32 v51 = 0;
     u64 v52 = 0;
@@ -1038,37 +1029,37 @@ void npc0(task_st* t) {
     f64 v64 = 0;
     f64 v65 = 0;
     s32 v66 = 0;
-    u64 v67 = 0;
+    s32 v67 = 0;
     u32 v68 = 0;
     u32 v69 = 0;
     u64 v70 = 0;
-    u64 v71 = 0;
+    s32 v71 = 0;
     u32 v72 = 0;
     u32 v73 = 0;
     u64 v74 = 0;
-    u64 v75 = 0;
+    s32 v75 = 0;
     u32 v76 = 0;
     u32 v77 = 0;
     u64 v78 = 0;
-    u64 v79 = 0;
+    s32 v79 = 0;
     u32 v80 = 0;
     u32 v81 = 0;
     u64 v82 = 0;
-    u64 v83 = 0;
+    s32 v83 = 0;
     u32 v84 = 0;
     u32 v85 = 0;
     u64 v86 = 0;
-    u64 v87 = 0;
+    s32 v87 = 0;
     u32 v88 = 0;
     u32 v89 = 0;
     u64 v90 = 0;
-    u64 v91 = 0;
+    s32 v91 = 0;
     u32 v92 = 0;
     u32 v93 = 0;
     u64 v94 = 0;
     s32 v95 = 0;
     u64 v96 = 0;
-    u64 v97 = 0;
+    s32 v97 = 0;
     u32 v98 = 0;
     u32 v99 = 0;
     u64 v100 = 0;
@@ -1357,7 +1348,7 @@ void npc0(task_st* t) {
             v40 = v39;
           if ( v40 > 1456 )
           {
-            v41 = name2id("f2f");
+            { u64 id_ = name2id("f2f"); v41 = (u32)(id_ >> 32); v42 = (u32)id_; }
             v43 = v42;
             v44 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v2) + 28)));
             if ( v44 != ((u64)(v41) << 32 | (u32)(v43)) )
@@ -1384,7 +1375,7 @@ void npc0(task_st* t) {
           {
             if ( g_plMode == 2 )
             {
-              v49 = name2id("f2f");
+              { u64 id_ = name2id("f2f"); v49 = (u32)(id_ >> 32); v50 = (u32)id_; }
               v51 = v50;
               v52 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v2) + 28)));
               if ( v52 != ((u64)(v49) << 32 | (u32)(v51)) )
@@ -1572,7 +1563,7 @@ LABEL_166:
           unit_matrix(P(v2 + 72));
           if ( at<u32>(v2, 16) == 7 )
           {
-            v67 = name2id("fe36");
+            { u64 id_ = name2id("fe36"); v67 = (u32)(id_ >> 32); v68 = (u32)id_; }
             v69 = v68;
             v70 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v2) + 28)));
             if ( v70 == ((u64)(v67) << 32 | (u32)(v69)) )
@@ -1581,32 +1572,32 @@ LABEL_177:
               scale_matrix(0.8f, 0.8f, 0.8f, P(v2 + 72));
               goto LABEL_178;
             }
-            v71 = name2id("fe10");
+            { u64 id_ = name2id("fe10"); v71 = (u32)(id_ >> 32); v72 = (u32)id_; }
             v73 = v72;
             v74 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v2) + 28)));
             if ( v74 != ((u64)(v71) << 32 | (u32)(v73)) )
             {
-              v75 = name2id("fe6e");
+              { u64 id_ = name2id("fe6e"); v75 = (u32)(id_ >> 32); v76 = (u32)id_; }
               v77 = v76;
               v78 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v2) + 28)));
               if ( v78 != ((u64)(v75) << 32 | (u32)(v77)) )
               {
-                v79 = name2id("fe77");
+                { u64 id_ = name2id("fe77"); v79 = (u32)(id_ >> 32); v80 = (u32)id_; }
                 v81 = v80;
                 v82 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v2) + 28)));
                 if ( v82 != ((u64)(v79) << 32 | (u32)(v81)) )
                 {
-                  v83 = name2id("fe09");
+                  { u64 id_ = name2id("fe09"); v83 = (u32)(id_ >> 32); v84 = (u32)id_; }
                   v85 = v84;
                   v86 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v2) + 28)));
                   if ( v86 != ((u64)(v83) << 32 | (u32)(v85)) )
                   {
-                    v87 = name2id("fe05");
+                    { u64 id_ = name2id("fe05"); v87 = (u32)(id_ >> 32); v88 = (u32)id_; }
                     v89 = v88;
                     v90 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v2) + 28)));
                     if ( v90 != ((u64)(v87) << 32 | (u32)(v89)) )
                     {
-                      v91 = name2id("fe39");
+                      { u64 id_ = name2id("fe39"); v91 = (u32)(id_ >> 32); v92 = (u32)id_; }
                       v93 = v92;
                       v94 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v2) + 28)));
                       if ( v94 != ((u64)(v91) << 32 | (u32)(v93)) )
@@ -1627,7 +1618,7 @@ LABEL_178:
           disp_selecteob( P(v2 + 72), P((u8*)(v95 + 792)), P((u8*)(v95 + 3864)), v96, at<u32>(v2, 120), at<s16>(v2, 178), 13);
           if ( at<u32>(v2, 16) == 5 )
             disp_turuhasi(P(v2));
-          v97 = name2id("f28");
+          { u64 id_ = name2id("f28"); v97 = (u32)(id_ >> 32); v98 = (u32)id_; }
           v99 = v98;
           v63 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v2) + 28)));
           if ( v63 == ((u64)(v97) << 32 | (u32)(v99)) && !v2[1] )
@@ -1670,19 +1661,19 @@ void make_npc0(u8* a1, task_st* t) {
     s16 v14 = 0;
     s16 v15 = 0;
     f64 v16 = 0;
-    u64 v17 = 0;
+    s32 v17 = 0;
     u32 v18 = 0;
     u32 v19 = 0;
     u64 v20 = 0;
-    u64 v21 = 0;
+    s32 v21 = 0;
     u32 v22 = 0;
     u32 v23 = 0;
     u64 v24 = 0;
-    u64 v25 = 0;
+    s32 v25 = 0;
     u32 v26 = 0;
     u32 v27 = 0;
     u64 v28 = 0;
-    u64 v29 = 0;
+    s32 v29 = 0;
     u32 v30 = 0;
     u32 v31 = 0;
     u64 v32 = 0;
@@ -1698,7 +1689,7 @@ void make_npc0(u8* a1, task_st* t) {
     u8* v42 = nullptr;
     s16 v43 = 0;
     u32 v44 = 0;
-    u64 v45 = 0;
+    s32 v45 = 0;
     u32 v46 = 0;
     u32 v47 = 0;
     u64 v48 = 0;
@@ -1771,7 +1762,7 @@ void make_npc0(u8* a1, task_st* t) {
     mem<u16>(task__FPFP7task_st_vP7task_stUl + 150) = P(mem<u16>(a1 + 10));
     if ( mem<u32>(task__FPFP7task_st_vP7task_stUl + 40) == 5 )
     {
-      v17 = name2id("f92");
+      { u64 id_ = name2id("f92"); v17 = (u32)(id_ >> 32); v18 = (u32)id_; }
       v19 = v18;
       v20 = name2id(P(mem<u32>(a1 + 20)));
       if ( v20 == ((u64)(v17) << 32 | (u32)(v19)) )
@@ -1781,7 +1772,7 @@ void make_npc0(u8* a1, task_st* t) {
       }
       else
       {
-        v21 = name2id("f93");
+        { u64 id_ = name2id("f93"); v21 = (u32)(id_ >> 32); v22 = (u32)id_; }
         v23 = v22;
         v24 = name2id(P(mem<u32>(a1 + 20)));
         if ( v24 == ((u64)(v21) << 32 | (u32)(v23)) )
@@ -1791,7 +1782,7 @@ void make_npc0(u8* a1, task_st* t) {
         }
         else
         {
-          v25 = name2id("f94");
+          { u64 id_ = name2id("f94"); v25 = (u32)(id_ >> 32); v26 = (u32)id_; }
           v27 = v26;
           v28 = name2id(P(mem<u32>(a1 + 20)));
           if ( v28 == ((u64)(v25) << 32 | (u32)(v27)) )
@@ -1801,7 +1792,7 @@ void make_npc0(u8* a1, task_st* t) {
           }
           else
           {
-            v29 = name2id("f95");
+            { u64 id_ = name2id("f95"); v29 = (u32)(id_ >> 32); v30 = (u32)id_; }
             v31 = v30;
             v32 = name2id(P(mem<u32>(a1 + 20)));
             if ( v32 == ((u64)(v29) << 32 | (u32)(v31)) && check_flag(996) && mem<u16>(task__FPFP7task_st_vP7task_stUl + 150) != 3 )
@@ -1860,7 +1851,7 @@ LABEL_49:
     mem<u16>(task__FPFP7task_st_vP7task_stUl + 192) = -1;
     do
     {
-      v45 = name2id(P(mem<u32>(task__FPFP7task_st_vP7task_stUl + 52)));
+      { u64 id_ = name2id(P(mem<u32>(task__FPFP7task_st_vP7task_stUl + 52))); v45 = (u32)(id_ >> 32); v46 = (u32)id_; }
       v47 = v46;
       v48 = name2id(P((char*)*v36));
       if ( v48 == ((u64)(v45) << 32 | (u32)(v47)) )

@@ -79,7 +79,7 @@ void kaiwatest(task_st* t) {
     {
       if ( v7 == 6 )
       {
-        v29 = name2id(P(*(char **)(gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4))));
+        v29 = name2id(P(mem<u32>((gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4)))));
         disp_caption(v29, t->at<u16>(50));
         if ( (g_pad[0].trig & 0x100) != 0 || (g_pad[0].trig & 0x200) != 0 )
           t->at<u8>(24) = 0;
@@ -113,7 +113,7 @@ void kaiwatest(task_st* t) {
         }
         else
         {
-          v24 = name2id(P(*(char **)(gc<u8>(0x80251EA0) + 4 * (4 * v20 + 4))));
+          v24 = name2id(P(mem<u32>((gc<u8>(0x80251EA0) + 4 * (4 * v20 + 4)))));
           result = P(get_mes_info(v24, t->at<u16>(50)));
           if ( !result )
           {
@@ -149,14 +149,14 @@ void kaiwatest(task_st* t) {
       {
         t->child_done = 0;
         v27 = v26 - 100;
-        v28 = name2id(P(*(char **)(gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4))));
+        v28 = name2id(P(mem<u32>((gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4)))));
         make_kaiwawin(v28, v27, P(t));
       }
     }
     else
     {
       t->child_done = 0;
-      v25 = name2id(P(*(char **)(gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4))));
+      v25 = name2id(P(mem<u32>((gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4)))));
       make_kaiwawin(v25, t->at<u16>(50), P(t));
       ++t->at<u8>(24);
     }

@@ -3714,21 +3714,21 @@ s32 pl04_act_trg_disp(u8* a1) {
   v10 = 1;
   if ( !G<u8>(0x805ABDD8) )
   {
-    mem<s32>(gc<u8>(0x80318808) + 4 * (0)) = P(name2id("REEL_1-1"));
+    { u64 id_ = name2id("REEL_1-1"); mem<s32>(gc<u8>(0x80318808) + 4 * (0)) = (u32)(id_ >> 32); v11 = (u32)id_; }
     mem<s32>(gc<u8>(0x8031880C)) = P(v11);
-    mem<s32>(gc<u8>(0x80318810)) = P(name2id("REEL_1-2"));
+    { u64 id_ = name2id("REEL_1-2"); mem<s32>(gc<u8>(0x80318810)) = (u32)(id_ >> 32); v12 = (u32)id_; }
     mem<s32>(gc<u8>(0x80318814)) = P(v12);
-    mem<s32>(gc<u8>(0x80318818)) = P(name2id("REEL_1-3"));
+    { u64 id_ = name2id("REEL_1-3"); mem<s32>(gc<u8>(0x80318818)) = (u32)(id_ >> 32); v13 = (u32)id_; }
     mem<s32>(gc<u8>(0x8031881C)) = P(v13);
-    mem<s32>(gc<u8>(0x80318820)) = P(name2id("REEL_2-1"));
+    { u64 id_ = name2id("REEL_2-1"); mem<s32>(gc<u8>(0x80318820)) = (u32)(id_ >> 32); v14 = (u32)id_; }
     mem<s32>(gc<u8>(0x80318824)) = P(v14);
-    mem<s32>(gc<u8>(0x80318828)) = P(name2id("REEL_2-2"));
+    { u64 id_ = name2id("REEL_2-2"); mem<s32>(gc<u8>(0x80318828)) = (u32)(id_ >> 32); v15 = (u32)id_; }
     mem<s32>(gc<u8>(0x8031882C)) = P(v15);
-    mem<s32>(gc<u8>(0x80318830)) = P(name2id("REEL_2-3"));
+    { u64 id_ = name2id("REEL_2-3"); mem<s32>(gc<u8>(0x80318830)) = (u32)(id_ >> 32); v16 = (u32)id_; }
     mem<s32>(gc<u8>(0x80318834)) = P(v16);
-    mem<s32>(gc<u8>(0x80318838)) = P(name2id("REEL_3-1"));
+    { u64 id_ = name2id("REEL_3-1"); mem<s32>(gc<u8>(0x80318838)) = (u32)(id_ >> 32); v17 = (u32)id_; }
     mem<s32>(gc<u8>(0x8031883C)) = P(v17);
-    mem<s32>(gc<u8>(0x80318840)) = P(name2id("REEL_3-2"));
+    { u64 id_ = name2id("REEL_3-2"); mem<s32>(gc<u8>(0x80318840)) = (u32)(id_ >> 32); v18 = (u32)id_; }
     mem<s32>(gc<u8>(0x80318844)) = P(v18);
     { u64 id_ = name2id("REEL_3-3"); v19 = (u32)(id_ >> 32); v20 = (u32)id_; }
     G<u8>(0x805ABDD8) = 1;

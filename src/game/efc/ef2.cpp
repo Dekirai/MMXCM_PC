@@ -2751,7 +2751,7 @@ void eparts1083_move(task_st* t) {
     s32 v61 = 0;
     f64 v62 = 0;
     s32 v63 = 0;
-    u64 v64 = 0;
+    s32 v64 = 0;
     s32* v65 = nullptr;
     s32 v66 = 0;
     s32 v67 = 0;
@@ -2934,7 +2934,7 @@ void eparts1083_move(task_st* t) {
     {
       t->at<u32>(32) = 34;
       mem<u32>((u32)(&G<u8>(0x80574F58)) + 4 * (12 * (s8)t->at<u8>(28) + 11)) = mem<u32>(v9 + 164) + mem<u32>(v8 + 332);
-      v64 = name2id("enro_03e");
+      { u64 id_ = name2id("enro_03e"); v64 = (u32)(id_ >> 32); v66 = (u32)id_; }
       v65 = P((s32*)((char*)&G<u8>(0x80574F58) + 48 * (s8)t->at<u8>(28)));
       mem<s32>(v65 + (1)) = P(v66);
       mem<s32>(v65) = P(v64);
@@ -2980,7 +2980,7 @@ void eparts1080_move(task_st* t) {
     f64 v5 = 0;
     f64 v6 = 0;
     s32 v7 = 0;
-    u64 v8 = 0;
+    s32 v8 = 0;
     s32* v9 = nullptr;
     s32 v10 = 0;
     s32 v11 = 0;
@@ -3052,7 +3052,7 @@ void eparts1080_move(task_st* t) {
     {
       t->at<u32>(32) = 63;
       mem<u32>((u32)(&G<u8>(0x80574F58)) + 4 * (12 * (s8)t->at<u8>(28) + 11)) = mem<u32>(v4 + 164) + mem<u32>(v3 + 332);
-      v8 = name2id("enro_03e");
+      { u64 id_ = name2id("enro_03e"); v8 = (u32)(id_ >> 32); v10 = (u32)id_; }
       v9 = P((s32*)((char*)&G<u8>(0x80574F58) + 48 * (s8)t->at<u8>(28)));
       mem<s32>(v9 + (1)) = P(v10);
       mem<s32>(v9) = P(v8);
@@ -5985,7 +5985,7 @@ void effect245_move(task_st* t) {
     f64 v12 = 0;
     f64 v13 = 0;
     f64 v14 = 0;
-    u64 v15 = 0;
+    s32 v15 = 0;
     s32* v16 = nullptr;
     s32 v17 = 0;
 
@@ -6100,7 +6100,7 @@ void effect245_move(task_st* t) {
         mem<f32>(v8 + 72 * t->at<s16>(246) + 48) = v14;
         mem<u16>(v8 + 72 * t->at<s16>(246) + 52) = 1;
         mem<u16>(v8 + 72 * t->at<s16>(246) + 54) = 70;
-        v15 = name2id("mdms_02e");
+        { u64 id_ = name2id("mdms_02e"); v15 = (u32)(id_ >> 32); v17 = (u32)id_; }
         v16 = P((s32*)(v8 + 72 * t->at<s16>(246) + 56));
         mem<s32>(v16 + (1)) = P(v17);
         mem<s32>(v16) = P(v15);
