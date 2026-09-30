@@ -253,12 +253,13 @@ void set_arc() {
     if (level + 1 < 32) g_arcBase[level + 1] = at;
 }
 
-void alloc_arc_memory(s32 level, s32 size) {
+u8* alloc_arc_memory(s32 level, s32 size) {
     if (level == 1) {
         for (int i = g_arcCount[1][1]; i < 160; ++i) g_mdl[i].id = 0;
     }
     for (int t = 0; t < 24; ++t) g_arcCount[level][t] = g_arcCount[level - 1][t];
     g_arcBase[level + 1] = g_arcBase[level] + ((size + 31) & ~31);
+    return g_arcBase[level];
 }
 
 namespace {

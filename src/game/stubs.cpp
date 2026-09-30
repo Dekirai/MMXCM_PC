@@ -101,7 +101,6 @@ void make_dbgwin(task_st*) {}
 void make_efc(s16, MATRIX*, s32, s32, task_st*, f32, f32, f32, f32) {}
 void init_particle(task_st*, u32) {}
 void make_muffler(task_st*) {}
-void disp_scl_mdl(u8*, s16) {}
 void set_hakensaki(s32) {}
 void init_gbaradar_status() {}
 void b_pl_recover_bed() {}
@@ -144,10 +143,5 @@ void make_haken(task_st* parent) { completing_child(parent, 1); }
 void make_figure(task_st* parent) { completing_child(parent, 1); }
 void make_design(task_st* parent) { completing_child(parent, 1); }
 void make_bgmplayer(task_st* parent) { completing_child(parent, 1); }
-void make_demo(task_st* parent) {
-    log_once("demo: not implemented yet");
-    g_gameMode = 7;
-    g_gameMode2 = 0x010041;
-    completing_child(parent, 1);
-}
-void disp_loading() {}
+void Stream_Stop_Stereo(s32) {}
+void make_effectdemo(s16, s16, s16, s16, MATRIX*) {}

@@ -315,3 +315,27 @@ void disp_selecteob(MATRIX* world, MATRIX* bones, MATRIX* bind, u64 id, u32 colo
     }
     disp_eob(world, bind, id, color, blend, mode);
 }
+
+// Facial animation slots: characters register a face pattern; the frame
+// counter runs while the slot is in use.
+void facial_proc() {
+    for (FacialEntry& e : g_facial) {
+        if (!e.id) continue;
+        if (++e.frame > 2000) e.frame = 2000;
+    }
+}
+
+void entry_facial(u64 id, s16 pattern) {
+    if (pattern == -1) return;
+    for (FacialEntry& e : g_facial) {
+        if (e.id) continue;
+        e.id = id;
+        e.pattern = pattern;
+        e.frame = 0;
+        return;
+    }
+}
+
+void clear_facial() {
+    for (FacialEntry& e : g_facial) e.id = 0;
+}

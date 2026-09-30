@@ -207,7 +207,7 @@ void set_light();
 void set_render_state(s32 state);
 void fmb2texture(s32 mode);
 void set_view(s16 x, s16 y, s16 w, s16 h, s16 sx, s16 sy, s16 sw, s16 sh);
-u32 get_texture_id(s16 index);
+u64 get_texture_id(s16 index);
 s16 set_texture(u8* tpl, s32 size, u64 id, s16 index);
 void set_eurgb60();
 void init_graphics();

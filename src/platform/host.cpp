@@ -5,6 +5,7 @@
 #include "common/log.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_present.h"
+#include "platform/crash.h"
 #include "platform/png.h"
 #include "platform/sdk/dolphin.h"
 
@@ -328,6 +329,7 @@ static bool validate_root(std::string& error) {
 }
 
 int main(int argc, char** argv) {
+    install_crash_handler();
     load_settings();
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];

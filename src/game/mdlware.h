@@ -311,6 +311,9 @@ void disp_eob_extra(MATRIX* world, MATRIX* bones, u64 id, u32 color, s32 blend, 
 void disp_eob(MATRIX* world, MATRIX* bones, u64 id, u32 color, s32 blend, s32 mode);
 void disp_selecteob(MATRIX* world, MATRIX* bones, MATRIX* bind, u64 id, u32 color, s32 blend, s32 mode);
 s32 disp_facial(MATRIX* m, u64 id, const char* tex, u32 color, s32 blend, s32 mode);
+void facial_proc();
+void entry_facial(u64 id, s16 pattern);
+void clear_facial();
 f32 get_clp_pat(s16 clip, s16 frame, s16* p0, s16* q0, s16* r0, s16* p1, s16* q1, s16* r1, f32* t, f32* w);
 u32 set_rgba(u32 color, s16 percent);
 u32 set_rgba2(u32 color, s16 percent);
@@ -391,7 +394,7 @@ MMX_BSS(u8*[32], g_arcBase, 0x804A3A20);
 MMX_BSS(s16[32][24], g_arcCount, 0x804A3AA0);
 
 void set_arc();
-void alloc_arc_memory(s32 level, s32 size);
+u8* alloc_arc_memory(s32 level, s32 size);
 s32 arc_sync(s32 wait);
 void load_arc(s16 list);
 void make_arc_tbl(s16 index, s16 level, const char* name);

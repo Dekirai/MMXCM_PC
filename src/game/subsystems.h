@@ -60,6 +60,8 @@ void make_eparts(s16 id, f32 x, f32 y, f32 z, f32 scale, MATRIX* m, s32* handle,
 // npc.o
 void make_npc_face(s16 face, u64 id, s8* flag, u32 prio, task_st* parent);
 void disp_scl_mdl(u8* info, s16 count);
+void disp_scl_mdl2(u8* info, s16 count);
+void make_effectdemo(s16 id, s16 a, s16 mode, s16 b, MATRIX* m);
 
 // haken.o
 void set_hakensaki(s32 index);

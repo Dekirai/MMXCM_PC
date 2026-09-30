@@ -999,7 +999,7 @@ void set_view(s16 x, s16 y, s16 w, s16 h, s16 sx, s16 sy, s16 sw, s16 sh) {
     GXSetScissor(static_cast<u32>(sx), static_cast<u32>(sy), static_cast<u32>(sw), static_cast<u32>(sh));
 }
 
-u32 get_texture_id(s16 index) { return static_cast<u32>(g_textures[index].id >> 32); }
+u64 get_texture_id(s16 index) { return g_textures[index].id; }
 
 // TPL file (magic 0x0020AF30) structures, fixed up in place.
 struct TplImage {
