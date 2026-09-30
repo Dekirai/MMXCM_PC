@@ -30,8 +30,6 @@ void init_gbaradar() {}
 void gbaradar() {}
 void load_gba_image(s8* state) { *state = 2; }
 void init_minimap() {}
-void battle_status_init() {}
-void make_battle(task_st* parent) { completing_child(parent, 1); }
 void make_movie(task_st* parent, s32) {
     log_once("movie: not implemented yet");
     completing_child(parent, 2);
@@ -64,7 +62,18 @@ void Se_PanChange(s32, s32, void*) {}
 void Se_Change(s32, s32, s32, s32, s32) {}
 void Se_Master_Vol(s32) {}
 void Stream_Stop_All() {}
-void Stream_Start(s32) {}
+// Without stream playback a started stream reports "playing" once, so code
+// waiting for it to start and then to end moves on.
+namespace {
+bool g_streamStarted = false;
+}
+void Stream_Start(s32) { g_streamStarted = true; }
+void Stream_Stop_Mono(s32) {}
+s32 Stream_Check(s32) {
+    if (!g_streamStarted) return 0;
+    g_streamStarted = false;
+    return 1;
+}
 void Stream_FadeOut_Stereo(s32) {}
 void make_config(task_st* parent) { completing_child(parent, 1); }
 void haken_status_init() {}
@@ -92,14 +101,11 @@ void make_lockon(task_st*) {}
 void make_stage_name(task_st*) {}
 void make_cockpit(task_st* parent) { (void)parent; G<s32>(0x804A2070) = 0; }
 void make_dbgwin(task_st*) {}
-void make_efc(s16, MATRIX*, s32, s32, task_st*, f32, f32, f32, f32) {}
+void make_efc(s16, MATRIX*, void*, void*, task_st*, f32, f32, f32, f32) {}
 void init_particle(task_st*, u32) {}
 void make_muffler(task_st*) {}
 void set_hakensaki(s32) {}
 void init_gbaradar_status() {}
-void b_pl_recover_bed() {}
-s32 b_get_range(s32 range) { return range; }
-void make_conline(task_st* parent) { completing_child(parent, 1); }
 void make_trans(u8*, task_st*) {}
 void make_npc0(u8*, task_st*) {}
 void make_gadget(u8*, task_st*) {}
@@ -107,21 +113,17 @@ void clear_texscroll() {}
 void make_texscroll(u8*, task_st*) {}
 void make_part_effect(u8*, task_st*) {}
 void disp_stage_name(f32, f32, f32, f32, s16) {}
-s32 item_add(s32) { return 1; }
 void entry_gba_item(f32, f32) {}
 void remove_minimap_tbl(u8*) {}
 void entry_minimap_tbl(u8*) {}
 void last_door_flg_on() {}
 void entry_lockon(s16*, f32*, f32*, f32*, s32*) {}
 void disp_sprite_custom3(POLY_DIRECT*, s16, s16, s16, s16, s16, s16, s16, u32, s16) {}
-void set_string_num(s32, s32) {}
 void make_eparts(s16, f32, f32, f32, f32, MATRIX*, s32*, void*, task_st*) {}
 void make_npc_face(s16, u64, s8*, u32, task_st* parent) { completing_child(parent, 1); }
 void make_particle(s16, f32, f32, f32, f32, MATRIX*, s32*, void*, task_st*) {}
 void make_vender_sys(s32, task_st* parent, u8*) { completing_child(parent, 1); }
 s32 vender_flag_check(u32*, s32, s32) { return 1; }
-void pl_add(s32) {}
-void pl_del(s32) {}
 void disp_wire_chr(f32, f32, s16) {}
 void minimap_flag_on2(s16, s16) {}
 void make_help(task_st* parent, s32, s32) { completing_child(parent, 1); }
@@ -139,3 +141,10 @@ void make_design(task_st* parent) { completing_child(parent, 1); }
 void make_bgmplayer(task_st* parent) { completing_child(parent, 1); }
 void Stream_Stop_Stereo(s32) {}
 void make_effectdemo(s16, s16, s16, s16, MATRIX*) {}
+
+// Helpers for the generated placeholders in stubs_auto.cpp.
+void stub_log(const char* name) { log_once("%s: not implemented yet", name); }
+void stub_complete(task_st* parent) {
+    if (parent) completing_child(parent, 1);
+}
+void log_missing_function(u32 address) { log_once("call to unported function at %08X", address); }

@@ -346,6 +346,17 @@ s32 get_fade_alpha();
 void set_fade_shape(s16 shape);
 void set_fade_prio(s16 prio);
 void set_fade_color(u8 r, u8 g, u8 b);
+
+// Battle data chunks: enemy stats (880 bytes each), battle cameras and
+// encounter tables (arc data, BE).
+struct ENC_INFO {
+    s32 a, b;
+    u8* data;
+};
+u8* get_enemy_dat(s32 index);
+u8* get_cam_info(s32 index);
+s32 get_enc_info(s32 index, ENC_INFO* out);
+s32 get_enc_cnt();
 void init_fade();
 MMX_BSS(s32, g_flashMode, 0x805ABC88);
 MMX_BSS(s32, g_flashValue, 0x805ABC8C);

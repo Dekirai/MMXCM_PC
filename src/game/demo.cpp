@@ -3945,7 +3945,7 @@ s32 get_demo_chr(u64 id, u8* matrix, u8* chrOut, u8* visibleOut) {
         rot_y_matrix(static_cast<s16>(static_cast<s32>(65536.0f * at<f32>(e, 28) / 360.0)), m);
         trans_matrix(at<f32>(e, 16), at<f32>(e, 20), at<f32>(e, 24), m);
         *reinterpret_cast<chr_info**>(chrOut) = at<chr_info*>(e, 104);
-        *reinterpret_cast<s32**>(visibleOut) = &at<s32>(e, 12);
+        *reinterpret_cast<s32**>(visibleOut) = reinterpret_cast<s32*>(e + 12);
         return 1;
     }
     return 0;

@@ -4,6 +4,7 @@
 #include <cstdlib>
 
 #include "game/field.h"
+#include "game/memory.h"
 #include "game/mdlware.h"
 #include "game/sound.h"
 #include "game/subsystems.h"
@@ -742,7 +743,7 @@ void itembox(task_st* t) {
     if (!g_pauseCount) {
         s8 m = t->mode;
         if (m == 1) {
-            make_efc(49, nullptr, reinterpret_cast<s32>(&t->at<u8>(40)), 0, t, x, t->at<f32>(64) - 1000.0f, z, 1.0f);
+            make_efc(49, nullptr, &t->at<u8>(40), 0, t, x, t->at<f32>(64) - 1000.0f, z, 1.0f);
             Se_On(0, 7, nullptr);
             remove_minimap_tbl(&t->at<u8>(152));
             t->at<s32>(32) = 60;
@@ -1037,7 +1038,7 @@ void make_stopper(u8* info, task_st* parent) {
         t->at<s32>(80) = 0;
         f32 y;
         clg_floor_check(t->at<f32>(44), t->at<f32>(48), &y, nullptr, nullptr);
-        make_efc(51, nullptr, reinterpret_cast<s32>(&t->at<s32>(80)), 0, t, t->at<f32>(44), y, t->at<f32>(48), 1.0f);
+        make_efc(51, nullptr, &t->at<s32>(80), 0, t, t->at<f32>(44), y, t->at<f32>(48), 1.0f);
     } else if (kind == 5) {
         t->at<s32>(80) = 0;
         f32 y;
@@ -1059,7 +1060,7 @@ void make_itembox(u8* info, task_st* parent) {
         clg_floor_check(t->at<f32>(44), t->at<f32>(52), &t->at<f32>(48), nullptr, nullptr);
         t->at<f32>(48) = t->at<f32>(48) - 200.0f;
         t->at<f32>(104) = 0.0f;
-        make_efc(503, nullptr, 0, reinterpret_cast<s32>(&t->at<f32>(104)), nullptr, t->at<f32>(44), t->at<f32>(48),
+        make_efc(503, nullptr, 0, &t->at<f32>(104), nullptr, t->at<f32>(44), t->at<f32>(48),
                  t->at<f32>(52), 1.0f);
         t->at<s32>(112) = rds32(info + 12);
         t->at<s16>(108) = flag;
@@ -1085,7 +1086,7 @@ void make_itembox(u8* info, task_st* parent) {
         t->mode = 3;
     } else {
         t->at<s32>(216) = 1;
-        make_efc(43, nullptr, reinterpret_cast<s32>(&t->at<s32>(216)), kind, t, x, t->at<f32>(64), z, 1.0f);
+        make_efc(43, nullptr, &t->at<s32>(216), P(kind), t, x, t->at<f32>(64), z, 1.0f);
         CLG_RECT& r = t->at<CLG_RECT>(124);
         r.disabled = 0;
         r.hit = 0;

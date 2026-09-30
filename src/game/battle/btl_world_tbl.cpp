@@ -1,0 +1,47 @@
+// btl_world_tbl.o: draft translation, see work/tools/dec2cpp.py.
+#include "game/battle/battle.h"
+
+#include "game/decl_auto.h"
+#include "game/field.h"
+#include "game/gimmick.h"
+#include "game/mdlware.h"
+#include "game/memory.h"
+#include "game/script.h"
+#include "game/sound.h"
+#include "game/subsystems.h"
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+// 80126CF0 __sinit_btl_world_tbl_cpp
+s32 _sinit_btl_world_tbl_cpp() {
+    s32 result = 0;
+    f64 v1 = 0;
+    f64 v2 = 0;
+    f64 v3 = 0;
+    f64 v4 = 0;
+    f64 v5 = 0;
+    f64 v6 = 0;
+    f64 v7 = 0;
+    f64 v8 = 0;
+  v1 = ((rand() % 360) << 16) ^ 0x80000000;
+  mem<s16>(gc<u8>(0x80348080)) = P((s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0));
+  v2 = ((rand() % 360) << 16) ^ 0x80000000;
+  mem<s16>(gc<u8>(0x803480A0)) = P((s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0));
+  v3 = ((rand() % 360) << 16) ^ 0x80000000;
+  mem<s16>(gc<u8>(0x803480C0)) = P((s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0));
+  v4 = ((rand() % 360) << 16) ^ 0x80000000;
+  mem<s16>(gc<u8>(0x803480E0)) = P((s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0));
+  v5 = ((rand() % 360) << 16) ^ 0x80000000;
+  mem<s16>(gc<u8>(0x80348164)) = P((s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0));
+  v6 = ((rand() % 360) << 16) ^ 0x80000000;
+  mem<s16>(gc<u8>(0x80348184)) = P((s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0));
+  v7 = ((rand() % 360) << 16) ^ 0x80000000;
+  mem<s16>(gc<u8>(0x803481A4)) = P((s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0));
+  result = rand();
+  v8 = ((result % 360) << 16) ^ 0x80000000;
+  mem<s16>(gc<u8>(0x803481C4)) = P((s32)(((f64)(s32)(((result % 360) << 16))) / 360.0));
+  return result;
+}

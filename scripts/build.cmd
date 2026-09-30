@@ -23,4 +23,4 @@ if not exist %BUILDDIR%\CMakeCache.txt (
   "%CMAKE%" -S . -B %BUILDDIR% -G Ninja -DCMAKE_BUILD_TYPE=%CONFIG%
   if errorlevel 1 exit /b 1
 )
-"%CMAKE%" --build %BUILDDIR% --parallel 8
+"%CMAKE%" --build %BUILDDIR% --parallel 8 -- -k 0

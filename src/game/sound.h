@@ -28,7 +28,9 @@ void Se_Master_Vol(s32 volume);
 // Streams.
 void Stream_Stop_All();
 void Stream_Start(s32 id);
+s32 Stream_Check(s32 channel);
 void Stream_FadeOut_Stereo(s32 ms);
 void Stream_Stop_Stereo(s32 channel);
+void Stream_Stop_Mono(s32 channel);
 void Set_Stream_Status(s32 status);
 s32 Check_Stream_Status(s32 channel);

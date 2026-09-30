@@ -53,7 +53,7 @@ void make_cockpit(task_st* parent);
 void make_dbgwin(task_st* parent);
 
 // effects (effect.o, particle.o, efc_muffler.o, scl_efc.o)
-void make_efc(s16 id, MATRIX* m, s32 a, s32 b, task_st* parent, f32 x, f32 y, f32 z, f32 scale);
+void make_efc(s16 id, MATRIX* m, void* a, void* b, task_st* parent, f32 x, f32 y, f32 z, f32 scale);
 void init_particle(task_st* parent, u32 prio);
 void make_muffler(task_st* player);
 void make_eparts(s16 id, f32 x, f32 y, f32 z, f32 scale, MATRIX* m, s32* handle, void* chr, task_st* parent);

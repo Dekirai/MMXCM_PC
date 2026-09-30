@@ -1,5 +1,6 @@
 // Mdlware.o: archive (.arc) loading into layered memory and resource tables.
 #include "game/mdlware.h"
+#include "game/memory.h"
 
 #include "common/log.h"
 #include "game/sound.h"
@@ -46,6 +47,9 @@ void fill_mdl(MdlEntry& e, u8* d) {
     e.w36 = fd16(d, 28);
 }
 }  // namespace
+
+std::uintptr_t g_beArcBase = 0;
+std::uintptr_t g_beArcSize = 0;
 
 bool is_original_data(const void* p) {
     auto a = reinterpret_cast<std::uintptr_t>(p);
@@ -314,5 +318,7 @@ s16 get_arc_index(s16 level, s16 type, s16* first, s16* last) {
 
 void init_arc() {
     g_arcBase[0] = static_cast<u8*>(alloc_memory(kArcMemory));
+    g_beArcBase = reinterpret_cast<std::uintptr_t>(g_arcBase[0]);
+    g_beArcSize = kArcMemory;
     std::memset(g_arcCount, 0, sizeof(g_arcCount));
 }

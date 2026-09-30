@@ -506,10 +506,6 @@ u8* get_cam_info(s32 index) {
     return g_camInfo + 20 * index;
 }
 
-struct ENC_INFO {
-    s32 a, b;
-    u8* data;
-};
 
 s32 get_enc_info(s32 index, ENC_INFO* out) {
     if (index >= g_encCount) return 0;

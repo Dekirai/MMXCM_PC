@@ -5,19 +5,10 @@
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 #include <type_traits>
 
 #include "common/types.h"
-
-template <typename T, typename A>
-inline T& mem(A address) {
-    return *reinterpret_cast<T*>((std::uintptr_t)(address));
-}
-
-template <typename T>
-inline T& at(u8* base, s32 offset) {
-    return *reinterpret_cast<T*>(base + offset);
-}
 
 // A 32-bit value that converts to any pointer or integer type (arguments
 // held in integer registers by the original code).
@@ -32,9 +23,126 @@ struct AnyPtr {
         return static_cast<T>(v);
     }
 };
+
+// Game data loaded from the disc (main.dol data sections, archive memory) is
+// big-endian; everything created at run time is native. MemRef picks the
+// byte order from the address, so code that reaches both through the same
+// pointers (as the original did) reads and writes each correctly.
+extern std::uintptr_t g_beArcBase;  // archive memory [base, base + size)
+extern std::uintptr_t g_beArcSize;
+inline bool be_region(std::uintptr_t a) {
+    return (a >= 0x802430A0u && a < 0x803E75A0u) || (a >= 0x805AB3C0u && a < 0x805ABB60u) ||
+           (a >= 0x805AC680u && a < 0x805B73E0u) || (a - g_beArcBase < g_beArcSize);
+}
+
+template <typename T>
+struct MemRef {
+    std::uintptr_t a;
+    using V = std::conditional_t<std::is_pointer_v<T>, u32, T>;
+    static V load(std::uintptr_t addr) {
+        if constexpr (sizeof(V) == 1) {
+            return *reinterpret_cast<const V*>(addr);
+        } else {
+            if (be_region(addr)) return be<V>::load(reinterpret_cast<const unsigned char*>(addr));
+            return *reinterpret_cast<const V*>(addr);
+        }
+    }
+    static void store(std::uintptr_t addr, V v) {
+        if constexpr (sizeof(V) == 1) {
+            *reinterpret_cast<V*>(addr) = v;
+        } else if (be_region(addr)) {
+            be<V>::store(reinterpret_cast<unsigned char*>(addr), v);
+        } else {
+            *reinterpret_cast<V*>(addr) = v;
+        }
+    }
+    T get() const {
+        if constexpr (std::is_pointer_v<T>)
+            return reinterpret_cast<T>(static_cast<std::uintptr_t>(load(a)));
+        else
+            return load(a);
+    }
+    operator T() const { return get(); }
+    template <typename U, typename = std::enable_if_t<std::is_arithmetic_v<U> && !std::is_same_v<U, T>>>
+    explicit operator U() const {
+        return static_cast<U>(get());
+    }
+    // 32-bit words convert to pointers implicitly (GC pointers are native).
+    template <typename U, typename TT = T, typename = std::enable_if_t<!std::is_pointer_v<TT>>>
+    explicit(!(std::is_integral_v<TT> && sizeof(TT) == 4)) operator U*() const {
+        return reinterpret_cast<U*>(static_cast<std::uintptr_t>(static_cast<std::intptr_t>(get())));
+    }
+    MemRef& operator=(T v) {
+        if constexpr (std::is_pointer_v<T>)
+            store(a, static_cast<V>(reinterpret_cast<std::uintptr_t>(v)));
+        else
+            store(a, v);
+        return *this;
+    }
+    MemRef& operator=(const MemRef& o) { return *this = o.get(); }
+    MemRef& operator=(AnyPtr p) { return *this = static_cast<T>(p.v); }
+    // A 32-bit word can take a pointer (GC pointers are native).
+    template <typename U, typename TT = T, typename = std::enable_if_t<std::is_integral_v<TT> && sizeof(TT) == 4>>
+    MemRef& operator=(U* p) {
+        return *this = static_cast<T>(reinterpret_cast<std::uintptr_t>(p));
+    }
+    u8* ptr() const { return reinterpret_cast<u8*>(a); }
+#define MMX_MEMREF_OP(op)                      template <typename U>                      MemRef& operator op##=(U v) {                  return *this = static_cast<T>(get() op v);     }
+    MMX_MEMREF_OP(+)
+    MMX_MEMREF_OP(-)
+    MMX_MEMREF_OP(*)
+    MMX_MEMREF_OP(/)
+    MMX_MEMREF_OP(%)
+    MMX_MEMREF_OP(&)
+    MMX_MEMREF_OP(|)
+    MMX_MEMREF_OP(^)
+    MMX_MEMREF_OP(<<)
+    MMX_MEMREF_OP(>>)
+#undef MMX_MEMREF_OP
+    MemRef& operator++() { return *this = static_cast<T>(get() + 1); }
+    MemRef& operator--() { return *this = static_cast<T>(get() - 1); }
+    T operator++(int) {
+        T old = get();
+        *this = static_cast<T>(old + 1);
+        return old;
+    }
+    T operator--(int) {
+        T old = get();
+        *this = static_cast<T>(old - 1);
+        return old;
+    }
+};
+
+template <typename T, typename A>
+inline MemRef<T> mem(A address) {
+    return MemRef<T>{(std::uintptr_t)(address)};
+}
+
+template <typename T>
+inline MemRef<T> at(const u8* base, s32 offset) {
+    return MemRef<T>{reinterpret_cast<std::uintptr_t>(base) + static_cast<std::uintptr_t>(offset)};
+}
+
+// Address of a memory operand (plain lvalue or MemRef).
+template <typename T>
+inline u8* addr_of(T& v) {
+    return reinterpret_cast<u8*>(&v);
+}
+template <typename T>
+inline u8* addr_of(const MemRef<T>& r) {
+    return r.ptr();
+}
+
 template <typename A>
 inline AnyPtr P(A value) {
     return AnyPtr{(std::uintptr_t)(value)};
+}
+template <typename T>
+inline AnyPtr P(const MemRef<T>& r) {
+    if constexpr (std::is_pointer_v<T>)
+        return AnyPtr{reinterpret_cast<std::uintptr_t>(r.get())};
+    else
+        return AnyPtr{static_cast<std::uintptr_t>(r.get())};
 }
 
 // Byte/half-word extraction in big-endian numbering (byte 0 = top byte).
@@ -44,6 +152,13 @@ inline u8 byte2(u32 v) { return static_cast<u8>(v >> 8); }
 inline u8 lobyte(u32 v) { return static_cast<u8>(v); }
 inline u16 hiword(u32 v) { return static_cast<u16>(v >> 16); }
 inline u16 loword(u32 v) { return static_cast<u16>(v); }
+// Replace one part of a 32-bit word (IDA LOWORD(x) = v and friends).
+inline u32 set_loword(u32 w, u32 v) { return (w & 0xFFFF0000u) | (v & 0xFFFFu); }
+inline u32 set_hiword(u32 w, u32 v) { return (w & 0xFFFFu) | ((v & 0xFFFFu) << 16); }
+inline u32 set_hibyte(u32 w, u32 v) { return (w & 0x00FFFFFFu) | ((v & 0xFFu) << 24); }
+inline u32 set_byte1(u32 w, u32 v) { return (w & 0xFF00FFFFu) | ((v & 0xFFu) << 16); }
+inline u32 set_byte2(u32 w, u32 v) { return (w & 0xFFFF00FFu) | ((v & 0xFFu) << 8); }
+inline u32 set_lobyte(u32 w, u32 v) { return (w & 0xFFFFFF00u) | (v & 0xFFu); }
 inline u32 rol32(u32 v, s32 n) { return (v << (n & 31)) | (v >> ((32 - n) & 31)); }
 
 // Big-endian readers by GC address.
@@ -59,3 +174,48 @@ inline s8 rds8(u32 address) { return *reinterpret_cast<const s8*>(static_cast<st
 inline void wr32(u32 address, u32 v) { wr32(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
 inline void wr16(u32 address, u16 v) { wr16(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
 inline void wrf32(u32 address, f32 v) { wrf32(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
+inline s16 shiword(u32 v) { return static_cast<s16>(v >> 16); }
+inline s8 sbyte1(u32 v) { return static_cast<s8>(v >> 16); }
+inline s32 abs32(s32 v) { return v < 0 ? -v : v; }
+// memset as called by the original code (returns the destination).
+inline u32 gc_memset(u32 dst, s32 value, u32 size) {
+    std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(dst)), value, size);
+    return dst;
+}
+
+// Function pointers: game data holds original GameCube code addresses, ported
+// code stores native ones. gc_function() maps the former (func_table.cpp).
+void* gc_function(u32 address);
+void log_missing_function(u32 address);
+inline void* resolve_fn(u32 value) {
+    if (value >= 0x80003100u && value < 0x802430A0u) {
+        void* fn = gc_function(value);
+        if (!fn) log_missing_function(value);
+        return fn;
+    }
+    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value));
+}
+// A function argument that is either an original code address or a
+// ported function (task callbacks and the like).
+struct CodeAddr {
+    u32 v;
+    CodeAddr(u32 a) : v(a) {}
+    CodeAddr(s32 a) : v(static_cast<u32>(a)) {}
+    CodeAddr(AnyPtr p) : v(static_cast<u32>(p.v)) {}
+    CodeAddr(const void* p) : v(static_cast<u32>(reinterpret_cast<std::uintptr_t>(p))) {}
+    template <typename R, typename... A>
+    CodeAddr(R (*f)(A...)) : v(static_cast<u32>(reinterpret_cast<std::uintptr_t>(f))) {}
+    template <typename T>
+    CodeAddr(const MemRef<T>& r) : v(static_cast<u32>(P(r).v)) {}
+};
+
+template <typename R = s32, typename... A>
+inline R call_fn(u32 fn, A... args) {
+    void* p = resolve_fn(fn);
+    if (!p) return R();
+    return reinterpret_cast<R (*)(A...)>(p)(args...);
+}
+template <typename R = s32, typename F, typename... A, typename = std::enable_if_t<std::is_pointer_v<F>>>
+inline R call_fn(F fn, A... args) {
+    return call_fn<R>(static_cast<u32>(reinterpret_cast<std::uintptr_t>(fn)), args...);
+}

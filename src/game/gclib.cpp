@@ -1,6 +1,7 @@
 // gclib.o: tasks, draw command queue, controller input, matrix helpers,
 // graphics setup, texture table, file loading and the main heap.
 #include "game/engine.h"
+#include "game/memory.h"
 
 #include "common/log.h"
 #include "platform/host.h"
@@ -40,10 +41,28 @@ s32 get_task_count() {
     return 256 - (g_taskAlloc - g_taskRelease);
 }
 
+namespace {
+// Task functions taken from game data are original code addresses; they are
+// mapped to the reconstructed functions on first use. One that is not
+// ported yet finishes at once so its parent does not wait forever.
+void missing_task(task_st* t) {
+    if (t->parent) t->parent->child_done = 1;
+    kill_task(t);
+}
+
+void resolve_task_func(task_st* t) {
+    const auto a = static_cast<u32>(reinterpret_cast<std::uintptr_t>(t->func));
+    if (a - 0x80003100u >= 0x802430A0u - 0x80003100u) return;
+    void* fn = resolve_fn(a);
+    t->func = fn ? reinterpret_cast<TaskFunc>(fn) : &missing_task;
+}
+}  // namespace
+
 s32 task_loop() {
     s32 count = 0;
     for (task_st* t = g_taskPool[0].next; t->next != kTaskEnd; t = t->next) {
         ++count;
+        resolve_task_func(t);
         t->func(t);
     }
     return count;
