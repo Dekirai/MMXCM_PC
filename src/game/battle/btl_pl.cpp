@@ -1,7 +1,17 @@
 // btl_pl.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -111,7 +121,7 @@ s32 btl_pl_le_reset(u8* a1) {
 
 // 8011B8B8 pl_item029_waza__FP7task_st
 void pl_item029_waza(task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     f32& v27 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v28 = *reinterpret_cast<f32*>(frame_ + 12);
     f32 (&v29)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 16);

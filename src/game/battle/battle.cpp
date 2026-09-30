@@ -1,7 +1,17 @@
 // battle.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -55,7 +65,7 @@ void b_pl_recover_bed() {
 
 // 800D35B4 b_get_fm_recipe__FP11B_FM_RECIPEi
 s32 b_get_fm_recipe(u8* a1, s32 a2) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     s32& v27 = *reinterpret_cast<s32*>(frame_ + 8);
     s32& v28 = *reinterpret_cast<s32*>(frame_ + 12);
     s32& v29 = *reinterpret_cast<s32*>(frame_ + 24);
@@ -332,7 +342,7 @@ s32 b_disp_menu_num(s32 a1, s32 a2, s32 a3, s32 a4, u32 a5, s32 a6, s32 a7) {
 
 // 800D3A80 b_fm_sort__Fi
 s32 b_fm_sort(s32 a1) {
-    alignas(8) u8 frame_[808] = {};  // original stack layout
+    alignas(8) u8 frame_[816] = {};  // original stack layout
     u8 (&v71)[400] = *reinterpret_cast<u8 (*)[400]>(frame_ + 8);
     u8 (&v72)[400] = *reinterpret_cast<u8 (*)[400]>(frame_ + 408);
     s32* v2 = nullptr;
@@ -642,7 +652,7 @@ s32 b_fm_sort(s32 a1) {
 
 // 800D3EC0 b_sub_weapon_sort__Fi
 s32 b_sub_weapon_sort(s32 a1) {
-    alignas(8) u8 frame_[408] = {};  // original stack layout
+    alignas(8) u8 frame_[416] = {};  // original stack layout
     u8 (&v59)[200] = *reinterpret_cast<u8 (*)[200]>(frame_ + 8);
     u8 (&v60)[200] = *reinterpret_cast<u8 (*)[200]>(frame_ + 208);
     s32* v2 = nullptr;
@@ -912,7 +922,7 @@ s32 b_sub_weapon_sort(s32 a1) {
 
 // 800D4288 b_weapon_sort__Fi
 s32 b_weapon_sort(s32 a1) {
-    alignas(8) u8 frame_[968] = {};  // original stack layout
+    alignas(8) u8 frame_[976] = {};  // original stack layout
     u8 (&v71)[480] = *reinterpret_cast<u8 (*)[480]>(frame_ + 8);
     u8 (&v72)[480] = *reinterpret_cast<u8 (*)[480]>(frame_ + 488);
     s32* v2 = nullptr;
@@ -1222,7 +1232,7 @@ s32 b_weapon_sort(s32 a1) {
 
 // 800D46C8 b_item_sort__Fi
 s32 b_item_sort(s32 a1) {
-    alignas(8) u8 frame_[264] = {};  // original stack layout
+    alignas(8) u8 frame_[272] = {};  // original stack layout
     u8 (&v76)[128] = *reinterpret_cast<u8 (*)[128]>(frame_ + 8);
     u8 (&v77)[128] = *reinterpret_cast<u8 (*)[128]>(frame_ + 136);
     s32 v2 = 0;
@@ -1682,7 +1692,7 @@ s32 ctrl_cursor(u8* a1, s32 a2, s32 a3) {
   if ( mem<s16>(a1 + 4) <= mem<s16>(a1 + 6) )
     mem<u16>(a1 + 2) = 0;
   if ( v3 != mem<s16>(a1) )
-    return Se_On(0, 0, 0);
+    { Se_On(0, 0, 0); return 0; }
   return (s32)a1;
 }
 

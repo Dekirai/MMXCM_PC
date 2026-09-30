@@ -1,7 +1,17 @@
 // btl_em.o, btl_em00.o, btl_em01.o, btl_em03.o, btl_em07.o, btl_em08.o, btl_em0a.o, btl_em0c.o, btl_em0e.o, btl_em0f.o, btl_em10.o, btl_em13.o, btl_em14.o, btl_em15.o, btl_em16.o, btl_em17.o, btl_em18.o, btl_em19.o, btl_em1a.o, btl_em1b.o, btl_em1c.o, btl_em1f.o, btl_em20.o, btl_em21.o, btl_em22.o, btl_em23.o, btl_em24.o, btl_em25.o, btl_em26.o, btl_em27.o, btl_em28.o, btl_em2b.o, btl_em2e.o, btl_em2f.o, btl_em31.o, btl_em32.o, btl_em33.o, btl_em34.o, btl_em35.o, btl_em37.o, btl_em39.o, btl_em44.o, btl_em45.o, btl_em46.o, btl_em4b.o, btl_em67.o, btl_em71.o, btl_em77.o, btl_em78.o, btl_em79.o, btl_em81.o, btl_em82.o, btl_em83.o, btl_em84.o, btl_em85.o, btl_em86.o, btl_em87.o, btl_em88.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -1199,7 +1209,7 @@ LABEL_95:
         result = t->at<u32>(32);
         t->at<u32>(32) = P(result + 1);
         if ( t->at<u32>(32) == 14 )
-          result = Se_On(0, 28, 0);
+          Se_On(0, 28, 0);
         if ( t->at<s32>(32) > 120 )
         {
           ++t->at<u8>(25);
@@ -1342,7 +1352,6 @@ void em00_efc_task(task_st* t) {
 // 8012A518 em00_efc_init_task__FP7task_st
 void em00_efc_init_task(task_st* t) {
     f64 v1 = 0;
-    f64 v2 = 0;
     f64 v3 = 0;
     f64 v5 = 0;
     s32 v6 = 0;
@@ -1352,15 +1361,14 @@ void em00_efc_init_task(task_st* t) {
     s32 v10 = 0;
     f64 v12 = 0;
 
-  v1 = mem<f32>(gc<u8>(0x805B3378) + 1 * (48));
-  v2 = mem<f64>(gc<u8>(0x805B3378) + 1 * (56));
-  v3 = mem<f32>(gc<u8>(0x805B3378) + 1 * (48));
-  v5 = mem<f32>(gc<u8>(0x805B3378) + 1 * (52));
+  v1 = 0.0f;
+  v3 = 0.0f;
+  v5 = 1.0f;
   v6 = t->at<u32>(12);
   t->at<u32>(156) = P(mem<u32>(v6 + 156));
   t->at<u32>(152) = 1;
   v12 = mem<u32>(v6 + 156) ^ 0x80000000;
-  make_eparts( 578, (f32)((f32)v12 - (f32)v2), v1, v3, v5, P(&t->at<u8>(168)), P(&t->at<u8>(152)), nullptr, P(t));
+  make_eparts( 578, (f32)((f64)(s32)(mem<u32>(v6 + 156))), v1, v3, v5, P(&t->at<u8>(168)), P(&t->at<u8>(152)), nullptr, P(t));
   v7 = t->at<u32>(12);
   v8 = G<s32>(0x805ABDF8) + 43896 * t->at<u32>(156);
   if ( mem<u16>(v8) )
@@ -1457,7 +1465,7 @@ void em01_efc_task(task_st* t) {
               v29 = (rand() % 501) ^ 0x80000000 | 0x4330000000000000LL;
               v16 = (f32)((f64)(s32)((rand() % 501)));
               v30 = ((rand() % 360) << 16) ^ 0x80000000 | 0x4330000000000000LL;
-              v31 = (s32)(((f64)(s32)(((rand() % 360) << 16))) / mem<f64>(gc<u8>(0x805B3378) + 1 * (64)));
+              v31 = (s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0);
               rot_x_matrix(v31, P(v25));
               result = make_efc( 0, P(v9 + 39), P(&t->at<u8>(152)), 0, P(t), v13, (f32)((f32)(v27 * (f32)v16) + (f32)v14), (f32)((f32)(v28 * (f32)v16) + (f32)v15), 0.5f);
             }
@@ -1468,7 +1476,7 @@ void em01_efc_task(task_st* t) {
               v31 = (rand() % 1001) ^ 0x80000000 | 0x4330000000000000LL;
               v18 = (f32)((f64)(s32)((rand() % 1001)));
               v30 = ((rand() % 360) << 16) ^ 0x80000000 | 0x4330000000000000LL;
-              v29 = (s32)(((f64)(s32)(((rand() % 360) << 16))) / mem<f64>(gc<u8>(0x805B3378) + 1 * (64)));
+              v29 = (s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0);
               rot_y_matrix(v29, P(v25));
               v19 = (f32)((f32)(v26 * (f32)v18) + (f32)v17);
               v20 = (f32)((f32)(v28 * (f32)v18) + (f32)v17);
@@ -1680,7 +1688,7 @@ void em03_idol_task(task_st* t) {
     if ( !mem<u16>(result + 12) )
     {
       if ( mem<u16>(v3 + 4) )
-        { Se_On(0, (s16)(v1 + 128), 0); return; }
+        return Se_On(0, (s16)(v1 + 128), 0);
     }
   }
   return;
@@ -1821,7 +1829,7 @@ void em07_idol_task(task_st* t) {
     if ( !mem<u16>(result + 12) )
     {
       if ( mem<u16>(v3 + 4) )
-        { Se_On(0, mem<s16>(gc<u8>(0x805AB8C8) + 2 * (v1 - 3)), 0); return; }
+        return Se_On(0, mem<s16>(gc<u8>(0x805AB8C8) + 2 * (v1 - 3)), 0);
     }
   }
   return;
@@ -1849,7 +1857,7 @@ void em08_idol_task(task_st* t) {
       result = mem<u32>(result + 252);
       v2 = mem<s16>(result + 12);
       if ( v2 == 7 || v2 == 42 )
-        { Se_On(0, 256, 0); return; }
+        return Se_On(0, 256, 0);
     }
   }
   return;
@@ -2548,7 +2556,7 @@ s32 sub_8012C688(s32 a1) {
 
 // 8012C6CC em10_skill120__FP7task_st
 void em10_skill120(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     f32& v10 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v11 = *reinterpret_cast<f32*>(frame_ + 12);
     f32 (&v12)[2] = *reinterpret_cast<f32 (*)[2]>(frame_ + 16);
@@ -3137,7 +3145,7 @@ void em15_chg_req(task_st* t) {
       make_efc( 4, 0, 0, 0, P(t), (f32)(2000.0f + mem<f32>(v4 + 72)), (f32)(mem<f32>(v4 + 76) - 1000.0f), mem<f32>(v4 + 80), 1.0f);
       make_efc( 4, 0, 0, 0, P(t), (f32)(2500.0f + mem<f32>(v4 + 72)), (f32)(mem<f32>(v4 + 76) - 1000.0f), (f32)(500.0f + mem<f32>(v4 + 80)), 1.0f);
       make_efc( 4, 0, 0, 0, P(t), (f32)(2500.0f + mem<f32>(v4 + 72)), (f32)(mem<f32>(v4 + 76) - 1000.0f), (f32)(mem<f32>(v4 + 80) - 500.0f), 1.0f);
-      result = Se_On(0, 30, 0);
+      Se_On(0, 30, 0);
       mem<u32>(v4 + 52) = 2;
     }
     if ( t->at<s32>(32) > 60 )
@@ -4725,7 +4733,7 @@ void em19_atk_pre_task(task_st* t) {
 
 // 8012FE8C em19_skill158__FP7task_st
 void em19_skill158(task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     u32 (&v26)[6] = *reinterpret_cast<u32 (*)[6]>(frame_ + 8);
     u8* v2 = nullptr;
     s8 v3 = 0;
@@ -9096,7 +9104,7 @@ s32 sub_80136BD4(s32 a1) {
 
 // 80136C0C em_skill041__FP7task_st
 void em_skill041(task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     f32& v28 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v29 = *reinterpret_cast<f32*>(frame_ + 12);
     f32 (&v30)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 16);

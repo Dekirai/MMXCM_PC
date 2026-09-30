@@ -1,7 +1,17 @@
 // effectcore.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/efc/efc.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -19,7 +29,7 @@
 
 // 80175DD8 sp3d_type04_move__FP7task_stP9ESET_WORK
 s32 sp3d_type04_move(task_st* t, u8* a2) {
-    alignas(8) u8 frame_[48] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v47 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v48 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v49 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -242,7 +252,7 @@ LABEL_37:
 
 // 80176738 sp3d_type03_move__FP7task_stP9ESET_WORK
 s32 sp3d_type03_move(task_st* t, u8* a2) {
-    alignas(8) u8 frame_[56] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v32 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v33 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v34 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -444,7 +454,7 @@ LABEL_45:
 
 // 80176D8C sp3d_type01_move__FP7task_stP9ESET_WORK
 s32 sp3d_type01_move(task_st* t, u8* a2) {
-    alignas(8) u8 frame_[48] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v47 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v48 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v49 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -650,7 +660,7 @@ LABEL_37:
 
 // 80177668 sp3d_type00_move__FP7task_stP9ESET_WORK
 s32 sp3d_type00_move(task_st* t, u8* a2) {
-    alignas(8) u8 frame_[56] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v32 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v33 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v34 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -1281,7 +1291,7 @@ LABEL_37:
 
 // 80178DC0 mdl_type03_move__FP7task_stP9ESET_WORK
 s32 mdl_type03_move(task_st* t, u8* a2) {
-    alignas(8) u8 frame_[104] = {};  // original stack layout
+    alignas(8) u8 frame_[128] = {};  // original stack layout
     f32& v63 = *reinterpret_cast<f32*>(frame_ + 16);
     f32& v64 = *reinterpret_cast<f32*>(frame_ + 20);
     f32& v65 = *reinterpret_cast<f32*>(frame_ + 24);
@@ -1618,7 +1628,7 @@ LABEL_45:
 
 // 80179838 mdl_type02_move__FP7task_stP9ESET_WORK
 s32 mdl_type02_move(task_st* t, u8* a2) {
-    alignas(8) u8 frame_[64] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v51 = *reinterpret_cast<f32*>(frame_ + 16);
     f32& v52 = *reinterpret_cast<f32*>(frame_ + 20);
     f32& v53 = *reinterpret_cast<f32*>(frame_ + 24);
@@ -1893,7 +1903,7 @@ LABEL_41:
 
 // 80179FC4 mdl_type01_move__FP7task_stP9ESET_WORK
 s32 mdl_type01_move(task_st* t, u8* a2) {
-    alignas(8) u8 frame_[104] = {};  // original stack layout
+    alignas(8) u8 frame_[128] = {};  // original stack layout
     f32& v57 = *reinterpret_cast<f32*>(frame_ + 16);
     f32& v58 = *reinterpret_cast<f32*>(frame_ + 20);
     f32& v59 = *reinterpret_cast<f32*>(frame_ + 24);
@@ -2203,7 +2213,7 @@ LABEL_41:
 
 // 8017A9A4 mdl_type00_move__FP7task_stP9ESET_WORK
 s32 mdl_type00_move(task_st* t, u8* a2) {
-    alignas(8) u8 frame_[64] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v51 = *reinterpret_cast<f32*>(frame_ + 16);
     f32& v52 = *reinterpret_cast<f32*>(frame_ + 20);
     f32& v53 = *reinterpret_cast<f32*>(frame_ + 24);
@@ -3051,7 +3061,7 @@ s32 disp_sprite_custom2(u8* a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, 
 
 // 8017C44C disp_sprite_custom__FP11POLY_DIRECTfffsssUl
 s32 disp_sprite_custom(u8* a1, f64 a2, f64 a3, f64 a4, s16 a5, s16 a6, s16 a7, u32 a8) {
-    alignas(8) u8 frame_[96] = {};  // original stack layout
+    alignas(8) u8 frame_[272] = {};  // original stack layout
     f32& v81 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v82 = *reinterpret_cast<f32*>(frame_ + 12);
     f32 (&v83)[2] = *reinterpret_cast<f32 (*)[2]>(frame_ + 16);

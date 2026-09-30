@@ -1,7 +1,17 @@
 // ef502.o, ef503.o, ef504.o, ef505.o, ef506.o, ef508.o, ef512.o, ef516.o, ef517.o, ef518.o, ef521.o, ef524.o, ef525.o, ef527.o, ef533.o, ef534.o, ef541.o, ef546.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/efc/efc.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -765,7 +775,7 @@ LABEL_17:
 
 // 80148760 effect516_move__FP7task_st
 void effect516_move(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     f32 (&v14)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     s32 v2 = 0;
     s32 v3 = 0;
@@ -867,7 +877,7 @@ void effect516_move(task_st* t) {
 
 // 80148A90 effect517_move__FP7task_st
 void effect517_move(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[32] = {};  // original stack layout
     f32 (&v25)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     s32 v2 = 0;
     s32 v3 = 0;

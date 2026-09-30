@@ -1,7 +1,17 @@
 // btl_menu.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -19,7 +29,7 @@
 
 // 80117B00 b_menu_z_sub_tank_task__FP7task_st
 void b_menu_z_sub_tank_task(task_st* t) {
-    alignas(8) u8 frame_[48] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v49 = *reinterpret_cast<f32*>(frame_ + 16);
     f32& v50 = *reinterpret_cast<f32*>(frame_ + 20);
     f32 (&v51)[5] = *reinterpret_cast<f32 (*)[5]>(frame_ + 24);
@@ -386,7 +396,7 @@ LABEL_69:
 
 // 801184C8 b_menu_z_item_task__FP7task_st
 void b_menu_z_item_task(task_st* t) {
-    alignas(8) u8 frame_[40] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     f32& v23 = *reinterpret_cast<f32*>(frame_ + 16);
     f32& v24 = *reinterpret_cast<f32*>(frame_ + 20);
     f32 (&v25)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 24);
@@ -508,7 +518,7 @@ void b_menu_z_item_task(task_st* t) {
         }
         else
         {
-          a1 = P((u32)Se_On(0, 3, 0));
+          Se_On(0, 3, 0);
         }
       }
       goto LABEL_62;
@@ -1096,7 +1106,7 @@ void b_menu_item(task_st* t) {
         }
         else
         {
-          result = Se_On(0, 3, 0);
+          Se_On(0, 3, 0);
         }
       }
       break;
@@ -1341,7 +1351,7 @@ void b_menu_sub_tank(task_st* t) {
         }
         else
         {
-          a1 = P((u32)Se_On(0, 3, 0));
+          Se_On(0, 3, 0);
         }
       }
       break;
@@ -1924,7 +1934,7 @@ LABEL_33:
 
 // 8011AEA0 b_menu_task__FP7task_st
 void b_menu_task(task_st* t) {
-    alignas(8) u8 frame_[48] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     f32& v16 = *reinterpret_cast<f32*>(frame_ + 16);
     f32& v17 = *reinterpret_cast<f32*>(frame_ + 20);
     f32 (&v18)[5] = *reinterpret_cast<f32 (*)[5]>(frame_ + 24);

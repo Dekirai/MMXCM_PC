@@ -1,7 +1,17 @@
 // btl_swep.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -112,7 +122,7 @@ s32 b_pl_swep054(s32 a1, s32 a2, u8* a3, task_st* t) {
   mem<u16>(mem<u32>(a3 + 252) + 14) = 0;
   set_chr_anim(P(mem<u32>(a3 + 252)));
   mem<u16>(a3 + 150) = P(get_atan2( (f32)(mem<f32>(a3 + 42600) - mem<f32>(a3 + 72)), (f32)(mem<f32>(a3 + 42608) - mem<f32>(a3 + 80))));
-  return Se_On(0, 394, 0);
+  { Se_On(0, 394, 0); return 0; }
 }
 
 // 80123D7C b_pl_swep053__FiiP11BTL_FIGHTERP7task_st
@@ -186,7 +196,7 @@ s32 b_pl_swep053(s32 a1, s32 a2, u8* a3, task_st* t) {
   mem<u16>(mem<u32>(a3 + 252) + 14) = 0;
   set_chr_anim(P(mem<u32>(a3 + 252)));
   mem<u16>(a3 + 150) = P(get_atan2( (f32)(mem<f32>(a3 + 42600) - mem<f32>(a3 + 72)), (f32)(mem<f32>(a3 + 42608) - mem<f32>(a3 + 80))));
-  return Se_On(0, 394, 0);
+  { Se_On(0, 394, 0); return 0; }
 }
 
 // 80123FDC b_pl_swep052__FiiP11BTL_FIGHTERP7task_st
@@ -773,14 +783,14 @@ s32 b_pl_base_swep_attack(s32 a1, s32 a2, u8* a3, task_st* t) {
   switch ( v19 )
   {
     case 1:
-      return Se_On(0, (s16)(a1 + 41), 0);
+      { Se_On(0, (s16)(a1 + 41), 0); return 0; }
     case 2:
       if ( a1 )
-        return Se_On(0, 417, 0);
+        { Se_On(0, 417, 0); return 0; }
       else
-        return Se_On(0, 189, 0);
+        { Se_On(0, 189, 0); return 0; }
     case 4:
-      return Se_On(0, (s16)(a1 + 415), 0);
+      { Se_On(0, (s16)(a1 + 415), 0); return 0; }
   }
   return result;
 }

@@ -4,6 +4,7 @@
 // original addresses, so a u32 holding a GC pointer is a native pointer.
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
@@ -45,6 +46,10 @@ struct MemRef {
     static V load(std::uintptr_t addr) {
         if constexpr (sizeof(V) == 1) {
             return *reinterpret_cast<const V*>(addr);
+        } else if constexpr (sizeof(V) == 8 && std::is_integral_v<V>) {
+            // 64-bit values (text ids) keep the original word order in any
+            // memory: the game also writes them as two 32-bit halves.
+            return static_cast<V>((static_cast<u64>(MemRef<u32>::load(addr)) << 32) | MemRef<u32>::load(addr + 4));
         } else {
             if (be_region(addr)) return be<V>::load(reinterpret_cast<const unsigned char*>(addr));
             return *reinterpret_cast<const V*>(addr);
@@ -53,6 +58,9 @@ struct MemRef {
     static void store(std::uintptr_t addr, V v) {
         if constexpr (sizeof(V) == 1) {
             *reinterpret_cast<V*>(addr) = v;
+        } else if constexpr (sizeof(V) == 8 && std::is_integral_v<V>) {
+            MemRef<u32>::store(addr, static_cast<u32>(static_cast<u64>(v) >> 32));
+            MemRef<u32>::store(addr + 4, static_cast<u32>(v));
         } else if (be_region(addr)) {
             be<V>::store(reinterpret_cast<unsigned char*>(addr), v);
         } else {
@@ -184,6 +192,8 @@ inline void wrf32(u32 address, f32 v) { wrf32(reinterpret_cast<void*>(static_cas
 inline s16 shiword(u32 v) { return static_cast<s16>(v >> 16); }
 inline s8 sbyte1(u32 v) { return static_cast<s8>(v >> 16); }
 inline s32 abs32(s32 v) { return v < 0 ? -v : v; }
+// PowerPC reciprocal square root estimate.
+inline f64 __frsqrte(f64 x) { return 1.0 / std::sqrt(x); }
 // Bit-level views IDA uses on words, 64-bit values and floats.
 inline u32 bits_of(f32 f) {
     u32 v;
@@ -198,6 +208,15 @@ inline u32 lodword(u64 v) { return static_cast<u32>(v); }
 inline u32 lodword(f32 f) { return bits_of(f); }
 inline u32 lodword(u32 v) { return v; }
 inline u32 lodword(s32 v) { return static_cast<u32>(v); }
+// 64-bit register pairs (Hex-Rays HIDWORD(v) = x / LODWORD(v) = x).
+template <typename T>
+inline T set_hidword(T v, u32 hi) {
+    return static_cast<T>((static_cast<u64>(v) & 0xFFFFFFFFull) | (static_cast<u64>(hi) << 32));
+}
+template <typename T>
+inline T set_lodword(T v, u32 lo) {
+    return static_cast<T>((static_cast<u64>(v) & 0xFFFFFFFF00000000ull) | lo);
+}
 // memset as called by the original code (returns the destination).
 inline u32 gc_memset(u32 dst, s32 value, u32 size) {
     std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(dst)), value, size);

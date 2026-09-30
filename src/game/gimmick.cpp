@@ -70,7 +70,7 @@ void door(task_st* t) {
             if (get_distance(x, z) < 3000.0f && !g_word21AC) {
                 if (flag_or_none(t->at<s32>(264))) {
                     VECTOR3D pos{x, t->at<f32>(48), z};
-                    Se_On(0, t->at<s32>(40) == 3 ? 71 : 37, &pos);
+                    Se_On(0, t->at<s32>(40) == 3 ? 71 : 37, reinterpret_cast<f32*>(&pos));
                     g_sclCur = t->at<s16>(260);
                     g_sclNext = t->at<s16>(262);
                     g_word21AC = 1;
@@ -96,7 +96,7 @@ void door(task_st* t) {
         case 2:
             if (get_distance(x, z) > 4000.0f) {
                 VECTOR3D pos{x, t->at<f32>(48), z};
-                Se_On(0, t->at<s32>(40) == 3 ? 72 : 38, &pos);
+                Se_On(0, t->at<s32>(40) == 3 ? 72 : 38, reinterpret_cast<f32*>(&pos));
                 ++t->mode;
             }
             break;
@@ -1621,7 +1621,7 @@ void guard_roid(task_st* t) {
             break;
         case 6:
             t->at<s8>(200) = 0;
-            make_npc_face(0, 0, &t->at<s8>(200), t->prio + 1, t);
+            make_npc_face(0, 0, reinterpret_cast<const char*>(&t->at<s8>(200)), t->prio + 1, t);
             ++t->mode;
             break;
         case 7:
@@ -1644,7 +1644,7 @@ void guard_roid(task_st* t) {
     s32 se = t->at<s32>(40);
     if (se >= 0) {
         if (g_pauseCount) pos = {500000.0f, 500000.0f, 500000.0f};
-        if (!(static_cast<u32>(g_frameCount) % static_cast<u32>(se + 10))) Se_PanChange(0, static_cast<s16>(se + 62), &pos);
+        if (!(static_cast<u32>(g_frameCount) % static_cast<u32>(se + 10))) Se_PanChange(nullptr, static_cast<s16>(se + 62), reinterpret_cast<f32*>(&pos));
     }
     MATRIX& m = t->at<MATRIX>(96);
     unit_matrix(&m);
@@ -1659,7 +1659,7 @@ void guard_roid(task_st* t) {
 void conveyor(task_st* t) {
     VECTOR3D pos{(t->at<f32>(80) + t->at<f32>(88)) * 0.5f, 0.0f, (t->at<f32>(84) + t->at<f32>(92)) * 0.5f};
     if (g_pauseCount) pos = {500000.0f, 500000.0f, 500000.0f};
-    if ((g_frameCount & 0xF) == t->at<s16>(60)) Se_PanChange(0, static_cast<s16>(t->at<s32>(68)), &pos);
+    if ((g_frameCount & 0xF) == t->at<s16>(60)) Se_PanChange(nullptr, static_cast<s16>(t->at<s32>(68)), reinterpret_cast<f32*>(&pos));
     if (g_pauseCount) return;
     if (t->at<s32>(64) == 943 && check_flag(934)) return;
     t->at<s32>(76) = 0;
@@ -1864,7 +1864,7 @@ void make_guard_roid(u8* info, task_st* parent) {
     s32 se = t->at<s32>(40);
     if (se >= 0) {
         Se_On(0, static_cast<s16>(se + 62), nullptr);
-        Se_PanChange(0, static_cast<s16>(se + 62), &pos);
+        Se_PanChange(nullptr, static_cast<s16>(se + 62), reinterpret_cast<f32*>(&pos));
     }
     make_eparts(796, 0.0f, 0.0f, 0.0f, 1.0f, &t->at<MATRIX>(96), nullptr, chr, nullptr);
     make_eparts(797, 0.0f, 0.0f, 0.0f, 1.0f, &t->at<MATRIX>(96), nullptr, chr, nullptr);
@@ -1900,7 +1900,7 @@ void make_conveyor(u8* info, task_st* parent) {
     VECTOR3D pos{(r.x0 + r.x1) * 0.5f, 0.0f, (r.y0 + r.y1) * 0.5f};
     t->at<s32>(68) = rds32(gc<u8>(0x8024C0EC) + 4 * rds16(info + 20));
     Se_On(0, static_cast<s16>(t->at<s32>(68)), nullptr);
-    Se_PanChange(0, static_cast<s16>(t->at<s32>(68)), &pos);
+    Se_PanChange(nullptr, static_cast<s16>(t->at<s32>(68)), reinterpret_cast<f32*>(&pos));
     t->mode = 0;
 }
 
@@ -2144,7 +2144,7 @@ void alarm(task_st* t) {
                 t->at<s32>(60) = 2;
                 timer = 180;
                 VECTOR3D p{x, y, z};
-                Se_On(0, 497, &p);
+                Se_On(0, 497, reinterpret_cast<f32*>(&p));
             }
             fade = 100;
             break;
@@ -2276,7 +2276,7 @@ void pad_se(const u8* part, VECTOR3D* pos, bool start) {
     default: return;
     }
     if (start) Se_On(0, se, nullptr);
-    Se_PanChange(0, se, pos);
+    Se_PanChange(nullptr, se, reinterpret_cast<f32*>(pos));
 }
 
 // +25 index, +32 timer, +40 state (0 idle, 1 counting down, 2 powered),
@@ -2815,7 +2815,7 @@ void vender(task_st* t) {
         entry_lockon(nullptr, &t->at<f32>(44), &t->at<f32>(64), &t->at<f32>(52), &t->at<s32>(80));
         if (g_plMode == 2) {
             t->child_done = 0;
-            make_vender_sys(t->at<s16>(42), t, &t->at<u8>(160));
+            make_vender_sys(t->at<s16>(42), t, P(&t->at<u8>(160)));
             ++t->mode;
         }
     } else if (m == 3) {

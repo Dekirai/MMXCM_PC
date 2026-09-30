@@ -1,7 +1,17 @@
 // btl_effect.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -197,7 +207,7 @@ s32 b_damage_disp_pass_add(u8* a1, s32 a2, s32 a3) {
 
 // 8010AF64 b_make_damage_disp__Fiiii
 s32 b_make_damage_disp(s32 a1, s32 a2, s32 a3, s32 a4) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u8 (&v121)[24] = *reinterpret_cast<u8 (*)[24]>(frame_ + 8);
     s32 result = 0;
     f32* v9 = nullptr;

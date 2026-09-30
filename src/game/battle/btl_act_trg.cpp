@@ -1,7 +1,17 @@
 // btl_act_trg.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -1682,7 +1692,7 @@ s32 pl08_act_trg_disp(u8* a1) {
 
 // 800DBF50 pl08_act_trg__FP7task_st
 void pl08_act_trg(task_st* t) {
-    alignas(8) u8 frame_[64] = {};  // original stack layout
+    alignas(8) u8 frame_[112] = {};  // original stack layout
     f32& v54 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v55 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v56 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -2467,7 +2477,7 @@ LABEL_21:
 
 // 800DD5BC pl06_act_trg_disp__FP13PL06_ACT_WORK
 s32 pl06_act_trg_disp(u8* a1) {
-    alignas(8) u8 frame_[48] = {};  // original stack layout
+    alignas(8) u8 frame_[160] = {};  // original stack layout
     s16 (&v49)[4] = *reinterpret_cast<s16 (*)[4]>(frame_ + 16);
     f64& v50 = *reinterpret_cast<f64*>(frame_ + 24);
     s64& v51 = *reinterpret_cast<s64*>(frame_ + 32);
@@ -5631,7 +5641,7 @@ s32 pl02_sort_card(u8* a1) {
 
 // 800E2924 pl02_act_trg__FP7task_st
 void pl02_act_trg(task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     s32& v76 = *reinterpret_cast<s32*>(frame_ + 8);
     s32& v77 = *reinterpret_cast<s32*>(frame_ + 12);
     s32& v78 = *reinterpret_cast<s32*>(frame_ + 16);

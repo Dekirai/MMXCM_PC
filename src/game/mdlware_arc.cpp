@@ -174,13 +174,13 @@ void set_arc() {
             e.w24 = fds16(d, 16);
             break;
         }
-        case 0xA: set_pool(d, h->size); break;
-        case 0xB: set_proj(d, h->size); break;
-        case 0xC: set_sdir(d, h->size); break;
-        case 0xD: set_sdt(d, h->size); break;
+        case 0xA: set_pool(P(d), h->size); break;
+        case 0xB: set_proj(P(d), h->size); break;
+        case 0xC: set_sdir(P(d), h->size); break;
+        case 0xD: set_sdt(P(d), h->size); break;
         case 0xE:
             if (g_arcCur->level || static_cast<s16>(Serch_PushARAM()) <= 0) {
-                set_samp(d, h->size, id2name(id));
+                set_samp(P(d), h->size, reinterpret_cast<u8*>(const_cast<char*>(id2name(id))));
             }
             // Samples are copied to ARAM; the following data (the next memory
             // level) starts where the sample data was.

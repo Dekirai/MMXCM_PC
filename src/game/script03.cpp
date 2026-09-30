@@ -594,7 +594,7 @@ void script03(task_st* t) {
           if ( t->at<u32>(32) == 60 )
           {
             flag_on(829);
-            a1 = (u32)Se_On(0, 50, 0);
+            Se_On(0, 50, 0);
           }
           if ( t->at<s32>(32) > 150 )
             goto LABEL_688;
@@ -1229,7 +1229,7 @@ LABEL_289:
           if ( t->at<u32>(32) == 60 )
           {
             flag_on(831);
-            a1 = (u32)Se_On(0, 50, 0);
+            Se_On(0, 50, 0);
           }
           if ( t->at<s32>(32) > 150 )
             goto LABEL_688;
@@ -1274,7 +1274,7 @@ LABEL_289:
           if ( t->at<u32>(32) == 60 )
           {
             flag_on(830);
-            a1 = (u32)Se_On(0, 50, 0);
+            Se_On(0, 50, 0);
           }
           if ( t->at<s32>(32) > 150 )
             goto LABEL_688;
@@ -1445,7 +1445,7 @@ LABEL_362:
           if ( t->at<u32>(32) == 60 )
           {
             flag_on(822);
-            a1 = (u32)Se_On(0, 112, 0);
+            Se_On(0, 112, 0);
           }
           if ( t->at<s32>(32) > 150 )
             goto LABEL_688;
@@ -1490,7 +1490,7 @@ LABEL_362:
           if ( t->at<u32>(32) == 60 )
           {
             flag_on(823);
-            a1 = (u32)Se_On(0, 112, 0);
+            Se_On(0, 112, 0);
           }
           if ( t->at<s32>(32) > 150 )
             goto LABEL_688;

@@ -1,7 +1,17 @@
 // btl_calc.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -916,7 +926,7 @@ s32 btl_pre_calc(u8* a1, u8* a2) {
         v10 = 1.0f;
         at<u16>(v2, 32) |= 0x8000u;
         make_efc( 53, P(v7 + 43896 * v8 + 156), 0, P(v7 + 43896 * v8 + 42600), 0, mem<f32>(v7 + 43896 * v8 + 72), mem<f32>(v7 + 43896 * v8 + 76), mem<f32>(v7 + 43896 * v8 + 80), v10);
-        a1 = P((u8*)Se_On(0, 275, 0));
+        Se_On(0, 275, 0);
       }
       else if ( v9 >= 1 )
       {
@@ -1035,7 +1045,7 @@ s32 pl_waza148_calc(u8* a1, u8* a2) {
 
 // 800EB158 pl_waza144_calc__FP17_BTL_JUDGMENT_REQP16BTL_JUDGMENT_TBL
 s32 pl_waza144_calc(u8* a1, u8* a2) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[32] = {};  // original stack layout
     u32 (&v14)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 8);
     s32 v3 = 0;
     s32 v4 = 0;
@@ -3043,7 +3053,7 @@ LABEL_20:
 
 // 800EE2C4 b_crush_check__FiiP16BTL_JUDGMENT_TBLP14BTL_SKILL_DATA
 s32 b_crush_check(s32 a1, s32 a2, u8* a3, u8* a4) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u32 (&v21)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 8);
     s32 v7 = 0;
     s32 result = 0;
@@ -3320,7 +3330,7 @@ s32 b_speed_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       }
       result = b_speed_reel_cheange_req();
       if ( v21 >= 0 )
-        result = Se_On(0, 135, 0);
+        Se_On(0, 135, 0);
       if ( a2 < 3 && v21 < 0 )
       {
         result = b_max_counter_check(++G<s32>(0x804A38E0));
@@ -3458,7 +3468,7 @@ s32 b_shield_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         result = b_damage_mess_entry(a2, 17, v21, 0);
       }
       if ( v21 >= 0 )
-        result = Se_On(0, 135, 0);
+        Se_On(0, 135, 0);
       if ( a2 < 3 && v21 < 0 )
       {
         result = b_max_counter_check(++G<s32>(0x804A38E0));
@@ -3596,7 +3606,7 @@ s32 b_armor_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         result = b_damage_mess_entry(a2, 16, v21, 0);
       }
       if ( v21 >= 0 )
-        result = Se_On(0, 135, 0);
+        Se_On(0, 135, 0);
       if ( a2 < 3 && v21 < 0 )
       {
         result = b_max_counter_check(++G<s32>(0x804A38E0));
@@ -3738,7 +3748,7 @@ LABEL_17:
         result = b_damage_mess_entry(a2, 15, v21, 0);
       }
       if ( v21 >= 0 )
-        result = Se_On(0, 135, 0);
+        Se_On(0, 135, 0);
       if ( a2 < 3 && v21 < 0 )
       {
         result = b_max_counter_check(++G<s32>(0x804A38E0));
@@ -3916,7 +3926,7 @@ s32 b_le_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
 
 // 800EF5CC b_virus_check__FiiP16BTL_JUDGMENT_TBLP14BTL_SKILL_DATA
 s32 b_virus_check(s32 a1, s32 a2, u8* a3, u8* a4) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u32 (&v23)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 8);
     s32 v4 = 0;
     s32 result = 0;
@@ -4054,7 +4064,7 @@ LABEL_27:
     mem<u16>(a3 + 16) |= 0x80u;
     mem<u32>(v9 + 552) |= 1u;
     make_efc( 436, P(v9 + 156), 0, P(v9 + 42600), 0, (f32)(mem<f32>(v9 + 72) + mem<f32>(v9 + 84)), (f32)(mem<f32>(v9 + 76) + mem<f32>(v9 + 88)), (f32)(mem<f32>(v9 + 80) + mem<f32>(v9 + 92)), v22);
-    result = Se_On(0, 31, 0);
+    Se_On(0, 31, 0);
   }
   else
   {
@@ -4077,7 +4087,7 @@ LABEL_44:
 
 // 800EF8D8 b_blind_check__FiiP16BTL_JUDGMENT_TBLP14BTL_SKILL_DATA
 s32 b_blind_check(s32 a1, s32 a2, u8* a3, u8* a4) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u32 (&v23)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 8);
     s32 v4 = 0;
     s32 result = 0;
@@ -4215,7 +4225,7 @@ LABEL_27:
     mem<u16>(a3 + 16) |= 0x10u;
     mem<u32>(v9 + 552) |= 8u;
     make_efc( 435, P(v9 + 156), 0, P(v9 + 42600), 0, (f32)(mem<f32>(v9 + 72) + mem<f32>(v9 + 84)), (f32)(mem<f32>(v9 + 76) + mem<f32>(v9 + 88)), (f32)(mem<f32>(v9 + 80) + mem<f32>(v9 + 92)), v22);
-    result = Se_On(0, 31, 0);
+    Se_On(0, 31, 0);
   }
   else
   {
@@ -4238,7 +4248,7 @@ LABEL_44:
 
 // 800EFBE4 b_bousou_check__FiiP16BTL_JUDGMENT_TBLP14BTL_SKILL_DATA
 s32 b_bousou_check(s32 a1, s32 a2, u8* a3, u8* a4) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u32 (&v23)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 8);
     s32 v4 = 0;
     s32 result = 0;
@@ -4400,7 +4410,7 @@ LABEL_44:
 
 // 800EFEF0 b_bind_check__FiiP16BTL_JUDGMENT_TBLP14BTL_SKILL_DATA
 s32 b_bind_check(s32 a1, s32 a2, u8* a3, u8* a4) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u32 (&v22)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 8);
     s32 v4 = 0;
     s32 result = 0;
@@ -4538,7 +4548,7 @@ LABEL_27:
     mem<u32>(v9 + 552) |= 2u;
     b_speed_reel_cheange_req();
     mem<u32>(v9 + 560) = 8;
-    result = Se_On(0, 32, 0);
+    Se_On(0, 32, 0);
   }
   else
   {
@@ -4561,7 +4571,7 @@ LABEL_44:
 
 // 800F01D0 b_ice_check__FiiP16BTL_JUDGMENT_TBLP14BTL_SKILL_DATA
 s32 b_ice_check(s32 a1, s32 a2, u8* a3, u8* a4) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u32 (&v22)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 8);
     s32 v4 = 0;
     s32 result = 0;
@@ -4698,7 +4708,7 @@ LABEL_27:
     mem<u32>(v9 + 552) &= 0xFFFFFFED;
     mem<u32>(v9 + 552) |= 4u;
     mem<u32>(v9 + 556) = 8;
-    result = Se_On(0, 33, 0);
+    Se_On(0, 33, 0);
   }
   else
   {
@@ -5785,15 +5795,15 @@ LABEL_33:
     result = make_efc( mem<s16>(a1 + 76), P(v4 + 156), 0, P(v4 + 42600), 0, (f32)(mem<f32>(v4 + 72) + mem<f32>(v4 + 84)), (f32)(mem<f32>(v4 + 76) + mem<f32>(v4 + 88)), (f32)(mem<f32>(v4 + 80) + mem<f32>(v4 + 92)), 1.0f);
     if ( v8 == 5 )
     {
-      result = Se_On(0, 322, 0);
+      Se_On(0, 322, 0);
     }
     else if ( v8 == 24 )
     {
-      result = Se_On(0, 33, 0);
+      Se_On(0, 33, 0);
     }
   }
   if ( mem<s16>(a1 + 50) >= 3 )
-    return Se_On(0, 24, 0);
+    { Se_On(0, 24, 0); return 0; }
   return result;
 }
 
@@ -7611,7 +7621,7 @@ LABEL_30:
           result = b_damage_mess_entry(a2, 15, v13, 0);
         }
         if ( v13 >= 0 )
-          result = Se_On(0, 135, 0);
+          Se_On(0, 135, 0);
         if ( a2 < 3 && v13 < 0 )
         {
           result = b_max_counter_check(++G<s32>(0x804A38E0));
@@ -7643,7 +7653,7 @@ LABEL_30:
           result = b_damage_mess_entry(a2, 16, v16, 0);
         }
         if ( v16 >= 0 )
-          result = Se_On(0, 135, 0);
+          Se_On(0, 135, 0);
         if ( a2 < 3 && v16 < 0 )
         {
           result = b_max_counter_check(++G<s32>(0x804A38E0));
@@ -7675,7 +7685,7 @@ LABEL_30:
           result = b_damage_mess_entry(a2, 17, v19, 0);
         }
         if ( v19 >= 0 )
-          result = Se_On(0, 135, 0);
+          Se_On(0, 135, 0);
         if ( a2 < 3 && v19 < 0 )
         {
           result = b_max_counter_check(++G<s32>(0x804A38E0));
@@ -7708,7 +7718,7 @@ LABEL_30:
         }
         result = b_speed_reel_cheange_req();
         if ( v22 >= 0 )
-          result = Se_On(0, 135, 0);
+          Se_On(0, 135, 0);
         if ( a2 < 3 && v22 < 0 )
         {
           result = b_max_counter_check(++G<s32>(0x804A38E0));

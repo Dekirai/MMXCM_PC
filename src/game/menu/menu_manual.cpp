@@ -1,0 +1,60 @@
+// Menu-side functions reconstructed by hand; work/tools/gen_module.py skips
+// the addresses listed here.
+#include "game/menu/menu.h"
+
+#include "game/memory.h"
+#include "platform/sdk/dolphin.h"
+
+#include <cstring>
+
+// ------------------------------------------------------------ gbaradar.o
+// The Game Boy Advance radar needs a GBA on a controller port; the PC port
+// never has one, so the link side does nothing while the item list the
+// field code registers is kept as in the original.
+
+// 80096B70 gbaradar__Fv
+void gbaradar() {}
+
+// 800970E8 DoCommunicate__FP8GbaParam
+s32 DoCommunicate(u8*) { return 0; }
+
+// 80097370 DoProbe__FP8GbaParam
+s32 DoProbe(u8*) { return 0; }
+
+// 800976B8 sub_800976B8
+s32 sub_800976B8() { return 0; }
+
+// 800976D0 entry_gba_item__Fff
+void entry_gba_item(f32 x, f32 z) {
+    s32 n = G<s32>(0x805ABD68);
+    if (n == 4) return;
+    G<s32>(0x805ABD68) = n + 1;
+    G<f32>(0x805313C0 + 8 * n) = x;
+    G<f32>(0x805313C4 + 8 * n) = z;
+}
+
+// 80097700 init_gbaradar_status__Fv
+void init_gbaradar_status() {
+    G<s32>(0x804A3918) = 0;
+    G<s32>(0x804A391C) = -1;
+    G<s32>(0x804A3920) = 0;
+    G<s32>(0x804A3924) = 0;
+    G<s32>(0x804A3928) = 0;
+    G<s32>(0x804A392C) = 1;
+}
+
+// 80097730 init_gbaradar__Fv
+void init_gbaradar() {
+    GBAInit();
+    for (s32 i = 0; i < 4; ++i) {
+        u8* p = &G<u8>(0x80551400 + 44 * i);
+        std::memset(p, 0, 44);
+        p[40] = static_cast<u8>(i);
+    }
+    init_gbaradar_status();
+    G<s32>(0x805ABD68) = 0;
+}
+
+// 800977C0 load_gba_image__FPSc
+// Loaded the GBA program sent over the link cable; nothing to load here.
+void load_gba_image(char* state) { *state = 2; }

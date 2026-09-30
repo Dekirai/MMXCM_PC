@@ -1,7 +1,17 @@
 // btl_cockpit.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -267,7 +277,7 @@ LABEL_80:
 
 // 800F820C disp_fs__FP19BATTLE_COCKPIT_WORK
 s32 disp_fs(u8* a1) {
-    alignas(8) u8 frame_[40] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v13 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v14 = *reinterpret_cast<f32*>(frame_ + 12);
     f64& v15 = *reinterpret_cast<f64*>(frame_ + 16);

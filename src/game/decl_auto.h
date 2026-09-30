@@ -5,4 +5,4 @@
 #include "game/engine.h"
 
 void lockon(task_st* a1);  // cockpit.o
-s32 stage_fig_add(s32 a1);  // demoview.o
+u32 sub_800054F4(u32 result, u32 a2, s32 a3);  // unknown

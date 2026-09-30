@@ -1,7 +1,17 @@
 // btl_appear.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -149,7 +159,7 @@ void battle_appear_210(task_st* t) {
   {
     if ( v2 < 3 && !mem<u32>(a1 + 140) )
     {
-      Stream_Stop_Stereo(P(a1));
+      Stream_Stop_Stereo();
       b_stream_start(mem<s16>(mem<u32>(G<s32>(0x805ABDF8) + 614548)));
       Se_Off_Grp(-1);
       mem<u32>(t) = 0x800E7EDCu;

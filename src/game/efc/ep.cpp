@@ -1,7 +1,17 @@
 // ep1057.o, ep243.o, ep246.o, ep283.o, ep289.o, ep290.o, ep380.o, ep760.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/efc/efc.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -253,7 +263,7 @@ void eparts247_move(task_st* t) {
 
 // 8017E2FC eparts246_move__FP7task_st
 void eparts246_move(task_st* t) {
-    alignas(8) u8 frame_[40] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     f32 (&v7)[6] = *reinterpret_cast<f32 (*)[6]>(frame_ + 16);
     s32 result = 0;
     s32 v3 = 0;
@@ -598,7 +608,7 @@ LABEL_22:
 
 // 8017EE28 eparts380_move__FP7task_st
 void eparts380_move(task_st* t) {
-    alignas(8) u8 frame_[56] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32 (&v26)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     f64& v27 = *reinterpret_cast<f64*>(frame_ + 24);
     s32& v29 = *reinterpret_cast<s32*>(frame_ + 36);

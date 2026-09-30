@@ -32,6 +32,7 @@ s64 local_seconds_since_2000() {
 }  // namespace
 
 void OSInit() {}
+void OSInitAlarm() {}
 
 OSTime OSGetTime() {
     using namespace std::chrono;
@@ -109,6 +110,7 @@ u32 g_retraceCount = 0;
 void VIInit() {}
 void VIWaitForRetrace() {
     dvd_process();
+    card_process();
     host_frame();
     ++g_retraceCount;
 }

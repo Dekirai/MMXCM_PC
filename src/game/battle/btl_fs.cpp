@@ -1,7 +1,17 @@
 // btl_fs.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -104,7 +114,7 @@ s32 get_bonus_fme() {
 
 // 8010F58C b_final_strike__FP7task_st
 void b_final_strike(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     f32& v46 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v47 = *reinterpret_cast<f32*>(frame_ + 12);
     f32 (&v48)[2] = *reinterpret_cast<f32 (*)[2]>(frame_ + 16);
@@ -566,7 +576,7 @@ void make_fs_control_task(task_st* t) {
 
 // 8011028C b_fs_check__FP7task_st
 void b_fs_check(task_st* t) {
-    alignas(8) u8 frame_[1056] = {};  // original stack layout
+    alignas(8) u8 frame_[1072] = {};  // original stack layout
     f32& v40 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v41 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v42 = *reinterpret_cast<f32*>(frame_ + 16);

@@ -20,16 +20,6 @@ task_st* completing_child(task_st* parent, s32 value) {
     return t;
 }
 }  // namespace
-
-void init_card() {}
-void make_memcard(u32 mode, task_st* parent) {
-    log_once("memcard: not implemented yet (mode %u)", mode);
-    completing_child(parent, 1);
-}
-void init_gbaradar() {}
-void gbaradar() {}
-void load_gba_image(s8* state) { *state = 2; }
-void init_minimap() {}
 void make_movie(task_st* parent, s32) {
     log_once("movie: not implemented yet");
     completing_child(parent, 2);
@@ -37,42 +27,6 @@ void make_movie(task_st* parent, s32) {
 void movie_stop() {}
 void movie_close() {}
 void do_anten() {}
-
-// slib
-void SoundInit() {}
-void Sound_OutputMode(s32) {}
-void set_pool(u8*, u32) {}
-void set_proj(u8*, u32) {}
-void set_sdir(u8*, u32) {}
-void set_sdt(u8*, u32) {}
-void set_samp(u8*, u32, const char*) {}
-u16 Serch_PushARAM() { return 1; }
-void Se_Pop() {}
-s32 Se_On(s32, s32, void*) { return -1; }
-void Se_Off(s32, s32) {}
-void Se_Off_Grp(s32) {}
-void Se_PanChange(s32, s32, void*) {}
-void Se_Change(s32, s32, s32, s32, s32) {}
-void Se_Master_Vol(s32) {}
-void Stream_Stop_All() {}
-// Without stream playback a started stream reports "playing" once, so code
-// waiting for it to start and then to end moves on.
-namespace {
-bool g_streamStarted = false;
-}
-void Stream_Start(s32) { g_streamStarted = true; }
-void Stream_Stop_Mono(s32) {}
-s32 Stream_Check(s32) {
-    if (!g_streamStarted) return 0;
-    g_streamStarted = false;
-    return 1;
-}
-void Stream_FadeOut_Stereo(s32) {}
-void make_config(task_st* parent) { completing_child(parent, 1); }
-void haken_status_init() {}
-void heya_status_init() {}
-void Set_Stream_Status(s32) {}
-s32 Check_Stream_Status(s32) { return 0; }
 
 // Parent tasks wait for child_done; these finish immediately.
 namespace {
@@ -82,47 +36,10 @@ void done_task(task_st* t, const char* what) {
     kill_task(t);
 }
 }  // namespace
-void make_demoview(task_st* parent) { log_once("demoview: not implemented yet"); completing_child(parent, 1); }
-void check_target_data(s32) {}
-void make_worldmap(task_st* parent) { log_once("worldmap: not implemented yet"); completing_child(parent, 1); }
-void clear_minimap_tbl() {}
-void minimap_flag_on(s16) {}
-void last_door_flg_clear() {}
-void make_minimap(task_st*) {}
-void make_blockmap(task_st* parent) { completing_child(parent, 1); G<s32>(0x804A2070) = 0; }
 void make_lockon(task_st*) {}
 void make_stage_name(task_st*) {}
-void make_cockpit(task_st* parent) { (void)parent; G<s32>(0x804A2070) = 0; }
 void make_dbgwin(task_st*) {}
-void set_hakensaki(s32) {}
-void init_gbaradar_status() {}
-void make_trans(u8*, task_st*) {}
-void make_npc0(u8*, task_st*) {}
-void disp_stage_name(f32, f32, f32, f32, s16) {}
-void entry_gba_item(f32, f32) {}
-void remove_minimap_tbl(u8*) {}
-void entry_minimap_tbl(u8*) {}
-void last_door_flg_on() {}
 void entry_lockon(s16*, f32*, f32*, f32*, s32*) {}
-void make_npc_face(s16, u64, s8*, u32, task_st* parent) { completing_child(parent, 1); }
-void make_vender_sys(s32, task_st* parent, u8*) { completing_child(parent, 1); }
-s32 vender_flag_check(u32*, s32, s32) { return 1; }
-void disp_wire_chr(f32, f32, s16) {}
-void minimap_flag_on2(s16, s16) {}
-void make_help(task_st* parent, s32, s32) { completing_child(parent, 1); }
-void set_metto(s32) {}
-void make_shop(task_st* parent, s16, s16) { completing_child(parent, 1); }
-void last_door_flg_seton(s32) {}
-void dv_flag_on(u32*, s16, s16) {}
-s32 dv_check_flag(u32*, s16, s16) { return 0; }
-void make_terminal(task_st* parent) { completing_child(parent, 1); }
-void make_rackfile(task_st* parent) { completing_child(parent, 1); }
-void make_poster(task_st* parent) { completing_child(parent, 1); }
-void make_haken(task_st* parent) { completing_child(parent, 1); }
-void make_figure(task_st* parent) { completing_child(parent, 1); }
-void make_design(task_st* parent) { completing_child(parent, 1); }
-void make_bgmplayer(task_st* parent) { completing_child(parent, 1); }
-void Stream_Stop_Stereo(s32) {}
 
 // Helpers for the generated placeholders in stubs_auto.cpp.
 void stub_log(const char* name) { log_once("%s: not implemented yet", name); }

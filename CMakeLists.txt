@@ -37,7 +37,7 @@ FetchContent_MakeAvailable(SDL3 imgui_src)
 find_package(OpenGL REQUIRED)
 
 file(GLOB MMXCM_GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/game/*.cpp ${CMAKE_SOURCE_DIR}/src/game/battle/*.cpp
-     ${CMAKE_SOURCE_DIR}/src/game/efc/*.cpp)
+     ${CMAKE_SOURCE_DIR}/src/game/efc/*.cpp ${CMAKE_SOURCE_DIR}/src/game/menu/*.cpp ${CMAKE_SOURCE_DIR}/src/game/snd/*.cpp)
 file(GLOB MMXCM_PLATFORM_SOURCES CONFIGURE_DEPENDS
   ${CMAKE_SOURCE_DIR}/src/common/*.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/*.cpp

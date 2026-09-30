@@ -124,7 +124,7 @@ void system_task(task_st* t) {
         }
         break;
     case -2:
-        load_gba_image(&t->at<s8>(27));
+        load_gba_image(reinterpret_cast<char*>(&t->at<s8>(27)));
         if (t->at<s8>(27) == 2) {
             t->at<s8>(27) = 0;
             ++t->mode;

@@ -14,17 +14,27 @@
 #pragma comment(lib, "dbghelp.lib")
 
 namespace {
+void log_stack(HANDLE thread, CONTEXT ctx);
+
 LONG WINAPI on_crash(EXCEPTION_POINTERS* ep) {
-    HANDLE process = GetCurrentProcess();
-    HANDLE thread = GetCurrentThread();
-    SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES);
-    SymInitialize(process, nullptr, TRUE);
     const EXCEPTION_RECORD* er = ep->ExceptionRecord;
     log_error("crash: exception 0x%08lX at %p", er->ExceptionCode, er->ExceptionAddress);
     if (er->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2)
         log_error("crash: %s address 0x%08llX", er->ExceptionInformation[0] ? "write to" : "read from",
                   static_cast<unsigned long long>(er->ExceptionInformation[1]));
-    CONTEXT ctx = *ep->ContextRecord;
+    log_stack(GetCurrentThread(), *ep->ContextRecord);
+    std::fflush(nullptr);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+void log_stack(HANDLE thread, CONTEXT ctx) {
+    HANDLE process = GetCurrentProcess();
+    static bool symInit = false;
+    if (!symInit) {
+        SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES);
+        SymInitialize(process, nullptr, TRUE);
+        symInit = true;
+    }
     STACKFRAME64 frame{};
     frame.AddrPC.Offset = ctx.Eip;
     frame.AddrPC.Mode = AddrModeFlat;
@@ -50,8 +60,38 @@ LONG WINAPI on_crash(EXCEPTION_POINTERS* ep) {
         else
             log_error("  #%02d %s +0x%llX", i, name, static_cast<unsigned long long>(disp));
     }
-    std::fflush(nullptr);
-    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+// Hang watchdog: when the main thread stops presenting frames for a few
+// seconds, its current stack is written to the log (once per hang).
+HANDLE g_mainThread = nullptr;
+volatile LONG g_frameTick = 0;
+
+DWORD WINAPI watchdog(LPVOID) {
+    LONG last = -1;
+    int still = 0;
+    bool reported = false;
+    for (;;) {
+        Sleep(1000);
+        const LONG now = g_frameTick;
+        if (now != last) {
+            last = now;
+            still = 0;
+            reported = false;
+            continue;
+        }
+        if (++still < 5 || reported) continue;
+        reported = true;
+        SuspendThread(g_mainThread);
+        CONTEXT ctx{};
+        ctx.ContextFlags = CONTEXT_FULL;
+        if (GetThreadContext(g_mainThread, &ctx)) {
+            log_error("hang: no frame for %d s, main thread stack:", still);
+            log_stack(g_mainThread, ctx);
+            std::fflush(nullptr);
+        }
+        ResumeThread(g_mainThread);
+    }
 }
 
 // Length of an x86 `div`/`idiv` instruction (opcode F6/F7 with ModRM), or 0.
@@ -112,7 +152,13 @@ LONG WINAPI on_divide(EXCEPTION_POINTERS* ep) {
 void install_crash_handler() {
     AddVectoredExceptionHandler(1, on_divide);
     SetUnhandledExceptionFilter(on_crash);
+    DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_mainThread, 0, FALSE,
+                    DUPLICATE_SAME_ACCESS);
+    CreateThread(nullptr, 0, watchdog, nullptr, 0, nullptr);
 }
+
+void crash_note_frame() { InterlockedIncrement(&g_frameTick); }
 #else
 void install_crash_handler() {}
+void crash_note_frame() {}
 #endif

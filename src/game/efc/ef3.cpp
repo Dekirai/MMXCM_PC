@@ -1,7 +1,17 @@
 // ef314.o, ef315.o, ef316.o, ef317.o, ef319.o, ef321.o, ef323.o, ef325.o, ef327.o, ef329.o, ef330.o, ef331.o, ef332.o, ef333.o, ef334.o, ef335.o, ef336.o, ef337.o, ef338.o, ef339.o, ef340.o, ef341.o, ef344.o, ef345.o, ef346.o, ef347.o, ef348.o, ef365.o, ef367.o, ef369.o, ef370.o, ef371.o, ef372.o, ef373.o, ef374.o, ef377.o, ef378.o, ef379.o, ef380.o, ef381.o, ef383.o, ef384.o, ef385.o, ef386.o, ef387.o, ef388.o, ef389.o, ef390.o, ef391.o, ef392.o, ef393.o, ef396.o, ef397.o, ef398.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/efc/efc.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -2928,7 +2938,7 @@ void effect346_move(task_st* t) {
 
 // 801859C8 eparts1672_move__FP7task_st
 void eparts1672_move(task_st* t) {
-    alignas(8) u8 frame_[64] = {};  // original stack layout
+    alignas(8) u8 frame_[96] = {};  // original stack layout
     f32 (&v31)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     f64& v32 = *reinterpret_cast<f64*>(frame_ + 24);
     s32& v34 = *reinterpret_cast<s32*>(frame_ + 36);
@@ -5417,7 +5427,7 @@ void effect522_move(task_st* t) {
 
 // 8018A2A8 effect389_move__FP7task_st
 void effect389_move(task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u32 (&v12)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 8);
     u8* v2 = nullptr;
     s32 v3 = 0;

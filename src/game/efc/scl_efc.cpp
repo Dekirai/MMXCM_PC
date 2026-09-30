@@ -1,7 +1,17 @@
 // scl_efc.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/efc/efc.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -30,9 +40,9 @@ void kankyou_oto(task_st* t) {
     ++t->at<u8>(24);
   }
   if ( g_pauseCount )
-    return Se_Change(0, 494, 0, 64, 64);
+    { Se_Change(0, 494, 0, 64, 64); return; }
   else
-    return Se_Change(0, 494, 110, 64, 64);
+    { Se_Change(0, 494, 110, 64, 64); return; }
 }
 
 // 8003E458 s0306_d62__FP7task_st
@@ -148,7 +158,7 @@ void s0306_d62(task_st* t) {
             { u64 id_ = name2id("d64"); v3 = (u32)(id_ >> 32); v4 = (u32)id_; }
             t->at<u32>(92) = P(v4);
             t->at<u32>(88) = P(v3);
-            t->at<u32>(56) = P(alloc_chr_info(t->at<u64>(88)));
+            t->at<u32>(56) = P(alloc_chr_info(mem<u64>(&t->at<u8>(88))));
             mem<u16>(t->at<u32>(56) + 8) = 0;
             mem<u16>(t->at<u32>(56) + 12) = 0;
             mem<u16>(t->at<u32>(56) + 14) = 1;
@@ -183,7 +193,7 @@ void s0306_d62(task_st* t) {
             { u64 id_ = name2id("d64"); v15 = (u32)(id_ >> 32); v16 = (u32)id_; }
             t->at<u32>(92) = P(v16);
             t->at<u32>(88) = P(v15);
-            t->at<u32>(56) = P(alloc_chr_info(t->at<u64>(88)));
+            t->at<u32>(56) = P(alloc_chr_info(mem<u64>(&t->at<u8>(88))));
             mem<u16>(t->at<u32>(56) + 8) = 0;
             mem<u16>(t->at<u32>(56) + 12) = 0;
             mem<u16>(t->at<u32>(56) + 14) = 1;
@@ -218,7 +228,7 @@ void s0306_d62(task_st* t) {
             { u64 id_ = name2id("d65"); v26 = (u32)(id_ >> 32); v27 = (u32)id_; }
             t->at<u32>(92) = P(v27);
             t->at<u32>(88) = P(v26);
-            t->at<u32>(56) = P(alloc_chr_info(t->at<u64>(88)));
+            t->at<u32>(56) = P(alloc_chr_info(mem<u64>(&t->at<u8>(88))));
             mem<u16>(t->at<u32>(56) + 8) = 0;
             mem<u16>(t->at<u32>(56) + 12) = 0;
             mem<u16>(t->at<u32>(56) + 14) = 1;
@@ -254,7 +264,7 @@ void s0306_d62(task_st* t) {
             { u64 id_ = name2id("d64"); v37 = (u32)(id_ >> 32); v38 = (u32)id_; }
             t->at<u32>(92) = P(v38);
             t->at<u32>(88) = P(v37);
-            t->at<u32>(56) = P(alloc_chr_info(t->at<u64>(88)));
+            t->at<u32>(56) = P(alloc_chr_info(mem<u64>(&t->at<u8>(88))));
             mem<u16>(t->at<u32>(56) + 8) = 0;
             mem<u16>(t->at<u32>(56) + 12) = 0;
             mem<u16>(t->at<u32>(56) + 14) = 1;
@@ -289,7 +299,7 @@ void s0306_d62(task_st* t) {
             { u64 id_ = name2id("d65"); v48 = (u32)(id_ >> 32); v49 = (u32)id_; }
             t->at<u32>(92) = P(v49);
             t->at<u32>(88) = P(v48);
-            t->at<u32>(56) = P(alloc_chr_info(t->at<u64>(88)));
+            t->at<u32>(56) = P(alloc_chr_info(mem<u64>(&t->at<u8>(88))));
             mem<u16>(t->at<u32>(56) + 8) = 0;
             mem<u16>(t->at<u32>(56) + 12) = 0;
             mem<u16>(t->at<u32>(56) + 14) = 1;
@@ -329,7 +339,7 @@ void s0306_d62(task_st* t) {
   rot_z_matrix(t->at<u16>(86), P(&t->at<u8>(96)));
   rot_y_matrix(t->at<u16>(84), P(&t->at<u8>(96)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(96)));
-  return disp_eob( P(&t->at<u8>(96)), P((u8*)(t->at<u32>(56) + 3864)), t->at<u64>(88), 0xFFFFFFFF, 17, 13);
+  return disp_eob( P(&t->at<u8>(96)), P((u8*)(t->at<u32>(56) + 3864)), mem<u64>(&t->at<u8>(88)), 0xFFFFFFFF, 17, 13);
 }
 
 // 8003EC40 s1010_panel__FP7task_st
@@ -515,7 +525,7 @@ void s1019_boss_efc(task_st* t) {
 
 // 8003F1C0 s07_jamming__FP7task_st
 void s07_jamming(task_st* t) {
-    alignas(8) u8 frame_[72] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v23 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v24 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v25 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -1040,7 +1050,7 @@ void s0611_door(task_st* t) {
 
 // 80040880 conveyor_se__FP7task_st
 void conveyor_se(task_st* t) {
-    alignas(8) u8 frame_[48] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     f32& v5 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v6 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v7 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -1083,7 +1093,7 @@ void conveyor_se(task_st* t) {
   if ( t->at<u8>(24) == 1 )
   {
     for ( i = 0; i < 3; ++i )
-      Se_PanChange(0, (s16)(i + 122), P(&v5));
+      result = Se_PanChange(0, (s16)(i + 122), P(&v5));
   }
   else if ( !t->at<u8>(24) )
   {
@@ -1710,7 +1720,7 @@ void s1007m34567(task_st* t) {
     }
     unit_matrix(P(&t->at<u8>(80)));
     trans_matrix( t->at<f32>(44), (f32)(t->at<f32>(48) + t->at<f32>(64)), t->at<f32>(52), P(&t->at<u8>(80)));
-    return disp_mdl(P(&t->at<u8>(80)), t->at<u64>(72), 0, 0, 0);
+    return disp_mdl(P(&t->at<u8>(80)), mem<u64>(&t->at<u8>(72)), 0, 0, 0);
   }
   else if ( v2 == 5 || v2 == 6 )
   {
@@ -1741,7 +1751,7 @@ void s1007m34567(task_st* t) {
     unit_matrix(P(&t->at<u8>(80)));
     rot_y_matrix(t->at<u16>(68), P(&t->at<u8>(80)));
     trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(80)));
-    return disp_mdl(P(&t->at<u8>(80)), t->at<u64>(72), 0, 0, 0);
+    return disp_mdl(P(&t->at<u8>(80)), mem<u64>(&t->at<u8>(72)), 0, 0, 0);
   }
   return;
 }
@@ -2157,7 +2167,7 @@ void s0104_01(task_st* t) {
           t->at<u32>(32) = 0;
           ++t->at<u8>(24);
           t->at<u16>(68) = 1;
-          result = Se_On(0, 496, 0);
+          Se_On(0, 496, 0);
         }
       }
       else if ( v6 >= 2 )
@@ -2194,7 +2204,7 @@ void s0104_01(task_st* t) {
             {
               t->at<u32>(32) = 0;
               ++t->at<u8>(24);
-              result = Se_On(0, 495, 0);
+              Se_On(0, 495, 0);
             }
           }
         }
@@ -3036,7 +3046,7 @@ void s0221_croud(task_st* t) {
 
 // 8004416C s08m03__FP7task_st
 void s08m03(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[32] = {};  // original stack layout
     f32& v14 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v15 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v16 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -3124,7 +3134,7 @@ void s08m03(task_st* t) {
   rot_x_matrix(t->at<u16>(66), P(&t->at<u8>(72)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(72)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(72)));
-  return disp_mdl(P(&t->at<u8>(72)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(72)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 80044388 moyamoya__FP7task_st
@@ -3152,6 +3162,7 @@ void moyamoya(task_st* t) {
     f64 v28 = 0;
     u32 v29 = 0;
     u32 v30 = 0;
+    s32 result = 0;
     f64 v38 = 0;
     f64 v39 = 0;
     f64 v40 = 0;
@@ -3276,9 +3287,9 @@ void moyamoya(task_st* t) {
     ++*v7;
   }
   if ( g_pauseCount )
-    Se_Change(0, 502, 0, 64, 64);
+    result = Se_Change(0, 502, 0, 64, 64);
   else
-    Se_Change(0, 502, (s32)(3.4375 * at<f32>(v7, 356)), 64, 64);
+    result = Se_Change(0, 502, (s32)(3.4375 * at<f32>(v7, 356)), 64, 64);
   return;
 }
 
@@ -3410,7 +3421,7 @@ void s10m07(task_st* t) {
   unit_matrix(P(&t->at<u8>(68)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl2( P(&t->at<u8>(68)), t->at<u64>(56), 0xFFFFFFFF, 4, 18, 0, 0.0f, 0.0f, 0);
+  return disp_mdl2( P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0xFFFFFFFF, 4, 18, 0, 0.0f, 0.0f, 0);
 }
 
 // 80044D34 custom_fog2__FP7task_st
@@ -3583,7 +3594,7 @@ void s04mdl_disp(task_st* t) {
   {
     unit_matrix(P(&t->at<u8>(68)));
     trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-    return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, 0);
+    return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
   }
   return;
 }
@@ -3675,7 +3686,7 @@ void s05m03(task_st* t) {
     trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(84)));
     rot_y_matrix(t->at<u16>(68), P(&t->at<u8>(84)));
     trans_matrix(t->at<f32>(72), t->at<f32>(76), t->at<f32>(80), P(&t->at<u8>(84)));
-    return disp_mdl(P(&t->at<u8>(84)), t->at<u64>(56), 0, 0, 0);
+    return disp_mdl(P(&t->at<u8>(84)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
   }
   return;
 }
@@ -3831,7 +3842,7 @@ void s0706_01(task_st* t) {
 
 // 800458C4 s0706_00__FP7task_st
 void s0706_00(task_st* t) {
-    alignas(8) u8 frame_[96] = {};  // original stack layout
+    alignas(8) u8 frame_[176] = {};  // original stack layout
     f32 (&v60)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     f64& v61 = *reinterpret_cast<f64*>(frame_ + 24);
     f64& v62 = *reinterpret_cast<f64*>(frame_ + 32);
@@ -4393,7 +4404,7 @@ void s0401_door(task_st* t) {
 
 // 8004695C s0703_door__FP7task_st
 void s0703_door(task_st* t) {
-    alignas(8) u8 frame_[112] = {};  // original stack layout
+    alignas(8) u8 frame_[208] = {};  // original stack layout
     u32 (&v32)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 16);
     u32 (&v33)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 28);
     f64 (&v34)[5] = *reinterpret_cast<f64 (*)[5]>(frame_ + 56);
@@ -4566,7 +4577,7 @@ void s1005_sky(task_st* t) {
 
 // 80046D44 s0105_kaminari__FP7task_st
 void s0105_kaminari(task_st* t) {
-    alignas(8) u8 frame_[544] = {};  // original stack layout
+    alignas(8) u8 frame_[592] = {};  // original stack layout
     f64& v54 = *reinterpret_cast<f64*>(frame_ + 496);
     s32& v56 = *reinterpret_cast<s32*>(frame_ + 508);
     s32& v58 = *reinterpret_cast<s32*>(frame_ + 516);
@@ -4985,7 +4996,7 @@ void s10m04(task_st* t) {
   unit_matrix(P(&t->at<u8>(68)));
   rot_z_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 80047E8C sub_80047E8C
@@ -5082,7 +5093,7 @@ void s09m11_13(task_st* t) {
   v15 = (mem<s16>((u32)((gc<u8>(0x802C2EE4))) + 2 * (14 * t->at<s16>(42))) << 16) ^ 0x80000000;
   rot_y_matrix((s32)(((f64)(s32)((mem<s16>((u32)((gc<u8>(0x802C2EE4))) + 2 * (14 * t->at<s16>(42))) << 16))) / 360.0), P(&t->at<u8>(76)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(76)));
-  return disp_mdl(P(&t->at<u8>(76)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(76)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 800481D4 s03kingyo__FP7task_st
@@ -5161,7 +5172,7 @@ void s09m5_8(task_st* t) {
   unit_matrix(P(&t->at<u8>(68)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 800483DC s09m02__FP7task_st
@@ -5208,7 +5219,7 @@ void s09m02(task_st* t) {
   rot_z_matrix(t->at<u16>(66), P(&t->at<u8>(68)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 80048518 s09m010304__FP7task_st
@@ -5290,12 +5301,12 @@ void s09m010304(task_st* t) {
   unit_matrix(P(&t->at<u8>(68)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 800486C4 security_block__FP7task_st
 void security_block(task_st* t) {
-    alignas(8) u8 frame_[344] = {};  // original stack layout
+    alignas(8) u8 frame_[400] = {};  // original stack layout
     f32& v59 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v60 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v61 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -5750,7 +5761,7 @@ void s05m01_02(task_st* t) {
   }
   unit_matrix(P(&t->at<u8>(60)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(60)));
-  return disp_mdl3( P(&t->at<u8>(60)), t->at<u64>(112), (t->at<s16>(56) << 16) | 0xFF000000 | (t->at<s16>(56) << 8) | 0xFF, 16, 0, 0, -1);
+  return disp_mdl3( P(&t->at<u8>(60)), mem<u64>(&t->at<u8>(112)), (t->at<s16>(56) << 16) | 0xFF000000 | (t->at<s16>(56) << 8) | 0xFF, 16, 0, 0, -1);
 }
 
 // 8004951C s02m06p__FP7task_st
@@ -5866,7 +5877,7 @@ void s05m02(task_st* t) {
   rot_x_matrix(t->at<u16>(66), P(&t->at<u8>(68)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 800498B8 s06m01__FP7task_st
@@ -5922,7 +5933,7 @@ void s06m01(task_st* t) {
   rot_z_matrix(t->at<u16>(66), P(&t->at<u8>(68)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 80049A1C custom_fog__FP7task_st
@@ -6021,7 +6032,7 @@ void custom_fog(task_st* t) {
 
 // 80049CB0 s05m01__FP7task_st
 void s05m01(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[32] = {};  // original stack layout
     f32& v12 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v13 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v14 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -6347,7 +6358,7 @@ LABEL_71:
   rot_z_matrix(t->at<u16>(66), P(&t->at<u8>(72)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(72)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(72)));
-  return disp_mdl(P(&t->at<u8>(72)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(72)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 8004A558 steam2__FP7task_st
@@ -6513,7 +6524,7 @@ void s02m17(task_st* t) {
   unit_matrix(P(&t->at<u8>(68)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, -1);
+  return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, -1);
 }
 
 // 8004AA38 s02m16__FP7task_st
@@ -6584,7 +6595,7 @@ void s02m16(task_st* t) {
   rot_z_matrix(t->at<u16>(66), P(&t->at<u8>(72)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(72)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(72)));
-  return disp_mdl(P(&t->at<u8>(72)), t->at<u64>(56), 0, 0, -1);
+  return disp_mdl(P(&t->at<u8>(72)), mem<u64>(&t->at<u8>(56)), 0, 0, -1);
 }
 
 // 8004ABE4 s02m15__FP7task_st
@@ -6610,7 +6621,7 @@ void s02m15(task_st* t) {
   unit_matrix(P(&t->at<u8>(68)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, -1);
+  return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, -1);
 }
 
 // 8004ACB8 s02m18__FP7task_st
@@ -6636,7 +6647,7 @@ void s02m18(task_st* t) {
   unit_matrix(P(&t->at<u8>(68)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 8004AD8C s02m14__FP7task_st
@@ -6667,8 +6678,8 @@ void s02m14(task_st* t) {
   unit_matrix(P(&t->at<u8>(76)));
   rot_x_matrix(t->at<u16>(72), P(&t->at<u8>(76)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(76)));
-  disp_mdl(P(&t->at<u8>(76)), t->at<u64>(56), 0, 0, 0);
-  return disp_mdl(P(&t->at<u8>(76)), t->at<u64>(64), 0, 0, -1);
+  disp_mdl(P(&t->at<u8>(76)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(76)), mem<u64>(&t->at<u8>(64)), 0, 0, -1);
 }
 
 // 8004AE94 s08m01__FP7task_st
@@ -6694,7 +6705,7 @@ void s08m01(task_st* t) {
   unit_matrix(P(&t->at<u8>(68)));
   rot_x_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
-  return disp_mdl(P(&t->at<u8>(68)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 8004AF68 steam__FP7task_st
@@ -6789,7 +6800,7 @@ void ring03(task_st* t) {
   rot_z_matrix(t->at<u16>(66), P(&t->at<u8>(72)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(72)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(72)));
-  return disp_mdl(P(&t->at<u8>(72)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(72)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 8004B23C s03m07__FP7task_st
@@ -7114,7 +7125,7 @@ void ring0221(task_st* t) {
   rot_x_matrix(t->at<u16>(66), P(&t->at<u8>(72)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(72)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(72)));
-  return disp_mdl(P(&t->at<u8>(72)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(72)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 8004BC18 propera02__FP7task_st
@@ -7169,8 +7180,8 @@ LABEL_15:
   rot_z_matrix(t->at<u16>(74), P(&t->at<u8>(76)));
   rot_y_matrix(t->at<u16>(72), P(&t->at<u8>(76)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(76)));
-  disp_mdl(P(&t->at<u8>(76)), t->at<u64>(56), 0, 0, 0);
-  disp_mdl2( P(&t->at<u8>(76)), t->at<u64>(64), 0xFFFFFFFF, 4, 20, 0, 0.0f, 0.0f, 0);
+  disp_mdl(P(&t->at<u8>(76)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
+  disp_mdl2( P(&t->at<u8>(76)), mem<u64>(&t->at<u8>(64)), 0xFFFFFFFF, 4, 20, 0, 0.0f, 0.0f, 0);
   if ( t->at<s16>(42) < 2 )
   {
     v8 = name2id("s0221_3");
@@ -7207,8 +7218,8 @@ void s02m07(task_st* t) {
   unit_matrix(P(&t->at<u8>(76)));
   rot_y_matrix(t->at<u16>(72), P(&t->at<u8>(76)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(76)));
-  disp_mdl(P(&t->at<u8>(76)), t->at<u64>(56), 0, 0, 0);
-  return disp_mdl2( P(&t->at<u8>(76)), t->at<u64>(64), 0xFFFFFFFF, 4, 20, 0, 0.0f, 0.0f, 0);
+  disp_mdl(P(&t->at<u8>(76)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
+  return disp_mdl2( P(&t->at<u8>(76)), mem<u64>(&t->at<u8>(64)), 0xFFFFFFFF, 4, 20, 0, 0.0f, 0.0f, 0);
 }
 
 // 8004BF2C rotor03__FP7task_st
@@ -7278,7 +7289,7 @@ void hane02(task_st* t) {
   rot_z_matrix(t->at<u16>(66), P(&t->at<u8>(72)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(72)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(72)));
-  return disp_mdl(P(&t->at<u8>(72)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(72)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 8004C134 hashira02__FP7task_st
@@ -7349,7 +7360,7 @@ void rotor02(task_st* t) {
   rot_y_matrix(t->at<u16>(66), P(&t->at<u8>(72)));
   rot_x_matrix(t->at<u16>(64), P(&t->at<u8>(72)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(72)));
-  return disp_mdl(P(&t->at<u8>(72)), t->at<u64>(56), 0, 0, 0);
+  return disp_mdl(P(&t->at<u8>(72)), mem<u64>(&t->at<u8>(56)), 0, 0, 0);
 }
 
 // 8004C390 ring02__FP7task_st
@@ -7550,11 +7561,11 @@ void get_ta_offset(s16 a1, s16* a2) {
       break;
     case 10:
       result = (s32)&g_frameCount;
-      if ( (u32)g_gameFrames < 0xAD3 )
+      if ( (u32)&g_gameFrames < 0xAD3 )
       {
-        if ( (u32)g_gameFrames < 0x9B4 )
+        if ( (u32)&g_gameFrames < 0x9B4 )
         {
-          if ( (u32)g_gameFrames < 0x909 )
+          if ( (u32)&g_gameFrames < 0x909 )
           {
             mem<s16>(a2) = 57;
           }
@@ -7655,7 +7666,7 @@ void get_ta_offset(s16 a1, s16* a2) {
       result = (s32)(gc<u8>(0x805AB4A0));
       break;
     case 100:
-      mem<s16>(a2) = P(((u32)g_gameFrames >> 3) & 7);
+      mem<s16>(a2) = P(((u32)&g_gameFrames >> 3) & 7);
       result = (s32)&g_frameCount;
       break;
     case 101:
@@ -7740,56 +7751,56 @@ void get_ts_offset(s16 a1, f32* a2, f32* a3) {
     case 0:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v6 = 0.004166666883975267 * ((f64)(u32)((u32)g_gameFrames));
+      v6 = 0.004166666883975267 * ((f64)(u32)((u32)&g_gameFrames));
       v84 = (s32)v6 ^ 0x80000000;
       mem<f32>(a3) = v6 - ((f64)(s32)((s32)v6));
       break;
     case 1:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v8 = 0.004999999888241291 * ((f64)(u32)((u32)g_gameFrames));
+      v8 = 0.004999999888241291 * ((f64)(u32)((u32)&g_gameFrames));
       v68 = (s32)v8 ^ 0x80000000;
       mem<f32>(a3) = v8 - ((f64)(s32)((s32)v8));
       break;
     case 2:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v10 = 0.0055555556900799274 * ((f64)(u32)((u32)g_gameFrames));
+      v10 = 0.0055555556900799274 * ((f64)(u32)((u32)&g_gameFrames));
       v69 = (s32)v10 ^ 0x80000000;
       mem<f32>(a3) = v10 - ((f64)(s32)((s32)v10));
       break;
     case 3:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v12 = 0.0016700000269338489 * ((f64)(u32)((u32)g_gameFrames));
+      v12 = 0.0016700000269338489 * ((f64)(u32)((u32)&g_gameFrames));
       v70 = (s32)v12 ^ 0x80000000;
       mem<f32>(a3) = v12 - ((f64)(s32)((s32)v12));
       break;
     case 4:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v14 = 0.008333333767950535 * ((f64)(u32)((u32)g_gameFrames));
+      v14 = 0.008333333767950535 * ((f64)(u32)((u32)&g_gameFrames));
       v71 = (s32)v14 ^ 0x80000000;
       mem<f32>(a3) = v14 - ((f64)(s32)((s32)v14));
       break;
     case 5:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v16 = 0.00027777778450399637 * ((f64)(u32)((u32)g_gameFrames));
+      v16 = 0.00027777778450399637 * ((f64)(u32)((u32)&g_gameFrames));
       v72 = (s32)v16 ^ 0x80000000;
       mem<f32>(a3) = v16 - ((f64)(s32)((s32)v16));
       break;
     case 6:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v18 = 0.0005555555690079927 * ((f64)(u32)((u32)g_gameFrames));
+      v18 = 0.0005555555690079927 * ((f64)(u32)((u32)&g_gameFrames));
       v73 = (s32)v18 ^ 0x80000000;
       mem<f32>(a3) = v18 - ((f64)(s32)((s32)v18));
       break;
     case 7:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v20 = 0.0011111111380159855 * ((f64)(u32)((u32)g_gameFrames));
+      v20 = 0.0011111111380159855 * ((f64)(u32)((u32)&g_gameFrames));
       v74 = (s32)v20 ^ 0x80000000;
       mem<f32>(a3) = v20 - ((f64)(s32)((s32)v20));
       break;
@@ -7797,35 +7808,35 @@ void get_ts_offset(s16 a1, f32* a2, f32* a3) {
     case 10:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v22 = 0.01666666753590107 * ((f64)(u32)((u32)g_gameFrames));
+      v22 = 0.01666666753590107 * ((f64)(u32)((u32)&g_gameFrames));
       v75 = (s32)v22 ^ 0x80000000;
       mem<f32>(a3) = v22 - ((f64)(s32)((s32)v22));
       break;
     case 11:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v24 = 0.03500000014901161 * ((f64)(u32)((u32)g_gameFrames));
+      v24 = 0.03500000014901161 * ((f64)(u32)((u32)&g_gameFrames));
       v76 = (s32)v24 ^ 0x80000000;
       mem<f32>(a3) = v24 - ((f64)(s32)((s32)v24));
       break;
     case 12:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v26 = 0.002222222276031971 * ((f64)(u32)((u32)g_gameFrames));
+      v26 = 0.002222222276031971 * ((f64)(u32)((u32)&g_gameFrames));
       v77 = (s32)v26 ^ 0x80000000;
       mem<f32>(a3) = v26 - ((f64)(s32)((s32)v26));
       break;
     case 13:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v28 = 0.0001851851848186925 * ((f64)(u32)((u32)g_gameFrames));
+      v28 = 0.0001851851848186925 * ((f64)(u32)((u32)&g_gameFrames));
       v78 = (s32)v28 ^ 0x80000000;
       mem<f32>(a3) = v28 + (f64)(s32)((s32)v28);
       break;
     case 15:
       mem<f32>(a2) = 0.0f;
       v30 = -1.0f;
-      v31 = 0.05000000074505806 * ((f64)(u32)((u32)g_gameFrames));
+      v31 = 0.05000000074505806 * ((f64)(u32)((u32)&g_gameFrames));
       v79 = (s32)v31 ^ 0x80000000;
       mem<f32>(a3) = v31 + (f64)(s32)((s32)v31);
       v5 = mem<f32>(a3);
@@ -7833,23 +7844,23 @@ void get_ts_offset(s16 a1, f32* a2, f32* a3) {
       break;
     case 16:
       v34 = -1.0f;
-      v35 = 0.0010000000474974513 * ((f64)(u32)((u32)g_gameFrames));
+      v35 = 0.0010000000474974513 * ((f64)(u32)((u32)&g_gameFrames));
       v36 = 0.0020000000949949026;
       v80 = (s32)v35 ^ 0x80000000;
       mem<f32>(a2) = v35 + (f64)(s32)((s32)v35);
       mem<f32>(a2) = mem<f32>(a2) * (f32)v34;
-      v5 = v36 * ((f64)(u32)((u32)g_gameFrames));
+      v5 = v36 * ((f64)(u32)((u32)&g_gameFrames));
       v95 = (s32)v5 ^ 0x80000000;
       mem<f32>(a3) = v5 + (f64)(s32)((s32)v5);
       mem<f32>(a3) = mem<f32>(a3) * (f32)v34;
       break;
     case 17:
       v39 = 0.003000000026077032;
-      v40 = 0.0020000000949949026 * ((f64)(u32)((u32)g_gameFrames));
+      v40 = 0.0020000000949949026 * ((f64)(u32)((u32)&g_gameFrames));
       v41 = -1.0f;
       v85 = (s32)v40 ^ 0x80000000;
       mem<f32>(a2) = v40 + (f64)(s32)((s32)v40);
-      v42 = v39 * ((f64)(u32)((u32)g_gameFrames));
+      v42 = v39 * ((f64)(u32)((u32)&g_gameFrames));
       v81 = (s32)v42 ^ 0x80000000;
       mem<f32>(a3) = v42 + (f64)(s32)((s32)v42);
       v5 = mem<f32>(a3);
@@ -7858,63 +7869,63 @@ void get_ts_offset(s16 a1, f32* a2, f32* a3) {
     case 18:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v44 = 0.0055555556900799274 * ((f64)(u32)((u32)g_gameFrames));
+      v44 = 0.0055555556900799274 * ((f64)(u32)((u32)&g_gameFrames));
       v86 = (s32)v44 ^ 0x80000000;
       mem<f32>(a3) = v44 + (f64)(s32)((s32)v44);
       break;
     case 19:
       v47 = -1.0f;
-      v48 = 0.07999999821186066 * ((f64)(u32)((u32)g_gameFrames));
+      v48 = 0.07999999821186066 * ((f64)(u32)((u32)&g_gameFrames));
       v49 = 0.029999999329447746;
       v87 = (s32)v48 ^ 0x80000000;
       mem<f32>(a2) = v48 + (f64)(s32)((s32)v48);
       mem<f32>(a2) = mem<f32>(a2) * (f32)v47;
-      v5 = v49 * ((f64)(u32)((u32)g_gameFrames));
+      v5 = v49 * ((f64)(u32)((u32)&g_gameFrames));
       v82 = (s32)v5 ^ 0x80000000;
       mem<f32>(a3) = v5 + (f64)(s32)((s32)v5);
       mem<f32>(a3) = mem<f32>(a3) * (f32)v47;
       break;
     case 20:
       v52 = 0.07999999821186066;
-      v53 = 0.029999999329447746 * ((f64)(u32)((u32)g_gameFrames));
+      v53 = 0.029999999329447746 * ((f64)(u32)((u32)&g_gameFrames));
       v88 = (s32)v53 ^ 0x80000000;
       mem<f32>(a2) = v53 + (f64)(s32)((s32)v53);
-      v5 = v52 * ((f64)(u32)((u32)g_gameFrames));
+      v5 = v52 * ((f64)(u32)((u32)&g_gameFrames));
       v83 = (s32)v5 ^ 0x80000000;
       mem<f32>(a3) = v5 + (f64)(s32)((s32)v5);
       break;
     case 60:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v55 = 0.004166666883975267 * ((f64)(u32)((u32)g_gameFrames));
+      v55 = 0.004166666883975267 * ((f64)(u32)((u32)&g_gameFrames));
       v89 = (s32)v55 ^ 0x80000000;
       mem<f32>(a3) = v55 + (f64)(s32)((s32)v55);
       break;
     case 61:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v57 = 0.0010416667209938169 * ((f64)(u32)((u32)g_gameFrames));
+      v57 = 0.0010416667209938169 * ((f64)(u32)((u32)&g_gameFrames));
       v90 = (s32)v57 ^ 0x80000000;
       mem<f32>(a3) = v57 + (f64)(s32)((s32)v57);
       break;
     case 62:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v59 = 0.0027777778450399637 * ((f64)(u32)((u32)g_gameFrames));
+      v59 = 0.0027777778450399637 * ((f64)(u32)((u32)&g_gameFrames));
       v91 = (s32)v59 ^ 0x80000000;
       mem<f32>(a3) = v59 + (f64)(s32)((s32)v59);
       break;
     case 63:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v61 = 0.0016666667070239782 * ((f64)(u32)((u32)g_gameFrames));
+      v61 = 0.0016666667070239782 * ((f64)(u32)((u32)&g_gameFrames));
       v92 = (s32)v61 ^ 0x80000000;
       mem<f32>(a3) = v61 + (f64)(s32)((s32)v61);
       break;
     case 64:
       mem<f32>(a2) = 0.0f;
       v5 = 0.0f;
-      v63 = 0.0011904762359336019 * ((f64)(u32)((u32)g_gameFrames));
+      v63 = 0.0011904762359336019 * ((f64)(u32)((u32)&g_gameFrames));
       v93 = (s32)v63 ^ 0x80000000;
       mem<f32>(a3) = v63 + (f64)(s32)((s32)v63);
       break;
@@ -7924,7 +7935,7 @@ void get_ts_offset(s16 a1, f32* a2, f32* a3) {
       if ( !check_flag(934) || g_area != 7 )
       {
         v5 = 0.0f;
-        v65 = 0.06666667014360428 * ((f64)(u32)((u32)g_gameFrames));
+        v65 = 0.06666667014360428 * ((f64)(u32)((u32)&g_gameFrames));
         v94 = (s32)v65 ^ 0x80000000;
         mem<f32>(a3) = v65 + (f64)(s32)((s32)v65);
         switch ( g_area )

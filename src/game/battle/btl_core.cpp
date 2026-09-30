@@ -1,7 +1,17 @@
 // btl_core.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -119,7 +129,7 @@ s32 b_fm_fukkatu(u8* a1) {
 
 // 800FAA94 b_get_le_min_player_pos__Fv
 s32 b_get_le_min_player_pos() {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     u32 (&v11)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 8);
     u8 (&v12)[4] = *reinterpret_cast<u8 (*)[4]>(frame_ + 20);
     char& v13 = *reinterpret_cast<char*>(frame_ + 24);
@@ -616,7 +626,7 @@ s32 b_fm_hz_check() {
 
 // 800FB764 battle_pause__FP7task_st
 void battle_pause(task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     u16 (&v15)[3] = *reinterpret_cast<u16 (*)[3]>(frame_ + 16);
     char& v16 = *reinterpret_cast<char*>(frame_ + 22);
     s32 v1 = 0;
@@ -698,7 +708,7 @@ s32 b_absolute_zero_check(u8* a1) {
 
 // 800FBA0C b_make_em_target_list__FP14BTL_SKILL_DATAP11BTL_FIGHTER
 s32 b_make_em_target_list(u8* a1, u8* a2) {
-    alignas(8) u8 frame_[16] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     u8 (&v67)[4] = *reinterpret_cast<u8 (*)[4]>(frame_ + 8);
     char& v68 = *reinterpret_cast<char*>(frame_ + 12);
     s32 result = 0;
@@ -1109,7 +1119,7 @@ LABEL_72:
 
 // 800FC22C b_point_b_add2__FPiPi
 s32 b_point_b_add2(s32* a1, s32* a2) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     s32& v55 = *reinterpret_cast<s32*>(frame_ + 8);
     s32& v56 = *reinterpret_cast<s32*>(frame_ + 12);
     s32& v57 = *reinterpret_cast<s32*>(frame_ + 16);
@@ -1395,7 +1405,7 @@ LABEL_23:
 
 // 800FC934 b_point_b_add__FPiPii
 s32 b_point_b_add(s32* a1, s32* a2, s32 a3) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     s32& v26 = *reinterpret_cast<s32*>(frame_ + 8);
     s32& v27 = *reinterpret_cast<s32*>(frame_ + 12);
     s32& v28 = *reinterpret_cast<s32*>(frame_ + 16);
@@ -1552,7 +1562,7 @@ s32 btl_sort(s32* a1, s32* a2, s32 a3) {
 
 // 800FCC70 b_make_em_target_list_normal__Fii
 s32 b_make_em_target_list_normal(s32 a1, s32 a2) {
-    alignas(8) u8 frame_[72] = {};  // original stack layout
+    alignas(8) u8 frame_[96] = {};  // original stack layout
     s32 (&v58)[7] = *reinterpret_cast<s32 (*)[7]>(frame_ + 8);
     s32 (&v59)[9] = *reinterpret_cast<s32 (*)[9]>(frame_ + 36);
     s32 v4 = 0;
@@ -3445,7 +3455,7 @@ s32 b_set_def_speed_reel() {
 
 // 800FF8A8 make_speed_reel_chg__Fi
 s32 make_speed_reel_chg(s32 a1) {
-    alignas(8) u8 frame_[72] = {};  // original stack layout
+    alignas(8) u8 frame_[112] = {};  // original stack layout
     u32 (&v31)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 8);
     u8 (&v32)[32] = *reinterpret_cast<u8 (*)[32]>(frame_ + 36);
     s32 v1 = 0;
@@ -3648,7 +3658,7 @@ LABEL_43:
 
 // 800FFCDC make_speed_reel__Fi
 s32 make_speed_reel(s32 a1) {
-    alignas(8) u8 frame_[120] = {};  // original stack layout
+    alignas(8) u8 frame_[144] = {};  // original stack layout
     u32 (&v36)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 8);
     u32 (&v37)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 36);
     s32& v38 = *reinterpret_cast<s32*>(frame_ + 64);
@@ -3922,7 +3932,7 @@ LABEL_61:
 
 // 80100214 b_player_layout__Fi
 s32 b_player_layout(s32 a1) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[32] = {};  // original stack layout
     u16 (&v21)[8] = *reinterpret_cast<u16 (*)[8]>(frame_ + 8);
     u32 v1 = 0;
     char* v2 = nullptr;
@@ -4200,7 +4210,7 @@ s32 b_speed_reel_cheange_req() {
 
 // 8010085C b_get_fighter_target_cur_pos__FPfPfPfi
 f32 b_get_fighter_target_cur_pos(f32* a1, f32* a2, f32* a3, s32 a4) {
-    alignas(8) u8 frame_[64] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     Vec& v10 = *reinterpret_cast<Vec*>(frame_ + 8);
     Vec& v11 = *reinterpret_cast<Vec*>(frame_ + 20);
     f32 (&v12)[8] = *reinterpret_cast<f32 (*)[8]>(frame_ + 32);
@@ -4490,7 +4500,7 @@ s32 b_target_select() {
     mem<u8>(G<s32>(0x805ABDF8) + 614824) = P(mem<u8>(G<s32>(0x805ABDF8) + 614825) - 1);
   result = mem<s8>(G<s32>(0x805ABDF8) + 614824);
   if ( result != v0 )
-    return Se_On(0, 0, 0);
+    { Se_On(0, 0, 0); return 0; }
   return result;
 }
 
@@ -4951,7 +4961,7 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
 
 // 801019E4 b_check_final_strike__FP12_BATTLE_WORKP11BTL_FIGHTER
 s32 b_check_final_strike(u8* a1, u8* a2) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u8 (&v20)[20] = *reinterpret_cast<u8 (*)[20]>(frame_ + 8);
     s32 v5 = 0;
     s32 v6 = 0;
@@ -5046,7 +5056,7 @@ s32 b_check_final_strike(u8* a1, u8* a2) {
 
 // 80101C98 b_atk_post__FP12_BATTLE_WORKP11BTL_FIGHTERP7task_st
 s32 b_atk_post(u8* a1, u8* a2, task_st* t) {
-    alignas(8) u8 frame_[48] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     f32& v24 = *reinterpret_cast<f32*>(frame_ + 8);
     f32 (&v25)[2] = *reinterpret_cast<f32 (*)[2]>(frame_ + 12);
     s32& v26 = *reinterpret_cast<s32*>(frame_ + 20);
@@ -6859,7 +6869,7 @@ s32 b_menu(u8* a1, u8* a2, task_st* t) {
 
 // 80105028 b_player_turn__FP12_BATTLE_WORKP11BTL_FIGHTERP7task_st
 s32 b_player_turn(u8* a1, u8* a2, task_st* t) {
-    alignas(8) u8 frame_[64] = {};  // original stack layout
+    alignas(8) u8 frame_[96] = {};  // original stack layout
     Vec& v121 = *reinterpret_cast<Vec*>(frame_ + 8);
     Vec& v122 = *reinterpret_cast<Vec*>(frame_ + 20);
     f32 (&v123)[7] = *reinterpret_cast<f32 (*)[7]>(frame_ + 32);
@@ -8424,7 +8434,7 @@ LABEL_52:
           mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(a2 + 12));
           b_mess_entry(P(mem<u32>(G<s32>(0x805ABDF8) + 614712)), 0, 68, 1);
           mem<u16>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(G<s32>(0x805ABDF8) + 614712) + 6) = 9;
-          a1 = P((u8*)Se_On(0, 29, 0));
+          Se_On(0, 29, 0);
           v3[1] = 20;
         }
       }
@@ -8845,7 +8855,7 @@ LABEL_102:
 
 // 801084BC battle_core__FP7task_st
 void battle_core(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u16 (&v99)[3] = *reinterpret_cast<u16 (*)[3]>(frame_ + 8);
     char& v100 = *reinterpret_cast<char*>(frame_ + 14);
     u8* v2 = nullptr;
@@ -9843,11 +9853,11 @@ void battle_tbl_init(task_st* t) {
       v8 = Serch_PushARAM();
       if ( v9 >= (s16)v8 )
         break;
-      Se_Off_Grp((s16)v9++);
+      v8 = Se_Off_Grp((s16)v9++);
     }
   }
   while ( mem<u32>(G<s32>(0x805ABDF8) + 614688) != (s16)Serch_PushARAM() )
-    Se_Pop();
+    v8 = Se_Pop();
   mem<u32>(t) = reinterpret_cast<u32>(&battle_appear_wait);
   *v2 = 0;
   return;

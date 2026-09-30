@@ -1,7 +1,17 @@
 // efc_beam.o, efc_circle.o, efc_flash.o, efc_hahen.o, efc_laser00.o, efc_lens_flare.o, efc_lightning.o, efc_muffler.o, efc_ray.o, efc_swep.o, efc_zanzou.o, efc_romdata.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/efc/efc.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -203,7 +213,7 @@ void beam00_disp(task_st* t) {
 
 // 8015D498 set_beam_pos__FP7task_st
 void set_beam_pos(task_st* t) {
-    alignas(8) u8 frame_[264] = {};  // original stack layout
+    alignas(8) u8 frame_[304] = {};  // original stack layout
     f32& v66 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v67 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v68 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -2653,7 +2663,7 @@ s32 make_lparts(s16 a1, u8* a2, task_st* t) {
 
 // 801621B0 eparts508_move__FP7task_st
 void eparts508_move(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[32] = {};  // original stack layout
     f32& v5 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v6 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v7 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -2709,7 +2719,7 @@ void eparts508_move(task_st* t) {
 
 // 80162348 eparts505_move__FP7task_st
 void eparts505_move(task_st* t) {
-    alignas(8) u8 frame_[72] = {};  // original stack layout
+    alignas(8) u8 frame_[192] = {};  // original stack layout
     f32 (&v35)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     s64& v36 = *reinterpret_cast<s64*>(frame_ + 24);
     s64& v37 = *reinterpret_cast<s64*>(frame_ + 32);
@@ -4103,7 +4113,7 @@ LABEL_19:
 
 // 80164CC4 laser__FP7task_st
 void laser(task_st* t) {
-    alignas(8) u8 frame_[48] = {};  // original stack layout
+    alignas(8) u8 frame_[112] = {};  // original stack layout
     f32 (&v36)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     s64& v37 = *reinterpret_cast<s64*>(frame_ + 24);
     f64& v38 = *reinterpret_cast<f64*>(frame_ + 32);
@@ -4469,7 +4479,7 @@ s32 init_lens_flare(f64 a1, f64 a2, f64 a3) {
 
 // 801657F8 draw_sprite_custom__FfffsUli
 s32 draw_sprite_custom(f64 a1, f64 a2, f64 a3, s16 a4, u32 a5, s32 a6) {
-    alignas(8) u8 frame_[920] = {};  // original stack layout
+    alignas(8) u8 frame_[1008] = {};  // original stack layout
     f32& v38 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v39 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v40 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -5046,7 +5056,7 @@ void lightning00_disp(task_st* t) {
 
 // 80166538 set_beam_pos__FP7task_st_0
 void set_beam_pos_efc_lightning(task_st* t) {
-    alignas(8) u8 frame_[168] = {};  // original stack layout
+    alignas(8) u8 frame_[368] = {};  // original stack layout
     f32& v68 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v69 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v70 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -5603,7 +5613,7 @@ void make_muffler(task_st* t) {
 
 // 80167624 ray02__FP7task_st
 void ray02(task_st* t) {
-    alignas(8) u8 frame_[208] = {};  // original stack layout
+    alignas(8) u8 frame_[224] = {};  // original stack layout
     VECTOR3D (&v40)[16] = *reinterpret_cast<VECTOR3D (*)[16]>(frame_ + 16);
     s64& v41 = *reinterpret_cast<s64*>(frame_ + 32);
     s32& v43 = *reinterpret_cast<s32*>(frame_ + 44);
@@ -5895,7 +5905,7 @@ s32 make_ray02(u8* a1, task_st* t) {
 
 // 80167EAC calc_swep_03__FP7task_st
 void calc_swep_03(task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[192] = {};  // original stack layout
     f32 (&v55)[2] = *reinterpret_cast<f32 (*)[2]>(frame_ + 8);
     f32& v56 = *reinterpret_cast<f32*>(frame_ + 16);
     f64& v57 = *reinterpret_cast<f64*>(frame_ + 24);
@@ -6049,7 +6059,7 @@ LABEL_5:
 
 // 8016837C calc_swep_02__FP7task_st
 void calc_swep_02(task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[144] = {};  // original stack layout
     f32 (&v52)[2] = *reinterpret_cast<f32 (*)[2]>(frame_ + 8);
     f32& v53 = *reinterpret_cast<f32*>(frame_ + 16);
     f64& v54 = *reinterpret_cast<f64*>(frame_ + 24);
@@ -6392,7 +6402,7 @@ void effect284_move(task_st* t) {
 
 // 80168E60 poly_hokan__FP11POLY_DIRECTP4ZPOSP4ZPOSP7task_st
 s32 poly_hokan(u8* a1, u8* a2, u8* a3, task_st* t) {
-    alignas(8) u8 frame_[440] = {};  // original stack layout
+    alignas(8) u8 frame_[528] = {};  // original stack layout
     u8 (&v59)[36] = *reinterpret_cast<u8 (*)[36]>(frame_ + 8);
     f32& v60 = *reinterpret_cast<f32*>(frame_ + 44);
     char& v61 = *reinterpret_cast<char*>(frame_ + 52);

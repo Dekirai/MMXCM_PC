@@ -1,7 +1,17 @@
 // ef000.o, ef001.o, ef002.o, ef003.o, ef004.o, ef005.o, ef006.o, ef007.o, ef009.o, ef011.o, ef012.o, ef016.o, ef018.o, ef019.o, ef020.o, ef021.o, ef022.o, ef024.o, ef025.o, ef026.o, ef027.o, ef028.o, ef029.o, ef030.o, ef031.o, ef032.o, ef033.o, ef034.o, ef035.o, ef036.o, ef037.o, ef039.o, ef040.o, ef041.o, ef042.o, ef043.o, ef044.o, ef045.o, ef047.o, ef048.o, ef049.o, ef050.o, ef051.o, ef052.o, ef053.o, ef054.o, ef055.o, ef056.o, ef057.o, ef058.o, ef059.o, ef060.o, ef061.o, ef062.o, ef064.o, ef065.o, ef066.o, ef067.o, ef068.o, ef070.o, ef071.o, ef072.o, ef073.o, ef074.o, ef075.o, ef077.o, ef078.o, ef083.o, ef084.o, ef085.o, ef086.o, ef087.o, ef088.o, ef089.o, ef090.o, ef091.o, ef092.o, ef093.o, ef094.o, ef095.o, ef096.o, ef097.o, ef098.o, ef099.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/efc/efc.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -981,7 +991,7 @@ LABEL_9:
 
 // 801AACF0 effect006_move__FP7task_st
 void effect006_move(task_st* t) {
-    alignas(8) u8 frame_[64] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v18 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v19 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v20 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -1879,7 +1889,7 @@ void eparts381_move(task_st* t) {
 
 // 801ACACC eparts355_move__FP7task_st
 void eparts355_move(task_st* t) {
-    alignas(8) u8 frame_[56] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v32 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v33 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v34 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -5944,7 +5954,7 @@ void effect030_move(task_st* t) {
         {
           if ( v4 == 16 )
           {
-            result = Se_On(0, t->at<s16>(270), 0);
+            Se_On(0, t->at<s16>(270), 0);
           }
           else
           {
@@ -6188,7 +6198,7 @@ void eparts396_move(task_st* t) {
 
 // 801B61D0 eparts101_move__FP7task_st
 void eparts101_move(task_st* t) {
-    alignas(8) u8 frame_[48] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32 (&v15)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     f64& v16 = *reinterpret_cast<f64*>(frame_ + 24);
     f64& v17 = *reinterpret_cast<f64*>(frame_ + 32);
@@ -6897,7 +6907,7 @@ void eparts113_move(task_st* t) {
 
 // 801B7988 effect035_move__FP7task_st
 void effect035_move(task_st* t) {
-    alignas(8) u8 frame_[64] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v15 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v16 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v17 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -7048,7 +7058,7 @@ s32 _sinit_ef035_cpp() {
 
 // 801B7DF4 eparts124_move__FP7task_st
 void eparts124_move(task_st* t) {
-    alignas(8) u8 frame_[64] = {};  // original stack layout
+    alignas(8) u8 frame_[112] = {};  // original stack layout
     f32& v23 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v24 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v25 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -7652,7 +7662,7 @@ void eparts403_move(task_st* t) {
 
 // 801B90FC effect039_move__FP7task_st
 void effect039_move(task_st* t) {
-    alignas(8) u8 frame_[56] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     f32 (&v20)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     f64& v21 = *reinterpret_cast<f64*>(frame_ + 24);
     s64& v22 = *reinterpret_cast<s64*>(frame_ + 32);
@@ -9262,7 +9272,7 @@ void effect050_move(task_st* t) {
 
 // 801BC60C eparts397_move__FP7task_st
 void eparts397_move(task_st* t) {
-    alignas(8) u8 frame_[184] = {};  // original stack layout
+    alignas(8) u8 frame_[288] = {};  // original stack layout
     u32 (&v49)[15] = *reinterpret_cast<u32 (*)[15]>(frame_ + 8);
     f32& v50 = *reinterpret_cast<f32*>(frame_ + 68);
     f32& v51 = *reinterpret_cast<f32*>(frame_ + 72);
@@ -10211,7 +10221,7 @@ LABEL_9:
 
 // 801BE380 eparts156_move__FP7task_st
 void eparts156_move(task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v19 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v20 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v21 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -10730,7 +10740,7 @@ void eparts303_move(task_st* t) {
 
 // 801BF6A0 eparts143_move__FP7task_st
 void eparts143_move(task_st* t) {
-    alignas(8) u8 frame_[40] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     f32 (&v11)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 8);
     u32 (&v12)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 20);
     f64& v13 = *reinterpret_cast<f64*>(frame_ + 32);
@@ -11003,7 +11013,7 @@ void eparts154_move(task_st* t) {
 
 // 801BFFE4 eparts142_move__FP7task_st
 void eparts142_move(task_st* t) {
-    alignas(8) u8 frame_[112] = {};  // original stack layout
+    alignas(8) u8 frame_[224] = {};  // original stack layout
     f32 (&v35)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 8);
     f32 (&v36)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 20);
     f32& v37 = *reinterpret_cast<f32*>(frame_ + 32);
@@ -11188,7 +11198,7 @@ LABEL_23:
 
 // 801C066C eparts141_move__FP7task_st
 void eparts141_move(task_st* t) {
-    alignas(8) u8 frame_[120] = {};  // original stack layout
+    alignas(8) u8 frame_[224] = {};  // original stack layout
     f32 (&v32)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 8);
     f32 (&v33)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 20);
     f32& v34 = *reinterpret_cast<f32*>(frame_ + 32);
@@ -11412,7 +11422,7 @@ LABEL_33:
 
 // 801C0E24 eparts140_move__FP7task_st
 void eparts140_move(task_st* t) {
-    alignas(8) u8 frame_[112] = {};  // original stack layout
+    alignas(8) u8 frame_[144] = {};  // original stack layout
     f32 (&v19)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 8);
     f32 (&v20)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 20);
     f32& v21 = *reinterpret_cast<f32*>(frame_ + 32);
@@ -14820,7 +14830,7 @@ void effect078_move(task_st* t) {
                 if ( v26 )
                 {
                   mem<u32>(v26) = mem<u32>(v25);
-                  v27 = v26 + 24;
+                  v27 = P(v26 + 24);
                   init_efc_work(P((u8*)(v26 + 24)));
                   v28 = 0.0f;
                   mem<u16>(v27 + 16) = P(j + 820);
@@ -15093,7 +15103,7 @@ LABEL_15:
 
 // 801C8EA0 eparts431_move__FP7task_st
 void eparts431_move(task_st* t) {
-    alignas(8) u8 frame_[256] = {};  // original stack layout
+    alignas(8) u8 frame_[272] = {};  // original stack layout
     f64& v28 = *reinterpret_cast<f64*>(frame_ + 168);
     f64& v29 = *reinterpret_cast<f64*>(frame_ + 176);
     f64& v30 = *reinterpret_cast<f64*>(frame_ + 184);
@@ -15242,7 +15252,7 @@ void eparts431_move(task_st* t) {
 
 // 801C9300 effect083_move__FP7task_st
 void effect083_move(task_st* t) {
-    alignas(8) u8 frame_[128] = {};  // original stack layout
+    alignas(8) u8 frame_[160] = {};  // original stack layout
     f32& v14 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v15 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v16 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -15527,7 +15537,7 @@ void effect084_move(task_st* t) {
         {
           if ( v22 == 16 )
           {
-            result = Se_On(0, v21, 0);
+            Se_On(0, v21, 0);
           }
           else
           {
@@ -16351,7 +16361,7 @@ void effect090_move(task_st* t) {
       {
         if ( t->at<u16>(282) == 16 )
         {
-          result = Se_On(0, v5, 0);
+          Se_On(0, v5, 0);
         }
         else if ( v5 == 597 )
         {
@@ -16553,7 +16563,7 @@ void effect094_move(task_st* t) {
         v5 = t->at<s16>(282);
         if ( v5 == 16 )
         {
-          result = Se_On(0, v4, 0);
+          Se_On(0, v4, 0);
         }
         else if ( v4 == 597 )
         {

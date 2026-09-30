@@ -2,6 +2,9 @@
 #pragma once
 
 #include "game/engine.h"
+#include "game/battle/battle.h"
+#include "game/menu/menu.h"
+#include "game/snd/snd.h"
 #include "game/efc/efc.h"
 
 // system.o
@@ -30,9 +33,6 @@ void make_demo(task_st* parent);
 // Model/matrix/visibility of a cut scene character by id (demo.cpp).
 s32 get_demo_chr(u64 id, u8* matrix, u8* chrOut, u8* visibleOut);
 void disp_loading();
-void make_demoview(task_st* parent);
-void check_target_data(s32 which);
-void make_worldmap(task_st* parent);
 
 // script.o / kaiwawin.o
 s16 set_flag_npc();
@@ -44,71 +44,39 @@ void disp_mask();
 void disp_caption(u64 id, s16 index);
 
 // minimap.o / cockpit.o / subwindow.o / dbgwin.o
-void clear_minimap_tbl();
-void minimap_flag_on(s16 scl);
-void last_door_flg_clear();
-void make_minimap(task_st* parent);
-void make_blockmap(task_st* parent);
-void disp_stage_name(f32 x, f32 y, f32 a, f32 b, s16 alpha);
 void make_lockon(task_st* parent);
 void make_stage_name(task_st* parent);
-void make_cockpit(task_st* parent);
 void make_dbgwin(task_st* parent);
 
 // effects (effect.o, particle.o, efc_muffler.o, scl_efc.o)
 
 // npc.o
-void make_npc_face(s16 face, u64 id, s8* flag, u32 prio, task_st* parent);
 void disp_scl_mdl(u8* info, s16 count);
 void disp_scl_mdl2(u8* info, s16 count);
 
 // haken.o
-void set_hakensaki(s32 index);
 
 // battle.o items / btl_lib0.o
-s32 item_add(s32 item);
 
 // shop.o
-void make_vender_sys(s32 type, task_st* parent, u8* remain);
-s32 vender_flag_check(u32* flags, s32 line, s32 slot);
-void set_string_num(s32 index, s32 value);
 
 // minimap / cockpit / gbaradar tables
-void entry_minimap_tbl(u8* entry);
-void remove_minimap_tbl(u8* entry);
-void last_door_flg_on();
 void entry_lockon(s16* id, f32* x, f32* y, f32* z, s32* state);
-void entry_gba_item(f32 x, f32 z);
 
 // effectcore.o
 s32 rnd(s32 n);
 
 // memcard.o
-void init_card();
-void make_memcard(u32 mode, task_st* parent);
 
 // gbaradar.o
-void init_gbaradar_status();
-void init_gbaradar();
-void gbaradar();
-void load_gba_image(s8* state);
 
 // minimap.o
-void init_minimap();
 
 // config (option menu)
-void make_config(task_st* parent);
 
 // status initialization (haken.o, heya)
-void haken_status_init();
-void heya_status_init();
 
 // battle.o
-void battle_status_init();
-void make_battle(task_st* parent);
-void b_pl_recover_bed();
-s32 b_get_range(s32 range);
-void make_conline(task_st* parent);
 
 // movie.o / movie.a
 void make_movie(task_st* parent, s32 which);

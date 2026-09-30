@@ -1,7 +1,17 @@
 // part10.o, part11.o, part12.o, part13.o, part14.o, part15.o, part16.o, part17.o, part18.o, part19.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/efc/efc.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -305,7 +315,7 @@ f32 init_130(u8* a1, u8* a2, s32 a3) {
 
 // 8016C068 move_140__FP13PARTICLE_WORKP7part_st
 s32 move_140(u8* a1, u8* a2) {
-    alignas(8) u8 frame_[120] = {};  // original stack layout
+    alignas(8) u8 frame_[128] = {};  // original stack layout
     f32 (&v16)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     s64& v17 = *reinterpret_cast<s64*>(frame_ + 24);
     f64& v18 = *reinterpret_cast<f64*>(frame_ + 32);

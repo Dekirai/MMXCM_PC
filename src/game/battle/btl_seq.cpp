@@ -1,7 +1,17 @@
 // btl_seq.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -130,7 +140,7 @@ s32 b_seq_idol(u8* a1, s32 a2, s32 a3) {
 
 // 80120848 b_action_idol_camera__FP8SEQ_CTRLP11BTL_FIGHTERP11BTL_FIGHTERi
 s32 b_action_idol_camera(u8* a1, u8* a2, u8* a3, s32 a4) {
-    alignas(8) u8 frame_[160] = {};  // original stack layout
+    alignas(8) u8 frame_[192] = {};  // original stack layout
     f32 (&v23)[3] = *reinterpret_cast<f32 (*)[3]>(frame_ + 8);
     s16& v24 = *reinterpret_cast<s16*>(frame_ + 20);
     s16& v25 = *reinterpret_cast<s16*>(frame_ + 22);
@@ -966,7 +976,7 @@ LABEL_16:
 
 // 80121DA0 act_move_xz__FP8SEQ_CTRLP11BTL_SEQ_TBLP7task_sti
 s32 act_move_xz(u8* a1, u8* a2, task_st* t, s32 a4) {
-    alignas(8) u8 frame_[48] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     Vec& v44 = *reinterpret_cast<Vec*>(frame_ + 8);
     Vec& v45 = *reinterpret_cast<Vec*>(frame_ + 20);
     s64& v46 = *reinterpret_cast<s64*>(frame_ + 32);

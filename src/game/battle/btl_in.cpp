@@ -1,7 +1,17 @@
 // btl_in.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -59,7 +69,7 @@ void battle_in(task_st* t) {
 
 // 80110CA8 battle_in_init__FP7task_st
 void battle_in_init(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     u64& v14 = *reinterpret_cast<u64*>(frame_ + 8);
     u8*& v15 = *reinterpret_cast<u8**>(frame_ + 16);
     s32 v1 = 0;

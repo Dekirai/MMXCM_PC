@@ -3505,7 +3505,7 @@ void demo(task_st* t) {
       {
         if ( G<s16>(0x805ABD00) == -2 )
         {
-          Stream_Stop_Stereo(-2);
+          Stream_Stop_Stereo();
         }
         else if ( G<s16>(0x805ABD00) == -1 )
         {

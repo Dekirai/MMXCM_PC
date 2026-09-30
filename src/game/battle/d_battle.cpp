@@ -1,7 +1,17 @@
 // d_battle.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -90,7 +100,7 @@ void d_b_menu_wait(task_st* t) {
 
 // 801271D8 d_b_menu_battle__FP7task_st
 void d_b_menu_battle(task_st* t) {
-    alignas(8) u8 frame_[120] = {};  // original stack layout
+    alignas(8) u8 frame_[160] = {};  // original stack layout
     u64& v170 = *reinterpret_cast<u64*>(frame_ + 8);
     s32& v171 = *reinterpret_cast<s32*>(frame_ + 16);
     u32 (&v172)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 24);
@@ -772,7 +782,7 @@ void d_b_menu_fin(task_st* t) {
 
 // 80127C20 disp_d_battle__FP18BATTLE_D_MENU_WORK
 s32 disp_d_battle(u8* a1) {
-    alignas(8) u8 frame_[1632] = {};  // original stack layout
+    alignas(8) u8 frame_[1664] = {};  // original stack layout
     s32 (&v42)[8] = *reinterpret_cast<s32 (*)[8]>(frame_ + 8);
     u8*& v43 = *reinterpret_cast<u8**>(frame_ + 16);
     u64& v44 = *reinterpret_cast<u64*>(frame_ + 24);
@@ -1393,7 +1403,7 @@ s32 disp_d_battle3(u8* a1) {
 
 // 80128B90 disp_d_battle2__FP18BATTLE_D_MENU_WORK
 s32 disp_d_battle2(u8* a1) {
-    alignas(8) u8 frame_[808] = {};  // original stack layout
+    alignas(8) u8 frame_[848] = {};  // original stack layout
     s16 (&v25)[10] = *reinterpret_cast<s16 (*)[10]>(frame_ + 8);
     char& v26 = *reinterpret_cast<char*>(frame_ + 28);
     char& v27 = *reinterpret_cast<char*>(frame_ + 29);
@@ -1731,7 +1741,7 @@ LABEL_35:
 
 // 80129388 d_b_cursor__FP18BATTLE_D_MENU_WORK
 s32 d_b_cursor(u8* a1) {
-    alignas(8) u8 frame_[40] = {};  // original stack layout
+    alignas(8) u8 frame_[48] = {};  // original stack layout
     s32 (&v16)[8] = *reinterpret_cast<s32 (*)[8]>(frame_ + 8);
     u8*& v17 = *reinterpret_cast<u8**>(frame_ + 16);
     s32 v2 = 0;
@@ -1811,15 +1821,15 @@ s32 d_b_cursor(u8* a1) {
             }
             else if ( v3 == 10 )
             {
-              mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) - mem<f32>(gc<u8>(0x805B3378) + 1 * (20));
+              mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) - 1.0f;
             }
             else if ( v3 >= 10 )
             {
-              mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) - mem<f32>(gc<u8>(0x805B3378) + 1 * (20));
+              mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) - 1.0f;
             }
             else
             {
-              mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) - mem<f32>(gc<u8>(0x805B3378) + 1 * (20));
+              mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) - 1.0f;
             }
             break;
         }
@@ -1907,15 +1917,15 @@ s32 d_b_cursor(u8* a1) {
             }
             else if ( v3 == 10 )
             {
-              mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) + mem<f32>(gc<u8>(0x805B3378) + 1 * (20));
+              mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) + 1.0f;
             }
             else if ( v3 >= 10 )
             {
-              mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) + mem<f32>(gc<u8>(0x805B3378) + 1 * (20));
+              mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) + 1.0f;
             }
             else
             {
-              mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) + mem<f32>(gc<u8>(0x805B3378) + 1 * (20));
+              mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) + 1.0f;
             }
             break;
         }
@@ -2038,7 +2048,7 @@ s32 d_b_cursor(u8* a1) {
           v12 = mem<u32>(a1 + 60);
           if ( v12 == 11 )
           {
-            mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805B3378) + 1 * (24));
+            mem<f32>(gc<u8>(0x805AB8A8)) = 0.0f;
           }
           else if ( v12 >= 11 )
           {
@@ -2053,11 +2063,11 @@ s32 d_b_cursor(u8* a1) {
           }
           else if ( v12 == 9 )
           {
-            mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805B3378) + 1 * (24));
+            mem<f32>(gc<u8>(0x805AB8A0)) = 0.0f;
           }
           else if ( v12 >= 9 )
           {
-            mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805B3378) + 1 * (24));
+            mem<f32>(gc<u8>(0x805AB8A4)) = 0.0f;
           }
         }
         if ( mem<s32>(gc<u8>(0x805AB8B0)) < 15 )
@@ -2115,7 +2125,7 @@ s32 d_b_cursor(u8* a1) {
       mem<u32>(a1 + 60) = P(v14 - 1);
   }
   if ( mem<u32>(a1 + 60) != v3 && mem<u32>(a1 + 56) == v2 )
-    return Se_On(0, 0, 0);
+    { Se_On(0, 0, 0); return 0; }
   return result;
 }
 
@@ -2237,14 +2247,14 @@ f32 d_b_cursor3(u8* a1) {
     if ( (g_pad[0].held & 0x40) != 0 )
     {
       v9 = v1 ^ 0x80000000;
-      result = mem<f32>(gc<u8>(0x805B3378) + 1 * (36));
-      mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) - (f32)((f32)v9 - (f32)mem<f64>(gc<u8>(0x805B3378) + 1 * (32)));
+      result = 0.0f;
+      mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) - (f32)((f64)(s32)(v1));
     }
     if ( (g_pad[0].held & 0x20) != 0 )
     {
       v10 = v1 ^ 0x80000000;
-      mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) + (f32)((f32)v10 - (f32)mem<f64>(gc<u8>(0x805B3378) + 1 * (32)));
-      return mem<f32>(gc<u8>(0x805B3378) + 1 * (36));
+      mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) + (f32)((f64)(s32)(v1));
+      return 0.0f;
     }
   }
   else if ( v3 >= 11 )
@@ -2269,14 +2279,14 @@ f32 d_b_cursor3(u8* a1) {
     if ( (g_pad[0].held & 0x40) != 0 )
     {
       v5 = v1 ^ 0x80000000;
-      result = mem<f32>(gc<u8>(0x805B3378) + 1 * (36));
-      mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) - (f32)((f32)v5 - (f32)mem<f64>(gc<u8>(0x805B3378) + 1 * (32)));
+      result = 0.0f;
+      mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) - (f32)((f64)(s32)(v1));
     }
     if ( (g_pad[0].held & 0x20) != 0 )
     {
       v6 = v1 ^ 0x80000000;
-      mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) + (f32)((f32)v6 - (f32)mem<f64>(gc<u8>(0x805B3378) + 1 * (32)));
-      return mem<f32>(gc<u8>(0x805B3378) + 1 * (36));
+      mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) + (f32)((f64)(s32)(v1));
+      return 0.0f;
     }
   }
   else if ( v3 >= 9 )
@@ -2284,14 +2294,14 @@ f32 d_b_cursor3(u8* a1) {
     if ( (g_pad[0].held & 0x40) != 0 )
     {
       v7 = v1 ^ 0x80000000;
-      result = mem<f32>(gc<u8>(0x805B3378) + 1 * (36));
-      mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) - (f32)((f32)v7 - (f32)mem<f64>(gc<u8>(0x805B3378) + 1 * (32)));
+      result = 0.0f;
+      mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) - (f32)((f64)(s32)(v1));
     }
     if ( (g_pad[0].held & 0x20) != 0 )
     {
       v8 = v1 ^ 0x80000000;
-      mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) + (f32)((f32)v8 - (f32)mem<f64>(gc<u8>(0x805B3378) + 1 * (32)));
-      return mem<f32>(gc<u8>(0x805B3378) + 1 * (36));
+      mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) + (f32)((f64)(s32)(v1));
+      return 0.0f;
     }
   }
   return result;

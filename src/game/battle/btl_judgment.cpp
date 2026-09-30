@@ -1,7 +1,17 @@
 // btl_judgment.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -1105,7 +1115,7 @@ LABEL_13:
           if ( a1 == mem<u32>(v13 + 42216) )
           {
             mem<u32>(v13 + 42212) = 0;
-            a1 = P((u32)Se_On(0, (s16)mem<u32>(v13 + 42220), 0));
+            Se_On(0, (s16)mem<u32>(v13 + 42220), 0);
           }
         }
         ++v12;

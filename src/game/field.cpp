@@ -544,7 +544,7 @@ void time_count(task_st* t) {
     }
     if (!check_flag(747) || g_dispMode == 3) {
         if (g_stage != 5) return;
-        Se_Change(0, 61, g_pauseCount ? 0 : 80);
+        Se_Change(0, 61, g_pauseCount ? 0 : 80, 64, 64);
         if (!g_dispMode || g_area > 2 || g_pauseCount) return;
         s32 on = check_on(rdf32(gc<u8>(0x8024B9F0)), rdf32(gc<u8>(0x8024B9F4)), rdf32(gc<u8>(0x8024B9F8)),
                           rdf32(gc<u8>(0x8024B9FC)));

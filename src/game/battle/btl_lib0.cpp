@@ -1,7 +1,17 @@
 // btl_lib0.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -66,7 +76,7 @@ s32 btl_out_memory_info(s32 a1) {
 
 // 80112C4C btl_make_skill_file__Fiiii
 s32 btl_make_skill_file(s32 a1, s32 a2, s32 a3, s32 a4) {
-    alignas(8) u8 frame_[1032] = {};  // original stack layout
+    alignas(8) u8 frame_[1056] = {};  // original stack layout
     u32 (&v20)[256] = *reinterpret_cast<u32 (*)[256]>(frame_ + 8);
     s16 v4 = 0;
     s32 v5 = 0;
@@ -549,7 +559,7 @@ s32 b_lod_check(u8* a1) {
 
 // 80113794 b_out_line_check__Ffff
 s32 b_out_line_check(f64 a1, f64 a2, f64 a3) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[80] = {};  // original stack layout
     f32& v15 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v16 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v17 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -1565,7 +1575,7 @@ s32 b_add_judgment_list2(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, s32 a6) {
 
 // 801150C0 b_add_judgment_list__FiiiiP8SEQ_CTRLi
 s32 b_add_judgment_list(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, s32 a6) {
-    alignas(8) u8 frame_[216] = {};  // original stack layout
+    alignas(8) u8 frame_[288] = {};  // original stack layout
     u32 (&v175)[16] = *reinterpret_cast<u32 (*)[16]>(frame_ + 8);
     u8 (&v176)[64] = *reinterpret_cast<u8 (*)[64]>(frame_ + 72);
     u32 (&v177)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 136);

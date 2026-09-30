@@ -1,7 +1,17 @@
 // ef403.o, ef407.o, ef409.o, ef410.o, ef411.o, ef412.o, ef413.o, ef416.o, ef417.o, ef420.o, ef421.o, ef422.o, ef425.o, ef426.o, ef427.o, ef428.o, ef429.o, ef431.o, ef432.o, ef433.o, ef434.o, ef435.o, ef436.o, ef439.o, ef440.o, ef441.o, ef442.o, ef444.o, ef446.o, ef448.o, ef449.o, ef456.o, ef457.o, ef459.o, ef460.o, ef461.o, ef462.o, ef463.o, ef464.o, ef465.o, ef466.o, ef472.o, ef475.o, ef476.o, ef477.o, ef482.o, ef483.o, ef484.o, ef491.o, ef492.o, ef493.o, ef494.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/efc/efc.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -1657,7 +1667,7 @@ LABEL_22:
 
 // 8019F9B0 effect421_move__FP7task_st
 void effect421_move(task_st* t) {
-    alignas(8) u8 frame_[56] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     f32 (&v18)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     f64& v19 = *reinterpret_cast<f64*>(frame_ + 24);
     s64& v20 = *reinterpret_cast<s64*>(frame_ + 32);
@@ -3410,7 +3420,7 @@ void effect444_move(task_st* t) {
       make_eparts( 1401, v9, v10, v12, 1.0f, P(&t->at<u8>(216)), P((s32*)t->at<s16>(206)), P(t->at<u32>(200)), P(t));
       result = (s32)&g_frameCount;
       if ( g_gameMode2 == 82 )
-        result = Se_On(0, 136, 0);
+        Se_On(0, 136, 0);
     }
   }
 LABEL_13:
@@ -3724,7 +3734,7 @@ void effect449_move(task_st* t) {
 
 // 801A3898 eparts1860_move__FP7task_st
 void eparts1860_move(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[32] = {};  // original stack layout
     f32 (&v6)[4] = *reinterpret_cast<f32 (*)[4]>(frame_ + 8);
     s32 v2 = 0;
     s32 v3 = 0;
@@ -3823,7 +3833,7 @@ void eparts1860_move(task_st* t) {
 
 // 801A3B68 effect456_move__FP7task_st
 void effect456_move(task_st* t) {
-    alignas(8) u8 frame_[56] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     f32& v8 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v9 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v10 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -5357,7 +5367,7 @@ void effect477_move(task_st* t) {
 
 // 801A6A7C zan_move00__FP7task_st
 void zan_move00(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     f32& v8 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v9 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v10 = *reinterpret_cast<f32*>(frame_ + 16);

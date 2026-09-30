@@ -59,6 +59,7 @@ struct OSCalendarTime {
     int sec, min, hour, mday, mon, year, wday, yday, msec, usec;
 };
 void OSInit();
+void OSInitAlarm();
 OSTime OSGetTime();
 OSTick OSGetTick();
 void OSTicksToCalendarTime(OSTime ticks, OSCalendarTime* td);
@@ -154,3 +155,81 @@ void ARQPostRequest(ARQRequest* task, u32 owner, u32 type, u32 priority, u32 sou
                     ARQCallback callback);
 // Port: host memory backing the 16 MB auxiliary RAM (ARAM addresses are offsets).
 u8* aram_base();
+
+// --------------------------------------------------------------- card
+enum {
+    CARD_RESULT_READY = 0,
+    CARD_RESULT_BUSY = -1,
+    CARD_RESULT_WRONGDEVICE = -2,
+    CARD_RESULT_NOCARD = -3,
+    CARD_RESULT_NOFILE = -4,
+    CARD_RESULT_IOERROR = -5,
+    CARD_RESULT_BROKEN = -6,
+    CARD_RESULT_EXIST = -7,
+    CARD_RESULT_NOENT = -8,
+    CARD_RESULT_INSSPACE = -9,
+    CARD_RESULT_NOPERM = -10,
+    CARD_RESULT_LIMIT = -11,
+    CARD_RESULT_NAMETOOLONG = -12,
+    CARD_RESULT_ENCODING = -13,
+    CARD_RESULT_CANCELED = -14,
+    CARD_RESULT_FATAL_ERROR = -128,
+};
+typedef void (*CARDCallback)(s32 chan, s32 result);
+struct CARDFileInfo {
+    s32 chan;
+    s32 fileNo;
+    s32 offset;
+    s32 length;
+    u16 iBlock;
+    u16 padding;
+};
+struct CARDStat {
+    char fileName[32];
+    u32 length;
+    u32 time;
+    u8 gameName[4];
+    u8 company[2];
+    u8 bannerFormat;
+    u8 padding;
+    u32 iconAddr;
+    u16 iconFormat;
+    u16 iconSpeed;
+    u32 commentAddr;
+    u32 offsetBanner;
+    u32 offsetBannerTlut;
+    u32 offsetIcon[8];
+    u32 offsetIconTlut;
+    u32 offsetData;
+};
+static_assert(sizeof(CARDStat) == 0x6C);
+void CARDInit();
+s32 CARDGetResultCode(s32 chan);
+s32 CARDProbeEx(s32 chan, s32* memSize, s32* sectorSize);
+s32 CARDMountAsync(s32 chan, void* workArea, CARDCallback detachCallback, CARDCallback attachCallback);
+s32 CARDUnmount(s32 chan);
+s32 CARDCheckAsync(s32 chan, CARDCallback callback);
+s32 CARDFormatAsync(s32 chan, CARDCallback callback);
+s32 CARDFreeBlocks(s32 chan, s32* bytesNotUsed, s32* filesNotUsed);
+s32 CARDOpen(s32 chan, const char* fileName, CARDFileInfo* fileInfo);
+s32 CARDClose(CARDFileInfo* fileInfo);
+s32 CARDCreateAsync(s32 chan, const char* fileName, u32 size, CARDFileInfo* fileInfo, CARDCallback callback);
+s32 CARDDeleteAsync(s32 chan, const char* fileName, CARDCallback callback);
+s32 CARDReadAsync(CARDFileInfo* fileInfo, void* addr, s32 length, s32 offset, CARDCallback callback);
+s32 CARDWriteAsync(CARDFileInfo* fileInfo, const void* addr, s32 length, s32 offset, CARDCallback callback);
+s32 CARDGetStatus(s32 chan, s32 fileNo, CARDStat* stat);
+s32 CARDSetStatusAsync(s32 chan, s32 fileNo, CARDStat* stat, CARDCallback callback);
+// Port: completes queued asynchronous card operations (once per retrace).
+void card_process();
+
+// ---------------------------------------------------------------- gba
+enum { GBA_READY = 0, GBA_NOT_READY = 1, GBA_BUSY = 2 };
+typedef void (*GBACallback)(s32 chan, s32 ret);
+void GBAInit();
+s32 GBAGetStatus(s32 chan, u8* status);
+s32 GBAGetProcessStatus(s32 chan, u8* percent);
+s32 GBAReset(s32 chan, u8* status);
+s32 GBARead(s32 chan, u8* dst, u8* status);
+s32 GBAWrite(s32 chan, u8* src, u8* status);
+s32 GBAJoyBootAsync(s32 chan, s32 paletteColor, s32 paletteSpeed, u8* programp, u32 length, u8* status,
+                    GBACallback callback);

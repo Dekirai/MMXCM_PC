@@ -275,6 +275,7 @@ void host_rumble(int chan, bool on) {
 }
 
 void host_frame() {
+    crash_note_frame();
     int w = 0, h = 0;
     SDL_GetWindowSizeInPixels(g_window, &w, &h);
     gx_present(w, h, g_config.stretch);

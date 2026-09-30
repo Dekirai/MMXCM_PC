@@ -1,7 +1,17 @@
 // btl_pl00.o, btl_pl01.o, btl_pl02.o, btl_pl03.o, btl_pl04.o, btl_pl05.o, btl_pl06.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#if __has_include("game/battle/battle.h")
 #include "game/battle/battle.h"
+#endif
+#if __has_include("game/efc/efc.h")
 #include "game/efc/efc.h"
+#endif
+#if __has_include("game/menu/menu.h")
+#include "game/menu/menu.h"
+#endif
+#if __has_include("game/snd/snd.h")
+#include "game/snd/snd.h"
+#endif
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -1442,7 +1452,7 @@ void pl01_absolute(task_st* t) {
 
 // 8013DA84 b_pl09_final_strike__FP11B_PL01_WORKP11BTL_FIGHTERP7task_st
 s32 b_pl09_final_strike(u8* a1, u8* a2, task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     Vec (&v16)[2] = *reinterpret_cast<Vec (*)[2]>(frame_ + 8);
     u8* v4 = nullptr;
     s16 v7 = 0;
@@ -1608,7 +1618,7 @@ LABEL_45:
 
 // 8013DF68 b_pl01_final_strike__FP11B_PL01_WORKP11BTL_FIGHTERP7task_st
 s32 b_pl01_final_strike(u8* a1, u8* a2, task_st* t) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     Vec (&v15)[2] = *reinterpret_cast<Vec (*)[2]>(frame_ + 8);
     u8* v4 = nullptr;
     s16 v7 = 0;
@@ -1777,7 +1787,7 @@ void pl01_final_strike(task_st* t) {
 
 // 8013E458 b_get_atk_pos__FP8VECTOR3DP8VECTOR3Dfs
 f32 b_get_atk_pos(u8* a1, u8* a2, f64 a3, s16 a4) {
-    alignas(8) u8 frame_[32] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     Vec (&v15)[2] = *reinterpret_cast<Vec (*)[2]>(frame_ + 8);
     f64 v8 = 0;
     f64 v9 = 0;
@@ -2984,7 +2994,7 @@ void pl02_final_strike(task_st* t) {
 
 // 80140890 p02_motion_adjust__FP11BTL_FIGHTER
 s32 p02_motion_adjust(u8* a1) {
-    alignas(8) u8 frame_[352] = {};  // original stack layout
+    alignas(8) u8 frame_[448] = {};  // original stack layout
     u32 (&v28)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 8);
     u32 (&v29)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 20);
     f32& v30 = *reinterpret_cast<f32*>(frame_ + 32);
@@ -5522,7 +5532,7 @@ void pl06_waza158(task_st* t) {
 
 // 80145154 pl06_waza156__FP7task_st
 void pl06_waza156(task_st* t) {
-    alignas(8) u8 frame_[24] = {};  // original stack layout
+    alignas(8) u8 frame_[64] = {};  // original stack layout
     s32& v30 = *reinterpret_cast<s32*>(frame_ + 8);
     s32& v31 = *reinterpret_cast<s32*>(frame_ + 12);
     s32& v32 = *reinterpret_cast<s32*>(frame_ + 16);
