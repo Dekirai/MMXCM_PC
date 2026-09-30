@@ -4,6 +4,7 @@
 #include "game/mdlware.h"
 #include "game/sound.h"
 #include "game/subsystems.h"
+#include "game/field.h"
 
 s32 check_flag(s16 flag) { return (g_flags[flag / 32] & (1u << (flag % 32))) != 0; }
 void flag_off(s16 flag) { g_flags[flag / 32] &= ~(1u << (flag % 32)); }
@@ -348,6 +349,201 @@ void title_task(task_st* t) {
     default: break;
     }
     title_draw(t);
+}
+
+// ------------------------------------------------------------ debug play
+
+namespace {
+void flags_on(s16 first, s16 end) {
+    for (s16 f = first; f < end; ++f) flag_on(f);
+}
+
+// Event flags of the scenarios before the chosen debug start scenario.
+void set_flag_on() {
+    switch (g_scenario) {
+    default: break;
+    case 10:
+        for (s16 f = 1202; f < 1221; ++f) flag_off(f);
+        flags_on(1139, 1187);
+        g_flags[37] &= ~4u;
+        g_flags[36] &= ~0x400u;
+        [[fallthrough]];
+    case 9:
+        flags_on(1087, 1137);
+        if (g_scenario == 9) g_flags[36] |= 0x10u | 0x1E0u;
+        set_hakensaki(7);
+        [[fallthrough]];
+    case 8:
+        flags_on(1001, 1052);
+        if (g_scenario == 8) g_flags[34] |= 0x8000000u | 0x100u;
+        set_hakensaki(6);
+        [[fallthrough]];
+    case 7:
+        flags_on(951, 979);
+        set_hakensaki(5);
+        [[fallthrough]];
+    case 6:
+        flags_on(919, 940);
+        if (g_scenario == 6) {
+            g_flags[30] |= 0x1000000u | 0x20000000u;
+            g_flags[31] |= 8u | 0x40u;
+        }
+        set_hakensaki(4);
+        [[fallthrough]];
+    case 5:
+        flags_on(848, 915);
+        if (g_scenario == 5) g_flags[29] |= 0x800u;
+        set_hakensaki(3);
+        [[fallthrough]];
+    case 4:
+        flags_on(768, 821);
+        set_hakensaki(0);
+        set_hakensaki(1);
+        set_hakensaki(2);
+        [[fallthrough]];
+    case 3:
+        flags_on(41, 382);
+        if (g_scenario == 3) g_flags[24] |= 0x40000u | 0x84480u;
+        g_flags[50] |= 0x800000u;
+        g_flags[11] &= 0xFFFEFFBDu;
+        g_flags[50] |= 0xF000000u;
+        [[fallthrough]];
+    case 2:
+        flags_on(5, 40);
+        if (g_scenario == 2) {
+            g_flags[8] |= 0x1000000u | 0x16000000u;
+            g_flags[9] |= 0x2000000u;
+            g_flags[10] |= 0x700u;
+            g_flags[11] |= 0x10002u;
+        }
+        break;
+    }
+    reset_toon_texture();
+}
+
+// Debug stage select: stage / area / start position / scenario / battles.
+void play(task_st* t) {
+    s32& stage = t->at<s32>(44);
+    s32& area = t->at<s32>(48);
+    s32& pos = t->at<s32>(52);
+    s16& row = t->at<s16>(40);
+    s8 m = t->mode;
+    if (m == 2) {
+        if (t->child_done) {
+            t->parent->child_done = 1;
+            kill_task(t);
+            return;
+        }
+    } else if (m >= 2) {
+        if (m < 4 && !check_fade()) {
+            t->parent->child_done = 1;
+            kill_task(t);
+            return;
+        }
+    } else if (m == 1) {
+        if (!check_fade()) {
+            haken_status_init();
+            heya_status_init();
+            for (auto& f : g_flags) f = 0;
+            std::memset(&G<u8>(0x804A21D0), 0, 640);
+            g_prevStage = -1;
+            g_areaTimer = 0;
+            set_flag_on();
+            if (area) {
+                g_gameMode = 7;
+                g_gameMode2 = (pos + 65) | (stage << 16) | (area << 8);
+            } else {
+                static const s32 demos[] = {0, 0, 5, 18, 27, 38, 45, 56, 62, 74};
+                if (g_scenario >= 1 && g_scenario <= 9) {
+                    g_gameMode = 4;
+                    g_gameMode2 = demos[g_scenario];
+                    g_area = 0;
+                } else if (g_scenario == 10) {
+                    g_gameMode = 7;
+                    g_gameMode2 = 137040;
+                    g_area = 0;
+                }
+            }
+            t->child_done = 0;
+            make_gamemain(t);
+            ++t->mode;
+        }
+    } else if (m == 0) {
+        if (g_resetRequest) {
+            set_fade_out();
+            t->mode = 3;
+        }
+        u16 rep = g_pad[0].repeat;
+        if (rep & BTN_UP) {
+            if (--row < 0) row = 4;
+        } else if (rep & BTN_DOWN) {
+            if (++row > 4) row = 0;
+        } else if (rep & (BTN_LEFT | BTN_RIGHT)) {
+            s32 d = (rep & BTN_LEFT) ? -1 : 1;
+            switch (row) {
+            case 0:
+                stage = (stage + d + 128) % 128;
+                pos = 0;
+                break;
+            case 1:
+                area = (area + d + 32) % 32;
+                pos = 0;
+                break;
+            case 2: pos = (pos + d + 26) % 26; break;
+            case 3: g_scenario = (g_scenario + d + 128) % 128; break;
+            case 4: g_word21A0 = 1 - g_word21A0; break;
+            default: break;
+            }
+        } else if (g_pad[0].trig & BTN_A) {
+            set_fade_out();
+            ++t->mode;
+        }
+        if (g_scenario < stage) g_scenario = stage;
+    }
+    if (static_cast<s8>(t->mode) >= 2) return;
+    g_stage = stage;
+    g_area = area;
+    // Skip to a start position the area defines.
+    constexpr u32 kGrey = 0x808080FFu, kValid = 0xFF80C0FFu;
+    u32 posColor = kGrey, areaColor = kGrey;
+    for (s32 tries = 0; tries < 26; ++tries) {
+        u8* info = area_info(stage, area);
+        if (info) {
+            areaColor = kValid;
+            const u8* sp = ptr<u8>(rd32(info + 8));
+            for (s16 n = rds16(info + 12); n > 0; --n, sp += 24)
+                if (static_cast<u32>(pos + 65) == rd32(sp)) posColor = kValid;
+        } else {
+            areaColor = kGrey;
+        }
+        if (posColor == kValid) break;
+        if (g_pad[0].repeat & BTN_LEFT) {
+            if (--pos < 0) pos = 26;
+        } else if (++pos == 26) {
+            pos = 0;
+        }
+    }
+    print_dfont(208, static_cast<s16>(32 * row + 96), ">", 0xFFFFFFFFu, 17, 2);
+    print_dfont(224, 96, make_str("STAGE     %3d", stage), areaColor, 17, 2);
+    print_dfont(224, 128, make_str("AREA      %3d", area), areaColor, 17, 2);
+    print_dfont(224, 160, make_str("START POS   %c", pos + 65), posColor, 17, 2);
+    u32 scenColor = 0x8080FFFFu;
+    if (area) scenColor = (g_scenario == 8 || g_scenario >= 10) ? 0xFFFFFFFFu : kValid;
+    print_dfont(224, 192, make_str("SCENARIO  %3d", g_scenario), scenColor, 17, 2);
+    print_dfont(224, 224, g_word21A0 ? "BATTLE ON" : "BATTLE OFF", 0xFFFFFFFFu, 17, 2);
+    disp_stage_name(192.0f, 288.0f, 0.0f, 48.0f, 255);
+}
+}  // namespace
+
+void make_play(task_st* parent) {
+    task_st* t = make_task(play, parent, 0x20000000u);
+    g_scenario = 2;
+    t->at<s16>(40) = 0;
+    t->at<s32>(44) = 2;
+    t->at<s32>(48) = 2;
+    t->at<s32>(52) = 0;
+    t->mode = 0;
+    set_fade_in();
 }
 
 void make_game(task_st* parent) {

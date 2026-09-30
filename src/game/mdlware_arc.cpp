@@ -148,7 +148,16 @@ void set_arc() {
             break;
         }
         case 7:
-            fill_mdl(g_collision, d);
+            g_collision.grid = fdrel(d, 0);
+            g_collision.wallIdx = fdrel(d, 4);
+            g_collision.floorIdx = fdrel(d, 8);
+            g_collision.walls = fdrel(d, 12);
+            g_collision.floors = fdrel(d, 16);
+            g_collision.w20 = fds16(d, 20);
+            g_collision.w22 = fds16(d, 22);
+            g_collision.w24 = fds16(d, 24);
+            g_collision.w26 = fds16(d, 26);
+            g_collision.w28 = fds16(d, 28);
             break;
         case 8: {
             KaiwaEntry& e = g_kaiwa[idx];

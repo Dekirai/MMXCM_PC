@@ -1,5 +1,6 @@
 // main.o: startup, main loop, soft reset and disc error handling.
 #include "game/game.h"
+#include "platform/host.h"
 
 #include "game/mdlware.h"
 #include "game/sound.h"
@@ -57,7 +58,7 @@ void init() {
     g_mode60Hz = 1;
     g_language = -1;
     g_errorCount = 0;
-    g_bootTarget = 0;
+    g_bootTarget = host_config().bootTarget;
     g_word219C = 0;
     g_word2090 = 0;
     g_dispMode = 0;

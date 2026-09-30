@@ -1,6 +1,7 @@
 // system.o: the root task. Boot sequence (language, memory card check,
 // EuRGB60 prompt, start logos) and dispatch to the game.
 #include "game/game.h"
+#include "platform/host.h"
 
 #include "game/mdlware.h"
 #include "game/sound.h"
@@ -134,7 +135,7 @@ void system_task(task_st* t) {
         if (t->at<s8>(27) == 2) t->mode = 3;
         break;
     case 3:
-        g_bootTarget = 0;
+        g_bootTarget = host_config().bootTarget;  // port: --boot selects the debug menus
         t->mode = 5;
         break;
     case 4:

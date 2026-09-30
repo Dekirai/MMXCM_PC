@@ -341,6 +341,7 @@ int main(int argc, char** argv) {
         else if (a == "--input") g_config.inputScript = next();
         else if (a == "--turbo") g_config.turbo = true;
         else if (a == "--shot-every") g_config.shotEvery = std::atoi(next().c_str());
+        else if (a == "--boot") g_config.bootTarget = std::atoi(next().c_str());
     }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO)) {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());

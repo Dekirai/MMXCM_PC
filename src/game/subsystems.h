@@ -15,12 +15,53 @@ void make_play(task_st* parent);
 
 // gamemain.o
 void make_gamemain(task_st* parent);
+void make_part(u8* info, s16 count, task_st* parent);
+void s_title(task_st* t);
+void s_result(task_st* t);
+void thankyou(task_st* t);
+void mdemo(task_st* t);
+void staff(task_st* t);
+void gameover(task_st* t);
+
+// demo.o / demoview.o / worldmap.o
+void make_demo(task_st* parent);
+void disp_loading();
+void make_demoview(task_st* parent);
+void check_target_data(s32 which);
+void make_worldmap(task_st* parent);
+
+// script.o / kaiwawin.o
+s16 set_flag_npc();
+void make_script(s16 id, task_st* parent);
+void make_kaiwawin(u64 id, s16 index, task_st* parent);
+
+// minimap.o / cockpit.o / subwindow.o / dbgwin.o
+void clear_minimap_tbl();
+void minimap_flag_on(s16 scl);
+void last_door_flg_clear();
+void make_minimap(task_st* parent);
+void make_blockmap(task_st* parent);
+void disp_stage_name(f32 x, f32 y, f32 a, f32 b, s16 alpha);
+void make_lockon(task_st* parent);
+void make_stage_name(task_st* parent);
+void make_cockpit(task_st* parent);
+void make_dbgwin(task_st* parent);
+
+// effects (effect.o, particle.o, efc_muffler.o, scl_efc.o)
+void make_efc(s16 id, MATRIX* m, s32 a, s32 b, task_st* parent, f32 x, f32 y, f32 z, f32 scale);
+void init_particle(task_st* parent, u32 prio);
+void make_muffler(task_st* player);
+void disp_scl_mdl(u8* info, s16 count);
+
+// haken.o
+void set_hakensaki(s32 index);
 
 // memcard.o
 void init_card();
 void make_memcard(u32 mode, task_st* parent);
 
 // gbaradar.o
+void init_gbaradar_status();
 void init_gbaradar();
 void gbaradar();
 void load_gba_image(s8* state);
@@ -38,6 +79,9 @@ void heya_status_init();
 // battle.o
 void battle_status_init();
 void make_battle(task_st* parent);
+void b_pl_recover_bed();
+s32 b_get_range(s32 range);
+void make_conline(task_st* parent);
 
 // movie.o / movie.a
 void make_movie(task_st* parent, s32 which);

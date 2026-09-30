@@ -151,7 +151,6 @@ MMX_BSS(ChrEntry[64], g_chr, 0x804A7E38);
 MMX_BSS(chr_info[64], g_chrInfo, 0x804A8838);
 MMX_BSS(MdlEntry[16], g_scl, 0x80514E48);
 MMX_BSS(MdlEntry[16][16], g_scm, 0x805150C8);
-MMX_BSS(MdlEntry, g_collision, 0x8051A0C8);
 MMX_BSS(KaiwaEntry[8], g_kaiwa, 0x8051A2A8);
 MMX_BSS(MesEntry[16], g_mes, 0x8051A5E0);
 MMX_BSS(MesEntry[16], g_dic, 0x8051C7B0);
@@ -231,8 +230,38 @@ char* sgets(char* dst, char* src, char* start, u32 size);
 
 // ------------------------------------------------------------- collision
 
-struct CLG_RECT;
-struct CLG_CIRCLE;
+struct CLG_RECT {
+    s32 disabled;   // +0 (1 = ignore, 2 = does not block the camera)
+    s32 hit;        // +4
+    f32 x0, y0;     // +8, +12
+    f32 x1, y1;     // +16, +20
+};
+struct CLG_CIRCLE {
+    s32 w0;         // +0
+    s32 hit;        // +4
+    f32 x, z;       // +8, +12
+    f32 r;          // +16
+};
+MMX_BSS(CLG_CIRCLE* [48], g_clgCircles, 0x8051A1A8);
+MMX_BSS(CLG_RECT* [48], g_clgRects, 0x8051A0E8);
+
+// Stage collision (arc chunk 7): a 32x32 grid of 8000-unit cells over
+// [-128000, 128000] with wall segments and floor triangles (BE data).
+struct CollisionData {
+    u8* grid;       // 8 bytes per cell: wallStart, floorStart, wallCount, floorCount
+    u8* wallIdx;    // s16 wall indices
+    u8* floorIdx;   // s16 floor indices
+    u8* walls;      // 16 bytes: x, z, length, s16 angle
+    u8* floors;     // 68 bytes: s16 attr, 3 vertices, normal, 3 colors, d
+    s16 w20, w22, w24, w26, w28;
+};
+MMX_BSS(CollisionData, g_collision, 0x8051A0C8);
+f32 normal_clip(f32 x0, f32 z0, f32 x1, f32 z1, f32 x, f32 z);
+s32 clg_circle_check(f32* x, f32* z, f32 r);
+s32 clg_floor_check(f32 x, f32 z, f32* y, s16* attr, u32* color);
+u32 get_floor_color(f32 x, f32 z, const u8* floor);
+s32 clg_wall_check(f32* x, f32* z, f32 r);
+s32 clg_wall_check3(f32 x, f32 y, f32 z, s16 angle, f32 dist, f32* free);
 void remove_clg_circle(CLG_CIRCLE* c);
 void entry_clg_circle(CLG_CIRCLE* c);
 void clear_clg_circle();
@@ -269,6 +298,11 @@ void reset_toon_texture();
 struct EOB_EXTRA_COM;
 void disp_eob_extra(MATRIX* world, MATRIX* bones, u64 id, u32 color, s32 blend, s32 mode, u8* extra);
 void disp_eob(MATRIX* world, MATRIX* bones, u64 id, u32 color, s32 blend, s32 mode);
+void disp_selecteob(MATRIX* world, MATRIX* bones, MATRIX* bind, u64 id, u32 color, s32 blend, s32 mode);
+s32 disp_facial(MATRIX* m, u64 id, const char* tex, u32 color, s32 blend, s32 mode);
+f32 get_clp_pat(s16 clip, s16 frame, s16* p0, s16* q0, s16* r0, s16* p1, s16* q1, s16* r1, f32* t, f32* w);
+u32 set_rgba(u32 color, s16 percent);
+u32 set_rgba2(u32 color, s16 percent);
 void init_eob();
 void init_emd();
 void disp_obj2(MATRIX* m, u64 id, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8, f32 a9, f32 a10, u32 color, s32 blend, s32 mode);

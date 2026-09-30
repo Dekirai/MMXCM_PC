@@ -5,6 +5,7 @@
 #include "common/log.h"
 #include "game/mdlware.h"
 #include "game/sound.h"
+#include "game/gimmick.h"
 #include "game/subsystems.h"
 
 namespace {
@@ -30,8 +31,6 @@ void load_gba_image(s8* state) { *state = 2; }
 void init_minimap() {}
 void battle_status_init() {}
 void make_battle(task_st* parent) { completing_child(parent, 1); }
-void make_play(task_st* parent) { completing_child(parent, 1); }
-void make_gamemain(task_st* parent) { log_once("gamemain: not implemented yet"); (void)parent; }
 void make_movie(task_st* parent, s32) {
     log_once("movie: not implemented yet");
     completing_child(parent, 2);
@@ -58,10 +57,10 @@ void set_samp(u8*, u32, const char*) {}
 u16 Serch_PushARAM() { return 1; }
 void Se_Pop() {}
 s32 Se_On(s32, s32, void*) { return -1; }
-void Se_Off(s32) {}
+void Se_Off(s32, s32) {}
 void Se_Off_Grp(s32) {}
 void Se_PanChange(s32, s32) {}
-void Se_Change(s32, s32, s32) {}
+void Se_Change(s32, s32, s32, s32, s32) {}
 void Se_Master_Vol(s32) {}
 void Stream_Stop_All() {}
 void Stream_Start(s32) {}
@@ -71,3 +70,77 @@ void haken_status_init() {}
 void heya_status_init() {}
 void Set_Stream_Status(s32) {}
 s32 Check_Stream_Status(s32) { return 0; }
+
+// Parent tasks wait for child_done; these finish immediately.
+namespace {
+void done_task(task_st* t, const char* what) {
+    log_once("%s: not implemented yet", what);
+    t->parent->child_done = 1;
+    kill_task(t);
+}
+}  // namespace
+void s_title(task_st* t) { g_gameMode = 4; done_task(t, "s_title"); }
+void s_result(task_st* t) { g_gameMode = 0; done_task(t, "s_result"); }
+void thankyou(task_st* t) { g_gameMode = 0; done_task(t, "thankyou"); }
+void mdemo(task_st* t) { g_gameMode = 0; done_task(t, "mdemo"); }
+void staff(task_st* t) { g_gameMode = 2; done_task(t, "staff"); }
+void gameover(task_st* t) { g_gameMode = 11; done_task(t, "gameover"); }
+void make_demo(task_st* parent) {
+    log_once("demo: not implemented yet");
+    g_gameMode = 7;
+    g_gameMode2 = 0x010041;
+    completing_child(parent, 1);
+}
+void disp_loading() {}
+void make_demoview(task_st* parent) { log_once("demoview: not implemented yet"); completing_child(parent, 1); }
+void check_target_data(s32) {}
+void make_worldmap(task_st* parent) { log_once("worldmap: not implemented yet"); completing_child(parent, 1); }
+s16 set_flag_npc() { return 0; }
+void make_script(s16 id, task_st* parent) { log_once("script %d: not implemented yet", id); completing_child(parent, 1); }
+void make_kaiwawin(u64, s16, task_st* parent) { log_once("kaiwawin: not implemented yet"); completing_child(parent, 1); }
+void clear_minimap_tbl() {}
+void minimap_flag_on(s16) {}
+void last_door_flg_clear() {}
+void make_minimap(task_st*) {}
+void make_blockmap(task_st* parent) { completing_child(parent, 1); G<s32>(0x804A2070) = 0; }
+void make_lockon(task_st*) {}
+void make_stage_name(task_st*) {}
+void make_cockpit(task_st* parent) { (void)parent; G<s32>(0x804A2070) = 0; }
+void make_dbgwin(task_st*) {}
+void make_efc(s16, MATRIX*, s32, s32, task_st*, f32, f32, f32, f32) {}
+void init_particle(task_st*, u32) {}
+void make_muffler(task_st*) {}
+void disp_scl_mdl(u8*, s16) {}
+void set_hakensaki(s32) {}
+void init_gbaradar_status() {}
+void b_pl_recover_bed() {}
+s32 b_get_range(s32 range) { return range; }
+void make_conline(task_st* parent) { completing_child(parent, 1); }
+s32 check_on(f32, f32, f32, f32) { return 0; }
+void make_door(u8*, task_st*) {}
+void make_door2(u8*, task_st*) {}
+void make_itembox(u8*, task_st*) {}
+void make_ibg_stopper(task_st*) {}
+void make_lift(u8*, task_st*) {}
+void make_stopper(u8*, task_st*) {}
+void make_portal(u8*, task_st*) {}
+void make_floortrg(u8*, task_st*) {}
+void make_walltrg(u8*, task_st*) {}
+void make_trans(u8*, task_st*) {}
+void make_recover(u8*, task_st*) {}
+void make_kaijyo(u8*, task_st*) {}
+void make_guard_roid(u8*, task_st*) {}
+void make_conveyor(u8*, task_st*) {}
+void make_foot_panel(u8*, task_st*) {}
+void make_alarm(u8*, task_st*) {}
+void make_emtrans(u8*, task_st*) {}
+void make_gplate(u8*, task_st*) {}
+void make_jamming(u8*, task_st*) {}
+void make_elevator(u8*, task_st*) {}
+void make_vender(u8*, task_st*) {}
+void make_npc0(u8*, task_st*) {}
+void make_gadget(u8*, task_st*) {}
+void clear_texscroll() {}
+void make_texscroll(u8*, task_st*) {}
+void make_part_effect(u8*, task_st*) {}
+void disp_stage_name(f32, f32, f32, f32, s16) {}

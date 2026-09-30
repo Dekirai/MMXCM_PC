@@ -37,17 +37,7 @@ const u64 kWhite = name2id("white");
 
 // ------------------------------------------------------------- collision
 
-struct CLG_RECT {
-    s32 disabled;   // +0 (1 = ignore)
-    s32 hit;        // +4
-    f32 x0, y0;     // +8, +12
-    f32 x1, y1;     // +16, +20
-};
-struct CLG_CIRCLE;
-
 namespace {
-MMX_BSS(CLG_CIRCLE* [48], g_clgCircles, 0x8051A1A8);
-MMX_BSS(CLG_RECT* [48], g_clgRects, 0x8051A0E8);
 
 CLG_RECT* rect_hit(f32 x, f32 y) {
     for (CLG_RECT* r : g_clgRects) {
