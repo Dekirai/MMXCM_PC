@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <fstream>
 #include <memory>
 #include <mutex>
@@ -49,7 +50,16 @@ struct Voice {
     float volume = 1.0f, pan = 0.0f, pitch = 1.0f;
 };
 
+struct Queue {
+    bool active = false;
+    u32 rate = kRate;
+    float volume = 1.0f;
+    double pos = 0.0;  // fractional position into the front frame
+    std::deque<s16> pcm;  // interleaved stereo
+};
+
 std::mutex g_lock;
+Queue g_queue;
 Stream g_streams[audio::kStreamSlots];
 Voice g_voices[kVoices];
 float g_musicVol = 1.0f, g_seVol = 1.0f;
@@ -97,6 +107,20 @@ void mix(float* out, int frames) {
                     s.playing = false;
                     break;
                 }
+            }
+        }
+    }
+    if (g_queue.active) {
+        const double step = static_cast<double>(g_queue.rate) / kRate;
+        const float vol = g_queue.volume * g_musicVol;
+        for (int i = 0; i < frames && g_queue.pcm.size() >= 2; ++i) {
+            out[2 * i] += g_queue.pcm[0] / 32768.0f * vol;
+            out[2 * i + 1] += g_queue.pcm[1] / 32768.0f * vol;
+            g_queue.pos += step;
+            while (g_queue.pos >= 1.0 && g_queue.pcm.size() >= 2) {
+                g_queue.pcm.pop_front();
+                g_queue.pcm.pop_front();
+                g_queue.pos -= 1.0;
             }
         }
     }
@@ -301,6 +325,32 @@ bool voice_playing(int voice) {
     if (voice < 0 || voice >= kVoices) return false;
     std::lock_guard<std::mutex> guard(g_lock);
     return g_voices[voice].active;
+}
+
+void queue_start(u32 rate, float volume) {
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_queue = Queue{};
+    g_queue.active = true;
+    g_queue.rate = rate ? rate : kRate;
+    g_queue.volume = volume;
+}
+
+void queue_push(const s16* stereo, u32 frames) {
+    std::lock_guard<std::mutex> guard(g_lock);
+    if (!g_queue.active) return;
+    // keep at most two seconds queued (e.g. while fast-forwarding)
+    if (g_queue.pcm.size() / 2 > g_queue.rate * 2) return;
+    g_queue.pcm.insert(g_queue.pcm.end(), stereo, stereo + 2 * frames);
+}
+
+void queue_stop() {
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_queue = Queue{};
+}
+
+u32 queue_buffered() {
+    std::lock_guard<std::mutex> guard(g_lock);
+    return static_cast<u32>(g_queue.pcm.size() / 2);
 }
 
 void set_master(float music, float effects) {

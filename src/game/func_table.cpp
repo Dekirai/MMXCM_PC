@@ -16,6 +16,8 @@ void staff(task_st* t);
 void mdemo(task_st* t);
 void thankyou(task_st* t);
 void s_result(task_st* t);
+void draw_movie(cmd_st* c);
+void disp_movie(u32 renderMode, s32 x, s32 y, s32 w, s32 h, s32* frameOut);
 void kankyou_oto(task_st* t);
 void s0306_d62(task_st* t);
 void s1010_panel(task_st* t);
@@ -223,6 +225,8 @@ void init_gbaradar_status();
 void init_gbaradar();
 void script08(task_st* t);
 void script10(task_st* t);
+task_st* make_movie(task_st* parent, s32 which);
+void movie(task_st* t);
 s32 sw_debug_cont(u8* a1);
 s32 recipe_open();
 s32 sw_sort_control(u8* a1, s32 a2, s32 a3);
@@ -2189,6 +2193,8 @@ const FuncEntry kFuncs[] = {
     {0x8000FD30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&mdemo))},
     {0x8000FF94u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&thankyou))},
     {0x8001017Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s_result))},
+    {0x800240A8u, reinterpret_cast<void*>(static_cast<void (*)(cmd_st*)>(&draw_movie))},
+    {0x80024158u, reinterpret_cast<void*>(static_cast<void (*)(u32, s32, s32, s32, s32, s32*)>(&disp_movie))},
     {0x8003E398u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&kankyou_oto))},
     {0x8003E458u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0306_d62))},
     {0x8003EC40u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s1010_panel))},
@@ -2396,6 +2402,8 @@ const FuncEntry kFuncs[] = {
     {0x80097730u, reinterpret_cast<void*>(static_cast<void (*)()>(&init_gbaradar))},
     {0x80097994u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script08))},
     {0x8009A730u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script10))},
+    {0x8009C53Cu, reinterpret_cast<void*>(static_cast<task_st* (*)(task_st*, s32)>(&make_movie))},
+    {0x8009C58Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&movie))},
     {0x8009C908u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&sw_debug_cont))},
     {0x8009D7A0u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&recipe_open))},
     {0x8009DEE0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s32, s32)>(&sw_sort_control))},

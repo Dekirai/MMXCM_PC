@@ -1,6 +1,8 @@
 // Declarations of game modules used across object files.
 #pragma once
 
+#include "platform/movie.h"
+
 #include "game/engine.h"
 #include "game/battle/battle.h"
 #include "game/menu/menu.h"
@@ -78,10 +80,11 @@ s32 rnd(s32 n);
 
 // battle.o
 
-// movie.o / movie.a
-void make_movie(task_st* parent, s32 which);
-void movie_stop();
-void movie_close();
+// movie.o (the player library is platform/movie.h)
+task_st* make_movie(task_st* parent, s32 which);
+void movie(task_st* t);
+void draw_movie(cmd_st* c);
+void disp_movie(u32 renderMode, s32 x, s32 y, s32 w, s32 h, s32* frameOut);
 
 // scl_efc.o / efc_lens_flare.o
 

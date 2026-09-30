@@ -11,3 +11,6 @@ void gx_init(int scale);
 void gx_present(int windowW, int windowH, bool stretch);
 // Reads the last display copy (bottom-up rows, RGBA8).
 void gx_screenshot_xfb(std::vector<u8>& rgba, int& w, int& h);
+// Draws a top-down RGBA8 image into the EFB rectangle (x, y, w, h) in
+// 640x448 EFB coordinates (movie frames).
+void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, int h);

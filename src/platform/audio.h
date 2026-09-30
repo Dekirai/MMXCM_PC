@@ -33,6 +33,13 @@ bool voice_playing(int voice);
 
 void set_master(float music, float effects);
 
+// A queue of interleaved stereo PCM16 fed while it plays (movie sound).
+void queue_start(u32 rate, float volume);
+void queue_push(const s16* stereo, u32 frames);
+void queue_stop();
+// Frames waiting to be played.
+u32 queue_buffered();
+
 }  // namespace audio
 
 // Decodes Nintendo DSP ADPCM (the standard 0x60-byte header followed by

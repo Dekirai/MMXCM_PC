@@ -305,6 +305,36 @@ void gx_present(int windowW, int windowH, bool stretch) {
     efb_bind();
 }
 
+void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, int h) {
+    static GLuint tex = 0, fbo = 0;
+    static int texW = 0, texH = 0;
+    if (!tex) {
+        glGenTextures(1, &tex);
+        gl.GenFramebuffers(1, &fbo);
+    }
+    glBindTexture(GL_TEXTURE_2D, tex);
+    if (texW != width || texH != height) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        texW = width;
+        texH = height;
+        gl.BindFramebuffer(GL_FRAMEBUFFER, fbo);
+        gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
+    }
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    // rows are top-down: flip while blitting into the bottom-up EFB
+    const int s = g_scale;
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_efbFbo);
+    gl.BlitFramebuffer(0, 0, width, height, x * s, (kEfbH - y) * s, (x + w) * s, (kEfbH - y - h) * s,
+                       GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    efb_bind();
+}
+
 void gx_screenshot_xfb(std::vector<u8>& rgba, int& w, int& h) {
     w = kEfbW * g_scale;
     h = kEfbH * g_scale;

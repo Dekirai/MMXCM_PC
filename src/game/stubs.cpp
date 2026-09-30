@@ -20,12 +20,6 @@ task_st* completing_child(task_st* parent, s32 value) {
     return t;
 }
 }  // namespace
-void make_movie(task_st* parent, s32) {
-    log_once("movie: not implemented yet");
-    completing_child(parent, 2);
-}
-void movie_stop() {}
-void movie_close() {}
 void do_anten() {}
 
 // Parent tasks wait for child_done; these finish immediately.
