@@ -1,5 +1,7 @@
 // btl_result.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -441,7 +443,7 @@ LABEL_99:
     if ( v50 >= 3 )
       disp_sprite2(v8, v51, P((gc<u8>(0x803351E0) + 1 * (48))), 0xFFFFFFFF, 18, 5);
     else
-      disp_sprite2(v8, v51, P(gc<u8>(0x803351E0)), 0xFFFFFFFF, 18, 5);
+      disp_sprite2(v8, v51, P((gc<u8>(0x803351E0))), 0xFFFFFFFF, 18, 5);
     v59 = P(&a1[4 * v58]);
     v60 = P((char*)make_str("%2d", at<u32>(v59, 124)));
     v61 = v8 + 43;

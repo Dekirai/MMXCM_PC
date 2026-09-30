@@ -1,0 +1,231 @@
+// Effect functions reconstructed by hand (the draft translation could not
+// express them); work/tools/gen_module.py skips the addresses listed here.
+#include "game/efc/efc.h"
+
+#include "game/game.h"
+#include "game/mdlware.h"
+#include "game/memory.h"
+#include "platform/gx/gx.h"
+
+#include <cstdlib>
+#include <initializer_list>
+
+// 8017D950 draw_part__FPvsi12_GXTexOffset
+// Draws a linked list of particles (+0 position, +12 velocity, +34 texture
+// cell, +36 colour, +44 point size, +60 next) as points, velocity streaks
+// or textured point sprites. The original wrote the vertices straight into
+// the GX write-gather pipe.
+f32 draw_part(u8* list, s16 count, s32 mode, s32 texOffset) {
+    f32 cells = 16.0f;
+    switch (texOffset) {
+    case 5: cells = 1.0f; break;
+    case 4: cells = 2.0f; break;
+    case 3: cells = 4.0f; break;
+    case 2: cells = 8.0f; break;
+    case 1: cells = 16.0f; break;
+    default: break;
+    }
+    GXClearVtxDesc();
+    GXSetVtxDesc(9, 1);
+    GXSetVtxDesc(11, 1);
+    GXSetVtxDesc(13, 1);
+    u8* p = list;
+    if (mode == 0) {
+        for (s32 i = 0; i < count; ++i, p = mem<u32>(p + 60)) {
+            GXBegin(0xB8, 0, 1);
+            GXPosition3f32(mem<f32>(p), mem<f32>(p + 4), mem<f32>(p + 8));
+            GXColor1u32(mem<u32>(p + 36));
+            GXTexCoord2f32(0.5f, 0.5f);
+            GXEnd();
+        }
+    } else if (mode == 1) {
+        for (s32 i = 0; i < count; ++i, p = mem<u32>(p + 60)) {
+            const f32 x = mem<f32>(p), y = mem<f32>(p + 4), z = mem<f32>(p + 8);
+            const f32 vx = mem<f32>(p + 12), vy = mem<f32>(p + 16), vz = mem<f32>(p + 20);
+            GXBegin(0xA8, 0, 2);
+            GXPosition3f32(x - 2.0f * vx, y + 2.0f * vy, z - 2.0f * vz);
+            GXColor1u32(mem<u32>(p + 36));
+            GXTexCoord2f32(0.0f, 0.0f);
+            GXPosition3f32(x + 2.0f * vx, y - 2.0f * vy, z + 2.0f * vz);
+            GXColor1u32(mem<u32>(p + 36));
+            GXTexCoord2f32(0.0f, 1.0f);
+            GXEnd();
+        }
+    } else if (mode == 2) {
+        GXEnableTexOffsets(0, 0, 1);
+        const s16 n = static_cast<s16>(static_cast<s32>(cells));
+        for (s32 i = 0; i < count; ++i, p = mem<u32>(p + 60)) {
+            const s16 cell = mem<s16>(p + 34);
+            GXSetPointSize(static_cast<u8>(mem<s16>(p + 44)), texOffset);
+            GXBegin(0xB8, 0, 1);
+            GXPosition3f32(mem<f32>(p), mem<f32>(p + 4), mem<f32>(p + 8));
+            GXColor1u32(mem<u32>(p + 36));
+            GXTexCoord2f32(static_cast<f32>(cell % n) / cells, static_cast<f32>(cell / n) / cells);
+            GXEnd();
+        }
+    }
+    return 0.0f;
+}
+
+// 801C2D84 eparts282_move__FP7task_st
+// Ten sparks burst out in a ring, slow down and are drawn as sprites.
+void eparts282_move(task_st* t) {
+    u8* w = &t->at<u8>(24);
+    auto fl = [&](s32 i) -> MemRef<f32> { return at<f32>(w, 4 * i); };
+    const u8* table = gc<u8>(0x803C2D68);  // ESET_WORK entries, 20 bytes
+    if (!g_pauseCount) {
+        if (w[0] == 1) {
+            for (s32 i = 0; i < 10; ++i) {
+                fl(8 + i) = fl(8 + i) + fl(46 + i);
+                fl(28 + i) = fl(28 + i) + fl(66 + i);
+                fl(46 + i) = fl(46 + i) * 0.95f;
+                fl(66 + i) = fl(66 + i) * 0.95f;
+            }
+            do_seq2(reinterpret_cast<SEQ_INFO*>(w + 340));
+            if (at<u16>(w, 346)) {
+                kill_task(t);
+                return;
+            }
+        } else if (w[0] == 0) {
+            at<s16>(w, 336) = get_set_no(const_cast<u8*>(table), at<s16>(w, 16));
+            at<s16>(w, 328) = static_cast<s16>(static_cast<s32>(0.8f + static_cast<f32>(std::rand() % 40) / 100.0f));
+            fl(38) = 2.0f;
+            for (s32 i = 0; i < 10; ++i) {
+                fl(8 + i) = fl(5);
+                fl(18 + i) = fl(6);
+                fl(28 + i) = fl(7);
+                s16 angle = static_cast<s16>(static_cast<s32>(65536.0f * (36.0f * static_cast<f32>(i)) / 3.8515625f));
+                at<s16>(w, 304 + 2 * i) = angle;
+                fl(46 + i) = 100.0f * fl(38) * get_cos(angle);
+                fl(66 + i) = 100.0f * fl(38) * get_sin(angle);
+            }
+            if (std::rand() & 1) at<s16>(w, 328) = static_cast<s16>(static_cast<s32>(static_cast<f32>(at<s16>(w, 328)) * -1.0f));
+            set_seq2(mem<u32>(table + 20 * at<s16>(w, 336) + 8), reinterpret_cast<SEQ_INFO*>(w + 340));
+            ++w[0];
+        }
+    }
+    if (!w[0]) return;
+    const u8* entry = table + 20 * at<s16>(w, 336);
+    const f32 scale = fl(38);
+    const f32 sy = static_cast<f32>(at<s16>(w, 354)) / 100.0f;
+    const f32 sx = static_cast<f32>(at<s16>(w, 352)) / 100.0f;
+    const u32 color = set_rgba(mem<u32>(entry + 4), at<s16>(w, 358));
+    for (s32 i = 0; i < 10; ++i) {
+        disp_sprite3d2(fl(8 + i), -(100.0f * sy * scale - fl(18 + i)), fl(28 + i), 0, 0, mem<s16>(entry + 2),
+                       at<s16>(w, 350), sx * scale, sy * scale, color);
+    }
+}
+
+namespace {
+// Common part of make_efc/make_eparts: an effect task from the effect table
+// (original code addresses, resolved by the task loop) with its position,
+// scale, caller flag words and an optional matrix to follow.
+task_st* start_effect(s16 id, u32 fn, void* matrix, void* a, void* b, task_st* parent, f32 x, f32 y, f32 z,
+                      f32 scale, u32 prio) {
+    task_st* t = make_task(nullptr, parent, prio);
+    if (!t) return nullptr;
+    t->func = reinterpret_cast<TaskFunc>(static_cast<std::uintptr_t>(fn));
+    u8* w = &t->at<u8>(24);
+    init_efc_work(w);
+    at<s16>(w, 16) = id;
+    at<f32>(w, 20) = x;
+    at<f32>(w, 24) = y;
+    at<f32>(w, 28) = z;
+    at<f32>(w, 32) = scale;
+    at<u32>(w, 172) = P(a);
+    at<u32>(w, 176) = P(b);
+    if (matrix) {
+        auto* m = static_cast<u8*>(matrix);
+        for (s32 i = 0; i < 12; ++i) at<u32>(w, 112 + 4 * i) = mem<u32>(m + 4 * i);
+        at<u32>(w, 160) = P(m);
+    } else {
+        unit_matrix(reinterpret_cast<MATRIX*>(w + 112));
+        at<u32>(w, 160) = P(w + 112);
+    }
+    return t;
+}
+}  // namespace
+
+// 801759F8 make_efc (sub_801759F8)
+// Starts effect `id` at x/y/z with a scale, optionally attached to a matrix;
+// a/b are the caller's flag words.
+s32 make_efc(s16 id, void* matrix, void* a, void* b, task_st* parent, f32 x, f32 y, f32 z, f32 scale) {
+    if (id < 0) return 0;
+    const u32 fn = mem<u32>(0x8037D590u + 4u * static_cast<u32>(id));
+    if (fn) start_effect(id, fn, matrix, a, b, parent, x, y, z, scale, 0x24291000u);
+    return 0;
+}
+
+// 801756EC make_eparts__FsffffP6MATRIXPiPvP7task_st
+// Effect parts (ids from 550 on), only while enough tasks are free.
+void make_eparts(s16 id, f32 x, f32 y, f32 z, f32 scale, void* matrix, s32* a, void* b, task_st* parent) {
+    if (get_task_count() <= 20 || id - 550 < 0) return;
+    const u32 fn = mem<u32>(0x8037D590u + 4u * static_cast<u32>(id));
+    if (fn) start_effect(id, fn, matrix, a, b, parent, x, y, z, scale, 0x24298000u);
+}
+
+// 80175B84 make_part_effect (sub_80175B84)
+// Runs a part effect script; registered in the part effect list.
+s32 make_part_effect(u8* info, task_st* parent) {
+    task_st* t = make_task(reinterpret_cast<TaskFunc>(resolve_fn(0x80175B38u)), parent, 0x24290000u);
+    t->at<u32>(40) = P(info);
+    t->at<u16>(44) = 0;
+    t->at<u32>(32) = 0;
+    t->at<u8>(24) = 0;
+    s32 n = G<s32>(0x805ABE3C)++;
+    (&G<s32>(0x80564E48))[n] = P(&t->at<u8>(24));
+    return P(&G<s32>(0x80564E48));
+}
+
+namespace {
+struct RingPoint {
+    s32 angle;
+    u32 cosAddr, sinAddr;
+};
+}  // namespace
+
+// 80158900 __sinit_ef177_cpp
+// 801A34DC __sinit_ef449_cpp
+// Static initializers of ef177/ef449: points on rings in their effect
+// sequence tables (DOL data), computed at startup.
+void efc_static_init() {
+    // __sinit_ef177_cpp
+    for (const auto& e : std::initializer_list<RingPoint>{
+             {54613, 0x8036C054u, 0x8036C058u},
+             {57344, 0x8036C064u, 0x8036C068u},
+             {60074, 0x8036C074u, 0x8036C078u},
+             {62805, 0x8036C084u, 0x8036C088u},
+             {0, 0x8036C094u, 0x8036C098u},
+             {2730, 0x8036C0A4u, 0x8036C0A8u},
+             {5461, 0x8036C0B4u, 0x8036C0B8u},
+             {8192, 0x8036C0C4u, 0x8036C0C8u},
+             {10922, 0x8036C0D4u, 0x8036C0D8u},
+             {54613, 0x8036C124u, 0x8036C128u},
+             {54613, 0x8036C134u, 0x8036C138u},
+             {60074, 0x8036C144u, 0x8036C148u},
+             {0, 0x8036C154u, 0x8036C158u},
+             {5461, 0x8036C164u, 0x8036C168u},
+             {10922, 0x8036C174u, 0x8036C178u},
+         }) {
+        mem<s16>(e.cosAddr) = static_cast<s16>(static_cast<s32>(6000.0f * get_cos(static_cast<s16>(e.angle))));
+        mem<s16>(e.sinAddr) = static_cast<s16>(static_cast<s32>(6000.0f * get_sin(static_cast<s16>(e.angle))));
+    }
+    // __sinit_ef449_cpp
+    for (const auto& e : std::initializer_list<RingPoint>{
+             {38229, 0x803ACFFCu, 0x803AD000u},
+             {38229, 0x803AD00Cu, 0x803AD010u},
+             {49152, 0x803AD04Cu, 0x803AD050u},
+             {49152, 0x803AD05Cu, 0x803AD060u},
+             {60074, 0x803AD09Cu, 0x803AD0A0u},
+             {60074, 0x803AD0ACu, 0x803AD0B0u},
+             {5461, 0x803AD0ECu, 0x803AD0F0u},
+             {5461, 0x803AD0FCu, 0x803AD100u},
+             {16384, 0x803AD13Cu, 0x803AD140u},
+             {16384, 0x803AD14Cu, 0x803AD150u},
+             {27306, 0x803AD18Cu, 0x803AD190u},
+             {27306, 0x803AD19Cu, 0x803AD1A0u},
+         }) {
+        mem<s16>(e.cosAddr) = static_cast<s16>(static_cast<s32>(2000.0f * get_cos(static_cast<s16>(e.angle))));
+        mem<s16>(e.sinAddr) = static_cast<s16>(static_cast<s32>(2000.0f * get_sin(static_cast<s16>(e.angle))));
+    }
+}

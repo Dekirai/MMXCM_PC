@@ -53,9 +53,66 @@ LONG WINAPI on_crash(EXCEPTION_POINTERS* ep) {
     std::fflush(nullptr);
     return EXCEPTION_EXECUTE_HANDLER;
 }
+
+// Length of an x86 `div`/`idiv` instruction (opcode F6/F7 with ModRM), or 0.
+int div_length(const unsigned char* p, bool* is32, bool* isSigned) {
+    int n = 0;
+    bool opsize = false;
+    while (p[n] == 0x66 || p[n] == 0x2E || p[n] == 0x3E || p[n] == 0x26 || p[n] == 0x36 || p[n] == 0x64 ||
+           p[n] == 0x65) {
+        opsize |= p[n] == 0x66;
+        ++n;
+    }
+    if (p[n] != 0xF7 && p[n] != 0xF6) return 0;
+    const bool wide = p[n] == 0xF7;
+    const unsigned char modrm = p[n + 1];
+    const int reg = (modrm >> 3) & 7;
+    if (reg != 6 && reg != 7) return 0;
+    const int mod = modrm >> 6, rm = modrm & 7;
+    int len = n + 2;
+    if (mod != 3 && rm == 4) {
+        const unsigned char sib = p[len++];
+        if (mod == 0 && (sib & 7) == 5) len += 4;
+    }
+    if (mod == 1)
+        len += 1;
+    else if (mod == 2)
+        len += 4;
+    else if (mod == 0 && rm == 5)
+        len += 4;
+    *is32 = wide && !opsize;
+    *isSigned = reg == 7;
+    return len;
+}
+
+// The GameCube's divw/divwu do not trap on a zero divisor (or INT_MIN / -1);
+// the game relies on that. Continue with the PowerPC results: quotient 0
+// (-1 for a negative signed dividend) and the dividend as remainder.
+LONG WINAPI on_divide(EXCEPTION_POINTERS* ep) {
+    const DWORD code = ep->ExceptionRecord->ExceptionCode;
+    if (code != EXCEPTION_INT_DIVIDE_BY_ZERO && code != EXCEPTION_INT_OVERFLOW) return EXCEPTION_CONTINUE_SEARCH;
+    CONTEXT* c = ep->ContextRecord;
+    bool is32 = false, isSigned = false;
+    const int len = div_length(reinterpret_cast<const unsigned char*>(static_cast<uintptr_t>(c->Eip)), &is32, &isSigned);
+    if (!len || !is32) return EXCEPTION_CONTINUE_SEARCH;
+    const DWORD dividend = c->Eax;
+    c->Eax = (isSigned && static_cast<LONG>(dividend) < 0) ? 0xFFFFFFFFu : 0;
+    c->Edx = dividend;
+    c->Eip += len;
+    static bool logged = false;
+    if (!logged) {
+        logged = true;
+        log_warn("integer division by zero at %p continued with PowerPC semantics",
+                 ep->ExceptionRecord->ExceptionAddress);
+    }
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
 }  // namespace
 
-void install_crash_handler() { SetUnhandledExceptionFilter(on_crash); }
+void install_crash_handler() {
+    AddVectoredExceptionHandler(1, on_divide);
+    SetUnhandledExceptionFilter(on_crash);
+}
 #else
 void install_crash_handler() {}
 #endif

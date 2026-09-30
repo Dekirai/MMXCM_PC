@@ -22,6 +22,7 @@ void init() {
     init_card();
     init_arc();
     init_sub();
+    efc_static_init();  // C++ static initializers of the effect modules
     if (host_config().debugText) g_debugFont = 1;  // port: developer prints
     init_fade();
     init_flash();

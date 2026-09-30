@@ -627,6 +627,10 @@ void GXSetFog(int type, f32 startz, f32 endz, f32 nearz, f32 farz, GXColor color
 }
 void GXSetLineWidth(u8 width, int) { g.lineWidth = width; }
 void GXSetPointSize(u8 size, int) { g.pointSize = size; }
+void GXEnableTexOffsets(int, int, int) {}
+void GXPeekZ(u16, u16, u32* z) {
+    if (z) *z = 0xFFFFFF;
+}
 
 // ---------------------------------------------------------------- textures
 

@@ -1,5 +1,7 @@
 // d_battle.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -720,7 +722,7 @@ void d_b_menu_battle(task_st* t) {
           while ( v107 );
         }
       }
-      (&G<s32>(0x804A2CB0))[53 * v52] = v99;
+      (&G<s32>(0x804A2CB0))[53 * v52] = P(v99);
       pl_status_set(v52);
       v50 = P((s32*)((char*)v50 + 1));
     }
@@ -830,7 +832,7 @@ s32 disp_d_battle(u8* a1) {
     char* v39 = nullptr;
     char* v40 = nullptr;
 
-  print_font(40, 16, P(gc<u8>(0x8026F410)), 0, 2);
+  print_font(40, 16, P((gc<u8>(0x8026F410))), 0, 2);
   str__FPce = P((char*)make_str("%2d", P(mem<u32>(a1 + 76))));
   print_number_font3(272, 16, P(str__FPce), 5, 255, 2, 24, 24);
   v3 = P(a1);
@@ -842,17 +844,17 @@ s32 disp_d_battle(u8* a1) {
     {
       v6 = P((char*)make_str("%1d", v4 + 1));
       print_number_font(40, v5, P(v6), 7, 2);
-      print_font(64, v5, P(gc<u8>(0x8026F424)), 7, 2);
-      print_font(272, v5, P(gc<u8>(0x8026F434)), 5, 2);
+      print_font(64, v5, P((gc<u8>(0x8026F424))), 7, 2);
+      print_font(272, v5, P((gc<u8>(0x8026F434))), 5, 2);
     }
     else
     {
       v7 = P((char*)make_str("%1d", v4 + 1));
       print_number_font(40, v5, P(v7), 0, 2);
       if ( v4 < 3 )
-        print_font(64, v5, P(gc<u8>(0x8026F424)), 0, 2);
+        print_font(64, v5, P((gc<u8>(0x8026F424))), 0, 2);
       else
-        print_font(64, v5, P(gc<u8>(0x8026F424)), 7, 2);
+        print_font(64, v5, P((gc<u8>(0x8026F424))), 7, 2);
       disp_dic(272, v5, 0, mem<s16>(gc<u8>(0x80348EF8) + 2 * (at<s16>(v3, 94))), 5, 255, 2);
       if ( at<u16>(v3, 94) == 1 )
         print_font(344, v5, P((char*)mem<u32>(gc<u8>(0x8034A7A4) + 4 * (mem<u32>(a1 + 84)))), 5, 2);
@@ -862,7 +864,7 @@ s32 disp_d_battle(u8* a1) {
     v3 += 2;
   }
   while ( v4 < 7 );
-  print_font(40, 208, P(gc<u8>(0x8026F440)), 0, 2);
+  print_font(40, 208, P((gc<u8>(0x8026F440))), 0, 2);
   v8 = mem<u32>(a1 + 56);
   if ( v8 )
   {
@@ -899,10 +901,10 @@ s32 disp_d_battle(u8* a1) {
             ++v19;
           }
         }
-        print_font(184, 328, P(gc<u8>(0x8026F454)), 0, 2);
+        print_font(184, 328, P((gc<u8>(0x8026F454))), 0, 2);
         if ( v19 <= 0 )
         {
-          print_font(168, 352, P(gc<u8>(0x8026F434)), 3, 2);
+          print_font(168, 352, P((gc<u8>(0x8026F434))), 3, 2);
         }
         else
         {
@@ -937,10 +939,10 @@ s32 disp_d_battle(u8* a1) {
           v30 = 0;
           v31 = P((char*)id2name(v44));
           b_asc_to_sjis(P(v50), P(v31));
-          print_font(352, 232, P(gc<u8>(0x8026F4AC)), 0, 2);
+          print_font(352, 232, P((gc<u8>(0x8026F4AC))), 0, 2);
           print_font(472, 232, P((char*)v50), 0, 2);
           v32 = v45 + 16 * mem<u32>(a1 + 68);
-          print_font(352, 280, P(gc<u8>(0x8026F4B8)), 0, 2);
+          print_font(352, 280, P((gc<u8>(0x8026F4B8))), 0, 2);
           v33 = P((char*)make_str("%3d", mem<s16>(v32 + 2)));
           print_number_font(520, 280, P(v33), 0, 2);
         }
@@ -948,11 +950,11 @@ s32 disp_d_battle(u8* a1) {
         {
           v30 = 7;
         }
-        print_font(272, 208, P(gc<u8>(0x8026F4C8)), 5, 2);
-        print_font(40, 232, P(gc<u8>(0x8026F4E0)), v30, 2);
+        print_font(272, 208, P((gc<u8>(0x8026F4C8))), 5, 2);
+        print_font(40, 232, P((gc<u8>(0x8026F4E0))), v30, 2);
         v34 = P((char*)make_str("%2d", P(mem<u32>(a1 + 36))));
         print_number_font(272, 232, P(v34), 5, 2);
-        print_font(40, 256, P(gc<u8>(0x8026F4F0)), v30, 2);
+        print_font(40, 256, P((gc<u8>(0x8026F4F0))), v30, 2);
         v35 = P((char*)make_str("%2d", P(mem<u32>(a1 + 68) + 1)));
         print_number_font(272, 256, P(v35), 5, 2);
         if ( get_enc_info(P(mem<u32>(a1 + 36)), P(v42)) )
@@ -969,13 +971,13 @@ s32 disp_d_battle(u8* a1) {
         {
           v37 = 0;
         }
-        print_font(320, 256, P(gc<u8>(0x805B3370)), 3, 2);
+        print_font(320, 256, P((gc<u8>(0x805B3370))), 3, 2);
         v38 = P((char*)make_str("%d", v37));
         print_number_font(344, 256, P(v38), 3, 2);
-        print_font(40, 280, P(gc<u8>(0x8026F504)), v30, 2);
+        print_font(40, 280, P((gc<u8>(0x8026F504))), v30, 2);
         v39 = P((char*)make_str("%2d", P(mem<u32>(a1 + 40) + 1)));
         print_number_font(272, 280, P(v39), 5, 2);
-        print_font(40, 304, P(gc<u8>(0x8026F510)), v30, 2);
+        print_font(40, 304, P((gc<u8>(0x8026F510))), v30, 2);
         v40 = P((char*)make_str("%2d", P(mem<u32>(a1 + 44))));
         print_number_font(272, 304, P(v40), 5, 2);
         break;
@@ -989,7 +991,7 @@ s32 disp_d_battle(u8* a1) {
   }
   else
   {
-    print_font(184, 304, P(gc<u8>(0x8026F454)), 0, 2);
+    print_font(184, 304, P((gc<u8>(0x8026F454))), 0, 2);
     v9 = mem<u32>(a1 + 52);
     if ( v9 >= 0 )
     {
@@ -1021,7 +1023,7 @@ s32 disp_d_battle(u8* a1) {
           print_font(168, v14, P((char*)v60), 5, 2);
           disp_dic(264, v14, 1, v13, 5, 255, 2);
           if ( mem<u16>(v12 + 28) )
-            print_font(88, v14, P(gc<u8>(0x805B3360)), 3, 2);
+            print_font(88, v14, P((gc<u8>(0x805B3360))), 3, 2);
           if ( v10 == mem<s8>(v11 + 17) )
             print_font(40, v14, P((gc<u8>(0x805B3360) + 1 * (8))), 5, 2);
         }
@@ -1029,15 +1031,15 @@ s32 disp_d_battle(u8* a1) {
         ++v10;
       }
     }
-    print_font(272, 208, P(gc<u8>(0x8026F470)), 5, 2);
-    print_font(40, 232, P(gc<u8>(0x8026F48C)), 0, 2);
+    print_font(272, 208, P((gc<u8>(0x8026F470))), 5, 2);
+    print_font(40, 232, P((gc<u8>(0x8026F48C))), 0, 2);
     v16 = P((char*)make_str("%2d", P(mem<u32>(a1 + 32))));
     print_number_font(272, 232, P(v16), 5, 2);
-    print_font(40, 256, P(gc<u8>(0x8026F4A0)), 0, 2);
+    print_font(40, 256, P((gc<u8>(0x8026F4A0))), 0, 2);
     v17 = (s32)mem<u32>(gc<u8>(0x8034A774) + 4 * (mem<u32>(a1 + 32)));
     if ( mem<s32>(a1 + 52) < 0 )
     {
-      print_font(272, 256, P(gc<u8>(0x8026F434)), 5, 2);
+      print_font(272, 256, P((gc<u8>(0x8026F434))), 5, 2);
     }
     else
     {
@@ -1047,7 +1049,7 @@ s32 disp_d_battle(u8* a1) {
         print_font(40, 282, P(v18), 3, 2);
     }
   }
-  print_font(8, 24 * mem<u16>(a1 + 60) + 16, P(gc<u8>(0x805B3378)), 0, 2);
+  print_font(8, 24 * mem<u16>(a1 + 60) + 16, P((gc<u8>(0x805B3378))), 0, 2);
   { disp_panel(0, 0, 639, 447, 0x202040FFu, 17, -1); return 0; }
 }
 
@@ -1082,13 +1084,13 @@ s32 disp_d_battle3(u8* a1) {
     s32 v27 = 0;
     s16 v28 = 0;
 
-  print_font(272, 208, P(gc<u8>(0x8026F51C)), 5, 2);
-  print_font(40, 232, P(gc<u8>(0x8026F53C)), 0, 2);
-  print_font(40, 256, P(gc<u8>(0x8026F548)), 0, 2);
-  print_font(40, 280, P(gc<u8>(0x8026F554)), 0, 2);
-  print_font(40, 304, P(gc<u8>(0x8026F560)), 0, 2);
-  print_font(40, 328, P(gc<u8>(0x8026F56C)), 0, 2);
-  print_font(40, 352, P(gc<u8>(0x8026F578)), 0, 2);
+  print_font(272, 208, P((gc<u8>(0x8026F51C))), 5, 2);
+  print_font(40, 232, P((gc<u8>(0x8026F53C))), 0, 2);
+  print_font(40, 256, P((gc<u8>(0x8026F548))), 0, 2);
+  print_font(40, 280, P((gc<u8>(0x8026F554))), 0, 2);
+  print_font(40, 304, P((gc<u8>(0x8026F560))), 0, 2);
+  print_font(40, 328, P((gc<u8>(0x8026F56C))), 0, 2);
+  print_font(40, 352, P((gc<u8>(0x8026F578))), 0, 2);
   v1 = (s32)mem<f32>(gc<u8>(0x805AB8A0));
   str__FPce = P((char*)make_str(P((gc<u8>(0x805B3378) + 1 * (4))), abs32(v1)));
   print_number_font(272, 232, P(str__FPce), 5, 2);
@@ -1422,12 +1424,12 @@ s32 disp_d_battle2(u8* a1) {
     s32 v23 = 0;
     s32 v24 = 0;
 
-  print_font(272, 208, P(gc<u8>(0x8026F584)), 5, 2);
-  print_font(40, 232, P(gc<u8>(0x8026F59C)), 0, 2);
+  print_font(272, 208, P((gc<u8>(0x8026F584))), 5, 2);
+  print_font(40, 232, P((gc<u8>(0x8026F59C))), 0, 2);
   b_asc_to_sjis(P(v25), P((char*)mem<s32>(gc<u8>(0x80348FF4) + 4 * (2 * mem<u32>(a1 + 80) + 1))));
   print_font(272, 232, P((char*)v25), 5, 2);
-  print_font(40, 256, P(gc<u8>(0x8026F424)), 0, 2);
-  print_font(296, 256, P(gc<u8>(0x8026F454)), 0, 2);
+  print_font(40, 256, P((gc<u8>(0x8026F424))), 0, 2);
+  print_font(296, 256, P((gc<u8>(0x8026F454))), 0, 2);
   str__FPce = P((char*)make_str("%1d", sbyte1(mem<s32>(gc<u8>(0x80348FE4)))));
   print_number_font(272, 256, P(str__FPce), 5, 2);
   v3 = 0;
@@ -1443,7 +1445,7 @@ s32 disp_d_battle2(u8* a1) {
       v7 = P((char*)make_str("%1d", v3 + 1));
       print_number_font(40, v5, P(v7), 7, 2);
       print_font(64, v5, P((gc<u8>(0x805B3378) + 1 * (12))), 7, 2);
-      print_font(272, v5, P(gc<u8>(0x8026F434)), v6, 2);
+      print_font(272, v5, P((gc<u8>(0x8026F434))), v6, 2);
     }
     else
     {
@@ -1488,7 +1490,7 @@ s32 disp_d_battle2(u8* a1) {
   if ( !result )
   {
     v16 = P((s16*)(gc<u8>(0x8034A7B0)));
-    result = (s32)reinterpret_cast<s16*>((gc<u8>(0x80348F08)));
+    result = (s32)(gc<u8>(0x80348F08));
     v17 = -1;
     v18 = 0;
     v19 = 10;
@@ -2025,7 +2027,7 @@ s32 d_b_cursor(u8* a1) {
         else
         {
           v10 = 0;
-          for ( i = reinterpret_cast<s32*>((gc<u8>(0x80348FF4))); mem<s32>(i) >= 0; i += 2 )
+          for ( i = P((gc<u8>(0x80348FF4))); mem<s32>(i) >= 0; i += 2 )
             ++v10;
           mem<u32>(a1 + 80) = P(v10 - 1);
         }
@@ -2310,7 +2312,7 @@ void d_b_menu_load_wait(task_st* t) {
   {
     v3 = P((gc<u8>(0x80348228)));
     v4 = 0;
-    v5 = P(reinterpret_cast<s32*>((gc<u8>(0x80348FF4))));
+    v5 = P((gc<u8>(0x80348FF4)));
     while ( mem<u32>(v3) )
     {
       v6 = name2id(P(mem<u32>(v3)));

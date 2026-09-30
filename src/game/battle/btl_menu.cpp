@@ -1,5 +1,7 @@
 // btl_menu.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -96,7 +98,7 @@ void b_menu_z_sub_tank_task(task_st* t) {
         v6 += 4;
       }
       while ( v7 < 7 );
-      v8 = P(reinterpret_cast<s32*>((gc<u8>(0x80335918))));
+      v8 = P((gc<u8>(0x80335918)));
       for ( i = 0; i < at<s16>(v2, 86); ++i )
       {
         v10 = mem<u32>(v8 + (11));
@@ -261,7 +263,7 @@ LABEL_69:
         v31 = at<s16>(v2, 68);
         v32 = at<s16>(v2, 66);
         b_disp_menu_num(v32 + 109, v31 + 5, 4, G<s16>(0x804A329E), 0xFFFFFFFF, 18, 5);
-        disp_sprite2(v32, v31, P(gc<u8>(0x80327A90)), 0xFFFFFFFF, 18, 6);
+        disp_sprite2(v32, v31, P((gc<u8>(0x80327A90))), 0xFFFFFFFF, 18, 6);
         if ( v3 )
         {
           if ( at<u16>(v2, 74) == 1 )
@@ -293,7 +295,7 @@ LABEL_69:
           }
           v39 = 0;
           at<u16>(v2, 60) = P(v35);
-          v40 = P(reinterpret_cast<s32*>((gc<u8>(0x80335918))));
+          v40 = P((gc<u8>(0x80335918)));
           v41 = 0;
           while ( v39 < at<s16>(v2, 86) )
           {
@@ -318,7 +320,7 @@ LABEL_69:
           v47 = 4 * g_language;
           v48 = name2id("subgamen");
           disp_mes( at<u16>(v2, 60) + mem<u16>((char*)(gc<u8>(0x80327AE0)) + v47), at<u16>(v2, 62) + mem<u16>((char*)(gc<u8>(0x80327AE0)) + v47 + 2), v48, 151, 0, 255, 6);
-          disp_sprite2( at<u16>(v2, 60), at<u16>(v2, 62), P(gc<u8>(0x80327AB0)), 0xFFFFFFFF, 18, 6);
+          disp_sprite2( at<u16>(v2, 60), at<u16>(v2, 62), P((gc<u8>(0x80327AB0))), 0xFFFFFFFF, 18, 6);
         }
         if ( at<u16>(v2, 78) )
         {
@@ -475,7 +477,7 @@ void b_menu_z_item_task(task_st* t) {
       ++v3[1];
       goto LABEL_62;
     case 1:
-      a1 = (u32)mem<s16>(a1 + 84);
+      a1 = P((u32)mem<s16>(a1 + 84));
       if ( a1 == (u32)at<s16>(v3, 64) )
       {
         if ( at<s16>(v3, 28) > 0 )
@@ -485,7 +487,7 @@ void b_menu_z_item_task(task_st* t) {
       goto LABEL_62;
     case 2:
       ctrl_cursor(P(a1 + 48), 1, 1);
-      a1 = (u32)(u16)g_pad[0].trig;
+      a1 = P((u32)(u16)g_pad[0].trig);
       if ( (g_pad[0].trig & 0x200) != 0 )
       {
         a1 = 0;
@@ -500,21 +502,21 @@ void b_menu_z_item_task(task_st* t) {
           at<u16>(v3, 60) = -400;
           at<u16>(v3, 64) = -400;
           Se_On(0, 1, 0);
-          a1 = (u32)(v3[1] + 1);
+          a1 = P((u32)(v3[1] + 1));
           v3[1] = (u8)a1;
           v3[2] = 0;
         }
         else
         {
-          a1 = (u32)Se_On(0, 3, 0);
+          a1 = P((u32)Se_On(0, 3, 0));
         }
       }
       goto LABEL_62;
     case 3:
-      a1 = (u32)mem<s16>(a1 + 84);
+      a1 = P((u32)mem<s16>(a1 + 84));
       if ( a1 == (u32)at<s16>(v3, 64) )
       {
-        a1 = (u32)(v4 + 1);
+        a1 = P((u32)(v4 + 1));
         v3[1] = v4 + 1;
         v2 = 0;
         v3[2] = 0;
@@ -554,7 +556,7 @@ void b_menu_z_item_task(task_st* t) {
           if ( v15 )
             xorder_cursor_disp(i);
         }
-        a1 = (u32)(u16)g_pad[0].trig;
+        a1 = P((u32)(u16)g_pad[0].trig);
         if ( (g_pad[0].trig & 0x200) != 0 )
         {
           at<u32>(v3, 32) = 0;
@@ -580,7 +582,7 @@ void b_menu_z_item_task(task_st* t) {
             mem<u8>(G<s32>(0x805ABDF8) + 614824) = P(v18);
           }
 LABEL_51:
-          a1 = (u32)(v3[1] + 1);
+          a1 = P((u32)(v3[1] + 1));
           v3[1] = (u8)a1;
           v3[2] = 0;
           goto LABEL_62;
@@ -610,7 +612,7 @@ LABEL_51:
       }
 LABEL_62:
       if ( v2 )
-        a1 = (u32)disp_item_menu(P(v3), P((u8*)v5), P(t));
+        a1 = P((u32)disp_item_menu(P(v3), P((u8*)v5), P(t)));
       if ( at<u16>(v3, 78) )
       {
         print_mes2(32, 24, 24, -1, -1, at<u64>(v3, 16), at<u16>(v3, 76), 5);
@@ -620,10 +622,10 @@ LABEL_62:
     case 5:
       if ( mem<u8>(a1 + 26) == 1 )
       {
-        a1 = (u32)mem<s16>(a1 + 84);
+        a1 = P((u32)mem<s16>(a1 + 84));
         if ( a1 == (u32)at<s16>(v3, 64) )
         {
-          a1 = (u32)2;
+          a1 = P((u32)2);
           v3[1] = 2;
           at<u16>(v3, 78) = 1;
         }
@@ -631,7 +633,7 @@ LABEL_62:
       else if ( !mem<u8>(a1 + 26) )
       {
         mem<u16>(a1 + 88) = 24;
-        a1 = (u32)mem<u8>(a1 + 26);
+        a1 = P((u32)mem<u8>(a1 + 26));
         v3[2] = (u8)a1 + 1;
       }
       goto LABEL_62;
@@ -916,8 +918,8 @@ s32 disp_item_menu(u8* a1, u8* a2, task_st* t) {
       { u64 id_ = name2id("caption"); v21 = (u32)(id_ >> 32); v22 = (u32)id_; }
       mem<u32>(a1 + 20) = P(v22);
       mem<u32>(a1 + 16) = P(v21);
-      mem<u16>(a1 + 76) = P(b_get_item_caption(*((u16*)&G<u8>(0x804A32A8) + 2 * mem<s16>(a1 + 24))));
-      b_set_item_caption_string(*((u16*)&G<u8>(0x804A32A8) + 2 * mem<s16>(a1 + 24)));
+      mem<u16>(a1 + 76) = P(b_get_item_caption(mem<u16>((u32)(&G<u8>(0x804A32A8)) + 2 * (2 * mem<s16>(a1 + 24)))));
+      b_set_item_caption_string(mem<u16>((u32)(&G<u8>(0x804A32A8)) + 2 * (2 * mem<s16>(a1 + 24))));
     }
     else
     {
@@ -1278,7 +1280,7 @@ void b_menu_sub_tank(task_st* t) {
   {
     case 0:
       mem<u16>(a1 + 84) = -400;
-      v5 = P(reinterpret_cast<s32*>((gc<u8>(0x80335918))));
+      v5 = P((gc<u8>(0x80335918)));
       mem<u16>(a1 + 86) = 88;
       mem<u16>(a1 + 88) = 24;
       v6 = 0;
@@ -1292,11 +1294,11 @@ void b_menu_sub_tank(task_st* t) {
         v1[v6 + 98] = G<s16>(0x804A329E) >= v7;
         ++v6;
       }
-      a1 = (u32)mem<u8>(a1 + 25);
+      a1 = P((u32)mem<u8>(a1 + 25));
       v1[1] = (u8)a1 + 1;
       break;
     case 1:
-      a1 = (u32)mem<s16>(a1 + 84);
+      a1 = P((u32)mem<s16>(a1 + 84));
       if ( a1 == (u32)at<s16>(v1, 64) )
       {
         mem<u32>(G<s32>(0x805ABDF8) + 1921548) = 1;
@@ -1316,7 +1318,7 @@ void b_menu_sub_tank(task_st* t) {
         mem<u16>(a1 + 108) = 0;
       if ( mem<s16>(a1 + 104) != mem<s16>(a1 + 108) )
         Se_On(0, 0, 0);
-      a1 = (u32)(u16)g_pad[0].trig;
+      a1 = P((u32)(u16)g_pad[0].trig);
       if ( (g_pad[0].trig & 0x200) != 0 )
       {
         a1 = 0;
@@ -1333,21 +1335,21 @@ void b_menu_sub_tank(task_st* t) {
           at<u16>(v1, 66) = -200;
           at<u16>(v1, 70) = -200;
           Se_On(0, 1, 0);
-          a1 = (u32)(v1[1] + 1);
+          a1 = P((u32)(v1[1] + 1));
           v1[1] = (u8)a1;
           v1[2] = 0;
         }
         else
         {
-          a1 = (u32)Se_On(0, 3, 0);
+          a1 = P((u32)Se_On(0, 3, 0));
         }
       }
       break;
     case 3:
-      a1 = (u32)mem<s16>(a1 + 84);
+      a1 = P((u32)mem<s16>(a1 + 84));
       if ( a1 == (u32)at<s16>(v1, 64) )
       {
-        a1 = (u32)(v3 + 1);
+        a1 = P((u32)(v3 + 1));
         v1[1] = v3 + 1;
         v2 = 0;
         v1[2] = 0;
@@ -1387,7 +1389,7 @@ void b_menu_sub_tank(task_st* t) {
           if ( v15 )
             xorder_cursor_disp(i);
         }
-        a1 = (u32)(u16)g_pad[0].trig;
+        a1 = P((u32)(u16)g_pad[0].trig);
         if ( (g_pad[0].trig & 0x200) != 0 )
         {
           at<u32>(v1, 32) = 0;
@@ -1413,7 +1415,7 @@ void b_menu_sub_tank(task_st* t) {
             mem<u8>(G<s32>(0x805ABDF8) + 614824) = P(v18);
           }
 LABEL_54:
-          a1 = (u32)(v1[1] + 1);
+          a1 = P((u32)(v1[1] + 1));
           v1[1] = (u8)a1;
           v1[2] = 0;
         }
@@ -1427,7 +1429,7 @@ LABEL_54:
           Se_On(0, 1, 0);
           at<u16>(v1, 92) = P(at<u16>(v1, 82) + 2);
           mem<u16>(v4 + 182) = P(at<u16>(v1, 84) + 1);
-          a1 = (u32)(v1[1] + 2);
+          a1 = P((u32)(v1[1] + 2));
           v1[1] = (u8)a1;
           v1[2] = 0;
         }
@@ -1459,10 +1461,10 @@ LABEL_54:
     case 5:
       if ( mem<u8>(a1 + 26) == 1 )
       {
-        a1 = (u32)mem<s16>(a1 + 84);
+        a1 = P((u32)mem<s16>(a1 + 84));
         if ( a1 == (u32)at<s16>(v1, 64) )
         {
-          a1 = (u32)2;
+          a1 = P((u32)2);
           v1[1] = 2;
           at<u16>(v1, 78) = 1;
         }
@@ -1471,7 +1473,7 @@ LABEL_54:
       {
         mem<u16>(a1 + 88) = 24;
         mem<u16>(a1 + 94) = 24;
-        a1 = (u32)mem<u8>(a1 + 26);
+        a1 = P((u32)mem<u8>(a1 + 26));
         v1[2] = (u8)a1 + 1;
       }
       break;
@@ -1479,10 +1481,10 @@ LABEL_54:
       v2 = 0;
       break;
     case 10:
-      a1 = (u32)mem<s16>(a1 + 84);
+      a1 = P((u32)mem<s16>(a1 + 84));
       if ( a1 == (u32)at<s16>(v1, 64) )
       {
-        a1 = (u32)(G<s32>(0x805ABDF8) + 1900544);
+        a1 = P((u32)(G<s32>(0x805ABDF8) + 1900544));
         mem<u32>(G<s32>(0x805ABDF8) + 1921548) = 0;
         at<u16>(v1, 74) = 0;
         v1[1] = 0;
@@ -1523,7 +1525,7 @@ LABEL_54:
     }
     v29 = 0;
     at<u16>(v1, 60) = P(v24);
-    v30 = P(reinterpret_cast<s32*>((gc<u8>(0x80335918))));
+    v30 = P((gc<u8>(0x80335918)));
     v31 = 0;
     while ( v29 < at<s16>(v1, 86) )
     {
@@ -1548,7 +1550,7 @@ LABEL_54:
     v37 = 4 * g_language;
     v38 = name2id("subgamen");
     disp_mes( at<u16>(v1, 60) + mem<u16>((char*)(gc<u8>(0x80327AE0)) + v37), at<u16>(v1, 62) + mem<u16>((char*)(gc<u8>(0x80327AE0)) + v37 + 2), v38, 151, 0, 255, 6);
-    return disp_sprite2( at<u16>(v1, 60), at<u16>(v1, 62), P(gc<u8>(0x80327AB0)), 0xFFFFFFFF, 18, 6);
+    return disp_sprite2( at<u16>(v1, 60), at<u16>(v1, 62), P((gc<u8>(0x80327AB0))), 0xFFFFFFFF, 18, 6);
   }
   return;
 }
@@ -1998,7 +2000,7 @@ void b_menu_task(task_st* t) {
     v13 = at<s16>(v2, 68);
     v14 = at<s16>(v2, 66);
     b_disp_menu_num(v14 + 109, v13 + 5, 4, G<s16>(0x804A329E), 0xFFFFFFFF, 18, 5);
-    disp_sprite2(v14, v13, P(gc<u8>(0x80327A90)), 0xFFFFFFFF, 18, 6);
+    disp_sprite2(v14, v13, P((gc<u8>(0x80327A90))), 0xFFFFFFFF, 18, 6);
     if ( at<u16>(v2, 78) )
     {
       print_mes2(32, 24, 24, -1, -1, at<u64>(v2, 16), at<u16>(v2, 76), 5);
@@ -2028,7 +2030,7 @@ void b_menu_task(task_st* t) {
       v5 += 4;
     }
     while ( v6 < 7 );
-    a1 = (u32)*v2;
+    a1 = P((u32)*v2);
     *v2 = (u8)a1 + 1;
   }
   return;

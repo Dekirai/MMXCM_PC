@@ -1,5 +1,7 @@
 // btl_camera.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"

@@ -1,5 +1,7 @@
 // btl_fs.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -157,7 +159,7 @@ void b_final_strike(task_st* t) {
     v9 = mem<u32>(G<s32>(0x805ABDF8) + 1937828);
     if ( v9 )
       mem<u32>(G<s32>(0x805ABDF8) + 1937828) = P(v9 - 1);
-    a1 = (u32)(G<s32>(0x805ABDF8) + 1966080);
+    a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) || (a1 = (u32)btl_ready_check(), a1 != (u32)1) )
     {
       v12 = (s8)v2[1];
@@ -172,7 +174,7 @@ void b_final_strike(task_st* t) {
         if ( mem<s32>(G<s32>(0x805ABDF8) + 1937824) < 0 )
           mem<u32>(G<s32>(0x805ABDF8) + 1937824) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937804) - 1);
         at<u32>(v2, 28) = 0;
-        a1 = (u32)g_pad[0].held;
+        a1 = P((u32)g_pad[0].held);
         at<u32>(v2, 32) = 0;
         at<u32>(v2, 36) = 0;
         at<u32>(v2, 40) = 0;
@@ -193,7 +195,7 @@ void b_final_strike(task_st* t) {
       {
         if ( v12 < 3 )
         {
-          a1 = mem<u32>(reinterpret_cast<u8*>(v2) + 8);
+          a1 = P(mem<u32>(reinterpret_cast<u8*>(v2) + 8));
           at<u32>(v2, 8) = P(a1 + 1);
           if ( at<s32>(v2, 8) > 30 )
             v2[1] = 0;
@@ -210,7 +212,7 @@ void b_final_strike(task_st* t) {
           mem<u32>(G<s32>(0x805ABDF8) + 1937824) = 0;
         if ( mem<s32>(G<s32>(0x805ABDF8) + 1937824) < 0 )
           mem<u32>(G<s32>(0x805ABDF8) + 1937824) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937804) - 1);
-        a1 = (u32)(G<s32>(0x805ABDF8) + 1966080);
+        a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
         if ( v13 != mem<u32>(G<s32>(0x805ABDF8) + 1937824) )
         {
           v14 = 0;
@@ -250,7 +252,7 @@ void b_final_strike(task_st* t) {
         v11 += 4;
         ++v10;
       }
-      a1 = (u32)(*v2 + 1);
+      a1 = P((u32)(*v2 + 1));
       *v2 = (u8)a1;
       v2[1] = 0;
     }
@@ -326,7 +328,7 @@ void b_final_strike(task_st* t) {
       mem<u16>(G<s32>(0x805ABDF8) + 6) = 12;
       mem<u16>(G<s32>(0x805ABDF8) + 43902) = 12;
       mem<u16>(G<s32>(0x805ABDF8) + 87798) = 12;
-      a1 = (u32)(*v2 + 1);
+      a1 = P((u32)(*v2 + 1));
       *v2 = (u8)a1;
       v2[1] = 0;
     }
@@ -337,7 +339,7 @@ void b_final_strike(task_st* t) {
 LABEL_113:
     if ( at<u32>(v2, 20) )
     {
-      a1 = mem<u32>(G<s32>(0x805ABDF8) + 614712);
+      a1 = P(mem<u32>(G<s32>(0x805ABDF8) + 614712));
       v25 = G<s32>(0x805ABDF8) + 43896 * (u32)a1;
       if ( mem<f32>(v25 + 72) == mem<f32>(v25 + 60) && mem<f32>(v25 + 76) == mem<f32>(v25 + 64) && mem<f32>(v25 + 80) == mem<f32>(v25 + 68) )
       {
@@ -353,7 +355,7 @@ LABEL_113:
         v29 = 1;
         for ( i = 0; ; i += 4 )
         {
-          a1 = (u32)(G<s32>(0x805ABDF8) + 1966080);
+          a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
           if ( v28 >= mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
             break;
           v31 = mem<u32>(G<s32>(0x805ABDF8) + i + 1937808) + 3;
@@ -388,13 +390,13 @@ LABEL_113:
     }
     if ( at<u32>(v2, 16) )
     {
-      a1 = (u32)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u32)(G<s32>(0x805ABDF8) + 1900544));
       if ( !mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v37 = 0;
         for ( j = 0; ; j += 4 )
         {
-          a1 = (u32)(G<s32>(0x805ABDF8) + 1966080);
+          a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
           if ( v37 >= mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
             break;
           v39 = mem<u32>(G<s32>(0x805ABDF8) + j + 1937808) + 3;
@@ -411,7 +413,7 @@ LABEL_113:
       v41 = 0;
       for ( k = 0; ; k += 4 )
       {
-        a1 = (u32)(G<s32>(0x805ABDF8) + 1966080);
+        a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
         if ( v41 >= mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
           break;
         v40 += b_get_judgment_cnt2(P(mem<u32>(G<s32>(0x805ABDF8) + k + 1937808) + 3));
@@ -426,7 +428,7 @@ LABEL_113:
         mem<u32>(G<s32>(0x805ABDF8) + 1921716) = 0;
         while ( 1 )
         {
-          a1 = (u32)(G<s32>(0x805ABDF8) + 1966080);
+          a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
           if ( v43 >= mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
             break;
           btl_damage( P(mem<u32>(G<s32>(0x805ABDF8) + v44 + 1937808) + 3), P(mem<u32>(G<s32>(0x805ABDF8) + 4 * (mem<u32>(G<s32>(0x805ABDF8) + v44 + 1937808) + 3) + 1921728)), 0, 2);
@@ -440,7 +442,7 @@ LABEL_113:
   v16 = (s8)mem<u8>(a1 + 25);
   if ( v16 == 3 )
   {
-    a1 = mem<u32>(a1 + 32);
+    a1 = P(mem<u32>(a1 + 32));
     at<u32>(v2, 8) = P(a1 + 1);
     if ( at<s32>(v2, 8) > 30 )
     {
@@ -452,7 +454,7 @@ LABEL_113:
   {
     if ( v16 == 1 )
     {
-      a1 = mem<u32>(a1 + 32);
+      a1 = P(mem<u32>(a1 + 32));
       at<u32>(v2, 8) = P(a1 + 1);
       if ( at<s32>(v2, 8) > 30 )
       {
@@ -463,7 +465,7 @@ LABEL_113:
     }
     else if ( v16 >= 1 )
     {
-      a1 = mem<u32>(a1 + 32);
+      a1 = P(mem<u32>(a1 + 32));
       at<u32>(v2, 8) = P(a1 + 1);
       if ( at<s32>(v2, 8) > 30 )
       {
@@ -492,7 +494,7 @@ LABEL_113:
     }
     else if ( v16 >= 0 )
     {
-      a1 = mem<u32>(a1 + 32);
+      a1 = P(mem<u32>(a1 + 32));
       at<u32>(v2, 8) = P(a1 + 1);
       if ( at<s32>(v2, 8) > 30 )
       {
@@ -509,7 +511,7 @@ LABEL_113:
     if ( v16 < 5 && !mem<u32>(a1 + 44) && !mem<u32>(a1 + 40) && !mem<u32>(a1 + 48) )
     {
       mem<u32>(a1 + 32) = 180;
-      a1 = (u32)mem<u8>(a1 + 25);
+      a1 = P((u32)mem<u8>(a1 + 25));
       v2[1] = (u8)a1 + 1;
     }
     goto LABEL_113;
@@ -519,7 +521,7 @@ LABEL_113:
     at<u32>(v2, 8) = P(v20 - 1);
   if ( at<u32>(v2, 8) )
   {
-    a1 = (u32)g_pad[0].held;
+    a1 = P((u32)g_pad[0].held);
     if ( (g_pad[0].trig & 0x100) == 0 )
       goto LABEL_113;
   }

@@ -1,5 +1,7 @@
 // battle.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -1908,7 +1910,7 @@ s32 b_item_use_sub_gamen(s32 a1, s32 a2) {
       if ( ((&g_frameCount)[53 * a2 + 837] & 9) != 0 )
       {
         v2 = 1;
-        *((u16*)&G<u8>(0x804A2D76) + 106 * a2) &= 0xFFF6u;
+        mem<u16>((u32)(&G<u8>(0x804A2D76)) + 2 * (106 * a2)) &= 0xFFF6u;
       }
       break;
     case 7:
@@ -1954,38 +1956,38 @@ s32 b_item_use_sub_gamen(s32 a1, s32 a2) {
       break;
     case 16:
       (&g_frameCount)[53 * a2 + 794] += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
-      if ( *((s32*)&G<u8>(0x804A2CC8) + 53 * a2) > 999 )
-        *((u32*)&G<u8>(0x804A2CC8) + 53 * a2) = 999;
+      if ( mem<s32>((u32)(&G<u8>(0x804A2CC8)) + 4 * (53 * a2)) > 999 )
+        mem<u32>((u32)(&G<u8>(0x804A2CC8)) + 4 * (53 * a2)) = 999;
       v2 = 1;
       break;
     case 17:
       (&g_frameCount)[53 * a2 + 795] += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
-      if ( *((s32*)&G<u8>(0x804A2CCC) + 53 * a2) > 999 )
-        *((u32*)&G<u8>(0x804A2CCC) + 53 * a2) = 999;
+      if ( mem<s32>((u32)(&G<u8>(0x804A2CCC)) + 4 * (53 * a2)) > 999 )
+        mem<u32>((u32)(&G<u8>(0x804A2CCC)) + 4 * (53 * a2)) = 999;
       v2 = 1;
       break;
     case 18:
       (&g_frameCount)[53 * a2 + 796] += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
-      if ( *((s32*)&G<u8>(0x804A2CD0) + 53 * a2) > 999 )
-        *((u32*)&G<u8>(0x804A2CD0) + 53 * a2) = 999;
+      if ( mem<s32>((u32)(&G<u8>(0x804A2CD0)) + 4 * (53 * a2)) > 999 )
+        mem<u32>((u32)(&G<u8>(0x804A2CD0)) + 4 * (53 * a2)) = 999;
       v2 = 1;
       break;
     case 19:
       (&g_frameCount)[53 * a2 + 797] += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
-      if ( *((s32*)&G<u8>(0x804A2CD4) + 53 * a2) > 200 )
-        *((u32*)&G<u8>(0x804A2CD4) + 53 * a2) = 200;
+      if ( mem<s32>((u32)(&G<u8>(0x804A2CD4)) + 4 * (53 * a2)) > 200 )
+        mem<u32>((u32)(&G<u8>(0x804A2CD4)) + 4 * (53 * a2)) = 200;
       v2 = 1;
       break;
     case 28:
       (&g_frameCount)[53 * a2 + 792] += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
-      if ( *((s32*)&G<u8>(0x804A2CC0) + 53 * a2) > 100 )
-        *((u32*)&G<u8>(0x804A2CC0) + 53 * a2) = 100;
+      if ( mem<s32>((u32)(&G<u8>(0x804A2CC0)) + 4 * (53 * a2)) > 100 )
+        mem<u32>((u32)(&G<u8>(0x804A2CC0)) + 4 * (53 * a2)) = 100;
       v2 = 1;
       break;
     case 30:
       (&g_frameCount)[53 * a2 + 838] = set_loword(P((&g_frameCount)[53 * a2 + 838]), loword(P((&g_frameCount)[53 * a2 + 838])) + (mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2))));
-      if ( *((s16*)&G<u8>(0x804A2D7A) + 106 * a2) > 99 )
-        *((u16*)&G<u8>(0x804A2D7A) + 106 * a2) = 99;
+      if ( mem<s16>((u32)(&G<u8>(0x804A2D7A)) + 2 * (106 * a2)) > 99 )
+        mem<u16>((u32)(&G<u8>(0x804A2D7A)) + 2 * (106 * a2)) = 99;
       v2 = 1;
       break;
     case 31:
@@ -3514,7 +3516,7 @@ s32 item_add(s32 a1) {
       {
         if ( byte2((&g_frameCount)[v146 + 1422]) + lobyte((&g_frameCount)[v146 + 1422]) >= 9 )
           return 0;
-        ++*((u8*)&G<u8>(0x804A369A) + 4 * v146);
+        ++mem<u8>((u32)(&G<u8>(0x804A369A)) + 1 * (4 * v146));
       }
       else
       {
@@ -3784,9 +3786,9 @@ s32 item_add(s32 a1) {
     }
     if ( v6 >= 0 )
     {
-      if ( *((u8*)&G<u8>(0x804A32AA) + 4 * v6) >= 9u )
+      if ( mem<u8>((u32)(&G<u8>(0x804A32AA)) + 1 * (4 * v6)) >= 9u )
         return 0;
-      ++*((u8*)&G<u8>(0x804A32AA) + 4 * v6);
+      ++mem<u8>((u32)(&G<u8>(0x804A32AA)) + 1 * (4 * v6));
     }
     else
     {
@@ -4516,7 +4518,7 @@ LABEL_4:
         v25 = mem<u32>(v19 + (1));
         mem<s32>(v10) = P(v24);
         v26 = mem<u32>(v19 + (2));
-        *((u32*)&G<u8>(0x804A2CAC) + 53 * v3) = v25;
+        mem<u32>((u32)(&G<u8>(0x804A2CAC)) + 4 * (53 * v3)) = v25;
         v27 = mem<u32>(v19 + (3));
         mem<s32>(v13) = P(v26);
         v28 = mem<u32>(v19 + (4));

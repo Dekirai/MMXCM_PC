@@ -1,5 +1,7 @@
 // btl_boss_out.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -134,7 +136,7 @@ void b_boss_out_task3(task_st* t) {
   v3 = (s8)mem<u8>(a1 + 24);
   if ( v3 == 1 )
   {
-    a1 = (u32)arc_sync(0);
+    a1 = P((u32)arc_sync(0));
     if ( !a1 )
     {
       mem<u16>(G<s32>(0x805ABDF8) + 43896 * (mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17) + 3) + 6) = 2;
@@ -216,58 +218,58 @@ void b_boss_out_task(task_st* t) {
         at<u32>(v1, 32) = 5;
       else
         at<u32>(v1, 32) = 4;
-      a1 = (u32)*v1;
+      a1 = P((u32)*v1);
       *v1 = (u8)a1 + 1;
       goto LABEL_30;
     case 1u:
-      a1 = (u32)arc_sync(0);
+      a1 = P((u32)arc_sync(0));
       if ( !a1 )
       {
-        a1 = (u32)*v1;
+        a1 = P((u32)*v1);
         *v1 = (u8)a1 + 1;
       }
       goto LABEL_30;
     case 2u:
       mem<u16>(G<s32>(0x805ABDF8) + 43896 * (mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17) + 3) + 6) = 2;
       mem<u16>(G<s32>(0x805ABDF8) + 43896 * (mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17) + 3) + 8) = P(mem<u16>(v3 + 168) - 4);
-      a1 = (u32)*v1;
+      a1 = P((u32)*v1);
       *v1 = (u8)a1 + 1;
       goto LABEL_30;
     case 3u:
-      a1 = (u32)(G<s32>(0x805ABDF8) + 43896 * (mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17) + 3));
+      a1 = P((u32)(G<s32>(0x805ABDF8) + 43896 * (mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17) + 3)));
       if ( mem<u16>(a1 + 6) != 2 )
         *v1 = v2 + 1;
       goto LABEL_30;
     case 4u:
       mem<u32>(a1 + 48) = 1;
       mem<u32>(a1 + 52) = 0;
-      a1 = (u32)*v1;
+      a1 = P((u32)*v1);
       *v1 = (u8)a1 + 1;
       goto LABEL_30;
     case 5u:
-      a1 = mem<u32>(a1 + 48);
+      a1 = P(mem<u32>(a1 + 48));
       at<u32>(v1, 24) = P(a1 + 1);
       if ( at<s32>(v1, 24) >= 9 )
       {
-        a1 = (u32)*v1;
+        a1 = P((u32)*v1);
         *v1 = (u8)a1 + 1;
       }
       goto LABEL_30;
     case 6u:
-      a1 = (u32)++mem<u32>(a1 + 52);
+      a1 = P((u32)++mem<u32>(a1 + 52));
       if ( (s32)a1 >= 10 * at<u32>(v1, 32) )
       {
-        a1 = (u32)*v1;
+        a1 = P((u32)*v1);
         *v1 = (u8)a1 + 1;
       }
       goto LABEL_30;
     case 7u:
-      a1 = (u32)g_pad[0].held;
+      a1 = P((u32)g_pad[0].held);
       if ( (g_pad[0].trig & 0x100) != 0 )
       {
         Stream_Stop_All();
         at<u32>(v1, 28) = 0;
-        a1 = (u32)*v1;
+        a1 = P((u32)*v1);
         *v1 = (u8)a1 + 1;
       }
       goto LABEL_30;
@@ -286,7 +288,7 @@ LABEL_30:
         v6 = 0;
         for ( i = 164; ; i += 24 )
         {
-          a1 = (u32)((u32)((u64)(1717986919LL * at<s32>(v1, 28)) >> 32) >> 31);
+          a1 = P((u32)((u32)((u64)(1717986919LL * at<s32>(v1, 28)) >> 32) >> 31));
           if ( v6 >= at<u32>(v1, 28) / 10 )
             break;
           v8 = name2id("battle");

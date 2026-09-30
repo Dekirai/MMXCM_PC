@@ -1,5 +1,7 @@
 // btl_core.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -2159,21 +2161,21 @@ void battle_event_boss_out(task_st* t) {
   }
   else if ( !mem<u8>(a1 + 24) )
   {
-    a1 = (u32)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u32)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v2 = 0;
     }
     else
     {
-      a1 = (u32)b_mess_busy_check();
+      a1 = P((u32)b_mess_busy_check());
       if ( a1 )
       {
         v2 = 0;
       }
       else
       {
-        a1 = (u32)b_damage_mess_busy_check();
+        a1 = P((u32)b_damage_mess_busy_check());
         v2 = a1 == 0;
       }
     }
@@ -2361,21 +2363,21 @@ void battle_event_die(task_st* t) {
   {
     if ( v2 >= 0 )
     {
-      a1 = (u32)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u32)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v4 = 0;
       }
       else
       {
-        a1 = (u32)b_mess_busy_check();
+        a1 = P((u32)b_mess_busy_check());
         if ( a1 )
         {
           v4 = 0;
         }
         else
         {
-          a1 = (u32)b_damage_mess_busy_check();
+          a1 = P((u32)b_damage_mess_busy_check());
           v4 = a1 == 0;
         }
       }
@@ -2385,7 +2387,7 @@ void battle_event_die(task_st* t) {
         Se_Off_Grp(-1);
         t->child_done = 0;
         b_make_die_task(P(t));
-        a1 = (u32)(t->at<u8>(24) + 1);
+        a1 = P((u32)(t->at<u8>(24) + 1));
         t->at<u8>(24) = P((u8)a1);
         t->at<u8>(25) = 0;
       }
@@ -2433,7 +2435,7 @@ void battle_event_result_fin(task_st* t) {
           b_stream_start(mem<s16>(gc<u8>(0x8031CB74) + 2 * (mem<s16>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(G<s32>(0x805ABDF8) + 616952) + 2))));
       }
     }
-    a1 = t->at<u32>(32);
+    a1 = P(t->at<u32>(32));
     t->at<u32>(32) = P(a1 + 1);
     if ( t->at<s32>(32) > 120 )
     {
@@ -2560,21 +2562,21 @@ void battle_event_result_fin(task_st* t) {
   }
   else
   {
-    a1 = (u32)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u32)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v3 = 0;
     }
     else
     {
-      a1 = (u32)b_mess_busy_check();
+      a1 = P((u32)b_mess_busy_check());
       if ( a1 )
       {
         v3 = 0;
       }
       else
       {
-        a1 = (u32)b_damage_mess_busy_check();
+        a1 = P((u32)b_damage_mess_busy_check());
         v3 = a1 == 0;
       }
     }
@@ -2634,7 +2636,7 @@ void battle_event_fin(task_st* t) {
   v3 = (s8)mem<u8>(a1 + 24);
   if ( v3 == 1 )
   {
-    a1 = (u32)check_fade();
+    a1 = P((u32)check_fade());
     if ( !a1 )
     {
       v8 = 0;
@@ -2732,21 +2734,21 @@ void battle_event_fin(task_st* t) {
   }
   else if ( v3 >= 0 )
   {
-    a1 = (u32)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u32)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v4 = 0;
     }
     else
     {
-      a1 = (u32)b_mess_busy_check();
+      a1 = P((u32)b_mess_busy_check());
       if ( a1 )
       {
         v4 = 0;
       }
       else
       {
-        a1 = (u32)b_damage_mess_busy_check();
+        a1 = P((u32)b_damage_mess_busy_check());
         v4 = a1 == 0;
       }
     }
@@ -2787,27 +2789,27 @@ void battle_event_s05_789_hensin(task_st* t) {
     u32 a1 = reinterpret_cast<u32>(t);
   if ( !mem<u8>(a1 + 24) )
   {
-    a1 = (u32)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u32)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v2 = 0;
     }
     else
     {
-      a1 = (u32)b_mess_busy_check();
+      a1 = P((u32)b_mess_busy_check());
       if ( a1 )
       {
         v2 = 0;
       }
       else
       {
-        a1 = (u32)b_damage_mess_busy_check();
+        a1 = P((u32)b_damage_mess_busy_check());
         v2 = a1 == 0;
       }
     }
     if ( v2 )
     {
-      a1 = (u32)(G<s32>(0x805ABDF8) + 589824);
+      a1 = P((u32)(G<s32>(0x805ABDF8) + 589824));
       mem<u32>(G<s32>(0x805ABDF8) + 614544) = P(t->at<u32>(44));
       mem<u32>(t) = reinterpret_cast<u32>(&battle_tbl_init);
     }
@@ -2827,18 +2829,18 @@ void battle_event_s04_02_hensin(task_st* t) {
   {
     mem<u16>(G<s32>(0x805ABDF8) + 175590) = 8;
     mem<u32>(G<s32>(0x805ABDF8) + 614568) = 1;
-    a1 = (u32)mem<u8>(a1 + 24);
+    a1 = P((u32)mem<u8>(a1 + 24));
     t->at<u8>(24) = P((u8)a1 + 1);
   }
   else if ( v2 >= 2 )
   {
     if ( v2 < 4 )
     {
-      a1 = (u32)(G<s32>(0x805ABDF8) + 196608);
+      a1 = P((u32)(G<s32>(0x805ABDF8) + 196608));
       if ( !mem<u16>(G<s32>(0x805ABDF8) + 175584) )
       {
         mem<u32>(G<s32>(0x805ABDF8) + 614544) = P(t->at<u32>(44));
-        a1 = (u32)(G<s32>(0x805ABDF8) + 1900544);
+        a1 = P((u32)(G<s32>(0x805ABDF8) + 1900544));
         mem<u32>(G<s32>(0x805ABDF8) + 1921640) = 0;
         mem<u32>(t) = reinterpret_cast<u32>(&battle_tbl_init);
       }
@@ -2855,21 +2857,21 @@ void battle_event_s04_02_hensin(task_st* t) {
   }
   else
   {
-    a1 = (u32)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u32)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v3 = 0;
     }
     else
     {
-      a1 = (u32)b_mess_busy_check();
+      a1 = P((u32)b_mess_busy_check());
       if ( a1 )
       {
         v3 = 0;
       }
       else
       {
-        a1 = (u32)b_damage_mess_busy_check();
+        a1 = P((u32)b_damage_mess_busy_check());
         v3 = a1 == 0;
       }
     }
@@ -4586,7 +4588,7 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
   v5 = (s8)a1[2];
   if ( v5 == 2 )
   {
-    a1 = (u8*)arc_sync(0);
+    a1 = P((u8*)arc_sync(0));
     if ( !a1 )
     {
       ++v3[2];
@@ -4618,10 +4620,10 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
         v11 += 4;
         ++v10;
       }
-      a1 = a2 + 0x10000;
+      a1 = P(a2 + 0x10000);
       if ( !mem<u32>(a2 + 42796) )
       {
-        a1 = (u8*)v3[1];
+        a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 1;
       }
     }
@@ -4634,7 +4636,7 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
       mem<f32>(a2 + 136) = mem<f32>(a2 + 76);
       mem<f32>(a2 + 140) = mem<f32>(v9 + (20));
       mem<u16>(a2 + 6) = 2;
-      a1 = (u8*)v3[2];
+      a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
   }
@@ -4642,7 +4644,7 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
   {
     if ( v5 >= 0 )
     {
-      a1 = mem<u32>(a1 + 8);
+      a1 = P(mem<u32>(a1 + 8));
       at<u32>(v3, 8) = P(a1 + 1);
       if ( at<s32>(v3, 8) >= 60 )
       {
@@ -4683,12 +4685,12 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
         if ( at<u16>(v3, 146) )
         {
           load_arc(0);
-          a1 = (u8*)v3[2];
+          a1 = P((u8*)v3[2]);
           v3[2] = (u8)a1 + 1;
         }
         else
         {
-          a1 = (u8*)v3[2];
+          a1 = P((u8*)v3[2]);
           v3[2] = (u8)a1 + 2;
         }
       }
@@ -4697,7 +4699,7 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
   else
   {
     mem<u32>(a1 + 8) = 0;
-    a1 = (u8*)a1[2];
+    a1 = P((u8*)a1[2]);
     v3[2] = (u8)a1 + 1;
   }
   return (s32)a1;
@@ -4721,7 +4723,7 @@ s32 b_normal_attack(u8* a1, u8* a2, task_st* t) {
   {
     mem<u32>(a2 + 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + mem<s16>(a1 + 146)]);
     mem<u16>(a2 + 6) = 2;
-    a1 = (u8*)a1[2];
+    a1 = P((u8*)a1[2]);
     v3[2] = (u8)a1 + 1;
   }
   else if ( v5 >= 2 )
@@ -4761,7 +4763,7 @@ s32 b_normal_attack(u8* a1, u8* a2, task_st* t) {
         v10 += 4;
         ++v9;
       }
-      a1 = a2 + 0x10000;
+      a1 = P(a2 + 0x10000);
       if ( !mem<u32>(a2 + 42796) )
       {
         v3[1] = 30;
@@ -4774,7 +4776,7 @@ s32 b_normal_attack(u8* a1, u8* a2, task_st* t) {
   {
     if ( v5 >= 0 )
     {
-      a1 = (u8*)arc_sync(0);
+      a1 = P((u8*)arc_sync(0));
       if ( !a1 )
       {
         ++v3[2];
@@ -4788,12 +4790,12 @@ s32 b_normal_attack(u8* a1, u8* a2, task_st* t) {
     if ( at<u16>(v3, 146) )
     {
       load_arc(0);
-      a1 = (u8*)v3[2];
+      a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
     else
     {
-      a1 = (u8*)v3[2];
+      a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 2;
     }
   }
@@ -4848,41 +4850,41 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
     mem<f32>(a2 + 132) = mem<f32>(v9 + (18)) + (f32)(mem<f32>(v9 + (51)) + mem<f32>(a2 + 204));
     mem<f32>(a2 + 136) = mem<f32>(a2 + 76);
     mem<f32>(a2 + 140) = mem<f32>(v9 + (20));
-    a1 = (u8*)v4[2];
+    a1 = P((u8*)v4[2]);
     v4[2] = (u8)a1 + 1;
   }
   else if ( v5 >= 3 )
   {
     if ( v5 == 5 )
     {
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v14 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v14 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v14 = a1 == nullptr;
         }
       }
       if ( v14 )
       {
-        a1 = (u8*)v4[1];
+        a1 = P((u8*)v4[1]);
         v4[1] = (u8)a1 + 1;
       }
     }
     else if ( v5 < 5 )
     {
       v10 = 0;
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 589824);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 589824));
       v11 = G<s32>(0x805ABDF8);
       v12 = mem<u32>(G<s32>(0x805ABDF8) + 614720);
       v13 = v12;
@@ -4890,7 +4892,7 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
       {
         do
         {
-          a1 = (u8*)(43896 * mem<u32>(v11 + 614724));
+          a1 = P((u8*)(43896 * mem<u32>(v11 + 614724)));
           if ( mem<u16>(&a1[G<s32>(0x805ABDF8) + 6]) )
             break;
           v11 += 4;
@@ -4902,14 +4904,14 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
       if ( v10 == v12 )
       {
         mem<u16>(a2 + 6) = 4;
-        a1 = (u8*)v4[2];
+        a1 = P((u8*)v4[2]);
         v4[2] = (u8)a1 + 1;
       }
     }
   }
   else if ( v5 == 1 )
   {
-    a1 = mem<u32>(a1 + 8);
+    a1 = P(mem<u32>(a1 + 8));
     at<u32>(v4, 8) = P(a1 + 1);
     if ( at<s32>(v4, 8) >= 60 )
     {
@@ -4919,19 +4921,19 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
       if ( at<u16>(v4, 146) )
       {
         load_arc(0);
-        a1 = (u8*)v4[2];
+        a1 = P((u8*)v4[2]);
         v4[2] = (u8)a1 + 1;
       }
       else
       {
-        a1 = (u8*)v4[2];
+        a1 = P((u8*)v4[2]);
         v4[2] = (u8)a1 + 2;
       }
     }
   }
   else if ( v5 >= 1 )
   {
-    a1 = (u8*)arc_sync(0);
+    a1 = P((u8*)arc_sync(0));
     if ( !a1 )
     {
       ++v4[2];
@@ -4941,7 +4943,7 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
   else if ( v5 >= 0 )
   {
     mem<u32>(a1 + 8) = 0;
-    a1 = (u8*)a1[2];
+    a1 = P((u8*)a1[2]);
     v4[2] = (u8)a1 + 1;
   }
   return (s32)a1;
@@ -5076,32 +5078,32 @@ s32 b_atk_post(u8* a1, u8* a2, task_st* t) {
     case 0u:
       if ( b_check_final_strike(P(a1), P(a2)) )
       {
-        a1 = (u8*)v5[2];
+        a1 = P((u8*)v5[2]);
         v5[2] = (u8)a1 + 1;
       }
       else
       {
-        a1 = (u8*)(mem<u32>(G<s32>(0x805ABDF8) + 1921536) & 0xFFFFFFFB);
+        a1 = P((u8*)(mem<u32>(G<s32>(0x805ABDF8) + 1921536) & 0xFFFFFFFB));
         mem<u32>(G<s32>(0x805ABDF8) + 1921536) = P(a1);
         v5[2] = 10;
       }
       return (s32)a1;
     case 1u:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v6 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v6 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v6 = a1 == nullptr;
         }
       }
@@ -5143,12 +5145,12 @@ s32 b_atk_post(u8* a1, u8* a2, task_st* t) {
           ++v11;
         }
         at<u32>(v5, 8) = 0;
-        a1 = (u8*)v5[2];
+        a1 = P((u8*)v5[2]);
         v5[2] = (u8)a1 + 1;
       }
       return (s32)a1;
     case 2u:
-      a1 = mem<u32>(a1 + 8);
+      a1 = P(mem<u32>(a1 + 8));
       at<u32>(v5, 8) = P(a1 + 1);
       if ( (s32)(a1 + 1) <= 30 )
         return (s32)a1;
@@ -5177,7 +5179,7 @@ LABEL_33:
 LABEL_34:
       t->child_done = 0;
       make_fs_check_task(P(t));
-      a1 = (u8*)v5[2];
+      a1 = P((u8*)v5[2]);
       v5[2] = (u8)a1 + 1;
       return (s32)a1;
     case 3u:
@@ -5186,7 +5188,7 @@ LABEL_34:
       {
         if ( v15 == 2 )
         {
-          a1 = (u8*)(mem<u32>(G<s32>(0x805ABDF8) + 1921536) & 0xFFFFFFF7);
+          a1 = P((u8*)(mem<u32>(G<s32>(0x805ABDF8) + 1921536) & 0xFFFFFFF7));
           mem<u32>(G<s32>(0x805ABDF8) + 1921536) = P(a1);
           v5[2] = 10;
         }
@@ -5219,13 +5221,13 @@ LABEL_34:
           b_make_arc_tbl(at<u16>(v5, 146), mem<u16>(G<s32>(0x805ABDF8) + 614676) + at<u16>(v5, 146), "b_plfs");
           b_make_arc_tbl(++at<u16>(v5, 146), 99, nullptr);
           load_arc(0);
-          a1 = (u8*)v5[2];
+          a1 = P((u8*)v5[2]);
           v5[2] = (u8)a1 + 1;
         }
       }
       return (s32)a1;
     case 4u:
-      a1 = (u8*)arc_sync(0);
+      a1 = P((u8*)arc_sync(0));
       if ( !a1 )
       {
         mem<u32>(G<s32>(0x805ABDF8) + 1940936) = 0;
@@ -5233,7 +5235,7 @@ LABEL_34:
         btl_out_memory_info(P(mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(v5, 146)));
         t->child_done = 0;
         make_fs_control_task(P(t));
-        a1 = (u8*)v5[2];
+        a1 = P((u8*)v5[2]);
         v5[2] = (u8)a1 + 1;
       }
       return (s32)a1;
@@ -5241,7 +5243,7 @@ LABEL_34:
       if ( t->child_done )
       {
         mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~8u;
-        a1 = (u8*)a1[2];
+        a1 = P((u8*)a1[2]);
         v5[2] = (u8)a1 + 1;
       }
       return (s32)a1;
@@ -5256,25 +5258,25 @@ LABEL_34:
         v20 += 4;
         ++v19;
       }
-      a1 = (u8*)v5[2];
+      a1 = P((u8*)v5[2]);
       v5[2] = (u8)a1 + 1;
       return (s32)a1;
     case 7u:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v22 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v22 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v22 = a1 == nullptr;
         }
       }
@@ -5282,7 +5284,7 @@ LABEL_34:
       {
         mem<u32>(G<s32>(0x805ABDF8) + 616944) = 0;
         mem<u32>(G<s32>(0x805ABDF8) + 616948) = 0;
-        a1 = (u8*)(G<s32>(0x805ABDF8) + 589824);
+        a1 = P((u8*)(G<s32>(0x805ABDF8) + 589824));
         mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(a2 + 12));
         v5[1] = 110;
         v5[2] = 0;
@@ -5309,21 +5311,21 @@ s32 b_act_trg(u8* a1, u8* a2, task_st* t) {
   v6 = (s8)a1[2];
   if ( v6 == 2 )
   {
-    a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v9 = 0;
     }
     else
     {
-      a1 = (u8*)b_mess_busy_check();
+      a1 = P((u8*)b_mess_busy_check());
       if ( a1 )
       {
         v9 = 0;
       }
       else
       {
-        a1 = (u8*)b_damage_mess_busy_check();
+        a1 = P((u8*)b_damage_mess_busy_check());
         v9 = a1 == nullptr;
       }
     }
@@ -5335,7 +5337,7 @@ s32 b_act_trg(u8* a1, u8* a2, task_st* t) {
       mem<u32>(G<s32>(0x805ABDF8) + 1940936) = 0;
       t->child_done = 0;
       mem<u32>(b_make_task(mem<u32>((u32)(v5) + 4 * (58)), P(t), P(t->at<u32>(20) + 1)) + 140) = P(mem<u32>(G<s32>(0x805ABDF8) + 614712));
-      a1 = (u8*)v5[2];
+      a1 = P((u8*)v5[2]);
       v5[2] = (u8)a1 + 1;
     }
   }
@@ -5343,21 +5345,21 @@ s32 b_act_trg(u8* a1, u8* a2, task_st* t) {
   {
     if ( v6 < 4 && t->child_done )
     {
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v10 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v10 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v10 = a1 == nullptr;
         }
       }
@@ -5373,7 +5375,7 @@ s32 b_act_trg(u8* a1, u8* a2, task_st* t) {
   {
     if ( v6 >= 0 )
     {
-      a1 = (u8*)arc_sync(0);
+      a1 = P((u8*)arc_sync(0));
       if ( !a1 )
       {
         mem<u32>(a2 + 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(v5, 146)]);
@@ -5405,7 +5407,7 @@ s32 b_act_trg(u8* a1, u8* a2, task_st* t) {
     b_make_arc_tbl2( at<u16>(v5, 146), mem<u16>(G<s32>(0x805ABDF8) + 614676) + at<u16>(v5, 146), P(((gc<u8>(0x80335670) + 4 * (7 * mem<u32>(a2 + 584))))[mem<s16>(a2 + 2)]));
     b_make_arc_tbl2(++at<u16>(v5, 146), 99, nullptr);
     load_arc(0);
-    a1 = (u8*)(v5[2] + 1);
+    a1 = P((u8*)(v5[2] + 1));
     v5[2] = (u8)a1;
     v5[3] = 0;
   }
@@ -5428,7 +5430,7 @@ s32 b_cool_down(u8* a1, u8* a2, task_st* t) {
     ++mem<u32>(a1 + 136);
     while ( 1 )
     {
-      a1 = (u8*)b_seq(P(v4 + 44), P(t), mem<s16>(a2 + 12));
+      a1 = P((u8*)b_seq(P(v4 + 44), P(t), mem<s16>(a2 + 12)));
       if ( !a1 )
         break;
       v7 = mem<s16>(a1 + 2);
@@ -5461,11 +5463,11 @@ s32 b_cool_down(u8* a1, u8* a2, task_st* t) {
       {
         if ( v6 >= 0 )
         {
-          a1 = (u8*)arc_sync(0);
+          a1 = P((u8*)arc_sync(0));
           if ( !a1 )
           {
             b_seq_init( P(v4 + 44), P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * mem<s16>(a2 + 2) + mem<u32>(a2 + 584) + 24))), 1);
-            a1 = (u8*)v4[2];
+            a1 = P((u8*)v4[2]);
             v4[2] = (u8)a1 + 1;
           }
         }
@@ -5477,28 +5479,28 @@ s32 b_cool_down(u8* a1, u8* a2, task_st* t) {
         b_make_arc_tbl(0, P(mem<u32>(G<s32>(0x805ABDF8) + 614676)), "b_hyper");
         b_make_arc_tbl(1, 99, nullptr);
         load_arc(0);
-        a1 = (u8*)v4[2];
+        a1 = P((u8*)v4[2]);
         v4[2] = (u8)a1 + 1;
       }
       return (s32)a1;
     }
     if ( v6 < 4 )
     {
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v8 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v8 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v8 = a1 == nullptr;
         }
       }
@@ -5589,7 +5591,7 @@ s32 b_hyper_mode(u8* a1, u8* a2, task_st* t) {
       {
         if ( v6 >= 0 )
         {
-          a1 = (u8*)arc_sync(0);
+          a1 = P((u8*)arc_sync(0));
           if ( !a1 )
           {
             v7 = mem<s16>(a2 + 2);
@@ -5599,7 +5601,7 @@ s32 b_hyper_mode(u8* a1, u8* a2, task_st* t) {
             b_seq_init(P(v5 + 44), P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * v7 + v8 + 23))), 1);
             at<u32>(v5, 204) = 2;
             mem<u32>(a2 + 552) = 0;
-            a1 = (u8*)v5[2];
+            a1 = P((u8*)v5[2]);
             v5[2] = (u8)a1 + 1;
           }
         }
@@ -5618,28 +5620,28 @@ s32 b_hyper_mode(u8* a1, u8* a2, task_st* t) {
         b_make_arc_tbl(0, P(mem<u32>(G<s32>(0x805ABDF8) + 614676)), "b_hyper");
         b_make_arc_tbl(1, 99, nullptr);
         load_arc(0);
-        a1 = (u8*)v5[2];
+        a1 = P((u8*)v5[2]);
         v5[2] = (u8)a1 + 1;
       }
       return (s32)a1;
     }
     if ( v6 >= 4 )
       return (s32)a1;
-    a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v10 = 0;
     }
     else
     {
-      a1 = (u8*)b_mess_busy_check();
+      a1 = P((u8*)b_mess_busy_check());
       if ( a1 )
       {
         v10 = 0;
       }
       else
       {
-        a1 = (u8*)b_damage_mess_busy_check();
+        a1 = P((u8*)b_damage_mess_busy_check());
         v10 = a1 == nullptr;
       }
     }
@@ -5702,7 +5704,7 @@ LABEL_53:
   ++mem<u32>(a1 + 136);
   while ( 1 )
   {
-    a1 = (u8*)b_seq(P(v5 + 44), P(t), mem<s16>(a2 + 12));
+    a1 = P((u8*)b_seq(P(v5 + 44), P(t), mem<s16>(a2 + 12)));
     if ( !a1 )
       break;
     v9 = mem<s16>(a1 + 2);
@@ -5754,40 +5756,40 @@ s32 b_player_chg(u8* a1, u8* a2, task_st* t) {
     switch ( v8 )
     {
       case 0u:
-        b_seq_init(P(a1 + 44), P(gc<u8>(0x8032BEB4)), 1);
-        a1 = (u8*)v5[3];
+        b_seq_init(P(a1 + 44), P((gc<u8>(0x8032BEB4))), 1);
+        a1 = P((u8*)v5[3]);
         v5[3] = (u8)a1 + 1;
         return (s32)a1;
       case 1u:
         ++mem<u32>(a1 + 136);
         while ( 1 )
         {
-          a1 = (u8*)b_seq(P(v5 + 44), P(t), mem<s16>(a2 + 12));
+          a1 = P((u8*)b_seq(P(v5 + 44), P(t), mem<s16>(a2 + 12)));
           if ( !a1 )
             break;
           if ( mem<u16>(a1 + 2) == 49 )
           {
-            a1 = (u8*)v5[3];
+            a1 = P((u8*)v5[3]);
             v5[3] = (u8)a1 + 1;
             return (s32)a1;
           }
         }
         return (s32)a1;
       case 2u:
-        b_seq_init(P(a1 + 44), P(gc<u8>(0x8032BF24)), 1);
-        a1 = (u8*)v5[3];
+        b_seq_init(P(a1 + 44), P((gc<u8>(0x8032BF24))), 1);
+        a1 = P((u8*)v5[3]);
         v5[3] = (u8)a1 + 1;
         return (s32)a1;
       case 3u:
         ++mem<u32>(a1 + 136);
         while ( 1 )
         {
-          a1 = (u8*)b_seq(P(v5 + 44), P(t), mem<s16>(a2 + 12));
+          a1 = P((u8*)b_seq(P(v5 + 44), P(t), mem<s16>(a2 + 12)));
           if ( !a1 )
             break;
           if ( mem<u16>(a1 + 2) == 49 )
           {
-            a1 = (u8*)v5[3];
+            a1 = P((u8*)v5[3]);
             v5[3] = (u8)a1 + 1;
             return (s32)a1;
           }
@@ -5803,22 +5805,22 @@ s32 b_player_chg(u8* a1, u8* a2, task_st* t) {
         b_make_arc_tbl( 1, P(mem<u32>(G<s32>(0x805ABDF8) + 614664) + 2 * mem<u16>(a2 + 12) + 1), P(mem<u32>(gc<u8>(0x803355B4) + 4 * (mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(a2 + 508) + 1))))));
         b_make_arc_tbl(2, 99, nullptr);
         load_arc(0);
-        a1 = (u8*)v5[3];
+        a1 = P((u8*)v5[3]);
         v5[3] = (u8)a1 + 1;
         return (s32)a1;
       case 5u:
-        a1 = (u8*)arc_sync(0);
+        a1 = P((u8*)arc_sync(0));
         if ( !a1 )
         {
           b_make_player_task(mem<s16>(a2 + 12), mem<s16>(a2 + 2), P(t));
-          a1 = (u8*)v5[3];
+          a1 = P((u8*)v5[3]);
           v5[3] = (u8)a1 + 1;
         }
         return (s32)a1;
       case 6u:
         mem<u16>(a2 + 6) = 1;
         mem<u16>(a2 + 8) = 1;
-        a1 = (u8*)a1[3];
+        a1 = P((u8*)a1[3]);
         v5[3] = (u8)a1 + 1;
         return (s32)a1;
       case 7u:
@@ -5837,11 +5839,11 @@ s32 b_player_chg(u8* a1, u8* a2, task_st* t) {
         mem<u8>(G<s32>(0x805ABDF8) + 1921574) = P(mem<u32>(G<s32>(0x805ABDF8) + 614904));
         mem<u8>(G<s32>(0x805ABDF8) + 1921575) = P(mem<u32>(G<s32>(0x805ABDF8) + 614908));
         mem<u32>(G<s32>(0x805ABDF8) + 1921556) = 5;
-        a1 = (u8*)v5[3];
+        a1 = P((u8*)v5[3]);
         v5[3] = (u8)a1 + 1;
         return (s32)a1;
       case 9u:
-        a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+        a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
         if ( mem<u32>(G<s32>(0x805ABDF8) + 1921556) == 1 )
           v5[3] = v8 + 1;
         return (s32)a1;
@@ -5914,7 +5916,7 @@ LABEL_82:
         v5[2] = 0;
         at<u16>(v5, 152) = 0;
         at<u16>(v5, 154) = 0;
-        a1 = (u8*)1;
+        a1 = P((u8*)1);
         break;
       default:
         return (s32)a1;
@@ -5924,21 +5926,21 @@ LABEL_82:
   {
     if ( v6 < 4 )
     {
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v13 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v13 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v13 = a1 == nullptr;
         }
       }
@@ -5968,7 +5970,7 @@ LABEL_82:
           (&G<u8>(0x804A3295))[mem<u32>(G<s32>(0x805ABDF8) + 614712)] = at<u16>(v5, 160);
           (&G<u8>(0x804A3295))[at<s16>(v5, 162)] = mem<u16>(a2 + 2);
           at<u32>(v5, 204) = 2;
-          a1 = (u8*)v5[2];
+          a1 = P((u8*)v5[2]);
           v5[2] = (u8)a1 + 1;
           v5[3] = 0;
         }
@@ -5997,7 +5999,7 @@ LABEL_82:
   else if ( mem<u16>(a1 + 154) )
   {
     Se_On(0, 3, 0);
-    a1 = (u8*)b_mess_entry(mem<s16>(a2 + 12), 0, 30, 1);
+    a1 = P((u8*)b_mess_entry(mem<s16>(a2 + 12), 0, 30, 1));
     v5[2] = 3;
   }
   else
@@ -6015,7 +6017,7 @@ LABEL_82:
     mem<u32>(a1 + 168) = P(mem<u32>(a2 + 280));
     t->child_done = 0;
     b_make_player_chg_task(P(t));
-    a1 = (u8*)v5[2];
+    a1 = P((u8*)v5[2]);
     v5[2] = (u8)a1 + 1;
   }
   return (s32)a1;
@@ -6128,7 +6130,7 @@ s32 b_z_sub_tank(u8* a1, u8* a2, task_st* t) {
         at<u32>(v3, 192) = 3;
         at<u32>(v3, 196) = 3;
         at<u32>(v3, 200) = 3;
-        a1 = (u8*)at<s16>(v3, 158);
+        a1 = P((u8*)at<s16>(v3, 158));
         mem<u16>(a2 + 8) = P((u16)a1);
         mem<u16>(a2 + 10) = 0;
         v3[1] = 100;
@@ -6171,7 +6173,7 @@ s32 b_z_sub_tank(u8* a1, u8* a2, task_st* t) {
     mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
     t->child_done = 0;
     b_make_z_sub_tank_menu_task(P(t));
-    a1 = (u8*)v3[2];
+    a1 = P((u8*)v3[2]);
     v3[2] = (u8)a1 + 1;
   }
   return (s32)a1;
@@ -6262,7 +6264,7 @@ s32 b_z_item(u8* a1, u8* a2, task_st* t) {
     mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
     t->child_done = 0;
     b_make_z_item_menu_task(P(t));
-    a1 = (u8*)v3[2];
+    a1 = P((u8*)v3[2]);
     v3[2] = (u8)a1 + 1;
   }
   return (s32)a1;
@@ -6279,21 +6281,21 @@ s32 b_z_hyper_mode(u8* a1, u8* a2, task_st* t) {
   v5 = (s8)a1[2];
   if ( v5 == 1 )
   {
-    a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v6 = 0;
     }
     else
     {
-      a1 = (u8*)b_mess_busy_check();
+      a1 = P((u8*)b_mess_busy_check());
       if ( a1 )
       {
         v6 = 0;
       }
       else
       {
-        a1 = (u8*)b_damage_mess_busy_check();
+        a1 = P((u8*)b_damage_mess_busy_check());
         v6 = a1 == nullptr;
       }
     }
@@ -6344,14 +6346,14 @@ s32 b_z_hyper_mode(u8* a1, u8* a2, task_st* t) {
     {
       Se_On(0, 3, 0);
       b_mess_entry(mem<s16>(a2 + 12), 0, 33, 1);
-      a1 = (u8*)v3[2];
+      a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
     else if ( mem<u32>(a2 + 584) )
     {
       Se_On(0, 3, 0);
       b_mess_entry(mem<s16>(a2 + 12), 0, 26, 1);
-      a1 = (u8*)v3[2];
+      a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
     else if ( mem<u32>(a2 + 588) )
@@ -6367,14 +6369,14 @@ s32 b_z_hyper_mode(u8* a1, u8* a2, task_st* t) {
       mem<u32>(a1 + 200) = 0;
       t->child_done = 0;
       b_make_z_hyper_menu_task(P(t));
-      a1 = (u8*)v3[2];
+      a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 2;
     }
     else
     {
       Se_On(0, 3, 0);
       b_mess_entry(mem<s16>(a2 + 12), 0, 15, 1);
-      a1 = (u8*)v3[2];
+      a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
   }
@@ -6394,21 +6396,21 @@ s32 b_z_analyzer(u8* a1, u8* a2, task_st* t) {
   v6 = (s8)a1[2];
   if ( v6 == 1 )
   {
-    a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v10 = 0;
     }
     else
     {
-      a1 = (u8*)b_mess_busy_check();
+      a1 = P((u8*)b_mess_busy_check());
       if ( a1 )
       {
         v10 = 0;
       }
       else
       {
-        a1 = (u8*)b_damage_mess_busy_check();
+        a1 = P((u8*)b_damage_mess_busy_check());
         v10 = a1 == nullptr;
       }
     }
@@ -6471,14 +6473,14 @@ LABEL_12:
       mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~1u;
       t->child_done = 0;
       b_make_z_analyzer_task(P(t));
-      a1 = (u8*)v3[2];
+      a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 2;
     }
     else
     {
       Se_On(0, 3, 0);
       b_mess_entry(mem<s16>(a2 + 12), 0, 25, 1);
-      a1 = (u8*)v3[2];
+      a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
   }
@@ -6493,21 +6495,21 @@ s32 b_pl_z_esc(u8* a1, u8* a2, task_st* t) {
   v4 = P(a1);
   if ( a1[2] == 1 )
   {
-    a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v5 = 0;
     }
     else
     {
-      a1 = (u8*)b_mess_busy_check();
+      a1 = P((u8*)b_mess_busy_check());
       if ( a1 )
       {
         v5 = 0;
       }
       else
       {
-        a1 = (u8*)b_damage_mess_busy_check();
+        a1 = P((u8*)b_damage_mess_busy_check());
         v5 = a1 == nullptr;
       }
     }
@@ -6524,7 +6526,7 @@ s32 b_pl_z_esc(u8* a1, u8* a2, task_st* t) {
     {
       Se_On(0, 3, 0);
       b_mess_entry(mem<s16>(a2 + 12), 0, 16, 1);
-      a1 = (u8*)v4[2];
+      a1 = P((u8*)v4[2]);
       v4[2] = (u8)a1 + 1;
     }
     else
@@ -6561,21 +6563,21 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
   v5 = (s8)a1[2];
   if ( v5 == 2 )
   {
-    a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+    a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
       v21 = 0;
     }
     else
     {
-      a1 = (u8*)b_mess_busy_check();
+      a1 = P((u8*)b_mess_busy_check());
       if ( a1 )
       {
         v21 = 0;
       }
       else
       {
-        a1 = (u8*)b_damage_mess_busy_check();
+        a1 = P((u8*)b_damage_mess_busy_check());
         v21 = a1 == nullptr;
       }
     }
@@ -6594,7 +6596,7 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
       mem<u32>(G<s32>(0x805ABDF8) + 616948) = 0;
       mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(a2 + 12));
       G<s32>(0x804A3830) = 1;
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       G<s32>(0x804A3838) /= 4;
       mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 8u;
       *v3 = 0;
@@ -6667,7 +6669,7 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
         while ( v19 < 3 );
         mem<u16>(a2 + 8) = 1;
         v3[2] += 2;
-        a1 = (u8*)b_max_counter_check(++G<s32>(0x804A38D4));
+        a1 = P((u8*)b_max_counter_check(++G<s32>(0x804A38D4)));
         G<s32>(0x804A38D4) = P((s32)a1);
         if ( (s32)a1 >= 10 )
           { flag_on(1330); return 0; }
@@ -6677,7 +6679,7 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
         mem<u32>(G<s32>(0x805ABDF8) + 614876) = 25;
         mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
         b_mess_entry(mem<s16>(a2 + 12), 0, 67, 1);
-        a1 = (u8*)v3[2];
+        a1 = P((u8*)v3[2]);
         v3[2] = (u8)a1 + 1;
       }
     }
@@ -6695,7 +6697,7 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
     mem<u32>(a1 + 196) = 3;
     mem<u32>(a1 + 200) = 3;
     mem<u32>(G<s32>(0x805ABDF8) + 614720) = 0;
-    a1 = (u8*)a1[2];
+    a1 = P((u8*)a1[2]);
     v3[2] = (u8)a1 + 1;
   }
   return (s32)a1;
@@ -6741,7 +6743,7 @@ s32 b_menu(u8* a1, u8* a2, task_st* t) {
           mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
           v3[1] = 1;
           v3[2] = 0;
-          a1 = (u8*)1;
+          a1 = P((u8*)1);
           break;
         case 2:
           v5 = 0;
@@ -6769,7 +6771,7 @@ s32 b_menu(u8* a1, u8* a2, task_st* t) {
           at<u32>(v3, 192) = 3;
           at<u32>(v3, 196) = 3;
           at<u32>(v3, 200) = 3;
-          a1 = (u8*)at<s16>(v3, 158);
+          a1 = P((u8*)at<s16>(v3, 158));
           mem<u16>(a2 + 8) = P((u16)a1);
           mem<u16>(a2 + 10) = 0;
           v3[1] = 100;
@@ -6804,32 +6806,32 @@ s32 b_menu(u8* a1, u8* a2, task_st* t) {
           mem<u16>(a2 + 10) = 4;
           v3[1] = 100;
           v3[2] = 0;
-          a1 = (u8*)100;
+          a1 = P((u8*)100);
           break;
         case 4:
           v3[1] = 80;
           v3[2] = 0;
-          a1 = (u8*)80;
+          a1 = P((u8*)80);
           break;
         case 5:
           v3[1] = 65;
           v3[2] = 0;
-          a1 = (u8*)65;
+          a1 = P((u8*)65);
           break;
         case 6:
           v3[1] = 90;
           v3[2] = 0;
-          a1 = (u8*)90;
+          a1 = P((u8*)90);
           break;
         case 7:
           v3[1] = 85;
           v3[2] = 0;
-          a1 = (u8*)85;
+          a1 = P((u8*)85);
           break;
         case 8:
           v3[1] = 66;
           v3[2] = 0;
-          a1 = (u8*)66;
+          a1 = P((u8*)66);
           break;
         default:
           return (s32)a1;
@@ -6849,7 +6851,7 @@ s32 b_menu(u8* a1, u8* a2, task_st* t) {
     mem<u32>(a1 + 200) = 0;
     t->child_done = 0;
     b_make_menu_task(P(t));
-    a1 = (u8*)v3[2];
+    a1 = P((u8*)v3[2]);
     v3[2] = (u8)a1 + 1;
   }
   return (s32)a1;
@@ -8103,55 +8105,55 @@ s32 b_enemy_attack(u8* a1, u8* a2, task_st* t) {
     b_make_em_target_list( P((u8*)(gc<u8>(0x8033B8B8)) + 36 * mem<s16>(a2 + 8)), P(a2));
     mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614724));
     mem<u16>(a2 + 6) = 4;
-    a1 = (u8*)v4[2];
+    a1 = P((u8*)v4[2]);
     v4[2] = (u8)a1 + 1;
   }
   else if ( v5 >= 2 )
   {
     if ( v5 == 4 )
     {
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v10 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v10 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v10 = a1 == nullptr;
         }
       }
       if ( v10 )
       {
-        a1 = (u8*)(v4[1] + 1);
+        a1 = P((u8*)(v4[1] + 1));
         v4[1] = (u8)a1;
         v4[2] = 0;
       }
     }
     else if ( v5 < 4 )
     {
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v6 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v6 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v6 = a1 == nullptr;
         }
       }
@@ -8167,7 +8169,7 @@ s32 b_enemy_attack(u8* a1, u8* a2, task_st* t) {
           v8 += 4;
           ++v7;
         }
-        a1 = (u8*)v4[2];
+        a1 = P((u8*)v4[2]);
         v4[2] = (u8)a1 + 1;
       }
     }
@@ -8176,7 +8178,7 @@ s32 b_enemy_attack(u8* a1, u8* a2, task_st* t) {
   {
     if ( v5 >= 0 )
     {
-      a1 = (u8*)arc_sync(0);
+      a1 = P((u8*)arc_sync(0));
       if ( !a1 )
       {
         ++v4[2];
@@ -8190,12 +8192,12 @@ s32 b_enemy_attack(u8* a1, u8* a2, task_st* t) {
     if ( at<u16>(v4, 146) )
     {
       load_arc(0);
-      a1 = (u8*)v4[2];
+      a1 = P((u8*)v4[2]);
       v4[2] = (u8)a1 + 1;
     }
     else
     {
-      a1 = (u8*)v4[2];
+      a1 = P((u8*)v4[2]);
       v4[2] = (u8)a1 + 2;
     }
   }
@@ -8250,7 +8252,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
   switch ( v5 )
   {
     case 0u:
-      a1 = (u8*)a1[2];
+      a1 = P((u8*)a1[2]);
       if ( (s8)a1 == 2 )
       {
         if ( (mem<u32>(a2 + 576) & mem<u32>(G<s32>(0x805ABDF8) + 614976)) != 0 )
@@ -8265,7 +8267,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
             mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
             mem<u16>(a2 + 8) = 71;
           }
-          a1 = (u8*)v3[2];
+          a1 = P((u8*)v3[2]);
           v3[2] = (u8)a1 + 1;
         }
         else if ( (mem<u32>(a2 + 552) & 0x10) != 0 )
@@ -8280,13 +8282,13 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
             mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
             mem<u16>(a2 + 8) = P(mem<u32>(a2 + 43072));
           }
-          a1 = (u8*)v3[2];
+          a1 = P((u8*)v3[2]);
           v3[2] = (u8)a1 + 1;
         }
         else
         {
           mem<u16>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(G<s32>(0x805ABDF8) + 614712) + 6) = 6;
-          a1 = (u8*)v3[1];
+          a1 = P((u8*)v3[1]);
           v3[1] = (u8)a1 + 1;
         }
       }
@@ -8305,12 +8307,12 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
       {
         if ( (s8)a1 >= 0 )
         {
-          a1 = mem<u32>(reinterpret_cast<u8*>(v3) + 8);
+          a1 = P(mem<u32>(reinterpret_cast<u8*>(v3) + 8));
           if ( a1 )
             at<u32>(v3, 8) = P(a1 - 1);
           if ( !at<u32>(v3, 8) )
           {
-            a1 = (u8*)v3[2];
+            a1 = P((u8*)v3[2]);
             v3[2] = (u8)a1 + 1;
           }
         }
@@ -8319,7 +8321,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
       {
         set_string_dic(0, 1, mem<s16>(a2 + 2));
         b_mess_entry(mem<s16>(a2 + 12), 0, 36, 1);
-        a1 = (u8*)(v3[2] + 1);
+        a1 = P((u8*)(v3[2] + 1));
         v3[2] = (u8)a1;
         at<u32>(v3, 8) = 150;
       }
@@ -8329,27 +8331,27 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
       }
       return (s32)a1;
     case 1u:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v6 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v6 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v6 = a1 == nullptr;
         }
       }
       if ( v6 )
       {
-        a1 = (u8*)v3[1];
+        a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 1;
       }
       return (s32)a1;
@@ -8381,7 +8383,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
       if ( v11 == 2 )
       {
         mem<u32>(G<s32>(0x805ABDF8) + 614876) = 10;
-        a1 = (u8*)(mem<u32>(G<s32>(0x805ABDF8) + 1921540) | 2);
+        a1 = P((u8*)(mem<u32>(G<s32>(0x805ABDF8) + 1921540) | 2));
         mem<u32>(G<s32>(0x805ABDF8) + 1921540) = P(a1);
         mem<u16>(a2 + 6) = 7;
         v3[1] = 10;
@@ -8396,7 +8398,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
           mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
           mem<u16>(a2 + 8) = P(mem<u32>(a2 + 43072));
           mem<u16>(a2 + 10) = 3;
-          a1 = (u8*)(v3[1] + 1);
+          a1 = P((u8*)(v3[1] + 1));
           v3[1] = (u8)a1;
           v3[2] = 0;
           return (s32)a1;
@@ -8408,7 +8410,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
           v12 = rand();
           mem<u16>(a2 + 8) = P(mem<u32>(&a2[4 * rol32((v12 << 29) - (v12 >> 31), 3) + 43076 + 4 * (v12 >> 31)]));
           mem<u16>(a2 + 10) = 3;
-          a1 = (u8*)(v3[1] + 1);
+          a1 = P((u8*)(v3[1] + 1));
           v3[1] = (u8)a1;
           v3[2] = 0;
         }
@@ -8422,7 +8424,7 @@ LABEL_52:
           mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(a2 + 12));
           b_mess_entry(P(mem<u32>(G<s32>(0x805ABDF8) + 614712)), 0, 68, 1);
           mem<u16>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(G<s32>(0x805ABDF8) + 614712) + 6) = 9;
-          a1 = (u8*)Se_On(0, 29, 0);
+          a1 = P((u8*)Se_On(0, 29, 0));
           v3[1] = 20;
         }
       }
@@ -8430,31 +8432,31 @@ LABEL_52:
     case 3u:
       return b_enemy_attack(P(a1), P(a2), P(t));
     case 4u:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v13 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v13 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v13 = a1 == nullptr;
         }
       }
       if ( v13 )
       {
-        a1 = (u8*)(gc<u8>(0x8033B8B8)) + 36 * mem<s16>(a2 + 8);
+        a1 = P((u8*)(gc<u8>(0x8033B8B8)) + 36 * mem<s16>(a2 + 8));
         v14 = mem<u16>(a1 + 26);
         if ( v14 == 2 || v14 == 6 || v14 == 9 )
         {
-          a1 = (u8*)v3[1];
+          a1 = P((u8*)v3[1]);
           v3[1] = (u8)a1 + 1;
         }
         else if ( (mem<u16>(a1 + 28) & 0x400) != 0 && (v15 = mem<u32>(a2 + 144), v16 = G<s32>(0x805ABDF8) + 43896 * v15, (a1 = (u8*)b_life_check(v15)) != nullptr) && (mem<u32>(v16 + 552) & 4) == 0 && (hangeki__FP11BTL_FIGHTERi = b_get_hangeki( P((u8*)v16), mem<s16>(a2 + 524)), a1 = (u8*)rand(), (s32)a1 % 100 < hangeki__FP11BTL_FIGHTERi) )
@@ -8471,21 +8473,21 @@ LABEL_52:
       }
       return (s32)a1;
     case 5u:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v18 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v18 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v18 = a1 == nullptr;
         }
       }
@@ -8501,32 +8503,32 @@ LABEL_52:
           v20 += 4;
           ++v19;
         }
-        a1 = (u8*)v3[1];
+        a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 1;
       }
       return (s32)a1;
     case 6u:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v22 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v22 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v22 = a1 == nullptr;
         }
       }
       if ( v22 )
       {
-        a1 = (u8*)v3[1];
+        a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 1;
       }
       return (s32)a1;
@@ -8549,27 +8551,27 @@ LABEL_52:
       goto LABEL_102;
     case 8u:
 LABEL_102:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v26 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v26 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v26 = a1 == nullptr;
         }
       }
       if ( v26 )
       {
-        a1 = (u8*)v3[1];
+        a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 1;
       }
       return (s32)a1;
@@ -8577,21 +8579,21 @@ LABEL_102:
       a1[1] = 30;
       return (s32)a1;
     case 0xAu:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v27 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v27 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v27 = a1 == nullptr;
         }
       }
@@ -8599,27 +8601,27 @@ LABEL_102:
         v3[1] = 30;
       return (s32)a1;
     case 0x14u:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v28 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v28 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v28 = a1 == nullptr;
         }
       }
       if ( v28 )
       {
-        a1 = (u8*)(mem<u32>(G<s32>(0x805ABDF8) + 1921540) | 8);
+        a1 = P((u8*)(mem<u32>(G<s32>(0x805ABDF8) + 1921540) | 8));
         mem<u32>(G<s32>(0x805ABDF8) + 1921540) = P(a1);
         *v3 = 0;
         v3[1] = 0;
@@ -8634,7 +8636,7 @@ LABEL_102:
         mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(a2 + 12));
         b_add_judgment_list( mem<s16>(a2 + 12), mem<s16>(a2 + 12), 1, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
         b_mess_entry(mem<s16>(a2 + 12), 0, 130, 1);
-        a1 = (u8*)v3[1];
+        a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 1;
       }
       else
@@ -8643,21 +8645,21 @@ LABEL_102:
       }
       return (s32)a1;
     case 0x1Fu:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v29 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v29 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v29 = a1 == nullptr;
         }
       }
@@ -8665,39 +8667,39 @@ LABEL_102:
       {
         if ( mem<u32>(a2 + 336) )
         {
-          a1 = (u8*)v3[1];
+          a1 = P((u8*)v3[1]);
           v3[1] = (u8)a1 + 2;
         }
         else
         {
           mem<u16>(a2 + 6) = 5;
-          a1 = (u8*)v3[1];
+          a1 = P((u8*)v3[1]);
           v3[1] = (u8)a1 + 1;
         }
       }
       return (s32)a1;
     case 0x20u:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v30 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v30 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v30 = a1 == nullptr;
         }
       }
       if ( v30 )
       {
-        a1 = (u8*)v3[1];
+        a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 1;
       }
       return (s32)a1;
@@ -8740,13 +8742,13 @@ LABEL_102:
       if ( mem<u16>(G<s32>(0x805ABDF8) + 1940862) )
       {
         mem<u16>(G<s32>(0x805ABDF8) + 1940864) = 0;
-        a1 = (u8*)v3[1];
+        a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 1;
         v3[2] = 0;
       }
       else
       {
-        a1 = (u8*)v3[1];
+        a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 2;
       }
       return (s32)a1;
@@ -8758,21 +8760,21 @@ LABEL_102:
       a1[2] = 0;
       return 30;
     case 0x28u:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v38 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v38 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v38 = a1 == nullptr;
         }
       }
@@ -8795,7 +8797,7 @@ LABEL_102:
         mem<u32>(G<s32>(0x805ABDF8) + 614724) = P(mem<u32>(v42 + 144));
         set_string_dic(10, 10, 31);
         b_mess_entry(mem<s16>(v42 + 12), 0, 0, 0);
-        a1 = (u8*)(v3[1] + 1);
+        a1 = P((u8*)(v3[1] + 1));
         v3[1] = (u8)a1;
         v3[2] = 0;
       }
@@ -8803,27 +8805,27 @@ LABEL_102:
     case 0x29u:
       return b_player_hangeki( P(a1), P((u8*)(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144))), P(t));
     case 0x2Au:
-      a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+      a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
       {
         v43 = 0;
       }
       else
       {
-        a1 = (u8*)b_mess_busy_check();
+        a1 = P((u8*)b_mess_busy_check());
         if ( a1 )
         {
           v43 = 0;
         }
         else
         {
-          a1 = (u8*)b_damage_mess_busy_check();
+          a1 = P((u8*)b_damage_mess_busy_check());
           v43 = a1 == nullptr;
         }
       }
       if ( v43 )
       {
-        a1 = (u8*)b_life_check(mem<s16>(a2 + 12));
+        a1 = P((u8*)b_life_check(mem<s16>(a2 + 12)));
         if ( a1 )
         {
           v3[1] = 30;
@@ -9760,14 +9762,14 @@ void battle_appear_wait(task_st* t) {
       }
       if ( v2 == 7 )
       {
-        a1 = 0x80110000u;
+        a1 = P(0x80110000u);
         mem<u32>(t) = reinterpret_cast<u32>(&battle_sensei);
       }
       else
       {
         mem<u32>(a1 + 16) = 0;
         make_fm_hz_task(P(a1));
-        a1 = 0x80110000u;
+        a1 = P(0x80110000u);
         mem<u32>(t) = 0x80109D8Cu;
       }
       t->at<u8>(24) = 0;

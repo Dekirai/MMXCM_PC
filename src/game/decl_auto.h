@@ -4,6 +4,5 @@
 
 #include "game/engine.h"
 
-s32 init_lens_flare(f64 a1, f64 a2, f64 a3);  // efc_lens_flare.o
 void lockon(task_st* a1);  // cockpit.o
 s32 stage_fig_add(s32 a1);  // demoview.o

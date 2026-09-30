@@ -1,5 +1,7 @@
 // btl_analyzer.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -203,7 +205,7 @@ void b_z_analyzer_task(task_st* t) {
     mem<u16>(a1 + 56) = P(b_get_em_num( mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 16), P(mem<u32>(G<s32>(0x805ABDF8) + 614716) - 3)));
     set_string_dic( at<s16>(v1, 32) + 18, 1, mem<s16>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(G<s32>(0x805ABDF8) + 614716) + 2));
     at<u16>(v1, 50) = 0;
-    a1 = (u32)*v1;
+    a1 = P((u32)*v1);
     *v1 = (u8)a1 + 1;
     v1[1] = 0;
   }
@@ -649,7 +651,7 @@ void b_analyzer_task(task_st* t) {
             at<u32>(v10, 56) = 3;
             v10 += 4;
           }
-          a1 = (u32)(*v2 + 1);
+          a1 = P((u32)(*v2 + 1));
           *v2 = (u8)a1;
           v2[1] = 0;
         }
@@ -657,7 +659,7 @@ void b_analyzer_task(task_st* t) {
         {
           v12 = P(v2);
           v13 = 0;
-          a1 = (u32)3;
+          a1 = P((u32)3);
           while ( v13 < at<s16>(v2, 40) )
           {
             at<u32>(v12, 56) = 3;
@@ -728,7 +730,7 @@ void b_analyzer_task(task_st* t) {
       v4 += 43896;
     }
     at<u16>(v2, 50) = 0;
-    a1 = (u32)*v2;
+    a1 = P((u32)*v2);
     *v2 = (u8)a1 + 1;
     v2[1] = 0;
   }

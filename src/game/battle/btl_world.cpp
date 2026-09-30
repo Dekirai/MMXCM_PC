@@ -1,5 +1,7 @@
 // btl_world.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -17,7 +19,7 @@
 
 // 801253CC b_make_b0703_efc__FP7task_stPc
 s32 b_make_b0703_efc(task_st* t, const char* a2) {
-  { make_efc(495, 0, 0, 0, P(t), 0.0f, 0.0f, 0.0f, 1.0f); return 0; }
+  return make_efc(495, 0, 0, 0, P(t), 0.0f, 0.0f, 0.0f, 1.0f);
 }
 
 // 80125410 b1000_rotor_task__FP7task_st

@@ -1,5 +1,7 @@
 // btl_pl.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -340,7 +342,7 @@ s32 b_sub_weapon_motion_check(u8* a1) {
   v1 = P(a1);
   if ( mem<u16>(a1 + 232) == 16 )
   {
-    a1 = mem<u32>(a1 + 252);
+    a1 = P(mem<u32>(a1 + 252));
     if ( mem<u16>(a1 + 18) )
     {
       if ( (at<u32>(v1, 552) & 1) != 0 )
@@ -364,7 +366,7 @@ s32 b_sub_weapon_motion_check(u8* a1) {
   }
   if ( !at<u16>(v1, 2) && at<u32>(v1, 584) == 1 && at<u16>(v1, 232) == 19 )
   {
-    a1 = mem<u32>(reinterpret_cast<u8*>(v1) + 252);
+    a1 = P(mem<u32>(reinterpret_cast<u8*>(v1) + 252));
     if ( mem<u16>(a1 + 18) )
     {
       if ( (at<u32>(v1, 552) & 1) != 0 )
@@ -383,7 +385,7 @@ s32 b_sub_weapon_motion_check(u8* a1) {
     v4 = at<s16>(v1, 232);
     if ( v4 == 19 || v4 == 20 || v4 == 18 )
     {
-      a1 = mem<u32>(reinterpret_cast<u8*>(v1) + 252);
+      a1 = P(mem<u32>(reinterpret_cast<u8*>(v1) + 252));
       if ( mem<u16>(a1 + 18) )
       {
         if ( (at<u32>(v1, 552) & 1) != 0 )
@@ -757,7 +759,7 @@ void b_player_view_task(task_st* t) {
     u32 a1 = reinterpret_cast<u32>(t);
   if ( mem<u8>(a1 + 24) == 1 )
   {
-    a1 = (u32)arc_sync(0);
+    a1 = P((u32)arc_sync(0));
     if ( !a1 )
     {
       switch ( t->at<u32>(44) )
@@ -908,12 +910,12 @@ void player_task(task_st* t) {
       mem<u32>(v3 + 42596) = 0;
       if ( mem<u16>(v3 + 8) )
       {
-        b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032BD84)), P(t->at<u32>(148)));
+        b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x8032BD84))), P(t->at<u32>(148)));
         t->at<u32>(32) = 0;
       }
       else
       {
-        b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032BD34)), P(t->at<u32>(148)));
+        b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x8032BD34))), P(t->at<u32>(148)));
         t->at<u32>(32) = P(30 * t->at<u32>(140));
       }
       t->at<u8>(24) = 0;
@@ -985,7 +987,7 @@ void player_task(task_st* t) {
       result = (s32)(gc<u8>(0x8032B8FC)) + 108 * mem<s16>(v3 + 2);
       v12 = mem<u32>(result + 88);
       if ( v12 )
-        result = call_fn<s32>(v12, t);
+        result = call_fn<s32>(v12, P(t));
       mem<u16>(v3 + 6) = 0;
       break;
     case 8:
@@ -994,14 +996,14 @@ void player_task(task_st* t) {
       break;
     case 9:
       if ( mem<u32>(v3 + 584) == 2 )
-        b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032BE74)), P(t->at<u32>(148)));
+        b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x8032BE74))), P(t->at<u32>(148)));
       else
-        b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032BDE4)), P(t->at<u32>(148)));
+        b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x8032BDE4))), P(t->at<u32>(148)));
       mem<u32>(v3 + 580) = 1;
       mem<u32>(t) = reinterpret_cast<u32>(&player_task_gaurd);
       return;
     case 10:
-      b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032BEB4)), P(t->at<u32>(148)));
+      b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x8032BEB4))), P(t->at<u32>(148)));
       mem<u32>(t) = reinterpret_cast<u32>(&player_task_esc);
       return;
     case 12:

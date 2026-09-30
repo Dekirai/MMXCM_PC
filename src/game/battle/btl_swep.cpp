@@ -1,5 +1,7 @@
 // btl_swep.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -436,7 +438,7 @@ s32 b_pl_swep040(s32 a1, s32 a2, u8* a3, task_st* t) {
 
   result = mem<s16>(gc<u8>(0x8034406C) + 2 * (46 * a2 + 7));
   if ( result >= 0 )
-    make_efc( result, P(a3 + 156), 0, P(a3 + 42600), 0, mem<f32>(a3 + 72), mem<f32>(a3 + 76), mem<f32>(a3 + 80), 1.0f);
+    result = make_efc( result, P(a3 + 156), 0, P(a3 + 42600), 0, mem<f32>(a3 + 72), mem<f32>(a3 + 76), mem<f32>(a3 + 80), 1.0f);
   if ( a2 == 40 || a2 == 42 )
   {
     result = mem<u32>(a3 + 548);
@@ -506,7 +508,7 @@ s32 b_pl_swep037(s32 a1, s32 a2, u8* a3, task_st* t) {
     {
       v8 = 43896 * (i + 3);
       at<u16>(v6, 42808) = P((mem<u32>(G<s32>(0x805ABDF8) + v8 + 568) & mem<s32>(gc<u8>(0x803454E8) + 4 * (mem<s16>(a3 + 2)))) == 0);
-      result = (s32)reinterpret_cast<s32*>((gc<u8>(0x803454E8)));
+      result = (s32)(gc<u8>(0x803454E8));
       mem<u32>(G<s32>(0x805ABDF8) + v8 + 568) |= mem<s32>(gc<u8>(0x803454E8) + 4 * (mem<s16>(a3 + 2)));
     }
     else
@@ -589,7 +591,7 @@ s32 b_pl_swep032(s32 a1, s32 a2, u8* a3, task_st* t) {
 
   result = mem<s16>(gc<u8>(0x8034406C) + 2 * (46 * a2 + 7));
   if ( result >= 0 )
-    make_efc( result, P(a3 + 156), 0, P(a3 + 42600), 0, mem<f32>(a3 + 72), mem<f32>(a3 + 76), mem<f32>(a3 + 80), 1.0f);
+    result = make_efc( result, P(a3 + 156), 0, P(a3 + 42600), 0, mem<f32>(a3 + 72), mem<f32>(a3 + 76), mem<f32>(a3 + 80), 1.0f);
   mem<u32>(a3 + 548) |= 2u;
   return result;
 }

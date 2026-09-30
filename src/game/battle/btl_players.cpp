@@ -1,5 +1,7 @@
 // btl_pl00.o, btl_pl01.o, btl_pl02.o, btl_pl03.o, btl_pl04.o, btl_pl05.o, btl_pl06.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -125,7 +127,7 @@ LABEL_8:
         mem<f32>(a2 + 42600) = mem<f32>(v7 + (15)) + mem<f32>(v7 + (21));
         mem<f32>(a2 + 42604) = mem<f32>(v7 + (16)) + mem<f32>(v7 + (22));
         mem<f32>(a2 + 42608) = mem<f32>(v7 + (17)) + mem<f32>(v7 + (23));
-        b_seq_init(P(a1 + 16), P(gc<u8>(0x8032C4A4)), P(mem<u32>(a1 + 124)));
+        b_seq_init(P(a1 + 16), P((gc<u8>(0x8032C4A4))), P(mem<u32>(a1 + 124)));
         mem<s32>(gc<u8>(0x80339E04)) = P(mem<s32>(gc<u8>(0x80339E08)));
         b_add_judgment_list(P(mem<u32>(a1 + 116)), P(mem<u32>(a2 + 144)), 106, 0, P(a1 + 16), 100);
         result = *a1;
@@ -179,7 +181,7 @@ LABEL_8:
         {
           if ( mem<u16>(a1 + 138) )
           {
-            b_seq_init(P(a1 + 16), P(gc<u8>(0x8032C554)), P(mem<u32>(a1 + 124)));
+            b_seq_init(P(a1 + 16), P((gc<u8>(0x8032C554))), P(mem<u32>(a1 + 124)));
             mem<s32>(gc<u8>(0x80339E04)) = P(mem<s32>(gc<u8>(0x80339E0C)));
             b_add_judgment_list(P(mem<u32>(a1 + 116)), P(mem<u32>(a2 + 144)), 106, 0, P(a1 + 16), 100);
           }
@@ -211,7 +213,7 @@ LABEL_3:
       mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937832));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        a1 = (u8*)g_pad[0].held;
+        a1 = P((u8*)g_pad[0].held);
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
           v6 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144);
@@ -219,8 +221,8 @@ LABEL_3:
           mem<f32>(a2 + 42600) = mem<f32>(v6 + 60) + mem<f32>(v6 + 84);
           mem<f32>(a2 + 42604) = mem<f32>(v6 + 64) + mem<f32>(v6 + 88);
           mem<f32>(a2 + 42608) = mem<f32>(v6 + 68) + mem<f32>(v6 + 92);
-          b_seq_init(P(v5 + 16), P(gc<u8>(0x8032C224)), at<u32>(v5, 124));
-          a1 = (u8*)*v5;
+          b_seq_init(P(v5 + 16), P((gc<u8>(0x8032C224))), at<u32>(v5, 124));
+          a1 = P((u8*)*v5);
           *v5 = (u8)a1 + 1;
         }
       }
@@ -250,7 +252,7 @@ LABEL_3:
       ++mem<u32>(a1 + 108);
       while ( 1 )
       {
-        a1 = (u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116));
+        a1 = P((u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116)));
         if ( !a1 )
           break;
         v7 = mem<s16>(a1 + 2);
@@ -260,7 +262,7 @@ LABEL_3:
           {
             if ( at<u16>(v5, 138) )
             {
-              b_seq_init(P(v5 + 16), P(gc<u8>(0x8032C3A4)), at<u32>(v5, 124));
+              b_seq_init(P(v5 + 16), P((gc<u8>(0x8032C3A4))), at<u32>(v5, 124));
               mem<s16>(gc<u8>(0x80339D98)) = 4;
               b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 105, 0, P(v5 + 16), 100);
               mem<s16>(gc<u8>(0x80339D98)) = 8;
@@ -282,7 +284,7 @@ LABEL_3:
           }
           else
           {
-            b_seq_init(P(v5 + 16), P(gc<u8>(0x8032C2C4)), at<u32>(v5, 124));
+            b_seq_init(P(v5 + 16), P((gc<u8>(0x8032C2C4))), at<u32>(v5, 124));
             *v5 = 10;
           }
         }
@@ -291,10 +293,10 @@ LABEL_3:
     case 4u:
       if ( mem<u32>(a2 + 144) == mem<u32>(G<s32>(0x805ABDF8) + 1937832) && mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        a1 = (u8*)g_pad[0].held;
+        a1 = P((u8*)g_pad[0].held);
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
-          b_seq_init(P(v5 + 16), P(gc<u8>(0x8032C334)), at<u32>(v5, 124));
+          b_seq_init(P(v5 + 16), P((gc<u8>(0x8032C334))), at<u32>(v5, 124));
           mem<s16>(gc<u8>(0x80339D98)) = 19;
           b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 105, 0, P(v5 + 16), 100);
           mem<s16>(gc<u8>(0x80339D98)) = 23;
@@ -303,13 +305,13 @@ LABEL_3:
           b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 105, 0, P(v5 + 16), 100);
           mem<s16>(gc<u8>(0x80339D98)) = 31;
           b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 105, 0, P(v5 + 16), 100);
-          a1 = (u8*)*v5;
+          a1 = P((u8*)*v5);
           *v5 = (u8)a1 - 1;
         }
       }
       else
       {
-        a1 = (u8*)b_seq_init(P(a1 + 16), P(gc<u8>(0x8032C2C4)), P(mem<u32>(a1 + 124)));
+        a1 = P((u8*)b_seq_init(P(a1 + 16), P((gc<u8>(0x8032C2C4))), P(mem<u32>(a1 + 124))));
         *v5 = 10;
       }
       return (s32)a1;
@@ -317,7 +319,7 @@ LABEL_3:
       ++mem<u32>(a1 + 108);
       while ( 1 )
       {
-        a1 = (u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116));
+        a1 = P((u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116)));
         if ( !a1 )
           break;
         if ( mem<u16>(a1 + 2) == 49 )
@@ -329,14 +331,14 @@ LABEL_3:
   }
   while ( 1 )
   {
-    a1 = (u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116));
+    a1 = P((u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116)));
     if ( !a1 )
       break;
     if ( mem<u16>(a1 + 2) == 49 )
     {
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        b_seq_init(P(v5 + 16), P(gc<u8>(0x8032C334)), at<u32>(v5, 124));
+        b_seq_init(P(v5 + 16), P((gc<u8>(0x8032C334))), at<u32>(v5, 124));
         mem<s16>(gc<u8>(0x80339D98)) = 19;
         b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 105, 0, P(v5 + 16), 100);
         mem<s16>(gc<u8>(0x80339D98)) = 23;
@@ -345,12 +347,12 @@ LABEL_3:
         b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 105, 0, P(v5 + 16), 100);
         mem<s16>(gc<u8>(0x80339D98)) = 31;
         b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 105, 0, P(v5 + 16), 100);
-        a1 = (u8*)*v5;
+        a1 = P((u8*)*v5);
         *v5 = (u8)a1 + 1;
       }
       else
       {
-        a1 = (u8*)b_seq_init(P(v5 + 16), P(gc<u8>(0x8032C2C4)), at<u32>(v5, 124));
+        a1 = P((u8*)b_seq_init(P(v5 + 16), P((gc<u8>(0x8032C2C4))), at<u32>(v5, 124)));
         *v5 = 10;
       }
       return (s32)a1;
@@ -370,9 +372,9 @@ s32 b_pl00_final_strike(u8* a1, u8* a2, task_st* t) {
   if ( (s8)result == 2 )
   {
     if ( mem<u16>(a1 + 138) )
-      b_seq_init(P(a1 + 16), P(gc<u8>(0x8032C714)), P(mem<u32>(a1 + 124)));
+      b_seq_init(P(a1 + 16), P((gc<u8>(0x8032C714))), P(mem<u32>(a1 + 124)));
     else
-      b_seq_init(P(a1 + 16), P(gc<u8>(0x8032C674)), P(mem<u32>(a1 + 124)));
+      b_seq_init(P(a1 + 16), P((gc<u8>(0x8032C674))), P(mem<u32>(a1 + 124)));
     if ( mem<s32>(G<s32>(0x805ABDF8) + 1937828) > 0 )
       b_add_judgment_list2(P(mem<u32>(a1 + 116)), mem<s16>(v7 + 12), 97, 0, P(a1 + 16), 100);
     mem<f32>(a2 + 42600) = mem<f32>(v7 + 60) + mem<f32>(v7 + 84);
@@ -792,7 +794,7 @@ void p00_disp_task(task_st* t) {
             trans_matrix2(v23, v24, v25, P(v15));
             v15 += 48;
           }
-          v17 = P(mem<u8>(gc<u8>(0x80354AD0)));
+          v17 = P((gc<u8>(0x80354AD0)));
           for ( j = 0; j < 3; ++j )
           {
             mul_matrix( P((u8*)(v3 + 156)), P((u8*)(mem<u32>(v3 + 252) + 48 * mem<u32>(v2 + 184) + 792)), P((u8*)&G<u8>(0x80563588) + 48 * j + 144));
@@ -885,7 +887,7 @@ void p00_view_task(task_st* t) {
   v2 = (s8)mem<u8>(a1 + 24);
   if ( v2 == 1 )
   {
-    a1 = mem<u32>(a1 + 280);
+    a1 = P(mem<u32>(a1 + 280));
     if ( mem<u32>(a1) )
     {
       if ( mem<u32>(a1) == 2 )
@@ -941,7 +943,7 @@ void p00_view_task(task_st* t) {
               trans_matrix2(v35, v36, v37, P(v29));
               v29 += 48;
             }
-            v31 = P(mem<u8>(gc<u8>(0x80354AD0)));
+            v31 = P((gc<u8>(0x80354AD0)));
             for ( j = 0; j < 3; ++j )
             {
               mul_matrix( P(t->at<u32>(272)), P((u8*)(t->at<u32>(228) + 48 * t->at<u32>(256) + 792)), P((u8*)&G<u8>(0x80563588) + 48 * j + 144));
@@ -1082,7 +1084,7 @@ s32 sub_8013CF94(s32 a1, s32 a2, s32 a3) {
 s32 sub_8013CFFC(u32* result) {
   if ( mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(result + (35)) + 584) != 2 )
   {
-    result = (u32*)mem<u32>(result + (38));
+    result = P((u32*)mem<u32>(result + (38)));
     mem<u32>(result + (1)) = 0;
     mem<u32>(result) = 0;
   }
@@ -1393,7 +1395,7 @@ void pl01_absolute(task_st* t) {
       v8 = mem<u32>(result - 22628);
       if ( v8 == 1024 )
       {
-        b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032D714)), P(t->at<u32>(148)));
+        b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x8032D714))), P(t->at<u32>(148)));
         b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(v4 + 144)), mem<s16>(v4 + 42842), 1, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
         --t->at<u8>(24);
       }
@@ -1401,14 +1403,14 @@ void pl01_absolute(task_st* t) {
       {
         if ( v8 == 2048 )
         {
-          b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032D774)), P(t->at<u32>(148)));
+          b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x8032D774))), P(t->at<u32>(148)));
           b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(v4 + 144)), mem<s16>(v4 + 42844), 2, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
           --t->at<u8>(24);
         }
       }
       else if ( v8 == 512 )
       {
-        b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032D6A4)), P(t->at<u32>(148)));
+        b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x8032D6A4))), P(t->at<u32>(148)));
         ++t->at<u8>(24);
       }
       else if ( v8 == 256 )
@@ -1416,7 +1418,7 @@ void pl01_absolute(task_st* t) {
         mem<u32>(G<s32>(0x805ABDF8) + 616944) = 0;
         mem<u32>(G<s32>(0x805ABDF8) + 616948) = 95;
         mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(v4 + 12));
-        b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032D5C4)), P(t->at<u32>(148)));
+        b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x8032D5C4))), P(t->at<u32>(148)));
         mem<s16>(gc<u8>(0x8033714C) + 2 * (54 * mem<s16>(v4 + 42840))) = P(mem<u16>((u32)((gc<u8>(0x80337100))) + 2 * (54 * mem<s16>(v4 + 42840) + 40)));
         b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(v4 + 144)), mem<s16>(v4 + 42840), 0, P(&t->at<u8>(40)), 100);
         v9 = 54 * mem<s16>(v4 + 42840);
@@ -1432,7 +1434,7 @@ void pl01_absolute(task_st* t) {
     mem<f32>(v4 + 132) = mem<f32>(v6 + (18)) + (f32)(mem<f32>(v6 + (51)) + mem<f32>(v4 + 204));
     mem<f32>(v4 + 136) = mem<f32>(v4 + 76);
     mem<f32>(v4 + 140) = mem<f32>(v6 + (20));
-    b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032D624)), P(t->at<u32>(148)));
+    b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x8032D624))), P(t->at<u32>(148)));
     ++t->at<u8>(24);
   }
   return;
@@ -1462,7 +1464,7 @@ LABEL_3:
       mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937832));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        a1 = (u8*)g_pad[0].held;
+        a1 = P((u8*)g_pad[0].held);
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
           v7 = mem<u16>(a2 + 42892);
@@ -1482,8 +1484,8 @@ LABEL_3:
           mem<f32>(a2 + 42600) = mem<f32>(v8 + (15)) + mem<f32>(v8 + (21));
           mem<f32>(a2 + 42604) = mem<f32>(v8 + (16)) + mem<f32>(v8 + (22));
           mem<f32>(a2 + 42608) = mem<f32>(v8 + (17)) + mem<f32>(v8 + (23));
-          b_seq_init(P(v4 + 16), P(gc<u8>(0x8032D7D4)), at<u32>(v4, 124));
-          a1 = (u8*)*v4;
+          b_seq_init(P(v4 + 16), P((gc<u8>(0x8032D7D4))), at<u32>(v4, 124));
+          a1 = P((u8*)*v4);
           *v4 = (u8)a1 + 1;
         }
       }
@@ -1497,7 +1499,7 @@ LABEL_3:
           mem<u16>(mem<u32>(a2 + 252) + 14) = 1;
           set_chr_anim(P(mem<u32>(a2 + 252)));
         }
-        a1 = (u8*)0x80120000u;
+        a1 = P((u8*)0x80120000u);
         mem<u16>(a2 + 6) = 0;
         mem<u32>(t) = reinterpret_cast<u32>(&player_task);
       }
@@ -1513,7 +1515,7 @@ LABEL_3:
       ++mem<u32>(a1 + 108);
       while ( 1 )
       {
-        a1 = (u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116));
+        a1 = P((u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116)));
         if ( !a1 )
           break;
         v13 = mem<s16>(a1 + 2);
@@ -1525,7 +1527,7 @@ LABEL_3:
           }
           else
           {
-            b_seq_init(P(v4 + 16), P(gc<u8>(0x8032D864)), at<u32>(v4, 124));
+            b_seq_init(P(v4 + 16), P((gc<u8>(0x8032D864))), at<u32>(v4, 124));
             *v4 = 10;
           }
         }
@@ -1535,7 +1537,7 @@ LABEL_3:
           {
             if ( at<u16>(v4, 154) )
             {
-              b_seq_init(P(v4 + 16), P(gc<u8>(0x8032D934)), at<u32>(v4, 124));
+              b_seq_init(P(v4 + 16), P((gc<u8>(0x8032D934))), at<u32>(v4, 124));
               b_add_judgment_list2(at<u32>(v4, 116), P(mem<u32>(a2 + 144)), 107, 0, P(v4 + 16), 100);
             }
           }
@@ -1549,18 +1551,18 @@ LABEL_3:
     case 4u:
       if ( mem<u32>(a2 + 144) == mem<u32>(G<s32>(0x805ABDF8) + 1937832) && mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        a1 = (u8*)g_pad[0].held;
+        a1 = P((u8*)g_pad[0].held);
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
-          b_seq_init(P(v4 + 16), P(gc<u8>(0x8032D8D4)), at<u32>(v4, 124));
+          b_seq_init(P(v4 + 16), P((gc<u8>(0x8032D8D4))), at<u32>(v4, 124));
           b_add_judgment_list2(at<u32>(v4, 116), P(mem<u32>(a2 + 144)), 107, 0, P(v4 + 16), 100);
-          a1 = (u8*)*v4;
+          a1 = P((u8*)*v4);
           *v4 = (u8)a1 - 1;
         }
       }
       else
       {
-        a1 = (u8*)b_seq_init(P(a1 + 16), P(gc<u8>(0x8032D864)), P(mem<u32>(a1 + 124)));
+        a1 = P((u8*)b_seq_init(P(a1 + 16), P((gc<u8>(0x8032D864))), P(mem<u32>(a1 + 124))));
         *v4 = 10;
       }
       goto LABEL_45;
@@ -1568,7 +1570,7 @@ LABEL_3:
       ++mem<u32>(a1 + 108);
       while ( 1 )
       {
-        a1 = (u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116));
+        a1 = P((u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116)));
         if ( !a1 )
           break;
         if ( mem<u16>(a1 + 2) == 49 )
@@ -1580,21 +1582,21 @@ LABEL_3:
   }
   while ( 1 )
   {
-    a1 = (u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116));
+    a1 = P((u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116)));
     if ( !a1 )
       break;
     if ( mem<u16>(a1 + 2) == 49 )
     {
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        b_seq_init(P(v4 + 16), P(gc<u8>(0x8032D8D4)), at<u32>(v4, 124));
+        b_seq_init(P(v4 + 16), P((gc<u8>(0x8032D8D4))), at<u32>(v4, 124));
         b_add_judgment_list2(at<u32>(v4, 116), P(mem<u32>(a2 + 144)), 107, 0, P(v4 + 16), 100);
-        a1 = (u8*)*v4;
+        a1 = P((u8*)*v4);
         *v4 = (u8)a1 + 1;
       }
       else
       {
-        a1 = (u8*)b_seq_init(P(v4 + 16), P(gc<u8>(0x8032D864)), at<u32>(v4, 124));
+        a1 = P((u8*)b_seq_init(P(v4 + 16), P((gc<u8>(0x8032D864))), at<u32>(v4, 124)));
         *v4 = 10;
       }
       break;
@@ -1627,7 +1629,7 @@ LABEL_3:
       mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937832));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        a1 = (u8*)g_pad[0].held;
+        a1 = P((u8*)g_pad[0].held);
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
           v7 = mem<u16>(a2 + 42892);
@@ -1647,8 +1649,8 @@ LABEL_3:
           mem<f32>(a2 + 42600) = mem<f32>(v8 + (15)) + mem<f32>(v8 + (21));
           mem<f32>(a2 + 42604) = mem<f32>(v8 + (16)) + mem<f32>(v8 + (22));
           mem<f32>(a2 + 42608) = mem<f32>(v8 + (17)) + mem<f32>(v8 + (23));
-          b_seq_init(P(v4 + 16), P(gc<u8>(0x8032E1A4)), at<u32>(v4, 124));
-          a1 = (u8*)*v4;
+          b_seq_init(P(v4 + 16), P((gc<u8>(0x8032E1A4))), at<u32>(v4, 124));
+          a1 = P((u8*)*v4);
           *v4 = (u8)a1 + 1;
         }
       }
@@ -1662,7 +1664,7 @@ LABEL_3:
           mem<u16>(mem<u32>(a2 + 252) + 14) = 1;
           set_chr_anim(P(mem<u32>(a2 + 252)));
         }
-        a1 = (u8*)0x80120000u;
+        a1 = P((u8*)0x80120000u);
         mem<u16>(a2 + 6) = 0;
         mem<u32>(t) = reinterpret_cast<u32>(&player_task);
       }
@@ -1674,7 +1676,7 @@ LABEL_3:
       ++mem<u32>(a1 + 108);
       while ( 1 )
       {
-        a1 = (u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116));
+        a1 = P((u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116)));
         if ( !a1 )
           break;
         if ( mem<u16>(a1 + 2) == 49 )
@@ -1685,7 +1687,7 @@ LABEL_3:
           }
           else
           {
-            b_seq_init(P(v4 + 16), P(gc<u8>(0x8032E2A4)), at<u32>(v4, 124));
+            b_seq_init(P(v4 + 16), P((gc<u8>(0x8032E2A4))), at<u32>(v4, 124));
             *v4 = 10;
           }
         }
@@ -1694,18 +1696,18 @@ LABEL_3:
     case 4u:
       if ( mem<u32>(a2 + 144) == mem<u32>(G<s32>(0x805ABDF8) + 1937832) && mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        a1 = (u8*)g_pad[0].held;
+        a1 = P((u8*)g_pad[0].held);
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
-          b_seq_init(P(v4 + 16), P(gc<u8>(0x8032E224)), at<u32>(v4, 124));
+          b_seq_init(P(v4 + 16), P((gc<u8>(0x8032E224))), at<u32>(v4, 124));
           b_add_judgment_list2(at<u32>(v4, 116), P(mem<u32>(a2 + 144)), 98, 0, P(v4 + 16), 100);
-          a1 = (u8*)*v4;
+          a1 = P((u8*)*v4);
           *v4 = (u8)a1 - 1;
         }
       }
       else
       {
-        a1 = (u8*)b_seq_init(P(a1 + 16), P(gc<u8>(0x8032E2A4)), P(mem<u32>(a1 + 124)));
+        a1 = P((u8*)b_seq_init(P(a1 + 16), P((gc<u8>(0x8032E2A4))), P(mem<u32>(a1 + 124))));
         *v4 = 10;
       }
       goto LABEL_35;
@@ -1713,7 +1715,7 @@ LABEL_3:
       ++mem<u32>(a1 + 108);
       while ( 1 )
       {
-        a1 = (u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116));
+        a1 = P((u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116)));
         if ( !a1 )
           break;
         if ( mem<u16>(a1 + 2) == 49 )
@@ -1725,22 +1727,22 @@ LABEL_3:
   }
   while ( 1 )
   {
-    a1 = (u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116));
+    a1 = P((u8*)b_seq(P(v4 + 16), P(t), at<u32>(v4, 116)));
     if ( !a1 )
       break;
     if ( mem<u16>(a1 + 2) == 49 )
     {
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        b_seq_init(P(v4 + 16), P(gc<u8>(0x8032E224)), at<u32>(v4, 124));
+        b_seq_init(P(v4 + 16), P((gc<u8>(0x8032E224))), at<u32>(v4, 124));
         if ( mem<s32>(G<s32>(0x805ABDF8) + 1937828) > 0 )
           b_add_judgment_list2(at<u32>(v4, 116), P(mem<u32>(a2 + 144)), 98, 0, P(v4 + 16), 100);
-        a1 = (u8*)*v4;
+        a1 = P((u8*)*v4);
         *v4 = (u8)a1 + 1;
       }
       else
       {
-        a1 = (u8*)b_seq_init(P(v4 + 16), P(gc<u8>(0x8032E2A4)), at<u32>(v4, 124));
+        a1 = P((u8*)b_seq_init(P(v4 + 16), P((gc<u8>(0x8032E2A4))), at<u32>(v4, 124)));
         *v4 = 10;
       }
       break;
@@ -2117,12 +2119,12 @@ void zero_disp_task(task_st* t) {
   {
     do_chr_anim(P(mem<u32>(a1 + 308)));
     v12 = at<u32>(v1, 284);
-    a1 = (u32)mem<s16>(v12 + 16);
+    a1 = P((u32)mem<s16>(v12 + 16));
     if ( mem<s16>(v12 + 12) >= (s32)(a1 - 20) )
     {
       at<u32>(v1, 304) = 247;
       at<u32>(v1, 308) = 3;
-      a1 = (u32)at<s16>(v1, 300);
+      a1 = P((u32)at<s16>(v1, 300));
       at<u16>(v1, 300) = P((u16)a1 + 1);
     }
   }
@@ -2147,14 +2149,14 @@ void zero_disp_task(task_st* t) {
     if ( v2 < 5 )
     {
       do_chr_anim(P(mem<u32>(a1 + 308)));
-      a1 = mem<u32>(reinterpret_cast<u8*>(v1) + 304);
+      a1 = P(mem<u32>(reinterpret_cast<u8*>(v1) + 304));
       at<u32>(v1, 304) = P(a1 - 8);
       if ( at<s32>(v1, 304) < 0 )
         at<u32>(v1, 304) = 0;
       if ( !at<u32>(v1, 304) )
       {
         at<u32>(v1, 308) = 2;
-        a1 = (u32)at<s16>(v1, 300);
+        a1 = P((u32)at<s16>(v1, 300));
         at<u16>(v1, 300) = P((u16)a1 + 1);
         return;
       }
@@ -2163,10 +2165,10 @@ void zero_disp_task(task_st* t) {
   else if ( v2 == 1 )
   {
     do_chr_anim(P(mem<u32>(a1 + 308)));
-    a1 = mem<u32>(reinterpret_cast<u8*>(v1) + 284);
+    a1 = P(mem<u32>(reinterpret_cast<u8*>(v1) + 284));
     if ( mem<u16>(a1 + 18) )
     {
-      a1 = (u32)at<s16>(v1, 300);
+      a1 = P((u32)at<s16>(v1, 300));
       at<u16>(v1, 300) = P((u16)a1 + 1);
     }
   }
@@ -2180,7 +2182,7 @@ void zero_disp_task(task_st* t) {
       mem<u16>(mem<u32>(a1 + 308) + 12) = 0;
       mem<u16>(mem<u32>(a1 + 308) + 14) = 0;
       set_chr_anim(P(mem<u32>(a1 + 308)));
-      a1 = (u32)at<s16>(v1, 300);
+      a1 = P((u32)at<s16>(v1, 300));
       at<u16>(v1, 300) = P((u16)a1 - 1);
     }
     else if ( v11 == 35 )
@@ -2190,7 +2192,7 @@ void zero_disp_task(task_st* t) {
       mem<u16>(mem<u32>(a1 + 308) + 12) = 0;
       mem<u16>(mem<u32>(a1 + 308) + 14) = 0;
       set_chr_anim(P(mem<u32>(a1 + 308)));
-      a1 = (u32)at<s16>(v1, 300);
+      a1 = P((u32)at<s16>(v1, 300));
       at<u16>(v1, 300) = P((u16)a1 + 1);
     }
   }
@@ -2202,7 +2204,7 @@ void zero_disp_task(task_st* t) {
     {
       mem<u32>(a1 + 336) = 64;
       make_efc(70, P(a1 + 212), P(a1 + 336), P(a1 + 24), P(a1), v7, v7, v7, 1.0f);
-      a1 = (u32)at<s16>(v1, 300);
+      a1 = P((u32)at<s16>(v1, 300));
       at<u16>(v1, 300) = P((u16)a1 + 1);
     }
     else
@@ -2212,7 +2214,7 @@ void zero_disp_task(task_st* t) {
       v10 = 0.0f;
       mem<u32>(a1 + 336) = P(mem<s16>(mem<u32>(a1 + 308) + 16));
       make_efc(70, P(a1 + 212), P(a1 + 336), P(a1 + 24), P(a1), v7, v8, v10, v9);
-      a1 = (u32)at<s16>(v1, 300);
+      a1 = P((u32)at<s16>(v1, 300));
       at<u16>(v1, 300) = P((u16)a1 + 3);
     }
   }
@@ -2605,7 +2607,7 @@ void p01_view_task(task_st* t) {
   v2 = (s8)mem<u8>(a1 + 24);
   if ( v2 == 1 )
   {
-    a1 = mem<u32>(a1 + 264);
+    a1 = P(mem<u32>(a1 + 264));
     if ( mem<u32>(a1) )
     {
       if ( mem<u32>(a1) == 2 )
@@ -2897,7 +2899,7 @@ LABEL_8:
         mem<f32>(a2 + 42600) = mem<f32>(v7 + (15)) + mem<f32>(v7 + (21));
         mem<f32>(a2 + 42604) = mem<f32>(v7 + (16)) + mem<f32>(v7 + (22));
         mem<f32>(a2 + 42608) = mem<f32>(v7 + (17)) + mem<f32>(v7 + (23));
-        b_seq_init(P(a1 + 16), P(gc<u8>(0x8032EEB4)), P(mem<u32>(a1 + 124)));
+        b_seq_init(P(a1 + 16), P((gc<u8>(0x8032EEB4))), P(mem<u32>(a1 + 124)));
         mem<s32>(gc<u8>(0x80339B10)) = P(mem<s32>(gc<u8>(0x80339B14)));
         b_add_judgment_list(P(mem<u32>(a1 + 116)), P(mem<u32>(a2 + 144)), 99, 0, P(a1 + 16), 100);
         result = *a1;
@@ -2951,7 +2953,7 @@ LABEL_8:
         {
           if ( mem<u16>(a1 + 140) )
           {
-            b_seq_init(P(a1 + 16), P(gc<u8>(0x8032EF64)), P(mem<u32>(a1 + 124)));
+            b_seq_init(P(a1 + 16), P((gc<u8>(0x8032EF64))), P(mem<u32>(a1 + 124)));
             mem<s32>(gc<u8>(0x80339B10)) = P(mem<s32>(gc<u8>(0x80339B18)));
             b_add_judgment_list(P(mem<u32>(a1 + 116)), P(mem<u32>(a2 + 144)), 99, 0, P(a1 + 16), 100);
           }
@@ -3062,12 +3064,12 @@ s32 p02_motion_adjust(u8* a1) {
     else
     {
       mul_matrix( P(a1 + 156), P((u8*)(mem<u32>(a1 + 252) + 48 * (i + 25) + 792)), P((u8*)&v51));
-      rot_trans_vect(P(gc<u8>(0x80354C4C)), P(v46), P((u8*)&v51));
+      rot_trans_vect(P((gc<u8>(0x80354C4C))), P(v46), P((u8*)&v51));
     }
     if ( v47 > v4 )
     {
       mul_matrix(P(a1 + 156), P((u8*)(mem<u32>(a1 + 252) + 48 * mem<u32>(v6) + 792)), P((u8*)&v51));
-      rot_trans_vect(P(gc<u8>(0x80354C4C)), P(v44), P((u8*)&v51));
+      rot_trans_vect(P((gc<u8>(0x80354C4C))), P(v44), P((u8*)&v51));
       mul_matrix(P(a1 + 156), P((u8*)(mem<u32>(a1 + 252) + 48 * mem<u32>(v6) + 792)), P((u8*)&v51));
       v38[0] = mem<s32>(gc<u8>(0x8026FB88));
       v38[1] = mem<s32>(gc<u8>(0x8026FB8C));
@@ -3287,7 +3289,7 @@ void p02_view_task(task_st* t) {
   v2 = (s8)mem<u8>(a1 + 24);
   if ( v2 == 1 )
   {
-    a1 = mem<u32>(a1 + 252);
+    a1 = P(mem<u32>(a1 + 252));
     if ( mem<u32>(a1) )
     {
       if ( mem<u32>(a1) == 2 )
@@ -3453,7 +3455,7 @@ LABEL_3:
       mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937832));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        a1 = (u8*)g_pad[0].held;
+        a1 = P((u8*)g_pad[0].held);
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
           v6 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144);
@@ -3461,8 +3463,8 @@ LABEL_3:
           mem<f32>(a2 + 42600) = mem<f32>(v6 + 60) + mem<f32>(v6 + 84);
           mem<f32>(a2 + 42604) = mem<f32>(v6 + 64) + mem<f32>(v6 + 88);
           mem<f32>(a2 + 42608) = mem<f32>(v6 + 68) + mem<f32>(v6 + 92);
-          b_seq_init(P(v5 + 16), P(gc<u8>(0x8032F7C4)), at<u32>(v5, 124));
-          a1 = (u8*)*v5;
+          b_seq_init(P(v5 + 16), P((gc<u8>(0x8032F7C4))), at<u32>(v5, 124));
+          a1 = P((u8*)*v5);
           *v5 = (u8)a1 + 1;
         }
       }
@@ -3488,7 +3490,7 @@ LABEL_3:
       ++mem<u32>(a1 + 108);
       while ( 1 )
       {
-        a1 = (u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116));
+        a1 = P((u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116)));
         if ( !a1 )
           break;
         if ( mem<u16>(a1 + 2) == 49 )
@@ -3499,7 +3501,7 @@ LABEL_3:
           }
           else
           {
-            b_seq_init(P(v5 + 16), P(gc<u8>(0x8032F864)), at<u32>(v5, 124));
+            b_seq_init(P(v5 + 16), P((gc<u8>(0x8032F864))), at<u32>(v5, 124));
             *v5 = 10;
           }
         }
@@ -3508,18 +3510,18 @@ LABEL_3:
     case 4u:
       if ( mem<u32>(a2 + 144) == mem<u32>(G<s32>(0x805ABDF8) + 1937832) && mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        a1 = (u8*)g_pad[0].held;
+        a1 = P((u8*)g_pad[0].held);
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
-          b_seq_init(P(v5 + 16), P(gc<u8>(0x8032F8E4)), at<u32>(v5, 124));
+          b_seq_init(P(v5 + 16), P((gc<u8>(0x8032F8E4))), at<u32>(v5, 124));
           b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 100, 0, P(v5 + 16), 100);
-          a1 = (u8*)*v5;
+          a1 = P((u8*)*v5);
           *v5 = (u8)a1 - 1;
         }
       }
       else
       {
-        a1 = (u8*)b_seq_init(P(a1 + 16), P(gc<u8>(0x8032F864)), P(mem<u32>(a1 + 124)));
+        a1 = P((u8*)b_seq_init(P(a1 + 16), P((gc<u8>(0x8032F864))), P(mem<u32>(a1 + 124))));
         *v5 = 10;
       }
       return (s32)a1;
@@ -3527,7 +3529,7 @@ LABEL_3:
       ++mem<u32>(a1 + 108);
       while ( 1 )
       {
-        a1 = (u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116));
+        a1 = P((u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116)));
         if ( !a1 )
           break;
         if ( mem<u16>(a1 + 2) == 49 )
@@ -3539,21 +3541,21 @@ LABEL_3:
   }
   while ( 1 )
   {
-    a1 = (u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116));
+    a1 = P((u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116)));
     if ( !a1 )
       break;
     if ( mem<u16>(a1 + 2) == 49 )
     {
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        b_seq_init(P(v5 + 16), P(gc<u8>(0x8032F8E4)), at<u32>(v5, 124));
+        b_seq_init(P(v5 + 16), P((gc<u8>(0x8032F8E4))), at<u32>(v5, 124));
         b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 100, 0, P(v5 + 16), 100);
-        a1 = (u8*)*v5;
+        a1 = P((u8*)*v5);
         *v5 = (u8)a1 + 1;
       }
       else
       {
-        a1 = (u8*)b_seq_init(P(v5 + 16), P(gc<u8>(0x8032F864)), at<u32>(v5, 124));
+        a1 = P((u8*)b_seq_init(P(v5 + 16), P((gc<u8>(0x8032F864))), at<u32>(v5, 124)));
         *v5 = 10;
       }
       return (s32)a1;
@@ -3712,7 +3714,7 @@ void p03_view_task(task_st* t) {
   v2 = (s8)mem<u8>(a1 + 24);
   if ( v2 == 1 )
   {
-    a1 = mem<u32>(a1 + 260);
+    a1 = P(mem<u32>(a1 + 260));
     if ( mem<u32>(a1) )
     {
       if ( mem<u32>(a1) == 2 )
@@ -3953,7 +3955,7 @@ void p04_bun_task(task_st* t) {
     {
       mem<u32>(a1 + 248) = 2;
       mem<u32>(a1 + 252) = 2;
-      a1 = (u32)*v2;
+      a1 = P((u32)*v2);
       *v2 = (u8)a1 + 1;
     }
     else
@@ -4108,7 +4110,7 @@ LABEL_3:
       mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937832));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        a1 = (u8*)g_pad[0].held;
+        a1 = P((u8*)g_pad[0].held);
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
           v6 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144);
@@ -4116,8 +4118,8 @@ LABEL_3:
           mem<f32>(a2 + 42600) = mem<f32>(v6 + 60) + mem<f32>(v6 + 84);
           mem<f32>(a2 + 42604) = mem<f32>(v6 + 64) + mem<f32>(v6 + 88);
           mem<f32>(a2 + 42608) = mem<f32>(v6 + 68) + mem<f32>(v6 + 92);
-          b_seq_init(P(v5 + 16), P(gc<u8>(0x80330E14)), at<u32>(v5, 124));
-          a1 = (u8*)*v5;
+          b_seq_init(P(v5 + 16), P((gc<u8>(0x80330E14))), at<u32>(v5, 124));
+          a1 = P((u8*)*v5);
           *v5 = (u8)a1 + 1;
         }
       }
@@ -4143,7 +4145,7 @@ LABEL_3:
       ++mem<u32>(a1 + 108);
       while ( 1 )
       {
-        a1 = (u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116));
+        a1 = P((u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116)));
         if ( !a1 )
           break;
         if ( mem<u16>(a1 + 2) == 49 )
@@ -4154,7 +4156,7 @@ LABEL_3:
           }
           else
           {
-            b_seq_init(P(v5 + 16), P(gc<u8>(0x80330EA4)), at<u32>(v5, 124));
+            b_seq_init(P(v5 + 16), P((gc<u8>(0x80330EA4))), at<u32>(v5, 124));
             *v5 = 10;
           }
         }
@@ -4163,18 +4165,18 @@ LABEL_3:
     case 4u:
       if ( mem<u32>(a2 + 144) == mem<u32>(G<s32>(0x805ABDF8) + 1937832) && mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        a1 = (u8*)g_pad[0].held;
+        a1 = P((u8*)g_pad[0].held);
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
-          b_seq_init(P(v5 + 16), P(gc<u8>(0x80330F24)), at<u32>(v5, 124));
+          b_seq_init(P(v5 + 16), P((gc<u8>(0x80330F24))), at<u32>(v5, 124));
           b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 101, 0, P(v5 + 16), 100);
-          a1 = (u8*)*v5;
+          a1 = P((u8*)*v5);
           *v5 = (u8)a1 - 1;
         }
       }
       else
       {
-        a1 = (u8*)b_seq_init(P(a1 + 16), P(gc<u8>(0x80330EA4)), P(mem<u32>(a1 + 124)));
+        a1 = P((u8*)b_seq_init(P(a1 + 16), P((gc<u8>(0x80330EA4))), P(mem<u32>(a1 + 124))));
         *v5 = 10;
       }
       return (s32)a1;
@@ -4182,7 +4184,7 @@ LABEL_3:
       ++mem<u32>(a1 + 108);
       while ( 1 )
       {
-        a1 = (u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116));
+        a1 = P((u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116)));
         if ( !a1 )
           break;
         if ( mem<u16>(a1 + 2) == 49 )
@@ -4194,21 +4196,21 @@ LABEL_3:
   }
   while ( 1 )
   {
-    a1 = (u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116));
+    a1 = P((u8*)b_seq(P(v5 + 16), P(t), at<u32>(v5, 116)));
     if ( !a1 )
       break;
     if ( mem<u16>(a1 + 2) == 49 )
     {
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
       {
-        b_seq_init(P(v5 + 16), P(gc<u8>(0x80330F24)), at<u32>(v5, 124));
+        b_seq_init(P(v5 + 16), P((gc<u8>(0x80330F24))), at<u32>(v5, 124));
         b_add_judgment_list(at<u32>(v5, 116), P(mem<u32>(a2 + 144)), 101, 0, P(v5 + 16), 100);
-        a1 = (u8*)*v5;
+        a1 = P((u8*)*v5);
         *v5 = (u8)a1 + 1;
       }
       else
       {
-        a1 = (u8*)b_seq_init(P(v5 + 16), P(gc<u8>(0x80330EA4)), at<u32>(v5, 124));
+        a1 = P((u8*)b_seq_init(P(v5 + 16), P((gc<u8>(0x80330EA4))), at<u32>(v5, 124)));
         *v5 = 10;
       }
       return (s32)a1;
@@ -4424,14 +4426,14 @@ void p04_view_task(task_st* t) {
   v2 = (s8)mem<u8>(a1 + 24);
   if ( v2 == 1 )
   {
-    a1 = mem<u32>(a1 + 272);
+    a1 = P(mem<u32>(a1 + 272));
     if ( mem<u32>(a1) )
     {
       if ( mem<u32>(a1) == 2 )
       {
         at<u32>(v1, 224) = 2;
         at<u32>(v1, 228) = 2;
-        a1 = (u32)*v1;
+        a1 = P((u32)*v1);
         *v1 = (u8)a1 + 1;
       }
       else
@@ -4532,7 +4534,7 @@ void p04_view_task(task_st* t) {
       ++v8;
     }
     while ( v10 < 2 );
-    a1 = (u32)*v1;
+    a1 = P((u32)*v1);
     *v1 = (u8)a1 + 1;
   }
   return;
@@ -4730,14 +4732,14 @@ LABEL_8:
     mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937832));
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1937828) )
     {
-      a1 = (u8*)g_pad[0].held;
+      a1 = P((u8*)g_pad[0].held);
       if ( (g_pad[0].trig & 0x100) != 0 )
       {
         v7 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144)));
         mem<f32>(a2 + 42600) = mem<f32>(v7 + (15)) + mem<f32>(v7 + (21));
         mem<f32>(a2 + 42604) = mem<f32>(v7 + (16)) + mem<f32>(v7 + (22));
         mem<f32>(a2 + 42608) = mem<f32>(v7 + (17)) + mem<f32>(v7 + (23));
-        b_seq_init(P(v3 + 16), P(gc<u8>(0x80331994)), at<u32>(v3, 124));
+        b_seq_init(P(v3 + 16), P((gc<u8>(0x80331994))), at<u32>(v3, 124));
         v8 = 0;
         v9 = 2;
         do
@@ -4749,7 +4751,7 @@ LABEL_8:
           v9 += 30;
         }
         while ( v8 < 3 );
-        a1 = (u8*)*v3;
+        a1 = P((u8*)*v3);
         *v3 = (u8)a1 + 1;
       }
     }
@@ -4786,7 +4788,7 @@ LABEL_8:
     ++mem<u32>(a1 + 108);
     while ( 1 )
     {
-      a1 = (u8*)b_seq(P(v3 + 16), P(t), at<u32>(v3, 116));
+      a1 = P((u8*)b_seq(P(v3 + 16), P(t), at<u32>(v3, 116)));
       if ( !a1 )
         break;
       v10 = mem<s16>(a1 + 2);
@@ -4801,7 +4803,7 @@ LABEL_8:
         {
           if ( at<u16>(v3, 144) )
           {
-            b_seq_init(P(v3 + 16), P(gc<u8>(0x80331A04)), at<u32>(v3, 124));
+            b_seq_init(P(v3 + 16), P((gc<u8>(0x80331A04))), at<u32>(v3, 124));
             v11 = 0;
             v12 = 2;
             do
@@ -5095,7 +5097,7 @@ void p05_view_task(task_st* t) {
   v2 = (s8)mem<u8>(a1 + 24);
   if ( v2 == 1 )
   {
-    a1 = mem<u32>(a1 + 256);
+    a1 = P(mem<u32>(a1 + 256));
     v8 = G<s16>(0x804A3184);
     if ( mem<u32>(a1) )
     {
@@ -5110,7 +5112,7 @@ void p05_view_task(task_st* t) {
         v11 = P(mem<u32>(reinterpret_cast<u8*>(v1) + 212));
         mem<u32>(v11 + (1)) = 0;
         mem<u32>(v11) = 0;
-        a1 = (u32)*v1;
+        a1 = P((u32)*v1);
         *v1 = (u8)a1 + 1;
       }
       else
@@ -5186,7 +5188,7 @@ void p05_view_task(task_st* t) {
     mem<u16>(at<u32>(v1, 212) + 12) = 0;
     mem<u16>(at<u32>(v1, 212) + 14) = 1;
     set_chr_anim(P(mem<u32>(reinterpret_cast<u8*>(v1) + 212)));
-    a1 = (u32)*v1;
+    a1 = P((u32)*v1);
     *v1 = (u8)a1 + 1;
   }
   return;
@@ -5346,7 +5348,7 @@ void pl06_final_strike(task_st* t) {
         mem<f32>(v2 + 42600) = mem<f32>(v7 + (15)) + mem<f32>(v7 + (21));
         mem<f32>(v2 + 42604) = mem<f32>(v7 + (16)) + mem<f32>(v7 + (22));
         mem<f32>(v2 + 42608) = mem<f32>(v7 + (17)) + mem<f32>(v7 + (23));
-        b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x80331FE4)), P(t->at<u32>(148)));
+        b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x80331FE4))), P(t->at<u32>(148)));
         b_add_judgment_list(P(t->at<u32>(140)), P(mem<u32>(v2 + 144)), 104, 0, P(&t->at<u8>(40)), 100);
         ++t->at<u8>(24);
       }
@@ -5379,7 +5381,7 @@ LABEL_11:
         mem<f32>(v2 + 42600) = mem<f32>(v4 + (15)) + mem<f32>(v4 + (21));
         mem<f32>(v2 + 42604) = mem<f32>(v4 + (16)) + mem<f32>(v4 + (22));
         mem<f32>(v2 + 42608) = mem<f32>(v4 + (17)) + mem<f32>(v4 + (23));
-        b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x80331F44)), P(t->at<u32>(148)));
+        b_seq_init(P(&t->at<u8>(40)), P((gc<u8>(0x80331F44))), P(t->at<u32>(148)));
         b_add_judgment_list(P(t->at<u32>(140)), P(mem<u32>(v2 + 144)), 103, 0, P(&t->at<u8>(40)), 100);
         ++t->at<u8>(24);
       }
@@ -6457,7 +6459,7 @@ void p06_view_task(task_st* t) {
   v2 = (s8)mem<u8>(a1 + 24);
   if ( v2 == 1 )
   {
-    a1 = mem<u32>(a1 + 256);
+    a1 = P(mem<u32>(a1 + 256));
     if ( mem<u32>(a1) )
     {
       if ( mem<u32>(a1) == 2 )
@@ -6477,7 +6479,7 @@ void p06_view_task(task_st* t) {
           mem<u32>(v13 + (1)) = 0;
           mem<u32>(v13) = 0;
         }
-        a1 = (u32)*v1;
+        a1 = P((u32)*v1);
         *v1 = (u8)a1 + 1;
       }
       else
@@ -6497,7 +6499,7 @@ void p06_view_task(task_st* t) {
         do
         {
           mul_matrix( P(mem<u32>(reinterpret_cast<u8*>(v1) + 224)), P((u8*)(at<u32>(v1, 204) + 48 * at<s16>(v19, 220) + 792)), P(v18 + 236));
-          a1 = (u32)((gc<u8>(0x80354E70) + 4 * (4 * at<s16>(v1, 218))))[v20];
+          a1 = P((u32)((gc<u8>(0x80354E70) + 4 * (4 * at<s16>(v1, 218))))[v20]);
           if ( a1 )
           {
             v22 = name2id(P((char*)a1));
@@ -6559,7 +6561,7 @@ void p06_view_task(task_st* t) {
     while ( v7 < 2 );
     at<u16>(v1, 220) = 29;
     at<u16>(v1, 222) = 21;
-    a1 = (u32)*v1;
+    a1 = P((u32)*v1);
     *v1 = (u8)a1 + 1;
   }
   return;

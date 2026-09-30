@@ -1,5 +1,7 @@
 // btl_cockpit.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -300,14 +302,14 @@ s32 disp_fs(u8* a1) {
     v6 = mem<s16>(G<s32>(0x805ABDF8) + v5 + 2);
     if ( v6 != 29 && v6 != 30 )
     {
-      a1 = (u8*)(v1 + 1921620);
+      a1 = P((u8*)(v1 + 1921620));
       if ( mem<u16>(G<s32>(0x805ABDF8) + v1 + 1921620) )
       {
         v7 = 100 * mem<u32>(G<s32>(0x805ABDF8) + v5 + 336) / mem<u32>(G<s32>(0x805ABDF8) + v3 + 1937772);
         if ( v7 > 100 )
           v7 = set_loword(P(v7), 100);
         at<u16>(v2, 318) = P(v7);
-        a1 = (u8*)b_get2d_adr( (f32)(mem<f32>(G<s32>(0x805ABDF8) + v5 + 72) + mem<f32>(G<s32>(0x805ABDF8) + v5 + 84)), (f32)(mem<f32>(G<s32>(0x805ABDF8) + v5 + 76) + mem<f32>(G<s32>(0x805ABDF8) + v5 + 88)), (f32)(mem<f32>(G<s32>(0x805ABDF8) + v5 + 80) + mem<f32>(G<s32>(0x805ABDF8) + v5 + 92)), P(&v14), P(&v13));
+        a1 = P((u8*)b_get2d_adr( (f32)(mem<f32>(G<s32>(0x805ABDF8) + v5 + 72) + mem<f32>(G<s32>(0x805ABDF8) + v5 + 84)), (f32)(mem<f32>(G<s32>(0x805ABDF8) + v5 + 76) + mem<f32>(G<s32>(0x805ABDF8) + v5 + 88)), (f32)(mem<f32>(G<s32>(0x805ABDF8) + v5 + 80) + mem<f32>(G<s32>(0x805ABDF8) + v5 + 92)), P(&v14), P(&v13)));
         if ( a1 )
         {
           v8 = at<s16>(v2, 318);
@@ -334,7 +336,7 @@ s32 disp_fs(u8* a1) {
             if ( (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )
               disp_panel(v10 + 2, v9 + 2, v10 + 22, v9 + 6, 0xFFAB12FF, 17, 5);
           }
-          a1 = (u8*)(G<s32>(0x805ABDF8) + 589824);
+          a1 = P((u8*)(G<s32>(0x805ABDF8) + 589824));
           if ( (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )
             disp_sprite(v10, v9, 187, 0xFFFFFFFF, 18, 5, nullptr);
         }
@@ -838,7 +840,7 @@ s32 xorder_change(u8* a1) {
   v2 = mem<s16>(a1 + 106);
   if ( v2 == 2 )
   {
-    a1 = mem<u32>(a1 + 8);
+    a1 = P(mem<u32>(a1 + 8));
     at<u32>(v1, 8) = P(a1 + 1);
     if ( (s32)a1 > 5 )
     {
@@ -870,7 +872,7 @@ s32 xorder_change(u8* a1) {
         --v23;
       }
       while ( v23 );
-      a1 = (u8*)at<s16>(v1, 106);
+      a1 = P((u8*)at<s16>(v1, 106));
       at<u16>(v1, 106) = P((u16)a1 + 1);
     }
   }
@@ -888,7 +890,7 @@ s32 xorder_change(u8* a1) {
         v32 = (s8)v1[v28 + 310];
         if ( v32 == 3 )
         {
-          a1 = (u8*)(mem<s16>(v29 + (54)) + 3);
+          a1 = P((u8*)(mem<s16>(v29 + (54)) + 3));
           mem<s16>(v29 + (54)) = P((s16)a1);
           mem<s16>(v29 + (58)) = 0;
           if ( mem<s16>(v29 + (54)) >= v30 )
@@ -896,7 +898,7 @@ s32 xorder_change(u8* a1) {
         }
         else if ( v32 == 2 )
         {
-          a1 = (u8*)(mem<s16>(v29 + (54)) - 3);
+          a1 = P((u8*)(mem<s16>(v29 + (54)) - 3));
           mem<s16>(v29 + (54)) = P((s16)a1);
           mem<s16>(v29 + (58)) = 0;
           if ( mem<s16>(v29 + (54)) <= v30 )
@@ -906,7 +908,7 @@ s32 xorder_change(u8* a1) {
         v34 = (s8)v1[v28 + 311];
         if ( v34 == 3 )
         {
-          a1 = (u8*)(mem<s16>(v29 + (66)) + 3);
+          a1 = P((u8*)(mem<s16>(v29 + (66)) + 3));
           mem<s16>(v29 + (66)) = P((s16)a1);
           mem<s16>(v29 + (70)) = 0;
           if ( mem<s16>(v29 + (66)) >= v33 )
@@ -914,7 +916,7 @@ s32 xorder_change(u8* a1) {
         }
         else if ( v34 == 2 )
         {
-          a1 = (u8*)(mem<s16>(v29 + (66)) - 3);
+          a1 = P((u8*)(mem<s16>(v29 + (66)) - 3));
           mem<s16>(v29 + (66)) = P((s16)a1);
           mem<s16>(v29 + (70)) = 0;
           if ( mem<s16>(v29 + (66)) <= v33 )
@@ -963,7 +965,7 @@ s32 xorder_change(u8* a1) {
           --v39;
         }
         while ( v39 );
-        a1 = (u8*)(G<s32>(0x805ABDF8) + 1900544);
+        a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
         mem<u32>(G<s32>(0x805ABDF8) + 1921556) = 1;
         at<u16>(v1, 104) = 0;
       }
@@ -984,7 +986,7 @@ s32 xorder_change(u8* a1) {
         v15 = (s8)v1[v11 + 302];
         if ( v15 == 3 )
         {
-          a1 = (u8*)(mem<s16>(v9 + (54)) + 3);
+          a1 = P((u8*)(mem<s16>(v9 + (54)) + 3));
           mem<s16>(v9 + (54)) = P((s16)a1);
           mem<s16>(v9 + (58)) = 0;
           if ( mem<s16>(v9 + (54)) >= v12 )
@@ -992,7 +994,7 @@ s32 xorder_change(u8* a1) {
         }
         else if ( v15 == 2 )
         {
-          a1 = (u8*)(mem<s16>(v9 + (54)) - 3);
+          a1 = P((u8*)(mem<s16>(v9 + (54)) - 3));
           mem<s16>(v9 + (54)) = P((s16)a1);
           mem<s16>(v9 + (58)) = 0;
           if ( mem<s16>(v9 + (54)) <= v13 )
@@ -1003,7 +1005,7 @@ s32 xorder_change(u8* a1) {
         v18 = (s8)v1[v11 + 303];
         if ( v18 == 3 )
         {
-          a1 = (u8*)(mem<s16>(v9 + (66)) + 3);
+          a1 = P((u8*)(mem<s16>(v9 + (66)) + 3));
           mem<s16>(v9 + (66)) = P((s16)a1);
           mem<s16>(v9 + (70)) = 0;
           if ( mem<s16>(v9 + (66)) >= v16 )
@@ -1011,7 +1013,7 @@ s32 xorder_change(u8* a1) {
         }
         else if ( v18 == 2 )
         {
-          a1 = (u8*)(mem<s16>(v9 + (66)) - 3);
+          a1 = P((u8*)(mem<s16>(v9 + (66)) - 3));
           mem<s16>(v9 + (66)) = P((s16)a1);
           mem<s16>(v9 + (70)) = 0;
           if ( mem<s16>(v9 + (66)) <= v17 )
@@ -1027,7 +1029,7 @@ s32 xorder_change(u8* a1) {
       if ( v10 )
       {
         at<u32>(v1, 8) = 0;
-        a1 = (u8*)at<s16>(v1, 106);
+        a1 = P((u8*)at<s16>(v1, 106));
         at<u16>(v1, 106) = P((u16)a1 + 1);
       }
     }
@@ -1074,7 +1076,7 @@ LABEL_18:
       if ( !v8[310] )
         v8[310] = 2;
     }
-    a1 = (u8*)at<s16>(v1, 106);
+    a1 = P((u8*)at<s16>(v1, 106));
     at<u16>(v1, 106) = P((u16)a1 + 1);
   }
   return (s32)a1;

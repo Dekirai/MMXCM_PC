@@ -1,5 +1,7 @@
 // btl_enc.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -143,7 +145,7 @@ LABEL_37:
     t->at<u16>(42) -= 45;
   if ( t->at<u16>(52) != 20 )
   {
-    v3 = *((s16*)&v49[2 * (s8)t->at<u8>(26)] + t->at<u32>(36));
+    v3 = mem<s16>((u32)(&v49[2 * (s8)t->at<u8>(26)]) + 2 * (t->at<u32>(36)));
     if ( v3 == 2 )
     {
       t->at<f32>(68) = t->at<f32>(68) - 10.0f;
@@ -153,7 +155,7 @@ LABEL_37:
       if ( v3 < 4 )
         t->at<f32>(68) = t->at<f32>(68) + 10.0f;
     }
-    else if ( *((u16*)&v49[2 * (s8)t->at<u8>(26)] + t->at<u32>(36)) )
+    else if ( mem<u16>((u32)(&v49[2 * (s8)t->at<u8>(26)]) + 2 * (t->at<u32>(36))) )
     {
       if ( v3 >= 0 )
         t->at<f32>(72) = t->at<f32>(72) + 7.0f;

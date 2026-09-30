@@ -152,6 +152,9 @@ void GXSetCullMode(int mode);
 void GXSetFog(int type, f32 startz, f32 endz, f32 nearz, f32 farz, GXColor color);
 void GXSetLineWidth(u8 width, int texOffsets);
 void GXSetPointSize(u8 size, int texOffsets);
+void GXEnableTexOffsets(int coord, int lineEnable, int pointEnable);
+// Depth at a screen position (EFB peek); the port reports the far plane.
+void GXPeekZ(u16 x, u16 y, u32* z);
 
 // Textures
 void GXInitTexObj(GXTexObj* obj, const void* image, u16 width, u16 height, int format, int wrapS, int wrapT, int mipmap);

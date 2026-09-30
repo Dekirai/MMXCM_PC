@@ -2,6 +2,7 @@
 #pragma once
 
 #include "game/engine.h"
+#include "game/efc/efc.h"
 
 // system.o
 void make_system();
@@ -26,6 +27,8 @@ void gameover(task_st* t);
 
 // demo.o / demoview.o / worldmap.o
 void make_demo(task_st* parent);
+// Model/matrix/visibility of a cut scene character by id (demo.cpp).
+s32 get_demo_chr(u64 id, u8* matrix, u8* chrOut, u8* visibleOut);
 void disp_loading();
 void make_demoview(task_st* parent);
 void check_target_data(s32 which);
@@ -53,16 +56,11 @@ void make_cockpit(task_st* parent);
 void make_dbgwin(task_st* parent);
 
 // effects (effect.o, particle.o, efc_muffler.o, scl_efc.o)
-void make_efc(s16 id, MATRIX* m, void* a, void* b, task_st* parent, f32 x, f32 y, f32 z, f32 scale);
-void init_particle(task_st* parent, u32 prio);
-void make_muffler(task_st* player);
-void make_eparts(s16 id, f32 x, f32 y, f32 z, f32 scale, MATRIX* m, s32* handle, void* chr, task_st* parent);
 
 // npc.o
 void make_npc_face(s16 face, u64 id, s8* flag, u32 prio, task_st* parent);
 void disp_scl_mdl(u8* info, s16 count);
 void disp_scl_mdl2(u8* info, s16 count);
-void make_effectdemo(s16 id, s16 a, s16 mode, s16 b, MATRIX* m);
 
 // haken.o
 void set_hakensaki(s32 index);
@@ -84,8 +82,6 @@ void entry_gba_item(f32 x, f32 z);
 
 // effectcore.o
 s32 rnd(s32 n);
-void make_particle(s16 id, f32 x, f32 y, f32 z, f32 scale, MATRIX* m, s32* handle, void* chr, task_st* parent);
-void disp_sprite_custom3(POLY_DIRECT* v, s16 x, s16 y, s16 w, s16 h, s16 angle, s16 pattern, s16 a8, u32 color, s16 prio);
 
 // memcard.o
 void init_card();
@@ -120,7 +116,6 @@ void movie_stop();
 void movie_close();
 
 // scl_efc.o / efc_lens_flare.o
-void lens_flare();
 
 // Mdlware.o
 void init_clp();

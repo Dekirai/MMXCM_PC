@@ -694,7 +694,7 @@ void disp_ibg_panel() {
         ItemPanel& p = g_itemPanels[i];
         if (p.active != 1) continue;
         s32 alpha = p.kind == 3 ? 128 : 255;
-        disp_sprite_custom3(p.quad, static_cast<s16>(p.x), static_cast<s16>(p.y), p.w, 32,
+        disp_sprite_custom3(reinterpret_cast<u8*>(p.quad), static_cast<s16>(p.x), static_cast<s16>(p.y), p.w, 32,
                             static_cast<s16>(static_cast<s32>(static_cast<f64>(p.angle << 16) / 360.0)), 58, 0,
                             0xFFFFFFFFu, 6);
         if (p.step >= 4) continue;
@@ -2724,7 +2724,7 @@ void gplate(task_st* t) {
         unit_matrix(&p);
         rot_y_matrix(static_cast<s16>(a + 0x8000), &p);
         trans_matrix(x, y - 500.0f, z, &p);
-        make_particle(2604, 0.0f, 0.0f, 0.0f, 1.0f, &p, nullptr, nullptr, t);
+        make_particle(2604, 0.0f, 0.0f, 0.0f, 1.0f, reinterpret_cast<u8*>(&p), nullptr, nullptr, t);
     }
     f32 s = 1.5f * jitter;
     disp_sprite3d2(x, y - 800.0f, z, 100, 0, 6, 21, s, s, 0x32FF32FFu);

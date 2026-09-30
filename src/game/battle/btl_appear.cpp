@@ -1,5 +1,7 @@
 // btl_appear.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -88,7 +90,7 @@ void battle_appear_310(task_st* t) {
     mem<u32>(a1 + 32) = P(v3);
     if ( v3 <= 300 )
     {
-      a1 = (u32)Stream_Check(0);
+      a1 = P((u32)Stream_Check(0));
       if ( a1 == (u32)1 )
       {
         ++t->at<u8>(24);
@@ -96,7 +98,7 @@ void battle_appear_310(task_st* t) {
     }
     else
     {
-      a1 = (u32)mem<u8>(a1 + 24);
+      a1 = P((u32)mem<u8>(a1 + 24));
       t->at<u8>(24) = P((u8)a1 + 1);
     }
   }
@@ -104,7 +106,7 @@ void battle_appear_310(task_st* t) {
   {
     if ( v2 < 3 )
     {
-      a1 = (u32)Stream_Check(0);
+      a1 = P((u32)Stream_Check(0));
       if ( !a1 )
       {
         mem<u32>(t) = reinterpret_cast<u32>(&battle_appear_400);
@@ -115,7 +117,7 @@ void battle_appear_310(task_st* t) {
   }
   else if ( v2 >= 0 )
   {
-    a1 = (u32)Stream_Check(0);
+    a1 = P((u32)Stream_Check(0));
     if ( !a1 )
     {
       b_stream_start(mem<s16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 6));
@@ -133,7 +135,7 @@ void battle_appear_210(task_st* t) {
   v2 = (s8)mem<u8>(a1 + 24);
   if ( v2 == 1 )
   {
-    a1 = (u32)arc_sync(0);
+    a1 = P((u32)arc_sync(0));
     if ( !a1 )
     {
       v3 = 0.0f;

@@ -16,6 +16,96 @@ void staff(task_st* t);
 void mdemo(task_st* t);
 void thankyou(task_st* t);
 void s_result(task_st* t);
+void kankyou_oto(task_st* t);
+void s0306_d62(task_st* t);
+void s1010_panel(task_st* t);
+void s1019_boss_efc(task_st* t);
+void s07_jamming(task_st* t);
+void s0706_teki(task_st* t);
+void s10_colo(task_st* t);
+void s10_elev(task_st* t);
+void s0706_in(task_st* t);
+void s0611_door(task_st* t);
+void conveyor_se(task_st* t);
+void doorlight(task_st* t);
+void s0203_stopper(task_st* t);
+void s0907_12345(task_st* t);
+void s1007m34567(task_st* t);
+void s01_hasira(task_st* t);
+void s08_photo(task_st* t);
+void s0104_01(task_st* t);
+void s0309_panel(task_st* t);
+void s0309_nana(task_st* t);
+void s0206_d60(task_st* t);
+void s0224_post(task_st* t);
+void s0208_d63(task_st* t);
+void s0208_flag(task_st* t);
+void efc_set(task_st* t);
+void s0305sea(task_st* t);
+void s0221_croud(task_st* t);
+void s08m03(task_st* t);
+void moyamoya(task_st* t);
+void s05m03p(task_st* t);
+void s10m06(task_st* t);
+void s10m07(task_st* t);
+void custom_fog2(task_st* t);
+void s04mdl_disp(task_st* t);
+void s05m03(task_st* t);
+void s0706_03(task_st* t);
+void s0706_02(task_st* t);
+void s0706_01(task_st* t);
+void s0706_00(task_st* t);
+void s07_evt(task_st* t);
+void s0401_door(task_st* t);
+void s0703_door(task_st* t);
+void s1005_sky(task_st* t);
+void s0105_kaminari(task_st* t);
+void s0221_2(task_st* t);
+void s07_enpipe(task_st* t);
+void sand_storm(task_st* t);
+void s10m04(task_st* t);
+s32 sub_80047E8C(f32* result);
+void s09m11_13(task_st* t);
+void s03kingyo(task_st* t);
+void s09m5_8(task_st* t);
+void s09m02(task_st* t);
+void s09m010304(task_st* t);
+void security_block(task_st* t);
+void s05m01_02(task_st* t);
+void s02m06p(task_st* t);
+void s0510door(task_st* t);
+void s05m02(task_st* t);
+void s06m01(task_st* t);
+void custom_fog(task_st* t);
+void s05m01(task_st* t);
+void steam2(task_st* t);
+void s02m17(task_st* t);
+void s02m16(task_st* t);
+void s02m15(task_st* t);
+void s02m18(task_st* t);
+void s02m14(task_st* t);
+void s08m01(task_st* t);
+void steam(task_st* t);
+void ring03(task_st* t);
+void s03m07(task_st* t);
+void neji03(task_st* t);
+void taki03(task_st* t);
+void lensf(task_st* t);
+void ring0221(task_st* t);
+void propera02(task_st* t);
+void s02m07(task_st* t);
+void rotor03(task_st* t);
+void hane02(task_st* t);
+void hashira02(task_st* t);
+void rotor02(task_st* t);
+void ring02(task_st* t);
+void hashira03(task_st* t);
+void nullsub_2();
+void rotor(task_st* t);
+void gadget(task_st* t);
+void make_gadget(u8* a1, task_st* t);
+void get_ta_offset(s16 a1, s16* a2);
+void get_ts_offset(s16 a1, f32* a2, f32* a3);
 void demomenu(task_st* t);
 void make_demomenu(task_st* t);
 s32 hokan_cel_key(u8* a1);
@@ -925,6 +1015,908 @@ s32 sub_80146E10(s32 result);
 void pl06_chr_alloc(task_st* t);
 s32 sub_80146F04(s32 a1);
 void pl06_task_init(task_st* t);
+void effect502_move(task_st* t);
+void eparts1943_move(task_st* t);
+void effect503_move(task_st* t);
+void effect504_move(task_st* t);
+void eparts077_move(task_st* t);
+void effect505_move(task_st* t);
+void eparts1947_move(task_st* t);
+void effect506_move(task_st* t);
+void effect508_move(task_st* t);
+void eparts1953_move(task_st* t);
+void effect512_move(task_st* t);
+void eparts1963_move(task_st* t);
+void eparts1958_move(task_st* t);
+void effect516_move(task_st* t);
+void effect517_move(task_st* t);
+void eparts1964_move(task_st* t);
+void effect518_move(task_st* t);
+void eparts288_move(task_st* t);
+void eparts287_move(task_st* t);
+void effect521_move(task_st* t);
+void eparts1966_move(task_st* t);
+void effect524_move(task_st* t);
+void eparts1967_move(task_st* t);
+void effect525_move(task_st* t);
+void effect527_move(task_st* t);
+void effect533_move(task_st* t);
+void eparts1969_move(task_st* t);
+void effect534_move(task_st* t);
+void effect541_move(task_st* t);
+void eparts1973_move(task_st* t);
+void effect546_move(task_st* t);
+void eparts502_move(task_st* t);
+void eparts501_move(task_st* t);
+void eparts500_move(task_st* t);
+void effect100_move(task_st* t);
+void nullsub_4();
+void eparts541_move(task_st* t);
+void effect102_move(task_st* t);
+void effect103_move(task_st* t);
+void effect104_move(task_st* t);
+void eparts564_move(task_st* t);
+void effect105_move(task_st* t);
+void effect106_move(task_st* t);
+void eparts568_move(task_st* t);
+void effect107_move(task_st* t);
+void eparts585_move(task_st* t);
+void eparts581_move(task_st* t);
+void eparts569_move(task_st* t);
+void effect108_move(task_st* t);
+void eparts606_move(task_st* t);
+void eparts590_move(task_st* t);
+void effect109_move(task_st* t);
+void effect112_move(task_st* t);
+void eparts623_move(task_st* t);
+void effect114_move(task_st* t);
+void eparts624_move(task_st* t);
+void effect115_move(task_st* t);
+void eparts842_move(task_st* t);
+void effect116_move(task_st* t);
+void effect117_move(task_st* t);
+void effect118_move(task_st* t);
+void eparts632_move(task_st* t);
+void effect119_move(task_st* t);
+void effect120_move(task_st* t);
+void eparts626_move(task_st* t);
+void effect121_move(task_st* t);
+void eparts644_move(task_st* t);
+void effect122_move(task_st* t);
+void eparts685_move(task_st* t);
+void eparts649_move(task_st* t);
+void effect123_move(task_st* t);
+void effect124_move(task_st* t);
+void eparts654_move(task_st* t);
+void effect125_move(task_st* t);
+void eparts676_move(task_st* t);
+void effect126_move(task_st* t);
+void eparts672_move(task_st* t);
+void eparts670_move(task_st* t);
+void eparts663_move(task_st* t);
+void effect127_move(task_st* t);
+void effect128_move(task_st* t);
+void eparts701_move(task_st* t);
+void effect134_move(task_st* t);
+void eparts707_move(task_st* t);
+void effect135_move(task_st* t);
+void nullsub_5();
+void eparts709_move(task_st* t);
+void effect136_move(task_st* t);
+void eparts757_move(task_st* t);
+void effect137_move(task_st* t);
+void eparts765_move(task_st* t);
+void eparts740_move(task_st* t);
+void effect138_move(task_st* t);
+void eparts738_move(task_st* t);
+void effect139_move(task_st* t);
+void eparts756_move(task_st* t);
+void effect141_move(task_st* t);
+void eparts841_move(task_st* t);
+void effect143_move(task_st* t);
+void eparts761_move(task_st* t);
+void effect144_move(task_st* t);
+void effect145_move(task_st* t);
+void eparts763_move(task_st* t);
+void effect147_move(task_st* t);
+void effect148_move(task_st* t);
+void eparts768_move(task_st* t);
+void effect149_move(task_st* t);
+void effect150_move(task_st* t);
+void effect151_move(task_st* t);
+void eparts356_move(task_st* t);
+void effect152_move(task_st* t);
+void effect495_move(task_st* t);
+void effect168_move(task_st* t);
+void effect163_move(task_st* t);
+void effect153_move(task_st* t);
+void effect165_move(task_st* t);
+void eparts462_move(task_st* t);
+void effect167_move(task_st* t);
+void eparts688_move(task_st* t);
+void effect169_move(task_st* t);
+void eparts839_move(task_st* t);
+void eparts831_move(task_st* t);
+void eparts818_move(task_st* t);
+void eparts809_move(task_st* t);
+void eparts795_move(task_st* t);
+void effect170_move(task_st* t);
+void eparts784_move(task_st* t);
+void effect171_move(task_st* t);
+void eparts1072_move(task_st* t);
+void eparts852_move(task_st* t);
+void eparts840_move(task_st* t);
+void eparts854_move(task_st* t);
+void effect172_move(task_st* t);
+void eparts847_move(task_st* t);
+void effect173_move(task_st* t);
+void effect177_move(task_st* t);
+void efc_static_init();
+void effect179_move(task_st* t);
+void eparts869_move(task_st* t);
+void eparts864_move(task_st* t);
+void effect180_move(task_st* t);
+void effect181_move(task_st* t);
+void eparts870_move(task_st* t);
+void effect182_move(task_st* t);
+void effect183_move(task_st* t);
+void eparts871_move(task_st* t);
+void effect184_move(task_st* t);
+void eparts884_move(task_st* t);
+void effect185_move(task_st* t);
+void effect187_move(task_st* t);
+void eparts892_move(task_st* t);
+void effect188_move(task_st* t);
+void eparts895_move(task_st* t);
+void effect191_move(task_st* t);
+void eparts897_move(task_st* t);
+void effect192_move(task_st* t);
+void eparts900_move(task_st* t);
+void effect193_move(task_st* t);
+void eparts901_move(task_st* t);
+void effect194_move(task_st* t);
+void eparts910_move(task_st* t);
+void effect195_move(task_st* t);
+void eparts920_move(task_st* t);
+void effect196_move(task_st* t);
+void eparts929_move(task_st* t);
+void effect197_move(task_st* t);
+void eparts937_move(task_st* t);
+void effect198_move(task_st* t);
+void eparts946_move(task_st* t);
+void effect199_move(task_st* t);
+void beam00(task_st* t);
+void beam00_disp(task_st* t);
+void set_beam_pos(task_st* t);
+s32 beam00_move03(task_st* t, s32 a2);
+s32 beam00_move02(task_st* t, s32 a2);
+s32 beam00_move01(task_st* t, s32 a2);
+s32 beam00_move00(task_st* t, s32 a2);
+s32 make_beam00(u8* a1, task_st* t);
+void efc_circle09_move(task_st* t);
+void efc_circle07_move(task_st* t);
+void efc_circle06_move(task_st* t);
+void efc_circle05_move(task_st* t);
+void efc_circle04_move(task_st* t);
+void efc_circle03_move(task_st* t);
+void efc_circle01_move(task_st* t);
+void efc_circle00_move(task_st* t);
+void eparts073_move(task_st* t);
+void hahen00(task_st* t);
+f32 make_hahen(s32 a1, u8* a2, f64 a3, f64 a4, f64 a5, f64 a6, u32 a7, task_st* t);
+s32 make_lparts(s16 a1, u8* a2, task_st* t);
+void eparts508_move(task_st* t);
+void eparts505_move(task_st* t);
+void eparts503_move(task_st* t);
+void exec_lparts003(task_st* t);
+void lparts003(task_st* t);
+void exec_lparts002(task_st* t);
+void lparts002(task_st* t);
+void exec_lparts001(task_st* t);
+void lparts001(task_st* t);
+void exec_lparts000(task_st* t);
+void lparts000(task_st* t);
+void laser(task_st* t);
+s32 make_laser(s16 a1, u8* a2, task_st* t);
+void lens_flare();
+s32 init_lens_flare(f64 a1, f64 a2, f64 a3);
+s32 draw_sprite_custom(f64 a1, f64 a2, f64 a3, s16 a4, u32 a5, s32 a6);
+void lightning00(task_st* t);
+void lightning00_disp(task_st* t);
+void set_beam_pos_efc_lightning(task_st* t);
+s32 make_lightning00(u8* a1, task_st* t);
+void muffler(task_st* t);
+void make_muffler(task_st* t);
+void ray02(task_st* t);
+s32 make_ray02(u8* a1, task_st* t);
+void calc_swep_03(task_st* t);
+void calc_swep_02(task_st* t);
+void calc_swep_01(task_st* t);
+void swep_task(task_st* t);
+s32 make_swep(s16 a1, task_st* t);
+void effect284_move(task_st* t);
+s32 poly_hokan(u8* a1, u8* a2, u8* a3, task_st* t);
+void zanzou02(task_st* t);
+s32 make_zanzou02(u8* a1, task_st* t);
+void zanzou01(task_st* t);
+u32 sub_80169EA4(s32 a1, s32 a2);
+s32 sub_80169FA4(s32 a1, s32 a2);
+s32 init_000(u8* a1, u8* a2, s32 a3);
+s32 sub_8016A140(s32 result, s32 a2);
+s32 init_010(u8* a1, u8* a2, s32 a3);
+s32 move_020(u8* a1, u8* a2);
+f32 init_020(u8* a1, u8* a2, s32 a3);
+f32 move_030(u8* a1, u8* a2);
+s32 sub_8016A924(s32 a1, s32 a2);
+s32 sub_8016AA6C(s32 a1, s32 a2);
+s32 init_040(u8* a1, u8* a2, s32 a3);
+s32 sub_8016AC54(s32 result, s32 a2);
+s32 init_050(u8* a1, u8* a2, s32 a3);
+s32 move_060(u8* a1, u8* a2);
+f32 init_060(u8* a1, u8* a2, s32 a3);
+s32 sub_8016B134(s32 a1, s32 a2);
+s32 sub_8016B220(s32 a1, f32* a2, s32 a3);
+s32 move_080(u8* a1, u8* a2);
+f32 init_080(u8* a1, u8* a2, s32 a3);
+s32 move_090(u8* a1, u8* a2);
+s32 init_090(u8* a1, u8* a2, s32 a3);
+s32 sub_8016B868(s32 result, s32 a2);
+s32 init_100(u8* a1, u8* a2, s32 a3);
+s32 move_110(u8* a1, u8* a2);
+s32 init_110(u8* a1, u8* a2, s32 a3);
+f32 move_120(u8* a1, u8* a2);
+f32 init_120(u8* a1, u8* a2, s32 a3);
+s32 move_130(u8* a1, u8* a2);
+f32 init_130(u8* a1, u8* a2, s32 a3);
+s32 move_140(u8* a1, u8* a2);
+s32 init_140(u8* a1, u8* a2, s32 a3);
+s32 move_150(u8* a1, u8* a2);
+f32 init_150(u8* a1, u8* a2, s32 a3);
+s32 move_160(u8* a1, u8* a2);
+s32 init_160(u8* a1, u8* a2, s32 a3);
+f32 move_170(u8* a1, u8* a2);
+f32 init_170(u8* a1, u8* a2, s32 a3);
+s32 move_180(u8* a1, u8* a2);
+s32 init_180(u8* a1, u8* a2, s32 a3);
+s32 move_190(u8* a1, u8* a2);
+s32 init_190(u8* a1, u8* a2, s32 a3);
+s32 sub_8016D82C(s32 result, s32 a2);
+f32 init_200(u8* a1, u8* a2, s32 a3);
+s32 move_210(u8* a1, u8* a2);
+f32 init_210(u8* a1, u8* a2, s32 a3);
+s32 move_220(u8* a1, u8* a2);
+s32 init_220(u8* a1, u8* a2, s32 a3);
+s32 move_230(u8* a1, u8* a2);
+s32 init_230(u8* a1, u8* a2, s32 a3);
+f32 move_240(u8* a1, u8* a2);
+f32 init_240(u8* a1, u8* a2, s32 a3);
+s32 move_250(u8* a1, u8* a2);
+s32 init_250(u8* a1, u8* a2, s32 a3);
+s32 move_260(u8* a1, u8* a2);
+f32 init_260(u8* a1, u8* a2, s32 a3);
+s32 move_270(u8* a1, u8* a2);
+s32 init_270(u8* a1, u8* a2, s32 a3);
+s32 move_280(u8* a1, u8* a2);
+f32 init_280(u8* a1, u8* a2, s32 a3);
+void ptcl_demo(task_st* t);
+s32 _sinit_efc_romdata_cpp();
+void make_eparts(s16 id, f32 x, f32 y, f32 z, f32 scale, void* matrix, s32* a, void* b, task_st* parent);
+void make_effectdemo(s16 a1, s16 a2, s16 a3, s16 a4, u8* a5);
+s32 make_efc(s16 id, void* matrix, void* a, void* b, task_st* parent, f32 x, f32 y, f32 z, f32 scale);
+s32 sub_80175B38(s32 result);
+s32 make_part_effect(u8* info, task_st* parent);
+s32 make_effect(s16 a1, f64 a2, f64 a3, f64 a4, f64 a5, u8* a6, s32* a7, u8* a8, task_st* t);
+s32 sub_80175BFC(s32 result);
+void make_texscroll(u8* a1, task_st* t);
+void clear_texscroll();
+s32 sp3d_type04_move(task_st* t, u8* a2);
+s32 sp3d_type03_move(task_st* t, u8* a2);
+s32 sp3d_type01_move(task_st* t, u8* a2);
+s32 sp3d_type00_move(task_st* t, u8* a2);
+s32 mdl_type05_move(task_st* t, u8* a2);
+s32 mdl_type04_move(task_st* t, u8* a2);
+s32 mdl_type03_move(task_st* t, u8* a2);
+s32 mdl_type02_move(task_st* t, u8* a2);
+s32 mdl_type01_move(task_st* t, u8* a2);
+s32 mdl_type00_move(task_st* t, u8* a2);
+s32 get_efc_num(s16 a1);
+s32 get_efc_setpos_no(s16 a1);
+s32 set_frame_seq2(u8* a1, s16 a2);
+s32 set_efc_loop(s16 a1, u32 a2);
+s32 set_vector3d(u8* a1, f64 a2, f64 a3, f64 a4);
+s32 unit_vector3d(u8* a1);
+f32 frnd2(f64 a1, s32 a2);
+f32 frnd(f64 a1, s32 a2);
+s32 disp_sprite_custom4(u8* a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8, u32 a9, f64 a10, f64 a11, s16 a12);
+void disp_sprite_custom3(u8* a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8, u32 a9, s16 a10);
+s32 disp_sprite_custom2(u8* a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8, u32 a9, s16 a10);
+s32 disp_sprite_custom(u8* a1, f64 a2, f64 a3, f64 a4, s16 a5, s16 a6, s16 a7, u32 a8);
+s32 disp_mdl2_custom2(u8* a1, s16 a2, s16 a3, u32 a4, s32 a5, f64 a6, f64 a7, s16 a8);
+s32 disp_mdl2_custom(u8* a1, s16 a2, s16 a3, u32 a4, s32 a5, f64 a6, f64 a7, s16 a8);
+s32 get_set_no2(u8* a1, u32 a2, s16 a3);
+s32 get_set_no(u8* a1, s16 a2);
+s32 init_efc_work(u8* a1);
+void make_particle(s16 a1, f64 a2, f64 a3, f64 a4, f64 a5, u8* a6, s32* a7, u8* a8, task_st* t);
+void init_particle(task_st* t, s32 a2);
+void particle_sub(task_st* t);
+void particle(task_st* t);
+s32 draw_particle(u8* a1);
+f32 draw_part(u8* list, s16 count, s32 mode, s32 texOffset);
+void eparts1057_move(task_st* t);
+void eparts243_move(task_st* t);
+void eparts247_move(task_st* t);
+void eparts246_move(task_st* t);
+void eparts283_move(task_st* t);
+void eparts289_move(task_st* t);
+void eparts290_move(task_st* t);
+void eparts380_move(task_st* t);
+void eparts760_move(task_st* t);
+void eparts1446_move(task_st* t);
+void effect314_move(task_st* t);
+void eparts1462_move(task_st* t);
+void effect315_move(task_st* t);
+void eparts1465_move(task_st* t);
+void effect316_move(task_st* t);
+void eparts1466_move(task_st* t);
+void effect317_move(task_st* t);
+void eparts1481_move(task_st* t);
+void effect319_move(task_st* t);
+void eparts1485_move(task_st* t);
+void effect321_move(task_st* t);
+void eparts1489_move(task_st* t);
+void effect323_move(task_st* t);
+void eparts1493_move(task_st* t);
+void effect325_move(task_st* t);
+void eparts1497_move(task_st* t);
+void effect327_move(task_st* t);
+void eparts1505_move(task_st* t);
+void eparts1500_move(task_st* t);
+void effect329_move(task_st* t);
+void eparts1509_move(task_st* t);
+void effect330_move(task_st* t);
+void eparts1565_move(task_st* t);
+void effect331_move(task_st* t);
+void eparts1345_move(task_st* t);
+void effect332_move(task_st* t);
+void eparts1569_move(task_st* t);
+void effect333_move(task_st* t);
+void eparts1570_move(task_st* t);
+void effect334_move(task_st* t);
+void eparts1584_move(task_st* t);
+void effect335_move(task_st* t);
+void eparts1599_move(task_st* t);
+void effect336_move(task_st* t);
+void eparts1614_move(task_st* t);
+void effect337_move(task_st* t);
+void eparts1623_move(task_st* t);
+void effect338_move(task_st* t);
+void eparts245_move(task_st* t);
+void eparts1639_move(task_st* t);
+void effect339_move(task_st* t);
+void eparts1657_move(task_st* t);
+void effect340_move(task_st* t);
+void effect341_move(task_st* t);
+void effect344_move(task_st* t);
+void eparts1671_move(task_st* t);
+void eparts1666_move(task_st* t);
+void effect345_move(task_st* t);
+void effect346_move(task_st* t);
+void eparts1672_move(task_st* t);
+void effect347_move(task_st* t);
+void effect348_move(task_st* t);
+void effect365_move(task_st* t);
+void eparts1673_move(task_st* t);
+void effect367_move(task_st* t);
+void eparts1677_move(task_st* t);
+void effect369_move(task_st* t);
+void eparts1688_move(task_st* t);
+void effect370_move(task_st* t);
+void eparts1684_move(task_st* t);
+void effect371_move(task_st* t);
+void eparts1705_move(task_st* t);
+void effect372_move(task_st* t);
+void eparts1716_move(task_st* t);
+void eparts1712_move(task_st* t);
+void effect373_move(task_st* t);
+void eparts1725_move(task_st* t);
+void eparts1724_move(task_st* t);
+void eparts1722_move(task_st* t);
+void effect374_move(task_st* t);
+void effect377_move(task_st* t);
+void effect378_move(task_st* t);
+void effect379_move(task_st* t);
+void effect380_move(task_st* t);
+void effect381_move(task_st* t);
+void eparts1729_move(task_st* t);
+void effect383_move(task_st* t);
+void effect384_move(task_st* t);
+void effect385_move(task_st* t);
+void effect386_move(task_st* t);
+void effect387_move(task_st* t);
+void effect388_move(task_st* t);
+void effect522_move(task_st* t);
+void effect389_move(task_st* t);
+void effect390_move(task_st* t);
+void effect391_move(task_st* t);
+void effect392_move(task_st* t);
+void effect496_move(task_st* t);
+void effect393_move(task_st* t);
+void effect396_move(task_st* t);
+void eparts1742_move(task_st* t);
+void effect397_move(task_st* t);
+void effect398_move(task_st* t);
+void eparts958_move(task_st* t);
+void effect200_move(task_st* t);
+void eparts967_move(task_st* t);
+void effect201_move(task_st* t);
+void eparts977_move(task_st* t);
+void effect202_move(task_st* t);
+void eparts987_move(task_st* t);
+void effect203_move(task_st* t);
+void eparts1004_move(task_st* t);
+void effect204_move(task_st* t);
+void effect205_move(task_st* t);
+void effect206_move(task_st* t);
+void effect207_move(task_st* t);
+void effect208_move(task_st* t);
+void eparts1007_move(task_st* t);
+void effect209_move(task_st* t);
+void eparts1014_move(task_st* t);
+void effect210_move(task_st* t);
+void eparts1058_move(task_st* t);
+void effect211_move(task_st* t);
+void eparts1026_move(task_st* t);
+void effect212_move(task_st* t);
+void eparts1044_move(task_st* t);
+void effect213_move(task_st* t);
+void effect214_move(task_st* t);
+void effect215_move(task_st* t);
+void calc_epoint03(task_st* t);
+void effect216_move(task_st* t);
+void eparts1074_move(task_st* t);
+void effect217_move(task_st* t);
+void eparts1086_move(task_st* t);
+void effect218_move(task_st* t);
+void eparts1092_move(task_st* t);
+void effect219_move(task_st* t);
+void eparts1073_move(task_st* t);
+void effect220_move(task_st* t);
+void eparts1083_move(task_st* t);
+void eparts1080_move(task_st* t);
+void effect221_move(task_st* t);
+void eparts1099_move(task_st* t);
+void eparts1098_move(task_st* t);
+void effect222_move(task_st* t);
+void eparts1116_move(task_st* t);
+void effect223_move(task_st* t);
+void eparts1120_move(task_st* t);
+void effect224_move(task_st* t);
+void eparts1136_move(task_st* t);
+void effect227_move(task_st* t);
+void eparts1156_move(task_st* t);
+void effect228_move(task_st* t);
+void eparts1167_move(task_st* t);
+void eparts1164_move(task_st* t);
+void effect229_move(task_st* t);
+void eparts1169_move(task_st* t);
+void effect230_move(task_st* t);
+void eparts1179_move(task_st* t);
+void effect231_move(task_st* t);
+void eparts1181_move(task_st* t);
+void effect232_move(task_st* t);
+void eparts1194_move(task_st* t);
+void eparts1193_move(task_st* t);
+void eparts1192_move(task_st* t);
+void effect233_move(task_st* t);
+void eparts1195_move(task_st* t);
+void effect234_move(task_st* t);
+void eparts1217_move(task_st* t);
+void effect235_move(task_st* t);
+void eparts1237_move(task_st* t);
+void eparts1223_move(task_st* t);
+void effect238_move(task_st* t);
+void eparts1238_move(task_st* t);
+void effect239_move(task_st* t);
+void eparts1256_move(task_st* t);
+void effect240_move(task_st* t);
+void eparts1262_move(task_st* t);
+void effect241_move(task_st* t);
+void eparts1275_move(task_st* t);
+void effect242_move(task_st* t);
+void eparts1279_move(task_st* t);
+void effect243_move(task_st* t);
+void eparts1282_move(task_st* t);
+void effect244_move(task_st* t);
+void effect245_move(task_st* t);
+void eparts1294_move(task_st* t);
+void effect247_move(task_st* t);
+void eparts1298_move(task_st* t);
+void effect248_move(task_st* t);
+void eparts1297_move(task_st* t);
+void eparts1296_move(task_st* t);
+void effect249_move(task_st* t);
+void eparts1299_move(task_st* t);
+void effect250_move(task_st* t);
+void eparts1310_move(task_st* t);
+void effect251_move(task_st* t);
+void eparts1312_move(task_st* t);
+void effect252_move(task_st* t);
+void eparts1330_move(task_st* t);
+void effect259_move(task_st* t);
+void eparts1340_move(task_st* t);
+void effect260_move(task_st* t);
+void eparts1342_move(task_st* t);
+void effect261_move(task_st* t);
+void eparts1347_move(task_st* t);
+void effect263_move(task_st* t);
+void eparts1352_move(task_st* t);
+void effect264_move(task_st* t);
+void eparts1351_move(task_st* t);
+void effect265_move(task_st* t);
+void eparts1355_move(task_st* t);
+void effect266_move(task_st* t);
+void eparts1358_move(task_st* t);
+void effect267_move(task_st* t);
+void eparts1361_move(task_st* t);
+void effect268_move(task_st* t);
+void eparts1372_move(task_st* t);
+void effect269_move(task_st* t);
+void eparts1369_move(task_st* t);
+void effect271_move(task_st* t);
+void eparts1873_move(task_st* t);
+void eparts1872_move(task_st* t);
+void effect272_move(task_st* t);
+void eparts1874_move(task_st* t);
+void effect273_move(task_st* t);
+void eparts1376_move(task_st* t);
+void effect276_move(task_st* t);
+void eparts1409_move(task_st* t);
+void eparts1407_move(task_st* t);
+void eparts1397_move(task_st* t);
+void effect278_move(task_st* t);
+void eparts1423_move(task_st* t);
+void eparts1418_move(task_st* t);
+void eparts1413_move(task_st* t);
+void effect279_move(task_st* t);
+void eparts1432_move(task_st* t);
+void effect282_move(task_st* t);
+void eparts236_move(task_st* t);
+void effect403_move(task_st* t);
+void eparts1749_move(task_st* t);
+void eparts1748_move(task_st* t);
+void eparts1747_move(task_st* t);
+void effect407_move(task_st* t);
+void eparts1750_move(task_st* t);
+void effect409_move(task_st* t);
+void eparts1756_move(task_st* t);
+void effect410_move(task_st* t);
+void effect411_move(task_st* t);
+void eparts1762_move(task_st* t);
+void effect412_move(task_st* t);
+void effect413_move(task_st* t);
+void eparts000_move(task_st* t);
+void effect416_move(task_st* t);
+void eparts1771_move(task_st* t);
+void effect417_move(task_st* t);
+void eparts001_move(task_st* t);
+void eparts1774_move(task_st* t);
+void effect420_move(task_st* t);
+void eparts1797_move(task_st* t);
+void effect421_move(task_st* t);
+void eparts1809_move(task_st* t);
+void effect422_move(task_st* t);
+void eparts163_move(task_st* t);
+void effect425_move(task_st* t);
+void eparts1821_move(task_st* t);
+void effect426_move(task_st* t);
+void eparts1823_move(task_st* t);
+void effect427_move(task_st* t);
+void effect428_move(task_st* t);
+void effect429_move(task_st* t);
+void effect431_move(task_st* t);
+void effect432_move(task_st* t);
+void eparts1826_move(task_st* t);
+void effect433_move(task_st* t);
+void eparts1828_move(task_st* t);
+void effect434_move(task_st* t);
+void eparts1830_move(task_st* t);
+void effect435_move(task_st* t);
+void eparts1835_move(task_st* t);
+void effect436_move(task_st* t);
+void eparts005_move(task_st* t);
+void effect439_move(task_st* t);
+void eparts1839_move(task_st* t);
+void effect440_move(task_st* t);
+void effect441_move(task_st* t);
+void eparts036_move(task_st* t);
+void effect442_move(task_st* t);
+void effect444_move(task_st* t);
+void effect446_move(task_st* t);
+void effect448_move(task_st* t);
+void eparts1843_move(task_st* t);
+void effect449_move(task_st* t);
+void efc_static_init();
+void eparts1860_move(task_st* t);
+void effect456_move(task_st* t);
+void eparts1870_move(task_st* t);
+void eparts1865_move(task_st* t);
+void effect457_move(task_st* t);
+void eparts034_move(task_st* t);
+void effect459_move(task_st* t);
+void eparts1882_move(task_st* t);
+void effect460_move(task_st* t);
+void eparts1894_move(task_st* t);
+void effect461_move(task_st* t);
+void effect462_move(task_st* t);
+void effect463_move(task_st* t);
+void eparts1904_move(task_st* t);
+void effect464_move(task_st* t);
+void eparts1907_move(task_st* t);
+void effect465_move(task_st* t);
+void effect466_move(task_st* t);
+void eparts1912_move(task_st* t);
+void effect472_move(task_st* t);
+void eparts1920_move(task_st* t);
+void effect475_move(task_st* t);
+void eparts1929_move(task_st* t);
+void effect476_move(task_st* t);
+void eparts043_move(task_st* t);
+void effect477_move(task_st* t);
+void zan_move00(task_st* t);
+void effect482_move(task_st* t);
+void eparts1933_move(task_st* t);
+void effect483_move(task_st* t);
+void eparts1941_move(task_st* t);
+void effect484_move(task_st* t);
+void eparts046_move(task_st* t);
+void effect491_move(task_st* t);
+void effect492_move(task_st* t);
+void eparts138_move(task_st* t);
+void effect493_move(task_st* t);
+void effect494_move(task_st* t);
+void eparts239_move(task_st* t);
+void effect000_move(task_st* t);
+void eparts195_move(task_st* t);
+void eparts194_move(task_st* t);
+void eparts084_move(task_st* t);
+void effect001_move(task_st* t);
+void effect002_move(task_st* t);
+void eparts009_move(task_st* t);
+void eparts004_move(task_st* t);
+void eparts002_move(task_st* t);
+void effect003_move(task_st* t);
+void effect004_move(task_st* t);
+void eparts078_move(task_st* t);
+void effect005_move(task_st* t);
+void eparts123_move(task_st* t);
+void eparts007_move(task_st* t);
+void eparts006_move(task_st* t);
+void effect006_move(task_st* t);
+s32 _sinit_ef006_cpp();
+void eparts079_move(task_st* t);
+void eparts018_move(task_st* t);
+void effect007_move(task_st* t);
+void eparts037_move(task_st* t);
+void effect009_move(task_st* t);
+void eparts100_move(task_st* t);
+void eparts058_move(task_st* t);
+void eparts057_move(task_st* t);
+void eparts053_move(task_st* t);
+void effect011_move(task_st* t);
+void eparts381_move(task_st* t);
+void eparts355_move(task_st* t);
+void eparts086_move(task_st* t);
+void eparts085_move(task_st* t);
+void eparts060_move(task_st* t);
+void effect012_move(task_st* t);
+void eparts354_move(task_st* t);
+void eparts353_move(task_st* t);
+void eparts340_move(task_st* t);
+void eparts338_move(task_st* t);
+void effect016_move(task_st* t);
+void eparts087_move(task_st* t);
+void eparts033_move(task_st* t);
+void eparts028_move(task_st* t);
+void eparts014_move(task_st* t);
+void effect018_move(task_st* t);
+void eparts064_move(task_st* t);
+void eparts063_move(task_st* t);
+void effect019_move(task_st* t);
+void eparts069_move(task_st* t);
+void eparts068_move(task_st* t);
+void eparts067_move(task_st* t);
+void eparts066_move(task_st* t);
+void eparts065_move(task_st* t);
+void effect020_move(task_st* t);
+void eparts044_move(task_st* t);
+void effect021_move(task_st* t);
+void eparts049_move(task_st* t);
+void eparts048_move(task_st* t);
+void eparts047_move(task_st* t);
+void eparts029_move(task_st* t);
+void eparts030_move(task_st* t);
+void eparts020_move(task_st* t);
+void effect022_move(task_st* t);
+void eparts120_move(task_st* t);
+void eparts045_move(task_st* t);
+void effect024_move(task_st* t);
+void eparts025_move(task_st* t);
+void effect025_move(task_st* t);
+void eparts027_move(task_st* t);
+void effect026_move(task_st* t);
+void eparts137_move(task_st* t);
+void eparts136_move(task_st* t);
+void effect027_move(task_st* t);
+void eparts088_move(task_st* t);
+void effect028_move(task_st* t);
+void effect029_move(task_st* t);
+void eparts095_move(task_st* t);
+void eparts094_move(task_st* t);
+void eparts093_move(task_st* t);
+void eparts092_move(task_st* t);
+void eparts091_move(task_st* t);
+void effect030_move(task_st* t);
+void eparts096_move(task_st* t);
+void effect031_move(task_st* t);
+void eparts021_move(task_st* t);
+void eparts396_move(task_st* t);
+void eparts101_move(task_st* t);
+void effect032_move(task_st* t);
+void eparts153_move(task_st* t);
+void eparts105_move(task_st* t);
+void eparts104_move(task_st* t);
+void effect033_move(task_st* t);
+void eparts110_move(task_st* t);
+void effect034_move(task_st* t);
+void eparts114_move(task_st* t);
+void eparts113_move(task_st* t);
+void effect035_move(task_st* t);
+s32 _sinit_ef035_cpp();
+void eparts124_move(task_st* t);
+void effect036_move(task_st* t);
+void effect037_move(task_st* t);
+s32 mdl_type039_move(task_st* t, u8* a2);
+void eparts430_move(task_st* t);
+void eparts429_move(task_st* t);
+void eparts403_move(task_st* t);
+void effect039_move(task_st* t);
+void eparts528_move(task_st* t);
+void eparts125_move(task_st* t);
+void effect040_move(task_st* t);
+void eparts548_move(task_st* t);
+void effect041_move(task_st* t);
+void eparts295_move(task_st* t);
+void eparts291_move(task_st* t);
+void effect042_move(task_st* t);
+void eparts302_move(task_st* t);
+void eparts299_move(task_st* t);
+void effect043_move(task_st* t);
+void eparts306_move(task_st* t);
+void eparts304_move(task_st* t);
+void effect044_move(task_st* t);
+void eparts307_move(task_st* t);
+void effect045_move(task_st* t);
+void eparts332_move(task_st* t);
+void eparts320_move(task_st* t);
+void effect047_move(task_st* t);
+void eparts324_move(task_st* t);
+void effect048_move(task_st* t);
+void eparts394_move(task_st* t);
+void eparts357_move(task_st* t);
+void effect049_move(task_st* t);
+void eparts388_move(task_st* t);
+void effect050_move(task_st* t);
+void eparts397_move(task_st* t);
+void effect051_move(task_st* t);
+void eparts379_move(task_st* t);
+void eparts371_move(task_st* t);
+void effect052_move(task_st* t);
+void eparts370_move(task_st* t);
+void eparts361_move(task_st* t);
+void eparts360_move(task_st* t);
+void effect053_move(task_st* t);
+void eparts312_move(task_st* t);
+void eparts198_move(task_st* t);
+void eparts197_move(task_st* t);
+void eparts196_move(task_st* t);
+void eparts156_move(task_st* t);
+void eparts151_move(task_st* t);
+void eparts149_move(task_st* t);
+void eparts147_move(task_st* t);
+void eparts144_move(task_st* t);
+void eparts050_move(task_st* t);
+void effect054_move(task_st* t);
+void eparts303_move(task_st* t);
+void eparts143_move(task_st* t);
+void eparts139_move(task_st* t);
+void effect055_move(task_st* t);
+void eparts154_move(task_st* t);
+void eparts142_move(task_st* t);
+void eparts141_move(task_st* t);
+void eparts140_move(task_st* t);
+void effect056_move(task_st* t);
+s32 _sinit_ef056_cpp();
+void eparts157_move(task_st* t);
+void effect057_move(task_st* t);
+void eparts1537_move(task_st* t);
+void effect058_move(task_st* t);
+void eparts166_move(task_st* t);
+void effect059_move(task_st* t);
+void eparts175_move(task_st* t);
+void effect060_move(task_st* t);
+void eparts181_move(task_st* t);
+void effect061_move(task_st* t);
+void eparts187_move(task_st* t);
+void effect062_move(task_st* t);
+void eparts200_move(task_st* t);
+void effect064_move(task_st* t);
+void eparts284_move(task_st* t);
+void eparts282_move(task_st* t);
+void eparts281_move(task_st* t);
+void eparts280_move(task_st* t);
+void eparts209_move(task_st* t);
+void eparts207_move(task_st* t);
+void effect065_move(task_st* t);
+void eparts212_move(task_st* t);
+void effect066_move(task_st* t);
+void eparts220_move(task_st* t);
+void effect067_move(task_st* t);
+void eparts235_move(task_st* t);
+void eparts226_move(task_st* t);
+void effect068_move(task_st* t);
+void zan_move00_ef070(task_st* t);
+void effect070_move(task_st* t);
+void eparts251_move(task_st* t);
+void effect071_move(task_st* t);
+void eparts250_move(task_st* t);
+void effect072_move(task_st* t);
+void eparts255_move(task_st* t);
+void effect073_move(task_st* t);
+void eparts268_move(task_st* t);
+void eparts267_move(task_st* t);
+void eparts266_move(task_st* t);
+void eparts261_move(task_st* t);
+void effect074_move(task_st* t);
+void eparts269_move(task_st* t);
+void effect075_move(task_st* t);
+void effect077_move(task_st* t);
+void eparts270_move(task_st* t);
+void effect514_move(task_st* t);
+void effect078_move(task_st* t);
+void eparts449_move(task_st* t);
+void eparts445_move(task_st* t);
+void eparts431_move(task_st* t);
+void effect083_move(task_st* t);
+void eparts457_move(task_st* t);
+void effect084_move(task_st* t);
+void effect085_move(task_st* t);
+void eparts463_move(task_st* t);
+void effect086_move(task_st* t);
+void eparts481_move(task_st* t);
+void effect087_move(task_st* t);
+void eparts510_move(task_st* t);
+void eparts480_move(task_st* t);
+void eparts477_move(task_st* t);
+void eparts475_move(task_st* t);
+void eparts472_move(task_st* t);
+void effect088_move(task_st* t);
+void eparts494_move(task_st* t);
+void effect089_move(task_st* t);
+void effect090_move(task_st* t);
+void effect091_move(task_st* t);
+void effect092_move(task_st* t);
+void effect093_move(task_st* t);
+void effect094_move(task_st* t);
+void eparts522_move(task_st* t);
+void effect095_move(task_st* t);
+void eparts536_move(task_st* t);
+void effect096_move(task_st* t);
+void eparts618_move(task_st* t);
+void effect097_move(task_st* t);
+void eparts620_move(task_st* t);
+void effect098_move(task_st* t);
+void eparts540_move(task_st* t);
+void effect099_move(task_st* t);
 void script05(task_st* t);
 
 namespace {
@@ -940,6 +1932,96 @@ const FuncEntry kFuncs[] = {
     {0x8000FD30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&mdemo))},
     {0x8000FF94u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&thankyou))},
     {0x8001017Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s_result))},
+    {0x8003E398u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&kankyou_oto))},
+    {0x8003E458u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0306_d62))},
+    {0x8003EC40u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s1010_panel))},
+    {0x8003EE3Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s1019_boss_efc))},
+    {0x8003F1C0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s07_jamming))},
+    {0x8003FA90u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0706_teki))},
+    {0x8003FC7Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s10_colo))},
+    {0x8003FE24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s10_elev))},
+    {0x80040110u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0706_in))},
+    {0x8004025Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0611_door))},
+    {0x80040880u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&conveyor_se))},
+    {0x800409CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&doorlight))},
+    {0x80040D14u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0203_stopper))},
+    {0x80040E40u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0907_12345))},
+    {0x800417D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s1007m34567))},
+    {0x80041AF8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s01_hasira))},
+    {0x80041B84u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s08_photo))},
+    {0x800424DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0104_01))},
+    {0x80042910u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0309_panel))},
+    {0x80042AF8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0309_nana))},
+    {0x80042E34u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0206_d60))},
+    {0x800434D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0224_post))},
+    {0x800436F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0208_d63))},
+    {0x80043934u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0208_flag))},
+    {0x80043B0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&efc_set))},
+    {0x80043B90u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0305sea))},
+    {0x80044020u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0221_croud))},
+    {0x8004416Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s08m03))},
+    {0x80044388u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&moyamoya))},
+    {0x800448F4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s05m03p))},
+    {0x800449C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s10m06))},
+    {0x80044BF4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s10m07))},
+    {0x80044D34u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&custom_fog2))},
+    {0x800450C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s04mdl_disp))},
+    {0x800451E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s05m03))},
+    {0x80045428u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0706_03))},
+    {0x80045594u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0706_02))},
+    {0x80045654u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0706_01))},
+    {0x800458C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0706_00))},
+    {0x8004632Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s07_evt))},
+    {0x8004664Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0401_door))},
+    {0x8004695Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0703_door))},
+    {0x80046D20u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s1005_sky))},
+    {0x80046D44u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0105_kaminari))},
+    {0x8004767Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0221_2))},
+    {0x800476E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s07_enpipe))},
+    {0x80047914u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&sand_storm))},
+    {0x80047D60u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s10m04))},
+    {0x80047E8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(f32*)>(&sub_80047E8C))},
+    {0x80047ECCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s09m11_13))},
+    {0x800481D4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s03kingyo))},
+    {0x8004827Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s09m5_8))},
+    {0x800483DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s09m02))},
+    {0x80048518u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s09m010304))},
+    {0x800486C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&security_block))},
+    {0x800493ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s05m01_02))},
+    {0x8004951Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s02m06p))},
+    {0x800495ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0510door))},
+    {0x800496E4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s05m02))},
+    {0x800498B8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s06m01))},
+    {0x80049A1Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&custom_fog))},
+    {0x80049CB0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s05m01))},
+    {0x8004A558u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&steam2))},
+    {0x8004A8B0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s02m17))},
+    {0x8004AA38u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s02m16))},
+    {0x8004ABE4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s02m15))},
+    {0x8004ACB8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s02m18))},
+    {0x8004AD8Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s02m14))},
+    {0x8004AE94u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s08m01))},
+    {0x8004AF68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&steam))},
+    {0x8004B0E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&ring03))},
+    {0x8004B23Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s03m07))},
+    {0x8004B308u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&neji03))},
+    {0x8004B91Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&taki03))},
+    {0x8004B9D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&lensf))},
+    {0x8004BA30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&ring0221))},
+    {0x8004BC18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&propera02))},
+    {0x8004BE0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s02m07))},
+    {0x8004BF2Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&rotor03))},
+    {0x8004BFD0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&hane02))},
+    {0x8004C134u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&hashira02))},
+    {0x8004C268u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&rotor02))},
+    {0x8004C390u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&ring02))},
+    {0x8004C598u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&hashira03))},
+    {0x8004C6A8u, reinterpret_cast<void*>(static_cast<void (*)()>(&nullsub_2))},
+    {0x8004C6ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&rotor))},
+    {0x8004C840u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&gadget))},
+    {0x8004C878u, reinterpret_cast<void*>(static_cast<void (*)(u8*, task_st*)>(&make_gadget))},
+    {0x8004CCD0u, reinterpret_cast<void*>(static_cast<void (*)(s16, s16*)>(&get_ta_offset))},
+    {0x8004D524u, reinterpret_cast<void*>(static_cast<void (*)(s16, f32*, f32*)>(&get_ts_offset))},
     {0x8004EE2Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&demomenu))},
     {0x8004F078u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_demomenu))},
     {0x8004F0B8u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&hokan_cel_key))},
@@ -1849,6 +2931,908 @@ const FuncEntry kFuncs[] = {
     {0x80146E64u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl06_chr_alloc))},
     {0x80146F04u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80146F04))},
     {0x80146F30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl06_task_init))},
+    {0x80147100u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect502_move))},
+    {0x801471E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1943_move))},
+    {0x801473B4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect503_move))},
+    {0x80147510u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect504_move))},
+    {0x80147728u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts077_move))},
+    {0x80147A68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect505_move))},
+    {0x80147C18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1947_move))},
+    {0x80147C58u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect506_move))},
+    {0x80147E28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect508_move))},
+    {0x80148060u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1953_move))},
+    {0x80148190u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect512_move))},
+    {0x8014842Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1963_move))},
+    {0x80148588u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1958_move))},
+    {0x80148760u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect516_move))},
+    {0x80148A90u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect517_move))},
+    {0x80148FE0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1964_move))},
+    {0x801490ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect518_move))},
+    {0x80149298u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts288_move))},
+    {0x801494C0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts287_move))},
+    {0x8014982Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect521_move))},
+    {0x80149928u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1966_move))},
+    {0x8014997Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect524_move))},
+    {0x80149ABCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1967_move))},
+    {0x80149CE8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect525_move))},
+    {0x80149E5Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect527_move))},
+    {0x80149FB0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect533_move))},
+    {0x8014A120u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1969_move))},
+    {0x8014A2ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect534_move))},
+    {0x8014A51Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect541_move))},
+    {0x8014A650u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1973_move))},
+    {0x8014A77Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect546_move))},
+    {0x8014A88Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts502_move))},
+    {0x8014ACA0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts501_move))},
+    {0x8014AE18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts500_move))},
+    {0x8014B3A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect100_move))},
+    {0x8014B614u, reinterpret_cast<void*>(static_cast<void (*)()>(&nullsub_4))},
+    {0x8014B618u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts541_move))},
+    {0x8014B844u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect102_move))},
+    {0x8014B984u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect103_move))},
+    {0x8014BB20u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect104_move))},
+    {0x8014BD28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts564_move))},
+    {0x8014BEACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect105_move))},
+    {0x8014BFECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect106_move))},
+    {0x8014C2D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts568_move))},
+    {0x8014C8FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect107_move))},
+    {0x8014CA6Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts585_move))},
+    {0x8014CC38u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts581_move))},
+    {0x8014D2C0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts569_move))},
+    {0x8014D3C0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect108_move))},
+    {0x8014D54Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts606_move))},
+    {0x8014D6A0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts590_move))},
+    {0x8014D7ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect109_move))},
+    {0x8014DB6Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect112_move))},
+    {0x8014DDBCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts623_move))},
+    {0x8014DE7Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect114_move))},
+    {0x8014E1E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts624_move))},
+    {0x8014E290u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect115_move))},
+    {0x8014E388u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts842_move))},
+    {0x8014E520u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect116_move))},
+    {0x8014E660u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect117_move))},
+    {0x8014E878u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect118_move))},
+    {0x8014EA90u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts632_move))},
+    {0x8014EB84u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect119_move))},
+    {0x8014F4D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect120_move))},
+    {0x8014F780u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts626_move))},
+    {0x8014F964u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect121_move))},
+    {0x8014FAA4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts644_move))},
+    {0x8014FBA0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect122_move))},
+    {0x8014FCE0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts685_move))},
+    {0x8014FE68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts649_move))},
+    {0x8014FFD4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect123_move))},
+    {0x80150550u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect124_move))},
+    {0x80150788u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts654_move))},
+    {0x80150A00u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect125_move))},
+    {0x80150B98u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts676_move))},
+    {0x80150BD8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect126_move))},
+    {0x80150D9Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts672_move))},
+    {0x80150E58u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts670_move))},
+    {0x801511ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts663_move))},
+    {0x80151358u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect127_move))},
+    {0x80151498u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect128_move))},
+    {0x801518F4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts701_move))},
+    {0x80151A20u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect134_move))},
+    {0x80151BE0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts707_move))},
+    {0x80151C20u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect135_move))},
+    {0x80151E70u, reinterpret_cast<void*>(static_cast<void (*)()>(&nullsub_5))},
+    {0x80151E74u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts709_move))},
+    {0x80152028u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect136_move))},
+    {0x80152168u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts757_move))},
+    {0x80152244u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect137_move))},
+    {0x80152384u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts765_move))},
+    {0x80152550u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts740_move))},
+    {0x80152714u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect138_move))},
+    {0x80152854u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts738_move))},
+    {0x80152BF4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect139_move))},
+    {0x80152D74u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts756_move))},
+    {0x80152E20u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect141_move))},
+    {0x80152FF8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts841_move))},
+    {0x8015303Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect143_move))},
+    {0x80153264u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts761_move))},
+    {0x80153328u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect144_move))},
+    {0x80153468u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect145_move))},
+    {0x801536B8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts763_move))},
+    {0x8015377Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect147_move))},
+    {0x801538BCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect148_move))},
+    {0x80153AE4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts768_move))},
+    {0x80153C70u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect149_move))},
+    {0x80153E28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect150_move))},
+    {0x80154360u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect151_move))},
+    {0x801546C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts356_move))},
+    {0x80154D64u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect152_move))},
+    {0x80154E94u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect495_move))},
+    {0x801550E4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect168_move))},
+    {0x80155300u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect163_move))},
+    {0x80155518u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect153_move))},
+    {0x8015561Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect165_move))},
+    {0x8015573Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts462_move))},
+    {0x801559D4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect167_move))},
+    {0x80155CC8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts688_move))},
+    {0x80155DDCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect169_move))},
+    {0x80155F84u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts839_move))},
+    {0x80155FF4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts831_move))},
+    {0x80156158u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts818_move))},
+    {0x80156394u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts809_move))},
+    {0x801565DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts795_move))},
+    {0x801568A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect170_move))},
+    {0x80156E7Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts784_move))},
+    {0x801570FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect171_move))},
+    {0x801572C8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1072_move))},
+    {0x80157784u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts852_move))},
+    {0x801579B4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts840_move))},
+    {0x80157CD0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts854_move))},
+    {0x80157F50u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect172_move))},
+    {0x801582F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts847_move))},
+    {0x801583BCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect173_move))},
+    {0x80158524u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect177_move))},
+    {0x80158900u, reinterpret_cast<void*>(static_cast<void (*)()>(&efc_static_init))},
+    {0x80158E04u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect179_move))},
+    {0x80159058u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts869_move))},
+    {0x80159348u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts864_move))},
+    {0x80159438u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect180_move))},
+    {0x80159848u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect181_move))},
+    {0x80159AC0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts870_move))},
+    {0x80159D50u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect182_move))},
+    {0x8015A240u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect183_move))},
+    {0x8015A7F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts871_move))},
+    {0x8015AAF8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect184_move))},
+    {0x8015ADFCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts884_move))},
+    {0x8015B05Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect185_move))},
+    {0x8015B240u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect187_move))},
+    {0x8015B50Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts892_move))},
+    {0x8015B65Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect188_move))},
+    {0x8015B804u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts895_move))},
+    {0x8015B908u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect191_move))},
+    {0x8015BA74u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts897_move))},
+    {0x8015BBE4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect192_move))},
+    {0x8015BD50u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts900_move))},
+    {0x8015BF14u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect193_move))},
+    {0x8015C0DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts901_move))},
+    {0x8015C1E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect194_move))},
+    {0x8015C354u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts910_move))},
+    {0x8015C468u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect195_move))},
+    {0x8015C5DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts920_move))},
+    {0x8015C6F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect196_move))},
+    {0x8015C864u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts929_move))},
+    {0x8015C954u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect197_move))},
+    {0x8015CAE4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts937_move))},
+    {0x8015CBD4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect198_move))},
+    {0x8015CD48u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts946_move))},
+    {0x8015CE48u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect199_move))},
+    {0x8015CFBCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&beam00))},
+    {0x8015D094u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&beam00_disp))},
+    {0x8015D498u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&set_beam_pos))},
+    {0x8015D7BCu, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, s32)>(&beam00_move03))},
+    {0x8015E288u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, s32)>(&beam00_move02))},
+    {0x8015EC38u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, s32)>(&beam00_move01))},
+    {0x8015F55Cu, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, s32)>(&beam00_move00))},
+    {0x8015FF04u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_beam00))},
+    {0x80160014u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&efc_circle09_move))},
+    {0x80160080u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&efc_circle07_move))},
+    {0x80160290u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&efc_circle06_move))},
+    {0x80160528u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&efc_circle05_move))},
+    {0x80160A20u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&efc_circle04_move))},
+    {0x80160C24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&efc_circle03_move))},
+    {0x80160F8Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&efc_circle01_move))},
+    {0x801611A0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&efc_circle00_move))},
+    {0x8016141Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts073_move))},
+    {0x8016152Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&hahen00))},
+    {0x80161A28u, reinterpret_cast<void*>(static_cast<f32 (*)(s32, u8*, f64, f64, f64, f64, u32, task_st*)>(&make_hahen))},
+    {0x80161DC4u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, u8*, task_st*)>(&make_lparts))},
+    {0x801621B0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts508_move))},
+    {0x80162348u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts505_move))},
+    {0x801626C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts503_move))},
+    {0x8016296Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&exec_lparts003))},
+    {0x80162DD0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&lparts003))},
+    {0x80163010u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&exec_lparts002))},
+    {0x80163854u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&lparts002))},
+    {0x80163A80u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&exec_lparts001))},
+    {0x801643B8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&lparts001))},
+    {0x80164624u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&exec_lparts000))},
+    {0x80164B18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&lparts000))},
+    {0x80164CC4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&laser))},
+    {0x801651C4u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, u8*, task_st*)>(&make_laser))},
+    {0x80165284u, reinterpret_cast<void*>(static_cast<void (*)()>(&lens_flare))},
+    {0x801657D8u, reinterpret_cast<void*>(static_cast<s32 (*)(f64, f64, f64)>(&init_lens_flare))},
+    {0x801657F8u, reinterpret_cast<void*>(static_cast<s32 (*)(f64, f64, f64, s16, u32, s32)>(&draw_sprite_custom))},
+    {0x801661E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&lightning00))},
+    {0x801662FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&lightning00_disp))},
+    {0x80166538u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&set_beam_pos_efc_lightning))},
+    {0x801668B0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_lightning00))},
+    {0x80166BD8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&muffler))},
+    {0x80167538u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_muffler))},
+    {0x80167624u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&ray02))},
+    {0x80167BC4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_ray02))},
+    {0x80167EACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&calc_swep_03))},
+    {0x8016837Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&calc_swep_02))},
+    {0x8016887Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&calc_swep_01))},
+    {0x80168A24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&swep_task))},
+    {0x80168B64u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, task_st*)>(&make_swep))},
+    {0x80168D88u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect284_move))},
+    {0x80168E60u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, u8*, task_st*)>(&poly_hokan))},
+    {0x80169248u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&zanzou02))},
+    {0x801696A0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_zanzou02))},
+    {0x801697A0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&zanzou01))},
+    {0x80169EA4u, reinterpret_cast<void*>(static_cast<u32 (*)(s32, s32)>(&sub_80169EA4))},
+    {0x80169FA4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_80169FA4))},
+    {0x8016A02Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_000))},
+    {0x8016A140u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_8016A140))},
+    {0x8016A18Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_010))},
+    {0x8016A240u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_020))},
+    {0x8016A3F8u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_020))},
+    {0x8016A648u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*)>(&move_030))},
+    {0x8016A924u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_8016A924))},
+    {0x8016AA6Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_8016AA6C))},
+    {0x8016AB04u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_040))},
+    {0x8016AC54u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_8016AC54))},
+    {0x8016ACA0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_050))},
+    {0x8016AE88u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_060))},
+    {0x8016AF5Cu, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_060))},
+    {0x8016B134u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_8016B134))},
+    {0x8016B220u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, f32*, s32)>(&sub_8016B220))},
+    {0x8016B298u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_080))},
+    {0x8016B480u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_080))},
+    {0x8016B5ACu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_090))},
+    {0x8016B6E0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_090))},
+    {0x8016B868u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_8016B868))},
+    {0x8016B874u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_100))},
+    {0x8016B8B8u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_110))},
+    {0x8016B9ACu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_110))},
+    {0x8016B9E4u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*)>(&move_120))},
+    {0x8016BC78u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_120))},
+    {0x8016BDC0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_130))},
+    {0x8016BEA4u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_130))},
+    {0x8016C068u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_140))},
+    {0x8016C2C4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_140))},
+    {0x8016C4F8u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_150))},
+    {0x8016C7B4u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_150))},
+    {0x8016C9C4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_160))},
+    {0x8016CB90u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_160))},
+    {0x8016CD9Cu, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*)>(&move_170))},
+    {0x8016CF7Cu, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_170))},
+    {0x8016D18Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_180))},
+    {0x8016D2CCu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_180))},
+    {0x8016D4A0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_190))},
+    {0x8016D624u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_190))},
+    {0x8016D82Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_8016D82C))},
+    {0x8016D8D8u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_200))},
+    {0x8016DC9Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_210))},
+    {0x8016DDACu, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_210))},
+    {0x8016E004u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_220))},
+    {0x8016E0E4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_220))},
+    {0x8016E2F0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_230))},
+    {0x8016E408u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_230))},
+    {0x8016E584u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*)>(&move_240))},
+    {0x8016E7A4u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_240))},
+    {0x8016E8ECu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_250))},
+    {0x8016EB54u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_250))},
+    {0x8016ED70u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_260))},
+    {0x8016EF1Cu, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_260))},
+    {0x8016F10Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_270))},
+    {0x8016F35Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&init_270))},
+    {0x8016F540u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*)>(&move_280))},
+    {0x8016F750u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, u8*, s32)>(&init_280))},
+    {0x8016F8B4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&ptcl_demo))},
+    {0x8016F980u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&_sinit_efc_romdata_cpp))},
+    {0x801756ECu, reinterpret_cast<void*>(static_cast<void (*)(s16, f32, f32, f32, f32, void*, s32*, void*, task_st*)>(&make_eparts))},
+    {0x80175844u, reinterpret_cast<void*>(static_cast<void (*)(s16, s16, s16, s16, u8*)>(&make_effectdemo))},
+    {0x801759F8u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, void*, void*, void*, task_st*, f32, f32, f32, f32)>(&make_efc))},
+    {0x80175B38u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80175B38))},
+    {0x80175B84u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_part_effect))},
+    {0x80175BF0u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, f64, f64, f64, f64, u8*, s32*, u8*, task_st*)>(&make_effect))},
+    {0x80175BFCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80175BFC))},
+    {0x80175D30u, reinterpret_cast<void*>(static_cast<void (*)(u8*, task_st*)>(&make_texscroll))},
+    {0x80175DCCu, reinterpret_cast<void*>(static_cast<void (*)()>(&clear_texscroll))},
+    {0x80175DD8u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&sp3d_type04_move))},
+    {0x80176738u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&sp3d_type03_move))},
+    {0x80176D8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&sp3d_type01_move))},
+    {0x80177668u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&sp3d_type00_move))},
+    {0x80177BA4u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&mdl_type05_move))},
+    {0x80178484u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&mdl_type04_move))},
+    {0x80178DC0u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&mdl_type03_move))},
+    {0x80179838u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&mdl_type02_move))},
+    {0x80179FC4u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&mdl_type01_move))},
+    {0x8017A9A4u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&mdl_type00_move))},
+    {0x8017B160u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&get_efc_num))},
+    {0x8017B1B0u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&get_efc_setpos_no))},
+    {0x8017B1B4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16)>(&set_frame_seq2))},
+    {0x8017B1E4u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, u32)>(&set_efc_loop))},
+    {0x8017B1F0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, f64, f64, f64)>(&set_vector3d))},
+    {0x8017B200u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&unit_vector3d))},
+    {0x8017B214u, reinterpret_cast<void*>(static_cast<f32 (*)(f64, s32)>(&frnd2))},
+    {0x8017B2BCu, reinterpret_cast<void*>(static_cast<f32 (*)(f64, s32)>(&frnd))},
+    {0x8017B50Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16, s16, s16, s16, s16, s16, s16, u32, f64, f64, s16)>(&disp_sprite_custom4))},
+    {0x8017BAD4u, reinterpret_cast<void*>(static_cast<void (*)(u8*, s16, s16, s16, s16, s16, s16, s16, u32, s16)>(&disp_sprite_custom3))},
+    {0x8017BEECu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16, s16, s16, s16, s16, s16, s16, u32, s16)>(&disp_sprite_custom2))},
+    {0x8017C44Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, f64, f64, f64, s16, s16, s16, u32)>(&disp_sprite_custom))},
+    {0x8017C948u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16, s16, u32, s32, f64, f64, s16)>(&disp_mdl2_custom2))},
+    {0x8017CB54u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16, s16, u32, s32, f64, f64, s16)>(&disp_mdl2_custom))},
+    {0x8017CD14u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u32, s16)>(&get_set_no2))},
+    {0x8017CE90u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16)>(&get_set_no))},
+    {0x8017CF70u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&init_efc_work))},
+    {0x8017CFB4u, reinterpret_cast<void*>(static_cast<void (*)(s16, f64, f64, f64, f64, u8*, s32*, u8*, task_st*)>(&make_particle))},
+    {0x8017D204u, reinterpret_cast<void*>(static_cast<void (*)(task_st*, s32)>(&init_particle))},
+    {0x8017D33Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&particle_sub))},
+    {0x8017D390u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&particle))},
+    {0x8017D714u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&draw_particle))},
+    {0x8017D950u, reinterpret_cast<void*>(static_cast<f32 (*)(u8*, s16, s32, s32)>(&draw_part))},
+    {0x8017DC68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1057_move))},
+    {0x8017DE9Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts243_move))},
+    {0x8017E22Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts247_move))},
+    {0x8017E2FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts246_move))},
+    {0x8017E458u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts283_move))},
+    {0x8017E7CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts289_move))},
+    {0x8017E908u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts290_move))},
+    {0x8017EE28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts380_move))},
+    {0x8017F360u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts760_move))},
+    {0x80180584u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1446_move))},
+    {0x801809C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect314_move))},
+    {0x80180B04u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1462_move))},
+    {0x80180B44u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect315_move))},
+    {0x80180D1Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1465_move))},
+    {0x80180D60u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect316_move))},
+    {0x80180EA0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1466_move))},
+    {0x80180FBCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect317_move))},
+    {0x801810FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1481_move))},
+    {0x80181228u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect319_move))},
+    {0x80181440u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1485_move))},
+    {0x80181514u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect321_move))},
+    {0x801816B0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1489_move))},
+    {0x801817DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect323_move))},
+    {0x80181978u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1493_move))},
+    {0x80181A4Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect325_move))},
+    {0x80181BE8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1497_move))},
+    {0x80181D0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect327_move))},
+    {0x80181EE8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1505_move))},
+    {0x80182150u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1500_move))},
+    {0x801822CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect329_move))},
+    {0x80182528u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1509_move))},
+    {0x801826ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect330_move))},
+    {0x801827ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1565_move))},
+    {0x80182964u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect331_move))},
+    {0x80182B18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1345_move))},
+    {0x80182BCCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect332_move))},
+    {0x80182D20u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1569_move))},
+    {0x80182D84u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect333_move))},
+    {0x80182EDCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1570_move))},
+    {0x801830F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect334_move))},
+    {0x80183230u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1584_move))},
+    {0x80183408u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect335_move))},
+    {0x80183548u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1599_move))},
+    {0x80183808u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect336_move))},
+    {0x80183948u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1614_move))},
+    {0x80183A78u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect337_move))},
+    {0x80183BB8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1623_move))},
+    {0x80183CFCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect338_move))},
+    {0x80183E3Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts245_move))},
+    {0x80184244u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1639_move))},
+    {0x801843E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect339_move))},
+    {0x801847ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1657_move))},
+    {0x801848B0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect340_move))},
+    {0x801849F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect341_move))},
+    {0x80184B0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect344_move))},
+    {0x80185080u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1671_move))},
+    {0x80185324u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1666_move))},
+    {0x80185470u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect345_move))},
+    {0x80185690u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect346_move))},
+    {0x801859C8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1672_move))},
+    {0x80185DF4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect347_move))},
+    {0x80185FF4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect348_move))},
+    {0x80186530u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect365_move))},
+    {0x80186674u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1673_move))},
+    {0x80186828u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect367_move))},
+    {0x801869C0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1677_move))},
+    {0x80186A78u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect369_move))},
+    {0x80186BB8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1688_move))},
+    {0x80186EA8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect370_move))},
+    {0x80186FE8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1684_move))},
+    {0x8018728Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect371_move))},
+    {0x80187BD8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1705_move))},
+    {0x80187CF0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect372_move))},
+    {0x80187E30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1716_move))},
+    {0x80187EECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1712_move))},
+    {0x80188040u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect373_move))},
+    {0x801882D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1725_move))},
+    {0x801883ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1724_move))},
+    {0x80188410u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1722_move))},
+    {0x80188498u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect374_move))},
+    {0x80188624u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect377_move))},
+    {0x80188B24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect378_move))},
+    {0x80188DDCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect379_move))},
+    {0x80188FECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect380_move))},
+    {0x801891F4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect381_move))},
+    {0x8018927Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1729_move))},
+    {0x8018944Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect383_move))},
+    {0x8018958Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect384_move))},
+    {0x80189720u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect385_move))},
+    {0x801899B0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect386_move))},
+    {0x80189C74u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect387_move))},
+    {0x80189DE0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect388_move))},
+    {0x8018A0E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect522_move))},
+    {0x8018A2A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect389_move))},
+    {0x8018A514u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect390_move))},
+    {0x8018A6BCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect391_move))},
+    {0x8018A888u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect392_move))},
+    {0x8018AB60u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect496_move))},
+    {0x8018ADCCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect393_move))},
+    {0x8018B254u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect396_move))},
+    {0x8018B3D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1742_move))},
+    {0x8018B4DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect397_move))},
+    {0x8018B6C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect398_move))},
+    {0x8018B89Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts958_move))},
+    {0x8018BA28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect200_move))},
+    {0x8018BD3Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts967_move))},
+    {0x8018BEC0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect201_move))},
+    {0x8018C034u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts977_move))},
+    {0x8018C1B8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect202_move))},
+    {0x8018C32Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts987_move))},
+    {0x8018C48Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect203_move))},
+    {0x8018C600u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1004_move))},
+    {0x8018C754u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect204_move))},
+    {0x8018C90Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect205_move))},
+    {0x8018CFF8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect206_move))},
+    {0x8018D2A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect207_move))},
+    {0x8018D54Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect208_move))},
+    {0x8018D7F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1007_move))},
+    {0x8018D97Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect209_move))},
+    {0x8018DAD8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1014_move))},
+    {0x8018DE30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect210_move))},
+    {0x8018DFD4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1058_move))},
+    {0x8018E188u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect211_move))},
+    {0x8018E39Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1026_move))},
+    {0x8018E524u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect212_move))},
+    {0x8018E664u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1044_move))},
+    {0x8018E998u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect213_move))},
+    {0x8018EB64u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect214_move))},
+    {0x8018ED10u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect215_move))},
+    {0x8018EEECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&calc_epoint03))},
+    {0x8018F024u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect216_move))},
+    {0x8018F51Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1074_move))},
+    {0x8018F7A4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect217_move))},
+    {0x8018F8E4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1086_move))},
+    {0x8018FADCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect218_move))},
+    {0x8018FC1Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1092_move))},
+    {0x8018FE1Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect219_move))},
+    {0x8018FF5Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1073_move))},
+    {0x801900B4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect220_move))},
+    {0x801901F4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1083_move))},
+    {0x80190970u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1080_move))},
+    {0x80190CA0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect221_move))},
+    {0x801910F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1099_move))},
+    {0x80191234u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1098_move))},
+    {0x8019146Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect222_move))},
+    {0x801915ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1116_move))},
+    {0x801915ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect223_move))},
+    {0x8019172Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1120_move))},
+    {0x80191970u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect224_move))},
+    {0x80191AB0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1136_move))},
+    {0x80191C5Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect227_move))},
+    {0x80191DB8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1156_move))},
+    {0x80191E44u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect228_move))},
+    {0x80191F84u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1167_move))},
+    {0x80192028u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1164_move))},
+    {0x80192454u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect229_move))},
+    {0x80192690u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1169_move))},
+    {0x8019283Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect230_move))},
+    {0x801929F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1179_move))},
+    {0x80192C48u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect231_move))},
+    {0x80192D88u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1181_move))},
+    {0x80192F3Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect232_move))},
+    {0x80193184u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1194_move))},
+    {0x80193300u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1193_move))},
+    {0x80193480u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1192_move))},
+    {0x801935A4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect233_move))},
+    {0x801936B0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1195_move))},
+    {0x80193BA4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect234_move))},
+    {0x80193D8Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1217_move))},
+    {0x80193F30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect235_move))},
+    {0x80194258u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1237_move))},
+    {0x80194340u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1223_move))},
+    {0x801944A4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect238_move))},
+    {0x80194924u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1238_move))},
+    {0x80194CCCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect239_move))},
+    {0x80194E18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1256_move))},
+    {0x80194EE8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect240_move))},
+    {0x80195044u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1262_move))},
+    {0x801951F4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect241_move))},
+    {0x80195334u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1275_move))},
+    {0x80195430u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect242_move))},
+    {0x80195570u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1279_move))},
+    {0x801956CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect243_move))},
+    {0x80195944u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1282_move))},
+    {0x80195A7Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect244_move))},
+    {0x80195BC8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect245_move))},
+    {0x80196074u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1294_move))},
+    {0x801961E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect247_move))},
+    {0x80196458u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1298_move))},
+    {0x80196578u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect248_move))},
+    {0x8019689Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1297_move))},
+    {0x80196D44u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1296_move))},
+    {0x8019734Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect249_move))},
+    {0x801974E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1299_move))},
+    {0x8019779Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect250_move))},
+    {0x80197944u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1310_move))},
+    {0x801979CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect251_move))},
+    {0x80197B0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1312_move))},
+    {0x80197EDCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect252_move))},
+    {0x80198114u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1330_move))},
+    {0x8019824Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect259_move))},
+    {0x801983A4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1340_move))},
+    {0x80198484u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect260_move))},
+    {0x801986ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1342_move))},
+    {0x80198780u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect261_move))},
+    {0x8019897Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1347_move))},
+    {0x80198B24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect263_move))},
+    {0x80198D28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1352_move))},
+    {0x80198FC8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect264_move))},
+    {0x80199138u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1351_move))},
+    {0x801991B0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect265_move))},
+    {0x80199470u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1355_move))},
+    {0x80199538u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect266_move))},
+    {0x80199678u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1358_move))},
+    {0x80199764u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect267_move))},
+    {0x80199914u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1361_move))},
+    {0x80199C3Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect268_move))},
+    {0x80199E14u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1372_move))},
+    {0x8019A044u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect269_move))},
+    {0x8019A330u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1369_move))},
+    {0x8019A400u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect271_move))},
+    {0x8019A62Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1873_move))},
+    {0x8019A7D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1872_move))},
+    {0x8019AAFCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect272_move))},
+    {0x8019AC7Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1874_move))},
+    {0x8019AE9Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect273_move))},
+    {0x8019AFDCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1376_move))},
+    {0x8019B170u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect276_move))},
+    {0x8019B2B0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1409_move))},
+    {0x8019B568u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1407_move))},
+    {0x8019B6D4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1397_move))},
+    {0x8019B96Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect278_move))},
+    {0x8019BC28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1423_move))},
+    {0x8019C0FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1418_move))},
+    {0x8019C264u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1413_move))},
+    {0x8019C3CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect279_move))},
+    {0x8019C54Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1432_move))},
+    {0x8019C6F4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect282_move))},
+    {0x8019C84Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts236_move))},
+    {0x8019C8D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect403_move))},
+    {0x8019CA74u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1749_move))},
+    {0x8019CD94u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1748_move))},
+    {0x8019D114u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1747_move))},
+    {0x8019D444u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect407_move))},
+    {0x8019D6E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1750_move))},
+    {0x8019D7B4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect409_move))},
+    {0x8019D8F4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1756_move))},
+    {0x8019D9D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect410_move))},
+    {0x8019DC78u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect411_move))},
+    {0x8019DE38u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1762_move))},
+    {0x8019DF74u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect412_move))},
+    {0x8019E28Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect413_move))},
+    {0x8019E44Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts000_move))},
+    {0x8019E688u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect416_move))},
+    {0x8019E8D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1771_move))},
+    {0x8019EE04u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect417_move))},
+    {0x8019EFA4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts001_move))},
+    {0x8019F3C0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1774_move))},
+    {0x8019F654u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect420_move))},
+    {0x8019F794u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1797_move))},
+    {0x8019F9B0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect421_move))},
+    {0x8019FC8Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1809_move))},
+    {0x8019FEA8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect422_move))},
+    {0x801A0180u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts163_move))},
+    {0x801A02CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect425_move))},
+    {0x801A041Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1821_move))},
+    {0x801A05E4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect426_move))},
+    {0x801A0A68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1823_move))},
+    {0x801A0B70u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect427_move))},
+    {0x801A0D1Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect428_move))},
+    {0x801A0F30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect429_move))},
+    {0x801A1248u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect431_move))},
+    {0x801A13E4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect432_move))},
+    {0x801A150Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1826_move))},
+    {0x801A15B4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect433_move))},
+    {0x801A1730u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1828_move))},
+    {0x801A17D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect434_move))},
+    {0x801A1954u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1830_move))},
+    {0x801A1A0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect435_move))},
+    {0x801A1B68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1835_move))},
+    {0x801A1C70u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect436_move))},
+    {0x801A1DCCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts005_move))},
+    {0x801A1FC8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect439_move))},
+    {0x801A2370u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1839_move))},
+    {0x801A23C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect440_move))},
+    {0x801A2638u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect441_move))},
+    {0x801A28C8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts036_move))},
+    {0x801A2900u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect442_move))},
+    {0x801A2A60u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect444_move))},
+    {0x801A2CCCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect446_move))},
+    {0x801A2E08u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect448_move))},
+    {0x801A30D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1843_move))},
+    {0x801A326Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect449_move))},
+    {0x801A34DCu, reinterpret_cast<void*>(static_cast<void (*)()>(&efc_static_init))},
+    {0x801A3898u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1860_move))},
+    {0x801A3B68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect456_move))},
+    {0x801A3DF8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1870_move))},
+    {0x801A3F00u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1865_move))},
+    {0x801A4094u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect457_move))},
+    {0x801A4674u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts034_move))},
+    {0x801A4840u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect459_move))},
+    {0x801A49ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1882_move))},
+    {0x801A4B24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect460_move))},
+    {0x801A4C64u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1894_move))},
+    {0x801A4E98u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect461_move))},
+    {0x801A500Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect462_move))},
+    {0x801A519Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect463_move))},
+    {0x801A5358u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1904_move))},
+    {0x801A53C8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect464_move))},
+    {0x801A54CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1907_move))},
+    {0x801A57DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect465_move))},
+    {0x801A597Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect466_move))},
+    {0x801A5AB8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1912_move))},
+    {0x801A5C1Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect472_move))},
+    {0x801A5E64u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1920_move))},
+    {0x801A609Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect475_move))},
+    {0x801A61DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1929_move))},
+    {0x801A6360u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect476_move))},
+    {0x801A64A0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts043_move))},
+    {0x801A6744u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect477_move))},
+    {0x801A6A7Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&zan_move00))},
+    {0x801A6B78u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect482_move))},
+    {0x801A6D34u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1933_move))},
+    {0x801A6E50u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect483_move))},
+    {0x801A6F90u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1941_move))},
+    {0x801A7044u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect484_move))},
+    {0x801A717Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts046_move))},
+    {0x801A7654u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect491_move))},
+    {0x801A7804u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect492_move))},
+    {0x801A794Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts138_move))},
+    {0x801A7B78u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect493_move))},
+    {0x801A846Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect494_move))},
+    {0x801A8720u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts239_move))},
+    {0x801A8848u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect000_move))},
+    {0x801A8B34u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts195_move))},
+    {0x801A8B94u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts194_move))},
+    {0x801A8BF4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts084_move))},
+    {0x801A8E20u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect001_move))},
+    {0x801A914Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect002_move))},
+    {0x801A92DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts009_move))},
+    {0x801A95A0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts004_move))},
+    {0x801A989Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts002_move))},
+    {0x801A9A94u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect003_move))},
+    {0x801AA020u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect004_move))},
+    {0x801AA368u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts078_move))},
+    {0x801AA4DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect005_move))},
+    {0x801AA644u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts123_move))},
+    {0x801AA7ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts007_move))},
+    {0x801AAAE0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts006_move))},
+    {0x801AACF0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect006_move))},
+    {0x801AB274u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&_sinit_ef006_cpp))},
+    {0x801AB2BCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts079_move))},
+    {0x801AB5F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts018_move))},
+    {0x801AB754u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect007_move))},
+    {0x801ABA70u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts037_move))},
+    {0x801ABBE8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect009_move))},
+    {0x801ABE70u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts100_move))},
+    {0x801AC0D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts058_move))},
+    {0x801AC394u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts057_move))},
+    {0x801AC6A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts053_move))},
+    {0x801AC6D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect011_move))},
+    {0x801ACA00u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts381_move))},
+    {0x801ACACCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts355_move))},
+    {0x801ACF10u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts086_move))},
+    {0x801AD244u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts085_move))},
+    {0x801AD4E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts060_move))},
+    {0x801AD7D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect012_move))},
+    {0x801ADF7Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts354_move))},
+    {0x801AE29Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts353_move))},
+    {0x801AE2F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts340_move))},
+    {0x801AE614u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts338_move))},
+    {0x801AE684u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect016_move))},
+    {0x801AE964u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts087_move))},
+    {0x801AEB4Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts033_move))},
+    {0x801AEE24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts028_move))},
+    {0x801AF250u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts014_move))},
+    {0x801AF3CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect018_move))},
+    {0x801AF8B4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts064_move))},
+    {0x801AF91Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts063_move))},
+    {0x801AFB4Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect019_move))},
+    {0x801AFDA0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts069_move))},
+    {0x801AFF68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts068_move))},
+    {0x801B0130u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts067_move))},
+    {0x801B02C8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts066_move))},
+    {0x801B04F4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts065_move))},
+    {0x801B06ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect020_move))},
+    {0x801B0918u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts044_move))},
+    {0x801B0B58u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect021_move))},
+    {0x801B0DECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts049_move))},
+    {0x801B155Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts048_move))},
+    {0x801B1774u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts047_move))},
+    {0x801B1A08u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts029_move))},
+    {0x801B1CC4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts030_move))},
+    {0x801B1D30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts020_move))},
+    {0x801B1FF4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect022_move))},
+    {0x801B2630u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts120_move))},
+    {0x801B2B8Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts045_move))},
+    {0x801B2D68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect024_move))},
+    {0x801B3030u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts025_move))},
+    {0x801B3278u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect025_move))},
+    {0x801B3554u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts027_move))},
+    {0x801B3A98u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect026_move))},
+    {0x801B3D9Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts137_move))},
+    {0x801B3EBCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts136_move))},
+    {0x801B43F4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect027_move))},
+    {0x801B4678u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts088_move))},
+    {0x801B4948u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect028_move))},
+    {0x801B4C4Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect029_move))},
+    {0x801B50DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts095_move))},
+    {0x801B52A4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts094_move))},
+    {0x801B546Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts093_move))},
+    {0x801B5604u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts092_move))},
+    {0x801B5830u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts091_move))},
+    {0x801B5A28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect030_move))},
+    {0x801B5CC0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts096_move))},
+    {0x801B5F08u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect031_move))},
+    {0x801B6150u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts021_move))},
+    {0x801B6190u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts396_move))},
+    {0x801B61D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts101_move))},
+    {0x801B6510u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect032_move))},
+    {0x801B689Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts153_move))},
+    {0x801B6AA8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts105_move))},
+    {0x801B6C78u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts104_move))},
+    {0x801B6E60u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect033_move))},
+    {0x801B714Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts110_move))},
+    {0x801B7320u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect034_move))},
+    {0x801B74ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts114_move))},
+    {0x801B76E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts113_move))},
+    {0x801B7988u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect035_move))},
+    {0x801B7DBCu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&_sinit_ef035_cpp))},
+    {0x801B7DF4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts124_move))},
+    {0x801B81A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect036_move))},
+    {0x801B83F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect037_move))},
+    {0x801B84B8u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&mdl_type039_move))},
+    {0x801B88BCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts430_move))},
+    {0x801B8C3Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts429_move))},
+    {0x801B8FC0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts403_move))},
+    {0x801B90FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect039_move))},
+    {0x801B93CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts528_move))},
+    {0x801B94A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts125_move))},
+    {0x801B96B8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect040_move))},
+    {0x801B980Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts548_move))},
+    {0x801B9834u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect041_move))},
+    {0x801B9A68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts295_move))},
+    {0x801B9BD4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts291_move))},
+    {0x801B9E50u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect042_move))},
+    {0x801B9FB8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts302_move))},
+    {0x801BA148u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts299_move))},
+    {0x801BA2B4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect043_move))},
+    {0x801BA480u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts306_move))},
+    {0x801BA824u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts304_move))},
+    {0x801BABE4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect044_move))},
+    {0x801BACFCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts307_move))},
+    {0x801BADC0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect045_move))},
+    {0x801BAEF4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts332_move))},
+    {0x801BB244u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts320_move))},
+    {0x801BB354u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect047_move))},
+    {0x801BB4E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts324_move))},
+    {0x801BB610u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect048_move))},
+    {0x801BB870u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts394_move))},
+    {0x801BB9A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts357_move))},
+    {0x801BBF18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect049_move))},
+    {0x801BC19Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts388_move))},
+    {0x801BC4F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect050_move))},
+    {0x801BC60Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts397_move))},
+    {0x801BCABCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect051_move))},
+    {0x801BCD18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts379_move))},
+    {0x801BCF58u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts371_move))},
+    {0x801BCFE4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect052_move))},
+    {0x801BD18Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts370_move))},
+    {0x801BD46Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts361_move))},
+    {0x801BD494u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts360_move))},
+    {0x801BD7C0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect053_move))},
+    {0x801BDAD4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts312_move))},
+    {0x801BDBE8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts198_move))},
+    {0x801BDDD4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts197_move))},
+    {0x801BE134u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts196_move))},
+    {0x801BE380u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts156_move))},
+    {0x801BE65Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts151_move))},
+    {0x801BE684u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts149_move))},
+    {0x801BE960u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts147_move))},
+    {0x801BED44u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts144_move))},
+    {0x801BF0D4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts050_move))},
+    {0x801BF1F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect054_move))},
+    {0x801BF640u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts303_move))},
+    {0x801BF6A0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts143_move))},
+    {0x801BF86Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts139_move))},
+    {0x801BFB84u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect055_move))},
+    {0x801BFECCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts154_move))},
+    {0x801BFFE4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts142_move))},
+    {0x801C066Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts141_move))},
+    {0x801C0E24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts140_move))},
+    {0x801C13DCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect056_move))},
+    {0x801C1770u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&_sinit_ef056_cpp))},
+    {0x801C17C8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts157_move))},
+    {0x801C17F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect057_move))},
+    {0x801C1930u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1537_move))},
+    {0x801C1AF0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect058_move))},
+    {0x801C1C30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts166_move))},
+    {0x801C1D7Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect059_move))},
+    {0x801C1EE4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts175_move))},
+    {0x801C1FECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect060_move))},
+    {0x801C2148u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts181_move))},
+    {0x801C2170u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect061_move))},
+    {0x801C240Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts187_move))},
+    {0x801C2434u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect062_move))},
+    {0x801C26E4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts200_move))},
+    {0x801C28E4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect064_move))},
+    {0x801C2D24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts284_move))},
+    {0x801C2D84u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts282_move))},
+    {0x801C31E4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts281_move))},
+    {0x801C3568u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts280_move))},
+    {0x801C35C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts209_move))},
+    {0x801C38A4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts207_move))},
+    {0x801C3A80u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect065_move))},
+    {0x801C3EDCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts212_move))},
+    {0x801C3F50u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect066_move))},
+    {0x801C4198u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts220_move))},
+    {0x801C4424u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect067_move))},
+    {0x801C4660u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts235_move))},
+    {0x801C4B18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts226_move))},
+    {0x801C4BE0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect068_move))},
+    {0x801C4F04u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&zan_move00_ef070))},
+    {0x801C4FACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect070_move))},
+    {0x801C5130u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts251_move))},
+    {0x801C5440u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect071_move))},
+    {0x801C5770u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts250_move))},
+    {0x801C5798u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect072_move))},
+    {0x801C590Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts255_move))},
+    {0x801C59BCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect073_move))},
+    {0x801C5B50u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts268_move))},
+    {0x801C65E4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts267_move))},
+    {0x801C6A94u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts266_move))},
+    {0x801C72A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts261_move))},
+    {0x801C737Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect074_move))},
+    {0x801C78D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts269_move))},
+    {0x801C7C54u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect075_move))},
+    {0x801C7E40u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect077_move))},
+    {0x801C7EC8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts270_move))},
+    {0x801C8144u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect514_move))},
+    {0x801C8348u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect078_move))},
+    {0x801C873Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts449_move))},
+    {0x801C8AD4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts445_move))},
+    {0x801C8EA0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts431_move))},
+    {0x801C9300u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect083_move))},
+    {0x801C9778u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts457_move))},
+    {0x801C97F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect084_move))},
+    {0x801C9C74u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect085_move))},
+    {0x801C9F28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts463_move))},
+    {0x801C9F50u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect086_move))},
+    {0x801CA21Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts481_move))},
+    {0x801CA2BCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect087_move))},
+    {0x801CA45Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts510_move))},
+    {0x801CA4BCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts480_move))},
+    {0x801CA648u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts477_move))},
+    {0x801CA920u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts475_move))},
+    {0x801CAAD4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts472_move))},
+    {0x801CAD28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect088_move))},
+    {0x801CAEFCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts494_move))},
+    {0x801CB000u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect089_move))},
+    {0x801CB19Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect090_move))},
+    {0x801CB3C0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect091_move))},
+    {0x801CB5D4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect092_move))},
+    {0x801CB7E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect093_move))},
+    {0x801CB9FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect094_move))},
+    {0x801CBC28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts522_move))},
+    {0x801CBDB4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect095_move))},
+    {0x801CBEF4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts536_move))},
+    {0x801CBFB8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect096_move))},
+    {0x801CC0F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts618_move))},
+    {0x801CC1BCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect097_move))},
+    {0x801CC2FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts620_move))},
+    {0x801CC3C0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect098_move))},
+    {0x801CC500u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts540_move))},
+    {0x801CC6A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect099_move))},
     {0x801CC7E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script05))},
 };
 }  // namespace

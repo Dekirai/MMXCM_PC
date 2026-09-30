@@ -1,5 +1,7 @@
 // btl_seq.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -1970,7 +1972,7 @@ s32 b_seq(u8* a1, task_st* t, s32 a3) {
   if ( mem<s16>(mem<u32>(a1)) == mem<u32>(a1 + 92) )
   {
     mem<u32>(a1) = v9 + 16;
-    v10 = P(reinterpret_cast<s32*>((gc<u8>(0x803356D0))));
+    v10 = P((gc<u8>(0x803356D0)));
     for ( i = 0; ; ++i )
     {
       if ( mem<u32>(v10) == -1 )
@@ -1981,7 +1983,7 @@ s32 b_seq(u8* a1, task_st* t, s32 a3) {
     }
     v13 = mem<s32>(gc<u8>(0x803356D0) + 4 * (2 * i + 1));
     if ( v13 )
-      return call_fn<s32>(v13, a1, v9, t, a3);
+      return call_fn<s32>(v13, a1, v9, P(t), a3);
     else
       return v9;
   }

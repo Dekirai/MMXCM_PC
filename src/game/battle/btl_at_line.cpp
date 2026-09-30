@@ -1,5 +1,7 @@
 // btl_at_line.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -228,12 +230,12 @@ s32 entry_line(task_st* t, u8* a2) {
     if ( v4 % 10 == 9 )
     {
       task__FPFP7task_st_vP7task_stUl = b_make_task( b_at_line_disp, P(t), 0x24270000u);
-      v7 = task__FPFP7task_st_vP7task_stUl + 24;
+      v7 = P(task__FPFP7task_st_vP7task_stUl + 24);
       mem<u16>(task__FPFP7task_st_vP7task_stUl + 364) = 10;
       v9 = P(i);
       v10 = 0.0f;
-      v11 = task__FPFP7task_st_vP7task_stUl + 24;
-      v12 = task__FPFP7task_st_vP7task_stUl + 24;
+      v11 = P(task__FPFP7task_st_vP7task_stUl + 24);
+      v12 = P(task__FPFP7task_st_vP7task_stUl + 24);
       v13 = 0;
       while ( v13 < mem<s16>(v7 + 340) )
       {
@@ -270,7 +272,7 @@ s32 entry_line(task_st* t, u8* a2) {
     v21 = v17 + 24;
     v22 = 0.0f;
     v23 = P((s16*)&a2[16 * (v4 - v16)]);
-    result = (s32)reinterpret_cast<s32*>((gc<u8>(0x8031B1B4)));
+    result = (s32)(gc<u8>(0x8031B1B4));
     v24 = 0;
     while ( v24 < mem<s16>(v18 + 340) )
     {

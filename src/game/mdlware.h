@@ -2,6 +2,7 @@
 #pragma once
 
 #include "game/engine.h"
+#include "game/efc/efc.h"
 
 // ------------------------------------------------------ original file data
 
@@ -414,5 +415,3 @@ s16 get_arc_index(s16 level, s16 type, s16* first, s16* last);
 void init_arc();
 
 // Texture offsets for animated materials (scl_efc.o).
-void get_ts_offset(s16 index, f32* u, f32* v);
-void get_ta_offset(s16 index, s16* frame);

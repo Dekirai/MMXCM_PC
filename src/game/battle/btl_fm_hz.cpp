@@ -1,5 +1,7 @@
 // btl_fm_hz.o: draft translation, see work/tools/dec2cpp.py.
 #include "game/battle/battle.h"
+#include "game/battle/battle.h"
+#include "game/efc/efc.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -65,5 +67,5 @@ void make_fm_hz_task(task_st* t) {
   mem<u16>(G<s32>(0x805ABDF8) + 616974) = P(mem<u16>(G<s32>(0x805ABDF8) + 616988));
   mem<u16>(G<s32>(0x805ABDF8) + 616976) = P(mem<u16>(G<s32>(0x805ABDF8) + 616990));
   mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 0x10u;
-  { b_seq_init(P((u8*)(task__FPFP7task_st_vP7task_stUl + 40)), P(gc<u8>(0x803244C0)), 512); return; }
+  { b_seq_init(P((u8*)(task__FPFP7task_st_vP7task_stUl + 40)), P((gc<u8>(0x803244C0))), 512); return; }
 }
