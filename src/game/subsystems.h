@@ -12,6 +12,7 @@ void make_game(task_st* parent);
 void game_task(task_st* t);
 void title_task(task_st* t);
 void make_play(task_st* parent);
+void set_flag_on();
 
 // gamemain.o
 void make_gamemain(task_st* parent);

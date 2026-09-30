@@ -359,6 +359,8 @@ void flags_on(s16 first, s16 end) {
 }
 
 // Event flags of the scenarios before the chosen debug start scenario.
+}  // namespace
+
 void set_flag_on() {
     switch (g_scenario) {
     default: break;
@@ -421,6 +423,7 @@ void set_flag_on() {
     reset_toon_texture();
 }
 
+namespace {
 // Debug stage select: stage / area / start position / scenario / battles.
 void play(task_st* t) {
     s32& stage = t->at<s32>(44);

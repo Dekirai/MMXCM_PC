@@ -80,12 +80,6 @@ void done_task(task_st* t, const char* what) {
     kill_task(t);
 }
 }  // namespace
-void s_title(task_st* t) { g_gameMode = 4; done_task(t, "s_title"); }
-void s_result(task_st* t) { g_gameMode = 0; done_task(t, "s_result"); }
-void thankyou(task_st* t) { g_gameMode = 0; done_task(t, "thankyou"); }
-void mdemo(task_st* t) { g_gameMode = 0; done_task(t, "mdemo"); }
-void staff(task_st* t) { g_gameMode = 2; done_task(t, "staff"); }
-void gameover(task_st* t) { g_gameMode = 11; done_task(t, "gameover"); }
 void make_demoview(task_st* parent) { log_once("demoview: not implemented yet"); completing_child(parent, 1); }
 void check_target_data(s32) {}
 void make_worldmap(task_st* parent) { log_once("worldmap: not implemented yet"); completing_child(parent, 1); }
