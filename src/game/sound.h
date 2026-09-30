@@ -21,7 +21,7 @@ void Se_Pop();
 s32 Se_On(s32 group, s32 id, void* pos);
 void Se_Off(s32 group, s32 id);
 void Se_Off_Grp(s32 group);
-void Se_PanChange(s32 handle, s32 pan);
+void Se_PanChange(s32 group, s32 id, void* pos);
 void Se_Change(s32 group, s32 id, s32 volume, s32 pan = 64, s32 span = 64);
 void Se_Master_Vol(s32 volume);
 

@@ -51,10 +51,28 @@ void make_dbgwin(task_st* parent);
 void make_efc(s16 id, MATRIX* m, s32 a, s32 b, task_st* parent, f32 x, f32 y, f32 z, f32 scale);
 void init_particle(task_st* parent, u32 prio);
 void make_muffler(task_st* player);
+void make_eparts(s16 id, f32 x, f32 y, f32 z, f32 scale, MATRIX* m, s32* handle, void* chr, task_st* parent);
+
+// npc.o
+void make_npc_face(s16 face, u64 id, s8* flag, u32 prio, task_st* parent);
 void disp_scl_mdl(u8* info, s16 count);
 
 // haken.o
 void set_hakensaki(s32 index);
+
+// battle.o items / btl_lib0.o
+s32 item_add(s32 item);
+void set_string_num(s32 index, s32 value);
+
+// minimap / cockpit / gbaradar tables
+void entry_minimap_tbl(u8* entry);
+void remove_minimap_tbl(u8* entry);
+void last_door_flg_on();
+void entry_lockon(s16* id, f32* x, f32* y, f32* z, s32* state);
+void entry_gba_item(f32 x, f32 z);
+
+// effectcore.o
+void disp_sprite_custom3(POLY_DIRECT* v, s16 x, s16 y, s16 w, s16 h, s16 angle, s16 pattern, s16 a8, u32 color, s16 prio);
 
 // memcard.o
 void init_card();

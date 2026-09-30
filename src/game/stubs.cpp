@@ -59,7 +59,7 @@ void Se_Pop() {}
 s32 Se_On(s32, s32, void*) { return -1; }
 void Se_Off(s32, s32) {}
 void Se_Off_Grp(s32) {}
-void Se_PanChange(s32, s32) {}
+void Se_PanChange(s32, s32, void*) {}
 void Se_Change(s32, s32, s32, s32, s32) {}
 void Se_Master_Vol(s32) {}
 void Stream_Stop_All() {}
@@ -116,21 +116,7 @@ void init_gbaradar_status() {}
 void b_pl_recover_bed() {}
 s32 b_get_range(s32 range) { return range; }
 void make_conline(task_st* parent) { completing_child(parent, 1); }
-s32 check_on(f32, f32, f32, f32) { return 0; }
-void make_door(u8*, task_st*) {}
-void make_door2(u8*, task_st*) {}
-void make_itembox(u8*, task_st*) {}
-void make_ibg_stopper(task_st*) {}
-void make_lift(u8*, task_st*) {}
-void make_stopper(u8*, task_st*) {}
-void make_portal(u8*, task_st*) {}
-void make_floortrg(u8*, task_st*) {}
-void make_walltrg(u8*, task_st*) {}
 void make_trans(u8*, task_st*) {}
-void make_recover(u8*, task_st*) {}
-void make_kaijyo(u8*, task_st*) {}
-void make_guard_roid(u8*, task_st*) {}
-void make_conveyor(u8*, task_st*) {}
 void make_foot_panel(u8*, task_st*) {}
 void make_alarm(u8*, task_st*) {}
 void make_emtrans(u8*, task_st*) {}
@@ -144,3 +130,13 @@ void clear_texscroll() {}
 void make_texscroll(u8*, task_st*) {}
 void make_part_effect(u8*, task_st*) {}
 void disp_stage_name(f32, f32, f32, f32, s16) {}
+s32 item_add(s32) { return 1; }
+void entry_gba_item(f32, f32) {}
+void remove_minimap_tbl(u8*) {}
+void entry_minimap_tbl(u8*) {}
+void last_door_flg_on() {}
+void entry_lockon(s16*, f32*, f32*, f32*, s32*) {}
+void disp_sprite_custom3(POLY_DIRECT*, s16, s16, s16, s16, s16, s16, s16, u32, s16) {}
+void set_string_num(s32, s32) {}
+void make_eparts(s16, f32, f32, f32, f32, MATRIX*, s32*, void*, task_st*) {}
+void make_npc_face(s16, u64, s8*, u32, task_st* parent) { completing_child(parent, 1); }

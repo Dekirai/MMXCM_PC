@@ -32,3 +32,4 @@ void clear_texscroll();
 void make_texscroll(u8* info, task_st* parent);
 void make_part_effect(u8* info, task_st* parent);
 s32 check_on(f32 x0, f32 z0, f32 x1, f32 z1);
+f32 get_distance(f32 x, f32 z);
