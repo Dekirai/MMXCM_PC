@@ -786,7 +786,7 @@ s32 init_270(u8* a1, u8* a2, s32 a3) {
   rot_z_matrix(v16, P(v9));
   rot_trans_vect(P(a2), P(a2), P(v9));
   v7 = 0.0f;
-  v18 = (s32)*(f32*)a2;
+  v18 = (s32)mem<f32>(a2);
   mem<u16>(a2 + 54) = P(v18);
   v20 = (s32)mem<f32>(a2 + 4);
   mem<u16>(a2 + 56) = P(v20);

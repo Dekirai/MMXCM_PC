@@ -1853,7 +1853,7 @@ LABEL_49:
     {
       { u64 id_ = name2id(P(mem<u32>(task__FPFP7task_st_vP7task_stUl + 52))); v45 = (u32)(id_ >> 32); v46 = (u32)id_; }
       v47 = v46;
-      v48 = name2id(P((char*)*v36));
+      v48 = name2id(P((char*)mem<u32>(v36)));
       if ( v48 == ((u64)(v45) << 32 | (u32)(v47)) )
         mem<u16>(task__FPFP7task_st_vP7task_stUl + 192) = P(mem<u16>(reinterpret_cast<u8*>(v36) + 8));
       ++v44;

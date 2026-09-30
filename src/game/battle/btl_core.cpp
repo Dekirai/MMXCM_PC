@@ -667,7 +667,7 @@ void battle_pause(task_st* t) {
       v8 = 56;
       while ( v6 < mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 16) + 3 )
       {
-        v9 = P((u16*)(G<s32>(0x805ABDF8) + 43896 * (*((s16*)v4 - 3) + 3)));
+        v9 = P((u16*)(G<s32>(0x805ABDF8) + 43896 * (mem<s16>((u32)(v4) - 2 * (3)) + 3)));
         if ( mem<u16>(v9) )
         {
           a7 = v6 + 113;
@@ -9672,7 +9672,7 @@ LABEL_98:
   v89 = 64;
   while ( v88 < mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 16) + 3 )
   {
-    v90 = G<s32>(0x805ABDF8) + 43896 * (*((s16*)v87 - 3) + 3);
+    v90 = G<s32>(0x805ABDF8) + 43896 * (mem<s16>((u32)(v87) - 2 * (3)) + 3);
     if ( mem<u16>(v90) )
     {
       str__FPce = P((char*)make_str("E%1d LE %6d/%6d", v88 - 2));

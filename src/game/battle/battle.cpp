@@ -146,7 +146,7 @@ s32 b_get_fm_recipe(u8* a1, s32 a2) {
     do
     {
       v22 = mem<s32>(v3) & 0xF0000;
-      v23 = (u16)*v3;
+      v23 = (u16)mem<s32>(v3);
       if ( v22 == 0x20000 )
       {
         v24 = 2;

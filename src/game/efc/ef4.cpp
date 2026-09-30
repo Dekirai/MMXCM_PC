@@ -3109,7 +3109,7 @@ LABEL_4:
       v18 = 3000.0f;
       while ( 1 )
       {
-        result = (mem<u16>(G<s32>(0x805ABCE4)) & 1 ^ ((u32)*(s16*)G<s32>(0x805ABCE4) >> 31)) - ((u32)*(s16*)G<s32>(0x805ABCE4) >> 31);
+        result = (mem<u16>(G<s32>(0x805ABCE4)) & 1 ^ ((u32)mem<s16>(G<s32>(0x805ABCE4)) >> 31)) - ((u32)mem<s16>(G<s32>(0x805ABCE4)) >> 31);
         if ( v15 >= result + 1 )
           break;
         t->at<f32>(292) = t->at<f32>(292) + (f32)v12;

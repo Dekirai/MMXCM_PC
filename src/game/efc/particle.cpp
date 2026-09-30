@@ -218,7 +218,7 @@ void particle(task_st* t) {
       v9 = P(mem<u32>(v14 + 24));
       v10 = mem<u16>(v14 + 28) + 1;
       mem<u16>(v14 + 28) = P(v10);
-      if ( v10 == (s16)*v9 )
+      if ( v10 == (s16)mem<u16>(v9) )
       {
         v11 = (s16)mem<u16>(v9 + (1));
         if ( (u16)v11 )

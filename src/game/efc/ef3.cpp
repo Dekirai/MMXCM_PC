@@ -1465,7 +1465,7 @@ void eparts1570_move(task_st* t) {
         mem<u32>(a1 + 80) = 42;
       }
       a1 = P((u32)mdl_type05_move(P(a1), P((gc<u8>(0x80386698)))));
-      if ( t->at<f32>(100) <= (f64)*v2 )
+      if ( t->at<f32>(100) <= (f64)mem<f32>(v2) )
         return kill_task(P(t));
       return;
     case 0x84E:
@@ -1632,7 +1632,7 @@ void eparts1584_move(task_st* t) {
       mem<u32>(a1 + 80) = 44;
     }
     a1 = P((u32)mdl_type05_move(P(a1), P((gc<u8>(0x80386E18)))));
-    if ( t->at<f32>(100) <= (f64)*v3 )
+    if ( t->at<f32>(100) <= (f64)mem<f32>(v3) )
       return kill_task(P(t));
   }
   else if ( v2 >= 2134 )

@@ -1106,8 +1106,8 @@ void blockmap(task_st* t) {
   else
   {
     v20 = P((char*)(gc<u8>(0x802EF474)) + 128 * g_stage + 4 * t->at<s16>(28));
-    v16 = *((u16*)v20 - 2);
-    v18 = *((u16*)v20 - 1);
+    v16 = mem<u16>((u32)(v20) - 2 * (2));
+    v18 = mem<u16>((u32)(v20) - 2 * (1));
     if ( g_stage == 10 )
     {
       v21 = at<s16>(v8, 6);
@@ -2023,28 +2023,28 @@ void remove_minimap_tbl(u8* a1) {
   v3 = 4;
   do
   {
-    if ( (u8*)*v1 == a1 )
+    if ( (u8*)mem<s32>(v1) == a1 )
       mem<s32>(v1) = 0;
     v4 = P(v1 + 1);
-    if ( (u8*)*v4 == a1 )
+    if ( (u8*)mem<u32>(v4) == a1 )
       mem<u32>(v4) = 0;
     v5 = P(v4 + 1);
-    if ( (u8*)*v5 == a1 )
+    if ( (u8*)mem<u32>(v5) == a1 )
       mem<u32>(v5) = 0;
     v6 = P(v5 + 1);
-    if ( (u8*)*v6 == a1 )
+    if ( (u8*)mem<u32>(v6) == a1 )
       mem<u32>(v6) = 0;
     v7 = P(v6 + 1);
-    if ( (u8*)*v7 == a1 )
+    if ( (u8*)mem<u32>(v7) == a1 )
       mem<u32>(v7) = 0;
     v8 = P(v7 + 1);
-    if ( (u8*)*v8 == a1 )
+    if ( (u8*)mem<u32>(v8) == a1 )
       mem<u32>(v8) = 0;
     v9 = P(v8 + 1);
-    if ( (u8*)*v9 == a1 )
+    if ( (u8*)mem<u32>(v9) == a1 )
       mem<u32>(v9) = 0;
     v10 = P(v9 + 1);
-    if ( (u8*)*v10 == a1 )
+    if ( (u8*)mem<u32>(v10) == a1 )
       mem<u32>(v10) = 0;
     v1 = P(v10 + 1);
     v2 += 7;
