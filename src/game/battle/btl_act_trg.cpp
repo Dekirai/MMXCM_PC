@@ -605,7 +605,7 @@ void pl09_act_trg(task_st* t) {
           {
             mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~1u;
             t->at<u32>(152) = 0;
-            make_at_line(9, P((s32*)&t->at<u8>(38)));
+            make_at_line(9, P(&t->at<u8>(152)));
           }
         }
       }
@@ -646,7 +646,7 @@ void pl09_act_trg(task_st* t) {
         if ( v8 != 12 )
           disp_sprite(372, 295, v8 + 434, 0xFFFFFFFF, 18, 4, nullptr);
       }
-      disp_at_ready_go(P((s32*)&t->at<u8>(9)), P((char*)&t->at<u8>(28)), P(t));
+      disp_at_ready_go(P(&t->at<u8>(36)), P(&t->at<u8>(28)), P(t));
       v9 = 0;
       v10 = 0;
       ++t->at<u32>(36);

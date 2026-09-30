@@ -4244,7 +4244,7 @@ LABEL_5:
         at<f32>(v5, 268) = (f64)(s32)(at<s16>(v5, 204));
         v38 = at<s16>(v5, 202) ^ 0x80000000;
         at<f32>(v5, 272) = (f64)(s32)(at<s16>(v5, 202));
-        make_particle( at<u16>(v5, 194), v17, v19, v20, v21, P(v5 + 40), P((s32*)&t->at<u8>(4)), P(v5 + 268), P(t));
+        make_particle( at<u16>(v5, 194), v17, v19, v20, v21, P(v5 + 40), P(&t->at<u8>(16)), P(v5 + 268), P(t));
       }
       at<u16>(v5, 194) = -1;
     }
@@ -5308,9 +5308,9 @@ void muffler(task_st* t) {
   v9 = P(&t->at<u8>(24));
   if ( !g_pauseCount )
   {
-    mul_matrix(P(&G<u8>(0x803E75C4)), P((u8*)(g_plChr + 1560)), P(v75));
+    mul_matrix(P(&G<u8>(0x803E75C4)), P((u8*)(((u32)(g_plChr)) + 1560)), P(v75));
     trans_matrix2(0.0f, 0.0f, 0.0f, P(v75));
-    mul_matrix(P(&G<u8>(0x803E75C4)), P((u8*)(g_plChr + 4632)), P(v74));
+    mul_matrix(P(&G<u8>(0x803E75C4)), P((u8*)(((u32)(g_plChr)) + 4632)), P(v74));
     v10 = P((u8*)&v68);
     for ( i = 0; i < 2; ++i )
     {
@@ -5393,7 +5393,7 @@ void muffler(task_st* t) {
         {
           if ( g_plStep )
           {
-            if ( mem<u16>(g_plChr + 8) == 4 && mem<s16>(g_plChr + 12) < 0 )
+            if ( mem<u16>(((u32)(g_plChr)) + 8) == 4 && mem<s16>(((u32)(g_plChr)) + 12) < 0 )
               at<u16>(v9, 334) = 0;
           }
           else
@@ -5408,7 +5408,7 @@ void muffler(task_st* t) {
       }
       else
       {
-        v38 = mem<s16>(g_plChr + 8);
+        v38 = mem<s16>(((u32)(g_plChr)) + 8);
         if ( !(u16)v38 || v38 == 1 || v38 == 6 || v38 == 7 )
           at<u16>(v9, 334) = 0;
       }

@@ -4525,65 +4525,65 @@ void effect377_move(task_st* t) {
       if ( --v6 )
         continue;
     }
-    v7 = mem<s16>(g_plChr + 8);
+    v7 = mem<s16>(((u32)(g_plChr)) + 8);
     switch ( v7 )
     {
       case 1:
-        v8 = mem<s16>(g_plChr + 12);
+        v8 = mem<s16>(((u32)(g_plChr)) + 12);
         if ( v8 == 9 )
         {
           rot_trans_vect(P((gc<u8>(0x8038CD74))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
           make_efc( 367, 0, 0, 0, P((s32)t), t->at<f32>(44), (f32)(-200.0f + t->at<f32>(48)), t->at<f32>(52), 1.0f);
         }
         else if ( v8 == 37 )
         {
           rot_trans_vect(P((gc<u8>(0x8038CD80))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
           make_efc( 367, 0, 0, 0, P((s32)t), t->at<f32>(44), (f32)(-200.0f + t->at<f32>(48)), t->at<f32>(52), 1.0f);
         }
         break;
       case 2:
-        v9 = mem<s16>(g_plChr + 12);
+        v9 = mem<s16>(((u32)(g_plChr)) + 12);
         if ( (u16)v9 )
         {
           if ( v9 == 20 )
           {
             rot_trans_vect(P((gc<u8>(0x8038CD2C))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
             make_efc( 368, 0, 0, 0, P((s32)t), t->at<f32>(44), (f32)(-200.0f + t->at<f32>(48)), t->at<f32>(52), 1.0f);
           }
         }
         else
         {
           rot_trans_vect(P((gc<u8>(0x8038CD20))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
           make_efc( 368, 0, 0, 0, P((s32)t), t->at<f32>(44), (f32)(-200.0f + t->at<f32>(48)), t->at<f32>(52), 1.0f);
         }
         break;
       case 3:
-        v10 = mem<s16>(g_plChr + 12);
+        v10 = mem<s16>(((u32)(g_plChr)) + 12);
         if ( v10 == 17 || v10 == 19 )
         {
           rot_trans_vect(P((gc<u8>(0x8038CD38))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
           make_efc( 368, 0, 0, 0, P((s32)t), t->at<f32>(44), (f32)(-200.0f + t->at<f32>(48)), t->at<f32>(52), 1.5f);
         }
         break;
       case 4:
-        if ( !(mem<s16>(g_plChr + 12) % 3) )
+        if ( !(mem<s16>(((u32)(g_plChr)) + 12) % 3) )
         {
           rot_trans_vect(P((gc<u8>(0x8038CD44))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
           make_efc( 368, 0, 0, 0, P((s32)t), t->at<f32>(44), (f32)(-200.0f + t->at<f32>(48)), t->at<f32>(52), 1.0f);
         }
         break;
       case 5:
-        v11 = mem<s16>(g_plChr + 12);
+        v11 = mem<s16>(((u32)(g_plChr)) + 12);
         if ( v11 == 13 || v11 == 15 )
         {
           rot_trans_vect(P((gc<u8>(0x8038CD50))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
           make_efc( 368, 0, 0, 0, P((s32)t), t->at<f32>(44), (f32)(-200.0f + t->at<f32>(48)), t->at<f32>(52), 1.5f);
         }
         break;
@@ -4625,7 +4625,7 @@ void effect378_move(task_st* t) {
   }
   t->at<u32>(356) = 0;
   v5 = name2id(P(t->at<u32>(304)));
-  get_demo_chr(v5, P(&t->at<u8>(88)), P((u32*)&t->at<u8>(89)), P((int **)&t->at<u8>(75)));
+  get_demo_chr(v5, P(&t->at<u8>(88)), P(&t->at<u8>(356)), P(&t->at<u8>(300)));
   if ( t->at<u32>(356) )
   {
     if ( mem<u32>(t->at<u32>(300)) )
@@ -4668,9 +4668,9 @@ void effect378_move(task_st* t) {
       else if ( !t->at<u8>(24) )
       {
         v7 = name2id("nul_wep9");
-        get_demo_chr(v7, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(90)), P((int **)&t->at<u8>(74)));
+        get_demo_chr(v7, P(&t->at<u8>(136)), P(&t->at<u8>(360)), P(&t->at<u8>(296)));
         v8 = name2id("P_ZNSD01");
-        get_demo_chr(v8, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(91)), P((int **)&t->at<u8>(74)));
+        get_demo_chr(v8, P(&t->at<u8>(136)), P(&t->at<u8>(364)), P(&t->at<u8>(296)));
         mem<u16>(t->at<u32>(360) + 8) = 0;
         mem<u16>(t->at<u32>(360) + 12) = 0;
         mem<u16>(t->at<u32>(360) + 14) = 1;
@@ -4970,7 +4970,7 @@ void effect384_move(task_st* t) {
   }
   t->at<u32>(356) = 0;
   v4 = name2id(P(t->at<u32>(304)));
-  get_demo_chr(v4, P(&t->at<u8>(88)), P((u32*)&t->at<u8>(89)), P((int **)&t->at<u8>(75)));
+  get_demo_chr(v4, P(&t->at<u8>(88)), P(&t->at<u8>(356)), P(&t->at<u8>(300)));
   if ( t->at<u32>(356) )
   {
     if ( mem<u32>(t->at<u32>(300)) )
@@ -4980,7 +4980,7 @@ void effect384_move(task_st* t) {
     if ( !t->at<u8>(24) )
     {
       v5 = name2id("b_shdu00");
-      get_demo_chr(v5, P(v6), P((u32*)&t->at<u8>(90)), P((int **)&t->at<u8>(74)));
+      get_demo_chr(v5, P(v6), P(&t->at<u8>(360)), P(&t->at<u8>(296)));
       mem<u16>(t->at<u32>(360) + 8) = 0;
       mem<u16>(t->at<u32>(360) + 12) = 0;
       mem<u16>(t->at<u32>(360) + 14) = 1;
@@ -5197,7 +5197,7 @@ void effect387_move(task_st* t) {
   }
   t->at<u32>(356) = 0;
   v4 = name2id(P(t->at<u32>(304)));
-  get_demo_chr(v4, P(&t->at<u8>(88)), P((u32*)&t->at<u8>(89)), P((int **)&t->at<u8>(74)));
+  get_demo_chr(v4, P(&t->at<u8>(88)), P(&t->at<u8>(356)), P(&t->at<u8>(296)));
   if ( t->at<u32>(356) )
   {
     result = t->at<u32>(296);
@@ -5208,7 +5208,7 @@ void effect387_move(task_st* t) {
     if ( !t->at<u8>(24) )
     {
       v5 = name2id("B_SADD00");
-      get_demo_chr(v5, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(90)), P((int **)&t->at<u8>(75)));
+      get_demo_chr(v5, P(&t->at<u8>(136)), P(&t->at<u8>(360)), P(&t->at<u8>(300)));
       mem<u16>(t->at<u32>(360) + 8) = 0;
       mem<u16>(t->at<u32>(360) + 12) = 0;
       mem<u16>(t->at<u32>(360) + 14) = 1;
@@ -5256,7 +5256,7 @@ void effect388_move(task_st* t) {
   }
   t->at<u32>(356) = 0;
   v4 = name2id(P(t->at<u32>(300)));
-  get_demo_chr(v4, P(&t->at<u8>(88)), P((u32*)&t->at<u8>(89)), P((int **)&t->at<u8>(73)));
+  get_demo_chr(v4, P(&t->at<u8>(88)), P(&t->at<u8>(356)), P(&t->at<u8>(292)));
   if ( t->at<u32>(356) )
   {
     result = t->at<u32>(292);
@@ -5297,11 +5297,11 @@ void effect388_move(task_st* t) {
     else if ( v5 >= 0 )
     {
       v6 = name2id("B_MJED00");
-      get_demo_chr(v6, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(90)), P((int **)&t->at<u8>(74)));
+      get_demo_chr(v6, P(&t->at<u8>(136)), P(&t->at<u8>(360)), P(&t->at<u8>(296)));
       v7 = name2id("B_MJED01");
-      get_demo_chr(v7, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(91)), P((int **)&t->at<u8>(74)));
+      get_demo_chr(v7, P(&t->at<u8>(136)), P(&t->at<u8>(364)), P(&t->at<u8>(296)));
       v8 = name2id("B_MJED02");
-      get_demo_chr(v8, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(92)), P((int **)&t->at<u8>(74)));
+      get_demo_chr(v8, P(&t->at<u8>(136)), P(&t->at<u8>(368)), P(&t->at<u8>(296)));
       mem<u16>(t->at<u32>(360) + 8) = 0;
       mem<u16>(t->at<u32>(360) + 12) = 0;
       mem<u16>(t->at<u32>(360) + 14) = 1;
@@ -5526,7 +5526,7 @@ void effect390_move(task_st* t) {
   }
   t->at<u32>(348) = 0;
   v4 = name2id(P(t->at<u32>(248)));
-  get_demo_chr(v4, P(&t->at<u8>(88)), P((u32*)&t->at<u8>(87)), P((int **)&t->at<u8>(60)));
+  get_demo_chr(v4, P(&t->at<u8>(88)), P(&t->at<u8>(348)), P(&t->at<u8>(240)));
   if ( t->at<u32>(348) )
   {
     if ( mem<u32>(t->at<u32>(240)) )
@@ -5536,7 +5536,7 @@ void effect390_move(task_st* t) {
     if ( !t->at<u8>(24) )
     {
       v5 = name2id("D_FFHR00");
-      get_demo_chr(v5, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(88)), P((int **)&t->at<u8>(61)));
+      get_demo_chr(v5, P(&t->at<u8>(136)), P(&t->at<u8>(352)), P(&t->at<u8>(244)));
       mem<u16>(t->at<u32>(352) + 8) = 0;
       mem<u16>(t->at<u32>(352) + 12) = 0;
       mem<u16>(t->at<u32>(352) + 14) = 1;
@@ -5587,7 +5587,7 @@ void effect391_move(task_st* t) {
   }
   t->at<u32>(356) = 0;
   v5 = name2id(P(t->at<u32>(304)));
-  get_demo_chr(v5, P(&t->at<u8>(88)), P((u32*)&t->at<u8>(89)), P((int **)&t->at<u8>(74)));
+  get_demo_chr(v5, P(&t->at<u8>(88)), P(&t->at<u8>(356)), P(&t->at<u8>(296)));
   if ( t->at<u32>(356) )
   {
     result = t->at<u32>(296);
@@ -5598,7 +5598,7 @@ void effect391_move(task_st* t) {
     if ( !t->at<u8>(24) )
     {
       v6 = name2id("D_IPGS00");
-      get_demo_chr(v6, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(90)), P((int **)&t->at<u8>(75)));
+      get_demo_chr(v6, P(&t->at<u8>(136)), P(&t->at<u8>(360)), P(&t->at<u8>(300)));
       mem<u16>(t->at<u32>(360) + 8) = 0;
       mem<u16>(t->at<u32>(360) + 12) = 0;
       mem<u16>(t->at<u32>(360) + 14) = 1;
@@ -5660,7 +5660,7 @@ void effect392_move(task_st* t) {
   }
   t->at<u32>(356) = 0;
   v5 = name2id(P(t->at<u32>(304)));
-  get_demo_chr(v5, P(&t->at<u8>(88)), P((u32*)&t->at<u8>(89)), P((int **)&t->at<u8>(74)));
+  get_demo_chr(v5, P(&t->at<u8>(88)), P(&t->at<u8>(356)), P(&t->at<u8>(296)));
   if ( t->at<u32>(356) )
   {
     if ( mem<u32>(t->at<u32>(296)) )
@@ -5685,7 +5685,7 @@ void effect392_move(task_st* t) {
       else if ( !t->at<u8>(24) )
       {
         v6 = name2id("B_IPDY07");
-        get_demo_chr(v6, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(97)), P((int **)&t->at<u8>(75)));
+        get_demo_chr(v6, P(&t->at<u8>(136)), P(&t->at<u8>(388)), P(&t->at<u8>(300)));
         mem<u16>(t->at<u32>(388) + 8) = 0;
         mem<u16>(t->at<u32>(388) + 12) = 0;
         mem<u16>(t->at<u32>(388) + 14) = 1;
@@ -5693,15 +5693,15 @@ void effect392_move(task_st* t) {
         v7 = t->at<s16>(40);
         if ( v7 == 406 )
         {
-          make_eparts( 1654, 16.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P((s32*)&t->at<u8>(73)), P(&t->at<u8>(308)), P(t));
-          make_eparts( 1655, 16.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P((s32*)&t->at<u8>(73)), P(&t->at<u8>(308)), P(t));
-          make_eparts( 1656, 16.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P((s32*)&t->at<u8>(73)), P(&t->at<u8>(308)), P(t));
+          make_eparts( 1654, 16.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P(&t->at<u8>(292)), P(&t->at<u8>(308)), P(t));
+          make_eparts( 1655, 16.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P(&t->at<u8>(292)), P(&t->at<u8>(308)), P(t));
+          make_eparts( 1656, 16.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P(&t->at<u8>(292)), P(&t->at<u8>(308)), P(t));
         }
         else if ( v7 == 392 )
         {
-          make_eparts( 1654, 5.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P((s32*)&t->at<u8>(73)), P(&t->at<u8>(308)), P(t));
-          make_eparts( 1655, 5.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P((s32*)&t->at<u8>(73)), P(&t->at<u8>(308)), P(t));
-          make_eparts( 1656, 5.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P((s32*)&t->at<u8>(73)), P(&t->at<u8>(308)), P(t));
+          make_eparts( 1654, 5.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P(&t->at<u8>(292)), P(&t->at<u8>(308)), P(t));
+          make_eparts( 1655, 5.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P(&t->at<u8>(292)), P(&t->at<u8>(308)), P(t));
+          make_eparts( 1656, 5.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), P(&t->at<u8>(292)), P(&t->at<u8>(308)), P(t));
         }
         ++t->at<u8>(24);
       }
@@ -5862,7 +5862,7 @@ LABEL_13:
 LABEL_18:
   t->at<u32>(360) = 0;
   v6 = name2id(P(t->at<u32>(308)));
-  get_demo_chr(v6, P(&t->at<u8>(88)), P((u32*)&t->at<u8>(90)), P((int **)&t->at<u8>(75)));
+  get_demo_chr(v6, P(&t->at<u8>(88)), P(&t->at<u8>(360)), P(&t->at<u8>(300)));
   if ( !t->at<u32>(360) )
   {
     t->at<u32>(296) = 2;
@@ -6025,7 +6025,7 @@ void effect396_move(task_st* t) {
   }
   t->at<u32>(356) = 0;
   v4 = name2id(P(t->at<u32>(304)));
-  get_demo_chr(v4, P(&t->at<u8>(88)), P((u32*)&t->at<u8>(89)), P((int **)&t->at<u8>(74)));
+  get_demo_chr(v4, P(&t->at<u8>(88)), P(&t->at<u8>(356)), P(&t->at<u8>(296)));
   if ( t->at<u32>(356) )
   {
     result = t->at<u32>(296);
@@ -6036,7 +6036,7 @@ void effect396_move(task_st* t) {
     if ( !t->at<u8>(24) )
     {
       v5 = name2id("B_FEDM00");
-      get_demo_chr(v5, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(90)), P((int **)&t->at<u8>(75)));
+      get_demo_chr(v5, P(&t->at<u8>(136)), P(&t->at<u8>(360)), P(&t->at<u8>(300)));
       mem<u16>(t->at<u32>(360) + 8) = 0;
       mem<u16>(t->at<u32>(360) + 12) = 0;
       mem<u16>(t->at<u32>(360) + 14) = 1;
@@ -6179,7 +6179,7 @@ void effect398_move(task_st* t) {
   }
   t->at<u32>(356) = 0;
   v4 = name2id(P(t->at<u32>(304)));
-  get_demo_chr(v4, P(&t->at<u8>(88)), P((u32*)&t->at<u8>(89)), P((int **)&t->at<u8>(74)));
+  get_demo_chr(v4, P(&t->at<u8>(88)), P(&t->at<u8>(356)), P(&t->at<u8>(296)));
   if ( t->at<u32>(356) )
   {
     if ( mem<u32>(t->at<u32>(296)) )
@@ -6204,7 +6204,7 @@ void effect398_move(task_st* t) {
       else if ( !t->at<u8>(24) )
       {
         v5 = name2id("D_FMMD00");
-        get_demo_chr(v5, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(90)), P((int **)&t->at<u8>(75)));
+        get_demo_chr(v5, P(&t->at<u8>(136)), P(&t->at<u8>(360)), P(&t->at<u8>(300)));
         mem<u16>(t->at<u32>(360) + 8) = 0;
         mem<u16>(t->at<u32>(360) + 12) = 0;
         mem<u16>(t->at<u32>(360) + 14) = 1;

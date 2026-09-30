@@ -8025,57 +8025,57 @@ void effect182_move(task_st* t) {
     if ( !t->at<u8>(24) )
       t->at<u8>(24) = 1;
     result = (s32)(gc<u8>(0x803E0000));
-    v3 = mem<s16>(g_plChr + 8);
+    v3 = mem<s16>(((u32)(g_plChr)) + 8);
     switch ( v3 )
     {
       case 2:
-        v4 = mem<s16>(g_plChr + 12);
+        v4 = mem<s16>(((u32)(g_plChr)) + 12);
         switch ( v4 )
         {
           case 8:
           case 11:
             rot_trans_vect(P((gc<u8>(0x8036C6D4))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
             return make_eparts( 1420, t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, nullptr, nullptr, P(t->at<u32>(200)), P(t));
           case 15:
             rot_trans_vect(P((gc<u8>(0x8036C710))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
             return make_eparts( 1420, t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, nullptr, nullptr, P(t->at<u32>(200)), P(t));
           case 28:
           case 31:
             rot_trans_vect(P((gc<u8>(0x8036C6E0))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
             return make_eparts( 1420, t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, nullptr, nullptr, P(t->at<u32>(200)), P(t));
           case 35:
             rot_trans_vect(P((gc<u8>(0x8036C71C))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
             return make_eparts( 1420, t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, nullptr, nullptr, P(t->at<u32>(200)), P(t));
         }
         break;
       case 3:
-        v5 = mem<s16>(g_plChr + 12);
+        v5 = mem<s16>(((u32)(g_plChr)) + 12);
         if ( v5 == 17 || v5 == 19 )
         {
           rot_trans_vect(P((gc<u8>(0x8036C6EC))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
           return make_eparts( 1420, t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.5f, nullptr, nullptr, P(t->at<u32>(200)), P(t));
         }
         break;
       case 4:
-        result = (u32)((u64)(1717986919LL * mem<s16>(g_plChr + 12)) >> 32) >> 31;
-        if ( !(mem<s16>(g_plChr + 12) % 5) )
+        result = (u32)((u64)(1717986919LL * mem<s16>(((u32)(g_plChr)) + 12)) >> 32) >> 31;
+        if ( !(mem<s16>(((u32)(g_plChr)) + 12) % 5) )
         {
           rot_trans_vect(P((gc<u8>(0x8036C6F8))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
           return make_eparts( 1420, t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, nullptr, nullptr, P(t->at<u32>(200)), P(t));
         }
         break;
       case 5:
-        v6 = mem<s16>(g_plChr + 12);
+        v6 = mem<s16>(((u32)(g_plChr)) + 12);
         if ( v6 == 13 || v6 == 15 )
         {
           rot_trans_vect(P((gc<u8>(0x8036C704))), P(&t->at<u8>(44)), P(&G<u8>(0x803E75C4)));
-          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
           return make_eparts( 1420, t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.5f, nullptr, nullptr, P(t->at<u32>(200)), P(t));
         }
         break;

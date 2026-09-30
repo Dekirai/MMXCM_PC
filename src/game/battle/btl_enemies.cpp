@@ -1360,7 +1360,7 @@ void em00_efc_init_task(task_st* t) {
   t->at<u32>(156) = P(mem<u32>(v6 + 156));
   t->at<u32>(152) = 1;
   v12 = mem<u32>(v6 + 156) ^ 0x80000000;
-  make_eparts( 578, (f32)((f32)v12 - (f32)v2), v1, v3, v5, P(&t->at<u8>(168)), P((s32*)&t->at<u8>(38)), nullptr, P(t));
+  make_eparts( 578, (f32)((f32)v12 - (f32)v2), v1, v3, v5, P(&t->at<u8>(168)), P(&t->at<u8>(152)), nullptr, P(t));
   v7 = t->at<u32>(12);
   v8 = G<s32>(0x805ABDF8) + 43896 * t->at<u32>(156);
   if ( mem<u16>(v8) )
@@ -1475,7 +1475,7 @@ void em01_efc_task(task_st* t) {
               unit_matrix(P(&t->at<u8>(168)));
               rot_y_matrix(-16384, P(&t->at<u8>(168)));
               trans_matrix(mem<f32>(v9 + (18)), mem<f32>(v9 + (19)), mem<f32>(v9 + (20)), P(&t->at<u8>(168)));
-              make_eparts( 598, v19, 0.0f, v20, 1.0f, P(&t->at<u8>(168)), P((s32*)&t->at<u8>(38)), nullptr, P(t));
+              make_eparts( 598, v19, 0.0f, v20, 1.0f, P(&t->at<u8>(168)), P(&t->at<u8>(152)), nullptr, P(t));
             }
           }
         }

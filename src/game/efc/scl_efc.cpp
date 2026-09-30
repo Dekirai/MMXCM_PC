@@ -731,7 +731,7 @@ void s0706_teki(task_st* t) {
         v2 = 19000.0f;
         t->at<f32>(44) = 21000.0f;
         t->at<f32>(52) = v2;
-        clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+        clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
         unit_matrix(P(&t->at<u8>(56)));
         trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(56)));
         ++t->at<u8>(24);
@@ -742,7 +742,7 @@ void s0706_teki(task_st* t) {
         v3 = -21000.0f;
         t->at<f32>(44) = -34000.0f;
         t->at<f32>(52) = v3;
-        clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+        clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
         unit_matrix(P(&t->at<u8>(56)));
         trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(56)));
         ++t->at<u8>(24);
@@ -756,7 +756,7 @@ void s0706_teki(task_st* t) {
           v4 = -18000.0f;
           t->at<f32>(44) = 21000.0f;
           t->at<f32>(52) = v4;
-          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+          clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
           unit_matrix(P(&t->at<u8>(56)));
           trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(56)));
           ++t->at<u8>(24);
@@ -900,7 +900,7 @@ void s0706_in(task_st* t) {
 
   if ( !t->at<u8>(24) )
   {
-    clg_floor_check(0.0f, -38000.0f, P(v6), nullptr, P((u32*)&t->at<u8>(39)));
+    clg_floor_check(0.0f, -38000.0f, P(v6), nullptr, P(&t->at<u8>(156)));
     ++t->at<u8>(24);
   }
   unit_matrix(P(&t->at<u8>(56)));
@@ -2013,7 +2013,7 @@ void s08_photo(task_st* t) {
           v11 = name2id("kaiwa08");
           make_kaiwawin(v11, mem<s16>(gc<u8>(0x802C3400) + 2 * (t->at<s16>(42))), P(t));
           v12 = name2id("f09");
-          make_npc_face(1, v12, P((char*)&t->at<u8>(26)), P(t->at<u32>(20) + 1), P(t));
+          make_npc_face(1, v12, P(&t->at<u8>(26)), P(t->at<u32>(20) + 1), P(t));
           ++t->at<u8>(25);
         }
       }
@@ -2287,7 +2287,7 @@ void s0309_panel(task_st* t) {
   }
   else if ( v2 >= 0 )
   {
-    clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(27)), nullptr, nullptr);
+    clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(108)), nullptr, nullptr);
     t->at<u32>(56) = 100;
     ++t->at<u8>(24);
   }
@@ -2328,7 +2328,7 @@ void s0309_nana(task_st* t) {
       t->at<f32>(120) = t->at<f32>(52);
       t->at<f32>(124) = v3;
       entry_clg_circle(P(&t->at<u8>(108)));
-      clg_floor_check( t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, P((u32*)&t->at<u8>(26)));
+      clg_floor_check( t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, P(&t->at<u8>(104)));
       t->at<u32>(128) = 2;
       v4 = 1000.0f;
       t->at<u32>(132) = 0;
@@ -2988,7 +2988,7 @@ void s0305sea(task_st* t) {
       rot_y_matrix(g_plYaw + 0x8000, P(&t->at<u8>(104)));
       trans_matrix(g_plX, (f32)(g_plY - 5.0f), g_plZ, P(&t->at<u8>(104)));
       v26 = name2id("t00");
-      disp_eob(P(&t->at<u8>(104)), P((u8*)(g_plChr + 3864)), v26, g_plFloorColor, 17, 13);
+      disp_eob(P(&t->at<u8>(104)), P((u8*)(((u32)(g_plChr)) + 3864)), v26, g_plFloorColor, 17, 13);
     }
   }
   t->at<f32>(212) = t->at<f32>(212) + 0.001;
@@ -3721,7 +3721,7 @@ void s0706_03(task_st* t) {
     v2 = t->at<f32>(52);
     v3 = (f32)(t->at<f32>(44) - 2000.0f);
   }
-  clg_floor_check(v3, v2, P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+  clg_floor_check(v3, v2, P(&t->at<u8>(48)), nullptr, nullptr);
   unit_matrix(P(&t->at<u8>(56)));
   trans_matrix(0.0f, 0.0f, -200.0f, P(&t->at<u8>(56)));
   rot_y_matrix(v1, P(&t->at<u8>(56)));
@@ -3821,7 +3821,7 @@ void s0706_01(task_st* t) {
     default:
       break;
   }
-  clg_floor_check(v4, v3, P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+  clg_floor_check(v4, v3, P(&t->at<u8>(48)), nullptr, nullptr);
   unit_matrix(P(&t->at<u8>(56)));
   trans_matrix(0.0f, 0.0f, -200.0f, P(&t->at<u8>(56)));
   rot_y_matrix(v2, P(&t->at<u8>(56)));
@@ -4047,7 +4047,7 @@ void s0706_00(task_st* t) {
     v61 = ((v14 % 360) << 16) ^ 0x80000000;
     v62 = (s32)(((f64)(s32)(((v14 % 360) << 16))) / 360.0);
     t->at<u16>(232) = P(loword(v62));
-    make_eparts(2372, v15, v16, v17, v18, P(&t->at<u8>(104)), P((s32*)&t->at<u8>(53)), nullptr, P(t));
+    make_eparts(2372, v15, v16, v17, v18, P(&t->at<u8>(104)), P(&t->at<u8>(212)), nullptr, P(t));
     ++t->at<u8>(24);
   }
   v22 = name2id("k23");
@@ -4221,7 +4221,7 @@ void s07_evt(task_st* t) {
       {
         t->at<f32>(104) = 0.0f;
         t->at<u8>(25) = 0;
-        clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+        clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
         if ( check_flag(1062) )
         {
           if ( check_flag(1063) )
@@ -4354,7 +4354,7 @@ void s0401_door(task_st* t) {
     t->at<f32>(108) = 100.0f;
     v6 = 50.0f;
     t->at<f32>(104) = v5;
-    clg_floor_check( t->at<f32>(44), (f32)(t->at<f32>(52) - (f32)v6), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+    clg_floor_check( t->at<f32>(44), (f32)(t->at<f32>(52) - (f32)v6), P(&t->at<u8>(48)), nullptr, nullptr);
     v7 = 0;
     t->at<f32>(48) = t->at<f32>(48) - 50.0f;
     if ( g_area != 3 )
@@ -4802,7 +4802,7 @@ void s07_enpipe(task_st* t) {
     v2 = (s8)t->at<u8>(24);
     if ( v2 == 1 )
     {
-      entry_lockon(nullptr, P((f32*)&t->at<u8>(11)), P((f32*)&t->at<u8>(27)), P((f32*)&t->at<u8>(13)), P((s32*)&t->at<u8>(26)));
+      entry_lockon(nullptr, P(&t->at<u8>(44)), P(&t->at<u8>(108)), P(&t->at<u8>(52)), P(&t->at<u8>(104)));
       if ( t->at<u32>(104) == 1 )
       {
         t->child_done = 0;
@@ -4909,7 +4909,7 @@ void sand_storm(task_st* t) {
         v6 = (f32)((f64)(s32)((((s16)v23 ^ 0x80000000)) ^ 0x80000000));
         t->at<f32>(44) = (f32)(v15[0] * (f32)((f64)(s32)((s16)v23))) + G<f32>(0x804A4100);
         t->at<f32>(52) = (f32)(mem<f32>(&v16) * (f32)v6) + G<f32>(0x804A4108);
-        clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+        clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
         v7 = rand();
         v8 = t->at<f32>(44);
         v9 = t->at<f32>(48);

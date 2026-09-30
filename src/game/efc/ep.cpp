@@ -1099,7 +1099,7 @@ void eparts760_move(task_st* t) {
           }
           else
           {
-            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P((f32*)&t->at<u8>(12)), nullptr, nullptr);
+            clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
             t->at<f32>(48) = -500.0f;
             v86 = (t->at<s16>(242) << 16) ^ 0x80000000;
             v14 = get_cos((s32)(((f64)(s32)((t->at<s16>(242) << 16))) / 360.0));

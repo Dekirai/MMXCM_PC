@@ -12459,7 +12459,7 @@ void effect064_move(task_st* t) {
       if ( v5 == 445 )
       {
         v6 = name2id("d00_2");
-        get_demo_chr(v6, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(123)), P((int **)&t->at<u8>(49)));
+        get_demo_chr(v6, P(&t->at<u8>(136)), P(&t->at<u8>(492)), P(&t->at<u8>(196)));
         set_seq3(P((gc<u8>(0x803C1F78))), P(&t->at<u8>(260)));
         unit_matrix(P(&t->at<u8>(88)));
         v7 = t->at<s16>(206);
@@ -12488,7 +12488,7 @@ void effect064_move(task_st* t) {
       else
       {
         v9 = name2id("d00_2");
-        get_demo_chr(v9, P(&t->at<u8>(136)), P((u32*)&t->at<u8>(123)), P((int **)&t->at<u8>(49)));
+        get_demo_chr(v9, P(&t->at<u8>(136)), P(&t->at<u8>(492)), P(&t->at<u8>(196)));
         set_seq3(P((gc<u8>(0x803C1EC8))), P(&t->at<u8>(260)));
       }
       t->at<u32>(184) = P(&t->at<u8>(136));
@@ -15279,7 +15279,7 @@ void effect083_move(task_st* t) {
     f64 v12 = 0;
     u8* v13 = nullptr;
 
-  v3 = P(mem<u32>((u32)(&t->at<u8>(50))));
+  v3 = P(*(&t->at<u8>(200)));
   result = (s32)&g_frameCount;
   if ( !g_pauseCount )
   {
@@ -15807,7 +15807,7 @@ void effect087_move(task_st* t) {
     f64 v5 = 0;
     f64 v6 = 0;
 
-  v3 = P(mem<u32>((u32)(&t->at<u8>(50))));
+  v3 = P(*(&t->at<u8>(200)));
   result = (s32)&g_frameCount;
   if ( !g_pauseCount )
   {
@@ -16199,11 +16199,11 @@ void effect088_move(task_st* t) {
             v6 = t->at<s16>(278) ^ 0x80000000;
             v5 = t->at<s16>(274) ^ 0x80000000;
             v4 = t->at<s16>(272) ^ 0x80000000;
-            make_eparts( result, (f32)((f64)(s32)(t->at<s16>(272))), (f32)((f64)(s32)(t->at<s16>(274))), (f32)((f64)(s32)(t->at<s16>(276))), (f32)((f32)((f32)((f64)(s32)(t->at<s16>(278))) / 100.0f) * t->at<f32>(56)), P(t->at<u32>(184)), P((s32*)&t->at<u8>(47)), P(t->at<u32>(200)), P(t));
+            make_eparts( result, (f32)((f64)(s32)(t->at<s16>(272))), (f32)((f64)(s32)(t->at<s16>(274))), (f32)((f64)(s32)(t->at<s16>(276))), (f32)((f32)((f32)((f64)(s32)(t->at<s16>(278))) / 100.0f) * t->at<f32>(56)), P(t->at<u32>(184)), P(&t->at<u8>(188)), P(t->at<u32>(200)), P(t));
             break;
           case 2:
             v7 = t->at<s16>(278) ^ 0x80000000;
-            make_eparts( result, 0.0f, 0.0f, 0.0f, (f32)((f32)((f32)((f64)(s32)(t->at<s16>(278))) / 100.0f) * t->at<f32>(56)), nullptr, P((s32*)&t->at<u8>(47)), nullptr, P(t));
+            make_eparts( result, 0.0f, 0.0f, 0.0f, (f32)((f32)((f32)((f64)(s32)(t->at<s16>(278))) / 100.0f) * t->at<f32>(56)), nullptr, P(&t->at<u8>(188)), nullptr, P(t));
             break;
         }
         t->at<u16>(270) = -1;
