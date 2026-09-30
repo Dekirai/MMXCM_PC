@@ -56,3 +56,6 @@ inline u8 rd8(const void* p) { return *static_cast<const u8*>(p); }
 inline u8 rd8(u32 address) { return *reinterpret_cast<const u8*>(static_cast<std::uintptr_t>(address)); }
 inline s8 rds8(const void* p) { return *static_cast<const s8*>(p); }
 inline s8 rds8(u32 address) { return *reinterpret_cast<const s8*>(static_cast<std::uintptr_t>(address)); }
+inline void wr32(u32 address, u32 v) { wr32(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
+inline void wr16(u32 address, u16 v) { wr16(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
+inline void wrf32(u32 address, f32 v) { wrf32(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }

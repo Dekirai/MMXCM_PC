@@ -86,13 +86,6 @@ void thankyou(task_st* t) { g_gameMode = 0; done_task(t, "thankyou"); }
 void mdemo(task_st* t) { g_gameMode = 0; done_task(t, "mdemo"); }
 void staff(task_st* t) { g_gameMode = 2; done_task(t, "staff"); }
 void gameover(task_st* t) { g_gameMode = 11; done_task(t, "gameover"); }
-void make_demo(task_st* parent) {
-    log_once("demo: not implemented yet");
-    g_gameMode = 7;
-    g_gameMode2 = 0x010041;
-    completing_child(parent, 1);
-}
-void disp_loading() {}
 void make_demoview(task_st* parent) { log_once("demoview: not implemented yet"); completing_child(parent, 1); }
 void check_target_data(s32) {}
 void make_worldmap(task_st* parent) { log_once("worldmap: not implemented yet"); completing_child(parent, 1); }
@@ -151,3 +144,10 @@ void make_haken(task_st* parent) { completing_child(parent, 1); }
 void make_figure(task_st* parent) { completing_child(parent, 1); }
 void make_design(task_st* parent) { completing_child(parent, 1); }
 void make_bgmplayer(task_st* parent) { completing_child(parent, 1); }
+void make_demo(task_st* parent) {
+    log_once("demo: not implemented yet");
+    g_gameMode = 7;
+    g_gameMode2 = 0x010041;
+    completing_child(parent, 1);
+}
+void disp_loading() {}

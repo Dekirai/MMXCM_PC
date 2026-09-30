@@ -7,6 +7,8 @@
 #include "game/sound.h"
 #include "game/subsystems.h"
 
+void script01(task_st* t);
+
 // 80073E98 script01__FP7task_st
 void script01(task_st* t) {
     s32 v2 = 0;
@@ -139,10 +141,10 @@ void script01(task_st* t) {
           t->at<u32>(32) = 0;
           t->child_done = 0;
           v9 = name2id("kaiwa01");
-          make_kaiwawin(v9, 3, t);
+          make_kaiwawin(v9, 3, P(t));
           t->at<u8>(25) = -94;
           v10 = name2id("f01");
-          make_npc_face(0, v10, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+          make_npc_face(0, v10, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
           ++t->at<u8>(24);
         }
       }
@@ -160,7 +162,7 @@ void script01(task_st* t) {
             g_plCollide = 1;
             g_plBlend = 17;
             mem<u32>(t->at<u32>(12) + 16) = 1;
-            return kill_task(t);
+            return kill_task(P(t));
           }
           else if ( v11 >= 100 )
           {
@@ -194,11 +196,7 @@ void script01(task_st* t) {
           a1 = mem<u32>(a1 + 16);
           if ( a1 == (u32)1 )
           {
-            if ( check_flag(31) != 1
-              || check_flag(32) != 1
-              || check_flag(33) != 1
-              || check_flag(34) != 1
-              || check_flag(19) )
+            if ( check_flag(31) != 1 || check_flag(32) != 1 || check_flag(33) != 1 || check_flag(34) != 1 || check_flag(19) )
             {
               goto LABEL_225;
             }
@@ -229,7 +227,7 @@ void script01(task_st* t) {
         {
           flag_on(33);
           v7 = name2id("kaiwa01");
-          return make_kaiwawin(v7, 16, t);
+          return make_kaiwawin(v7, 16, P(t));
         }
         else if ( v4 >= 4 )
         {
@@ -237,20 +235,20 @@ void script01(task_st* t) {
           {
             flag_on(34);
             v8 = name2id("kaiwa01");
-            return make_kaiwawin(v8, 17, t);
+            return make_kaiwawin(v8, 17, P(t));
           }
         }
         else if ( v4 == 2 )
         {
           flag_on(31);
           v5 = name2id("kaiwa01");
-          return make_kaiwawin(v5, 14, t);
+          return make_kaiwawin(v5, 14, P(t));
         }
         else if ( v4 >= 2 )
         {
           flag_on(32);
           v6 = name2id("kaiwa01");
-          return make_kaiwawin(v6, 15, t);
+          return make_kaiwawin(v6, 15, P(t));
         }
       }
       return;
@@ -266,10 +264,10 @@ void script01(task_st* t) {
           t->at<u32>(32) = 0;
           t->child_done = 0;
           v16 = name2id("kaiwa01");
-          make_kaiwawin(v16, 4, t);
+          make_kaiwawin(v16, 4, P(t));
           t->at<u8>(25) = -94;
           v17 = name2id("f01");
-          make_npc_face(0, v17, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+          make_npc_face(0, v17, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
           ++t->at<u8>(24);
         }
       }
@@ -288,7 +286,7 @@ LABEL_73:
             g_plCollide = 1;
             g_plBlend = 17;
             mem<u32>(t->at<u32>(12) + 16) = 1;
-            return kill_task(t);
+            return kill_task(P(t));
           }
           else if ( v18 >= 100 )
           {
@@ -317,7 +315,7 @@ LABEL_121:
             mem<u32>(a1 + 16) = 0;
             v34 = v33;
             v35 = name2id("kaiwa01");
-            return make_kaiwawin(v35, v34, t);
+            return make_kaiwawin(v35, v34, P(t));
           }
         }
       }
@@ -349,14 +347,14 @@ LABEL_121:
           mem<u32>(a1 + 16) = 0;
           flag_on(35);
           v15 = name2id("kaiwa01");
-          make_kaiwawin(v15, 18, t);
+          make_kaiwawin(v15, 18, P(t));
         }
         else if ( v2 == 6 )
         {
           mem<u32>(a1 + 16) = 0;
           flag_on(36);
           v14 = name2id("kaiwa01");
-          make_kaiwawin(v14, 19, t);
+          make_kaiwawin(v14, 19, P(t));
         }
         if ( check_flag(35) == 1 && check_flag(36) == 1 )
           flag_on(38);
@@ -380,13 +378,13 @@ LABEL_121:
           {
             ++t->at<u8>(24);
             v22 = name2id("kaiwa01");
-            make_kaiwawin(v22, 28, t);
+            make_kaiwawin(v22, 28, P(t));
           }
           else
           {
             ++t->at<u8>(24);
             v21 = name2id("kaiwa01");
-            make_kaiwawin(v21, 20, t);
+            make_kaiwawin(v21, 20, P(t));
           }
           break;
         case 1u:
@@ -404,7 +402,7 @@ LABEL_121:
             mem<u32>(a1 + 16) = 0;
             v25 = v24;
             v26 = name2id("kaiwa01");
-            make_kaiwawin(v26, v25, t);
+            make_kaiwawin(v26, v25, P(t));
           }
           break;
         case 2u:
@@ -430,7 +428,7 @@ LABEL_121:
           {
             flag_on(25);
             v28 = name2id("kaiwa01");
-            make_kaiwawin(v28, P(t->at<u32>(36)), t);
+            make_kaiwawin(v28, P(t->at<u32>(36)), P(t));
             t->child_done = 0;
             ++t->at<u8>(24);
           }
@@ -451,10 +449,10 @@ LABEL_121:
             t->at<u8>(28) = 0;
             t->child_done = 0;
             v29 = name2id("kaiwa01");
-            make_kaiwawin(v29, 1, t);
+            make_kaiwawin(v29, 1, P(t));
             t->at<u8>(25) = -94;
             v30 = name2id("f01");
-            make_npc_face(0, v30, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+            make_npc_face(0, v30, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
             ++t->at<u8>(24);
           }
           break;
@@ -503,7 +501,7 @@ LABEL_121:
       {
         mem<u32>(a1 + 16) = 0;
         v36 = name2id("kaiwa01");
-        make_kaiwawin(v36, 23, t);
+        make_kaiwawin(v36, 23, P(t));
         ++t->at<u8>(24);
       }
       return;
@@ -530,7 +528,7 @@ LABEL_121:
         g_plStep = 0;
         mem<u32>(a1 + 16) = 0;
         v38 = name2id("kaiwa01");
-        make_kaiwawin(v38, 29, t);
+        make_kaiwawin(v38, 29, P(t));
         ++t->at<u8>(24);
       }
       return;
@@ -546,10 +544,10 @@ LABEL_121:
           mem<u8>(a1 + 28) = 0;
           mem<u32>(a1 + 16) = 0;
           v41 = name2id("kaiwa01");
-          make_kaiwawin(v41, 100, t);
+          make_kaiwawin(v41, 100, P(t));
           t->at<u8>(25) = -94;
           v42 = name2id("f01");
-          make_npc_face(0, v42, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+          make_npc_face(0, v42, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
           ++t->at<u8>(24);
         }
       }
@@ -580,7 +578,7 @@ LABEL_121:
         g_plStep = 0;
         t->at<u8>(25) = -1;
         mem<u32>(t->at<u32>(12) + 16) = 1;
-        return kill_task(t);
+        return kill_task(P(t));
       }
       else if ( (s32)a1 >= 100 )
       {
@@ -606,10 +604,10 @@ LABEL_121:
         g_plStep = 0;
         t->child_done = 0;
         v43 = name2id("kaiwa01");
-        make_kaiwawin(v43, 11, t);
+        make_kaiwawin(v43, 11, P(t));
         t->at<u8>(25) = 34;
         v44 = name2id("f01");
-        make_npc_face(0, v44, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+        make_npc_face(0, v44, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
         ++t->at<u8>(24);
       }
       return;
@@ -624,10 +622,10 @@ LABEL_121:
           t->at<u32>(32) = 0;
           t->child_done = 0;
           v46 = name2id("kaiwa01");
-          make_kaiwawin(v46, 0, t);
+          make_kaiwawin(v46, 0, P(t));
           t->at<u8>(25) = -94;
           v47 = name2id("f01");
-          make_npc_face(0, v47, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+          make_npc_face(0, v47, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
           ++t->at<u8>(24);
         }
       }
@@ -666,10 +664,10 @@ LABEL_121:
           t->at<u32>(32) = 0;
           t->child_done = 0;
           v49 = name2id("kaiwa01");
-          make_kaiwawin(v49, 2, t);
+          make_kaiwawin(v49, 2, P(t));
           t->at<u8>(25) = -94;
           v50 = name2id("f01");
-          make_npc_face(0, v50, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+          make_npc_face(0, v50, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
           ++t->at<u8>(24);
         }
       }
@@ -711,15 +709,7 @@ LABEL_186:
       v51 = (s8)mem<u8>(a1 + 24);
       if ( v51 == 3 )
       {
-        eventeye_on(
-                          0,
-                          8000.0f,
-                          -950.0f,
-                          3030.0f,
-                          5850.0f,
-                          -1050.0f,
-                          4900.0f,
-                          54);
+        eventeye_on( 0, 8000.0f, -950.0f, 3030.0f, 5850.0f, -1050.0f, 4900.0f, 54);
         v54 = t->child_done;
         if ( v54 == 1 )
         {
@@ -734,7 +724,7 @@ LABEL_186:
           v56 = v55 - 100;
           t->at<u8>(25) = 34;
           v57 = name2id("kaiwa01");
-          return make_kaiwawin(v57, v56, t);
+          return make_kaiwawin(v57, v56, P(t));
         }
       }
       else if ( v51 >= 3 )
@@ -756,15 +746,7 @@ LABEL_186:
         }
         else if ( v51 < 5 )
         {
-          eventeye_on(
-            0,
-            8000.0f,
-            -950.0f,
-            3030.0f,
-            5850.0f,
-            -1050.0f,
-            4900.0f,
-            54);
+          eventeye_on( 0, 8000.0f, -950.0f, 3030.0f, 5850.0f, -1050.0f, 4900.0f, 54);
           a1 = t->child_done;
           if ( a1 == (u32)1 )
           {
@@ -772,7 +754,7 @@ LABEL_186:
             t->child_done = 0;
             set_string_dic(0, 0, 1);
             v58 = name2id("common");
-            make_kaiwawin(v58, 100, t);
+            make_kaiwawin(v58, 100, P(t));
             ++t->at<u8>(24);
           }
           else if ( (s32)a1 >= 100 )
@@ -783,15 +765,7 @@ LABEL_186:
       }
       else if ( v51 == 1 )
       {
-        eventeye_on(
-          0,
-          8000.0f,
-          -950.0f,
-          3030.0f,
-          5850.0f,
-          -1050.0f,
-          4900.0f,
-          54);
+        eventeye_on( 0, 8000.0f, -950.0f, 3030.0f, 5850.0f, -1050.0f, 4900.0f, 54);
         a1 = t->at<u32>(32);
         t->at<u32>(32) = a1 + 1;
         if ( (s32)(a1 + 1) > 60 )
@@ -802,22 +776,14 @@ LABEL_186:
       }
       else if ( v51 >= 1 )
       {
-        eventeye_on(
-          0,
-          8000.0f,
-          -950.0f,
-          3030.0f,
-          5850.0f,
-          -1050.0f,
-          4900.0f,
-          54);
+        eventeye_on( 0, 8000.0f, -950.0f, 3030.0f, 5850.0f, -1050.0f, 4900.0f, 54);
         flag_off(16);
         t->child_done = 0;
         v52 = name2id("kaiwa01");
-        make_kaiwawin(v52, 31, t);
+        make_kaiwawin(v52, 31, P(t));
         t->at<u8>(25) = 1;
         v53 = name2id("p00");
-        make_npc_face(0, v53, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+        make_npc_face(0, v53, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
         ++t->at<u8>(24);
       }
       else if ( v51 >= 0 )
@@ -825,15 +791,7 @@ LABEL_186:
         if ( check_flag(7) )
           goto LABEL_225;
         pl_add(1);
-        eventeye_on(
-          0,
-          8000.0f,
-          -950.0f,
-          3030.0f,
-          5850.0f,
-          -1050.0f,
-          4900.0f,
-          54);
+        eventeye_on( 0, 8000.0f, -950.0f, 3030.0f, 5850.0f, -1050.0f, 4900.0f, 54);
         flag_on(7);
         g_plMode = 2;
         g_plStep = 0;
@@ -856,7 +814,7 @@ LABEL_186:
           g_gameMode = 4;
           g_gameMode2 = 1;
         }
-        return kill_task(t);
+        return kill_task(P(t));
       }
       return;
     case 0x12:
@@ -896,7 +854,7 @@ LABEL_186:
           {
             flag_on(6);
             mem<u32>(t->at<u32>(12) + 16) = 1;
-            kill_task(t);
+            kill_task(P(t));
           }
           break;
         case 1u:
@@ -907,10 +865,10 @@ LABEL_186:
             t->at<u32>(32) = 0;
             t->child_done = 0;
             v59 = name2id("kaiwa01");
-            make_kaiwawin(v59, 10, t);
+            make_kaiwawin(v59, 10, P(t));
             t->at<u8>(25) = -94;
             v60 = name2id("f01");
-            make_npc_face(0, v60, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+            make_npc_face(0, v60, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
             ++t->at<u8>(24);
           }
           break;
@@ -922,7 +880,7 @@ LABEL_186:
             t->at<u8>(25) = -1;
             ++t->at<u8>(24);
             v61 = name2id("common");
-            make_kaiwawin(v61, 95, t);
+            make_kaiwawin(v61, 95, P(t));
           }
           else if ( (s32)a1 >= 100 )
           {
@@ -956,7 +914,7 @@ LABEL_186:
             g_plMode = 0;
             g_plStep = 0;
             mem<u32>(t->at<u32>(12) + 16) = 1;
-            kill_task(t);
+            kill_task(P(t));
           }
           break;
         default:
@@ -967,15 +925,7 @@ LABEL_186:
       v62 = (s8)mem<u8>(a1 + 24);
       if ( v62 == 2 )
       {
-        eventeye_on(
-          0,
-          18000.0f,
-          -2000.0f,
-          -11000.0f,
-          14000.0f,
-          -1000.0f,
-          -14000.0f,
-          54);
+        eventeye_on( 0, 18000.0f, -2000.0f, -11000.0f, 14000.0f, -1000.0f, -14000.0f, 54);
         a1 = (u32)(t->at<u8>(25) + 1);
         t->at<u8>(25) = (u8)a1;
         if ( (s8)a1 > 120 )
@@ -997,20 +947,12 @@ LABEL_186:
             g_plCollide = 1;
             g_plBlend = 17;
             mem<u32>(t->at<u32>(12) + 16) = -1;
-            return kill_task(t);
+            return kill_task(P(t));
           }
         }
         else if ( v62 < 4 )
         {
-          eventeye_on(
-            0,
-            18000.0f,
-            -2000.0f,
-            -11000.0f,
-            14000.0f,
-            -1000.0f,
-            -14000.0f,
-            54);
+          eventeye_on( 0, 18000.0f, -2000.0f, -11000.0f, 14000.0f, -1000.0f, -14000.0f, 54);
           a1 = (u32)check_fade();
           if ( !a1 )
           {
@@ -1057,7 +999,7 @@ LABEL_264:
       {
         if ( v63 == 14 )
         {
-          a1 = (u32)gc<u8>(0x803E0000);
+          a1 = (u32)(gc<u8>(0x803E0000));
           if ( g_plMode != 6 )
             t->at<u8>(24) = 15;
           return;
@@ -1072,12 +1014,12 @@ LABEL_264:
               {
                 flag_on(26);
                 v83 = name2id("kaiwa01");
-                make_kaiwawin(v83, 27, t);
+                make_kaiwawin(v83, 27, P(t));
               }
               else
               {
                 v84 = name2id("kaiwa01");
-                make_kaiwawin(v84, 26, t);
+                make_kaiwawin(v84, 26, P(t));
                 a1 = (u32)10;
                 t->at<u8>(24) = 10;
               }
@@ -1111,24 +1053,24 @@ LABEL_264:
             if ( v78 == 8 )
             {
               v80 = name2id("kaiwa01");
-              make_kaiwawin(v80, 6, t);
+              make_kaiwawin(v80, 6, P(t));
             }
             else if ( v78 >= 8 )
             {
               if ( v78 == 11 )
               {
                 v81 = name2id("kaiwa01");
-                make_kaiwawin(v81, 7, t);
+                make_kaiwawin(v81, 7, P(t));
               }
             }
             else if ( v78 == 5 )
             {
               v79 = name2id("kaiwa01");
-              make_kaiwawin(v79, 5, t);
+              make_kaiwawin(v79, 5, P(t));
             }
             t->at<u8>(25) = -94;
             v82 = name2id("f01");
-            make_npc_face(0, v82, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+            make_npc_face(0, v82, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
             t->at<u8>(24) = t->at<u8>(26);
           }
         }
@@ -1218,7 +1160,7 @@ LABEL_264:
               g_gameMode = 7;
               g_gameMode2 = -1;
               mem<u32>(mem<u32>(t->at<u32>(12) + 12) + 16) = 1;
-              return kill_task(t);
+              return kill_task(P(t));
             }
             else if ( (s32)a1 >= 100 )
             {
@@ -1240,7 +1182,7 @@ LABEL_264:
             else if ( v73 > 200 )
             {
               v74 = name2id("kaiwa01");
-              make_kaiwawin(v74, 26, t);
+              make_kaiwawin(v74, 26, P(t));
               t->at<u8>(24) = 10;
               t->child_done = 0;
               return;
@@ -1258,8 +1200,8 @@ LABEL_264:
             v77 = t->at<u32>(32);
             if ( v77 <= v75 || v77 >= v76 )
             {
-              a1 = (u32)g_pad;
-              if ( (G<s16>(0x80478582) & 0x100) != 0 )
+              a1 = (u32)g_pad[0].held;
+              if ( (g_pad[0].trig & 0x100) != 0 )
               {
                 t->at<u8>(28) = 10;
                 t->at<u8>(24) = 14;
@@ -1270,8 +1212,8 @@ LABEL_264:
             }
             else
             {
-              a1 = (u32)g_pad;
-              if ( (G<s16>(0x80478582) & 0x100) != 0 )
+              a1 = (u32)g_pad[0].held;
+              if ( (g_pad[0].trig & 0x100) != 0 )
               {
                 t->at<u8>(28) = 7;
                 t->at<u8>(24) = 14;
@@ -1314,14 +1256,14 @@ LABEL_264:
                 {
                   flag_on(26);
                   v70 = name2id("kaiwa01");
-                  make_kaiwawin(v70, P(t->at<u32>(36)), t);
+                  make_kaiwawin(v70, P(t->at<u32>(36)), P(t));
                   ++t->at<u8>(24);
                 }
                 else
                 {
                   t->child_done = 0;
                   v71 = name2id("kaiwa01");
-                  make_kaiwawin(v71, 26, t);
+                  make_kaiwawin(v71, 26, P(t));
                   t->at<u8>(24) = 9;
                 }
               }
@@ -1358,13 +1300,13 @@ LABEL_98:
               {
                 t->at<u8>(24) = 100;
                 v65 = name2id("kaiwa01");
-                return make_kaiwawin(v65, 30, t);
+                return make_kaiwawin(v65, 30, P(t));
               }
               else
               {
                 ++t->at<u8>(24);
                 v64 = name2id("kaiwa01");
-                return make_kaiwawin(v64, 24, t);
+                return make_kaiwawin(v64, 24, P(t));
               }
             }
             return;
@@ -1385,7 +1327,7 @@ LABEL_296:
             mem<u32>(a1 + 16) = 0;
             v68 = v67;
             v69 = name2id("kaiwa01");
-            return make_kaiwawin(v69, v68, t);
+            return make_kaiwawin(v69, v68, P(t));
           }
         }
       }
@@ -1394,15 +1336,7 @@ LABEL_296:
       v86 = (s8)mem<u8>(a1 + 24);
       if ( v86 == 2 )
       {
-        eventeye_on(
-          0,
-          15873.0f,
-          -2350.0f,
-          -11210.0f,
-          20894.0f,
-          -1050.0f,
-          -11593.0f,
-          54);
+        eventeye_on( 0, 15873.0f, -2350.0f, -11210.0f, 20894.0f, -1050.0f, -11593.0f, 54);
         a1 = t->child_done;
         if ( a1 == (u32)1 )
         {
@@ -1422,15 +1356,7 @@ LABEL_104:
         {
           if ( v86 < 4 )
           {
-            eventeye_on(
-              0,
-              15873.0f,
-              -2350.0f,
-              -11210.0f,
-              20894.0f,
-              -1050.0f,
-              -11593.0f,
-              54);
+            eventeye_on( 0, 15873.0f, -2350.0f, -11210.0f, 20894.0f, -1050.0f, -11593.0f, 54);
             a1 = t->at<u32>(32);
             t->at<u32>(32) = a1 + 1;
             if ( (s32)(a1 + 1) > 60 )
@@ -1438,24 +1364,16 @@ LABEL_104:
               t->at<u32>(32) = 0;
               t->child_done = 0;
               v89 = name2id("kaiwa01");
-              make_kaiwawin(v89, 9, t);
+              make_kaiwawin(v89, 9, P(t));
               t->at<u8>(25) = -94;
               v90 = name2id("f01");
-              make_npc_face(0, v90, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+              make_npc_face(0, v90, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
               ++t->at<u8>(24);
             }
           }
           return;
         }
-        eventeye_on(
-          0,
-          15873.0f,
-          -2350.0f,
-          -11210.0f,
-          20894.0f,
-          -1050.0f,
-          -11593.0f,
-          54);
+        eventeye_on( 0, 15873.0f, -2350.0f, -11210.0f, 20894.0f, -1050.0f, -11593.0f, 54);
         a1 = t->child_done;
         if ( a1 == (u32)1 )
         {
@@ -1473,21 +1391,13 @@ LABEL_410:
         t->child_done = 0;
         v91 = (u16)a1 - 100;
         v92 = name2id("kaiwa01");
-        return make_kaiwawin(v92, v91, t);
+        return make_kaiwawin(v92, v91, P(t));
       }
       if ( mem<u8>(a1 + 24) )
       {
         if ( v86 < 0 )
           return;
-        eventeye_on(
-          0,
-          15873.0f,
-          -2350.0f,
-          -11210.0f,
-          20894.0f,
-          -1050.0f,
-          -11593.0f,
-          54);
+        eventeye_on( 0, 15873.0f, -2350.0f, -11210.0f, 20894.0f, -1050.0f, -11593.0f, 54);
         g_plAnim = 8;
         g_plMode = 7;
         g_plStep = 0;
@@ -1515,15 +1425,7 @@ LABEL_410:
       }
       else
       {
-        eventeye_on(
-          0,
-          15873.0f,
-          -2350.0f,
-          -11210.0f,
-          20894.0f,
-          -1050.0f,
-          -11593.0f,
-          54);
+        eventeye_on( 0, 15873.0f, -2350.0f, -11210.0f, 20894.0f, -1050.0f, -11593.0f, 54);
         if ( check_flag(8) )
           goto LABEL_225;
         flag_off(6);
@@ -1532,7 +1434,7 @@ LABEL_410:
         ++t->at<u8>(24);
         t->child_done = 0;
         v87 = name2id("kaiwa01");
-        return make_kaiwawin(v87, 8, t);
+        return make_kaiwawin(v87, 8, P(t));
       }
       return;
     case 0x17:
@@ -1546,10 +1448,10 @@ LABEL_410:
           t->at<u32>(32) = 0;
           t->child_done = 0;
           v94 = name2id("kaiwa01");
-          make_kaiwawin(v94, 36, t);
+          make_kaiwawin(v94, 36, P(t));
           t->at<u8>(25) = -94;
           v95 = name2id("f01");
-          make_npc_face(0, v95, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+          make_npc_face(0, v95, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
           ++t->at<u8>(24);
         }
       }
@@ -1610,7 +1512,7 @@ LABEL_410:
       {
         mem<u32>(a1 + 16) = 0;
         v97 = name2id("kaiwa01");
-        make_kaiwawin(v97, 111, t);
+        make_kaiwawin(v97, 111, P(t));
         ++t->at<u8>(24);
       }
       return;
@@ -1640,7 +1542,7 @@ LABEL_410:
       {
         mem<u32>(a1 + 16) = 0;
         v99 = name2id("kaiwa01");
-        make_kaiwawin(v99, 112, t);
+        make_kaiwawin(v99, 112, P(t));
         ++t->at<u8>(24);
       }
       return;
@@ -1662,7 +1564,7 @@ LABEL_462:
           mem<u32>(a1 + 16) = 0;
           v102 = v37 - 100;
           v103 = name2id("kaiwa01");
-          return make_kaiwawin(v103, v102, t);
+          return make_kaiwawin(v103, v102, P(t));
         }
       }
       else if ( v100 >= 1 )
@@ -1678,7 +1580,7 @@ LABEL_464:
       {
         mem<u32>(a1 + 16) = 0;
         v101 = name2id("kaiwa01");
-        make_kaiwawin(v101, 113, t);
+        make_kaiwawin(v101, 113, P(t));
         ++t->at<u8>(24);
       }
       return;
@@ -1693,7 +1595,7 @@ LABEL_464:
           flag_on(1237);
           set_metto(14);
           mem<u32>(t->at<u32>(12) + 16) = 1;
-          return kill_task(t);
+          return kill_task(P(t));
         }
         else if ( (s32)a1 >= 100 )
         {
@@ -1705,7 +1607,7 @@ LABEL_464:
         mem<u32>(a1 + 16) = 0;
         set_string_dic(0, 12, 254);
         v104 = name2id("common");
-        make_kaiwawin(v104, 104, t);
+        make_kaiwawin(v104, 104, P(t));
         ++t->at<u8>(24);
       }
       return;
@@ -1727,7 +1629,7 @@ LABEL_471:
           t->child_done = 0;
           v105 = (u16)a1 - 100;
           v106 = name2id("common");
-          return make_kaiwawin(v106, v105, t);
+          return make_kaiwawin(v106, v105, P(t));
         }
       }
       else if ( v107 >= 1 )
@@ -1751,7 +1653,7 @@ LABEL_471:
         {
 LABEL_225:
           mem<u32>(t->at<u32>(12) + 16) = 1;
-          return kill_task(t);
+          return kill_task(P(t));
         }
         else
         {
@@ -1760,7 +1662,7 @@ LABEL_225:
           t->child_done = 0;
           set_string_dic(0, 2, 8);
           v108 = name2id("common");
-          make_kaiwawin(v108, 186, t);
+          make_kaiwawin(v108, 186, P(t));
           ++t->at<u8>(24);
         }
       }

@@ -7,6 +7,9 @@
 #include "game/sound.h"
 #include "game/subsystems.h"
 
+void set_houmotu(task_st* t);
+void script04(task_st* t);
+
 // 8007BD80 set_houmotu__FP7task_st
 void set_houmotu(task_st* t) {
     s32 result = 0;
@@ -64,12 +67,12 @@ void set_houmotu(task_st* t) {
       wr32(gc<u8>(0x802FA540), 10);
       wr32(gc<u8>(0x802FA54C), 262146);
       wr16(gc<u8>(0x802FA550), 1382);
-      make_ibg_stopper(t);
+      make_ibg_stopper(P(t));
       break;
     case 2:
       wr32(gc<u8>(0x802FA540), 10);
       wr16(gc<u8>(0x802FA550), 1382);
-      v3 = (u8*)gc<u8>(0x802FA540);
+      v3 = (u8*)(gc<u8>(0x802FA540));
       v4 = 0;
       wr32(gc<u8>(0x802FA54C), 262146);
       wr32(gc<u8>(0x802FA554), 10);
@@ -78,7 +81,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v3 != 10 )
-          make_itembox(P(v3), t);
+          make_itembox(P(v3), P(t));
         ++v4;
         v3 += 20;
       }
@@ -87,7 +90,7 @@ void set_houmotu(task_st* t) {
     case 3:
       wr32(gc<u8>(0x802FA540), 10);
       wr16(gc<u8>(0x802FA550), 1382);
-      v5 = (u8*)gc<u8>(0x802FA540);
+      v5 = (u8*)(gc<u8>(0x802FA540));
       v6 = 0;
       wr32(gc<u8>(0x802FA54C), 262147);
       wr32(gc<u8>(0x802FA554), 10);
@@ -96,7 +99,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v5 != 10 )
-          make_itembox(P(v5), t);
+          make_itembox(P(v5), P(t));
         ++v6;
         v5 += 20;
       }
@@ -104,7 +107,7 @@ void set_houmotu(task_st* t) {
       goto LABEL_102;
     case 4:
       wr32(gc<u8>(0x802FA540), 10);
-      v7 = (u8*)gc<u8>(0x802FA540);
+      v7 = (u8*)(gc<u8>(0x802FA540));
       v8 = 0;
       wr32(gc<u8>(0x802FA54C), 262148);
       wr16(gc<u8>(0x802FA550), 1382);
@@ -117,7 +120,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v7 != 10 )
-          make_itembox(P(v7), t);
+          make_itembox(P(v7), P(t));
         ++v8;
         v7 += 20;
       }
@@ -126,7 +129,7 @@ void set_houmotu(task_st* t) {
     case 5:
       wr32(gc<u8>(0x802FA540), 10);
       wr16(gc<u8>(0x802FA550), 1382);
-      v9 = (u8*)gc<u8>(0x802FA540);
+      v9 = (u8*)(gc<u8>(0x802FA540));
       v10 = 0;
       wr32(gc<u8>(0x802FA54C), 262146);
       wr32(gc<u8>(0x802FA554), 10);
@@ -135,7 +138,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v9 != 10 )
-          make_itembox(P(v9), t);
+          make_itembox(P(v9), P(t));
         ++v10;
         v9 += 20;
       }
@@ -144,7 +147,7 @@ void set_houmotu(task_st* t) {
     case 6:
       wr32(gc<u8>(0x802FA540), 10);
       wr16(gc<u8>(0x802FA550), 1382);
-      v11 = (u8*)gc<u8>(0x802FA540);
+      v11 = (u8*)(gc<u8>(0x802FA540));
       v12 = 0;
       wr32(gc<u8>(0x802FA54C), 262147);
       wr32(gc<u8>(0x802FA554), 10);
@@ -153,7 +156,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v11 != 10 )
-          make_itembox(P(v11), t);
+          make_itembox(P(v11), P(t));
         ++v12;
         v11 += 20;
       }
@@ -162,7 +165,7 @@ void set_houmotu(task_st* t) {
     case 7:
       v13 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v14 = (u8*)gc<u8>(0x802FA540);
+      v14 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262147);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -174,7 +177,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v14 != 10 )
-          make_itembox(P(v14), t);
+          make_itembox(P(v14), P(t));
         ++v13;
         v14 += 20;
       }
@@ -183,7 +186,7 @@ void set_houmotu(task_st* t) {
     case 8:
       v15 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v16 = (u8*)gc<u8>(0x802FA540);
+      v16 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262147);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -195,7 +198,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v16 != 10 )
-          make_itembox(P(v16), t);
+          make_itembox(P(v16), P(t));
         ++v15;
         v16 += 20;
       }
@@ -204,7 +207,7 @@ void set_houmotu(task_st* t) {
     case 9:
       v17 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v18 = (u8*)gc<u8>(0x802FA540);
+      v18 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262147);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -216,7 +219,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v18 != 10 )
-          make_itembox(P(v18), t);
+          make_itembox(P(v18), P(t));
         ++v17;
         v18 += 20;
       }
@@ -225,7 +228,7 @@ void set_houmotu(task_st* t) {
     case 10:
       v19 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v20 = (u8*)gc<u8>(0x802FA540);
+      v20 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262147);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -237,7 +240,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v20 != 10 )
-          make_itembox(P(v20), t);
+          make_itembox(P(v20), P(t));
         ++v19;
         v20 += 20;
       }
@@ -246,7 +249,7 @@ void set_houmotu(task_st* t) {
     case 11:
       v21 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v22 = (u8*)gc<u8>(0x802FA540);
+      v22 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262147);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -258,7 +261,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v22 != 10 )
-          make_itembox(P(v22), t);
+          make_itembox(P(v22), P(t));
         ++v21;
         v22 += 20;
       }
@@ -267,7 +270,7 @@ void set_houmotu(task_st* t) {
     case 12:
       v23 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v24 = (u8*)gc<u8>(0x802FA540);
+      v24 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262147);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -279,7 +282,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v24 != 10 )
-          make_itembox(P(v24), t);
+          make_itembox(P(v24), P(t));
         ++v23;
         v24 += 20;
       }
@@ -288,7 +291,7 @@ void set_houmotu(task_st* t) {
     case 13:
       v25 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v26 = (u8*)gc<u8>(0x802FA540);
+      v26 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262148);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -303,7 +306,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v26 != 10 )
-          make_itembox(P(v26), t);
+          make_itembox(P(v26), P(t));
         ++v25;
         v26 += 20;
       }
@@ -312,7 +315,7 @@ void set_houmotu(task_st* t) {
     case 14:
       v27 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v28 = (u8*)gc<u8>(0x802FA540);
+      v28 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262148);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -327,7 +330,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v28 != 10 )
-          make_itembox(P(v28), t);
+          make_itembox(P(v28), P(t));
         ++v27;
         v28 += 20;
       }
@@ -336,7 +339,7 @@ void set_houmotu(task_st* t) {
     case 15:
       v29 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v30 = (u8*)gc<u8>(0x802FA540);
+      v30 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262148);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -354,7 +357,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v30 != 10 )
-          make_itembox(P(v30), t);
+          make_itembox(P(v30), P(t));
         ++v29;
         v30 += 20;
       }
@@ -363,7 +366,7 @@ void set_houmotu(task_st* t) {
     case 16:
       v31 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v32 = (u8*)gc<u8>(0x802FA540);
+      v32 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262148);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -381,7 +384,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v32 != 10 )
-          make_itembox(P(v32), t);
+          make_itembox(P(v32), P(t));
         ++v31;
         v32 += 20;
       }
@@ -390,7 +393,7 @@ void set_houmotu(task_st* t) {
     case 17:
       v33 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v34 = (u8*)gc<u8>(0x802FA540);
+      v34 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262148);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -408,7 +411,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v34 != 10 )
-          make_itembox(P(v34), t);
+          make_itembox(P(v34), P(t));
         ++v33;
         v34 += 20;
       }
@@ -417,7 +420,7 @@ void set_houmotu(task_st* t) {
     case 18:
       v35 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v36 = (u8*)gc<u8>(0x802FA540);
+      v36 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262148);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -435,7 +438,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v36 != 10 )
-          make_itembox(P(v36), t);
+          make_itembox(P(v36), P(t));
         ++v35;
         v36 += 20;
       }
@@ -444,7 +447,7 @@ void set_houmotu(task_st* t) {
     case 19:
       v37 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v38 = (u8*)gc<u8>(0x802FA540);
+      v38 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262148);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -462,7 +465,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v38 != 10 )
-          make_itembox(P(v38), t);
+          make_itembox(P(v38), P(t));
         ++v37;
         v38 += 20;
       }
@@ -471,7 +474,7 @@ void set_houmotu(task_st* t) {
     case 20:
       v39 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v40 = (u8*)gc<u8>(0x802FA540);
+      v40 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262148);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -489,7 +492,7 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v40 != 10 )
-          make_itembox(P(v40), t);
+          make_itembox(P(v40), P(t));
         ++v39;
         v40 += 20;
       }
@@ -498,7 +501,7 @@ void set_houmotu(task_st* t) {
     case 21:
       v41 = 0;
       wr32(gc<u8>(0x802FA540), 10);
-      v42 = (u8*)gc<u8>(0x802FA540);
+      v42 = (u8*)(gc<u8>(0x802FA540));
       wr32(gc<u8>(0x802FA54C), 262148);
       wr16(gc<u8>(0x802FA550), 1382);
       wr32(gc<u8>(0x802FA554), 10);
@@ -516,13 +519,13 @@ void set_houmotu(task_st* t) {
       do
       {
         if ( *(u32*)v42 != 10 )
-          make_itembox(P(v42), t);
+          make_itembox(P(v42), P(t));
         ++v41;
         v42 += 20;
       }
       while ( v41 < 5 );
 LABEL_102:
-      make_ibg_stopper(t);
+      make_ibg_stopper(P(t));
       break;
     default:
       break;
@@ -611,6 +614,7 @@ void script04(task_st* t) {
     u32 v97[2] = {};
     u32 v98[2] = {};
     u32 v99[3] = {};
+    f64 v104 = 0;
   v13 = t->at<s16>(40) - 309;
   result = rds32(gc<u8>(0x80251CF4));
   v98[0] = rd8(gc<u8>(0x805B02D8));
@@ -632,7 +636,7 @@ void script04(task_st* t) {
       {
         if ( check_flag(911) )
           goto LABEL_376;
-        result = (s32)gc<u8>(0x803E0000);
+        result = (s32)(gc<u8>(0x803E0000));
         if ( !g_plMode )
         {
           flag_on(911);
@@ -640,22 +644,14 @@ void script04(task_st* t) {
           g_gameMode2 = 4;
           mem<u32>(mem<u32>(t->at<u32>(12) + 12) + 16) = 1;
           mem<u32>(t->at<u32>(12) + 16) = 1;
-          return kill_task(t);
+          return kill_task(P(t));
         }
       }
       return;
     case 2:
       if ( t->at<u8>(24) == 1 )
       {
-        eventeye_on(
-          0,
-          -37000.0f,
-          -1000.0f,
-          -1500.0f,
-          -33500.0f,
-          -1000.0f,
-          -500.0f,
-          54);
+        eventeye_on( 0, -37000.0f, -1000.0f, -1500.0f, -33500.0f, -1000.0f, -500.0f, 54);
         result = t->child_done;
         if ( result == 1 )
         {
@@ -665,7 +661,7 @@ void script04(task_st* t) {
           mem<u32>(t->at<u32>(12) + 16) = 1;
           flag_on(849);
           flag_on(850);
-          return kill_task(t);
+          return kill_task(P(t));
         }
         else if ( result >= 100 )
         {
@@ -679,7 +675,7 @@ void script04(task_st* t) {
         flag_on(912);
         t->child_done = 0;
         v15 = name2id("kaiwa04");
-        make_kaiwawin(v15, 0, t);
+        make_kaiwawin(v15, 0, P(t));
         ++t->at<u8>(24);
       }
       return;
@@ -708,7 +704,7 @@ void script04(task_st* t) {
           g_gameMode = 8;
           mem<u32>(mem<u32>(t->at<u32>(12) + 12) + 16) = 1;
           mem<u32>(t->at<u32>(12) + 16) = 1;
-          return kill_task(t);
+          return kill_task(P(t));
         }
         else if ( result >= 100 )
         {
@@ -719,7 +715,7 @@ void script04(task_st* t) {
       {
         t->child_done = 0;
         v17 = name2id("kaiwa04");
-        make_kaiwawin(v17, 7, t);
+        make_kaiwawin(v17, 7, P(t));
         ++t->at<u8>(24);
       }
       return;
@@ -736,7 +732,7 @@ void script04(task_st* t) {
         v24 = 1437 - rd16(gc<u8>(0x80251CF4) + 8 * g_areaTimer + 8);
         g_areaTimer = -rd32(gc<u8>(0x80251CF4) + 8 * g_areaTimer + 8);
         flag_on(v24);
-        return kill_task(t);
+        return kill_task(P(t));
       }
       g_areaTimer = v23;
       flag_on(v23 + 1416);
@@ -776,7 +772,7 @@ LABEL_41:
         g_areaTimer = -rd32(gc<u8>(0x80251D94) + 8 * g_areaTimer + 8);
         flag_on(v31);
       }
-      return kill_task(t);
+      return kill_task(P(t));
     case 8:
       last_door_flg_on();
       for ( i = 0; i < 42; ++i )
@@ -788,7 +784,7 @@ LABEL_41:
         flag_off(910);
       g_gameMode2 = 264001;
       g_gameMode = 7;
-      return kill_task(t);
+      return kill_task(P(t));
     case 9:
       v33 = (s8)t->at<u8>(24);
       if ( v33 == 1 )
@@ -802,14 +798,14 @@ LABEL_41:
           flag_on(854);
           flag_on(g_areaTimer + 855);
           mem<u32>(t->at<u32>(12) + 16) = 1;
-          return kill_task(t);
+          return kill_task(P(t));
         }
         else if ( result >= 100 )
         {
           t->child_done = 0;
           v35 = (s16)(result - 100);
           v36 = name2id("kaiwa04");
-          make_kaiwawin(v36, v35, t);
+          make_kaiwawin(v36, v35, P(t));
           if ( v35 == 63 )
           {
             ++t->at<u8>(24);
@@ -823,7 +819,7 @@ LABEL_41:
         {
           t->child_done = 0;
           v34 = name2id("kaiwa04");
-          make_kaiwawin(v34, 23, t);
+          make_kaiwawin(v34, 23, P(t));
           ++t->at<u8>(24);
         }
         return;
@@ -849,14 +845,14 @@ LABEL_41:
           flag_on(875);
           flag_on(g_areaTimer + 876);
           mem<u32>(t->at<u32>(12) + 16) = 1;
-          return kill_task(t);
+          return kill_task(P(t));
         }
         else if ( result >= 100 )
         {
           t->child_done = 0;
           v39 = (s16)(result - 100);
           v40 = name2id("kaiwa04");
-          make_kaiwawin(v40, v39, t);
+          make_kaiwawin(v40, v39, P(t));
           if ( v39 == 58 )
           {
             ++t->at<u8>(24);
@@ -870,7 +866,7 @@ LABEL_41:
         {
           t->child_done = 0;
           v38 = name2id("kaiwa04");
-          make_kaiwawin(v38, 22, t);
+          make_kaiwawin(v38, 22, P(t));
           ++t->at<u8>(24);
         }
         return;
@@ -920,28 +916,12 @@ LABEL_41:
         {
           if ( v41 == 4 )
           {
-            eventeye_on(
-              0,
-              1600.0f,
-              -1600.0f,
-              10600.0f,
-              1300.0f,
-              -1000.0f,
-              7100.0f,
-              54);
+            eventeye_on( 0, 1600.0f, -1600.0f, 10600.0f, 1300.0f, -1000.0f, 7100.0f, 54);
             return disp_panel(0, 0, 640, 448, 0xFFu, 18, 4);
           }
           else if ( v41 < 4 )
           {
-            eventeye_on(
-              0,
-              1600.0f,
-              -1600.0f,
-              10600.0f,
-              1300.0f,
-              -1000.0f,
-              7100.0f,
-              54);
+            eventeye_on( 0, 1600.0f, -1600.0f, 10600.0f, 1300.0f, -1000.0f, 7100.0f, 54);
             t->at<u32>(32) += 6;
             if ( t->at<s32>(32) > 255 )
             {
@@ -960,25 +940,17 @@ LABEL_41:
         {
           if ( v41 >= 0 )
           {
-            eventeye_on(
-              0,
-              1600.0f,
-              -1600.0f,
-              10600.0f,
-              1300.0f,
-              -1000.0f,
-              7100.0f,
-              54);
+            eventeye_on( 0, 1600.0f, -1600.0f, 10600.0f, 1300.0f, -1000.0f, 7100.0f, 54);
             g_plX = 1150.0f;
             g_plZ = 9500.0f;
             g_plYaw = 0x8000;
             t->at<u32>(32) = 0;
             t->child_done = 0;
             v42 = name2id("kaiwa04");
-            make_kaiwawin(v42, 41, t);
+            make_kaiwawin(v42, 41, P(t));
             t->at<u8>(25) = 0;
             v43 = name2id("p00");
-            make_npc_face(0, v43, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+            make_npc_face(0, v43, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
             ++t->at<u8>(24);
           }
         }
@@ -1038,7 +1010,7 @@ LABEL_41:
           v47 = result - 100;
           t->at<u8>(25) = 1;
           v48 = name2id("kaiwa04");
-          return make_kaiwawin(v48, v47, t);
+          return make_kaiwawin(v48, v47, P(t));
         }
         return;
       }
@@ -1054,7 +1026,7 @@ LABEL_41:
             g_gameMode2 = 34;
             mem<u32>(mem<u32>(t->at<u32>(12) + 12) + 16) = 1;
             mem<u32>(t->at<u32>(12) + 16) = 1;
-            return kill_task(t);
+            return kill_task(P(t));
           }
         }
         return;
@@ -1068,10 +1040,10 @@ LABEL_41:
         g_plStep = 0;
         t->child_done = 0;
         v45 = name2id("kaiwa04");
-        make_kaiwawin(v45, 13, t);
+        make_kaiwawin(v45, 13, P(t));
         t->at<u8>(25) = 0;
         v46 = name2id("f03");
-        make_npc_face(0, v46, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+        make_npc_face(0, v46, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
         ++t->at<u8>(24);
         return;
       }
@@ -1103,26 +1075,13 @@ LABEL_41:
         }
       }
       g_plCollide = 0;
-      result = clg_floor_check(
-                 g_plX,
-                 g_plZ,
-                 &g_plY,
-                 nullptr,
-                 (u32*)&g_plFloorColor);
+      result = clg_floor_check( g_plX, g_plZ, P(&g_plY), nullptr, P((u32*)&g_plFloorColor));
       v49 = (s8)t->at<u8>(24);
       if ( v49 == 2 )
       {
         v54 = 24 * v1;
-        eventeye_on(
-          0,
-          rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 4),
-          rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 8),
-          rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 12),
-          rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 16),
-          rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 20),
-          rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 24),
-          54);
-        result = (s32)gc<u8>(0x803E0000);
+        eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 12), rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 16), rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 20), rdf32((gc<u8>(0x80251C0C) + 24) + v54 + 24), 54);
+        result = (s32)(gc<u8>(0x803E0000));
         if ( g_plMode == 2 )
         {
           flag_off(918);
@@ -1136,16 +1095,9 @@ LABEL_41:
         {
           last_door_flg_on();
           v56 = t->at<u8>(25);
+          v104 = (20 * v56) ^ 0x80000000;
           v57 = 24 * v1;
-          eventeye_on(
-            0,
-            rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 4),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 8),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 12),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 16),
-            (f32)((f32)((f64)(s32)((20 * v59))) + rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 20)),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 24),
-            54);
+          eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 12), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 16), (f32)((f32)((f64)(s32)((20 * v59))) + rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 20)), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 24), 54);
           if ( v1 && v1 != 2 )
           {
             result = t->at<u8>(25) + 1;
@@ -1169,15 +1121,7 @@ LABEL_41:
         if ( v49 < 4 )
         {
           v55 = 24 * v1;
-          eventeye_on(
-            0,
-            rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 4),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 8),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 12),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 16),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 20),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 24),
-            54);
+          eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 12), rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 16), rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 20), rdf32((gc<u8>(0x80251C0C) + 24) + v55 + 24), 54);
           result = t->at<u8>(25) + 1;
           t->at<u8>(25) = result;
           if ( (s8)result > 30 )
@@ -1193,16 +1137,8 @@ LABEL_41:
         if ( v49 >= 0 )
         {
           v52 = 24 * v1;
-          eventeye_on(
-            0,
-            rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 4),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 8),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 12),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 16),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 20),
-            rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 24),
-            54);
-          result = (s32)gc<u8>(0x803E0000);
+          eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 12), rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 16), rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 20), rdf32((gc<u8>(0x80251C0C) + 24) + v52 + 24), 54);
+          result = (s32)(gc<u8>(0x803E0000));
           if ( g_plMode == 2 )
           {
             v53 = *((u16*)v98 + v1);
@@ -1256,15 +1192,7 @@ LABEL_41:
       if ( v58 == 2 )
       {
         v60 = 24 * v1;
-        eventeye_on(
-          0,
-          rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 4),
-          rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 8),
-          rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 12),
-          g_plX,
-          (f32)(g_plY - 1000.0f),
-          g_plZ,
-          54);
+        eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 12), g_plX, (f32)(g_plY - 1000.0f), g_plZ, 54);
         v61 = t->at<u8>(25) + 1;
         t->at<u8>(25) = v61;
         if ( v61 > 10 )
@@ -1276,27 +1204,14 @@ LABEL_41:
           g_plStep = 0;
           ++t->at<u8>(24);
         }
-        clg_floor_check(
-                 g_plX,
-                 g_plZ,
-                 &g_plY,
-                 nullptr,
-                 (u32*)&g_plFloorColor);
+        clg_floor_check( g_plX, g_plZ, P(&g_plY), nullptr, P((u32*)&g_plFloorColor));
   return;
       }
       if ( v58 >= 2 )
       {
         if ( v58 < 4 )
         {
-          eventeye_on(
-            0,
-            rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 4),
-            rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 8),
-            rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 12),
-            g_plX,
-            (f32)(g_plY - 1000.0f),
-            g_plZ,
-            54);
+          eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 12), g_plX, (f32)(g_plY - 1000.0f), g_plZ, 54);
           if ( g_plMode == 2 )
           {
             flag_off(917);
@@ -1304,7 +1219,7 @@ LABEL_41:
             g_plMode = 0;
             g_plStep = 0;
             mem<u32>(t->at<u32>(12) + 16) = 1;
-            return kill_task(t);
+            return kill_task(P(t));
           }
           else
           {
@@ -1313,12 +1228,7 @@ LABEL_41:
             t->at<u8>(25) = v63;
             if ( v63 > v64 )
               flag_off(918);
-            clg_floor_check(
-                     g_plX,
-                     g_plZ,
-                     &g_plY,
-                     nullptr,
-                     (u32*)&g_plFloorColor);
+            clg_floor_check( g_plX, g_plZ, P(&g_plY), nullptr, P((u32*)&g_plFloorColor));
   return;
           }
         }
@@ -1329,15 +1239,8 @@ LABEL_41:
         if ( v58 < 0 )
           return;
         v59 = (s8)t->at<u8>(25);
-        eventeye_on(
-          0,
-          rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 4),
-          rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 8),
-          rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 12),
-          g_plX,
-          (f32)((f32)(g_plY - 1000.0f) + (f32)((f64)(s32)((20 * v59)))),
-          g_plZ,
-          54);
+        v104 = (20 * v59) ^ 0x80000000;
+        eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 12), g_plX, (f32)((f32)(g_plY - 1000.0f) + (f32)((f64)(s32)((20 * v59)))), g_plZ, 54);
         if ( !v1 || v1 == 2 )
         {
           result = t->at<u8>(25) + 1;
@@ -1359,7 +1262,7 @@ LABEL_203:
       }
       g_plMode = 2;
       g_plCollide = 0;
-      clg_floor_check(g_plX, g_plZ, &g_plY, nullptr, (u32*)&g_plFloorColor);
+      clg_floor_check(g_plX, g_plZ, P(&g_plY), nullptr, P((u32*)&g_plFloorColor));
       if ( v1 == 2 )
         goto LABEL_197;
       if ( v1 >= 2 )
@@ -1396,7 +1299,7 @@ LABEL_199:
           g_plStep = 0;
           t->child_done = 0;
           v65 = name2id("kaiwa04");
-          make_kaiwawin(v65, 46, t);
+          make_kaiwawin(v65, 46, P(t));
           ++t->at<u8>(24);
         }
         return;
@@ -1419,10 +1322,10 @@ LABEL_199:
           g_plStep = 0;
           t->child_done = 0;
           v66 = name2id("kaiwa04");
-          make_kaiwawin(v66, 6, t);
+          make_kaiwawin(v66, 6, P(t));
           t->at<u8>(25) = 0;
           v67 = name2id("f04");
-          make_npc_face(0, v67, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+          make_npc_face(0, v67, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
           ++t->at<u8>(24);
           return;
         }
@@ -1443,13 +1346,13 @@ LABEL_199:
           if ( check_flag(898) )
           {
             v69 = name2id("kaiwa04");
-            make_kaiwawin(v69, 12, t);
+            make_kaiwawin(v69, 12, P(t));
           }
           else
           {
             flag_on(898);
             v68 = name2id("kaiwa04");
-            make_kaiwawin(v68, 11, t);
+            make_kaiwawin(v68, 11, P(t));
           }
           ++t->at<u8>(24);
         }
@@ -1475,7 +1378,7 @@ LABEL_199:
           {
             set_string_dic(0, 12, (u16)rds32(gc<u8>(0x802FA54C)));
             v75 = name2id("kaiwa04");
-            make_kaiwawin(v75, 26, t);
+            make_kaiwawin(v75, 26, P(t));
           }
           else if ( (rds32(gc<u8>(0x802FA54C)) & 0xF0000u) >= 0x40000 )
           {
@@ -1483,14 +1386,14 @@ LABEL_199:
             {
               set_string_num(1, (u16)rds32(gc<u8>(0x802FA54C)));
               v76 = name2id("kaiwa04");
-              make_kaiwawin(v76, 27, t);
+              make_kaiwawin(v76, 27, P(t));
             }
           }
           else if ( !v73 )
           {
             set_string_dic(0, 3, (u16)rds32(gc<u8>(0x802FA54C)));
             v74 = name2id("kaiwa04");
-            make_kaiwawin(v74, 26, t);
+            make_kaiwawin(v74, 26, P(t));
           }
           ++t->at<u8>(24);
           return;
@@ -1507,7 +1410,7 @@ LABEL_199:
           if ( check_flag(1380) )
           {
             v72 = name2id("kaiwa04");
-            make_kaiwawin(v72, 24, t);
+            make_kaiwawin(v72, 24, P(t));
             ++t->at<u8>(24);
           }
           else
@@ -1515,7 +1418,7 @@ LABEL_199:
             flag_off(1379);
             flag_on(1380);
             v71 = name2id("kaiwa04");
-            make_kaiwawin(v71, 25, t);
+            make_kaiwawin(v71, 25, P(t));
             t->at<u8>(24) = 2;
           }
           return;
@@ -1545,7 +1448,7 @@ LABEL_199:
         {
           set_string_dic(0, 12, (u16)rds32(gc<u8>(0x802FA560)));
           v78 = name2id("kaiwa04");
-          make_kaiwawin(v78, 26, t);
+          make_kaiwawin(v78, 26, P(t));
         }
         else if ( (rds32(gc<u8>(0x802FA560)) & 0xF0000u) >= 0x40000 )
         {
@@ -1553,14 +1456,14 @@ LABEL_199:
           {
             set_string_num(1, (u16)rds32(gc<u8>(0x802FA560)));
             v79 = name2id("kaiwa04");
-            make_kaiwawin(v79, 27, t);
+            make_kaiwawin(v79, 27, P(t));
           }
         }
         else if ( !result )
         {
           set_string_dic(0, 3, (u16)rds32(gc<u8>(0x802FA560)));
           v77 = name2id("kaiwa04");
-          make_kaiwawin(v77, 26, t);
+          make_kaiwawin(v77, 26, P(t));
         }
         t->at<u8>(24) = 1;
         return;
@@ -1577,7 +1480,7 @@ LABEL_199:
           g_plStep = 0;
           t->child_done = 0;
           v80 = name2id("kaiwa04");
-          make_kaiwawin(v80, 47, t);
+          make_kaiwawin(v80, 47, P(t));
           ++t->at<u8>(24);
         }
         return;
@@ -1598,10 +1501,10 @@ LABEL_199:
         {
           t->child_done = 0;
           v82 = name2id("kaiwa04");
-          make_kaiwawin(v82, 21, t);
+          make_kaiwawin(v82, 21, P(t));
           t->at<u8>(25) = -86;
           v83 = name2id("f09");
-          make_npc_face(0, v83, (s8*)&t->at<u8>(25), P(t->at<u32>(20) + 1), t);
+          make_npc_face(0, v83, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
           t->at<u32>(32) = 0;
           ++t->at<u8>(24);
         }
@@ -1619,7 +1522,7 @@ LABEL_230:
             g_plMode = 0;
             g_plStep = 0;
             mem<u32>(t->at<u32>(12) + 16) = 1;
-            return kill_task(t);
+            return kill_task(P(t));
           }
           else if ( result >= 100 )
           {
@@ -1627,7 +1530,7 @@ LABEL_303:
             t->child_done = 0;
             v84 = result - 100;
             v85 = name2id("kaiwa04");
-            return make_kaiwawin(v85, v84, t);
+            return make_kaiwawin(v85, v84, P(t));
           }
         }
         return;
@@ -1651,7 +1554,7 @@ LABEL_303:
       {
         flag_off(1381);
         flag_off(1380);
-        set_houmotu(t);
+        set_houmotu(P(t));
       }
       goto LABEL_376;
     case 27:
@@ -1662,7 +1565,7 @@ LABEL_303:
         if ( !result )
         {
           set_fade_in();
-          make_help(t, 5, 1);
+          make_help(P(t), 5, 1);
           ++t->at<u8>(24);
         }
         return;
@@ -1678,7 +1581,7 @@ LABEL_303:
             g_plMode = 0;
             g_plStep = 0;
             mem<u32>(t->at<u32>(12) + 16) = 1;
-            return kill_task(t);
+            return kill_task(P(t));
           }
         }
         else if ( v86 < 5 && t->child_done == 2 )
@@ -1695,7 +1598,7 @@ LABEL_303:
         {
           t->child_done = 0;
           v88 = name2id("common");
-          make_kaiwawin(v88, 97, t);
+          make_kaiwawin(v88, 97, P(t));
           ++t->at<u8>(24);
           return;
         }
@@ -1712,7 +1615,7 @@ LABEL_303:
             {
 LABEL_376:
               mem<u32>(t->at<u32>(12) + 16) = 1;
-              return kill_task(t);
+              return kill_task(P(t));
             }
             else
             {
@@ -1721,7 +1624,7 @@ LABEL_376:
               flag_on(914);
               set_string_dic(0, 0, 4);
               v87 = name2id("common");
-              make_kaiwawin(v87, 100, t);
+              make_kaiwawin(v87, 100, P(t));
               t->at<u8>(24) = 1;
             }
           }
@@ -1746,7 +1649,7 @@ LABEL_376:
           t->child_done = 0;
           set_string_dic(0, 12, 241);
           v89 = name2id("common");
-          make_kaiwawin(v89, 104, t);
+          make_kaiwawin(v89, 104, P(t));
           ++t->at<u8>(24);
         }
         return;
@@ -1759,7 +1662,7 @@ LABEL_376:
         flag_on(1224);
         set_metto(1);
         mem<u32>(t->at<u32>(12) + 16) = 1;
-        return kill_task(t);
+        return kill_task(P(t));
       }
       if ( result >= 100 )
         goto LABEL_371;
@@ -1772,7 +1675,7 @@ LABEL_376:
           t->child_done = 0;
           set_string_dic(0, 12, 249);
           v90 = name2id("common");
-          make_kaiwawin(v90, 104, t);
+          make_kaiwawin(v90, 104, P(t));
           ++t->at<u8>(24);
         }
         return;
@@ -1785,7 +1688,7 @@ LABEL_376:
         flag_on(1232);
         set_metto(9);
         mem<u32>(t->at<u32>(12) + 16) = 1;
-        return kill_task(t);
+        return kill_task(P(t));
       }
       if ( result >= 100 )
         goto LABEL_371;
@@ -1798,7 +1701,7 @@ LABEL_376:
           t->child_done = 0;
           set_string_dic(0, 12, 259);
           v91 = name2id("common");
-          make_kaiwawin(v91, 104, t);
+          make_kaiwawin(v91, 104, P(t));
           ++t->at<u8>(24);
         }
         return;
@@ -1811,7 +1714,7 @@ LABEL_376:
         flag_on(1242);
         set_metto(19);
         mem<u32>(t->at<u32>(12) + 16) = 1;
-        return kill_task(t);
+        return kill_task(P(t));
       }
       if ( result >= 100 )
         goto LABEL_371;
@@ -1828,7 +1731,7 @@ LABEL_376:
           flag_on(1233);
           set_metto(10);
           mem<u32>(t->at<u32>(12) + 16) = 1;
-          return kill_task(t);
+          return kill_task(P(t));
         }
         if ( result < 100 )
           return;
@@ -1836,7 +1739,7 @@ LABEL_371:
         t->child_done = 0;
         v95 = result - 100;
         v96 = name2id("common");
-        return make_kaiwawin(v96, v95, t);
+        return make_kaiwawin(v96, v95, P(t));
       }
       if ( v92 < 1 )
       {
@@ -1849,13 +1752,13 @@ LABEL_371:
           {
             flag_off(1948);
             v94 = name2id("common");
-            make_kaiwawin(v94, 106, t);
+            make_kaiwawin(v94, 106, P(t));
             ++t->at<u8>(24);
           }
           else
           {
             v93 = name2id("common");
-            make_kaiwawin(v93, 105, t);
+            make_kaiwawin(v93, 105, P(t));
             t->at<u8>(24) = 2;
           }
         }
@@ -1870,7 +1773,7 @@ LABEL_369:
         g_plMode = 0;
         g_plStep = 0;
         mem<u32>(t->at<u32>(12) + 16) = 1;
-        return kill_task(t);
+        return kill_task(P(t));
       }
       if ( result >= 100 )
         goto LABEL_371;
