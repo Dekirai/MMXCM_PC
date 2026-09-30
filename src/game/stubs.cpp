@@ -117,13 +117,6 @@ void b_pl_recover_bed() {}
 s32 b_get_range(s32 range) { return range; }
 void make_conline(task_st* parent) { completing_child(parent, 1); }
 void make_trans(u8*, task_st*) {}
-void make_foot_panel(u8*, task_st*) {}
-void make_alarm(u8*, task_st*) {}
-void make_emtrans(u8*, task_st*) {}
-void make_gplate(u8*, task_st*) {}
-void make_jamming(u8*, task_st*) {}
-void make_elevator(u8*, task_st*) {}
-void make_vender(u8*, task_st*) {}
 void make_npc0(u8*, task_st*) {}
 void make_gadget(u8*, task_st*) {}
 void clear_texscroll() {}
@@ -140,3 +133,6 @@ void disp_sprite_custom3(POLY_DIRECT*, s16, s16, s16, s16, s16, s16, s16, u32, s
 void set_string_num(s32, s32) {}
 void make_eparts(s16, f32, f32, f32, f32, MATRIX*, s32*, void*, task_st*) {}
 void make_npc_face(s16, u64, s8*, u32, task_st* parent) { completing_child(parent, 1); }
+void make_particle(s16, f32, f32, f32, f32, MATRIX*, s32*, void*, task_st*) {}
+void make_vender_sys(s32, task_st* parent, u8*) { completing_child(parent, 1); }
+s32 vender_flag_check(u32*, s32, s32) { return 1; }

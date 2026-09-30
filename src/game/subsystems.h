@@ -62,6 +62,10 @@ void set_hakensaki(s32 index);
 
 // battle.o items / btl_lib0.o
 s32 item_add(s32 item);
+
+// shop.o
+void make_vender_sys(s32 type, task_st* parent, u8* remain);
+s32 vender_flag_check(u32* flags, s32 line, s32 slot);
 void set_string_num(s32 index, s32 value);
 
 // minimap / cockpit / gbaradar tables
@@ -72,6 +76,8 @@ void entry_lockon(s16* id, f32* x, f32* y, f32* z, s32* state);
 void entry_gba_item(f32 x, f32 z);
 
 // effectcore.o
+s32 rnd(s32 n);
+void make_particle(s16 id, f32 x, f32 y, f32 z, f32 scale, MATRIX* m, s32* handle, void* chr, task_st* parent);
 void disp_sprite_custom3(POLY_DIRECT* v, s16 x, s16 y, s16 w, s16 h, s16 angle, s16 pattern, s16 a8, u32 color, s16 prio);
 
 // memcard.o
