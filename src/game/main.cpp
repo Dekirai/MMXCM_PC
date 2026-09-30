@@ -22,6 +22,7 @@ void init() {
     init_card();
     init_arc();
     init_sub();
+    if (host_config().debugText) g_debugFont = 1;  // port: developer prints
     init_fade();
     init_flash();
     init_mdl();

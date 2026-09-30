@@ -358,16 +358,6 @@ void print_mes2(s16 x, s16 y, s16 lineStep, s16 centerX, s16 centerY, u64 id, s1
 void print_mes2_dummy(s16, s16, s16, s16, s16, u64, s16, s16) {}
 
 // Page-by-page message printer state.
-struct PRINT_INFO {
-    s16 x, y, lineStep, centerX, centerY;  // +0..+8
-    s16 w10;                               // +10
-    s16 timer;                             // +12
-    s16 wait;                              // +14
-    s16 page;                              // +16
-    s16 w18;                               // +18
-    s16 shown;                             // +20 glyphs shown (-1 all, -2 page done, -3 end)
-    s16 next;                              // +22
-};
 
 s32 print_mes(PRINT_INFO* p, u64 id, s16 index, s16 prio) {
     auto* t = static_cast<TagResult*>(make_tag2(p->x, p->y, p->lineStep, p->centerX, p->centerY, id, index, 24));

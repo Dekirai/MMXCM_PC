@@ -7,6 +7,7 @@
 #include "game/sound.h"
 #include "game/gimmick.h"
 #include "game/subsystems.h"
+#include "game/script.h"
 
 namespace {
 void finish_child(task_st* t) {
@@ -95,9 +96,6 @@ void disp_loading() {}
 void make_demoview(task_st* parent) { log_once("demoview: not implemented yet"); completing_child(parent, 1); }
 void check_target_data(s32) {}
 void make_worldmap(task_st* parent) { log_once("worldmap: not implemented yet"); completing_child(parent, 1); }
-s16 set_flag_npc() { return 0; }
-void make_script(s16 id, task_st* parent) { log_once("script %d: not implemented yet", id); completing_child(parent, 1); }
-void make_kaiwawin(u64, s16, task_st* parent) { log_once("kaiwawin: not implemented yet"); completing_child(parent, 1); }
 void clear_minimap_tbl() {}
 void minimap_flag_on(s16) {}
 void last_door_flg_clear() {}
@@ -136,3 +134,20 @@ void make_npc_face(s16, u64, s8*, u32, task_st* parent) { completing_child(paren
 void make_particle(s16, f32, f32, f32, f32, MATRIX*, s32*, void*, task_st*) {}
 void make_vender_sys(s32, task_st* parent, u8*) { completing_child(parent, 1); }
 s32 vender_flag_check(u32*, s32, s32) { return 1; }
+void pl_add(s32) {}
+void pl_del(s32) {}
+void disp_wire_chr(f32, f32, s16) {}
+void minimap_flag_on2(s16, s16) {}
+void make_help(task_st* parent, s32, s32) { completing_child(parent, 1); }
+void set_metto(s32) {}
+void make_shop(task_st* parent, s16, s16) { completing_child(parent, 1); }
+void last_door_flg_seton(s32) {}
+void dv_flag_on(u32*, s16, s16) {}
+s32 dv_check_flag(u32*, s16, s16) { return 0; }
+void make_terminal(task_st* parent) { completing_child(parent, 1); }
+void make_rackfile(task_st* parent) { completing_child(parent, 1); }
+void make_poster(task_st* parent) { completing_child(parent, 1); }
+void make_haken(task_st* parent) { completing_child(parent, 1); }
+void make_figure(task_st* parent) { completing_child(parent, 1); }
+void make_design(task_st* parent) { completing_child(parent, 1); }
+void make_bgmplayer(task_st* parent) { completing_child(parent, 1); }

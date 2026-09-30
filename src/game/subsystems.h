@@ -34,6 +34,10 @@ void make_worldmap(task_st* parent);
 s16 set_flag_npc();
 void make_script(s16 id, task_st* parent);
 void make_kaiwawin(u64 id, s16 index, task_st* parent);
+void make_kaiwawin2(u64 id, s16 index, task_st* parent, s16 prio);
+void make_framewin(u8 style, s16 x, s16 y, s16 w, s16 h, u8* state, s16 prio, u32 taskPrio, task_st* parent);
+void disp_mask();
+void disp_caption(u64 id, s16 index);
 
 // minimap.o / cockpit.o / subwindow.o / dbgwin.o
 void clear_minimap_tbl();

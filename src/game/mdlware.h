@@ -209,7 +209,18 @@ void disp_mes2(s16 x, s16 y, u64 mesId, s16 index, s16 color, s16 a6, s16 prio, 
 void disp_mes(s16 x, s16 y, u64 mesId, s16 index, s16 color, s16 a6, s16 prio);
 void print_mes2(s16 x, s16 y, s16 lineStep, s16 centerX, s16 centerY, u64 mesId, s16 index, s16 prio);
 void print_mes2_dummy(s16 x, s16 y, s16 lineStep, s16 centerX, s16 centerY, u64 mesId, s16 index, s16 prio);
-struct PRINT_INFO;
+// Message printer state (paging, typewriter timing).
+struct PRINT_INFO {
+    s16 x, y, lineStep, centerX, centerY;  // +0..+8
+    s16 w10;                               // +10
+    s16 timer;                             // +12
+    s16 wait;                              // +14
+    s16 page;                              // +16
+    s16 w18;                               // +18
+    s16 shown;                             // +20 glyphs shown (-1 all, -2 page done, -3 end)
+    s16 next;                              // +22
+};
+static_assert(sizeof(PRINT_INFO) == 24);
 s32 print_mes(PRINT_INFO* info, u64 mesId, s16 index, s16 prio);
 u8* get_mes_info(u64 mesId, s16 index);
 void init_mes();

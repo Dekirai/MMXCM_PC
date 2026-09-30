@@ -20,6 +20,7 @@ struct HostConfig {
     std::string inputScript;   // scripted input file for automated runs
     int shotEvery = 0;         // write shots/frame_N.png every N frames
     int bootTarget = 0;        // 0 = normal boot, 1 = debug stage select
+    bool debugText = false;    // show the developer debug prints
 };
 
 HostConfig& host_config();
