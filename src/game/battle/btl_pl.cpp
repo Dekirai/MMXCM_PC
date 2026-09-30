@@ -601,7 +601,7 @@ void player_task_esc(task_st* t) {
     if ( mem<u16>(result + 2) == 49 )
     {
       mem<u16>(v2 + 6) = 11;
-      mem<u32>(t) = 0x8011C76Cu;
+      t->func = &player_task_idle;
       return;
     }
   }
@@ -740,7 +740,7 @@ s32 b_get_pl_fwmt(u8* a1) {
 s32 b_make_player_task(s32 a1, s32 a2, task_st* t) {
     s32 result = 0;
 
-  result = b_make_task(*((void ***)(gc<u8>(0x8032B8FC)) + 27 * a2 + 15), P(t), 0x24210000u);
+  result = b_make_task(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * a2 + 15)), P(t), 0x24210000u);
   mem<u32>(result + 140) = P(a1);
   mem<u32>(result + 148) = 1;
   return result;
@@ -841,7 +841,7 @@ void b_player_view_task(task_st* t) {
         if ( mem<u32>(a1 + 56) )
         {
           v4 = 13;
-          if ( *((u32*)(gc<u8>(0x80345508)) + 11 * (s16)((u32)((&g_frameCount)[53 * v2 + 832]) >> 16) + 1) == 39 )
+          if ( mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * (s16)((u32)((&g_frameCount)[53 * v2 + 832]) >> 16) + 1)) == 39 )
             v4 = 14;
         }
         else
@@ -855,7 +855,7 @@ void b_player_view_task(task_st* t) {
     }
     b_make_arc_tbl(0, P(mem<u32>(a1 + 48)), P(mem<u32>(gc<u8>(0x80335578) + 4 * (v4))));
     v6 = t->at<u32>(44);
-    v7 = *((u32*)(gc<u8>(0x80345508)) + 11 * (s16)((u32)((&g_frameCount)[53 * v6 + 832]) >> 16) + 1);
+    v7 = mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * (s16)((u32)((&g_frameCount)[53 * v6 + 832]) >> 16) + 1));
     if ( !v6 && t->at<u32>(56) == 2 )
       v7 = 46;
     b_make_arc_tbl(1, t->at<u16>(48) + 1, P(mem<u32>(gc<u8>(0x803355B4) + 4 * (v7))));
@@ -1005,7 +1005,7 @@ void player_task(task_st* t) {
       mem<u32>(t) = reinterpret_cast<u32>(&player_task_esc);
       return;
     case 12:
-      mem<u32>(t) = *((u32*)(gc<u8>(0x8032B8FC)) + 27 * mem<s16>(v3 + 2) + 17);
+      mem<u32>(t) = mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * mem<s16>(v3 + 2) + 17));
       mem<u32>(v3 + 42896) = 0;
       mem<u32>(v3 + 42900) = 0;
       t->at<u8>(24) = 0;

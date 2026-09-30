@@ -182,6 +182,10 @@ inline u32 gc_memset(u32 dst, s32 value, u32 size) {
     std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(dst)), value, size);
     return dst;
 }
+template <typename T>
+inline u32 gc_memset(T* dst, s32 value, u32 size) {
+    return gc_memset(static_cast<u32>(reinterpret_cast<std::uintptr_t>(dst)), value, size);
+}
 
 // Function pointers: game data holds original GameCube code addresses, ported
 // code stores native ones. gc_function() maps the former (func_table.cpp).

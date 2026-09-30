@@ -1006,7 +1006,7 @@ void p00_view_task(task_st* t) {
     t->at<u32>(88) = P(t->at<u32>(228));
     t->at<u32>(52) = P(t->at<u32>(272));
     t->at<u16>(224) = 0;
-    t->at<u16>(226) = P(*((u32*)(gc<u8>(0x8034550C)) + 11 * (&G<s16>(0x804A2D60))[0]));
+    t->at<u16>(226) = P(mem<u32>((u32)((gc<u8>(0x8034550C))) + 4 * (11 * (&G<s16>(0x804A2D60))[0])));
     mem<u16>(t->at<u32>(228) + 8) = 0;
     mem<u16>(t->at<u32>(228) + 12) = 0;
     mem<u16>(t->at<u32>(228) + 14) = 1;
@@ -1053,7 +1053,7 @@ void p00_view_task(task_st* t) {
     }
     else
     {
-      t->at<u16>(266) = P(*((u32*)(gc<u8>(0x8034550C)) + 11 * (&G<s16>(0x804A2D60))[0]));
+      t->at<u16>(266) = P(mem<u32>((u32)((gc<u8>(0x8034550C))) + 4 * (11 * (&G<s16>(0x804A2D60))[0])));
       v13 = name2id(P(mem<u32>(gc<u8>(0x80354A70) + 4 * (3 * t->at<s16>(266)))));
       t->at<u32>(232) = P(alloc_chr_info(v13));
       t->at<u16>(268) = 30;
@@ -1078,11 +1078,22 @@ s32 sub_8013CF94(s32 a1, s32 a2, s32 a3) {
   return P(result);
 }
 
+// 8013CFFC sub_8013CFFC
+s32 sub_8013CFFC(u32* result) {
+  if ( mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(result + (35)) + 584) != 2 )
+  {
+    result = (u32*)mem<u32>(result + (38));
+    mem<u32>(result + (1)) = 0;
+    mem<u32>(result) = 0;
+  }
+  return P(result);
+}
+
 // 8013D034 pl00_weapon_alloc__FP7task_st
 void pl00_weapon_alloc(task_st* t) {
     u64 v2 = 0;
 
-  t->at<u16>(158) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(G<s32>(0x805ABDF8) + 43896 * t->at<u32>(140) + 508) + 1));
+  t->at<u16>(158) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(G<s32>(0x805ABDF8) + 43896 * t->at<u32>(140) + 508) + 1)));
   v2 = name2id(P(mem<u32>(gc<u8>(0x80354A70) + 4 * (3 * t->at<s16>(158)))));
   t->at<u32>(152) = P(alloc_chr_info(v2));
   t->at<u16>(156) = 0;
@@ -1176,7 +1187,7 @@ void pl00_chr_alloc(task_st* t) {
     v4 = name2id("b_p00");
     mem<u32>(v2 + 252) = P(alloc_chr_info(v4));
     mem<u32>(v2 + 42648) = P(mem<u32>(v2 + 252));
-    mem<u16>(v2 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v2 + 508) + 2));
+    mem<u16>(v2 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v2 + 508) + 2)));
     mem<u16>(v2 + 42842) = P(mem<u16>(v2 + 512));
     mem<u16>(v2 + 42844) = P(mem<u16>(v2 + 514));
     mem<u16>(v2 + 42848) = 162;
@@ -1185,6 +1196,49 @@ void pl00_chr_alloc(task_st* t) {
     mem<u32>(v2 + 42888) = 0;
     return;
   }
+}
+
+// 8013D3B0 sub_8013D3B0
+s32 sub_8013D3B0(u32* a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* result = nullptr;
+    u32* v4 = nullptr;
+    u32* v5 = nullptr;
+    u32* v6 = nullptr;
+
+  v1 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + (35));
+  v2 = mem<u32>(v1 + 584);
+  if ( v2 == 1 )
+  {
+    result = P(mem<u32>(v1 + 252));
+    mem<u32>(result + (1)) = 0;
+    mem<u32>(result) = 0;
+  }
+  else
+  {
+    if ( v2 )
+    {
+      v4 = P(mem<u32>(v1 + 252));
+      mem<u32>(v4 + (1)) = 0;
+      mem<u32>(v4) = 0;
+      mem<u32>(a1 + (44)) = 2;
+      v5 = P((u32*)mem<u32>(a1 + (41)));
+      mem<u32>(v5 + (1)) = 0;
+      mem<u32>(v5) = 0;
+      v6 = P((u32*)mem<u32>(a1 + (42)));
+      mem<u32>(v6 + (1)) = 0;
+      mem<u32>(v6) = 0;
+      result = P((u32*)mem<u32>(a1 + (43)));
+    }
+    else
+    {
+      result = P(mem<u32>(v1 + 252));
+    }
+    mem<u32>(result + (1)) = 0;
+    mem<u32>(result) = 0;
+  }
+  return P(result);
 }
 
 // 8013D450 pl00_task_init__FP7task_st
@@ -1202,7 +1256,7 @@ void pl00_task_init(task_st* t) {
   mem<u16>(mem<u32>(v2 + 252) + 12) = 0;
   mem<u16>(mem<u32>(v2 + 252) + 14) = 1;
   set_chr_anim(P(mem<u32>(v2 + 252)));
-  t->at<u16>(158) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(G<s32>(0x805ABDF8) + 43896 * t->at<u32>(140) + 508) + 1));
+  t->at<u16>(158) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(G<s32>(0x805ABDF8) + 43896 * t->at<u32>(140) + 508) + 1)));
   v4 = name2id(P(mem<u32>(gc<u8>(0x80354A70) + 4 * (3 * t->at<s16>(158)))));
   t->at<u32>(152) = P(alloc_chr_info(v4));
   t->at<u16>(156) = 0;
@@ -1363,7 +1417,7 @@ void pl01_absolute(task_st* t) {
         mem<u32>(G<s32>(0x805ABDF8) + 616948) = 95;
         mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(v4 + 12));
         b_seq_init(P(&t->at<u8>(40)), P(gc<u8>(0x8032D5C4)), P(t->at<u32>(148)));
-        mem<s16>(gc<u8>(0x8033714C) + 2 * (54 * mem<s16>(v4 + 42840))) = P(*((u16*)(gc<u8>(0x80337100)) + 54 * mem<s16>(v4 + 42840) + 40));
+        mem<s16>(gc<u8>(0x8033714C) + 2 * (54 * mem<s16>(v4 + 42840))) = P(mem<u16>((u32)((gc<u8>(0x80337100))) + 2 * (54 * mem<s16>(v4 + 42840) + 40)));
         b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(v4 + 144)), mem<s16>(v4 + 42840), 0, P(&t->at<u8>(40)), 100);
         v9 = 54 * mem<s16>(v4 + 42840);
         result = mem<s16>((char*)(gc<u8>(0x80337100)) + v9 * 2 + 78);
@@ -1934,7 +1988,7 @@ void p01_disp_task_kage(task_st* t) {
     t->at<u32>(260) = P(alloc_chr_info(v3));
     v4 = name2id("b_ph1");
     t->at<u32>(264) = P(alloc_chr_info(v4));
-    t->at<u16>(258) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v2 + 508) + 1) - 8);
+    t->at<u16>(258) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v2 + 508) + 1)) - 8);
     v5 = name2id(P(mem<u32>(gc<u8>(0x80354B48) + 4 * (4 * t->at<s16>(258)))));
     t->at<u32>(268) = P(alloc_chr_info(v5));
     v6 = name2id(P(mem<u32>(gc<u8>(0x80354B48) + 4 * (4 * t->at<s16>(258) + 1))));
@@ -2217,14 +2271,14 @@ s32 b_make_zero_disp_task(s32 a1, s32 a2, s32 a3, s32 a4) {
   v10 = P(task__FPFP7task_st_vP7task_stUl + 12);
   mem<u16>(task__FPFP7task_st_vP7task_stUl + (162)) = 0;
   mem<u16>(task__FPFP7task_st_vP7task_stUl + (163)) = P(v4);
-  mem<u16>(task__FPFP7task_st_vP7task_stUl + (174)) = P(*((u32*)(gc<u8>(0x8034550C)) + 11 * mem<u32>(v8 + (127))) - 8);
+  mem<u16>(task__FPFP7task_st_vP7task_stUl + (174)) = P(mem<u32>((u32)((gc<u8>(0x8034550C))) + 4 * (11 * mem<u32>(v8 + (127)))) - 8);
   v11 = name2id("b_p01");
   mem<u32>(reinterpret_cast<u8*>(v10) + 284) = P(alloc_chr_info(v11));
   mem<u32>(reinterpret_cast<u8*>(v10) + 48) = P(mem<u32>(reinterpret_cast<u8*>(v10) + 284));
   mem<u32>(reinterpret_cast<u8*>(v10) + 172) = P(G<s32>(0x805ABDF8) + 51200 * a1 + 1323520);
   mem<u32>(reinterpret_cast<u8*>(v10) + 12) = P(v10 + 94);
   mem<u16>(v10 + (92)) = 1;
-  mem<u16>(v10 + (93)) = P(*((u32*)(gc<u8>(0x8034550C)) + 11 * mem<u32>(v8 + (127))));
+  mem<u16>(v10 + (93)) = P(mem<u32>((u32)((gc<u8>(0x8034550C))) + 4 * (11 * mem<u32>(v8 + (127)))));
   mem<u32>(reinterpret_cast<u8*>(v10) + 316) = P(a3);
   mem<u16>(mem<u32>(reinterpret_cast<u8*>(v10) + 284) + 8) = P(mem<u32>(reinterpret_cast<u8*>(v10) + 316));
   mem<u16>(mem<u32>(reinterpret_cast<u8*>(v10) + 284) + 12) = P(v7);
@@ -2248,7 +2302,7 @@ s32 b_make_zero_disp_task(s32 a1, s32 a2, s32 a3, s32 a4) {
   v17 = mem<u32>(v8 + (50));
   mem<u32>(reinterpret_cast<u8*>(v10) + 228) = P(mem<u32>(v8 + (49)));
   mem<u32>(reinterpret_cast<u8*>(v10) + 232) = P(v17);
-  mem<u16>(v10 + (162)) = P(*((u32*)(gc<u8>(0x8034550C)) + 11 * mem<u32>(v8 + (127))) - 8);
+  mem<u16>(v10 + (162)) = P(mem<u32>((u32)((gc<u8>(0x8034550C))) + 4 * (11 * mem<u32>(v8 + (127)))) - 8);
   v18 = name2id(P(mem<u32>(gc<u8>(0x80354B48) + 4 * (4 * (s16)mem<u16>(v10 + (162))))));
   mem<u32>(reinterpret_cast<u8*>(v10) + 292) = P(alloc_chr_info(v18));
   mem<u16>(v10 + (163)) = 18;
@@ -2680,6 +2734,21 @@ s32 b_make_pl01_view_task(u8* a1, s32* a2, s32 a3) {
   return result;
 }
 
+// 801400A8 sub_801400A8
+s32 sub_801400A8(u32* result) {
+    u32* v1 = nullptr;
+    u32* v2 = nullptr;
+
+  v1 = P((u32*)mem<u32>(result + (41)));
+  mem<u32>(v1 + (1)) = 0;
+  mem<u32>(v1) = 0;
+  v2 = P((u32*)mem<u32>(result + (42)));
+  mem<u32>(v2 + (1)) = 0;
+  mem<u32>(v2) = 0;
+  mem<u32>(result + (40)) = 2;
+  return P(result);
+}
+
 // 801400D0 pl01_chr_alloc__FP7task_st
 void pl01_chr_alloc(task_st* t) {
     s32 v2 = 0;
@@ -2728,7 +2797,7 @@ void pl01_chr_alloc(task_st* t) {
     mem<u32>(v2 + 42648) = P(mem<u32>(v2 + 252));
     v5 = name2id("b_ph1");
     t->at<u32>(156) = P(alloc_chr_info(v5));
-    mem<u16>(v2 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v2 + 508) + 2));
+    mem<u16>(v2 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v2 + 508) + 2)));
     mem<u16>(v2 + 42842) = P(mem<u16>(v2 + 512));
     mem<u16>(v2 + 42844) = P(mem<u16>(v2 + 514));
     mem<u16>(v2 + 42848) = 163;
@@ -2738,6 +2807,20 @@ void pl01_chr_alloc(task_st* t) {
     return;
   }
   return;
+}
+
+// 80140264 sub_80140264
+s32 sub_80140264(s32 a1) {
+    u32* v1 = nullptr;
+    u32* result = nullptr;
+
+  v1 = P(mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 140) + 252));
+  mem<u32>(v1 + (1)) = 0;
+  mem<u32>(v1) = 0;
+  result = P(mem<u32>(a1 + 156));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
 }
 
 // 801402FC pl01_task_init__FP7task_st
@@ -2762,7 +2845,7 @@ void pl01_task_init(task_st* t) {
   set_chr_anim(P(mem<u32>(v2 + 252)));
   v4 = G<s32>(0x805ABDF8);
   v5 = t->at<u32>(140);
-  t->at<u16>(174) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v2 + 508) + 1) - 8);
+  t->at<u16>(174) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v2 + 508) + 1)) - 8);
   v6 = v4 + 43896 * v5;
   v7 = name2id(P(mem<u32>(gc<u8>(0x80354B48) + 4 * (4 * t->at<s16>(174)))));
   t->at<u32>(164) = P(alloc_chr_info(v7));
@@ -3273,6 +3356,16 @@ s32 b_make_pl02_view_task(u8* a1, s32* a2, s32 a3) {
   return result;
 }
 
+// 8014138C sub_8014138C
+s32 sub_8014138C(s32 a1) {
+    u32* result = nullptr;
+
+  result = P(mem<u32>(a1 + 152));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 801413A0 pl02_chr_alloc__FP7task_st
 void pl02_chr_alloc(task_st* t) {
     s32 v1 = 0;
@@ -3282,7 +3375,7 @@ void pl02_chr_alloc(task_st* t) {
   v2 = name2id("b_p02");
   mem<u32>(v1 + 252) = P(alloc_chr_info(v2));
   mem<u32>(v1 + 42648) = P(mem<u32>(v1 + 252));
-  mem<u16>(v1 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v1 + 508) + 2));
+  mem<u16>(v1 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v1 + 508) + 2)));
   mem<u16>(v1 + 42842) = P(mem<u16>(v1 + 512));
   mem<u16>(v1 + 42844) = P(mem<u16>(v1 + 514));
   mem<u16>(v1 + 42848) = 164;
@@ -3290,6 +3383,16 @@ void pl02_chr_alloc(task_st* t) {
   mem<u16>(v1 + 42852) = 50;
   mem<u32>(v1 + 42888) = 0;
   return;
+}
+
+// 80141440 sub_80141440
+s32 sub_80141440(s32 a1) {
+    u32* result = nullptr;
+
+  result = P(mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 140) + 252));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
 }
 
 // 8014146C pl02_task_init__FP7task_st
@@ -3303,7 +3406,7 @@ void pl02_task_init(task_st* t) {
   v3 = name2id("b_p02");
   mem<u32>(v2 + 252) = P(alloc_chr_info(v3));
   mem<u32>(v2 + 42648) = P(mem<u32>(v2 + 252));
-  mem<u16>(v2 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v2 + 508) + 2));
+  mem<u16>(v2 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v2 + 508) + 2)));
   mem<u16>(v2 + 42842) = P(mem<u16>(v2 + 512));
   mem<u16>(v2 + 42844) = P(mem<u16>(v2 + 514));
   mem<u16>(v2 + 42848) = 164;
@@ -3317,7 +3420,7 @@ void pl02_task_init(task_st* t) {
   mem<u16>(mem<u32>(v2 + 252) + 12) = 0;
   mem<u16>(mem<u32>(v2 + 252) + 14) = 1;
   set_chr_anim(P(mem<u32>(v2 + 252)));
-  t->at<u16>(160) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v2 + 508) + 1) - 18);
+  t->at<u16>(160) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v2 + 508) + 1)) - 18);
   v5 = name2id("p02_wep0");
   t->at<u32>(152) = P(alloc_chr_info(v5));
   t->at<u16>(158) = 0;
@@ -3707,6 +3810,24 @@ s32 sub_80142150(s32 a1, s32 a2, s32 a3) {
   return P(result);
 }
 
+// 801421B8 sub_801421B8
+s32 sub_801421B8(s32 result) {
+    u32* v1 = nullptr;
+    u32* v2 = nullptr;
+
+  v1 = P(mem<u32>(result + 156));
+  mem<u32>(v1 + (1)) = 0;
+  mem<u32>(v1) = 0;
+  if ( mem<u32>(gc<u8>(0x80354C58) + 4 * (4 * mem<s16>(result + 166) + 2)) )
+  {
+    v2 = P(mem<u32>(result + 160));
+    mem<u32>(v2 + (1)) = 0;
+    mem<u32>(v2) = 0;
+  }
+  mem<u32>(result + 152) = 2;
+  return result;
+}
+
 // 80142200 pl03_chr_alloc__FP7task_st
 void pl03_chr_alloc(task_st* t) {
     s32 v1 = 0;
@@ -3716,7 +3837,7 @@ void pl03_chr_alloc(task_st* t) {
   v2 = name2id("b_p03");
   mem<u32>(v1 + 252) = P(alloc_chr_info(v2));
   mem<u32>(v1 + 42648) = P(mem<u32>(v1 + 252));
-  mem<u16>(v1 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v1 + 508) + 2));
+  mem<u16>(v1 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v1 + 508) + 2)));
   mem<u16>(v1 + 42842) = P(mem<u16>(v1 + 512));
   mem<u16>(v1 + 42844) = P(mem<u16>(v1 + 514));
   mem<u16>(v1 + 42848) = 165;
@@ -3724,6 +3845,16 @@ void pl03_chr_alloc(task_st* t) {
   mem<u16>(v1 + 42852) = 50;
   mem<u32>(v1 + 42888) = 1;
   return;
+}
+
+// 801422A0 sub_801422A0
+s32 sub_801422A0(s32 a1) {
+    u32* result = nullptr;
+
+  result = P(mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 140) + 252));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
 }
 
 // 801422CC pl03_task_init__FP7task_st
@@ -3743,7 +3874,7 @@ void pl03_task_init(task_st* t) {
   v3 = name2id("b_p03");
   mem<u32>(v2 + 252) = P(alloc_chr_info(v3));
   mem<u32>(v2 + 42648) = P(mem<u32>(v2 + 252));
-  mem<u16>(v2 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v2 + 508) + 2));
+  mem<u16>(v2 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v2 + 508) + 2)));
   mem<u16>(v2 + 42842) = P(mem<u16>(v2 + 512));
   mem<u16>(v2 + 42844) = P(mem<u16>(v2 + 514));
   mem<u16>(v2 + 42848) = 165;
@@ -3759,7 +3890,7 @@ void pl03_task_init(task_st* t) {
   set_chr_anim(P(mem<u32>(v2 + 252)));
   v5 = G<s32>(0x805ABDF8);
   v6 = t->at<u32>(140);
-  t->at<u16>(166) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v2 + 508) + 1) - 18);
+  t->at<u16>(166) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v2 + 508) + 1)) - 18);
   v7 = v5 + 43896 * v6;
   v8 = name2id(P(mem<u32>(gc<u8>(0x80354C58) + 4 * (4 * t->at<s16>(166)))));
   t->at<u32>(156) = P(alloc_chr_info(v8));
@@ -4418,6 +4549,44 @@ s32 sub_80143648(s32 a1, s32 a2, s32 a3) {
   return P(result);
 }
 
+// 801436B0 sub_801436B0
+s32 sub_801436B0(s32 result) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* v3 = nullptr;
+    u32* v4 = nullptr;
+    s32 v5 = 0;
+    u32* v6 = nullptr;
+    s32 v7 = 0;
+    u32* v8 = nullptr;
+
+  v1 = G<s32>(0x805ABDF8);
+  v2 = mem<u32>(result + 140);
+  v3 = P(mem<u32>(result + 160));
+  mem<u32>(v3 + (1)) = 0;
+  mem<u32>(v3) = 0;
+  v4 = P(mem<u32>(result + 164));
+  v5 = v1 + 43896 * v2;
+  mem<u32>(v4 + (1)) = 0;
+  mem<u32>(v4) = 0;
+  if ( mem<u32>(gc<u8>(0x80354CF8) + 4 * (5 * mem<s16>(result + 170) + 2)) )
+  {
+    v6 = P(mem<u32>(v5 + 42652));
+    mem<u32>(v6 + (1)) = 0;
+    mem<u32>(v6) = 0;
+  }
+  mem<u32>(result + 152) = 2;
+  v7 = v5 + 4;
+  if ( mem<u32>(gc<u8>(0x80354CF8) + 4 * (5 * mem<s16>(result + 170) + 3)) )
+  {
+    v8 = P(mem<u32>(v7 + 42652));
+    mem<u32>(v8 + (1)) = 0;
+    mem<u32>(v8) = 0;
+  }
+  mem<u32>(result + 156) = 2;
+  return result;
+}
+
 // 80143754 pl04_chr_alloc__FP7task_st
 void pl04_chr_alloc(task_st* t) {
     s32 v1 = 0;
@@ -4427,7 +4596,7 @@ void pl04_chr_alloc(task_st* t) {
   v2 = name2id("b_p04");
   mem<u32>(v1 + 252) = P(alloc_chr_info(v2));
   mem<u32>(v1 + 42648) = P(mem<u32>(v1 + 252));
-  mem<u16>(v1 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v1 + 508) + 2));
+  mem<u16>(v1 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v1 + 508) + 2)));
   mem<u16>(v1 + 42842) = P(mem<u16>(v1 + 512));
   mem<u16>(v1 + 42844) = P(mem<u16>(v1 + 514));
   mem<u16>(v1 + 42848) = 166;
@@ -4435,6 +4604,16 @@ void pl04_chr_alloc(task_st* t) {
   mem<u16>(v1 + 42852) = 50;
   mem<u32>(v1 + 42888) = 1;
   return;
+}
+
+// 801437F4 sub_801437F4
+s32 sub_801437F4(s32 a1) {
+    u32* result = nullptr;
+
+  result = P(mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 140) + 252));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
 }
 
 // 80143820 pl04_task_init__FP7task_st
@@ -4464,7 +4643,7 @@ void pl04_task_init(task_st* t) {
   v5 = name2id("b_p04");
   mem<u32>(v3 + 252) = P(alloc_chr_info(v5));
   mem<u32>(v3 + 42648) = P(mem<u32>(v3 + 252));
-  mem<u16>(v3 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v3 + 508) + 2));
+  mem<u16>(v3 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v3 + 508) + 2)));
   mem<u16>(v3 + 42842) = P(mem<u16>(v3 + 512));
   mem<u16>(v3 + 42844) = P(mem<u16>(v3 + 514));
   mem<u16>(v3 + 42848) = 166;
@@ -4480,7 +4659,7 @@ void pl04_task_init(task_st* t) {
   set_chr_anim(P(mem<u32>(v3 + 252)));
   v7 = G<s32>(0x805ABDF8);
   v8 = at<u32>(v2, 116);
-  at<u16>(v2, 146) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v3 + 508) + 1) - 25);
+  at<u16>(v2, 146) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v3 + 508) + 1)) - 25);
   v9 = v7 + 43896 * v8;
   v10 = name2id(P(mem<u32>(gc<u8>(0x80354CF8) + 4 * (5 * at<s16>(v2, 146)))));
   at<u32>(v2, 136) = P(alloc_chr_info(v10));
@@ -5024,6 +5203,20 @@ s32 b_make_pl05_view_task(u8* a1, s32* a2, s32 a3) {
   return result;
 }
 
+// 8014488C sub_8014488C
+s32 sub_8014488C(s32 a1) {
+    u32* v1 = nullptr;
+    u32* result = nullptr;
+
+  v1 = P(mem<u32>(a1 + 152));
+  mem<u32>(v1 + (1)) = 0;
+  mem<u32>(v1) = 0;
+  result = P(mem<u32>(a1 + 156));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 801448AC pl05_chr_alloc__FP7task_st
 void pl05_chr_alloc(task_st* t) {
     s32 v1 = 0;
@@ -5033,7 +5226,7 @@ void pl05_chr_alloc(task_st* t) {
   v2 = name2id("b_p05");
   mem<u32>(v1 + 252) = P(alloc_chr_info(v2));
   mem<u32>(v1 + 42648) = P(mem<u32>(v1 + 252));
-  mem<u16>(v1 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v1 + 508) + 2));
+  mem<u16>(v1 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v1 + 508) + 2)));
   mem<u16>(v1 + 42842) = P(mem<u16>(v1 + 512));
   mem<u16>(v1 + 42844) = P(mem<u16>(v1 + 514));
   mem<u16>(v1 + 42848) = 167;
@@ -5041,6 +5234,16 @@ void pl05_chr_alloc(task_st* t) {
   mem<u16>(v1 + 42852) = 50;
   mem<u32>(v1 + 42888) = 0;
   return;
+}
+
+// 8014494C sub_8014494C
+s32 sub_8014494C(s32 a1) {
+    u32* result = nullptr;
+
+  result = P(mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 140) + 252));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
 }
 
 // 80144978 pl05_task_init__FP7task_st
@@ -5055,7 +5258,7 @@ void pl05_task_init(task_st* t) {
   v3 = name2id("b_p05");
   mem<u32>(v2 + 252) = P(alloc_chr_info(v3));
   mem<u32>(v2 + 42648) = P(mem<u32>(v2 + 252));
-  mem<u16>(v2 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v2 + 508) + 2));
+  mem<u16>(v2 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v2 + 508) + 2)));
   mem<u16>(v2 + 42842) = P(mem<u16>(v2 + 512));
   mem<u16>(v2 + 42844) = P(mem<u16>(v2 + 514));
   mem<u16>(v2 + 42848) = 167;
@@ -5069,7 +5272,7 @@ void pl05_task_init(task_st* t) {
   mem<u16>(mem<u32>(v2 + 252) + 12) = 0;
   mem<u16>(mem<u32>(v2 + 252) + 14) = 1;
   set_chr_anim(P(mem<u32>(v2 + 252)));
-  t->at<u16>(162) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v2 + 508) + 1) - 33);
+  t->at<u16>(162) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v2 + 508) + 1)) - 33);
   v5 = name2id(P(mem<u32>(gc<u8>(0x80354DC8) + 4 * (6 * t->at<s16>(162)))));
   t->at<u32>(152) = P(alloc_chr_info(v5));
   v6 = name2id(P(mem<u32>(gc<u8>(0x80354DC8) + 4 * (6 * t->at<s16>(162) + 3))));
@@ -6373,6 +6576,26 @@ s32 sub_80146DA8(s32 a1, s32 a2, s32 a3) {
   return P(result);
 }
 
+// 80146E10 sub_80146E10
+s32 sub_80146E10(s32 result) {
+    u32* v1 = nullptr;
+    u32* v2 = nullptr;
+
+  if ( mem<u32>(gc<u8>(0x80354E70) + 4 * (4 * mem<s16>(result + 162))) )
+  {
+    v1 = P(mem<u32>(result + 152));
+    mem<u32>(v1 + (1)) = 0;
+    mem<u32>(v1) = 0;
+  }
+  if ( mem<u32>(gc<u8>(0x80354E70) + 4 * (4 * mem<s16>(result + 162) + 2)) )
+  {
+    v2 = P(mem<u32>(result + 156));
+    mem<u32>(v2 + (1)) = 0;
+    mem<u32>(v2) = 0;
+  }
+  return result;
+}
+
 // 80146E64 pl06_chr_alloc__FP7task_st
 void pl06_chr_alloc(task_st* t) {
     s32 v1 = 0;
@@ -6382,7 +6605,7 @@ void pl06_chr_alloc(task_st* t) {
   v2 = name2id("b_p06");
   mem<u32>(v1 + 252) = P(alloc_chr_info(v2));
   mem<u32>(v1 + 42648) = P(mem<u32>(v1 + 252));
-  mem<u16>(v1 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v1 + 508) + 2));
+  mem<u16>(v1 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v1 + 508) + 2)));
   mem<u16>(v1 + 42842) = P(mem<u16>(v1 + 512));
   mem<u16>(v1 + 42844) = P(mem<u16>(v1 + 514));
   mem<u16>(v1 + 42848) = 168;
@@ -6390,6 +6613,16 @@ void pl06_chr_alloc(task_st* t) {
   mem<u16>(v1 + 42852) = 50;
   mem<u32>(v1 + 42888) = 0;
   return;
+}
+
+// 80146F04 sub_80146F04
+s32 sub_80146F04(s32 a1) {
+    u32* result = nullptr;
+
+  result = P(mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 140) + 252));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
 }
 
 // 80146F30 pl06_task_init__FP7task_st
@@ -6409,7 +6642,7 @@ void pl06_task_init(task_st* t) {
   v4 = name2id("b_p06");
   mem<u32>(v3 + 252) = P(alloc_chr_info(v4));
   mem<u32>(v3 + 42648) = P(mem<u32>(v3 + 252));
-  mem<u16>(v3 + 42840) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v3 + 508) + 2));
+  mem<u16>(v3 + 42840) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v3 + 508) + 2)));
   mem<u16>(v3 + 42842) = P(mem<u16>(v3 + 512));
   mem<u16>(v3 + 42844) = P(mem<u16>(v3 + 514));
   mem<u16>(v3 + 42848) = 168;
@@ -6426,7 +6659,7 @@ void pl06_task_init(task_st* t) {
   v6 = 0;
   v7 = 0;
   v8 = P(v2);
-  at<u16>(v2, 138) = P(*((u32*)(gc<u8>(0x80345508)) + 11 * mem<u32>(v3 + 508) + 1) - 40);
+  at<u16>(v2, 138) = P(mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(v3 + 508) + 1)) - 40);
   do
   {
     v9 = P(((gc<u8>(0x80354E70) + 4 * (4 * at<s16>(v2, 138))))[v7]);

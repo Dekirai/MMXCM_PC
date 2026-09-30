@@ -402,6 +402,22 @@ LABEL_44:
   }
 }
 
+// 8010CF2C sub_8010CF2C
+s32 sub_8010CF2C(u8* result) {
+  ++result[25];
+  result[26] = 0;
+  result[27] = 0;
+  return P(result);
+}
+
+// 8010CF48 sub_8010CF48
+s32 sub_8010CF48(u8* result) {
+  ++result[25];
+  result[26] = 0;
+  result[27] = 0;
+  return P(result);
+}
+
 // 8010CF64 b_em_reaction__FP11BTL_FIGHTERP11B_REACT_COMi
 s32 b_em_reaction(u8* a1, u8* a2, s32 a3) {
     s32 result = 0;
@@ -1350,7 +1366,7 @@ void em00_efc_init_task(task_st* t) {
     t->at<u32>(152) = 0;
     if ( mem<u16>(v8 + 4) && mem<u16>(v8 + 6) == 4 )
     {
-      v9 = *((s16*)(gc<u8>(0x8033D73C)) + 54 * mem<s16>(v8 + 8) + 8);
+      v9 = mem<s16>((u32)((gc<u8>(0x8033D73C))) + 2 * (54 * mem<s16>(v8 + 8) + 8));
       if ( v9 == 2 )
       {
         v10 = mem<u32>(v7 + 144);
@@ -1612,7 +1628,7 @@ void em03_chg_req(task_st* t) {
         if ( mem<u16>(result + 234) == 1 )
           mem<u16>(result + 43882) = -1;
         else
-          mem<u16>(result + 43882) = P(*((u16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(result + 2) + 42));
+          mem<u16>(result + 43882) = P(mem<u16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(result + 2) + 42)));
         if ( mem<u16>(result + 234) )
         {
           mem<u32>(result + 43824) = P(mem<u32>(gc<u8>(0x8034B030)));
@@ -1638,7 +1654,7 @@ void em03_chg_req(task_st* t) {
         if ( !v6 )
         {
           mem<u16>(result + 232) = P(mem<u16>(result + 234));
-          B_EM_SET_ANIM( P((u8*)result), mem<s16>(result + 232), -*((s16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(result + 2) + 29), 1);
+          B_EM_SET_ANIM( P((u8*)result), mem<s16>(result + 232), -mem<s16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(result + 2) + 29)), 1);
         }
       }
     }
@@ -1668,6 +1684,16 @@ void em03_idol_task(task_st* t) {
   return;
 }
 
+// 8012AF74 sub_8012AF74
+s32 sub_8012AF74(s32 a1) {
+    u32* result = nullptr;
+
+  result = P(mem<u32>(a1 + 168));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 8012AF88 em03_extra_open__FP7task_st
 void em03_extra_open(task_st* t) {
     s32 v2 = 0;
@@ -1689,7 +1715,7 @@ void em03_extra_open(task_st* t) {
   if ( mem<u16>(v2 + 234) == 1 )
     mem<u16>(v2 + 43882) = -1;
   else
-    mem<u16>(v2 + 43882) = P(*((u16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(v2 + 2) + 42));
+    mem<u16>(v2 + 43882) = P(mem<u16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(v2 + 2) + 42)));
   result = v2 + 0x10000;
   if ( mem<u16>(v2 + 234) )
   {
@@ -1736,6 +1762,17 @@ s32 sub_8012B174(s32 a1) {
   }
 }
 
+// 8012B220 sub_8012B220
+s32 sub_8012B220(s32 a1) {
+    s32 v1 = 0;
+    s32 result = 0;
+
+  v1 = mem<u32>(a1 + 156);
+  result = 43896 * v1 + 43868;
+  mem<u16>(G<s32>(0x805ABDF8) + result) = P(mem<s16>(gc<u8>(0x805AB8B8) + 2 * ((v1 - 3) % 3)));
+  return result;
+}
+
 // 8012B270 sub_8012B270
 s32 sub_8012B270(s32 a1) {
     s32 v2 = 0;
@@ -1754,6 +1791,17 @@ s32 sub_8012B270(s32 a1) {
       btl_normal_disp( P((u8*)v3), P(mem<u32>(v2 + 40)), P(mem<u32>(v2 + 44)), P(mem<u32>(v2 + 48)));
     return b_em_se_ctrl(P((u8*)v3));
   }
+}
+
+// 8012B31C sub_8012B31C
+s32 sub_8012B31C(s32 a1) {
+    s32 v1 = 0;
+    s32 result = 0;
+
+  v1 = mem<u32>(a1 + 156);
+  result = 43896 * v1 + 43868;
+  mem<u16>(G<s32>(0x805ABDF8) + result) = P(mem<s16>(gc<u8>(0x805AB8C0) + 2 * ((v1 - 3) % 3)));
+  return result;
 }
 
 // 8012B36C em07_idol_task__FP7task_st
@@ -1777,6 +1825,15 @@ void em07_idol_task(task_st* t) {
   return;
 }
 
+// 8012B3F0 sub_8012B3F0
+s32 sub_8012B3F0(s32 a1) {
+    s32 result = 0;
+
+  result = 43896 * mem<u32>(a1 + 156) + 43812;
+  mem<u32>(G<s32>(0x805ABDF8) + result) = P(reinterpret_cast<u32>(&em07_idol_task));
+  return result;
+}
+
 // 8012B41C em08_idol_task__FP7task_st
 void em08_idol_task(task_st* t) {
     s32 result = 0;
@@ -1794,6 +1851,15 @@ void em08_idol_task(task_st* t) {
     }
   }
   return;
+}
+
+// 8012B4A8 sub_8012B4A8
+s32 sub_8012B4A8(s32 a1) {
+    s32 result = 0;
+
+  result = 43896 * mem<u32>(a1 + 156) + 43812;
+  mem<u32>(G<s32>(0x805ABDF8) + result) = P(reinterpret_cast<u32>(&em08_idol_task));
+  return result;
 }
 
 // 8012B4D4 em0a_skill112__FP7task_st
@@ -1951,6 +2017,15 @@ void em0a_chg_req(task_st* t) {
   return;
 }
 
+// 8012B93C sub_8012B93C
+s32 sub_8012B93C(s32 a1) {
+    s32 result = 0;
+
+  result = 43896 * mem<u32>(a1 + 156) + 43792;
+  mem<u32>(G<s32>(0x805ABDF8) + result) = P(reinterpret_cast<u32>(&em0a_chg_req));
+  return result;
+}
+
 // 8012B968 em0c_skill115__FP7task_st
 void em0c_skill115(task_st* t) {
     s32 v2 = 0;
@@ -2040,6 +2115,52 @@ void em0c_skill115(task_st* t) {
   return;
 }
 
+// 8012BB84 sub_8012BB84
+s32 sub_8012BB84(s32 a1) {
+    s32 v1 = 0;
+    f32* result = nullptr;
+    f64 v3 = 0;
+    f64 v4 = 0;
+    f64 v5 = 0;
+    f64 v6 = 0;
+    f64 v7 = 0;
+    f64 v8 = 0;
+
+  v1 = mem<u32>(a1 + 156);
+  result = P((f32*)(G<s32>(0x805ABDF8) + 43896 * v1));
+  if ( v1 == 6 )
+  {
+    v7 = -1500.0f;
+    v8 = -1800.0f;
+    mem<f32>(result + (19)) = -1500.0f;
+    mem<f32>(result + (16)) = v7;
+    mem<f32>(result + (20)) = v8;
+    mem<f32>(result + (17)) = v8;
+  }
+  else if ( v1 - 3 < 3 )
+  {
+    if ( v1 == 3 )
+    {
+      v3 = -1500.0f;
+      v4 = 1800.0f;
+      mem<f32>(result + (19)) = -1500.0f;
+      mem<f32>(result + (16)) = v3;
+      mem<f32>(result + (20)) = v4;
+      mem<f32>(result + (17)) = v4;
+    }
+    else if ( v1 - 3 >= 0 )
+    {
+      v5 = -2500.0f;
+      v6 = 0.0f;
+      mem<f32>(result + (19)) = -2500.0f;
+      mem<f32>(result + (16)) = v5;
+      mem<f32>(result + (20)) = v6;
+      mem<f32>(result + (17)) = v6;
+    }
+  }
+  return P(result);
+}
+
 // 8012BC10 sub_8012BC10
 s32 sub_8012BC10(s32 a1) {
     s32 v2 = 0;
@@ -2064,6 +2185,41 @@ s32 sub_8012BC10(s32 a1) {
   return result;
 }
 
+// 8012BCD4 sub_8012BCD4
+s32 sub_8012BCD4(s32 a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* v3 = nullptr;
+    u32* v4 = nullptr;
+    u32* v5 = nullptr;
+    u32* v6 = nullptr;
+    u32* v7 = nullptr;
+    u32* result = nullptr;
+
+  v1 = mem<u32>(a1 + 156);
+  v2 = G<s32>(0x805ABDF8);
+  mem<u32>(a1 + 152) = 2;
+  v3 = P(mem<u32>(v2 + 43896 * v1 + 42652));
+  mem<u32>(v3 + (1)) = 0;
+  mem<u32>(v3) = 0;
+  v4 = P(mem<u32>(v2 + 43896 * v1 + 42656));
+  mem<u32>(v4 + (1)) = 0;
+  mem<u32>(v4) = 0;
+  v5 = P(mem<u32>(v2 + 43896 * v1 + 42660));
+  mem<u32>(v5 + (1)) = 0;
+  mem<u32>(v5) = 0;
+  v6 = P(mem<u32>(v2 + 43896 * v1 + 42664));
+  mem<u32>(v6 + (1)) = 0;
+  mem<u32>(v6) = 0;
+  v7 = P(mem<u32>(v2 + 43896 * v1 + 42668));
+  mem<u32>(v7 + (1)) = 0;
+  mem<u32>(v7) = 0;
+  result = P(mem<u32>(v2 + 43896 * v1 + 42672));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 8012BD48 em0e_chg_req__FP7task_st
 void em0e_chg_req(task_st* t) {
     s32 v2 = 0;
@@ -2086,7 +2242,7 @@ void em0e_chg_req(task_st* t) {
         if ( !v5 )
         {
           mem<u16>(result + 232) = P(mem<u16>(result + 234));
-          B_EM_SET_ANIM( P((u8*)result), mem<s16>(result + 232), -*((s16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(result + 2) + 29), 1);
+          B_EM_SET_ANIM( P((u8*)result), mem<s16>(result + 232), -mem<s16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(result + 2) + 29)), 1);
         }
       }
     }
@@ -2377,6 +2533,17 @@ s32 b_em_se_ctrl(u8* a1) {
   return (s32)(a1 + 0x10000);
 }
 
+// 8012C688 sub_8012C688
+s32 sub_8012C688(s32 a1) {
+    s32 v1 = 0;
+    s32 result = 0;
+
+  v1 = mem<u32>(a1 + 156);
+  result = 43896 * v1 + 43868;
+  mem<u16>(G<s32>(0x805ABDF8) + result) = P(v1 % 3 + 405);
+  return result;
+}
+
 // 8012C6CC em10_skill120__FP7task_st
 void em10_skill120(task_st* t) {
     alignas(8) u8 frame_[24] = {};  // original stack layout
@@ -2483,20 +2650,20 @@ void em13_atk_pre_task(task_st* t) {
       if ( v4 > 66 )
       {
         mem<u16>((gc<u8>(0x8033B8B8)) + 2 * (18 * v3 + 17)) = 3;
-        *((u32*)(gc<u8>(0x8033B8B8)) + 9 * mem<s16>(v2 + 8) + 2) = 33;
+        mem<u32>((u32)((gc<u8>(0x8033B8B8))) + 4 * (9 * mem<s16>(v2 + 8) + 2)) = 33;
         mem<u32>(v2 + 43840) = P((gc<u8>(0x8034C9A0)));
       }
       else
       {
         mem<u16>((gc<u8>(0x8033B8B8)) + 2 * (18 * v3 + 17)) = 2;
-        *((u32*)(gc<u8>(0x8033B8B8)) + 9 * mem<s16>(v2 + 8) + 2) = 50;
+        mem<u32>((u32)((gc<u8>(0x8033B8B8))) + 4 * (9 * mem<s16>(v2 + 8) + 2)) = 50;
         mem<u32>(v2 + 43840) = P((gc<u8>(0x8034C8D0)));
       }
     }
     else
     {
       mem<u16>((gc<u8>(0x8033B8B8)) + 2 * (18 * v3 + 17)) = 1;
-      *((u32*)(gc<u8>(0x8033B8B8)) + 9 * mem<s16>(v2 + 8) + 2) = 100;
+      mem<u32>((u32)((gc<u8>(0x8033B8B8))) + 4 * (9 * mem<s16>(v2 + 8) + 2)) = 100;
       mem<u32>(v2 + 43840) = P((gc<u8>(0x8034C820)));
     }
     b_seq_init(P(&t->at<u8>(52)), P(mem<u32>(v2 + 43840)), P(t->at<u32>(164)));
@@ -2510,6 +2677,15 @@ void em13_atk_pre_task(task_st* t) {
   t->at<u8>(26) = 0;
   t->at<u8>(27) = 0;
   return;
+}
+
+// 8012CA7C sub_8012CA7C
+s32 sub_8012CA7C(s32 a1) {
+    s32 result = 0;
+
+  result = 43896 * mem<u32>(a1 + 156) + 43804;
+  mem<u32>(G<s32>(0x805ABDF8) + result) = P(reinterpret_cast<u32>(&em13_atk_pre_task));
+  return result;
 }
 
 // 8012CAA8 em14_disp_task__FP7task_st
@@ -2568,6 +2744,25 @@ void em14_disp_task(task_st* t) {
       mem<u32>(v2 + 152) = 0;
   }
   return;
+}
+
+// 8012CC58 sub_8012CC58
+s32 sub_8012CC58(u32* a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* v3 = nullptr;
+    u32* result = nullptr;
+
+  v1 = G<s32>(0x805ABDF8);
+  v2 = mem<u32>(a1 + (39));
+  mem<u32>(a1 + (38)) = 2;
+  v3 = P((u32*)mem<u32>(a1 + (42)));
+  mem<u32>(v3 + (1)) = 0;
+  mem<u32>(v3) = 0;
+  result = P(mem<u32>(v1 + 43896 * v2 + 42652));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
 }
 
 // 8012CC9C em14_extra_open__FP7task_st
@@ -2782,6 +2977,30 @@ void em75_die_task(task_st* t) {
     ++t->at<u8>(25);
   }
   return;
+}
+
+// 8012D28C sub_8012D28C
+s32 sub_8012D28C(s32 a1) {
+    s32 v1 = 0;
+    f64 v2 = 0;
+    f32* v3 = nullptr;
+    s32 v4 = 0;
+
+  v1 = mem<u32>(a1 + 156);
+  v2 = -3500.0f;
+  v3 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * (v1 - 1)));
+  v4 = G<s32>(0x805ABDF8) + 43896 * v1;
+  mem<f32>(v4 + 60) = mem<f32>(v3 + (15));
+  mem<f32>(v4 + 64) = mem<f32>(v3 + (16));
+  mem<f32>(v4 + 68) = mem<f32>(v3 + (17));
+  mem<f32>(v4 + 72) = mem<f32>(v3 + (18));
+  mem<f32>(v4 + 76) = mem<f32>(v3 + (19));
+  mem<f32>(v4 + 80) = mem<f32>(v3 + (20));
+  mem<f32>(v4 + 64) = v2;
+  mem<f32>(v4 + 76) = v2;
+  mem<u32>(v4 + 43788) = P(reinterpret_cast<u32>(&em75_die_task));
+  mem<u32>(v4 + 43812) = P(reinterpret_cast<u32>(&em75_idol_task));
+  return v4 + 0x10000;
 }
 
 // 8012D30C em15_skill143__FP7task_st
@@ -3067,11 +3286,11 @@ void em16_skill146(task_st* t) {
   }
   else if ( v2 >= 0 )
   {
-    *((u16*)(gc<u8>(0x8033B8D4)) + 18 * mem<s16>(v4 + 8)) = 5;
-    *((u16*)(gc<u8>(0x8033D786)) + 54 * mem<s16>(v4 + 8)) = mem<s16>(gc<u8>(0x8033D788) + 2 * (54 * mem<s16>(v4 + 8)));
+    mem<u16>((u32)((gc<u8>(0x8033B8D4))) + 2 * (18 * mem<s16>(v4 + 8))) = 5;
+    mem<u16>((u32)((gc<u8>(0x8033D786))) + 2 * (54 * mem<s16>(v4 + 8))) = mem<s16>(gc<u8>(0x8033D788) + 2 * (54 * mem<s16>(v4 + 8)));
     b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(v4 + 144)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
-    *((u16*)(gc<u8>(0x8033B8D4)) + 18 * mem<s16>(v4 + 8)) = 32;
-    *((u16*)(gc<u8>(0x8033D786)) + 54 * mem<s16>(v4 + 8)) = mem<s16>(gc<u8>(0x8033D788) + 2 * (54 * mem<s16>(v4 + 8))) + 60;
+    mem<u16>((u32)((gc<u8>(0x8033B8D4))) + 2 * (18 * mem<s16>(v4 + 8))) = 32;
+    mem<u16>((u32)((gc<u8>(0x8033D786))) + 2 * (54 * mem<s16>(v4 + 8))) = mem<s16>(gc<u8>(0x8033D788) + 2 * (54 * mem<s16>(v4 + 8))) + 60;
     b_add_judgment_list( P(t->at<u32>(156)), P(t->at<u32>(156)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
     ++t->at<u8>(26);
   }
@@ -3183,6 +3402,80 @@ s32 sub_8012DC5C(s32 a1) {
     { mul_matrix( P((u8*)(v3 + 144)), P((u8*)(mem<u32>(v3 + 192) + 840)), P((u8*)(v3 + 144))); return 0; }
   }
   return result;
+}
+
+// 8012DF08 sub_8012DF08
+s32 sub_8012DF08(s32 result) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    s32 v3 = 0;
+
+  v1 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(result + 156);
+  v2 = mem<s16>(v1 + 232);
+  if ( v2 == 1033 || v2 == 1030 )
+    mem<f32>(v1 + 124) = -1291.2358f;
+  else
+    mem<f32>(v1 + 124) = 0.0f;
+  v3 = mem<u32>(v1 + 52);
+  if ( v3 != mem<u32>(result + 284) )
+  {
+    if ( v3 )
+    {
+      switch ( v3 )
+      {
+        case 1:
+          mem<u32>(result + 40) = P("e16_3");
+          mem<u32>(result + 44) = P("e16_wak5");
+          mem<u32>(result + 288) = 2;
+          break;
+        case 2:
+          mem<u16>(result + 290) = 3;
+          break;
+        case 3:
+          mem<u16>(result + 288) = 1;
+          break;
+        case 4:
+          mem<u32>(result + 288) = 2;
+          break;
+      }
+    }
+    else
+    {
+      mem<u32>(result + 40) = P(mem<u32>(gc<u8>(0x8031D2F0) + 4 * (26 * mem<s16>(v1 + 2))));
+      mem<u32>(result + 44) = P(mem<u32>(gc<u8>(0x8031D2F0) + 4 * (26 * mem<s16>(v1 + 2) + 1)));
+      mem<u32>(result + 48) = P(mem<u32>(gc<u8>(0x8031D2F0) + 4 * (26 * mem<s16>(v1 + 2) + 2)));
+      mem<u16>(result + 288) = -1;
+      mem<u16>(result + 290) = -1;
+    }
+  }
+  mem<u32>(result + 284) = P(mem<u32>(v1 + 52));
+  return result;
+}
+
+// 8012E02C sub_8012E02C
+s32 sub_8012E02C(u32* a1) {
+    u32* v1 = nullptr;
+    u32* v2 = nullptr;
+    u32* v3 = nullptr;
+    u32* v4 = nullptr;
+    u32* result = nullptr;
+
+  v1 = P((u32*)mem<u32>(a1 + (55)));
+  mem<u32>(v1 + (1)) = 0;
+  mem<u32>(v1) = 0;
+  v2 = P((u32*)mem<u32>(a1 + (56)));
+  mem<u32>(v2 + (1)) = 0;
+  mem<u32>(v2) = 0;
+  v3 = P((u32*)mem<u32>(a1 + (57)));
+  mem<u32>(v3 + (1)) = 0;
+  mem<u32>(v3) = 0;
+  v4 = P((u32*)mem<u32>(a1 + (58)));
+  mem<u32>(v4 + (1)) = 0;
+  mem<u32>(v4) = 0;
+  result = P((u32*)mem<u32>(a1 + (54)));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
 }
 
 // 8012E070 em16_die_task__FP7task_st
@@ -3543,6 +3836,21 @@ void em17_disp_task(task_st* t) {
       { btl_normal_disp( P((u8*)v3), P(mem<u32>(v2 + 40)), P(mem<u32>(v2 + 44)), P(mem<u32>(v2 + 48))); return; }
   }
   return;
+}
+
+// 8012E988 sub_8012E988
+s32 sub_8012E988(s32 a1) {
+    s32 v1 = 0;
+    s32 result = 0;
+
+  v1 = mem<u32>(a1 + 156);
+  result = G<s32>(0x805ABDF8) + 43896 * v1;
+  if ( v1 == mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17) + 3 )
+  {
+    result += 0x10000;
+    mem<u32>(result - 21748) = P(reinterpret_cast<u32>(&em17_die_task));
+  }
+  return result;
 }
 
 // 8012E9D0 em11_disp_task__FP7task_st
@@ -4237,6 +4545,17 @@ void em18_disp_task(task_st* t) {
   return;
 }
 
+// 8012F9D4 sub_8012F9D4
+s32 sub_8012F9D4(s32 result) {
+    u32* v1 = nullptr;
+
+  v1 = P(mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(result + 156) + 42652));
+  mem<u32>(v1 + (1)) = 0;
+  mem<u32>(v1) = 0;
+  mem<u32>(result + 152) = 2;
+  return result;
+}
+
 // 8012FA0C em18_extra_open__FP7task_st
 void em18_extra_open(task_st* t) {
     f64 v1 = 0;
@@ -4323,10 +4642,10 @@ void em19_atk_pre_task(task_st* t) {
     }
     if ( v7 == 1 )
     {
-      *((u16*)(gc<u8>(0x8033B8B8)) + 18 * mem<s16>(v2 + 8) + 17) = 3;
+      mem<u16>((u32)((gc<u8>(0x8033B8B8))) + 2 * (18 * mem<s16>(v2 + 8) + 17)) = 3;
       if ( v4 == 3 )
       {
-        *((u16*)(gc<u8>(0x8033B8B8)) + 18 * mem<s16>(v2 + 8) + 13) = 1;
+        mem<u16>((u32)((gc<u8>(0x8033B8B8))) + 2 * (18 * mem<s16>(v2 + 8) + 13)) = 1;
         b_make_em_target_list( P((u8*)(gc<u8>(0x8033B8B8)) + 36 * mem<s16>(v2 + 8)), P((u8*)v2));
         v8 = G<s32>(0x805ABDF8);
         v9 = 0;
@@ -4362,7 +4681,7 @@ void em19_atk_pre_task(task_st* t) {
       v14 = v23;
       v15 = v24;
       v16 = v25;
-      *((u16*)(gc<u8>(0x8033B8B8)) + 18 * mem<s16>(v2 + 8) + 17) = 2;
+      mem<u16>((u32)((gc<u8>(0x8033B8B8))) + 2 * (18 * mem<s16>(v2 + 8) + 17)) = 2;
       mem<u32>(v13 + 24896) = 3;
       mem<u32>(G<s32>(0x805ABDF8) + 614724) = P(v14);
       mem<u32>(G<s32>(0x805ABDF8) + 614728) = P(v15);
@@ -4371,8 +4690,8 @@ void em19_atk_pre_task(task_st* t) {
     }
     else
     {
-      *((u16*)(gc<u8>(0x8033B8B8)) + 18 * mem<s16>(v2 + 8) + 17) = 6;
-      *((u16*)(gc<u8>(0x8033B8B8)) + 18 * mem<s16>(v2 + 8) + 13) = 1;
+      mem<u16>((u32)((gc<u8>(0x8033B8B8))) + 2 * (18 * mem<s16>(v2 + 8) + 17)) = 6;
+      mem<u16>((u32)((gc<u8>(0x8033B8B8))) + 2 * (18 * mem<s16>(v2 + 8) + 13)) = 1;
       b_make_em_target_list( P((u8*)(gc<u8>(0x8033B8B8)) + 36 * mem<s16>(v2 + 8)), P((u8*)v2));
       mem<u32>(G<s32>(0x805ABDF8) + 614720) = 1;
       mem<u32>(v2 + 43832) = P((gc<u8>(0x8034E3B0)));
@@ -4536,7 +4855,7 @@ void em19_skill158(task_st* t) {
     at<u32>(v2, 144) = P(rand() % 24);
     while ( v9 < at<u32>(v2, 148) )
     {
-      *((u16*)(gc<u8>(0x8033B8B8)) + 18 * mem<s16>(v5 + 8) + 12) = mem<s16>(gc<u8>(0x805AB8E8) + 2 * (mem<u8>(gc<u8>(0x8034E7C0) + 1 * (4 * at<u32>(v2, 144) + v9))));
+      mem<u16>((u32)((gc<u8>(0x8033B8B8))) + 2 * (18 * mem<s16>(v5 + 8) + 12)) = mem<s16>(gc<u8>(0x805AB8E8) + 2 * (mem<u8>(gc<u8>(0x8034E7C0) + 1 * (4 * at<u32>(v2, 144) + v9))));
       b_add_judgment_list( at<u32>(v2, 132), at<u32>(v8, 152), mem<s16>(v5 + 8), mem<s16>(v5 + 10), P(v2 + 28), 100);
       v8 += 4;
       ++v9;
@@ -4906,6 +5225,21 @@ void em19_die_task(task_st* t) {
   return;
 }
 
+// 80130AD8 sub_80130AD8
+s32 sub_80130AD8(s32 a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* result = nullptr;
+
+  v1 = G<s32>(0x805ABDF8);
+  v2 = 43896 * mem<u32>(a1 + 156);
+  mem<u32>(a1 + 152) = 2;
+  result = P(mem<u32>(v1 + v2 + 42656));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 80130B10 em19_extra_open__FP7task_st
 void em19_extra_open(task_st* t) {
     s32 v2 = 0;
@@ -5068,6 +5402,29 @@ void em1a_disp_task(task_st* t) {
   return;
 }
 
+// 801310DC sub_801310DC
+s32 sub_801310DC(s32 a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* v3 = nullptr;
+    u32* v4 = nullptr;
+    u32* result = nullptr;
+
+  v1 = mem<u32>(a1 + 156);
+  v2 = G<s32>(0x805ABDF8);
+  mem<u32>(a1 + 152) = 2;
+  v3 = P(mem<u32>(v2 + 43896 * v1 + 42652));
+  mem<u32>(v3 + (1)) = 0;
+  mem<u32>(v3) = 0;
+  v4 = P(mem<u32>(v2 + 43896 * v1 + 42656));
+  mem<u32>(v4 + (1)) = 0;
+  mem<u32>(v4) = 0;
+  result = P(mem<u32>(v2 + 43896 * v1 + 42660));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 8013112C em1a_chg_req__FP7task_st
 void em1a_chg_req(task_st* t) {
     s32 v2 = 0;
@@ -5110,7 +5467,7 @@ LABEL_22:
         if ( v7 == 101 )
         {
           mem<u16>(v4 + 232) = P(mem<u16>(v4 + 234));
-          B_EM_SET_ANIM( P((u8*)v4), mem<s16>(v4 + 232), -*((s16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(v4 + 2) + 29), 1);
+          B_EM_SET_ANIM( P((u8*)v4), mem<s16>(v4 + 232), -mem<s16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(v4 + 2) + 29)), 1);
         }
         else if ( v7 == 100 )
         {
@@ -5595,6 +5952,18 @@ void em1b_skill163(task_st* t) {
   return;
 }
 
+// 80131E88 sub_80131E88
+s32 sub_80131E88(s32 result) {
+    s32 v1 = 0;
+
+  v1 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(result + 156);
+  if ( mem<u16>(mem<u32>(v1 + 252) + 8) != 1 )
+    mem<u32>(result + 168) = 2;
+  if ( mem<u32>(result + 168) != 2 )
+    mem<u32>(result + 168) = P(mem<s16>(v1 + 4));
+  return result;
+}
+
 // 80131ED0 em1b_extra_open__FP7task_st
 void em1b_extra_open(task_st* t) {
     s32 v2 = 0;
@@ -6022,6 +6391,19 @@ void em1c_chg_req(task_st* t) {
   return;
 }
 
+// 80132A68 sub_80132A68
+s32 sub_80132A68(u32* result) {
+    u32* v1 = nullptr;
+
+  v1 = P((u32*)mem<u32>(result + (42)));
+  mem<u32>(v1 + (1)) = 0;
+  mem<u32>(v1) = 0;
+  mem<u32>(result + (48)) = 2;
+  mem<u32>(result + (49)) = 2;
+  mem<u32>(result + (50)) = 2;
+  return P(result);
+}
+
 // 80132A8C em1c_die_task__FP7task_st
 void em1c_die_task(task_st* t) {
     s32 v2 = 0;
@@ -6162,6 +6544,33 @@ s32 sub_80132D6C(s32 a1) {
   return result;
 }
 
+// 80132E68 sub_80132E68
+s32 sub_80132E68(s32 a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    f64 v3 = 0;
+    f64 v4 = 0;
+    s32 v5 = 0;
+    f64 v6 = 0;
+
+  v1 = mem<u32>(a1 + 156);
+  v2 = G<s32>(0x805ABDF8);
+  v3 = -9700.0f;
+  v4 = -2000.0f;
+  v5 = G<s32>(0x805ABDF8) + 43896 * v1;
+  v6 = -3600.0f;
+  mem<f32>(v5 + 64) = -9700.0f;
+  mem<f32>(v5 + 76) = v3;
+  mem<f32>(v5 + 60) = v4;
+  mem<f32>(v5 + 72) = v4;
+  mem<f32>(v5 + 68) = v6;
+  mem<f32>(v5 + 80) = v6;
+  mem<u16>(v5 + 238) = 512;
+  mem<u32>(v2 + 43896 * (v1 - 1) + 552) |= 0x80u;
+  mem<u32>(v5 + 43788) = P(0x80132D6Cu);
+  return v5 + 0x10000;
+}
+
 // 80132ED8 sub_80132ED8
 s32 sub_80132ED8(s32 a1) {
     s32 v2 = 0;
@@ -6191,6 +6600,38 @@ s32 sub_80132ED8(s32 a1) {
   mem<u8>(a1 + 25) = 0;
   mem<u8>(a1 + 26) = 0;
   return result;
+}
+
+// 80132FC8 sub_80132FC8
+s32 sub_80132FC8(s32 a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    f64 v3 = 0;
+    f64 v4 = 0;
+    s32 v5 = 0;
+    f64 v6 = 0;
+    u32* v8 = nullptr;
+
+  v1 = mem<u32>(a1 + 156);
+  v2 = G<s32>(0x805ABDF8);
+  v3 = -9700.0f;
+  v4 = -2000.0f;
+  v5 = G<s32>(0x805ABDF8) + 43896 * v1;
+  v6 = 3600.0f;
+  mem<f32>(v5 + 64) = -9700.0f;
+  mem<f32>(v5 + 76) = v3;
+  mem<f32>(v5 + 60) = v4;
+  mem<f32>(v5 + 72) = v4;
+  v8 = P((u32*)(v2 + 43896 * (v1 + 1)));
+  mem<f32>(v5 + 68) = v6;
+  mem<f32>(v5 + 80) = v6;
+  mem<u16>(v5 + 238) = 512;
+  mem<u32>(v8 + (99)) = 100;
+  mem<u32>(v8 + (100)) = 100;
+  mem<u32>(v8 + (101)) = 100;
+  mem<u32>(v8 + (102)) = 100;
+  mem<u32>(v5 + 43788) = P(0x80132ED8u);
+  return v5 + 0x10000;
 }
 
 // 80133040 em1f_skill171__FP7task_st
@@ -6945,6 +7386,42 @@ void em20_disp_task(task_st* t) {
   return;
 }
 
+// 80134278 sub_80134278
+s32 sub_80134278(s32 a1) {
+    s32 result = 0;
+
+  result = G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 156);
+  if ( (mem<u32>(result + 572) & 8) == 0 )
+  {
+    result += 0x10000;
+    mem<u16>(result - 22736) = 0;
+  }
+  return result;
+}
+
+// 801342AC sub_801342AC
+s32 sub_801342AC(u32* a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* v3 = nullptr;
+    u32* v4 = nullptr;
+    u32* result = nullptr;
+
+  v1 = mem<u32>(a1 + (39));
+  v2 = G<s32>(0x805ABDF8);
+  mem<u32>(a1 + (38)) = 2;
+  v3 = P(mem<u32>(v2 + 43896 * v1 + 42652));
+  mem<u32>(v3 + (1)) = 0;
+  mem<u32>(v3) = 0;
+  v4 = P((u32*)mem<u32>(a1 + (42)));
+  mem<u32>(v4 + (1)) = 0;
+  mem<u32>(v4) = 0;
+  result = P((u32*)mem<u32>(a1 + (43)));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 801342FC em20_die_task__FP7task_st
 void em20_die_task(task_st* t) {
     s8 v2 = 0;
@@ -7408,6 +7885,59 @@ s32 sub_80134ECC(s32 a1) {
   return result;
 }
 
+// 80134FB8 sub_80134FB8
+s32 sub_80134FB8(s32 a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* v3 = nullptr;
+    s32 v4 = 0;
+    u32* v5 = nullptr;
+    u32* v6 = nullptr;
+    u32* v7 = nullptr;
+    u32* v8 = nullptr;
+    u32* v9 = nullptr;
+    u32* v10 = nullptr;
+    u32* v11 = nullptr;
+    u32* v12 = nullptr;
+    u32* result = nullptr;
+
+  v1 = G<s32>(0x805ABDF8);
+  v2 = 43896 * mem<u32>(a1 + 156);
+  mem<u32>(a1 + 152) = 2;
+  v3 = P((u32*)(v1 + v2));
+  v4 = v1 + v2 + 0x10000;
+  v5 = P(mem<u32>(v4 - 22884));
+  v3 += 3;
+  mem<u32>(v5 + (1)) = 0;
+  mem<u32>(v5) = 0;
+  v6 = P(mem<u32>(v4 - 22880));
+  mem<u32>(v6 + (1)) = 0;
+  mem<u32>(v6) = 0;
+  v7 = P(mem<u32>(v4 - 22876));
+  mem<u32>(v7 + (1)) = 0;
+  mem<u32>(v7) = 0;
+  v8 = P((u32*)mem<u32>(v3 + (10663)));
+  mem<u32>(v8 + (1)) = 0;
+  mem<u32>(v8) = 0;
+  v9 = P((u32*)mem<u32>(v3 + (10664)));
+  mem<u32>(v9 + (1)) = 0;
+  mem<u32>(v9) = 0;
+  v10 = P((u32*)mem<u32>(v3 + (10665)));
+  v3 += 3;
+  mem<u32>(v10 + (1)) = 0;
+  mem<u32>(v10) = 0;
+  v11 = P((u32*)mem<u32>(v3 + (10663)));
+  mem<u32>(v11 + (1)) = 0;
+  mem<u32>(v11) = 0;
+  v12 = P((u32*)mem<u32>(v3 + (10664)));
+  mem<u32>(v12 + (1)) = 0;
+  mem<u32>(v12) = 0;
+  result = P((u32*)mem<u32>(v3 + (10665)));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 80135060 em22_die_task__FP7task_st
 void em22_die_task(task_st* t) {
     s32 v2 = 0;
@@ -7680,6 +8210,21 @@ void em23_die_task(task_st* t) {
     }
   }
   return;
+}
+
+// 801357DC sub_801357DC
+s32 sub_801357DC(s32 a1) {
+    s32 v1 = 0;
+    s32 result = 0;
+
+  v1 = mem<u32>(a1 + 156);
+  result = G<s32>(0x805ABDF8) + 43896 * v1;
+  if ( v1 == mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17) + 3 )
+  {
+    result += 0x10000;
+    mem<u32>(result - 21748) = P(reinterpret_cast<u32>(&em23_die_task));
+  }
+  return result;
 }
 
 // 80135824 em24_skill185__FP7task_st
@@ -8059,6 +8604,29 @@ void em25_disp_task(task_st* t) {
   return;
 }
 
+// 80136058 sub_80136058
+s32 sub_80136058(s32 a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* v3 = nullptr;
+    u32* v4 = nullptr;
+    u32* result = nullptr;
+
+  v1 = mem<u32>(a1 + 156);
+  v2 = G<s32>(0x805ABDF8);
+  mem<u32>(a1 + 168) = 4;
+  v3 = P(mem<u32>(v2 + 43896 * v1 + 42652));
+  mem<u32>(v3 + (1)) = 0;
+  mem<u32>(v3) = 0;
+  v4 = P(mem<u32>(v2 + 43896 * v1 + 42656));
+  mem<u32>(v4 + (1)) = 0;
+  mem<u32>(v4) = 0;
+  result = P(mem<u32>(v2 + 43896 * v1 + 42660));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 801360A8 em25_extra_open__FP7task_st
 void em25_extra_open(task_st* t) {
     s32 v2 = 0;
@@ -8166,6 +8734,27 @@ void em26_die_task(task_st* t) {
     }
   }
   return;
+}
+
+// 80136324 sub_80136324
+s32 sub_80136324(s32 a1) {
+    f64 v1 = 0;
+    s32 v2 = 0;
+    s32 v3 = 0;
+    s32 result = 0;
+
+  v1 = -1000.0f;
+  v2 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 156);
+  mem<f32>(v2 + 72) = -1000.0f;
+  mem<f32>(v2 + 60) = v1;
+  v3 = mem<u32>(a1 + 156);
+  result = mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17);
+  if ( v3 == result + 3 )
+  {
+    mem<u32>(v2 + 43788) = P(reinterpret_cast<u32>(&em26_die_task));
+    return v2 + 0x10000;
+  }
+  return result;
 }
 
 // 80136380 em_skill061__FP7task_st
@@ -8279,6 +8868,21 @@ void em28_disp_task(task_st* t) {
   return;
 }
 
+// 80136660 sub_80136660
+s32 sub_80136660(s32 a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* result = nullptr;
+
+  v1 = G<s32>(0x805ABDF8);
+  v2 = 43896 * mem<u32>(a1 + 156);
+  mem<u32>(a1 + 152) = 2;
+  result = P(mem<u32>(v1 + v2 + 42652));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 80136698 em28_extra_open__FP7task_st
 void em28_extra_open(task_st* t) {
     s32 v2 = 0;
@@ -8297,6 +8901,11 @@ void em28_extra_open(task_st* t) {
   make_efc(247, P(v2 + 156), P(&t->at<u8>(152)), P(v2 + 42600), P(t), v4, v4, v4, 1.0f);
   mem<u32>(v2 + 43820) = P(0x80136660u);
   return;
+}
+
+// 80136764 nullsub_3
+void nullsub_3() {
+  ;
 }
 
 // 80136768 em2b_skill087__FP7task_st
@@ -8471,6 +9080,16 @@ void em2b_disp_task(task_st* t) {
       mem<u32>(v2 + 168) = 0;
   }
   return;
+}
+
+// 80136BD4 sub_80136BD4
+s32 sub_80136BD4(s32 a1) {
+    s32 result = 0;
+
+  result = G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 156) + 0x10000;
+  mem<u32>(result - 21744) = P(reinterpret_cast<u32>(&em2b_chg_req));
+  mem<u32>(result - 21716) = P(0x80136BC8u);
+  return result;
 }
 
 // 80136C0C em_skill041__FP7task_st
@@ -8794,6 +9413,16 @@ void em2f_skill089(task_st* t) {
   return;
 }
 
+// 801373E4 sub_801373E4
+s32 sub_801373E4(s32 a1) {
+    u32* result = nullptr;
+
+  result = P(mem<u32>(a1 + 224));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
 // 801373F8 em2f_disp_task__FP7task_st
 void em2f_disp_task(task_st* t) {
     alignas(8) u8 frame_[2744] = {};  // original stack layout
@@ -8859,6 +9488,21 @@ void em2f_extra_open(task_st* t) {
   t->at<u32>(168) = 9;
   mem<u32>(v2 + 43820) = P(0x801373E4u);
   return;
+}
+
+// 8013760C sub_8013760C
+s32 sub_8013760C(s32 a1) {
+    f64 v1 = 0;
+    f64 v2 = 0;
+    f32* result = nullptr;
+
+  v1 = -1000.0f;
+  v2 = -500.0f;
+  result = P((f32*)(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 156)));
+  mem<f32>(result + (19)) = -1000.0f;
+  mem<f32>(result + (16)) = v1;
+  mem<f32>(result + (31)) = v2;
+  return P(result);
 }
 
 // 8013763C em31_ken_die_task__FP7task_st
@@ -9940,6 +10584,17 @@ void em37_disp_task(task_st* t) {
   }
 }
 
+// 801393CC sub_801393CC
+s32 sub_801393CC(s32 a1) {
+    s32 v1 = 0;
+
+  v1 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 156);
+  mem<f32>(v1 + 60) = mem<f32>(v1 + 60) + 1000.0f;
+  mem<f32>(v1 + 72) = mem<f32>(v1 + 60);
+  mem<u16>(v1 + 43868) = 435;
+  return v1 + 0x10000;
+}
+
 // 8013940C em39_skill140__FP7task_st
 void em39_skill140(task_st* t) {
     s32 result = 0;
@@ -10114,6 +10769,25 @@ s32 sub_80139870(s32 a1) {
   return result;
 }
 
+// 80139A34 sub_80139A34
+s32 sub_80139A34(s32 a1) {
+    s32 result = 0;
+
+  result = G<s32>(0x805ABDF8) + 43896 * mem<u32>(a1 + 156) + 0x10000;
+  mem<u32>(result - 21744) = P(0x801399C8u);
+  mem<u32>(result - 21732) = P(0x801397F0u);
+  return result;
+}
+
+// 80139A6C sub_80139A6C
+s32 sub_80139A6C(s32 a1) {
+    s32 result = 0;
+
+  result = 43896 * mem<u32>(a1 + 156);
+  mem<f32>(G<s32>(0x805ABDF8) + result + 124) = -1000.0f;
+  return result;
+}
+
 // 80139A90 em_skill062__FP7task_st
 void em_skill062(task_st* t) {
     s32 result = 0;
@@ -10284,6 +10958,12 @@ void em46_disp_task(task_st* t) {
   return;
 }
 
+// 80139F94 sub_80139F94
+s32 sub_80139F94(s32 result) {
+  mem<u32>(result + 152) = 2;
+  return result;
+}
+
 // 80139FA0 em46_extra_open__FP7task_st
 void em46_extra_open(task_st* t) {
     f64 v1 = 0;
@@ -10360,7 +11040,7 @@ void em4b_idol_task(task_st* t) {
           if ( mem<u16>(result + 18) )
           {
             mem<u16>(v5 + 232) = P(mem<u16>(v5 + 234));
-            result = B_EM_SET_ANIM( P((u8*)v5), mem<s16>(v5 + 232), -*((s16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(v5 + 2) + 29), 1);
+            result = B_EM_SET_ANIM( P((u8*)v5), mem<s16>(v5 + 232), -mem<s16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(v5 + 2) + 29)), 1);
           }
         }
       }
@@ -10368,6 +11048,25 @@ void em4b_idol_task(task_st* t) {
     t->at<u32>(168) = P(mem<s16>(v4 + 232));
   }
   return;
+}
+
+// 8013A1AC sub_8013A1AC
+s32 sub_8013A1AC(u32* result) {
+    s32 v1 = 0;
+    f64 v2 = 0;
+    f64 v3 = 0;
+    s32 v4 = 0;
+
+  v1 = mem<u32>(result + (3));
+  v2 = -1000.0f;
+  v3 = -500.0f;
+  v4 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(result + (39));
+  mem<f32>(v4 + 76) = -1000.0f;
+  mem<f32>(v4 + 64) = v2;
+  mem<f32>(v4 + 124) = v3;
+  mem<u32>(v4 + 43812) = P(reinterpret_cast<u32>(&em4b_idol_task));
+  mem<u32>(result + (43)) = P(mem<u32>(v1 + 156));
+  return P(result);
 }
 
 // 8013A1F8 em67_skill074__FP7task_st
@@ -10433,6 +11132,30 @@ s32 sub_8013A2E8(s32 a1) {
     else
       mem<u32>(v2 + 152) = 0;
   }
+  return result;
+}
+
+// 8013A3AC sub_8013A3AC
+s32 sub_8013A3AC(s32 a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* result = nullptr;
+
+  v1 = G<s32>(0x805ABDF8);
+  v2 = 43896 * mem<u32>(a1 + 156);
+  mem<u32>(a1 + 152) = 2;
+  result = P(mem<u32>(v1 + v2 + 42652));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
+}
+
+// 8013A3E4 sub_8013A3E4
+s32 sub_8013A3E4(s32 result) {
+  if ( mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(result + 156) + 52) )
+    mem<u32>(result + 40) = P("e71_1");
+  else
+    mem<u32>(result + 40) = P("e71");
   return result;
 }
 
@@ -10730,6 +11453,21 @@ void em79_disp_task(task_st* t) {
       mem<u32>(v2 + 152) = 0;
   }
   return;
+}
+
+// 8013ABE8 sub_8013ABE8
+s32 sub_8013ABE8(s32 a1) {
+    s32 v1 = 0;
+    s32 v2 = 0;
+    u32* result = nullptr;
+
+  v1 = G<s32>(0x805ABDF8);
+  v2 = 43896 * mem<u32>(a1 + 156);
+  mem<u32>(a1 + 152) = 2;
+  result = P(mem<u32>(v1 + v2 + 42652));
+  mem<u32>(result + (1)) = 0;
+  mem<u32>(result) = 0;
+  return P(result);
 }
 
 // 8013AC20 em79_extra_open__FP7task_st

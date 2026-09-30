@@ -154,7 +154,7 @@ s32 judgment_em_exec(u8* a1, s32 a2, u8* a3) {
       if ( (u16)(v7 - 256) <= 1u || v7 == 512 )
       {
         mem<u16>(a3 + 232) = P(mem<u16>(a3 + 234));
-        B_EM_SET_ANIM( P(a3), mem<s16>(a3 + 232), -*((s16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(a3 + 2) + 29), 1);
+        B_EM_SET_ANIM( P(a3), mem<s16>(a3 + 232), -mem<s16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(a3 + 2) + 29)), 1);
       }
     }
     else
@@ -281,7 +281,7 @@ LABEL_71:
       {
         mem<u16>(a3 + 232) = P(mem<u16>(a3 + 248));
         v3 = mem<s16>(a3 + 250);
-        v28 = *((s16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(a3 + 2) + 32);
+        v28 = mem<s16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(a3 + 2) + 32));
         if ( (v28 & 0x8000u) == 0 )
           b_stream_start(v28);
         goto LABEL_68;
@@ -292,7 +292,7 @@ LABEL_71:
           goto LABEL_68;
         mem<u16>(a3 + 232) = P(mem<u16>(a3 + 244));
         v3 = mem<s16>(a3 + 246);
-        v27 = *((s16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(a3 + 2) + 31);
+        v27 = mem<s16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(a3 + 2) + 31));
         if ( (v27 & 0x8000u) != 0 )
           goto LABEL_68;
       }
@@ -302,7 +302,7 @@ LABEL_71:
           goto LABEL_68;
         mem<u16>(a3 + 232) = P(mem<u16>(a3 + 240));
         v3 = mem<s16>(a3 + 242);
-        v27 = *((s16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(a3 + 2) + 30);
+        v27 = mem<s16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(a3 + 2) + 30));
         if ( (v27 & 0x8000u) != 0 )
           goto LABEL_68;
       }

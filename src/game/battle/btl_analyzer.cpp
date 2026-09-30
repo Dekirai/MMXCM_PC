@@ -172,7 +172,7 @@ void b_z_analyzer_task(task_st* t) {
       while ( v4 < 7 );
       mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~1u;
       v6 = mem<s16>(&v1[2 * at<s16>(v1, 50) + 24]);
-      b_set_camera3( *((s16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(G<s32>(0x805ABDF8) + 43896 * v6 + 2) + 33), 1, v6, 0);
+      b_set_camera3( mem<s16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(G<s32>(0x805ABDF8) + 43896 * v6 + 2) + 33)), 1, v6, 0);
       at<u16>(v1, 42) = -300;
       at<u16>(v1, 44) = 64;
       at<u16>(v1, 46) = 24;
@@ -595,7 +595,7 @@ void b_analyzer_task(task_st* t) {
       while ( v20 < 7 );
       mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~1u;
       v22 = mem<s16>(&v2[2 * at<s16>(v2, 50) + 24]);
-      b_set_camera3( *((s16*)(gc<u8>(0x8031D2F0)) + 52 * mem<s16>(G<s32>(0x805ABDF8) + 43896 * v22 + 2) + 33), 1, v22, 0);
+      b_set_camera3( mem<s16>((u32)((gc<u8>(0x8031D2F0))) + 2 * (52 * mem<s16>(G<s32>(0x805ABDF8) + 43896 * v22 + 2) + 33)), 1, v22, 0);
       at<u16>(v2, 42) = -300;
       at<u16>(v2, 44) = 64;
       at<u16>(v2, 46) = 24;
