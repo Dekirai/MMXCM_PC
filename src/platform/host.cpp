@@ -279,6 +279,13 @@ void host_frame() {
     gx_present(w, h, g_config.stretch);
     SDL_GL_SwapWindow(g_window);
     ++g_frames;
+    if (g_config.shotEvery && g_frames % static_cast<u32>(g_config.shotEvery) == 0) {
+        std::error_code ec;
+        std::filesystem::create_directories("shots", ec);
+        char name[64];
+        std::snprintf(name, sizeof(name), "shots/frame_%05u.png", g_frames);
+        save_screenshot(name);
+    }
     pump_events();
     if (g_quit || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
         shutdown();
@@ -333,6 +340,7 @@ int main(int argc, char** argv) {
         else if (a == "--screenshot") g_config.screenshotPath = next();
         else if (a == "--input") g_config.inputScript = next();
         else if (a == "--turbo") g_config.turbo = true;
+        else if (a == "--shot-every") g_config.shotEvery = std::atoi(next().c_str());
     }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO)) {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());

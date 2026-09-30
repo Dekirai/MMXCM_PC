@@ -38,7 +38,6 @@ void make_movie(task_st* parent, s32) {
 }
 void movie_stop() {}
 void movie_close() {}
-void title_task(task_st* t) { log_once("title: not implemented yet"); (void)t; }
 void lens_flare() {}
 void do_anten() {}
 
@@ -65,5 +64,10 @@ void Se_PanChange(s32, s32) {}
 void Se_Change(s32, s32, s32) {}
 void Se_Master_Vol(s32) {}
 void Stream_Stop_All() {}
+void Stream_Start(s32) {}
+void Stream_FadeOut_Stereo(s32) {}
+void make_config(task_st* parent) { completing_child(parent, 1); }
+void haken_status_init() {}
+void heya_status_init() {}
 void Set_Stream_Status(s32) {}
 s32 Check_Stream_Status(s32) { return 0; }

@@ -129,6 +129,227 @@ void game_task(task_st* t) {
     }
 }
 
+// ------------------------------------------------------------------ title
+
+namespace {
+void title_layer(const char* tex, s16 y) {
+    auto* v = static_cast<POLY_DIRECT*>(alloc_coord_buf(96));
+    f32 y0 = static_cast<f32>(y), y1 = static_cast<f32>(y + 448);
+    v[0] = {0.0f, y0, 0.0f, 0xFFFFFFFFu, 0.0f, 0.0f};
+    v[1] = {640.0f, y0, 0.0f, 0xFFFFFFFFu, 1.0f, 0.0f};
+    v[2] = {0.0f, y1, 0.0f, 0xFFFFFFFFu, 0.0f, 1.0f};
+    v[3] = {640.0f, y1, 0.0f, 0xFFFFFFFFu, 1.0f, 1.0f};
+    disp_free_sprite(v, 1, name2id(tex), 17, -1);
+}
+
+void title_draw(task_st* t) {
+    s8 m = t->mode;
+    if (m == 7 || m == 11) return;
+    s16& scrollA = t->at<s16>(42);
+    s16& scrollB = t->at<s16>(44);
+    scrollA = static_cast<s16>(scrollA - 4);
+    if (scrollA <= -672) scrollA = static_cast<s16>(scrollA + 672);
+    scrollB = static_cast<s16>(scrollB + 3);
+    if (scrollB >= 672) scrollB = static_cast<s16>(scrollB - 672);
+    title_layer("title_0", 0);
+    title_layer("title_b", 0);
+    title_layer("title_b1", scrollA);
+    title_layer("title_b1", static_cast<s16>(scrollA + 672));
+    title_layer("title_b2", scrollB);
+    title_layer("title_b2", static_cast<s16>(scrollB - 672));
+    s32 n = t->at<s32>(36)++;
+    s32 pulse = static_cast<s8>(gc<u8>(0x8024BC00)[n % 80]);
+    u32 level = static_cast<u32>(255 - 4 * pulse);
+    u32 bright = (level << 8) | (level << 24) | (level << 16) | 0xFF;
+    s16 dxStart = 0, dxNew = 0, dxLoad = 0, dxOpt = 0;
+    if (g_language == 1) {
+        dxStart = -35;
+        dxNew = -40;
+        dxLoad = -50;
+    } else if (g_language == 2) {
+        dxStart = -15;
+        dxNew = -12;
+        dxLoad = -8;
+        dxOpt = -7;
+    }
+    s16 sel = t->at<s16>(40);
+    if (t->mode >= 3) {
+        if (sel)
+            disp_sprite(static_cast<s16>(dxNew + 249), 312, 66, 0x808080FFu, 17, 2, nullptr);
+        else
+            disp_sprite(static_cast<s16>(dxNew + 249), 312, 66, bright, 18, 2, nullptr);
+        if (sel == 1)
+            disp_sprite(static_cast<s16>(dxLoad + 247), 340, 67, bright, 18, 2, nullptr);
+        else
+            disp_sprite(static_cast<s16>(dxLoad + 247), 340, 67, 0x808080FFu, 17, 2, nullptr);
+        if (sel == 2)
+            disp_sprite(static_cast<s16>(dxOpt + 264), 368, 68, bright, 18, 2, nullptr);
+        else
+            disp_sprite(static_cast<s16>(dxOpt + 264), 368, 68, 0x808080FFu, 17, 2, nullptr);
+    } else {
+        disp_sprite(static_cast<s16>(dxStart + 240), 320, 70, bright, 17, 2, nullptr);
+    }
+}
+
+void start_new_game() {
+    Se_On(0, 34, nullptr);
+    battle_status_init();
+    haken_status_init();
+    heya_status_init();
+    for (auto& f : g_flags) f = 0;
+    std::memset(&G<u8>(kMasterWork + 0x170), 0, 640);
+    reset_toon_texture();
+    g_skipFrames = 0;
+    g_word21B8 = 0;
+    g_word21BC = 0;
+    G<s32>(0x804A2078) = -1;
+    G<s32>(0x804A21B4) = 0;
+    G<s32>(0x804A2084) = 1;
+    if (g_pad[1].held & BTN_START) {  // debug start from the second controller
+        g_gameMode = 9;
+        g_gameMode2 = 999;
+    } else {
+        g_gameMode2 = 0;
+        g_gameMode = (g_pad[1].held & BTN_L) ? 3 : 4;
+    }
+    Stream_FadeOut_Stereo(500);
+    set_fade_out();
+}
+}  // namespace
+
+void title_task(task_st* t) {
+    s16& sel = t->at<s16>(40);
+    s32& timer = t->at<s32>(32);
+    switch (static_cast<u8>(t->mode)) {
+    case 0xFE:
+        load_arc(g_language == 0 ? 20 : (g_language == 1 ? 21 : 22));
+        ++t->mode;
+        break;
+    case 0xFF:
+        if (!arc_sync(0)) {
+            if (g_gameMode2 == -2) {
+                g_gameMode2 = 0;
+                sel = 1;
+                t->child_done = 0;
+                make_memcard(2, t);
+                t->mode = 11;
+            } else {
+                sel = 0;
+                ++t->mode;
+                Stream_Start(16);
+                set_fade_in();
+            }
+        }
+        break;
+    case 0:
+        if (timer++ == 29) ++t->mode;
+        break;
+    case 1:
+        if (g_pad[0].trig & BTN_START) {
+            Se_On(0, 1, nullptr);
+            t->at<s32>(36) = 0;
+            t->mode = static_cast<s8>(t->mode + 2);
+        } else if (timer++ == 2879) {
+            Stream_FadeOut_Stereo(500);
+            set_fade_out();
+            ++t->mode;
+        }
+        break;
+    case 2:
+        if (!check_fade()) {
+            Stream_Stop_All();
+            t->parent->child_done = 1;
+            kill_task(t);
+            return;
+        }
+        break;
+    case 3:
+        if (g_pad[0].repeat & BTN_UP) {
+            Se_On(0, 0, nullptr);
+            if (--sel < 0) sel = 2;
+            timer = 0;
+            t->at<s32>(36) = 0;
+        } else if (g_pad[0].repeat & BTN_DOWN) {
+            Se_On(0, 0, nullptr);
+            if (++sel > 2) sel = 0;
+            timer = 0;
+            t->at<s32>(36) = 0;
+        } else if (g_pad[0].trig & BTN_A) {
+            if (sel == 2) {
+                Se_On(0, 1, nullptr);
+                set_fade_out();
+                t->mode = 6;
+            } else if (sel == 1) {
+                Se_On(0, 1, nullptr);
+                heya_status_init();
+                Stream_FadeOut_Stereo(500);
+                set_fade_out();
+                t->mode = 10;
+            } else if (sel == 0) {
+                start_new_game();
+                t->mode = static_cast<s8>(t->mode + 2);
+            }
+        } else if (timer++ == 2879) {
+            Stream_FadeOut_Stereo(500);
+            set_fade_out();
+            ++t->mode;
+        }
+        break;
+    case 4:
+        if (!check_fade()) {
+            Stream_Stop_All();
+            t->parent->child_done = 1;
+            kill_task(t);
+            return;
+        }
+        break;
+    case 5:
+        if (!check_fade()) {
+            Stream_Stop_All();
+            t->parent->child_done = 2;
+            kill_task(t);
+            return;
+        }
+        break;
+    case 6:
+        if (!check_fade()) {
+            t->child_done = 0;
+            make_config(t);
+            ++t->mode;
+        }
+        break;
+    case 7:
+        if (t->child_done) {
+            timer = 0;
+            t->at<s32>(36) = 0;
+            t->mode = 3;
+            set_fade_in();
+        }
+        break;
+    case 10:
+        if (!check_fade()) {
+            Stream_Stop_All();
+            t->child_done = 0;
+            make_memcard(2, t);
+            ++t->mode;
+        }
+        break;
+    case 11:
+        if (t->child_done == 2) {
+            t->mode = 5;
+        } else if (t->child_done == 1) {
+            timer = 0;
+            t->at<s32>(36) = 0;
+            t->mode = 3;
+            Stream_Start(16);
+            set_fade_in();
+        }
+        break;
+    default: break;
+    }
+    title_draw(t);
+}
+
 void make_game(task_st* parent) {
     task_st* t = make_task(game_task, parent, 0x20000000u);
     t->mode = 0;

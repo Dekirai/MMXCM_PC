@@ -18,6 +18,7 @@ struct HostConfig {
     int autoExitFrames = 0;    // exit after this many frames (0 = never)
     std::string screenshotPath;  // write a screenshot when exiting
     std::string inputScript;   // scripted input file for automated runs
+    int shotEvery = 0;         // write shots/frame_N.png every N frames
 };
 
 HostConfig& host_config();

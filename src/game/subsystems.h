@@ -28,6 +28,13 @@ void load_gba_image(s8* state);
 // minimap.o
 void init_minimap();
 
+// config (option menu)
+void make_config(task_st* parent);
+
+// status initialization (haken.o, heya)
+void haken_status_init();
+void heya_status_init();
+
 // battle.o
 void battle_status_init();
 void make_battle(task_st* parent);
