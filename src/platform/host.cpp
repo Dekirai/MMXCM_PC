@@ -343,6 +343,7 @@ int main(int argc, char** argv) {
         else if (a == "--input") g_config.inputScript = next();
         else if (a == "--turbo") g_config.turbo = true;
         else if (a == "--shot-every") g_config.shotEvery = std::atoi(next().c_str());
+        else if (a == "--trace-tasks") g_config.traceTasks = std::atoi(next().c_str());
         else if (a == "--boot") g_config.bootTarget = std::atoi(next().c_str());
         else if (a == "--debug-text") g_config.debugText = true;
     }

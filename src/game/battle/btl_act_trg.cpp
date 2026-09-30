@@ -3657,7 +3657,7 @@ s32 pl04_act_trg_disp(u8* a1) {
     s32 v16 = 0;
     s32 v17 = 0;
     s32 v18 = 0;
-    u64 v19 = 0;
+    s32 v19 = 0;
     s32 v20 = 0;
     f64 v21 = 0;
     f64 v22 = 0;
@@ -3718,7 +3718,7 @@ s32 pl04_act_trg_disp(u8* a1) {
     mem<s32>(gc<u8>(0x8031883C)) = P(v17);
     mem<s32>(gc<u8>(0x80318840)) = P(name2id("REEL_3-2"));
     mem<s32>(gc<u8>(0x80318844)) = P(v18);
-    v19 = name2id("REEL_3-3");
+    { u64 id_ = name2id("REEL_3-3"); v19 = (u32)(id_ >> 32); v20 = (u32)id_; }
     G<u8>(0x805ABDD8) = 1;
     mem<s32>(gc<u8>(0x8031884C)) = P(v20);
     mem<s32>(gc<u8>(0x80318848)) = P(v19);

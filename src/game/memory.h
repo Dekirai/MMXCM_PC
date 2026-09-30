@@ -30,9 +30,12 @@ struct AnyPtr {
 // pointers (as the original did) reads and writes each correctly.
 extern std::uintptr_t g_beArcBase;  // archive memory [base, base + size)
 extern std::uintptr_t g_beArcSize;
+// A few run-time buffers are filled word-wise from game data and read
+// byte-wise afterwards; they keep the original byte order as well.
 inline bool be_region(std::uintptr_t a) {
     return (a >= 0x802430A0u && a < 0x803E75A0u) || (a >= 0x805AB3C0u && a < 0x805ABB60u) ||
-           (a >= 0x805AC680u && a < 0x805B73E0u) || (a - g_beArcBase < g_beArcSize);
+           (a >= 0x805AC680u && a < 0x805B73E0u) || (a - g_beArcBase < g_beArcSize) ||
+           (a - 0x80563578u < 16u);  // debug battle enemy layout (d_battle)
 }
 
 template <typename T>

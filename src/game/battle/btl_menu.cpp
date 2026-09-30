@@ -63,7 +63,7 @@ void b_menu_z_sub_tank_task(task_st* t) {
     s32 v42 = 0;
     s32 v43 = 0;
     s32 v44 = 0;
-    u64 v45 = 0;
+    s32 v45 = 0;
     s32 v46 = 0;
     s32 v47 = 0;
     u64 v48 = 0;
@@ -310,7 +310,7 @@ LABEL_69:
             v40 += 9;
             ++v39;
           }
-          v45 = name2id("caption");
+          { u64 id_ = name2id("caption"); v45 = (u32)(id_ >> 32); v46 = (u32)id_; }
           at<u32>(v2, 20) = P(v46);
           at<u32>(v2, 16) = P(v45);
           at<u16>(v2, 76) = P(b_get_waza_caption(at<s16>(v2, 84) + 1));
@@ -836,7 +836,7 @@ s32 disp_item_menu(u8* a1, u8* a2, task_st* t) {
     s32* v18 = nullptr;
     u8* v19 = nullptr;
     char* str__FPce = nullptr;
-    u64 v21 = 0;
+    s32 v21 = 0;
     s32 v22 = 0;
     s32 v23 = 0;
     s32 v24 = 0;
@@ -913,7 +913,7 @@ s32 disp_item_menu(u8* a1, u8* a2, task_st* t) {
     if ( byte2((&g_frameCount)[mem<s16>(a1 + 24) + 1170]) )
     {
       mem<u16>(a1 + 78) = 1;
-      v21 = name2id("caption");
+      { u64 id_ = name2id("caption"); v21 = (u32)(id_ >> 32); v22 = (u32)id_; }
       mem<u32>(a1 + 20) = P(v22);
       mem<u32>(a1 + 16) = P(v21);
       mem<u16>(a1 + 76) = P(b_get_item_caption(*((u16*)&G<u8>(0x804A32A8) + 2 * mem<s16>(a1 + 24))));
@@ -1264,7 +1264,7 @@ void b_menu_sub_tank(task_st* t) {
     s32 v32 = 0;
     s32 v33 = 0;
     s32 v34 = 0;
-    u64 v35 = 0;
+    s32 v35 = 0;
     s32 v36 = 0;
     s32 v37 = 0;
     u64 v38 = 0;
@@ -1540,7 +1540,7 @@ LABEL_54:
       v30 += 9;
       ++v29;
     }
-    v35 = name2id("caption");
+    { u64 id_ = name2id("caption"); v35 = (u32)(id_ >> 32); v36 = (u32)id_; }
     at<u32>(v1, 20) = P(v36);
     at<u32>(v1, 16) = P(v35);
     at<u16>(v1, 76) = P(b_get_waza_caption(at<s16>(v1, 84) + 1));
@@ -1689,7 +1689,7 @@ void b_menu_main(task_st* t) {
     s32 v4 = 0;
     s32 v5 = 0;
     s32 v6 = 0;
-    u64 v7 = 0;
+    s32 v7 = 0;
     s32 v8 = 0;
     s32 v9 = 0;
     s32 v10 = 0;
@@ -1851,7 +1851,7 @@ LABEL_75:
   }
   else if ( v4 >= 0 )
   {
-    v7 = name2id("battle");
+    { u64 id_ = name2id("battle"); v7 = (u32)(id_ >> 32); v8 = (u32)id_; }
     at<u32>(v3, 20) = P(v8);
     at<u32>(v3, 16) = P(v7);
     at<u16>(v3, 60) = -200;
@@ -1927,7 +1927,7 @@ void b_menu_task(task_st* t) {
     f32& v17 = *reinterpret_cast<f32*>(frame_ + 20);
     f32 (&v18)[5] = *reinterpret_cast<f32 (*)[5]>(frame_ + 24);
     u8* v2 = nullptr;
-    u64 v3 = 0;
+    s32 v3 = 0;
     s32 v4 = 0;
     u8* v5 = nullptr;
     s32 v6 = 0;
@@ -2012,7 +2012,7 @@ void b_menu_task(task_st* t) {
     mem<u16>(a1 + 100) = 9;
     mem<u16>(a1 + 102) = 0;
     mem<u16>(a1 + 116) = 0;
-    v3 = name2id("battle");
+    { u64 id_ = name2id("battle"); v3 = (u32)(id_ >> 32); v4 = (u32)id_; }
     at<u32>(v2, 20) = P(v4);
     v5 = P(v2);
     v6 = 0;

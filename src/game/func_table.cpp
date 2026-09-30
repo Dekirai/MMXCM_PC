@@ -1858,3 +1858,9 @@ void* gc_function(u32 address) {
                                [](const FuncEntry& e, u32 a) { return e.address < a; });
     return it != std::end(kFuncs) && it->address == address ? it->fn : nullptr;
 }
+
+u32 gc_address_of(const void* fn) {
+    for (const FuncEntry& e : kFuncs)
+        if (e.fn == fn) return e.address;
+    return 0;
+}

@@ -33,11 +33,11 @@ void b_mess(task_st* t) {
     s32 result = 0;
     s32 v10 = 0;
     s32 v11 = 0;
-    u64 v12 = 0;
+    s32 v12 = 0;
     u32 v13 = 0;
-    u64 v14 = 0;
+    s32 v14 = 0;
     u32 v15 = 0;
-    u64 v16 = 0;
+    s32 v16 = 0;
     u32 v17 = 0;
 
   v3 = mem<u32>(G<s32>(0x805ABDF8) + 616736);
@@ -81,20 +81,20 @@ void b_mess(task_st* t) {
     {
       if ( v11 == 1 )
       {
-        v14 = name2id("emcap");
+        { u64 id_ = name2id("emcap"); v14 = (u32)(id_ >> 32); v15 = (u32)id_; }
         v2 = v15;
         v1 = v14;
       }
       else if ( v11 == 2 )
       {
-        v16 = name2id("btlevent");
+        { u64 id_ = name2id("btlevent"); v16 = (u32)(id_ >> 32); v17 = (u32)id_; }
         v2 = v17;
         v1 = v16;
       }
     }
     else
     {
-      v12 = name2id("battle");
+      { u64 id_ = name2id("battle"); v12 = (u32)(id_ >> 32); v13 = (u32)id_; }
       v2 = v13;
       v1 = v12;
     }

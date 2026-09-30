@@ -7636,7 +7636,7 @@ LABEL_109:
       mem<f32>(a2 + 140) = mem<f32>(v77 + (20));
       a1[1] = 10;
       a1[2] = 0;
-      (*((void (**)(void))a1 + 57))();
+      call_fn<void>(mem<u32>(a1 + 4 * (57)), a1);
       return b_set_navi_cockpit(P(a1), P(a2));
     case 9u:
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
@@ -7655,7 +7655,7 @@ LABEL_109:
         a1[1] = 110;
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0xAu:
-      (*((void (**)(void))a1 + 57))();
+      call_fn<void>(mem<u32>(a1 + 4 * (57)), a1);
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x14u:
       b_act_trg(P(a1), P(a2), P(t));
@@ -7901,7 +7901,7 @@ LABEL_109:
       }
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x3Cu:
-      (*((void (**)(void))a1 + 55))();
+      call_fn<void>(mem<u32>(a1 + 4 * (55)), a1);
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x41u:
       b_hyper_mode(P(a1), P(a2), P(t));
@@ -7911,10 +7911,10 @@ LABEL_109:
       b_cool_down(P(a1), P(a2), P(t));
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x46u:
-      (*((void (**)(void))a1 + 56))();
+      call_fn<void>(mem<u32>(a1 + 4 * (56)), a1);
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x4Bu:
-      (*((void (**)(void))a1 + 54))();
+      call_fn<void>(mem<u32>(a1 + 4 * (54)), a1);
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x50u:
       v115 = a1[2];

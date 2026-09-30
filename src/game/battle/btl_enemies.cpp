@@ -362,7 +362,7 @@ s32 enemy_attack(task_st* t, u8* a2, u8* a3) {
       }
       return (s32)a1;
     case 3u:
-      return (*((int (**)(void))a3 + 10952))();
+      return call_fn<s32>(mem<u32>(a3 + 4 * (10952)), a1);
     case 4u:
       mem<u32>(a3 + 42796) &= ~mem<u32>(a2 + 140);
       mem<u16>(a3 + 6) = 0;
@@ -903,7 +903,7 @@ s32 b_make_enemy_task(s32 a1, s32 a2, task_st* t) {
 void enemy_close(task_st* t) {
     s32 v1 = 0;
     u32* v2 = nullptr;
-  int (*v3)(void); // r12
+    u32 v3 = 0;
 
   v1 = G<s32>(0x805ABDF8) + 43896 * t->at<u32>(156);
   if ( t->at<u32>(40) )
@@ -912,9 +912,9 @@ void enemy_close(task_st* t) {
     mem<u32>(v2 + (1)) = 0;
     mem<u32>(v2) = 0;
   }
-  v3 = *(int (**)(void))(v1 + 43820);
+  v3 = mem<u32>(v1 + 43820);
   if ( v3 )
-    { v3(); return; }
+    { call_fn<s32>(v3, t); return; }
   return;
 }
 

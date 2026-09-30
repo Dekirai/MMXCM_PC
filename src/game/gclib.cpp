@@ -6,6 +6,9 @@
 #include "common/log.h"
 #include "platform/host.h"
 
+#include <cstdio>
+#include <string>
+
 // ================================================================= ARAM
 
 namespace {
@@ -58,7 +61,26 @@ void resolve_task_func(task_st* t) {
 }
 }  // namespace
 
+u32 gc_address_of(const void* fn);
+
+namespace {
+// Debug aid (--trace-tasks N): the running tasks by original address.
+void trace_tasks() {
+    const int every = host_config().traceTasks;
+    if (!every || host_frame_count() % static_cast<u32>(every) != 0) return;
+    std::string line;
+    for (task_st* t = g_taskPool[0].next; t->next != kTaskEnd; t = t->next) {
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), " %08X/%d.%d.%d", gc_address_of(reinterpret_cast<const void*>(t->func)), t->mode,
+                      static_cast<s8>(t->at<u8>(25)), static_cast<s8>(t->at<u8>(26)));
+        line += buf;
+    }
+    log_info("tasks @%u:%s", host_frame_count(), line.c_str());
+}
+}  // namespace
+
 s32 task_loop() {
+    trace_tasks();
     s32 count = 0;
     for (task_st* t = g_taskPool[0].next; t->next != kTaskEnd; t = t->next) {
         ++count;
