@@ -1,0 +1,36 @@
+# Generated outputs and local configuration
+/build*/
+/dist/
+/work/
+/local/
+/.vs/
+/CMakeUserPresets.json
+imgui.ini
+settings.ini
+*.user
+__pycache__/
+*.pyc
+
+# Original game content always stays on the user's machine.
+*.iso
+*.gcm
+*.rvz
+*.wia
+*.dol
+*.elf
+*.arc
+*.fst
+*.bnr
+*.bin
+*.thp
+*.dsp
+*.sav
+*.gci
+/game/
+/extracted/
+*.exe
+*.dll
+*.lib
+*.pdb
+*.obj
+*.zip

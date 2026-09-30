@@ -1,0 +1,572 @@
+// Mdlware.o: environment-mapped models (mdl2), projected light + reflection
+// on skinned models, 3D sprites, sprite strings, screen effects and data
+// table accessors.
+#include "game/mdlware.h"
+
+#include "game/game.h"
+
+void apply_material(const u8* m, s16 texIndexOverride);
+void eob_skin_public(const EobEntry* e, const MATRIX* bones, VECTOR3D* pos, VECTOR3D* nrm);
+f32 anten_value();
+s16 anten_param();
+s16 anten_alpha();
+s16 focus_mode();
+f32 focus_value();
+s16 focus_alpha();
+
+namespace {
+inline u64 mat_tex(const u8* m) { return fd64(m, 0); }
+inline u32 mat_flags(const u8* m) { return fd32(m, 8); }
+inline u16 mat_first(const u8* m) { return fd16(m, 12); }
+inline u16 mat_count(const u8* m) { return fd16(m, 14); }
+inline bool mat_alpha_test(const u8* m) { return (fd32(m, 4) & 0xFF) == 0x5F; }
+inline s32 layer_state(u32 table, u32 layer) { return gc<be_s32>(table)[layer]; }
+inline VECTOR3D dol_vec(u32 a) { return VECTOR3D{gc<be_f32>(a)[0], gc<be_f32>(a)[1], gc<be_f32>(a)[2]}; }
+
+s16 find_mdl(u64 id) {
+    s16 i = 0;
+    while (g_mdl[i].id != id && i != 159) ++i;
+    return i;
+}
+
+void inv_transpose_sphere(const MATRIX& src, u32 texmtx) {
+    MATRIX n = src;
+    PSMTXInverse(n.m, n.m);
+    PSMTXTranspose(n.m, n.m);
+    MATRIX s;
+    unit_matrix(&s);
+    scale_matrix(0.5f, -0.5f, 0.0f, &s);
+    trans_matrix(0.5f, 0.5f, 1.0f, &s);
+    mul_matrix(&s, &n, &n);
+    GXLoadTexMtxImm(n.m, texmtx, GX_MTX3x4);
+}
+}  // namespace
+
+// -------------------------------------------------- light + cube on eob
+
+void draw_eob_light_cube(cmd_st* c) {
+    set_render_state(4);
+    set_render_state(7);
+    set_render_state(12);
+    GXSetChanCtrl(4, 0, 0, 0, 0, 2, 2);
+    GXSetChanAmbColor(4, GXColor{0, 0, 0, 0});
+    set_material(c->at<u32>(24), -1);
+    const u8* extra = c->at<u8*>(36);
+    u32 grey = extra[3];
+    set_material((grey << 24) | (grey << 16) | (grey << 8) | 0xFF, 0);
+    MATRIX mv;
+    mul_matrix(&g_view, c->at<MATRIX*>(16), &mv);
+    set_matrix(&mv);
+    f32 ts = 0.5f + static_cast<f32>(static_cast<s8>(extra[1])) / 640.0f;
+    f32 tt = 0.5f + static_cast<f32>(static_cast<s8>(extra[2])) / 480.0f;
+    MATRIX proj, view, tmp;
+    C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, g_persp * 0.25f, 0.5f, 0.5f, ts, tt);
+    make_view_matrix(&g_camera, &view);
+    mul_matrix(&proj, &view, &tmp);
+    mul_matrix(&tmp, c->at<MATRIX*>(16), &proj);
+    GXLoadTexMtxImm(proj.m, GX_TEXMTX0, GX_MTX3x4);
+    inv_transpose_sphere(*c->at<MATRIX*>(16), GX_TEXMTX0 + 3);
+    GXSetTexCoordGen2(1, GX_MTX3x4, 1, GX_TEXMTX0 + 3, 0, GX_PTIDENTITY);
+    GXSetNumTexGens(2);
+    GXSetNumTevStages(2);
+    GXSetTevOrder(0, 0, 0, 4);
+    GXSetTexCoordGen2(0, GX_MTX3x4, 0, GX_TEXMTX0, 0, GX_PTIDENTITY);
+    GXSetTevOrder(1, 1, 1, 0xFF);
+    GXSetTevColorIn(1, 0, 8, 2, 15);
+    GXSetTevColorOp(1, 0, 0, 0, 1, 0);
+    set_current_texture(123456789, 0);
+    set_current_texture2(name2id("spher"), 0, 1);
+    s16 i = 0;
+    while (g_eob[i].id != c->at<u64>(8) && i != 95) ++i;
+    EobEntry& e = g_eob[i];
+    auto* pos = static_cast<VECTOR3D*>(alloc_coord_buf(12 * e.vtxCount));
+    auto* nrm = static_cast<VECTOR3D*>(alloc_coord_buf(12 * e.vtxCount));
+    eob_skin_public(&e, c->at<MATRIX*>(20), pos, nrm);
+    set_vertex_array(pos, nrm, nullptr, reinterpret_cast<VECTOR2D*>(e.uv));
+    for (u32 layer = 0; layer < 8; ++layer) {
+        const u8* mat = e.mats;
+        for (s32 k = 0; k < e.matCount; ++k, mat += 16) {
+            if ((mat_flags(mat) & 0xF) != layer) continue;
+            s32 blend = c->at<s32>(28);
+            set_render_state(blend == 17 ? layer_state(0x802AF1CC, layer) : blend);
+            set_render_state(mat_alpha_test(mat) ? 2 : 1);
+            draw_poly(e.polys + 12 * mat_first(mat), 2, mat_count(mat));
+        }
+    }
+    set_render_state(11);
+    set_render_state(10);
+    set_texel_offset(0.1f, 0.1f);
+    set_texel_offset(0.0f, 0.0f);
+    set_render_state(14);
+}
+
+// ----------------------------------------------------------------- mdl2
+
+// Projects the vertices of model `src` to the screen and uses them as the
+// texture coordinates of model `dst` textured with the frame copy
+// (refraction of the sea surface).
+void mdl2mdl(u64 src, u64 dst) {
+    MdlEntry& a = g_mdl[find_mdl(src)];
+    MdlEntry& b = g_mdl[find_mdl(dst)];
+    f32 proj[7], vp[6];
+    for (s32 j = 0; j < b.w28; ++j) {
+        const u8* p = a.pos + 12 * j;
+        GXGetProjectionv(proj);
+        GXGetViewportv(vp);
+        f32 sx, sy, sz;
+        GXProject(rdf32(p), rdf32(p + 4), rdf32(p + 8), g_view.m, proj, vp, &sx, &sy, &sz);
+        if (sx < 0.0f) sx = 0.0f;
+        if (sy < 0.0f) sy = 0.0f;
+        if (sx > 640.0f) sx = 640.0f;
+        if (sy > 448.0f) sy = 448.0f;
+        f32 u = sx / 640.0f, v = sy / 448.0f;
+        if (u < 0.0f) u = u * -1.0f;
+        if (v < 0.0f) v = v * -1.0f;
+        if (u > 1.0f) u = u * -1.0f;
+        if (v > 1.0f) v = v * -1.0f;
+        wrf32(b.uv + 8 * j, u);
+        wrf32(b.uv + 8 * j + 4, v);
+    }
+    for (s32 k = 0; k < b.matCount; ++k) {
+        wr32(b.mats + 16 * k, 0);
+        wr32(b.mats + 16 * k + 4, 123456789);
+    }
+    for (s32 t = 0; t < b.w36; ++t) {
+        u8* tri = b.polys + 18 * t;
+        wr16(tri + 4, fd16(tri, 0));
+        wr16(tri + 10, fd16(tri, 6));
+        wr16(tri + 16, fd16(tri, 12));
+    }
+}
+
+void draw_mdl2(cmd_st* c) {
+    set_render_state(c->at<s32>(24));
+    set_render_state(10);
+    set_render_state(12);
+    MATRIX mv;
+    if (c->at<s32>(28) >= 0) {
+        mul_matrix(&g_view, c->at<MATRIX*>(16), &mv);
+    } else {
+        c->at<s32>(28) = -c->at<s32>(28);
+        mul_matrix(&g_winView, c->at<MATRIX*>(16), &mv);
+    }
+    set_render_state(c->at<s32>(28));
+    if (c->at<s32>(32) >= 0) {
+        set_render_state(7);
+    } else {
+        set_render_state(9);
+        c->at<s32>(32) = 0;
+    }
+    set_matrix(&mv);
+    if (c->at<u64>(8) == name2id("sea2")) mdl2mdl(name2id("sea"), name2id("sea2"));
+    s16 i = find_mdl(c->at<u64>(8));
+    if (i == 159) return;
+    MdlEntry& e = g_mdl[i];
+    VECTOR3D* nrm = nullptr;
+    s32 type = 0;
+    u32* colors = reinterpret_cast<u32*>(e.color);
+    s32 mode = c->at<s32>(32);
+    if (mode == 1) {  // animated water reflection
+        set_texel_offset(0.0f, 0.0f);
+        type = 1;
+        nrm = reinterpret_cast<VECTOR3D*>(e.pos + 12 * e.w28);
+        f32 wx = static_cast<f32>(static_cast<s32>(g_camPos.x) % 30000) - 15000.0f;
+        f32 wz = static_cast<f32>(static_cast<s32>(g_camPos.z) % 30000) - 15000.0f;
+        get_sqrt(wx * wx + wz * wz);
+        s32 angle = get_atan2(wx, wz);
+        MATRIX m;
+        unit_matrix(&m);
+        rot_y_matrix(static_cast<s16>(angle), &m);
+        mul_matrix(&m, &g_view, &m);
+        inv_transpose_sphere(m, GX_TEXMTX0);
+        GXSetTexCoordGen2(0, GX_MTX3x4, 1, GX_TEXMTX0, 0, GX_PTIDENTITY);
+    } else if (mode == 2) {  // environment map
+        set_texel_offset(0.0f, 0.0f);
+        type = 1;
+        nrm = reinterpret_cast<VECTOR3D*>(e.pos + 12 * e.w28);
+        inv_transpose_sphere(mv, GX_TEXMTX0);
+        GXSetTexCoordGen2(0, GX_MTX3x4, 1, GX_TEXMTX0, 0, GX_PTIDENTITY);
+    }
+    if (c->at<s32>(20) != -1) {  // tint vertex colors
+        u32 tint = c->at<u32>(20);
+        f32 tr = 255.0f * (static_cast<f32>(tint >> 24) / 255.0f);
+        f32 tg = 255.0f * (static_cast<f32>((tint >> 16) & 0xFF) / 255.0f);
+        f32 tb = 255.0f * (static_cast<f32>((tint >> 8) & 0xFF) / 255.0f);
+        f32 ta = 255.0f * (static_cast<f32>(tint & 0xFF) / 255.0f);
+        auto* out = static_cast<u32*>(alloc_color_buf(4 * e.w30));
+        for (s32 k = 0; k < e.w30; ++k) {
+            u32 v = fd32(e.color, 4 * k);
+            u32 r = static_cast<u32>(static_cast<s32>(tr * (static_cast<f32>(v >> 24) / 255.0f)));
+            u32 g_ = static_cast<u32>(static_cast<s32>(tg * (static_cast<f32>((v >> 16) & 0xFF) / 255.0f)));
+            u32 b = static_cast<u32>(static_cast<s32>(tb * (static_cast<f32>((v >> 8) & 0xFF) / 255.0f)));
+            u32 a = static_cast<u32>(static_cast<s32>(ta * (static_cast<f32>(v & 0xFF) / 255.0f)));
+            out[k] = (a & 0xFF) | ((b << 8) & 0xFF00) | (r << 24) | ((g_ << 16) & 0xFF0000);
+        }
+        colors = out;
+    }
+    set_vertex_array(reinterpret_cast<VECTOR3D*>(e.pos), nrm, colors, reinterpret_cast<VECTOR2D*>(e.uv));
+    const u8* mat = e.mats;
+    for (s32 k = 0; k < e.matCount; ++k, mat += 16) {
+        set_render_state(mat_alpha_test(mat) ? 2 : 1);
+        set_texel_offset(c->at<f32>(36), c->at<f32>(40));
+        set_current_texture(mat_tex(mat), c->at<s16>(44));
+        draw_poly(e.polys + 18 * mat_first(mat), type, static_cast<s16>(mat_count(mat)));
+    }
+    if (c->at<s32>(32)) {
+        set_texel_offset(0.1f, 0.1f);
+        set_texel_offset(0.0f, 0.0f);
+    }
+}
+
+void draw_mdl2_billboard(cmd_st* c) {
+    VECTOR3D origin = dol_vec(0x8024C4FC), p, cam;
+    MATRIX* m = c->at<MATRIX*>(16);
+    rot_trans_vect(&origin, &p, m);
+    rot_trans_vect(&origin, &cam, &g_camera);
+    if (c->at<s32>(28) >= 0) {
+        MATRIX r = *m;
+        r.m[0][3] = 0.0f;
+        r.m[1][3] = 0.0f;
+        r.m[2][3] = 0.0f;
+        MATRIX o = g_camera;
+        mul_matrix(&o, &r, &o);
+        trans_matrix(p.x - cam.x, p.y - cam.y, p.z - cam.z, &o);
+        *m = o;
+    } else {
+        m->m[0][3] = p.x;
+        m->m[1][3] = p.y;
+        m->m[2][3] = p.z;
+    }
+    draw_mdl2(c);
+}
+
+// ------------------------------------------------------------ 3d sprites
+
+namespace {
+// 3D sprite pattern (40 bytes, main.dol 0x802A9458).
+struct Sprite3dPattern {
+    be_u64 tex;          // +0
+    be_s16 texW, texH;   // +8 +10
+    be_s16 cellsX, cellsY;  // +12 +14
+    be_f32 w, h;         // +16 +20
+    be_s32 quartered;    // +24 four mirrored quads
+    be_s32 blend;        // +28
+    be_u32 frames;       // +32 {u16 u, u16 v, s16 w, s16 h} per frame
+    u32 pad;
+};
+static_assert(sizeof(Sprite3dPattern) == 40);
+inline const Sprite3dPattern& sprite3d(s16 i) { return gc<Sprite3dPattern>(0x802A9458)[i]; }
+
+void rot2(f32 x, f32 y, s16 r, f32* ox, f32* oy) {
+    // Matches the original evaluation order: x' = x*cos - y*sin, y' = x*sin + y*cos
+    *ox = x * get_cos(r) - y * get_sin(r);
+    *oy = x * get_sin(r) + y * get_cos(r);
+}
+
+void draw_sprite3d2(cmd_st* c) {
+    const Sprite3dPattern& p = sprite3d(c->at<s16>(26));
+    set_render_state(2);
+    set_render_state(4);
+    set_render_state(7);
+    set_render_state(10);
+    set_render_state(12);
+    s32 blend = p.blend;
+    if (blend > 100) blend -= 100;
+    set_render_state(blend);
+    f32 dy = c->at<f32>(12) - g_camPos.y;
+    f32 dx = c->at<f32>(8) - g_camPos.x;
+    f32 dz = c->at<f32>(16) - g_camPos.z;
+    f32 d = get_sqrt(dz * dz + (dx * dx + dy * dy));
+    s16 off = c->at<s16>(20);
+    f32 w = p.w * c->at<f32>(32);
+    f32 h = p.h * c->at<f32>(36);
+    if (off) {
+        f32 k = (d + static_cast<f32>(off)) / d;
+        dx *= k;
+        dy *= k;
+        dz *= k;
+    } else if (w < 0.0f) {
+        w = w * -1.0f;
+    } else {
+        f32 k = (d - w) / d;
+        dx *= k;
+        dy *= k;
+        dz *= k;
+    }
+    MATRIX m = g_camera;
+    trans_matrix(dx, dy, dz, &m);
+    mul_matrix(&g_view, &m, &m);
+    set_matrix(&m);
+    f32 u0, v0, du, dv;
+    s16 frame = c->at<s16>(28);
+    if (u32 frames = p.frames) {
+        const u8* f = ptr<u8>(frames) + 8 * frame;
+        u0 = static_cast<f32>(rd16(f)) / p.texW;
+        v0 = static_cast<f32>(rd16(f + 2)) / p.texH;
+        du = static_cast<f32>(rds16(f + 4)) / p.texW;
+        dv = static_cast<f32>(rds16(f + 6)) / p.texH;
+    } else {
+        du = 1.0f / p.cellsX;
+        dv = 1.0f / p.cellsY;
+        u0 = du * static_cast<f32>(frame % p.cellsX);
+        v0 = dv * static_cast<f32>(frame / p.cellsX);
+    }
+    u32 color = c->at<u32>(40);
+    s16 r = c->at<s16>(22);
+    POLY_DIRECT v[16];
+    auto corner = [&](f32 x, f32 y, f32* ox, f32* oy) {
+        if (r)
+            rot2(x, y, r, ox, oy);
+        else {
+            *ox = x;
+            *oy = y;
+        }
+    };
+    if (p.quartered) {
+        // Four quads meeting in the center; each maps the whole cell.
+        f32 ua = u0 + 0.004f, va = v0 + 0.004f;
+        f32 ub = ua + (du - 0.008f), vb = va + (dv - 0.008f);
+        f32 x[9], y[9];
+        corner(-w, -h, &x[0], &y[0]);
+        corner(w, -h, &x[2], &y[2]);
+        corner(-w, h, &x[6], &y[6]);
+        corner(w, h, &x[8], &y[8]);
+        x[1] = (x[0] + x[2]) * 0.5f;
+        y[1] = (y[0] + y[2]) * 0.5f;
+        x[3] = (x[0] + x[6]) * 0.5f;
+        y[3] = (y[0] + y[6]) * 0.5f;
+        x[5] = (x[2] + x[8]) * 0.5f;
+        y[5] = (y[2] + y[8]) * 0.5f;
+        x[7] = (x[6] + x[8]) * 0.5f;
+        y[7] = (y[6] + y[8]) * 0.5f;
+        x[4] = 0.0f;
+        y[4] = 0.0f;
+        if (!r) {
+            x[1] = 0.0f;
+            y[1] = -h;
+            x[3] = -w;
+            y[3] = 0.0f;
+            x[5] = w;
+            y[5] = 0.0f;
+            x[7] = 0.0f;
+            y[7] = h;
+        }
+        // quad order (strip corners): TL quad, TR quad (mirrored in u), BL, BR
+        const int quads[4][4] = {{0, 1, 3, 4}, {1, 2, 4, 5}, {3, 4, 6, 7}, {4, 5, 7, 8}};
+        const f32 us[4][4] = {{ua, ub, ua, ub}, {ub, ua, ub, ua}, {ua, ub, ua, ub}, {ub, ua, ub, ua}};
+        const f32 vs[4][4] = {{va, va, vb, vb}, {va, va, vb, vb}, {vb, vb, va, va}, {vb, vb, va, va}};
+        for (int q = 0; q < 4; ++q)
+            for (int k = 0; k < 4; ++k) v[q * 4 + k] = {x[quads[q][k]], y[quads[q][k]], 0.0f, color, us[q][k], vs[q][k]};
+        set_current_texture(p.tex, 0);
+        set_texel_offset(0.0f, 0.0f);
+        draw_poly(v, 4, 4);
+        return;
+    }
+    f32 ua = u0 + 0.002f, va = v0 + 0.002f;
+    f32 ub = ua + (du - 0.004f), vb = va + (dv - 0.004f);
+    f32 x0, y0, x1, y1, x2, y2, x3, y3;
+    corner(-w, -h, &x0, &y0);
+    corner(w, -h, &x1, &y1);
+    corner(-w, h, &x2, &y2);
+    corner(w, h, &x3, &y3);
+    v[0] = {x0, y0, 0.0f, color, ua, va};
+    v[1] = {x1, y1, 0.0f, color, ub, va};
+    v[2] = {x2, y2, 0.0f, color, ua, vb};
+    v[3] = {x3, y3, 0.0f, color, ub, vb};
+    set_current_texture(p.tex, 0);
+    set_texel_offset(0.0f, 0.0f);
+    draw_poly(v, 4, 1);
+}
+}  // namespace
+
+void disp_sprite3d2(f32 x, f32 y, f32 z, s16 offset, s16 rot, s16 pattern, s16 frame, f32 sx, f32 sy, u32 color) {
+    cmd_st* c = alloc_cmd();
+    c->func = draw_sprite3d2;
+    c->at<f32>(8) = x;
+    c->at<f32>(12) = y;
+    c->at<f32>(16) = z;
+    c->at<s16>(20) = offset;
+    c->at<s16>(22) = rot;
+    c->at<s16>(26) = pattern;
+    c->at<s16>(28) = frame;
+    c->at<f32>(32) = sx;
+    c->at<f32>(36) = sy;
+    c->at<u32>(40) = color;
+    s32 blend = sprite3d(pattern).blend;
+    if (blend > 100)
+        entry_cmd(c, 16);
+    else
+        entry_cmd(c, blend == 17 ? 22 : 19);
+}
+
+// --------------------------------------------------------- sprite strings
+
+struct SPPAT2_TBL;
+
+void draw_sprite_fn(cmd_st* c);
+
+static void draw_sprite2(cmd_st* c) {
+    const u8* t = c->at<u8*>(36);
+    for (; static_cast<s8>(t[0]) != -1; t += 8) {
+        s32 ny = static_cast<s8>(t[0]) ? static_cast<s8>(t[0]) : 1;
+        s32 nx = t[1] ? static_cast<s8>(t[1]) : 1;
+        s16 pattern = rds16(t + 6);
+        const u8* pat = gc<u8>(0x802B7CC0) + 24 * pattern;
+        f32 y = static_cast<f32>(c->at<s16>(30)) + static_cast<f32>(rds16(t + 4));
+        for (s32 j = 0; j < ny; ++j) {
+            f32 x = static_cast<f32>(c->at<s16>(28)) + static_cast<f32>(rds16(t + 2));
+            for (s32 i = 0; i < nx; ++i) {
+                c->at<s16>(8) = static_cast<s16>(static_cast<s32>(x));
+                c->at<s16>(10) = static_cast<s16>(static_cast<s32>(y));
+                c->at<s16>(12) = pattern;
+                c->at<s16>(14) = c->at<s16>(42);
+                c->at<u32>(16) = c->at<u32>(32);
+                c->at<s32>(20) = c->at<s16>(40);
+                c->at<void*>(24) = nullptr;
+                draw_sprite_fn(c);
+                x = x + static_cast<f32>(rds16(pat + 12));
+            }
+            y = y + static_cast<f32>(rds16(pat + 14));
+        }
+    }
+}
+
+void disp_sprite2(s16 x, s16 y, SPPAT2_TBL* tbl, u32 color, s32 blend, s16 prio) {
+    cmd_st* c = alloc_cmd();
+    c->func = draw_sprite2;
+    c->at<s16>(28) = x;
+    c->at<s16>(30) = y;
+    c->at<SPPAT2_TBL*>(36) = tbl;
+    c->at<u32>(32) = color;
+    c->at<s16>(40) = static_cast<s16>(blend);
+    if (prio >= 0) {
+        c->at<s16>(42) = static_cast<s16>(prio >> 8);
+        entry_cmd(c, static_cast<u8>(prio));
+    } else {
+        entry_cmd(c, 31);
+        c->at<s16>(42) = 0;
+    }
+}
+
+// --------------------------------------------------------- screen effects
+
+void do_glare() {
+    set_render_state(1);
+    set_render_state(3);
+    set_render_state(20);
+    set_render_state(10);
+    set_render_state(12);
+    set_render_state(6);
+    for (int i = 0; i < 8; ++i) {
+        f32 ox = gc<be_f32>(0x802AA7F8)[2 * i], oy = gc<be_f32>(0x802AA7F8)[2 * i + 1];
+        POLY_DIRECT v[4] = {{ox, oy, 0, 0x10101010u, 0, 0},
+                            {640.0f + ox, oy, 0, 0x10101010u, 1, 0},
+                            {ox, 448.0f + oy, 0, 0x10101010u, 0, 1},
+                            {640.0f + ox, 448.0f + oy, 0, 0x10101010u, 1, 1}};
+        set_current_texture(123456789, 0);
+        set_texel_offset(0.0f, 0.0f);
+        draw_poly(v, 4, 1);
+    }
+}
+
+void do_focus() {
+    u32 color = static_cast<u32>(focus_alpha()) | 0xFFFFFF00u;
+    f32 n = g_persp * 0.25f;
+    f32 fv = focus_value();
+    f32 depth = 1.0f + (((fv * n) / (300000.0f - n)) - ((300000.0f * n) / (300000.0f - n))) / fv;
+    set_render_state(1);
+    set_render_state(3);
+    set_render_state(18);
+    set_render_state(10);
+    set_render_state(12);
+    if (focus_mode() == 1)
+        set_render_state(7);
+    else if (focus_mode() == -1)
+        set_render_state(8);
+    f32 z = -depth;
+    for (int i = 0; i < 4; ++i) {
+        f32 ox = gc<be_f32>(0x802AA7D8)[2 * i], oy = gc<be_f32>(0x802AA7D8)[2 * i + 1];
+        POLY_DIRECT v[4] = {{ox, oy, z, color, 0, 0},
+                            {640.0f + ox, oy, z, color, 1, 0},
+                            {ox, 448.0f + oy, z, color, 0, 1},
+                            {640.0f + ox, 448.0f + oy, z, color, 1, 1}};
+        set_current_texture(123456789, 0);
+        set_texel_offset(0.0f, 0.0f);
+        draw_poly(v, 4, 1);
+    }
+}
+
+// ------------------------------------------------------- data accessors
+
+u8* get_enemy_dat(s32 index) { return index < g_enemyDatCount ? g_enemyDat + 880 * index : nullptr; }
+
+u8* get_cam_info(s32 index) {
+    if (index >= g_camInfoCount) index = 0;
+    if (fds16(g_camInfo, 20 * index + 16) == -1) index = 0;
+    return g_camInfo + 20 * index;
+}
+
+struct ENC_INFO {
+    s32 a, b;
+    u8* data;
+};
+
+s32 get_enc_info(s32 index, ENC_INFO* out) {
+    if (index >= g_encCount) return 0;
+    const u8* e = g_encTable + 16 * index;
+    if (fds32(e, 8) == -1) return 0;
+    out->a = fds32(e, 0);
+    out->b = fds32(e, 4);
+    out->data = g_encData + 16 * fds32(e, 8);
+    return 1;
+}
+
+s32 get_enc_cnt() { return g_encCount; }
+
+// Demo clip key lookup: the pattern pair around `frame` and the blend
+// weight between them (weights are stored in 1/100 units).
+f32 get_clp_pat(s16 clip, s16 frame, s16* p0, s16* q0, s16* r0, s16* p1, s16* q1, s16* r1, f32* t, f32* w) {
+    const u8* base = g_clp[clip];
+    u32 count = fd16(base, 6);
+    u32 i = 0;
+    for (; i < count; ++i) {
+        const u8* k = base + 16 * i;
+        s32 f = fd16(k, 8);
+        if (f == frame) {
+            *p1 = *p0 = static_cast<s16>(fd32(k, 16));
+            *q1 = *q0 = static_cast<s16>(fd32(k, 20));
+            *r1 = *r0 = fds16(k, 10);
+            *t = 1.0f;
+            *w = static_cast<f32>(fds32(k, 12)) / 100.0f;
+            return *w;
+        }
+        if (f > frame) {
+            if (i) {
+                *p0 = static_cast<s16>(fd32(base, 16 * i));
+                *p1 = static_cast<s16>(fd32(k, 16));
+                *q0 = static_cast<s16>(fd32(base, 16 * i + 4));
+                *q1 = static_cast<s16>(fd32(k, 20));
+                *r0 = fds16(base, 16 * i - 6);
+                *r1 = fds16(k, 10);
+                *t = static_cast<f32>(f - frame) / static_cast<f32>(f - fd16(base, 16 * i - 8));
+                s32 prevW = fds32(base, 16 * i - 4);
+                *w = (*t * static_cast<f32>(fds32(k, 12) - prevW) + static_cast<f32>(prevW)) / 100.0f;
+            } else {
+                *p1 = *p0 = static_cast<s16>(fd32(base, 16));
+                *q1 = *q0 = static_cast<s16>(fd32(base, 20));
+                *r1 = *r0 = fds16(base, 10);
+                *t = 1.0f;
+                *w = static_cast<f32>(fds32(base, 12)) / 100.0f;
+            }
+            return *w;
+        }
+    }
+    *p1 = *p0 = static_cast<s16>(fd32(base, 16 * i));
+    *q1 = *q0 = static_cast<s16>(fd32(base, 16 * i + 4));
+    *r1 = *r0 = fds16(base, 16 * i - 6);
+    *t = 1.0f;
+    *w = static_cast<f32>(fds32(base, 16 * i - 4)) / 100.0f;
+    return *w;
+}
+
+void init_clp() {}

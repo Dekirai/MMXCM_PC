@@ -1,0 +1,189 @@
+// main.o: startup, main loop, soft reset and disc error handling.
+#include "game/game.h"
+
+#include "game/mdlware.h"
+#include "game/sound.h"
+#include "game/subsystems.h"
+
+
+
+void init() {
+    OSInit();
+    init_memory();
+    init_file();
+    init_graphics();
+    init_3d();
+    init_control();
+    init_cmd();
+    init_task();
+    ARAMInit();
+    SoundInit();
+    init_card();
+    init_arc();
+    init_sub();
+    init_fade();
+    init_flash();
+    init_mdl();
+    init_obj();
+    init_emd();
+    init_eob();
+    init_chr();
+    init_scl();
+    init_scm();
+    init_sprite3d();
+    init_lens();
+    init_clg();
+    init_clg_rect();
+    init_clg_circle();
+    init_kaiwa();
+    init_mes();
+    init_dic();
+    init_string();
+    init_minimap();
+    init_clp();
+    g_frameCount = 0;
+    g_gameFrames = 0;
+    g_skipFrames = 0;
+    g_resetRequest = 0;
+    g_resetHold = 0;
+    g_resetButton = 0;
+    g_resetCombo = 0;
+    g_resetState = 0;
+    g_word390C = 0;
+    g_word3910 = 0;
+    g_word3914 = 1;
+    g_discError = 0;
+    // The port always runs the 60 Hz (EuRGB60) timing.
+    g_mode60Hz = 1;
+    g_language = -1;
+    g_errorCount = 0;
+    g_bootTarget = 0;
+    g_word219C = 0;
+    g_word2090 = 0;
+    g_dispMode = 0;
+    g_gameDisp1 = 0;
+    g_gameDisp2 = 0;
+    g_word21A0 = 1;
+    g_word21B8 = 0;
+    g_word21BC = 0;
+    g_textSpeed = 1;
+    g_vibrationOff = 0;
+    g_soundMode = 0;
+    if (!OSGetSoundMode()) {
+        g_soundMode = 2;
+        Sound_OutputMode(0);
+    }
+    g_bgmVolume = 100;
+    g_seVolume = 127;
+    g_option21C5 = 2;
+    g_option21C6 = 0;
+    g_option21C7 = 0;
+    srand(951752974);
+    init_gbaradar();
+    make_system();
+    // Built-in textures of main.dol (system font sprites).
+    set_texture(gc<u8>(0x8028CCA0), 38528, 987654321, 268);
+    set_texture(gc<u8>(0x80296320), 38528, 987654322, 269);
+    set_texture(gc<u8>(0x8029F9A0), 38528, 987654323, 270);
+}
+
+s32 soft_reset_check(s32 inGame) {
+    g_resetRequest = 0;
+    if (g_resetButton) {
+        if (!OSGetResetButtonState()) {
+            g_resetRequest = 1;
+            g_resetButton = 0;
+            g_resetHold = 0;
+        }
+    } else {
+        g_resetButton = OSGetResetButtonState() != 0;
+    }
+    // B + X + START held for 30 frames.
+    if ((g_pad[0].held & BTN_B) && (g_pad[0].held & BTN_X) && (g_pad[0].held & BTN_START)) {
+        if (!g_resetCombo && g_resetHold++ == 29) {
+            g_resetRequest = 1;
+            g_resetButton = 0;
+            g_resetHold = 0;
+            g_resetCombo = 1;
+        }
+    } else {
+        g_resetHold = 0;
+        g_resetCombo = 0;
+    }
+    switch (g_resetState) {
+    case 1:
+    case 5:
+        if (g_resetRequest) {
+            g_resetRequest = 0;
+            g_resetState |= 4;
+        }
+        break;
+    case 3: g_resetState = 0; break;
+    case 7:
+        g_resetRequest = 1;
+        g_resetState = 0;
+        break;
+    default: break;
+    }
+    // The system task handles the reset request (it restarts the boot flow).
+    return g_resetRequest;
+}
+
+void disp_errfont(s32 error) {
+    static POLY_DIRECT v[4];  // 0x804A3980
+    const be_f32* t = gc<be_f32>(g_language > 0 ? 0x802A9074 : 0x802A9020) + 3 * error;
+    f32 v0 = t[3], v1 = t[4], v2 = t[5];
+    f32 top = v1 / 640.0f, bottom = (v1 + v2) / 640.0f;
+    v[0] = {80.0f, v0, 0.0f, 0xFFFFFFFFu, 0.0f, top};
+    v[1] = {560.0f, v0, 0.0f, 0xFFFFFFFFu, 1.0f, top};
+    v[2] = {80.0f, v0 + v2, 0.0f, 0xFFFFFFFFu, 0.0f, bottom};
+    v[3] = {560.0f, v0 + v2, 0.0f, 0xFFFFFFFFu, 1.0f, bottom};
+    u64 tex = g_language <= 0 ? 987654321 : (g_language == 1 ? 987654322 : 987654323);
+    disp_free_sprite(v, 1, tex, 17, 0);
+}
+
+void load_serial(s8* state) {
+    if (*state == 1) {
+        if (!load_sync(0)) {
+            for (int i = 0; i < 64; ++i)
+                if (g_serial[i] == '\r') {
+                    g_serial[i] = 0;
+                    break;
+                }
+            ++*state;
+        }
+    } else if (*state == 0) {
+        std::memset(g_serial, 0, sizeof(g_serial));
+        load_file("data/sr.bin", g_serial);
+        ++*state;
+    }
+}
+
+int game_main() {
+    init();
+    for (;;) {
+        get_control();
+        vibration_control();
+        for (;;) {
+            soft_reset_check(1);
+            if (g_discError <= 1) {
+                rand();
+                task_loop();
+                fade_proc();
+                flash_proc();
+                gbaradar();
+                ++g_frameCount;
+                if (!g_pauseCount) ++g_gameFrames;
+            }
+            if (g_mode60Hz) break;
+            if (g_frameCount % 6) break;
+            // 50 Hz: every sixth logic frame is not drawn.
+            exec_cmd(0);
+            g_pad[0].trig = g_pad[0].repeat = 0;
+            g_pad[1].trig = g_pad[1].repeat = 0;
+        }
+        disp_section();
+        exec_cmd(g_dispMode < 2 ? 1 : 2);
+        vsync();
+    }
+}

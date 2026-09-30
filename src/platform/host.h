@@ -1,0 +1,41 @@
+// Host application services: window, frame pacing, input and settings.
+#pragma once
+
+#include "common/types.h"
+
+#include <filesystem>
+#include <string>
+
+struct HostConfig {
+    std::filesystem::path gameRoot;  // extracted disc root (contains files/ and sys/)
+    int renderScale = 2;
+    bool fullscreen = false;
+    bool stretch = false;
+    int language = 0;          // OSGetLanguage value: 0 English, 1 German, 2 French
+    int windowWidth = 1280;
+    int windowHeight = 960;
+    bool turbo = false;        // run without frame pacing
+    int autoExitFrames = 0;    // exit after this many frames (0 = never)
+    std::string screenshotPath;  // write a screenshot when exiting
+    std::string inputScript;   // scripted input file for automated runs
+};
+
+HostConfig& host_config();
+
+// Presents the current display copy, paces to 60 Hz and pumps events.
+// Returns false once the user closed the window.
+void host_frame();
+bool host_quit_requested();
+u32 host_frame_count();
+
+// Controller state for pad channel 0..3 in PADStatus layout.
+struct PADStatus;
+void host_read_pad(int chan, PADStatus* status);
+void host_rumble(int chan, bool on);
+
+// Path of a file on the disc (relative to files/).
+std::filesystem::path host_disc_path(const char* name);
+// Directory for memory card saves beside the executable.
+std::filesystem::path host_save_dir();
+
+[[noreturn]] void host_fatal(const char* fmt, ...);

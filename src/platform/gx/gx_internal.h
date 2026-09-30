@@ -1,0 +1,165 @@
+// Internal GX state shared by the GX implementation files.
+#pragma once
+
+#include "platform/gx/gx.h"
+#include "platform/gl.h"
+
+#include <string>
+
+namespace gxi {
+
+constexpr int kMaxTexGens = 8;
+constexpr int kMaxTevStages = 16;
+constexpr int kMaxLights = 8;
+constexpr int kEfbWidth = 640;
+constexpr int kEfbHeight = 528;  // largest EFB height the hardware supports
+
+struct VtxAttrFmt {
+    u8 cnt = 0, type = 0, frac = 0;
+};
+struct ArrayDesc {
+    const u8* base = nullptr;
+    u8 stride = 0;
+    bool bigEndian = false;
+};
+struct TexGen {
+    u8 type = 0;     // GXTexGenType
+    u8 src = 4;      // GXTexGenSrc
+    u8 mtx = GX_IDENTITY;
+    u8 normalize = 0;
+    u8 postMtx = GX_PTIDENTITY;
+};
+struct ChanCtrl {
+    u8 enable = 0, ambSrc = 0, matSrc = 0, diffFn = 0, attnFn = 2;
+    u8 lightMask = 0;
+};
+struct TevStage {
+    u8 texCoord = 0xFF, texMap = 0xFF, channel = 0xFF;
+    u8 ca = 15, cb = 15, cc = 15, cd = 10;
+    u8 cop = 0, cbias = 0, cscale = 0, cclamp = 1, cout = 0;
+    u8 aa = 7, ab = 7, ac = 7, ad = 5;
+    u8 aop = 0, abias = 0, ascale = 0, aclamp = 1, aout = 0;
+    u8 kcsel = 0, kasel = 0;
+    u8 rasSwap = 0, texSwap = 0;
+};
+
+// Layout of the opaque SDK objects.
+struct TexObjData {
+    const u8* image;
+    u16 width, height;
+    u8 format, wrapS, wrapT, mipmap;
+    u8 minFilter, magFilter, isCI, pad;
+    f32 minLod, maxLod, lodBias;
+    u32 tlutName;
+};
+static_assert(sizeof(TexObjData) <= sizeof(GXTexObj));
+struct TlutObjData {
+    const u8* lut;
+    u16 format;
+    u16 entries;
+};
+static_assert(sizeof(TlutObjData) <= sizeof(GXTlutObj));
+struct LightObjData {
+    f32 pos[3];
+    f32 dir[3];
+    f32 a[3];
+    f32 k[3];
+    u8 color[4];
+};
+static_assert(sizeof(LightObjData) <= sizeof(GXLightObj));
+
+struct Light {
+    f32 pos[4] = {0, 0, 0, 0};
+    f32 dir[4] = {0, 0, 0, 0};
+    f32 color[4] = {0, 0, 0, 0};
+    f32 cosAtt[4] = {1, 0, 0, 0};
+    f32 distAtt[4] = {1, 0, 0, 0};
+};
+
+struct State {
+    // vertex
+    u8 vtxDesc[GX_VA_MAX_ATTR] = {};
+    VtxAttrFmt vat[8][GX_VA_MAX_ATTR];
+    ArrayDesc arrays[GX_VA_MAX_ATTR];
+    // transform
+    f32 posMtx[10][12] = {};
+    f32 nrmMtx[10][12] = {};
+    f32 texMtx[10][12] = {};
+    f32 proj[16] = {};
+    int projType = 0;
+    u32 currentMtx = 0;
+    f32 viewport[6] = {0, 0, 640, 448, 0, 1};
+    int scissor[4] = {0, 0, 640, 448};
+    // texgen / lighting
+    u8 numTexGens = 1;
+    TexGen texGens[kMaxTexGens];
+    u8 numChans = 1;
+    ChanCtrl chans[4];  // COLOR0, COLOR1, ALPHA0, ALPHA1
+    f32 ambColor[2][4] = {};
+    f32 matColor[2][4] = {};
+    Light lights[kMaxLights];
+    // tev
+    u8 numTevStages = 1;
+    TevStage tev[kMaxTevStages];
+    f32 tevColor[4][4] = {};
+    f32 kColor[4][4] = {};
+    u8 swapTable[4][4] = {{0, 1, 2, 3}, {0, 0, 0, 3}, {1, 1, 1, 3}, {2, 2, 2, 3}};
+    // pixel
+    u8 alphaComp0 = GX_ALWAYS, alphaRef0 = 0, alphaOp = 0, alphaComp1 = GX_ALWAYS, alphaRef1 = 0;
+    u8 zEnable = 1, zFunc = GX_LEQUAL, zUpdate = 1;
+    u8 blendType = 0, blendSrc = 1, blendDst = 0, blendOp = 0;
+    u8 colorUpdate = 1, alphaUpdate = 1;
+    u8 cullMode = GX_CULL_BACK;
+    u8 fogType = 0;
+    f32 fogStart = 0, fogEnd = 0, fogNear = 0, fogFar = 0;
+    f32 fogColor[4] = {};
+    u8 lineWidth = 6, pointSize = 6;
+    // textures
+    TexObjData texMaps[8] = {};
+    bool texMapValid[8] = {};
+    TlutObjData tluts[20] = {};
+    // copies
+    GXColor clearColor = {0, 0, 0, 255};
+    u32 clearZ = 0xFFFFFF;
+    u16 texCopySrc[4] = {0, 0, 640, 448};
+    u16 texCopyDst[2] = {640, 448};
+    u8 texCopyFmt = 0;
+    u16 dispCopySrc[4] = {0, 0, 640, 448};
+};
+
+extern State g;
+
+// Vertex as sent to OpenGL.
+struct Vertex {
+    f32 pos[3];
+    f32 nrm[3];
+    f32 clr[2][4];
+    f32 tex[8][2];
+    f32 mtxIdx;
+};
+
+// gx_render.cpp
+void render_init();
+void render_draw(int primitive, const Vertex* vertices, int count);
+GLuint efb_framebuffer();
+int efb_scale();
+void efb_bind();
+
+// gx_shader.cpp
+struct ShaderProgram {
+    GLuint program = 0;
+    GLint uPosMtx = -1, uNrmMtx = -1, uTexMtx = -1, uProj = -1;
+    GLint uTevColor = -1, uKColor = -1, uAmb = -1, uMat = -1;
+    GLint uLightPos = -1, uLightDir = -1, uLightColor = -1, uLightCos = -1, uLightDist = -1;
+    GLint uAlphaRef = -1, uFog = -1, uFogColor = -1, uTexMtxIdx = -1;
+    GLint uSampler[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+};
+const ShaderProgram& shader_for_state();
+
+// gx_texture.cpp
+GLuint texture_get(int map);
+void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int dstW, int dstH);
+void texture_invalidate(const void* start, u32 size);
+void texture_new_frame();
+
+}  // namespace gxi

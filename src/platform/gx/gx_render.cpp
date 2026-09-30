@@ -1,0 +1,316 @@
+// OpenGL backend: embedded frame buffer (EFB), draw submission and the
+// display copy (XFB) that is presented to the window.
+#include "platform/gx/gx_internal.h"
+#include "platform/gx/gx_present.h"
+
+#include "common/log.h"
+
+#include <vector>
+
+using namespace gxi;
+
+namespace {
+
+constexpr int kEfbW = 640;
+constexpr int kEfbH = 448;
+
+GLuint g_efbFbo = 0, g_efbColor = 0, g_efbDepth = 0;
+GLuint g_xfbFbo = 0, g_xfbColor = 0;
+GLuint g_vao = 0, g_vbo = 0;
+int g_scale = 2;
+bool g_xfbValid = false;
+std::vector<Vertex> g_triangles;
+
+void create_targets() {
+    int w = kEfbW * g_scale, h = kEfbH * g_scale;
+    if (!g_efbFbo) {
+        gl.GenFramebuffers(1, &g_efbFbo);
+        glGenTextures(1, &g_efbColor);
+        gl.GenRenderbuffers(1, &g_efbDepth);
+        gl.GenFramebuffers(1, &g_xfbFbo);
+        glGenTextures(1, &g_xfbColor);
+    }
+    glBindTexture(GL_TEXTURE_2D, g_efbColor);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    gl.BindRenderbuffer(GL_RENDERBUFFER, g_efbDepth);
+    gl.RenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, g_efbFbo);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_efbColor, 0);
+    gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, g_efbDepth);
+    if (gl.CheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) log_error("EFB framebuffer incomplete");
+    glClearColor(0, 0, 0, 1);
+    glClearDepth(1.0);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    glBindTexture(GL_TEXTURE_2D, g_xfbColor);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, g_xfbFbo);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_xfbColor, 0);
+    glClear(GL_COLOR_BUFFER_BIT);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, g_efbFbo);
+}
+
+GLenum blend_factor(int f, bool src) {
+    switch (f) {
+    case 0: return GL_ZERO;
+    case 1: return GL_ONE;
+    case 2: return src ? GL_DST_COLOR : GL_SRC_COLOR;
+    case 3: return src ? GL_ONE_MINUS_DST_COLOR : GL_ONE_MINUS_SRC_COLOR;
+    case 4: return GL_SRC_ALPHA;
+    case 5: return GL_ONE_MINUS_SRC_ALPHA;
+    case 6: return GL_DST_ALPHA;
+    default: return GL_ONE_MINUS_DST_ALPHA;
+    }
+}
+
+GLenum logic_op(int op) {
+    static const GLenum ops[16] = {GL_CLEAR,        GL_AND,  GL_AND_REVERSE, GL_COPY,  GL_AND_INVERTED, GL_NOOP,
+                                   GL_XOR,          GL_OR,   GL_NOR,         GL_EQUIV, GL_INVERT,       GL_OR_REVERSE,
+                                   GL_COPY_INVERTED, GL_OR_INVERTED, GL_NAND, GL_SET};
+    return ops[op & 15];
+}
+
+void apply_pixel_state() {
+    int s = g_scale;
+    const f32* vp = g.viewport;
+    glViewport(static_cast<GLint>(vp[0] * s), static_cast<GLint>((kEfbH - (vp[1] + vp[3])) * s),
+               static_cast<GLsizei>(vp[2] * s), static_cast<GLsizei>(vp[3] * s));
+    glDepthRange(vp[4], vp[5]);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(g.scissor[0] * s, (kEfbH - (g.scissor[1] + g.scissor[3])) * s, g.scissor[2] * s, g.scissor[3] * s);
+
+    if (g.zEnable) {
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_NEVER + (g.zFunc & 7));
+        glDepthMask(g.zUpdate ? GL_TRUE : GL_FALSE);
+    } else {
+        glDisable(GL_DEPTH_TEST);
+        glDepthMask(GL_FALSE);
+    }
+    glColorMask(g.colorUpdate, g.colorUpdate, g.colorUpdate, g.alphaUpdate);
+
+    glDisable(GL_COLOR_LOGIC_OP);
+    switch (g.blendType) {
+    case 1:
+        glEnable(GL_BLEND);
+        gl.BlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
+        gl.BlendFuncSeparate(blend_factor(g.blendSrc, true), blend_factor(g.blendDst, false),
+                             blend_factor(g.blendSrc, true), blend_factor(g.blendDst, false));
+        break;
+    case 2:
+        glDisable(GL_BLEND);
+        glEnable(GL_COLOR_LOGIC_OP);
+        glLogicOp(logic_op(g.blendOp));
+        break;
+    case 3:
+        glEnable(GL_BLEND);
+        gl.BlendEquationSeparate(GL_FUNC_REVERSE_SUBTRACT, GL_FUNC_REVERSE_SUBTRACT);
+        gl.BlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE);
+        break;
+    default: glDisable(GL_BLEND); break;
+    }
+
+    // GX treats clockwise primitives as front facing.
+    switch (g.cullMode) {
+    case GX_CULL_FRONT:
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_BACK);
+        break;
+    case GX_CULL_BACK:
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_FRONT);
+        break;
+    case GX_CULL_ALL:
+        glEnable(GL_CULL_FACE);
+        glCullFace(GL_FRONT_AND_BACK);
+        break;
+    default: glDisable(GL_CULL_FACE); break;
+    }
+}
+
+void upload_uniforms(const ShaderProgram& p) {
+    gl.Uniform4fv(p.uPosMtx, 30, &g.posMtx[0][0]);
+    gl.Uniform4fv(p.uNrmMtx, 30, &g.nrmMtx[0][0]);
+    gl.Uniform4fv(p.uTexMtx, 30, &g.texMtx[0][0]);
+    gl.Uniform4fv(p.uProj, 4, g.proj);
+    gl.Uniform4fv(p.uTevColor, 4, &g.tevColor[0][0]);
+    gl.Uniform4fv(p.uKColor, 4, &g.kColor[0][0]);
+    gl.Uniform4fv(p.uAmb, 2, &g.ambColor[0][0]);
+    gl.Uniform4fv(p.uMat, 2, &g.matColor[0][0]);
+    f32 pos[8][4], dir[8][4], col[8][4], cs[8][4], ds[8][4];
+    for (int i = 0; i < 8; ++i) {
+        std::memcpy(pos[i], g.lights[i].pos, sizeof(pos[i]));
+        std::memcpy(dir[i], g.lights[i].dir, sizeof(dir[i]));
+        std::memcpy(col[i], g.lights[i].color, sizeof(col[i]));
+        std::memcpy(cs[i], g.lights[i].cosAtt, sizeof(cs[i]));
+        std::memcpy(ds[i], g.lights[i].distAtt, sizeof(ds[i]));
+    }
+    gl.Uniform4fv(p.uLightPos, 8, &pos[0][0]);
+    gl.Uniform4fv(p.uLightDir, 8, &dir[0][0]);
+    gl.Uniform4fv(p.uLightColor, 8, &col[0][0]);
+    gl.Uniform4fv(p.uLightCos, 8, &cs[0][0]);
+    gl.Uniform4fv(p.uLightDist, 8, &ds[0][0]);
+    gl.Uniform4f(p.uAlphaRef, static_cast<f32>(g.alphaRef0), static_cast<f32>(g.alphaRef1), 0, 0);
+    gl.Uniform4f(p.uFog, g.fogStart, g.fogEnd, g.fogNear, g.fogFar);
+    gl.Uniform4fv(p.uFogColor, 1, g.fogColor);
+}
+
+}  // namespace
+
+namespace gxi {
+
+void render_init() {
+    create_targets();
+    gl.GenVertexArrays(1, &g_vao);
+    gl.GenBuffers(1, &g_vbo);
+    gl.BindVertexArray(g_vao);
+    gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
+    GLsizei stride = sizeof(Vertex);
+    gl.VertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(Vertex, pos)));
+    gl.VertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(Vertex, nrm)));
+    gl.VertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(Vertex, clr)));
+    gl.VertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(Vertex, clr) + 16));
+    for (int i = 0; i < 8; ++i)
+        gl.VertexAttribPointer(4 + i, 2, GL_FLOAT, GL_FALSE, stride,
+                               reinterpret_cast<void*>(offsetof(Vertex, tex) + i * 8));
+    gl.VertexAttribPointer(12, 1, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(Vertex, mtxIdx)));
+    for (int i = 0; i <= 12; ++i) gl.EnableVertexAttribArray(i);
+    // Defaults the SDK establishes in GXInit.
+    GXClearVtxDesc();
+    for (int i = 0; i < 8; ++i) GXSetTevOrder(i, i, i, 4);
+    GXSetTevOp(0, 4);
+    GXSetNumTevStages(1);
+    GXSetNumChans(0);
+    GXSetNumTexGens(1);
+    GXSetTexCoordGen2(0, GX_MTX2x4, 4, GX_IDENTITY, 0, GX_PTIDENTITY);
+    f32 identity[3][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}};
+    for (int i = 0; i < 10; ++i) {
+        GXLoadPosMtxImm(identity, i * 3);
+        GXLoadNrmMtxImm(identity, i * 3);
+        GXLoadTexMtxImm(identity, GX_TEXMTX0 + i * 3, GX_MTX3x4);
+    }
+    GXSetChanCtrl(4, 0, 0, 1, 0, 0, 2);
+    GXSetChanCtrl(5, 0, 0, 1, 0, 0, 2);
+    GXSetChanMatColor(4, GXColor{255, 255, 255, 255});
+    GXSetChanAmbColor(4, GXColor{0, 0, 0, 255});
+    GXSetBlendMode(1, 4, 5, 0);
+    GXSetZMode(1, GX_LEQUAL, 1);
+    GXSetCullMode(GX_CULL_BACK);
+    GXSetAlphaCompare(GX_ALWAYS, 0, 0, GX_ALWAYS, 0);
+    GXSetViewport(0, 0, 640, 448, 0, 1);
+    GXSetScissor(0, 0, 640, 448);
+}
+
+GLuint efb_framebuffer() { return g_efbFbo; }
+int efb_scale() { return g_scale; }
+void efb_bind() { gl.BindFramebuffer(GL_FRAMEBUFFER, g_efbFbo); }
+
+void render_draw(int primitive, const Vertex* v, int count) {
+    if (count <= 0) return;
+    GLenum mode;
+    const Vertex* data = v;
+    int n = count;
+    switch (primitive & 0xF8) {
+    case GX_QUADS:
+        g_triangles.clear();
+        for (int i = 0; i + 3 < count; i += 4) {
+            g_triangles.push_back(v[i]);
+            g_triangles.push_back(v[i + 1]);
+            g_triangles.push_back(v[i + 2]);
+            g_triangles.push_back(v[i]);
+            g_triangles.push_back(v[i + 2]);
+            g_triangles.push_back(v[i + 3]);
+        }
+        data = g_triangles.data();
+        n = static_cast<int>(g_triangles.size());
+        mode = GL_TRIANGLES;
+        break;
+    case GX_TRIANGLES: mode = GL_TRIANGLES; break;
+    case GX_TRIANGLESTRIP: mode = GL_TRIANGLE_STRIP; break;
+    case GX_TRIANGLEFAN: mode = GL_TRIANGLE_FAN; break;
+    case GX_LINES: mode = GL_LINES; break;
+    case GX_LINESTRIP: mode = GL_LINE_STRIP; break;
+    default: mode = GL_POINTS; break;
+    }
+    efb_bind();
+    const ShaderProgram& p = shader_for_state();
+    gl.UseProgram(p.program);
+    upload_uniforms(p);
+    for (int i = 0; i < g.numTevStages; ++i) {
+        const TevStage& s = g.tev[i];
+        if (s.texMap == 0xFF || !g.texMapValid[s.texMap & 7]) continue;
+        gl.ActiveTexture(GL_TEXTURE0 + (s.texMap & 7));
+        texture_get(s.texMap & 7);
+    }
+    gl.ActiveTexture(GL_TEXTURE0);
+    apply_pixel_state();
+    gl.BindVertexArray(g_vao);
+    gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
+    gl.BufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * n), data, GL_STREAM_DRAW);
+    glDrawArrays(mode, 0, n);
+}
+
+}  // namespace gxi
+
+void GXCopyDisp(void*, int clear) {
+    int w = kEfbW * g_scale, h = kEfbH * g_scale;
+    glDisable(GL_SCISSOR_TEST);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_xfbFbo);
+    gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    g_xfbValid = true;
+    efb_bind();
+    if (clear) {
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        glDepthMask(GL_TRUE);
+        glClearColor(g.clearColor.r / 255.0f, g.clearColor.g / 255.0f, g.clearColor.b / 255.0f,
+                     g.clearColor.a / 255.0f);
+        glClearDepth(static_cast<f64>(g.clearZ) / 16777215.0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    }
+    texture_new_frame();
+}
+
+void gx_init(int scale) {
+    g_scale = scale < 1 ? 1 : scale;
+    render_init();
+}
+
+void gx_present(int windowW, int windowH, bool stretch) {
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glViewport(0, 0, windowW, windowH);
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    if (!g_xfbValid) return;
+    // The original picture is 640x448 shown on a 4:3 display.
+    int dw = windowW, dh = windowH;
+    if (!stretch) {
+        if (windowW * 3 > windowH * 4) {
+            dw = windowH * 4 / 3;
+        } else {
+            dh = windowW * 3 / 4;
+        }
+    }
+    int dx = (windowW - dw) / 2, dy = (windowH - dh) / 2;
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
+    gl.BlitFramebuffer(0, 0, kEfbW * g_scale, kEfbH * g_scale, dx, dy, dx + dw, dy + dh, GL_COLOR_BUFFER_BIT,
+                       GL_LINEAR);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    efb_bind();
+}
+
+void gx_screenshot_xfb(std::vector<u8>& rgba, int& w, int& h) {
+    w = kEfbW * g_scale;
+    h = kEfbH * g_scale;
+    rgba.resize(static_cast<size_t>(w) * h * 4);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
+    glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    efb_bind();
+}
