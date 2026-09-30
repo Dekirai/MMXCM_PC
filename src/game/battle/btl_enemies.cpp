@@ -362,7 +362,7 @@ s32 enemy_attack(task_st* t, u8* a2, u8* a3) {
       }
       return (s32)a1;
     case 3u:
-      return call_fn<s32>(mem<u32>(a3 + 4 * (10952)), a1);
+      return call_fn<s32>(mem<u32>(a3 + 4 * (10952)), a1, a2, a3);
     case 4u:
       mem<u32>(a3 + 42796) &= ~mem<u32>(a2 + 140);
       mem<u16>(a3 + 6) = 0;
