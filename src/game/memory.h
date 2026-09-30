@@ -5,6 +5,8 @@
 #pragma once
 
 #include <cmath>
+#include <cstdarg>
+#include <cstdio>
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
@@ -253,13 +255,37 @@ struct CodeAddr {
     CodeAddr(const MemRef<T>& r) : v(static_cast<u32>(P(r).v)) {}
 };
 
+// Arguments passed on to untyped callees (function pointers, printf-style
+// varargs): memory proxies are passed as the value they refer to.
+template <typename T>
+inline T va_value(T v) {
+    return v;
+}
+template <typename T>
+inline T va_value(const MemRef<T>& r) {
+    return static_cast<T>(r);
+}
+
 template <typename R = s32, typename... A>
 inline R call_fn(u32 fn, A... args) {
     void* p = resolve_fn(fn);
     if (!p) return R();
-    return reinterpret_cast<R (*)(A...)>(p)(args...);
+    return reinterpret_cast<R (*)(decltype(va_value(args))...)>(p)(va_value(args)...);
 }
 template <typename R = s32, typename F, typename... A, typename = std::enable_if_t<std::is_pointer_v<F>>>
 inline R call_fn(F fn, A... args) {
     return call_fn<R>(static_cast<u32>(reinterpret_cast<std::uintptr_t>(fn)), args...);
+}
+
+// sprintf with memory proxies among the arguments
+inline int gc_sprintf(char* buf, const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    const int n = std::vsprintf(buf, fmt, ap);
+    va_end(ap);
+    return n;
+}
+template <typename A0, typename... A>
+inline int sprintf(char* buf, const char* fmt, A0 a0, A... args) {
+    return gc_sprintf(buf, fmt, va_value(a0), va_value(args)...);
 }

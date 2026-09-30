@@ -101,7 +101,7 @@ s32 btl_make_skill_file(s32 a1, s32 a2, s32 a3, s32 a4) {
     v6 = 108 * a2;
     if ( !mem<u16>((gc<u8>(0x8033D73C)) + 2 * (54 * a2 + 8)) )
     {
-      v7 = P((gc<u8>(0x8031D2F0)) + 26 * a3);
+      v7 = P((gc<u8>(0x8031D2F0) + 4 * (26 * a3)));
       if ( mem<u32>(v7 + (3)) )
       {
         v20[0] = mem<u32>(v7 + (3));
@@ -322,7 +322,7 @@ void set_string_num(s32 a1, s32 a2) {
       {
         v7 -= 87;
       }
-      mem<u16>(v4) = P(mem<u32>(gc<u8>(0x805AB890) + 4 * (v7)));
+      mem<u16>(v4) = P(mem<u16>(mem<u32>(gc<u8>(0x805AB890)) + 2 * (v7)));
     }
     else
     {
@@ -354,7 +354,7 @@ void set_string_num(s32 a1, s32 a2) {
       {
         v8 -= 87;
       }
-      mem<u16>(v4 + (1)) = P(mem<u32>(gc<u8>(0x805AB890) + 4 * (v8)));
+      mem<u16>(v4 + (1)) = P(mem<u16>(mem<u32>(gc<u8>(0x805AB890)) + 2 * (v8)));
     }
     else
     {
@@ -409,7 +409,7 @@ s32 b_asc_to_sjis(s16* a1, char* a2) {
       {
         v5 -= 87;
       }
-      mem<s16>(v2) = P(mem<u32>(gc<u8>(0x805AB890) + 4 * (v5)));
+      mem<s16>(v2) = P(mem<u16>(mem<u32>(gc<u8>(0x805AB890)) + 2 * (v5)));
     }
     else
     {
@@ -441,7 +441,7 @@ s32 b_asc_to_sjis(s16* a1, char* a2) {
       {
         v6 -= 87;
       }
-      mem<s16>(v2 + (1)) = P(mem<u32>(gc<u8>(0x805AB890) + 4 * (v6)));
+      mem<s16>(v2 + (1)) = P(mem<u16>(mem<u32>(gc<u8>(0x805AB890)) + 2 * (v6)));
     }
     else
     {
@@ -2735,7 +2735,7 @@ s32 b_enemy_add(task_st* t, s32 a2, s32 a3) {
   v40 = 0.0f;
   v41 = v7 + 0x10000 + 12 * v38;
   mem<f32>(v7 + 84) = mem<f32>(v41 - 22388);
-  v42 = P((f32*)((gc<u8>(0x8031D2F0)) + 26 * a3));
+  v42 = P((f32*)((gc<u8>(0x8031D2F0) + 4 * (26 * a3))));
   mem<f32>(v7 + 88) = mem<f32>(v41 - 22384);
   mem<f32>(v7 + 92) = mem<f32>(v41 - 22380);
   mem<f32>(v7 + 96) = mem<f32>(v41 - 22364);

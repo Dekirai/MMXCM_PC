@@ -1139,7 +1139,7 @@ void blockmap(task_st* t) {
       }
     }
     v17 = 2;
-    v15 = P((float **)((gc<u8>(0x802E3390)) + 2 * g_stage));
+    v15 = P((float **)((gc<u8>(0x802E3390) + 4 * (2 * g_stage))));
     v19 = P(mem<u32>(v15));
     if ( (s8)v8[8] > 1 )
     {
@@ -1822,7 +1822,7 @@ void make_blockmap(task_st* t) {
   if ( g_stage == 4 && g_area == 7 )
     v2 = P((float **)(gc<u8>(0x802E33E8)));
   else
-    v2 = P((float **)((gc<u8>(0x802E3390)) + 2 * g_stage));
+    v2 = P((float **)((gc<u8>(0x802E3390) + 4 * (2 * g_stage))));
   v3 = P(mem<u32>(v2));
   task__FPFP7task_st_vP7task_stUl = P((u8*)make_task(blockmap, P(t), 0x242A0000u));
   mem<u8>(task__FPFP7task_st_vP7task_stUl + 32) = 0;

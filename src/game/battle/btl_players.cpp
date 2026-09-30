@@ -6104,7 +6104,7 @@ s32 pl06_syokan_alloc(u8* a1) {
       break;
   }
   mem<u32>(a1 + 42648) = P(mem<u32>(a1 + 252));
-  result = (s32)((gc<u8>(0x8031D2F0)) + 26 * mem<u32>(a1 + 43256));
+  result = (s32)((gc<u8>(0x8031D2F0) + 4 * (26 * mem<u32>(a1 + 43256))));
   mem<f32>(a1 + 208) = mem<f32>(result + 72);
   mem<f32>(a1 + 228) = mem<f32>(result + 76);
   mem<f32>(a1 + 204) = mem<f32>(result + 68);

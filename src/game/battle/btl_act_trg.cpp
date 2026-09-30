@@ -5777,7 +5777,7 @@ void pl02_act_trg(task_st* t) {
             v8 = P((s16*)((char*)(gc<u8>(0x803183BC)) + 12 * v7));
             while ( v7 < 10 && rand() % 100 >= mem<s16>(v8) )
               ++v7;
-            v9 = P((s32*)((gc<u8>(0x803183B4)) + 3 * v7));
+            v9 = P((s32*)((gc<u8>(0x803183B4) + 4 * (3 * v7))));
             v10 = mem<s32>(v9);
             v11 = rand();
             v12 = mem<s16>(reinterpret_cast<u8*>(v9) + 4);

@@ -4146,7 +4146,7 @@ s32 battle_tbl_set(u8* a1) {
     if ( v13 >= 0 )
     {
       v14 = 0;
-      v15 = P((gc<u8>(0x8031D2F0)) + 26 * v13);
+      v15 = P((gc<u8>(0x8031D2F0) + 4 * (26 * v13)));
       do
       {
         v16 = mem<s16>(reinterpret_cast<u8*>(v15) + 96);

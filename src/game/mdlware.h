@@ -3,6 +3,7 @@
 
 #include "game/engine.h"
 #include "game/efc/efc.h"
+#include "game/memory.h"
 
 // ------------------------------------------------------ original file data
 
@@ -238,6 +239,10 @@ void init_dic();
 void init_string();
 void print_dfont(s16 x, s16 y, const char* s, u32 color, s32 blend, s16 prio);
 char* make_str(const char* fmt, ...);
+template <typename A0, typename... A>
+inline char* make_str(const char* fmt, A0 a0, A... args) {
+    return static_cast<char* (*)(const char*, ...)>(&make_str)(fmt, va_value(a0), va_value(args)...);
+}
 char* sgets(char* dst, char* src, char* start, u32 size);
 
 // ------------------------------------------------------------- collision

@@ -73,8 +73,10 @@ s32 glyph_width(s32 glyph, s32 size) {
 void set_string(s32 index, const u8* sjis) {
     u16* dst = g_strings[index];
     if (sjis) {
-        while (*sjis) {
-            u16 c = static_cast<u16>((sjis[0] << 8) | sjis[1]);
+        // halfword reads: game data is big-endian, run-time code buffers
+        // (set_string_num) native; the loop tests the code's first byte
+        while (static_cast<u16>(mem<u16>(sjis)) >> 8) {
+            u16 c = mem<u16>(sjis);
             sjis += 2;
             s16 idx = static_cast<s16>(sjis_index(c));
             if (idx >= 0) *dst++ = sjis_string_table(idx);

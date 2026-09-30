@@ -3453,7 +3453,7 @@ void custom_fog2(task_st* t) {
   v6 = t->at<s16>(42);
   v8 = t->at<u8>(24);
   result = (s32)(gc<u8>(0x802C2EB4));
-  v9 = P((f32*)((gc<u8>(0x802C2EB4)) + 4 * v6));
+  v9 = P((f32*)((gc<u8>(0x802C2EB4) + 4 * (4 * v6))));
   v10 = P(*(float **)v9);
   if ( !v8 )
   {
@@ -5962,7 +5962,7 @@ void custom_fog(task_st* t) {
     s32 v27 = 0;
 
   v7 = t->at<u8>(24);
-  v8 = P((f32*)((gc<u8>(0x802C2EB4)) + 4 * t->at<s16>(42)));
+  v8 = P((f32*)((gc<u8>(0x802C2EB4) + 4 * (4 * t->at<s16>(42)))));
   result = (s32)(gc<u8>(0x802C2EB4));
   v9 = P(*(float **)v8);
   if ( !v7 )

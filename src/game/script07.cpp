@@ -632,7 +632,7 @@ LABEL_162:
         {
           mem<u32>(v39 + 100) = 1;
           t->child_done = 0;
-          set_string(1, P((u8*)*((gc<u8>(0x802FD030)) + 4 * g_language + mem<u32>(v39 + 88))));
+          set_string(1, P((u8*)mem<u32>(gc<u8>(0x802FD030) + 4 * (4 * g_language + mem<u32>(v39 + 88)))));
           if ( check_flag(1036) )
           {
             v42 = name2id("kaiwa07");
