@@ -60,7 +60,7 @@ void b_z_analyzer_task(task_st* t) {
     v3 = (s8)mem<u8>(a1 + 25);
     if ( v3 == 2 )
     {
-      v7 = G<s32>(0x805ABDF8) + 43896 * *(s16*)(a1 + (2 * mem<s16>(a1 + 74) + 48));
+      v7 = G<s32>(0x805ABDF8) + 43896 * mem<s16>((a1 + (2 * mem<s16>(a1 + 74) + 48)));
       if ( g_pad[0].cstickAngle >= 0x2000 && g_pad[0].cstickAngle <= 24576 )
         mem<u16>(a1 + 76) -= 364;
       if ( g_pad[0].cstickAngle <= -8192 && g_pad[0].cstickAngle >= -24576 )
@@ -476,7 +476,7 @@ void b_analyzer_task(task_st* t) {
     v19 = (s8)mem<u8>(a1 + 25);
     if ( v19 == 2 )
     {
-      v23 = G<s32>(0x805ABDF8) + 43896 * *(s16*)(a1 + (2 * mem<s16>(a1 + 74) + 48));
+      v23 = G<s32>(0x805ABDF8) + 43896 * mem<s16>((a1 + (2 * mem<s16>(a1 + 74) + 48)));
       if ( g_pad[0].cstickAngle >= 0x2000 && g_pad[0].cstickAngle <= 24576 )
         mem<u16>(a1 + 76) -= 364;
       if ( g_pad[0].cstickAngle <= -8192 && g_pad[0].cstickAngle >= -24576 )

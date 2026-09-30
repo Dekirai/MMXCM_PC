@@ -100,7 +100,7 @@ void beam00_disp(task_st* t) {
     do
     {
       a1 = P(t->at<u32>(36));
-      if ( *(u16*)(a1 + (v1 + 2)) )
+      if ( mem<u16>((a1 + (v1 + 2))) )
         ++v3;
       v1 += 416;
       --v5;
@@ -4985,7 +4985,7 @@ void lightning00_disp(task_st* t) {
     do
     {
       a1 = P(t->at<u32>(196));
-      if ( *(u16*)(a1 + (v5 + 2)) )
+      if ( mem<u16>((a1 + (v5 + 2))) )
         ++v4;
       v5 += 236;
       --v6;

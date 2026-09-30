@@ -118,7 +118,7 @@ s32 disp_wld_world(u8* a1) {
   disp_panel(0, 0, 640, 448, 0x115BFFu, 17, -1);
   v22 = P((u8*)&G<u8>(0x80530F90));
   v23 = 0;
-  v24 = P((char **)"Eｯ");
+  v24 = P((char **)gc<u8>(0x802FCD98));
   do
   {
     unit_matrix(P(v22));
