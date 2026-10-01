@@ -18,9 +18,14 @@ Rules:
 - Build and test locally; do not add GitHub Actions workflows.
 - Reconstructed game modules mirror the original object files
   (`gclib.o` -> `src/game/gclib.cpp`, ...). Keep the original function names
-  (demangled) so that code can be traced back to the DOL addresses listed in
-  `docs/research/SYMBOLS.md`.
-- File data stays big-endian in memory and is accessed through the `be<T>`
-  wrappers (`src/common/types.h`). The build is 32-bit so the original
-  32-bit pointer fixups inside file data keep working.
+  (demangled) and the `// ADDRESS mangled_name` comment directly above each
+  definition: it traces the code back to `main.dol` and feeds the table of
+  function addresses (`src/game/func_table.cpp`).
+- DOL data and file data stay big-endian in memory. Access memory by address
+  through `mem<T>` / `at<T>` (`src/game/memory.h`), which pick the byte order
+  per address, or the `be<T>` wrappers (`src/common/types.h`) for file
+  structures. The build is 32-bit so the original 32-bit pointers inside
+  game data keep working.
+- Generated modules are rewritten by the local translator; fix translation
+  problems in the translator, and keep hand-written code in `*_manual.cpp`.
 - Read README.md and docs/ARCHITECTURE.md before extending scope.
