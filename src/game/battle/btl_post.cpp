@@ -136,7 +136,7 @@ s32 post_set() {
     mem<u32>(v2 + 32) = P(mem<u32>(G<s32>(0x805ABDF8) + 614648));
     mem<u32>(v2 + 36) = P(b_get_color(P(mem<u32>(G<s32>(0x805ABDF8) + 614648)), 0x707070FFu));
     if ( (mem<u32>(v2 + 552) & 0x10) != 0 )
-      mem<u32>(v2 + 32) = P(b_get_color( P(mem<u32>(v2 + 32)), mem<s32>((char*)(gc<u8>(0x80335138)) + ((4 * (&g_gameFrames)[0]) & 0x7C))));
+      mem<u32>(v2 + 32) = P(b_get_color( P(mem<u32>(v2 + 32)), mem<s32>((char*)(gc<u8>(0x80335138)) + ((4 * mem<s32>(gc<u8>(0x804A2064) + 4 * (0))) & 0x7C))));
     mem<u32>(v2 + 28) = P(b_out_line_check(mem<f32>(v2 + 72), mem<f32>(v2 + 76), mem<f32>(v2 + 80)));
     v3 = mem<s16>(v2 + 44);
     if ( v3 != 1 || (mem<u32>(v2 + 552) & 4) != 0 )
@@ -176,7 +176,7 @@ s32 post_set() {
     v4 = mem<u32>(v2 + 552);
     if ( (v4 & 2) != 0 && mem<u16>(v2 + 4) )
     {
-      if ( !((&g_gameFrames)[0] % 0x78u) )
+      if ( !(mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) % 0x78u) )
       {
         v5 = 0.0f;
         mem<u32>(v2 + 24) = 2;

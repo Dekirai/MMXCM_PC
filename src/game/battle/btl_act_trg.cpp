@@ -31,7 +31,7 @@
 s32 b_max_damage_check(s32 a1, s32 a2) {
   if ( a1 >= 0 )
   {
-    a1 = (s32)&(&G<s32>(0x804A37D4))[a1];
+    a1 = (s32)(gc<u8>(0x804A37D4) + 4 * (a1));
     if ( a2 > mem<u32>(a1) )
       mem<u32>(a1) = a2;
   }
@@ -42,9 +42,9 @@ s32 b_max_damage_check(s32 a1, s32 a2) {
 
 // 800D909C b_max_hit_check__Fi
 s32 b_max_hit_check(s32 a1) {
-  if ( G<s32>(0x804A3814) < a1 )
-    G<s32>(0x804A3814) = P(a1);
-  if ( G<s32>(0x804A3814) >= 150 )
+  if ( mem<s32>(gc<u8>(0x804A3814)) < a1 )
+    mem<s32>(gc<u8>(0x804A3814)) = P(a1);
+  if ( mem<s32>(gc<u8>(0x804A3814)) >= 150 )
     return check_target_data(31);
   return a1;
 }
@@ -1498,15 +1498,15 @@ LABEL_130:
       a1 = P((u32)b_get_judgment_cnt());
       if ( !a1 )
       {
-        if ( G<s32>(0x804A3814) < mem<u32>(G<s32>(0x805ABDF8) + 1921724) )
-          G<s32>(0x804A3814) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
-        if ( G<s32>(0x804A3814) >= 150 )
+        if ( mem<s32>(gc<u8>(0x804A3814)) < mem<u32>(G<s32>(0x805ABDF8) + 1921724) )
+          mem<s32>(gc<u8>(0x804A3814)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
+        if ( mem<s32>(gc<u8>(0x804A3814)) >= 150 )
           check_target_data(31);
         mem<u32>(G<s32>(0x805ABDF8) + 1921720) = 0;
         btl_damage( P(mem<u32>(G<s32>(0x805ABDF8) + 614716)), P(mem<u32>(G<s32>(0x805ABDF8) + 1900544 + 4 * mem<u32>(G<s32>(0x805ABDF8) + 614716) + 21184)), 0, 2);
         v202 = mem<u32>(G<s32>(0x805ABDF8) + 1900544 + 4 * mem<u32>(G<s32>(0x805ABDF8) + 614716) + 21184);
-        if ( v202 > G<s32>(0x804A37D8) )
-          G<s32>(0x804A37D8) = P(mem<u32>(G<s32>(0x805ABDF8) + 1900544 + 4 * mem<u32>(G<s32>(0x805ABDF8) + 614716) + 21184));
+        if ( v202 > mem<s32>(gc<u8>(0x804A37D8)) )
+          mem<s32>(gc<u8>(0x804A37D8)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1900544 + 4 * mem<u32>(G<s32>(0x805ABDF8) + 614716) + 21184));
         if ( v202 >= 9999 )
           check_target_data(32);
         if ( !mem<u32>(v4 + 336) && mem<u16>(v4 + 6) != 2 )
@@ -1581,7 +1581,7 @@ s32 pl08_act_trg_disp(u8* a1) {
   v24 = at<u32>(a1, 8) ^ 0x80000000;
   v25 = v4 ^ 0x80000000;
   v26 = (s32)(f32)(100.0f * (f32)((f32)((f64)(s32)(at<u32>(a1, 8))) / (f32)((f64)(s32)(v4))));
-  v5 = (&g_frameCount)[0] / (u32)mem<s32>(gc<u8>(0x80317BD0) + 4 * (10 - (s16)(v26) / 10));
+  v5 = mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) / (u32)mem<s32>(gc<u8>(0x80317BD0) + 4 * (10 - (s16)(v26) / 10));
   v6 = v5 % 3;
   if ( v5 % 3 == 1 )
   {
@@ -2076,8 +2076,8 @@ void pl08_act_trg(task_st* t) {
             v51 = 4 * v50;
             btl_damage(v50, P(mem<u32>(G<s32>(0x805ABDF8) + 4 * v50 + 1921728)), 0, 2);
             v52 = mem<u32>(G<s32>(0x805ABDF8) + v51 + 1921728);
-            if ( v52 > (&G<s32>(0x804A37D4))[0] )
-              (&G<s32>(0x804A37D4))[0] = P(mem<u32>(G<s32>(0x805ABDF8) + v51 + 1921728));
+            if ( v52 > mem<s32>(gc<u8>(0x804A37D4) + 4 * (0)) )
+              mem<s32>(gc<u8>(0x804A37D4) + 4 * (0)) = P(mem<u32>(G<s32>(0x805ABDF8) + v51 + 1921728));
             if ( v52 >= 9999 )
               check_target_data(32);
             v49 += 4;
@@ -2096,9 +2096,9 @@ void pl08_act_trg(task_st* t) {
           break;
         if ( mem<u16>(a1 + 2) == 49 )
         {
-          if ( G<s32>(0x804A3814) < mem<u32>(G<s32>(0x805ABDF8) + 1921724) )
-            G<s32>(0x804A3814) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
-          if ( G<s32>(0x804A3814) >= 150 )
+          if ( mem<s32>(gc<u8>(0x804A3814)) < mem<u32>(G<s32>(0x805ABDF8) + 1921724) )
+            mem<s32>(gc<u8>(0x804A3814)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
+          if ( mem<s32>(gc<u8>(0x804A3814)) >= 150 )
             check_target_data(31);
           ++*v2;
         }
@@ -2384,16 +2384,16 @@ LABEL_21:
       v23 = (s8)v2[1];
       if ( v23 == 2 )
       {
-        if ( G<s32>(0x804A3814) < mem<u32>(G<s32>(0x805ABDF8) + 1921724) )
-          G<s32>(0x804A3814) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
-        if ( G<s32>(0x804A3814) >= 150 )
+        if ( mem<s32>(gc<u8>(0x804A3814)) < mem<u32>(G<s32>(0x805ABDF8) + 1921724) )
+          mem<s32>(gc<u8>(0x804A3814)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
+        if ( mem<s32>(gc<u8>(0x804A3814)) >= 150 )
           check_target_data(31);
         mem<u32>(G<s32>(0x805ABDF8) + 1921720) = 0;
         mem<u32>(G<s32>(0x805ABDF8) + 1921716) = 0;
         btl_damage( P(mem<u32>(G<s32>(0x805ABDF8) + 614716)), P(mem<u32>(G<s32>(0x805ABDF8) + 1900544 + 4 * mem<u32>(v6 + 144) + 21184)), 0, 2);
         v24 = mem<u32>(G<s32>(0x805ABDF8) + 1900544 + 4 * mem<u32>(v6 + 144) + 21184);
-        if ( v24 > (&G<s32>(0x804A37D4))[0] )
-          (&G<s32>(0x804A37D4))[0] = P(mem<u32>(G<s32>(0x805ABDF8) + 1900544 + 4 * mem<u32>(v6 + 144) + 21184));
+        if ( v24 > mem<s32>(gc<u8>(0x804A37D4) + 4 * (0)) )
+          mem<s32>(gc<u8>(0x804A37D4) + 4 * (0)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1900544 + 4 * mem<u32>(v6 + 144) + 21184));
         if ( v24 >= 9999 )
           check_target_data(32);
         v25 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(v6 + 144);
@@ -2522,7 +2522,7 @@ s32 pl06_act_trg_disp(u8* a1) {
 
   v6 = 8;
   v7 = G<s32>(0x805ABDF8) + 43896 * at<u32>(a1, 116);
-  if ( (at<u32>(a1, 140) & 0x1000) != 0 && ((&g_frameCount)[0] & 4) != 0 )
+  if ( (at<u32>(a1, 140) & 0x1000) != 0 && (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 4) != 0 )
     disp_sprite2(7, 77, P((gc<u8>(0x80318AD0))), 0xFFFFFF7D, 20, 4);
   else
     disp_sprite2(7, 77, P((gc<u8>(0x80318AD0))), 0xFFFFFFFF, 18, 4);
@@ -2543,7 +2543,7 @@ s32 pl06_act_trg_disp(u8* a1) {
   v12 = 81;
   do
   {
-    if ( (at<u32>(a1, 140) & mem<u32>(reinterpret_cast<u8*>(v9) + 4)) != 0 && ((&g_frameCount)[0] & 4) != 0 && at<s16>(a1, 156) == v10 )
+    if ( (at<u32>(a1, 140) & mem<u32>(reinterpret_cast<u8*>(v9) + 4)) != 0 && (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 4) != 0 && at<s16>(a1, 156) == v10 )
     {
       disp_sprite(431, v11, 394, 0xFFFFFF7D, 18, 5, nullptr);
     }
@@ -3227,7 +3227,7 @@ s32 pl05_act_trg_disp(u8* a1) {
     disp_sprite(260, 186, 387, 0xFFFFFFFF, 18, 3, nullptr);
     goto LABEL_17;
   }
-  v2 = ((&g_frameCount)[0] % 0x50u) >> 4;
+  v2 = (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x50u) >> 4;
   if ( (s16)v2 != 2 )
   {
     if ( (s16)v2 >= 2 )
@@ -3897,7 +3897,7 @@ s32 pl04_act_trg_disp(u8* a1) {
   {
     v57 = at<s16>(a1, 448);
     if ( v57 < 3 )
-      disp_sprite( 100 * v57 + 204, 64, mem<u16>((char*)(gc<u8>(0x805AB838)) + (((u32)((3435973837u * (u64)((&g_frameCount)[0] % 0x14u)) >> 32) >> 1) & 0x7FFFFFFE)), 0xFFFFFFFF, 17, 3, nullptr);
+      disp_sprite( 100 * v57 + 204, 64, mem<u16>((char*)(gc<u8>(0x805AB838)) + (((u32)((3435973837u * (u64)(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x14u)) >> 32) >> 1) & 0x7FFFFFFE)), 0xFFFFFFFF, 17, 3, nullptr);
   }
   return result;
 }
@@ -4830,9 +4830,9 @@ LABEL_90:
           ++v22;
         }
         b_add_judgment_list(mem<s16>(v5 + 12), P(mem<u32>(v5 + 144)), 114, 0, P(v2 + 16), 100);
-        if ( G<s32>(0x804A3814) < at<u32>(v2, 136) )
-          G<s32>(0x804A3814) = P(at<u32>(v2, 136));
-        if ( G<s32>(0x804A3814) >= 150 )
+        if ( mem<s32>(gc<u8>(0x804A3814)) < at<u32>(v2, 136) )
+          mem<s32>(gc<u8>(0x804A3814)) = P(at<u32>(v2, 136));
+        if ( mem<s32>(gc<u8>(0x804A3814)) >= 150 )
           check_target_data(31);
       }
       else if ( !mem<u16>(v23 + 4) )
@@ -5360,7 +5360,7 @@ void pl02_act_trg_disp(task_st* t) {
       {
         at<u16>(v52, 248) += mem<s16>(v53 + (3));
         at<u16>(v52, 250) += mem<s16>(v53 + (4));
-        if ( !((&g_frameCount)[0] % 5u) )
+        if ( !(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 5u) )
         {
           v59 = ((rand() % 360) << 16) ^ 0x80000000;
           at<u16>(v52, 256) = P((s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0));
@@ -5392,7 +5392,7 @@ void pl02_act_trg_disp(task_st* t) {
     at<u32>(v2, 8) = P(result + 1);
   }
   if ( v5 )
-    return disp_sprite( 108 * at<u16>(v2, 138) + 84, 138, mem<u16>((char*)(gc<u8>(0x805AB838)) + (((u32)((3435973837u * (u64)((&g_frameCount)[0] % 0x14u)) >> 32) >> 1) & 0x7FFFFFFE)), 0xFFFFFFFF, 17, 3, nullptr);
+    return disp_sprite( 108 * at<u16>(v2, 138) + 84, 138, mem<u16>((char*)(gc<u8>(0x805AB838)) + (((u32)((3435973837u * (u64)(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x14u)) >> 32) >> 1) & 0x7FFFFFFE)), 0xFFFFFFFF, 17, 3, nullptr);
   return;
 }
 
@@ -6168,7 +6168,7 @@ s32 pl01_act_trg_disp(u8* a1) {
   disp_sprite(346, 175, 286, 0xFFFFFFFF, 18, 5, nullptr);
   disp_sprite(308, 242, 299, 0xFFFFFFFF, 18, 4, nullptr);
   v3 = at<s16>(a1, 140);
-  if ( v3 < at<s16>(a1, 138) && !((&g_frameCount)[0] % 0xAu) )
+  if ( v3 < at<s16>(a1, 138) && !(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0xAu) )
     at<u16>(a1, 140) = P(v3 + 1);
   if ( at<s16>(a1, 140) >= 100 )
     at<u16>(a1, 140) = 99;
@@ -6226,7 +6226,7 @@ s32 pl01_act_trg_disp(u8* a1) {
     if ( (at<s16>(a1, 376) & (1 << v8)) != 0 )
     {
       v16 = 125;
-      if ( ((&g_frameCount)[0] & 1) != 0 )
+      if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 1) != 0 )
         v16 = 255;
       v15 = v16;
       v17 = at<u32>(a1, 12) + 1;
@@ -7209,9 +7209,9 @@ LABEL_249:
           }
           if ( mem<u32>(v4 + 43248) && !b_get_judgment_cnt() )
           {
-            if ( G<s32>(0x804A3814) < mem<u32>(G<s32>(0x805ABDF8) + 1921724) )
-              G<s32>(0x804A3814) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
-            if ( G<s32>(0x804A3814) >= 150 )
+            if ( mem<s32>(gc<u8>(0x804A3814)) < mem<u32>(G<s32>(0x805ABDF8) + 1921724) )
+              mem<s32>(gc<u8>(0x804A3814)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
+            if ( mem<s32>(gc<u8>(0x804A3814)) >= 150 )
               check_target_data(31);
             mem<u32>(G<s32>(0x805ABDF8) + 1921720) = 0;
             mem<u32>(G<s32>(0x805ABDF8) + 1921716) = 0;
@@ -7291,7 +7291,7 @@ s32 pl00_act_trg_disp(u8* a1) {
   disp_sprite(227, 119, 273, 0xFFFFFFFF, 18, 5, nullptr);
   disp_sprite(287, 185, 269, 0xFFFFFFFF, 18, 4, nullptr);
   v3 = at<u32>(a1, 136);
-  v4 = (&g_frameCount)[0] / (u32)mem<s32>(gc<u8>(0x80317BD0) + 4 * (v3 / 10));
+  v4 = mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) / (u32)mem<s32>(gc<u8>(0x80317BD0) + 4 * (v3 / 10));
   v5 = v4 % 3;
   if ( v4 % 3 == 1 )
   {
@@ -7406,7 +7406,7 @@ s32 pl00_act_trg_disp(u8* a1) {
   if ( at<u32>(a1, 136) != at<u32>(a1, 140) )
     { disp_sprite(349, 232, 274, 0xFFFFFFFF, 18, 6, P(a1 + 144)); return 0; }
   result = (s32)&G<u8>(0x804A0000);
-  if ( ((&g_frameCount)[0] & 4) != 0 )
+  if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 4) != 0 )
     { disp_sprite(349, 232, 274, 0xFFFFFFFF, 18, 6, P(a1 + 144)); return 0; }
   return result;
 }

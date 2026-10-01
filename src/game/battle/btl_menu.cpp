@@ -113,7 +113,7 @@ void b_menu_z_sub_tank_task(task_st* t) {
       {
         v10 = mem<u32>(v8 + (11));
         v8 += 9;
-        v2[i + 98] = G<s16>(0x804A329E) >= v10;
+        v2[i + 98] = mem<s16>(gc<u8>(0x804A329E)) >= v10;
       }
       ++v2[1];
       goto LABEL_69;
@@ -272,7 +272,7 @@ LABEL_69:
         at<u16>(v2, 66) = P(v26);
         v31 = at<s16>(v2, 68);
         v32 = at<s16>(v2, 66);
-        b_disp_menu_num(v32 + 109, v31 + 5, 4, G<s16>(0x804A329E), 0xFFFFFFFF, 18, 5);
+        b_disp_menu_num(v32 + 109, v31 + 5, 4, mem<s16>(gc<u8>(0x804A329E)), 0xFFFFFFFF, 18, 5);
         disp_sprite2(v32, v31, P((gc<u8>(0x80327A90))), 0xFFFFFFFF, 18, 6);
         if ( v3 )
         {
@@ -349,10 +349,10 @@ LABEL_69:
       at<u32>(v2, 52) = 3;
       at<u32>(v2, 56) = 3;
       at<u16>(v2, 78) = 0;
-      v24 = G<s16>(0x804A329E) - mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(v2, 84) + 11));
-      G<s16>(0x804A329E) -= hiword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(v2, 84) + 11)));
+      v24 = mem<s16>(gc<u8>(0x804A329E)) - mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(v2, 84) + 11));
+      mem<s16>(gc<u8>(0x804A329E)) -= hiword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(v2, 84) + 11)));
       if ( (v24 & 0x8000u) != 0 )
-        G<s16>(0x804A329E) = 0;
+        mem<s16>(gc<u8>(0x804A329E)) = 0;
       Se_On(0, 1, 0);
       mem<u16>(v5 + 182) = P(at<u16>(v2, 84) + 1);
       mem<u32>(t->at<u32>(12) + 16) = 2;
@@ -607,7 +607,7 @@ LABEL_51:
           at<u32>(v3, 52) = 3;
           at<u32>(v3, 56) = 3;
           at<u16>(v3, 78) = 0;
-          v21 = hiword((&g_frameCount)[at<s16>(v3, 24) + 1170]);
+          v21 = hiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (at<s16>(v3, 24) + 1170)));
           item_sub(v21);
           Se_On(0, 1, 0);
           mem<u16>(v5 + 158) = P(v21);
@@ -617,7 +617,7 @@ LABEL_51:
       }
       else if ( !mem<u8>(a1 + 26) )
       {
-        b_make_target_list( mem<s16>(gc<u8>(0x803263E8) + 2 * (18 * hiword((&g_frameCount)[mem<s16>(a1 + 48) + 1170]) + 15)), P(mem<u32>(G<s32>(0x805ABDF8) + 614712)));
+        b_make_target_list( mem<s16>(gc<u8>(0x803263E8) + 2 * (18 * hiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (mem<s16>(a1 + 48) + 1170))) + 15)), P(mem<u32>(G<s32>(0x805ABDF8) + 614712)));
         ++v3[2];
       }
 LABEL_62:
@@ -922,14 +922,14 @@ s32 disp_item_menu(u8* a1, u8* a2, task_st* t) {
   }
   if ( at<s16>(a1, 28) > 0 )
   {
-    if ( byte2((&g_frameCount)[at<s16>(a1, 24) + 1170]) )
+    if ( byte2(mem<s32>(gc<u8>(0x804A2060) + 4 * (at<s16>(a1, 24) + 1170))) )
     {
       at<u16>(a1, 78) = 1;
       { u64 id_ = name2id("caption"); v21 = (u32)(id_ >> 32); v22 = (u32)id_; }
       at<u32>(a1, 20) = P(v22);
       at<u32>(a1, 16) = P(v21);
-      at<u16>(a1, 76) = P(b_get_item_caption(mem<u16>((u32)(&G<u8>(0x804A32A8)) + 2 * (2 * at<s16>(a1, 24)))));
-      b_set_item_caption_string(mem<u16>((u32)(&G<u8>(0x804A32A8)) + 2 * (2 * at<s16>(a1, 24))));
+      at<u16>(a1, 76) = P(b_get_item_caption(mem<u16>((u32)((gc<u8>(0x804A32A8))) + 2 * (2 * at<s16>(a1, 24)))));
+      b_set_item_caption_string(mem<u16>((u32)((gc<u8>(0x804A32A8))) + 2 * (2 * at<s16>(a1, 24))));
     }
     else
     {
@@ -971,20 +971,20 @@ s32 disp_item_menu(u8* a1, u8* a2, task_st* t) {
   v32 = at<u16>(a1, 62) + 23;
   while ( v29 < at<s16>(a1, 28) / at<s16>(a1, 30) )
   {
-    v33 = byte2((&g_frameCount)[v30 + 1170]) != 0;
-    if ( byte2((&g_frameCount)[v30 + 1171]) )
+    v33 = byte2(mem<s32>(gc<u8>(0x804A2060) + 4 * (v30 + 1170))) != 0;
+    if ( byte2(mem<s32>(gc<u8>(0x804A2060) + 4 * (v30 + 1171))) )
       ++v33;
-    if ( byte2((&g_frameCount)[v30 + 1172]) )
+    if ( byte2(mem<s32>(gc<u8>(0x804A2060) + 4 * (v30 + 1172))) )
       ++v33;
-    if ( byte2((&g_frameCount)[v30 + 1173]) )
+    if ( byte2(mem<s32>(gc<u8>(0x804A2060) + 4 * (v30 + 1173))) )
       ++v33;
-    if ( byte2((&g_frameCount)[v30 + 1174]) )
+    if ( byte2(mem<s32>(gc<u8>(0x804A2060) + 4 * (v30 + 1174))) )
       ++v33;
-    if ( byte2((&g_frameCount)[v30 + 1175]) )
+    if ( byte2(mem<s32>(gc<u8>(0x804A2060) + 4 * (v30 + 1175))) )
       ++v33;
-    if ( byte2((&g_frameCount)[v30 + 1176]) )
+    if ( byte2(mem<s32>(gc<u8>(0x804A2060) + 4 * (v30 + 1176))) )
       ++v33;
-    if ( byte2((&g_frameCount)[v30 + 1177]) )
+    if ( byte2(mem<s32>(gc<u8>(0x804A2060) + 4 * (v30 + 1177))) )
       ++v33;
     if ( v33 > 0 )
       disp_panel(v31, v32, v31 + 7, v32 + 49, 0xC94A00FF, 18, 4);
@@ -1187,7 +1187,7 @@ LABEL_49:
         else if ( (g_pad[0].trig & 0x100) != 0 )
         {
           at<u16>(v3, 78) = 0;
-          v20 = hiword((&g_frameCount)[at<s16>(v3, 24) + 1170]);
+          v20 = hiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (at<s16>(v3, 24) + 1170)));
           item_sub(v20);
           Se_On(0, 1, 0);
           at<u16>(v3, 92) = P(at<u16>(v3, 82) + 2);
@@ -1199,7 +1199,7 @@ LABEL_49:
       }
       else if ( !v3[2] )
       {
-        b_make_target_list( mem<s16>(gc<u8>(0x803263E8) + 2 * (18 * hiword((&g_frameCount)[at<s16>(v3, 24) + 1170]) + 15)), P(mem<u32>(G<s32>(0x805ABDF8) + 614712)));
+        b_make_target_list( mem<s16>(gc<u8>(0x803263E8) + 2 * (18 * hiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (at<s16>(v3, 24) + 1170))) + 15)), P(mem<u32>(G<s32>(0x805ABDF8) + 614712)));
         ++v3[2];
       }
       break;
@@ -1301,7 +1301,7 @@ void b_menu_sub_tank(task_st* t) {
       {
         v7 = mem<u32>(v5 + (11));
         v5 += 9;
-        v1[v6 + 98] = G<s16>(0x804A329E) >= v7;
+        v1[v6 + 98] = mem<s16>(gc<u8>(0x804A329E)) >= v7;
         ++v6;
       }
       a1 = P((u32)mem<u8>(a1 + 25));
@@ -1432,10 +1432,10 @@ LABEL_54:
         else if ( (g_pad[0].trig & 0x100) != 0 )
         {
           at<u16>(v1, 78) = 0;
-          v21 = G<s16>(0x804A329E) - mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(v1, 84) + 11));
-          G<s16>(0x804A329E) -= hiword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(v1, 84) + 11)));
+          v21 = mem<s16>(gc<u8>(0x804A329E)) - mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(v1, 84) + 11));
+          mem<s16>(gc<u8>(0x804A329E)) -= hiword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(v1, 84) + 11)));
           if ( (v21 & 0x8000u) != 0 )
-            G<s16>(0x804A329E) = 0;
+            mem<s16>(gc<u8>(0x804A329E)) = 0;
           Se_On(0, 1, 0);
           at<u16>(v1, 92) = P(at<u16>(v1, 82) + 2);
           mem<u16>(v4 + 182) = P(at<u16>(v1, 84) + 1);
@@ -2009,7 +2009,7 @@ void b_menu_task(task_st* t) {
     at<u16>(v2, 66) = P(v8);
     v13 = at<s16>(v2, 68);
     v14 = at<s16>(v2, 66);
-    b_disp_menu_num(v14 + 109, v13 + 5, 4, G<s16>(0x804A329E), 0xFFFFFFFF, 18, 5);
+    b_disp_menu_num(v14 + 109, v13 + 5, 4, mem<s16>(gc<u8>(0x804A329E)), 0xFFFFFFFF, 18, 5);
     disp_sprite2(v14, v13, P((gc<u8>(0x80327A90))), 0xFFFFFFFF, 18, 6);
     if ( at<u16>(v2, 78) )
     {

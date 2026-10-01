@@ -5638,7 +5638,7 @@ s32 Stream_Check(s16 a1) {
 // 802344D8 Stream_Stop_All
 s32* Stream_Stop_All() {
   G<s32>(0x805AC4EC) = 0;
-  if ( (&g_frameCount)[0] )
+  if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) )
   {
     mem<s32>(gc<u8>(0x805A2BA0)) = 0;
     mem<s32>(gc<u8>(0x805A2BA4)) = 0;
@@ -5667,7 +5667,7 @@ s32* Stream_Stop_All() {
     mem<s16>(gc<u8>(0x805AC4F8)) = -1;
   }
   G<s32>(0x805AC4EC) = 0;
-  if ( (&g_frameCount)[0] )
+  if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) )
   {
     mem<s32>(gc<u8>(0x805A2BA0)) = 0;
     mem<s32>(gc<u8>(0x805A2BA4)) = 0;
@@ -5694,7 +5694,7 @@ s32* Stream_Stop_All() {
       VIWaitForRetrace();
     }
     mem<s16>(gc<u8>(0x805AC4F6)) = -1;
-    G<s32>(0x805AC4EC) = P((&g_frameCount)[0]);
+    G<s32>(0x805AC4EC) = P(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)));
   }
   mem<s32>(gc<u8>(0x805A2BA0)) = 0;
   mem<s32>(gc<u8>(0x805A2BA4)) = 0;
@@ -5734,7 +5734,7 @@ s32 Stream_Stop_Mono(s32 a1) {
 
   v1 = a1;
   v2 = a1 & ~(~(((s16)a1 - 2) | (2 - (s16)a1)) >> 31);
-  if ( G<s32>(0x805AC4EC) == (&g_frameCount)[0] && (s16)a1 != 2 )
+  if ( G<s32>(0x805AC4EC) == mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) && (s16)a1 != 2 )
     return 1;
   mem<s32>(gc<u8>(0x805A2BA0)) = 0;
   mem<s32>(gc<u8>(0x805A2BA4)) = 0;
@@ -5765,7 +5765,7 @@ s32 Stream_Stop_Mono(s32 a1) {
   else
     mem<s16>(gc<u8>(0x805AC4F8)) = -1;
   if ( v1 != 2 )
-    G<s32>(0x805AC4EC) = P((&g_frameCount)[0]);
+    G<s32>(0x805AC4EC) = P(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)));
   return 0;
 }
 
@@ -5963,7 +5963,7 @@ s32 Stream_Load_Task_Stereo(s16 a1) {
     {
       return -1;
     }
-    else if ( G<s32>(0x805AC4EC) == (&g_frameCount)[0] )
+    else if ( G<s32>(0x805AC4EC) == mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) )
     {
       return -2;
     }
@@ -5984,7 +5984,7 @@ s32 Stream_Load_Task_Stereo(s16 a1) {
       mem<s32>(gc<u8>(0x805A2BA4)) = P(v4);
       mem<s32>(gc<u8>(0x805A2BA8)) = 1;
       CpCall_SndDriver(2424832, (s32)(gc<u8>(0x805A2B94)));
-      G<s32>(0x805AC4EC) = P((&g_frameCount)[0]);
+      G<s32>(0x805AC4EC) = P(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)));
       return 0;
     }
   }
@@ -6026,7 +6026,7 @@ s32 Stream_Load_Task_Mono(s16 a1) {
     s32 v2 = 0;
     s32 v3 = 0;
 
-  if ( G<s32>(0x805AC4EC) == (&g_frameCount)[0] && g_gameMode != 4 )
+  if ( G<s32>(0x805AC4EC) == mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) && g_gameMode != 4 )
     return -1;
   if ( mem<s16>(gc<u8>(0x805AC4F8)) == -1 )
   {
@@ -6051,7 +6051,7 @@ s32 Stream_Load_Task_Mono(s16 a1) {
   mem<s32>(gc<u8>(0x805A2BA0)) = P(v3);
   mem<s32>(gc<u8>(0x805A2BA8)) = 1;
   CpCall_SndDriver(2424832, (s32)(gc<u8>(0x805A2B94)));
-  G<s32>(0x805AC4EC) = P((&g_frameCount)[0]);
+  G<s32>(0x805AC4EC) = P(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)));
   return v2;
 }
 

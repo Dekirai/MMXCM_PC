@@ -52,23 +52,23 @@ s32 kill_enemy(s32 a1, u8* a2) {
     v4 = at<u32>(a2, 43016);
     if ( v4 == 2 )
     {
-      ++G<s32>(0x804A381C);
-      G<s32>(0x804A381C) = P(b_max_counter_check(G<s32>(0x804A381C)));
-      if ( G<s32>(0x804A381C) == 100 )
+      ++mem<s32>(gc<u8>(0x804A381C));
+      mem<s32>(gc<u8>(0x804A381C)) = P(b_max_counter_check(mem<s32>(gc<u8>(0x804A381C))));
+      if ( mem<s32>(gc<u8>(0x804A381C)) == 100 )
         check_target_data(34);
     }
     else if ( v4 == 1 )
     {
-      ++G<s32>(0x804A3818);
-      G<s32>(0x804A3818) = P(b_max_counter_check(G<s32>(0x804A3818)));
-      if ( G<s32>(0x804A3818) == 100 )
+      ++mem<s32>(gc<u8>(0x804A3818));
+      mem<s32>(gc<u8>(0x804A3818)) = P(b_max_counter_check(mem<s32>(gc<u8>(0x804A3818))));
+      if ( mem<s32>(gc<u8>(0x804A3818)) == 100 )
         check_target_data(33);
     }
   }
   v5 = at<s16>(a2, 2);
   v6 = v5 < 0 && (v5 & 7) != 0;
-  (&G<u8>(0x804A38E4))[(v5 >> 3) + v6] |= 1 << (rol32((v5 << 29) - ((u32)v5 >> 31), 3) + (v5 < 0));
-  v7 = G<s32>(0x804A37B8) + G<s32>(0x804A37BC) + G<s32>(0x804A37C0) + G<s32>(0x804A37C4) + G<s32>(0x804A37C8) + G<s32>(0x804A37CC) + G<s32>(0x804A37D0);
+  mem<u8>(gc<u8>(0x804A38E4) + 1 * ((v5 >> 3) + v6)) |= 1 << (rol32((v5 << 29) - ((u32)v5 >> 31), 3) + (v5 < 0));
+  v7 = mem<s32>(gc<u8>(0x804A37B8)) + mem<s32>(gc<u8>(0x804A37BC)) + mem<s32>(gc<u8>(0x804A37C0)) + mem<s32>(gc<u8>(0x804A37C4)) + mem<s32>(gc<u8>(0x804A37C8)) + mem<s32>(gc<u8>(0x804A37CC)) + mem<s32>(gc<u8>(0x804A37D0));
   switch ( v7 )
   {
     case 100:
@@ -114,7 +114,7 @@ s32 kill_enemy(s32 a1, u8* a2) {
   while ( v13 );
   if ( v12 >= 16 )
     flag_on(1336);
-  if ( (G<u8>(0x804A38F1) & 8) != 0 )
+  if ( (mem<u8>(gc<u8>(0x804A38F1)) & 8) != 0 )
     { flag_on(1338); return 0; }
   return result;
 }
@@ -218,10 +218,10 @@ LABEL_71:
         b_max_damage_check(v20, at<u32>(v16, 48));
         if ( at<u16>(v16, 38) )
         {
-          v21 = P(&(&G<s32>(0x804A37F0))[v20]);
+          v21 = P((gc<u8>(0x804A37F0) + 4 * (v20)));
           ++mem<s32>(v21);
           mem<s32>(v21) = P(b_max_counter_check(mem<s32>(v21)));
-          if ( (&G<s32>(0x804A37F0))[0] + G<s32>(0x804A37F4) + G<s32>(0x804A37F8) + G<s32>(0x804A37FC) + G<s32>(0x804A3800) + G<s32>(0x804A3804) + G<s32>(0x804A3808) == 100 )
+          if ( mem<s32>(gc<u8>(0x804A37F0) + 4 * (0)) + mem<s32>(gc<u8>(0x804A37F4)) + mem<s32>(gc<u8>(0x804A37F8)) + mem<s32>(gc<u8>(0x804A37FC)) + mem<s32>(gc<u8>(0x804A3800)) + mem<s32>(gc<u8>(0x804A3804)) + mem<s32>(gc<u8>(0x804A3808)) == 100 )
             check_target_data(12);
         }
         if ( mem<u16>(G<s32>(0x805ABDF8) + 43896 * at<u32>(v16, 56) + 2) == 3 )

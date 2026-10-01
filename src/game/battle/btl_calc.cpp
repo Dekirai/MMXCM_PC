@@ -398,7 +398,7 @@ s32 btl_dmg_post_calc(u8* a1, u8* a2) {
         if ( !result )
           goto LABEL_99;
         result = (s32)&g_frameCount;
-        if ( G<u8>(0x804A3294) >= 3 )
+        if ( mem<u8>(gc<u8>(0x804A3294)) >= 3 )
         {
           result = G<s32>(0x805ABDF8) + 589824;
           if ( (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 2) != 0 )
@@ -480,7 +480,7 @@ LABEL_55:
             if ( result )
             {
               result = (s32)&g_frameCount;
-              if ( G<u8>(0x804A3294) >= 3 )
+              if ( mem<u8>(gc<u8>(0x804A3294)) >= 3 )
               {
                 result = G<s32>(0x805ABDF8) + 589824;
                 if ( (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 2) != 0 )
@@ -743,8 +743,8 @@ s32 pl_waza147_calc(u8* a1, u8* a2) {
   b_mess_entry(mem<s16>(v3 + 12), 0, 27, 1);
   item_add(P(mem<u32>(v9 - 22496)));
   mem<u32>(v2 + 0x10000 + v8 - 22512) = -1;
-  result = b_max_counter_check(++G<s32>(0x804A38D8));
-  G<s32>(0x804A38D8) = P(result);
+  result = b_max_counter_check(++mem<s32>(gc<u8>(0x804A38D8)));
+  mem<s32>(gc<u8>(0x804A38D8)) = P(result);
   if ( result >= 50 )
     { flag_on(1325); return 0; }
   return result;
@@ -803,8 +803,8 @@ s32 pl_swep029_calc(u8* a1, u8* a2) {
   b_mess_entry(mem<s16>(v3 + 12), 0, 27, 1);
   item_add(P(mem<u32>(v7 - 22496)));
   mem<u32>(v2 + 0x10000 + 4 * v6 - 22512) = -1;
-  result = b_max_counter_check(++G<s32>(0x804A38D8));
-  G<s32>(0x804A38D8) = P(result);
+  result = b_max_counter_check(++mem<s32>(gc<u8>(0x804A38D8)));
+  mem<s32>(gc<u8>(0x804A38D8)) = P(result);
   if ( result >= 50 )
     { flag_on(1325); return 0; }
   return result;
@@ -1176,7 +1176,7 @@ s32 pl_item031_calc(u8* a1, u8* a2) {
     s32 v2 = 0;
 
   v2 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50);
-  mem<u32>(v2 + 588) = P((s16)((&g_frameCount)[53 * mem<s16>(v2 + 2) + 838]));
+  mem<u32>(v2 + 588) = P((s16)(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s16>(v2 + 2) + 838))));
   set_string_dic(12, 0, mem<s16>(v2 + 2));
   return b_mess_entry(mem<s16>(v2 + 12), 0, 79, 1);
 }
@@ -1658,10 +1658,10 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
         v5 = 1;
       break;
     case 'C':
-      v5 = (&G<s32>(0x804A2CA8))[0] + a3 <= at<u32>(a1, 324);
+      v5 = mem<s32>(gc<u8>(0x804A2CA8) + 4 * (0)) + a3 <= at<u32>(a1, 324);
       break;
     case 'D':
-      v5 = (&G<s32>(0x804A2CA8))[0] >= at<u32>(a1, 324) + a3;
+      v5 = mem<s32>(gc<u8>(0x804A2CA8) + 4 * (0)) >= at<u32>(a1, 324) + a3;
       break;
     case 'E':
       v5 = at<s16>(a1, 43778) >= a3;
@@ -2388,8 +2388,8 @@ s32 b_get_pl_def(u8* a1, u8* a2) {
   v7 = P(&g_frameCount);
   v8 = 0;
   v9 = 0;
-  v10 = G<u8>(0x804A3294);
-  if ( G<u8>(0x804A3294) > 0 )
+  v10 = mem<u8>(gc<u8>(0x804A3294));
+  if ( mem<u8>(gc<u8>(0x804A3294)) > 0 )
   {
     do
     {
@@ -2457,8 +2457,8 @@ s32 b_get_pl_def(u8* a1, u8* a2) {
     }
     while ( v10 );
   }
-  v20 = v9 / G<u8>(0x804A3294);
-  v21 = v8 / G<u8>(0x804A3294);
+  v20 = v9 / mem<u8>(gc<u8>(0x804A3294));
+  v21 = v8 / mem<u8>(gc<u8>(0x804A3294));
   if ( (at<u32>(a1, 552) & 4) != 0 )
   {
     v22 = 0;
@@ -3333,8 +3333,8 @@ s32 b_speed_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         Se_On(0, 135, 0);
       if ( a2 < 3 && v21 < 0 )
       {
-        result = b_max_counter_check(++G<s32>(0x804A38E0));
-        G<s32>(0x804A38E0) = P(result);
+        result = b_max_counter_check(++mem<s32>(gc<u8>(0x804A38E0)));
+        mem<s32>(gc<u8>(0x804A38E0)) = P(result);
         if ( result >= 30 )
           flag_on(1314);
       }
@@ -3471,8 +3471,8 @@ s32 b_shield_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         Se_On(0, 135, 0);
       if ( a2 < 3 && v21 < 0 )
       {
-        result = b_max_counter_check(++G<s32>(0x804A38E0));
-        G<s32>(0x804A38E0) = P(result);
+        result = b_max_counter_check(++mem<s32>(gc<u8>(0x804A38E0)));
+        mem<s32>(gc<u8>(0x804A38E0)) = P(result);
         if ( result >= 30 )
           flag_on(1314);
       }
@@ -3609,8 +3609,8 @@ s32 b_armor_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         Se_On(0, 135, 0);
       if ( a2 < 3 && v21 < 0 )
       {
-        result = b_max_counter_check(++G<s32>(0x804A38E0));
-        G<s32>(0x804A38E0) = P(result);
+        result = b_max_counter_check(++mem<s32>(gc<u8>(0x804A38E0)));
+        mem<s32>(gc<u8>(0x804A38E0)) = P(result);
         if ( result >= 30 )
           flag_on(1314);
       }
@@ -3751,8 +3751,8 @@ LABEL_17:
         Se_On(0, 135, 0);
       if ( a2 < 3 && v21 < 0 )
       {
-        result = b_max_counter_check(++G<s32>(0x804A38E0));
-        G<s32>(0x804A38E0) = P(result);
+        result = b_max_counter_check(++mem<s32>(gc<u8>(0x804A38E0)));
+        mem<s32>(gc<u8>(0x804A38E0)) = P(result);
         if ( result >= 30 )
           flag_on(1314);
       }
@@ -7624,8 +7624,8 @@ LABEL_30:
           Se_On(0, 135, 0);
         if ( a2 < 3 && v13 < 0 )
         {
-          result = b_max_counter_check(++G<s32>(0x804A38E0));
-          G<s32>(0x804A38E0) = P(result);
+          result = b_max_counter_check(++mem<s32>(gc<u8>(0x804A38E0)));
+          mem<s32>(gc<u8>(0x804A38E0)) = P(result);
           if ( result >= 30 )
             flag_on(1314);
         }
@@ -7656,8 +7656,8 @@ LABEL_30:
           Se_On(0, 135, 0);
         if ( a2 < 3 && v16 < 0 )
         {
-          result = b_max_counter_check(++G<s32>(0x804A38E0));
-          G<s32>(0x804A38E0) = P(result);
+          result = b_max_counter_check(++mem<s32>(gc<u8>(0x804A38E0)));
+          mem<s32>(gc<u8>(0x804A38E0)) = P(result);
           if ( result >= 30 )
             flag_on(1314);
         }
@@ -7688,8 +7688,8 @@ LABEL_30:
           Se_On(0, 135, 0);
         if ( a2 < 3 && v19 < 0 )
         {
-          result = b_max_counter_check(++G<s32>(0x804A38E0));
-          G<s32>(0x804A38E0) = P(result);
+          result = b_max_counter_check(++mem<s32>(gc<u8>(0x804A38E0)));
+          mem<s32>(gc<u8>(0x804A38E0)) = P(result);
           if ( result >= 30 )
             flag_on(1314);
         }
@@ -7721,8 +7721,8 @@ LABEL_30:
           Se_On(0, 135, 0);
         if ( a2 < 3 && v22 < 0 )
         {
-          result = b_max_counter_check(++G<s32>(0x804A38E0));
-          G<s32>(0x804A38E0) = P(result);
+          result = b_max_counter_check(++mem<s32>(gc<u8>(0x804A38E0)));
+          mem<s32>(gc<u8>(0x804A38E0)) = P(result);
           if ( result >= 30 )
             { flag_on(1314); return 0; }
         }
@@ -8300,9 +8300,9 @@ s32 btl_damage(s32 a1, s32 a2, s32 a3, s32 a4) {
       }
       if ( a1 < 3 && v5 > 0 )
       {
-        (&G<s32>(0x804A2CA4))[0] += v5;
-        (&G<s32>(0x804A2CA4))[0] = P(b_max_counter_check((&G<s32>(0x804A2CA4))[0]));
-        b_pl05_act_trg_lv_check((&G<s32>(0x804A2CA4))[0]);
+        mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)) += v5;
+        mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)) = P(b_max_counter_check(mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0))));
+        b_pl05_act_trg_lv_check(mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)));
       }
     }
     result = G<s32>(0x805ABDF8);

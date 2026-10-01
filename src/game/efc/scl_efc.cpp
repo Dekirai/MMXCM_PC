@@ -634,7 +634,7 @@ void s07_jamming(task_st* t) {
         }
         ++t->at<u8>(24);
       }
-      if ( ((&g_frameCount)[0] & 1) != 0 )
+      if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 1) != 0 )
       {
         v11 = t->at<u16>(108) + 1;
         t->at<u16>(108) = P(v11);
@@ -687,7 +687,7 @@ void s07_jamming(task_st* t) {
         Se_On(0, 604, 0);
       }
     }
-    if ( !((&g_frameCount)[0] % 0xAu) )
+    if ( !(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0xAu) )
     {
       if ( v2 == 2 )
       {
@@ -985,7 +985,7 @@ void s0611_door(task_st* t) {
       t->at<u16>(208) = 1;
     }
   }
-  if ( ((&g_frameCount)[0] & 1) != 0 )
+  if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 1) != 0 )
   {
     v6 = t->at<u16>(200) + 1;
     t->at<u16>(200) = P(v6);
@@ -1606,7 +1606,7 @@ LABEL_79:
   if ( !result )
   {
     result = -1431633920;
-    if ( (&g_frameCount)[0] % 3u )
+    if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 3u )
     {
       if ( t->at<u16>(60) )
       {
@@ -3948,7 +3948,7 @@ void s0706_00(task_st* t) {
   }
   else if ( v6 >= 1 )
   {
-    if ( v6 < 3 && !((&g_frameCount)[0] % 0xAu) )
+    if ( v6 < 3 && !(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0xAu) )
     {
       if ( g_pauseCount )
       {
@@ -4065,7 +4065,7 @@ void s0706_00(task_st* t) {
   disp_mdl(P(&t->at<u8>(56)), v22, 0, 0, -1);
   if ( t->at<u32>(212) )
   {
-    if ( ((&g_frameCount)[0] & 1) != 0 )
+    if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 1) != 0 )
     {
       v24 = t->at<u16>(224) + 1;
       t->at<u16>(224) = P(v24);
@@ -6352,7 +6352,7 @@ LABEL_71:
     }
   }
   v10 = t->at<u32>(68);
-  if ( v10 > 0 && !((&g_frameCount)[0] % (u32)(t->at<s16>(40) + 10)) )
+  if ( v10 > 0 && !(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % (u32)(t->at<s16>(40) + 10)) )
     Se_PanChange(0, (s16)v10, P(&v12));
   unit_matrix(P(&t->at<u8>(72)));
   rot_z_matrix(t->at<u16>(66), P(&t->at<u8>(72)));

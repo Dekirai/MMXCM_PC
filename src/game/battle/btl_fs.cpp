@@ -481,8 +481,8 @@ LABEL_113:
       {
         v17 = 0;
         v18 = P(&g_frameCount);
-        v19 = G<u8>(0x804A3294);
-        if ( G<u8>(0x804A3294) > 0 )
+        v19 = mem<u8>(gc<u8>(0x804A3294));
+        if ( mem<u8>(gc<u8>(0x804A3294)) > 0 )
         {
           do
           {
@@ -494,7 +494,7 @@ LABEL_113:
           }
           while ( v19 );
         }
-        if ( v17 != G<u8>(0x804A3294) )
+        if ( v17 != mem<u8>(gc<u8>(0x804A3294)) )
         {
           mem<u32>(G<s32>(0x805ABDF8) + 1921628) = 4;
           at<u32>(v2, 8) = 0;
@@ -535,14 +535,14 @@ LABEL_113:
     if ( (g_pad[0].trig & 0x100) == 0 )
       goto LABEL_113;
   }
-  if ( mem<u32>(G<s32>(0x805ABDF8) + 1921724) > G<s32>(0x804A3824) )
-    G<s32>(0x804A3824) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
-  if ( mem<u32>(G<s32>(0x805ABDF8) + 1921756) > G<s32>(0x804A3828) )
-    G<s32>(0x804A3828) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921756));
+  if ( mem<u32>(G<s32>(0x805ABDF8) + 1921724) > mem<s32>(gc<u8>(0x804A3824)) )
+    mem<s32>(gc<u8>(0x804A3824)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
+  if ( mem<u32>(G<s32>(0x805ABDF8) + 1921756) > mem<s32>(gc<u8>(0x804A3828)) )
+    mem<s32>(gc<u8>(0x804A3828)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921756));
   b_max_damage_check(-1, P(mem<u32>(G<s32>(0x805ABDF8) + 1921756)));
   b_max_hit_check(P(mem<u32>(G<s32>(0x805ABDF8) + 1921724)));
-  if ( mem<u32>(G<s32>(0x805ABDF8) + 1937836) > G<s32>(0x804A382C) )
-    G<s32>(0x804A382C) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937836));
+  if ( mem<u32>(G<s32>(0x805ABDF8) + 1937836) > mem<s32>(gc<u8>(0x804A382C)) )
+    mem<s32>(gc<u8>(0x804A382C)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937836));
   for ( m = 0; m < 4; ++m )
   {
     if ( b_life_check(m + 3) )

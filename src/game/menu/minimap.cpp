@@ -2695,7 +2695,7 @@ s32 disp_minimap_3d(u8* a1) {
   if ( at<u32>(a1, 256) )
   {
     v32 = 0;
-    v33 = (&G<s16>(0x804A21D0))[32 * g_stage + g_area];
+    v33 = mem<s16>(gc<u8>(0x804A21D0) + 2 * (32 * g_stage + g_area));
     do
     {
       if ( ((v33 >> v32) & 1) != 0 )
@@ -2704,7 +2704,7 @@ s32 disp_minimap_3d(u8* a1) {
     }
     while ( v32 < 16 );
     result = g_stage << 6;
-    (&G<s16>(0x804A21D0))[32 * g_stage + g_area] = v33;
+    mem<s16>(gc<u8>(0x804A21D0) + 2 * (32 * g_stage + g_area)) = P(v33);
   }
   return result;
 }

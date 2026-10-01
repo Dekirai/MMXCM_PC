@@ -1317,7 +1317,7 @@ void eparts001_move(task_st* t) {
             v18 = 0.16333334f;
             at<f32>(v14, 196) = at<f32>(v14, 196) + at<f32>(v14, 204);
             at<f32>(v14, 204) = at<f32>(v14, 204) + (f32)v18;
-            if ( !((&g_frameCount)[0] % 5u) )
+            if ( !(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 5u) )
             {
               v32 = ((rand() % 360) << 16) ^ 0x80000000;
               at<u16>(v14, 214) = P((s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0));
@@ -3751,7 +3751,7 @@ void eparts1860_move(task_st* t) {
       v6[0] = 500000.0f;
       Se_PanChange(0, 526, P(v6));
     }
-    else if ( !((&g_frameCount)[0] % 0xAu) )
+    else if ( !(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0xAu) )
     {
       unit_vector3d(P((u8*)v6));
       rot_trans_vect(P((u8*)v6), P((u8*)v6), P(t->at<u32>(184)));
@@ -3996,7 +3996,7 @@ void eparts1865_move(task_st* t) {
   {
     if ( v3 == 2415 )
     {
-      if ( ((&g_frameCount)[0] & 1) != 0 )
+      if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 1) != 0 )
         t->at<u16>(210) = 60;
       else
         t->at<u16>(210) = 80;
@@ -4084,7 +4084,7 @@ void effect457_move(task_st* t) {
     if ( v5 >= 3 )
       goto LABEL_35;
     a1 = P(mem<u32>(a1 + 32));
-    if ( (&g_gameFrames)[0] % (u32)a1 )
+    if ( mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) % (u32)a1 )
       goto LABEL_35;
     v9 = rand() % 6;
     v10 = 4 * v9;
@@ -4107,7 +4107,7 @@ LABEL_33:
   if ( g_gameMode == 4 && mem<u16>(G<s32>(0x805ABCE4)) == 720 )
     mem<u32>(a1 + 32) = 2;
   a1 = P(mem<u32>(a1 + 32));
-  if ( !((&g_gameFrames)[0] % (u32)a1) )
+  if ( !(mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) % (u32)a1) )
   {
     v9 = rand() % 6;
     v10 = 4 * v9;
@@ -4192,7 +4192,7 @@ void effect459_move(task_st* t) {
       ++mem<u8>(a1 + 24);
     }
     a1 = P((u32)&G<u8>(0x804A0000));
-    if ( ((&g_frameCount)[0] & 1) == 0 )
+    if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 1) == 0 )
     {
       t->at<f32>(292) = t->at<f32>(292) + 10.0f;
       unit_matrix(P(&t->at<u8>(88)));

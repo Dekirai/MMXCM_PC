@@ -204,9 +204,9 @@ s32 help_at_marino(u8* a1) {
     {
       disp_sprite(24, 69, 718, 0xFFFFFFFF, 18, 5, nullptr);
       disp_sprite(24, 141, 719, 0xFFFFFFFF, 18, 5, nullptr);
-      if ( (G<s16>(0x804A327C) & 2) != 0 )
+      if ( (mem<s16>(gc<u8>(0x804A327C)) & 2) != 0 )
         disp_sprite(24, 213, 720, 0xFFFFFFFF, 18, 5, nullptr);
-      if ( (G<s16>(0x804A327C) & 4) != 0 )
+      if ( (mem<s16>(gc<u8>(0x804A327C)) & 4) != 0 )
         disp_sprite(24, 285, 721, 0xFFFFFFFF, 18, 5, nullptr);
     }
     else
@@ -243,12 +243,12 @@ LABEL_19:
     v4 = at<s16>(a1, 20);
     if ( v4 == 1 )
     {
-      if ( (G<s16>(0x804A327C) & 4) != 0 )
+      if ( (mem<s16>(gc<u8>(0x804A327C)) & 4) != 0 )
       {
         v5 = name2id("subgamen");
         print_mes2(24, 60, 24, -1, -1, v5, 441, 4);
       }
-      else if ( (G<s16>(0x804A327C) & 2) != 0 )
+      else if ( (mem<s16>(gc<u8>(0x804A327C)) & 2) != 0 )
       {
         v6 = name2id("subgamen");
         print_mes2(24, 60, 24, -1, -1, v6, 440, 4);

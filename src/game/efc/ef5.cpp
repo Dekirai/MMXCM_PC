@@ -206,7 +206,7 @@ void effect504_move(task_st* t) {
         ++t->at<u8>(24);
       }
       result = -858980352;
-      if ( !((&g_frameCount)[0] % 5u) )
+      if ( !(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 5u) )
       {
         v11[0] = mem<f32>(&G<s32>(0x804A40A8));
         v11[1] = 0.0f;

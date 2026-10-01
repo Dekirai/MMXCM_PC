@@ -4491,13 +4491,13 @@ void eparts738_move(task_st* t) {
   v9 = t->at<s16>(40);
   if ( v9 == 1288 )
   {
-    t->at<u16>(242) = P(3 * (&g_gameFrames)[0] % 0x168u);
+    t->at<u16>(242) = P(3 * mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) % 0x168u);
   }
   else if ( v9 >= 1288 )
   {
     if ( v9 < 1290 )
     {
-      t->at<u16>(242) = P(3 * (&g_gameFrames)[0] % 0x168u);
+      t->at<u16>(242) = P(3 * mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) % 0x168u);
       t->at<u16>(242) = P((s16)(t->at<u16>(242) + 180) % 360);
     }
   }
@@ -4506,7 +4506,7 @@ void eparts738_move(task_st* t) {
     t->at<u16>(242) = 0;
     t->at<u16>(212) = P(g_language);
   }
-  t->at<u16>(318) = P((&g_gameFrames)[0] % 0x3Cu >= 0x1E);
+  t->at<u16>(318) = P(mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) % 0x3Cu >= 0x1E);
   rot_trans_vect(P(&t->at<u8>(216)), P((u8*)v12), P(t->at<u32>(184)));
   unit_matrix(P(&t->at<u8>(136)));
   trans_matrix(0.0f, 0.0f, -t->at<f32>(256), P(&t->at<u8>(136)));

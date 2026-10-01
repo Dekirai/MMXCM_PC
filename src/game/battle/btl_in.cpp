@@ -148,19 +148,19 @@ void battle_in_init(task_st* t) {
 
 // 80110F00 battle_status_init__Fv
 s32 battle_status_init() {
-  gc_memset(P((s32)&G<s32>(0x804A2C94)), 0, 3172);
+  gc_memset(P((s32)(gc<u8>(0x804A2C94))), 0, 3172);
   pl_add(0);
   b_pl06_act_trg_lv_init();
   item_add(1);
   item_add(8);
-  G<s32>(0x804A2C94) = 1000;
-  G<u8>(0x804A329C) = 2;
-  G<u8>(0x804A329D) = 0;
-  G<s16>(0x804A329E) = 200;
-  G<s16>(0x804A32A0) = 32;
-  G<s16>(0x804A32A4) = 120;
-  G<s16>(0x804A32A6) = 50;
-  G<s16>(0x804A32A2) = 100;
+  mem<s32>(gc<u8>(0x804A2C94)) = 1000;
+  mem<u8>(gc<u8>(0x804A329C)) = 2;
+  mem<u8>(gc<u8>(0x804A329D)) = 0;
+  mem<s16>(gc<u8>(0x804A329E)) = 200;
+  mem<s16>(gc<u8>(0x804A32A0)) = 32;
+  mem<s16>(gc<u8>(0x804A32A4)) = 120;
+  mem<s16>(gc<u8>(0x804A32A6)) = 50;
+  mem<s16>(gc<u8>(0x804A32A2)) = 100;
   flag_on(1918);
   { flag_on(1919); return 0; }
 }

@@ -5330,7 +5330,7 @@ void muffler(task_st* t) {
     }
     if ( *v9 == 1 )
     {
-      if ( ((&g_frameCount)[0] & 1) == 0 )
+      if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 1) == 0 )
         ++at<u32>(v9, 24);
       v20 = 120.0f;
       v21 = P(v9);

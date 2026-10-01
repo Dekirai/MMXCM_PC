@@ -590,7 +590,7 @@ void pl00_final_strike(task_st* t) {
 
 // 8013BEF8 b_pl00_act_trg_lv_init__Fv
 s32 b_pl00_act_trg_lv_init() {
-  (&G<s16>(0x804A3274))[0] = 0;
+  mem<s16>(gc<u8>(0x804A3274) + 2 * (0)) = 0;
   return (s32)&g_frameCount;
 }
 
@@ -1018,7 +1018,7 @@ void p00_view_task(task_st* t) {
     t->at<u32>(88) = P(t->at<u32>(228));
     t->at<u32>(52) = P(t->at<u32>(272));
     t->at<u16>(224) = 0;
-    t->at<u16>(226) = P(mem<u32>((u32)((gc<u8>(0x8034550C))) + 4 * (11 * (&G<s16>(0x804A2D60))[0])));
+    t->at<u16>(226) = P(mem<u32>((u32)((gc<u8>(0x8034550C))) + 4 * (11 * mem<s16>(gc<u8>(0x804A2D60) + 2 * (0)))));
     mem<u16>(t->at<u32>(228) + 8) = 0;
     mem<u16>(t->at<u32>(228) + 12) = 0;
     mem<u16>(t->at<u32>(228) + 14) = 1;
@@ -1065,7 +1065,7 @@ void p00_view_task(task_st* t) {
     }
     else
     {
-      t->at<u16>(266) = P(mem<u32>((u32)((gc<u8>(0x8034550C))) + 4 * (11 * (&G<s16>(0x804A2D60))[0])));
+      t->at<u16>(266) = P(mem<u32>((u32)((gc<u8>(0x8034550C))) + 4 * (11 * mem<s16>(gc<u8>(0x804A2D60) + 2 * (0)))));
       v13 = name2id(P(mem<u32>(gc<u8>(0x80354A70) + 4 * (3 * t->at<s16>(266)))));
       t->at<u32>(232) = P(alloc_chr_info(v13));
       t->at<u16>(268) = 30;
@@ -1815,15 +1815,15 @@ f32 b_get_atk_pos(u8* a1, u8* a2, f64 a3, s16 a4) {
 s32 b_pl01_act_trg_lv_check(s32 a1) {
     s32 result = 0;
 
-  G<s32>(0x804A3290) += a1;
-  if ( G<s32>(0x804A3290) > 0xFFFF )
-    G<s32>(0x804A3290) = 0xFFFF;
+  mem<s32>(gc<u8>(0x804A3290)) += a1;
+  if ( mem<s32>(gc<u8>(0x804A3290)) > 0xFFFF )
+    mem<s32>(gc<u8>(0x804A3290)) = 0xFFFF;
   result = (s32)&g_frameCount;
-  if ( (G<s16>(0x804A3276) & 8) == 0 && G<s32>(0x804A3290) >= 300 )
-    G<s16>(0x804A3284) |= 8u;
-  if ( (G<s16>(0x804A3276) & 0x10) == 0 && G<s32>(0x804A3290) >= 999 )
+  if ( (mem<s16>(gc<u8>(0x804A3276)) & 8) == 0 && mem<s32>(gc<u8>(0x804A3290)) >= 300 )
+    mem<s16>(gc<u8>(0x804A3284)) |= 8u;
+  if ( (mem<s16>(gc<u8>(0x804A3276)) & 0x10) == 0 && mem<s32>(gc<u8>(0x804A3290)) >= 999 )
   {
-    G<s16>(0x804A3284) |= 0x10u;
+    mem<s16>(gc<u8>(0x804A3284)) |= 0x10u;
     return (s32)&g_frameCount;
   }
   return result;
@@ -1831,7 +1831,7 @@ s32 b_pl01_act_trg_lv_check(s32 a1) {
 
 // 8013E5A0 b_pl01_act_trg_lv_init__Fv
 s32 b_pl01_act_trg_lv_init() {
-  G<s16>(0x804A3276) = 7;
+  mem<s16>(gc<u8>(0x804A3276)) = 7;
   return (s32)&g_frameCount;
 }
 
@@ -2692,7 +2692,7 @@ void p01_view_task(task_st* t) {
       v4 = name2id("b_ph1");
     }
     t->at<u32>(232) = P(alloc_chr_info(v4));
-    v6 = G<s16>(0x804A2E34);
+    v6 = mem<s16>(gc<u8>(0x804A2E34));
     t->at<u32>(88) = P(t->at<u32>(228));
     t->at<u32>(52) = P(t->at<u32>(256));
     t->at<u16>(224) = 1;
@@ -3186,7 +3186,7 @@ s32 p02_motion_adjust(u8* a1) {
 
 // 80140E78 b_pl02_act_trg_lv_init__Fv
 s32 b_pl02_act_trg_lv_init() {
-  G<s16>(0x804A3278) = 0;
+  mem<s16>(gc<u8>(0x804A3278)) = 0;
   return (s32)&g_frameCount;
 }
 
@@ -3334,7 +3334,7 @@ void p02_view_task(task_st* t) {
   {
     v3 = name2id("b_p02");
     t->at<u32>(228) = P(alloc_chr_info(v3));
-    v4 = 44 * G<s16>(0x804A2F08);
+    v4 = 44 * mem<s16>(gc<u8>(0x804A2F08));
     t->at<u32>(88) = P(t->at<u32>(228));
     t->at<u32>(52) = P(t->at<u32>(244));
     t->at<u16>(224) = 2;
@@ -3590,11 +3590,11 @@ void pl03_final_strike(task_st* t) {
 
 // 80141A24 b_pl03_act_trg_lv_check__Fi
 s32 b_pl03_act_trg_lv_check(s32 a1) {
-  if ( (G<s16>(0x804A327A) & 4) == 0 && a1 > 3000 )
-    G<s16>(0x804A3288) |= 4u;
-  if ( (G<s16>(0x804A327A) & 8) == 0 && a1 > 10000 )
+  if ( (mem<s16>(gc<u8>(0x804A327A)) & 4) == 0 && a1 > 3000 )
+    mem<s16>(gc<u8>(0x804A3288)) |= 4u;
+  if ( (mem<s16>(gc<u8>(0x804A327A)) & 8) == 0 && a1 > 10000 )
   {
-    G<s16>(0x804A3288) |= 8u;
+    mem<s16>(gc<u8>(0x804A3288)) |= 8u;
     return (s32)&g_frameCount;
   }
   return a1;
@@ -3602,7 +3602,7 @@ s32 b_pl03_act_trg_lv_check(s32 a1) {
 
 // 80141A78 b_pl03_act_trg_lv_init__Fv
 s32 b_pl03_act_trg_lv_init() {
-  G<s16>(0x804A327A) = 3;
+  mem<s16>(gc<u8>(0x804A327A)) = 3;
   return (s32)&g_frameCount;
 }
 
@@ -3773,7 +3773,7 @@ void p03_view_task(task_st* t) {
   {
     v3 = name2id("b_p03");
     t->at<u32>(228) = P(alloc_chr_info(v3));
-    v4 = 44 * G<s16>(0x804A2FDC);
+    v4 = 44 * mem<s16>(gc<u8>(0x804A2FDC));
     t->at<u32>(88) = P(t->at<u32>(228));
     t->at<u32>(52) = P(t->at<u32>(252));
     t->at<u16>(224) = 3;
@@ -4245,11 +4245,11 @@ void pl04_final_strike(task_st* t) {
 
 // 80142E6C b_pl04_act_trg_lv_check__Fi
 s32 b_pl04_act_trg_lv_check(s32 a1) {
-  if ( (G<s16>(0x804A327C) & 2) == 0 && a1 >= 20 )
-    G<s16>(0x804A328A) |= 2u;
-  if ( (G<s16>(0x804A327C) & 4) == 0 && a1 >= 30 )
+  if ( (mem<s16>(gc<u8>(0x804A327C)) & 2) == 0 && a1 >= 20 )
+    mem<s16>(gc<u8>(0x804A328A)) |= 2u;
+  if ( (mem<s16>(gc<u8>(0x804A327C)) & 4) == 0 && a1 >= 30 )
   {
-    G<s16>(0x804A328A) |= 4u;
+    mem<s16>(gc<u8>(0x804A328A)) |= 4u;
     return (s32)&g_frameCount;
   }
   return a1;
@@ -4257,7 +4257,7 @@ s32 b_pl04_act_trg_lv_check(s32 a1) {
 
 // 80142EC0 b_pl04_act_trg_lv_init__Fv
 s32 b_pl04_act_trg_lv_init() {
-  G<s16>(0x804A327C) = 1;
+  mem<s16>(gc<u8>(0x804A327C)) = 1;
   return (s32)&g_frameCount;
 }
 
@@ -4493,7 +4493,7 @@ void p04_view_task(task_st* t) {
   {
     v3 = name2id("b_p04");
     at<u32>(v1, 204) = P(alloc_chr_info(v3));
-    v4 = 44 * G<s16>(0x804A30B0);
+    v4 = 44 * mem<s16>(gc<u8>(0x804A30B0));
     at<u32>(v1, 64) = P(at<u32>(v1, 204));
     at<u32>(v1, 28) = P(at<u32>(v1, 240));
     at<u16>(v1, 200) = 4;
@@ -4853,23 +4853,23 @@ void pl05_final_strike(task_st* t) {
 
 // 80143E64 b_pl05_act_trg_lv_check__Fi
 s32 b_pl05_act_trg_lv_check(s32 a1) {
-  if ( (G<s16>(0x804A327E) & 0x200) == 0 && a1 >= 420000 )
-    G<s16>(0x804A328C) |= 0x200u;
-  if ( (G<s16>(0x804A327E) & 0x100) == 0 && a1 >= 330000 )
-    G<s16>(0x804A328C) |= 0x100u;
-  if ( (G<s16>(0x804A327E) & 0x80) == 0 && a1 >= 240000 )
-    G<s16>(0x804A328C) |= 0x80u;
-  if ( (G<s16>(0x804A327E) & 0x40) == 0 && a1 >= 160000 )
-    G<s16>(0x804A328C) |= 0x40u;
-  if ( (G<s16>(0x804A327E) & 0x20) == 0 && a1 >= 110000 )
-    G<s16>(0x804A328C) |= 0x20u;
-  if ( (G<s16>(0x804A327E) & 0x10) == 0 && a1 >= 70000 )
-    G<s16>(0x804A328C) |= 0x10u;
-  if ( (G<s16>(0x804A327E) & 8) == 0 && a1 >= 40000 )
-    G<s16>(0x804A328C) |= 8u;
-  if ( (G<s16>(0x804A327E) & 4) == 0 && a1 >= 20000 )
+  if ( (mem<s16>(gc<u8>(0x804A327E)) & 0x200) == 0 && a1 >= 420000 )
+    mem<s16>(gc<u8>(0x804A328C)) |= 0x200u;
+  if ( (mem<s16>(gc<u8>(0x804A327E)) & 0x100) == 0 && a1 >= 330000 )
+    mem<s16>(gc<u8>(0x804A328C)) |= 0x100u;
+  if ( (mem<s16>(gc<u8>(0x804A327E)) & 0x80) == 0 && a1 >= 240000 )
+    mem<s16>(gc<u8>(0x804A328C)) |= 0x80u;
+  if ( (mem<s16>(gc<u8>(0x804A327E)) & 0x40) == 0 && a1 >= 160000 )
+    mem<s16>(gc<u8>(0x804A328C)) |= 0x40u;
+  if ( (mem<s16>(gc<u8>(0x804A327E)) & 0x20) == 0 && a1 >= 110000 )
+    mem<s16>(gc<u8>(0x804A328C)) |= 0x20u;
+  if ( (mem<s16>(gc<u8>(0x804A327E)) & 0x10) == 0 && a1 >= 70000 )
+    mem<s16>(gc<u8>(0x804A328C)) |= 0x10u;
+  if ( (mem<s16>(gc<u8>(0x804A327E)) & 8) == 0 && a1 >= 40000 )
+    mem<s16>(gc<u8>(0x804A328C)) |= 8u;
+  if ( (mem<s16>(gc<u8>(0x804A327E)) & 4) == 0 && a1 >= 20000 )
   {
-    G<s16>(0x804A328C) |= 4u;
+    mem<s16>(gc<u8>(0x804A328C)) |= 4u;
     return (s32)&g_frameCount;
   }
   return a1;
@@ -4880,62 +4880,62 @@ s32 b_pl05_act_trg_lv_init() {
     s32 result = 0;
 
   result = 393216;
-  if ( (&G<s32>(0x804A2CA4))[0] < 420000 )
+  if ( mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)) < 420000 )
   {
     result = 327680;
-    if ( (&G<s32>(0x804A2CA4))[0] < 330000 )
+    if ( mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)) < 330000 )
     {
       result = 0x40000;
-      if ( (&G<s32>(0x804A2CA4))[0] < 240000 )
+      if ( mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)) < 240000 )
       {
         result = 0x20000;
-        if ( (&G<s32>(0x804A2CA4))[0] < 160000 )
+        if ( mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)) < 160000 )
         {
-          if ( (&G<s32>(0x804A2CA4))[0] < 110000 )
+          if ( mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)) < 110000 )
           {
             result = 0x10000;
-            if ( (&G<s32>(0x804A2CA4))[0] < 70000 )
+            if ( mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)) < 70000 )
             {
-              if ( (&G<s32>(0x804A2CA4))[0] < 40000 )
+              if ( mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)) < 40000 )
               {
-                if ( (&G<s32>(0x804A2CA4))[0] < 20000 )
-                  G<s16>(0x804A327E) = 3;
+                if ( mem<s32>(gc<u8>(0x804A2CA4) + 4 * (0)) < 20000 )
+                  mem<s16>(gc<u8>(0x804A327E)) = 3;
                 else
-                  G<s16>(0x804A327E) = 7;
+                  mem<s16>(gc<u8>(0x804A327E)) = 7;
               }
               else
               {
-                G<s16>(0x804A327E) = 15;
+                mem<s16>(gc<u8>(0x804A327E)) = 15;
               }
             }
             else
             {
-              G<s16>(0x804A327E) = 31;
+              mem<s16>(gc<u8>(0x804A327E)) = 31;
             }
           }
           else
           {
-            G<s16>(0x804A327E) = 63;
+            mem<s16>(gc<u8>(0x804A327E)) = 63;
           }
         }
         else
         {
-          G<s16>(0x804A327E) = 127;
+          mem<s16>(gc<u8>(0x804A327E)) = 127;
         }
       }
       else
       {
-        G<s16>(0x804A327E) = 255;
+        mem<s16>(gc<u8>(0x804A327E)) = 255;
       }
     }
     else
     {
-      G<s16>(0x804A327E) = 511;
+      mem<s16>(gc<u8>(0x804A327E)) = 511;
     }
   }
   else
   {
-    G<s16>(0x804A327E) = 1023;
+    mem<s16>(gc<u8>(0x804A327E)) = 1023;
   }
   return result;
 }
@@ -5108,7 +5108,7 @@ void p05_view_task(task_st* t) {
   if ( v2 == 1 )
   {
     a1 = P(mem<u32>(a1 + 256));
-    v8 = G<s16>(0x804A3184);
+    v8 = mem<s16>(gc<u8>(0x804A3184));
     if ( mem<u32>(a1) )
     {
       if ( mem<u32>(a1) == 2 )
@@ -5173,7 +5173,7 @@ void p05_view_task(task_st* t) {
   {
     v3 = name2id("b_p05");
     at<u32>(v1, 204) = P(alloc_chr_info(v3));
-    v4 = 44 * G<s16>(0x804A3184);
+    v4 = 44 * mem<s16>(gc<u8>(0x804A3184));
     at<u32>(v1, 64) = P(at<u32>(v1, 204));
     at<u32>(v1, 28) = P(at<u32>(v1, 224));
     at<u16>(v1, 200) = 5;
@@ -6245,8 +6245,8 @@ s32 b_pl06_act_trg_lv_check(s32 a1) {
   {
     case 26:
       a1 = (s32)&g_frameCount;
-      if ( (G<s16>(0x804A3280) & 8) == 0 )
-        G<s16>(0x804A328E) |= 8u;
+      if ( (mem<s16>(gc<u8>(0x804A3280)) & 8) == 0 )
+        mem<s16>(gc<u8>(0x804A328E)) |= 8u;
       break;
     case 27:
     case 29:
@@ -6261,27 +6261,27 @@ s32 b_pl06_act_trg_lv_check(s32 a1) {
       return a1;
     case 28:
       a1 = (s32)&g_frameCount;
-      if ( (G<s16>(0x804A3280) & 0x10) == 0 )
-        G<s16>(0x804A328E) |= 0x10u;
+      if ( (mem<s16>(gc<u8>(0x804A3280)) & 0x10) == 0 )
+        mem<s16>(gc<u8>(0x804A328E)) |= 0x10u;
       break;
     case 38:
       a1 = (s32)&g_frameCount;
-      if ( (G<s16>(0x804A3280) & 0x20) == 0 )
-        G<s16>(0x804A328E) |= 0x20u;
+      if ( (mem<s16>(gc<u8>(0x804A3280)) & 0x20) == 0 )
+        mem<s16>(gc<u8>(0x804A328E)) |= 0x20u;
       break;
     case 39:
       a1 = (s32)&g_frameCount;
-      if ( (G<s16>(0x804A3280) & 0x80) == 0 )
-        G<s16>(0x804A328E) |= 0x80u;
+      if ( (mem<s16>(gc<u8>(0x804A3280)) & 0x80) == 0 )
+        mem<s16>(gc<u8>(0x804A328E)) |= 0x80u;
       break;
     case 40:
       a1 = (s32)&g_frameCount;
-      if ( (G<s16>(0x804A3280) & 0x40) == 0 )
+      if ( (mem<s16>(gc<u8>(0x804A3280)) & 0x40) == 0 )
       {
         v1 = P(&g_frameCount);
         v2 = 0;
-        v3 = G<u8>(0x804A3294);
-        if ( G<u8>(0x804A3294) > 0 )
+        v3 = mem<u8>(gc<u8>(0x804A3294));
+        if ( mem<u8>(gc<u8>(0x804A3294)) > 0 )
         {
           do
           {
@@ -6293,13 +6293,13 @@ s32 b_pl06_act_trg_lv_check(s32 a1) {
           }
           while ( v3 );
         }
-        if ( v2 == G<u8>(0x804A3294) )
+        if ( v2 == mem<u8>(gc<u8>(0x804A3294)) )
         {
-          G<s16>(0x804A3280) |= 0x40u;
+          mem<s16>(gc<u8>(0x804A3280)) |= 0x40u;
         }
         else
         {
-          G<s16>(0x804A328E) |= 0x40u;
+          mem<s16>(gc<u8>(0x804A328E)) |= 0x40u;
           a1 = (s32)&g_frameCount;
         }
       }
@@ -6310,7 +6310,7 @@ s32 b_pl06_act_trg_lv_check(s32 a1) {
 
 // 801466E4 b_pl06_act_trg_lv_init__Fv
 s32 b_pl06_act_trg_lv_init() {
-  G<s16>(0x804A3280) = 7;
+  mem<s16>(gc<u8>(0x804A3280)) = 7;
   return (s32)&g_frameCount;
 }
 
@@ -6537,7 +6537,7 @@ void p06_view_task(task_st* t) {
   {
     v3 = name2id("b_p06");
     at<u32>(v1, 204) = P(alloc_chr_info(v3));
-    v4 = 44 * G<s16>(0x804A3258);
+    v4 = 44 * mem<s16>(gc<u8>(0x804A3258));
     at<u32>(v1, 64) = P(at<u32>(v1, 204));
     at<u32>(v1, 28) = P(at<u32>(v1, 224));
     at<u16>(v1, 200) = 6;

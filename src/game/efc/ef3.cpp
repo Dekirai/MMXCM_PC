@@ -3894,7 +3894,7 @@ void effect371_move(task_st* t) {
   {
     if ( t->at<u8>(24) == 1 )
     {
-      if ( !((&g_frameCount)[0] % 0x14u) )
+      if ( !(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x14u) )
         make_particle( 2581, t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, P(&t->at<u8>(88)), P(t->at<u32>(196)), nullptr, P(t));
     }
     else if ( !t->at<u8>(24) )
@@ -3933,7 +3933,7 @@ void effect371_move(task_st* t) {
     v15 = (s8)t->at<u8>(24);
     if ( v15 == 1 )
     {
-      if ( !((&g_frameCount)[0] % 0x14u) )
+      if ( !(mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x14u) )
       {
         v16 = P(t->at<u32>(196));
         if ( mem<s32>(v16) != -3 )
@@ -5801,7 +5801,7 @@ void effect496_move(task_st* t) {
   v11 = (t->at<s16>(206) << 16) ^ 0x80000000;
   rot_y_matrix((s32)(((f64)(s32)((t->at<s16>(206) << 16))) / 360.0), P(&t->at<u8>(88)));
   mul_matrix(P(&t->at<u8>(136)), P(&t->at<u8>(88)), P(&t->at<u8>(88)));
-  if ( ((&g_gameFrames)[0] & 1) != 0 )
+  if ( (mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) & 1) != 0 )
     result = set_rgba(0xFFFFFFFF, 50);
   else
     result = set_rgba(0xFFFFFFFF, 0);
@@ -6000,7 +6000,7 @@ LABEL_18:
     unit_matrix(P(&t->at<u8>(136)));
   else
     mul_matrix( P(&t->at<u8>(88)), P((u8*)(t->at<u32>(360) + 48 * t->at<u32>(500) + 792)), P(&t->at<u8>(136)));
-  if ( ((&g_gameFrames)[0] & 1) != 0 )
+  if ( (mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) & 1) != 0 )
     result = set_rgba(0xFFFFFFFF, 50);
   else
     result = set_rgba(0xFFFFFFFF, 0);

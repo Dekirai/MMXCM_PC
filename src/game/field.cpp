@@ -794,7 +794,7 @@ void field(task_st* t) {
                 g_pauseCount = 1 - p;
                 if (p != 1) make_dbgwin(t);
             } else if (!p && (!g_plMode || g_plMode == 1) && !check_fade()) {
-                if ((g_pad[0].trig & BTN_Y) || G<s16>(0x804A32A4) > 120) {
+                if ((g_pad[0].trig & BTN_Y) || mem<s16>(0x804A32A4u) > 120) {
                     g_pauseCount = 2;
                     make_cockpit(t);
                 } else if (g_pad[0].trig & BTN_X) {

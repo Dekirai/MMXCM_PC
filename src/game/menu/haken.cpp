@@ -698,7 +698,7 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
     v12 = 2 * a2;
     if ( !v8[v12 + 70] )
     {
-      if ( ((&g_frameCount)[0] & 0x3Cu) < 0x1E )
+      if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 0x3Cu) < 0x1E )
       {
         disp_sprite(mem<u16>((u32)(v38) + 2 * (a1)) + 20, 228, v10 + 1, 0xFFFFFFFF, 18, 5, nullptr);
         v13 = a3[1];
@@ -795,8 +795,8 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
   else
   {
     disp_sprite(277, 29 * a2 + 66, 497, 0xFFFFFFFF, 18, 4, nullptr);
-    if ( (&g_frameCount)[0] % 0xB4u < 4 )
-      disp_sprite(277, 29 * a2 + 66, ((&g_frameCount)[0] & 3) + 517, 0xFFFFFFFF, 18, 3, nullptr);
+    if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0xB4u < 4 )
+      disp_sprite(277, 29 * a2 + 66, (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 3) + 517, 0xFFFFFFFF, 18, 3, nullptr);
     rot_y_matrix(-1820, P(&a3[48 * v4 + 44]));
     v34 = -1;
     if ( !g_pauseCount )
@@ -814,7 +814,7 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
   else
   {
     disp_sprite(v36 + 26, 285, 496, 0xFFFFFFFF, 18, 5, nullptr);
-    disp_sprite(v36 + 10, 283, (((&g_frameCount)[0] % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 4, nullptr);
+    disp_sprite(v36 + 10, 283, ((mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 4, nullptr);
   }
   if ( mem<s16>((u32)(&G<s32>(0x804A24EA)) + 2 * (7 * *v32)) + mem<s16>(&v8[v7 + 76]) < 10 )
   {
@@ -824,7 +824,7 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
   else
   {
     disp_sprite(v36 + 78, 285, 496, 0xFFFFFFFF, 18, 5, nullptr);
-    { disp_sprite( v36 + 62, 283, (((&g_frameCount)[0] % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 4, nullptr); return 0; }
+    { disp_sprite( v36 + 62, 283, ((mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 4, nullptr); return 0; }
   }
 }
 
@@ -913,7 +913,7 @@ s32 disp_haken_check(u8* a1) {
     else
     {
       disp_sprite(580, v13, 496, 0xFFFFFFFF, 18, 6, nullptr);
-      disp_sprite(564, v13 - 2, (((&g_frameCount)[0] % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 5, nullptr);
+      disp_sprite(564, v13 - 2, ((mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 5, nullptr);
     }
     v18 = mem<s16>((u32)((gc<u8>(0x802FDFB0))) + 2 * (12 * (s8)v7[249] + 1));
     if ( (u16)v18 )
@@ -1083,13 +1083,13 @@ s32 disp_member(u8* a1) {
       else
       {
         disp_sprite(562, v4, 496, 0xFFFFFFFF, 18, 6, nullptr);
-        disp_sprite(546, v4 - 2, (((&g_frameCount)[0] % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 5, nullptr);
+        disp_sprite(546, v4 - 2, ((mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 5, nullptr);
       }
       if ( *((u16*)&(&g_frameCount)[290] + 7 * at<s16>(a1, 314) + 7 * v2) == 2 )
       {
         disp_sprite(408, v6, 499, 0xFFFFFFFF, 18, 3, nullptr);
-        if ( (&g_frameCount)[0] % 0x78u < 4 )
-          disp_sprite(408, v6, (byte1((&g_frameCount)[0]) & 3) + 513, 0xFFFFFFFF, 18, 2, nullptr);
+        if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x78u < 4 )
+          disp_sprite(408, v6, (byte1(mem<s32>(gc<u8>(0x804A2060) + 4 * (0))) & 3) + 513, 0xFFFFFFFF, 18, 2, nullptr);
       }
       v11 = mem<s16>((u32)((gc<u8>(0x802FDFB0))) + 2 * (12 * at<s16>(a1, 314) + 12 * v2 + 1));
       if ( (u16)v11 )
@@ -1160,15 +1160,15 @@ s32 disp_hakensaki(u8* a1) {
       case 3:
         v6 = 0;
         disp_sprite(110, v3, 499, 0xFFFFFFFF, 18, 4, nullptr);
-        if ( (&g_frameCount)[0] % 0x78u < 4 )
+        if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x78u < 4 )
           goto LABEL_11;
         break;
       default:
         v6 = 0;
         disp_sprite(110, v3, 500, 0xFFFFFFFF, 18, 4, nullptr);
-        if ( (&g_frameCount)[0] % 0x78u < 4 )
+        if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x78u < 4 )
 LABEL_11:
-          disp_sprite(110, v3, (byte1((&g_frameCount)[0]) & 3) + 513, 0xFFFFFFFF, 18, 3, nullptr);
+          disp_sprite(110, v3, (byte1(mem<s32>(gc<u8>(0x804A2060) + 4 * (0))) & 3) + 513, 0xFFFFFFFF, 18, 3, nullptr);
         break;
     }
     v7 = name2id("haken");
@@ -1410,7 +1410,7 @@ s32 disp_metto(u8* a1) {
   else
   {
     disp_sprite(438, 38, 496, 0xFFFFFFFF, 18, 5, nullptr);
-    disp_sprite(422, 36, (((&g_frameCount)[0] % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 4, nullptr);
+    disp_sprite(422, 36, ((mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 4, nullptr);
   }
   v12 = mem<s16>((u32)((gc<u8>(0x802FDFB0))) + 2 * (12 * at<s16>(a1, 312) + 1));
   if ( (u16)v12 )
@@ -2545,7 +2545,7 @@ s32 haken_result_add_metto(s32 a1) {
   }
   v8 = P(v3);
   v9 = P(v3);
-  G<s32>(0x804A2C94) += mem<s16>(v3 + (33));
+  mem<s32>(gc<u8>(0x804A2C94)) += mem<s16>(v3 + (33));
   G<s32>(0x804A2A80) += mem<s16>(v3 + (33));
   v10 = 3;
   do
@@ -4770,7 +4770,7 @@ LABEL_325:
     }
     return;
   }
-  v50 = (&G<s16>(0x804A24E8))[7 * at<s16>(v2, 312)];
+  v50 = mem<s16>(gc<u8>(0x804A24E8) + 2 * (7 * at<s16>(v2, 312)));
   switch ( v50 )
   {
     case 1:
@@ -4789,7 +4789,7 @@ LABEL_325:
   if ( (g_pad[0].trig & 0x200) != 0 )
   {
     v51 = at<s16>(v2, 312);
-    if ( (&G<s16>(0x804A24E8))[7 * v51] && ((s8)v2[249] != v51 ? ((s8)v2[251] != v51 ? (v52 = (s8)v2[253] == v51) : (v52 = 1)) : (v52 = 1), v52) )
+    if ( mem<s16>(gc<u8>(0x804A24E8) + 2 * (7 * v51)) && ((s8)v2[249] != v51 ? ((s8)v2[251] != v51 ? (v52 = (s8)v2[253] == v51) : (v52 = 1)) : (v52 = 1), v52) )
     {
       Se_On(0, 2, 0);
       v53 = P(v2);
@@ -4930,7 +4930,7 @@ LABEL_180:
   if ( v66 > 3 )
     v66 = 3;
   v80 = at<s16>(v2, 312);
-  v81 = (&G<s16>(0x804A24E8))[7 * v80];
+  v81 = mem<s16>(gc<u8>(0x804A24E8) + 2 * (7 * v80));
   if ( v81 == 2 )
     goto LABEL_256;
   if ( (u16)v81 )
@@ -5863,7 +5863,7 @@ void haken(task_st* t) {
               v39 = P(&g_frameCount);
               v40 = P(&g_frameCount);
               v41 = P((s16*)&g_frameCount);
-              (&g_frameCount)[28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375] = set_hiword((&g_frameCount)[28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375], 0);
+              mem<s32>(gc<u8>(0x804A2060) + 4 * (28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375)) = P(set_hiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375)), 0));
               v42 = 8;
               do
               {

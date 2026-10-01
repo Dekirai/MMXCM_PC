@@ -52,13 +52,13 @@ void d_b_menu_wait_000(task_st* t) {
     v6 = P(&g_frameCount);
     v7 = 0;
     result = -1;
-    v8 = (&g_frameCount)[53 * (&G<u8>(0x804A3295))[0] + 786];
+    v8 = mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * (0)) + 786));
     at<u32>(v3, 76) = P(v8);
     at<u32>(v3, 72) = P(v8);
     v9 = 7;
     do
     {
-      if ( G<u8>(0x804A3294) <= v7 )
+      if ( mem<u8>(gc<u8>(0x804A3294)) <= v7 )
         at<u16>(v5, 94) = -1;
       else
         at<u16>(v5, 94) = P(mem<s8>(reinterpret_cast<u8*>(v6) + 4661));
@@ -68,7 +68,7 @@ void d_b_menu_wait_000(task_st* t) {
       --v9;
     }
     while ( v9 );
-    at<u16>(v3, 92) = P(G<u8>(0x804A3294));
+    at<u16>(v3, 92) = P(mem<u8>(gc<u8>(0x804A3294)));
   }
   return;
 }
@@ -310,7 +310,7 @@ void d_b_menu_battle(task_st* t) {
   v13 = 0;
   v14 = P(&g_frameCount);
   v15 = 0;
-  v16 = G<u8>(0x804A3294);
+  v16 = mem<u8>(gc<u8>(0x804A3294));
   while ( v12 < v16 )
   {
     v17 = P(v4);
@@ -344,7 +344,7 @@ void d_b_menu_battle(task_st* t) {
     pl_del(mem<s32>(v22++));
   v24 = P(v4);
   v25 = at<s16>(v4, 92);
-  v26 = G<u8>(0x804A3294);
+  v26 = mem<u8>(gc<u8>(0x804A3294));
   v27 = 0;
   v28 = 0;
   v29 = 0;
@@ -468,10 +468,10 @@ void d_b_menu_battle(task_st* t) {
       v110 = 53 * mem<s32>(v34);
       v111 = P((gc<u8>(0x80327C38) + 4 * (v110)));
       v112 = P(&(&g_frameCount)[v110]);
-      v113 = P(&(&G<s32>(0x804A2CA8))[v110]);
+      v113 = P((gc<u8>(0x804A2CA8) + 4 * (v110)));
       v114 = mem<s32>(gc<u8>(0x80327C38) + 4 * (v110 + 1));
       mem<s32>(v112 + (786)) = P(mem<s32>(gc<u8>(0x80327C38) + 4 * (v110)));
-      v115 = P(&(&G<s32>(0x804A2CB0))[v110]);
+      v115 = P((gc<u8>(0x804A2CB0) + 4 * (v110)));
       v116 = mem<s32>(gc<u8>(0x80327C38) + 4 * (v110 + 2));
       mem<s32>(v112 + (787)) = P(v114);
       v117 = mem<u32>(v111 + (3));
@@ -603,7 +603,7 @@ void d_b_menu_battle(task_st* t) {
   else
   {
     v50 = P(&g_frameCount);
-    for ( n = 0; n < G<u8>(0x804A3294); ++n )
+    for ( n = 0; n < mem<u8>(gc<u8>(0x804A3294)); ++n )
     {
       v52 = mem<s8>(reinterpret_cast<u8*>(v50) + 4661);
       v53 = P((gc<u8>(0x80327C38) + 4 * (53 * v52)));
@@ -732,7 +732,7 @@ void d_b_menu_battle(task_st* t) {
           while ( v107 );
         }
       }
-      (&G<s32>(0x804A2CB0))[53 * v52] = P(v99);
+      mem<s32>(gc<u8>(0x804A2CB0) + 4 * (53 * v52)) = P(v99);
       pl_status_set(v52);
       v50 = P((s32*)((char*)v50 + 1));
     }
@@ -2367,8 +2367,8 @@ void b_d_menu_init(task_st* t) {
   at<u32>(v2, 40) = 0;
   at<u32>(v2, 44) = 1;
   at<u32>(v2, 56) = 2;
-  v3 = (&G<s32>(0x804A2CA8))[0];
-  at<u32>(v2, 76) = P((&G<s32>(0x804A2CA8))[0]);
+  v3 = mem<s32>(gc<u8>(0x804A2CA8) + 4 * (0));
+  at<u32>(v2, 76) = P(mem<s32>(gc<u8>(0x804A2CA8) + 4 * (0)));
   at<u32>(v2, 72) = P(v3);
   at<u32>(v2, 68) = 0;
   at<u32>(v2, 60) = 0;
@@ -2380,7 +2380,7 @@ void b_d_menu_init(task_st* t) {
   v6 = P(v2);
   at<u32>(v2, 84) = 0;
   v7 = P(&g_frameCount);
-  for ( i = 0; i < G<u8>(0x804A3294); ++i )
+  for ( i = 0; i < mem<u8>(gc<u8>(0x804A3294)); ++i )
   {
     v9 = mem<u8>(reinterpret_cast<u8*>(v7) + 4661);
     v7 = P((s32*)((char*)v7 + 1));
@@ -2422,6 +2422,6 @@ LABEL_8:
       while ( v13 );
     }
   }
-  at<u16>(v2, 92) = P(G<u8>(0x804A3294));
+  at<u16>(v2, 92) = P(mem<u8>(gc<u8>(0x804A3294)));
   return;
 }

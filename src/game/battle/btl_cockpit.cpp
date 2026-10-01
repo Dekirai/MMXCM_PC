@@ -152,7 +152,7 @@ s32 disp_fs_navi(u8* a1) {
           disp_sprite(408, 45, 236, 0xFFFFFFFF, 18, 5, nullptr);
         if ( (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )
           disp_sprite(334, 62, 237, 0xFFFFFFFF, 18, 5, nullptr);
-        v2 = ((u32)(&g_gameFrames)[0] >> 3) - 3 * ((u32)((2863311531u * (u64)((u32)(&g_gameFrames)[0] >> 3)) >> 32) >> 1);
+        v2 = ((u32)mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) >> 3) - 3 * ((u32)((2863311531u * (u64)((u32)mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) >> 3)) >> 32) >> 1);
         if ( v2 == 1 )
         {
           v26 = 250;
@@ -442,7 +442,7 @@ s32 disp_navi(u8* a1) {
   }
   else
   {
-    v10 = ((u32)(&g_gameFrames)[0] >> 3) - 3 * ((u32)((2863311531u * (u64)((u32)(&g_gameFrames)[0] >> 3)) >> 32) >> 1);
+    v10 = ((u32)mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) >> 3) - 3 * ((u32)((2863311531u * (u64)((u32)mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) >> 3)) >> 32) >> 1);
     if ( v10 == 1 )
     {
       v16 = 250;
@@ -504,7 +504,7 @@ s32 xorder_cursor_disp(s32 a1) {
 
   v1 = a1;
   if ( (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )
-    disp_sprite( 41 * a1 + 302, 312, mem<u16>((char*)(gc<u8>(0x805AB870)) + (((u32)((3435973837u * (u64)((&g_gameFrames)[0] % 0x14u)) >> 32) >> 1) & 0x7FFFFFFE)), 0xFFFFFFFF, 18, 3, nullptr);
+    disp_sprite( 41 * a1 + 302, 312, mem<u16>((char*)(gc<u8>(0x805AB870)) + (((u32)((3435973837u * (u64)(mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) % 0x14u)) >> 32) >> 1) & 0x7FFFFFFE)), 0xFFFFFFFF, 18, 3, nullptr);
   result = G<s32>(0x805ABDF8) + 589824;
   if ( (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )
     { disp_sprite(41 * v1 + 301, 343, 226, 0xFFFFFFFF, 18, 3, nullptr); return 0; }
@@ -632,7 +632,7 @@ LABEL_27:
         if ( mem<u32>(G<s32>(0x805ABDF8) + 1921552) == v17 && v17 >= 3 )
         {
           if ( (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )
-            disp_sprite( v15, 312, mem<u16>((char*)(gc<u8>(0x805AB870)) + (((u32)((3435973837u * (u64)((&g_gameFrames)[0] % 0x14u)) >> 32) >> 1) & 0x7FFFFFFE)), 0xFFFFFFFF, 18, 3, nullptr);
+            disp_sprite( v15, 312, mem<u16>((char*)(gc<u8>(0x805AB870)) + (((u32)((3435973837u * (u64)(mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) % 0x14u)) >> 32) >> 1) & 0x7FFFFFFE)), 0xFFFFFFFF, 18, 3, nullptr);
           if ( (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )
             disp_sprite(v16, 343, 226, 0xFFFFFFFF, 18, 3, nullptr);
         }
@@ -1214,7 +1214,7 @@ s32 disp_back_up_player_disp() {
     u32 v17 = 0;
     s32 v18 = 0;
 
-  v0 = G<u8>(0x804A3294) - 3;
+  v0 = mem<u8>(gc<u8>(0x804A3294)) - 3;
   if ( v0 < 0 )
     v0 = 0;
   v1 = P(&g_frameCount);

@@ -2785,7 +2785,7 @@ LABEL_11:
     }
     goto LABEL_11;
   }
-  if ( ((&g_gameFrames)[0] & 1) == 0 )
+  if ( (mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) & 1) == 0 )
     do_seq(P(&t->at<u8>(260)));
   result = t->at<u32>(32);
   t->at<u32>(32) = P(result - 1);
@@ -3107,7 +3107,7 @@ void effect018_move(task_st* t) {
     if ( t->at<u8>(24) == 1 )
     {
       v4 = t->at<s16>(268);
-      if ( ((s16)v4 > 0 && v4 < 77 || v4 > 153 && v4 < 230) && ((&g_gameFrames)[0] & 1) != 0 )
+      if ( ((s16)v4 > 0 && v4 < 77 || v4 > 153 && v4 < 230) && (mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) & 1) != 0 )
       {
         v5 = t->at<u32>(32);
         t->at<u32>(32) = P(v5 - 1);
@@ -10899,7 +10899,7 @@ void effect055_move(task_st* t) {
     if ( t->at<u8>(24) == 1 )
     {
       v4 = t->at<s16>(268);
-      if ( (s16)v4 > 0 && v4 < 107 && ((&g_frameCount)[0] & 1) != 0 )
+      if ( (s16)v4 > 0 && v4 < 107 && (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 1) != 0 )
       {
         v5 = t->at<u32>(32);
         t->at<u32>(32) = P(v5 - 1);
@@ -12406,7 +12406,7 @@ void effect064_move(task_st* t) {
     v4 = t->at<u8>(24);
     if ( v4 == 10 )
     {
-      if ( ((&g_gameFrames)[0] & 1) != 0 )
+      if ( (mem<s32>(gc<u8>(0x804A2064) + 4 * (0)) & 1) != 0 )
       {
         v11 = t->at<u32>(32);
         t->at<u32>(32) = P(v11 - 1);

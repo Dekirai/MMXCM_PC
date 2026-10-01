@@ -49,7 +49,7 @@ s32 b_pl_recover_bed() {
   v0 = 0;
   result = 0;
   v2 = P(&g_frameCount);
-  while ( v0 < G<u8>(0x804A3294) )
+  while ( v0 < mem<u8>(gc<u8>(0x804A3294)) )
   {
     v3 = mem<u8>(reinterpret_cast<u8*>(v2) + 4661);
     v2 = P((s32*)((char*)v2 + 1));
@@ -58,7 +58,7 @@ s32 b_pl_recover_bed() {
     mem<s32>(v4 + (789)) = P(mem<s32>(v4 + (791)));
     mem<u16>(reinterpret_cast<u8*>(v4) + 3352) = P(mem<u16>(reinterpret_cast<u8*>(v4) + 3354));
     mem<u16>(reinterpret_cast<u8*>(v4) + 3350) = 0;
-    G<s16>(0x804A329E) = 100 * G<u8>(0x804A329C);
+    mem<s16>(gc<u8>(0x804A329E)) = P(100 * mem<u8>(gc<u8>(0x804A329C)));
   }
   return result;
 }
@@ -202,8 +202,8 @@ s32 b_get_range(s32 a1) {
 
   v1 = P(&g_frameCount);
   v2 = P(&g_frameCount);
-  v3 = G<u8>(0x804A3294);
-  if ( G<u8>(0x804A3294) <= 0 )
+  v3 = mem<u8>(gc<u8>(0x804A3294));
+  if ( mem<u8>(gc<u8>(0x804A3294)) <= 0 )
   {
 LABEL_12:
     v6 = 0;
@@ -217,8 +217,8 @@ LABEL_12:
         v5 = 1;
       else
         v5 = mem<u16>(reinterpret_cast<u8*>(v4) + 3338) == 81
-          || hiword((&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v2) + 4661) + 835]) == 81
-          || loword((&g_gameFrames)[53 * mem<s8>(reinterpret_cast<u8*>(v2) + 4661) + 834]) == 81;
+          || hiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v2) + 4661) + 835))) == 81
+          || loword(mem<s32>(gc<u8>(0x804A2064) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v2) + 4661) + 834))) == 81;
       if ( v5 )
         break;
       v2 = P((s32*)((char*)v2 + 1));
@@ -229,8 +229,8 @@ LABEL_12:
   }
   if ( v6 )
     a1 *= 2;
-  v7 = G<u8>(0x804A3294);
-  if ( G<u8>(0x804A3294) <= 0 )
+  v7 = mem<u8>(gc<u8>(0x804A3294));
+  if ( mem<u8>(gc<u8>(0x804A3294)) <= 0 )
   {
 LABEL_26:
     v10 = 0;
@@ -244,8 +244,8 @@ LABEL_26:
         v9 = 1;
       else
         v9 = mem<u16>(reinterpret_cast<u8*>(v8) + 3338) == 82
-          || hiword((&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 835]) == 82
-          || loword((&g_gameFrames)[53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 834]) == 82;
+          || hiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 835))) == 82
+          || loword(mem<s32>(gc<u8>(0x804A2064) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 834))) == 82;
       if ( v9 )
         break;
       v1 = P((s32*)((char*)v1 + 1));
@@ -267,8 +267,8 @@ s32 party_fm_equip_check(s32 a1) {
     s32 v4 = 0;
 
   v1 = P(&g_frameCount);
-  v2 = G<u8>(0x804A3294);
-  if ( G<u8>(0x804A3294) <= 0 )
+  v2 = mem<u8>(gc<u8>(0x804A3294));
+  if ( mem<u8>(gc<u8>(0x804A3294)) <= 0 )
     return 0;
   while ( 1 )
   {
@@ -277,8 +277,8 @@ s32 party_fm_equip_check(s32 a1) {
       v4 = 1;
     else
       v4 = mem<s16>(reinterpret_cast<u8*>(v3) + 3338) == a1
-        || shiword((&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 835]) == a1
-        || (s16)((&g_gameFrames)[53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 834]) == a1;
+        || shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 835))) == a1
+        || (s16)(mem<s32>(gc<u8>(0x804A2064) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 834))) == a1;
     if ( v4 )
       break;
     v1 = P((s32*)((char*)v1 + 1));
@@ -564,7 +564,7 @@ s32 b_fm_sort(s32 a1) {
     --v31;
   }
   while ( v31 );
-  result = gc_memset(P((s32)&G<s16>(0x804A3328)), 0, 400);
+  result = gc_memset(P((s32)(gc<u8>(0x804A3328))), 0, 400);
   v54 = 0;
   if ( v19 > 0 )
   {
@@ -834,7 +834,7 @@ s32 b_sub_weapon_sort(s32 a1) {
     --v31;
   }
   while ( v31 );
-  result = gc_memset(P((s32)&G<u8>(0x804A3698)), 0, 200);
+  result = gc_memset(P((s32)(gc<u8>(0x804A3698))), 0, 200);
   v42 = 0;
   if ( v19 > 0 )
   {
@@ -1144,7 +1144,7 @@ s32 b_weapon_sort(s32 a1) {
     --v31;
   }
   while ( v31 );
-  result = gc_memset(P((s32)&G<u8>(0x804A34B8)), 0, 480);
+  result = gc_memset(P((s32)(gc<u8>(0x804A34B8))), 0, 480);
   v54 = 0;
   if ( v19 > 0 )
   {
@@ -1476,7 +1476,7 @@ s32 b_item_sort(s32 a1) {
     --v39;
   }
   while ( v39 );
-  result = gc_memset(P((s32)&G<u8>(0x804A32A8)), 0, 128);
+  result = gc_memset(P((s32)(gc<u8>(0x804A32A8))), 0, 128);
   v59 = 0;
   if ( v27 > 0 )
   {
@@ -1917,21 +1917,21 @@ s32 b_item_use_sub_gamen(s32 a1, s32 a2) {
       }
       break;
     case 6:
-      if ( ((&g_frameCount)[53 * a2 + 837] & 9) != 0 )
+      if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 837)) & 9) != 0 )
       {
         v2 = 1;
-        mem<u16>((u32)(&G<u8>(0x804A2D76)) + 2 * (106 * a2)) &= 0xFFF6u;
+        mem<u16>((gc<u8>(0x804A2D76)) + 2 * (106 * a2)) &= 0xFFF6u;
       }
       break;
     case 7:
       v9 = 0;
       v10 = P(&g_frameCount);
-      v11 = G<u8>(0x804A3294);
-      if ( G<u8>(0x804A3294) > 0 )
+      v11 = mem<u8>(gc<u8>(0x804A3294));
+      if ( mem<u8>(gc<u8>(0x804A3294)) > 0 )
       {
         do
         {
-          if ( ((&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v10) + 4661) + 837] & 9) != 0 )
+          if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v10) + 4661) + 837)) & 9) != 0 )
             ++v9;
           v10 = P((s32*)((char*)v10 + 1));
           --v11;
@@ -1941,18 +1941,18 @@ s32 b_item_use_sub_gamen(s32 a1, s32 a2) {
       if ( v9 )
       {
         v12 = P(&g_frameCount);
-        for ( i = 0; i < G<u8>(0x804A3294); ++i )
+        for ( i = 0; i < mem<u8>(gc<u8>(0x804A3294)); ++i )
         {
           v14 = mem<u8>(reinterpret_cast<u8*>(v12) + 4661);
           v12 = P((s32*)((char*)v12 + 1));
-          (&g_frameCount)[53 * v14 + 837] = set_loword((&g_frameCount)[53 * v14 + 837], loword((&g_frameCount)[53 * v14 + 837]) & (0xFFF6u));
+          mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v14 + 837)) = P(set_loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v14 + 837)), loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v14 + 837))) & (0xFFF6u)));
         }
         v2 = 1;
       }
       break;
     case 15:
       v15 = P(&(&g_frameCount)[53 * a2]);
-      v16 = P((u32*)((char*)&G<u8>(0x804A2CBC) + 212 * a2));
+      v16 = P((u32*)((char*)(gc<u8>(0x804A2CBC)) + 212 * a2));
       v17 = mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
       mem<s32>(v15 + (790)) += v17;
       mem<s32>(v15 + (791)) += v17;
@@ -1965,39 +1965,39 @@ s32 b_item_use_sub_gamen(s32 a1, s32 a2) {
       v2 = 1;
       break;
     case 16:
-      (&g_frameCount)[53 * a2 + 794] += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
-      if ( mem<s32>((u32)(&G<u8>(0x804A2CC8)) + 4 * (53 * a2)) > 999 )
-        mem<u32>((u32)(&G<u8>(0x804A2CC8)) + 4 * (53 * a2)) = 999;
+      mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 794)) += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
+      if ( mem<s32>((gc<u8>(0x804A2CC8)) + 4 * (53 * a2)) > 999 )
+        mem<u32>((gc<u8>(0x804A2CC8)) + 4 * (53 * a2)) = 999;
       v2 = 1;
       break;
     case 17:
-      (&g_frameCount)[53 * a2 + 795] += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
-      if ( mem<s32>((u32)(&G<u8>(0x804A2CCC)) + 4 * (53 * a2)) > 999 )
-        mem<u32>((u32)(&G<u8>(0x804A2CCC)) + 4 * (53 * a2)) = 999;
+      mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 795)) += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
+      if ( mem<s32>((gc<u8>(0x804A2CCC)) + 4 * (53 * a2)) > 999 )
+        mem<u32>((gc<u8>(0x804A2CCC)) + 4 * (53 * a2)) = 999;
       v2 = 1;
       break;
     case 18:
-      (&g_frameCount)[53 * a2 + 796] += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
-      if ( mem<s32>((u32)(&G<u8>(0x804A2CD0)) + 4 * (53 * a2)) > 999 )
-        mem<u32>((u32)(&G<u8>(0x804A2CD0)) + 4 * (53 * a2)) = 999;
+      mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 796)) += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
+      if ( mem<s32>((gc<u8>(0x804A2CD0)) + 4 * (53 * a2)) > 999 )
+        mem<u32>((gc<u8>(0x804A2CD0)) + 4 * (53 * a2)) = 999;
       v2 = 1;
       break;
     case 19:
-      (&g_frameCount)[53 * a2 + 797] += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
-      if ( mem<s32>((u32)(&G<u8>(0x804A2CD4)) + 4 * (53 * a2)) > 200 )
-        mem<u32>((u32)(&G<u8>(0x804A2CD4)) + 4 * (53 * a2)) = 200;
+      mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 797)) += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
+      if ( mem<s32>((gc<u8>(0x804A2CD4)) + 4 * (53 * a2)) > 200 )
+        mem<u32>((gc<u8>(0x804A2CD4)) + 4 * (53 * a2)) = 200;
       v2 = 1;
       break;
     case 28:
-      (&g_frameCount)[53 * a2 + 792] += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
-      if ( mem<s32>((u32)(&G<u8>(0x804A2CC0)) + 4 * (53 * a2)) > 100 )
-        mem<u32>((u32)(&G<u8>(0x804A2CC0)) + 4 * (53 * a2)) = 100;
+      mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 792)) += mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2));
+      if ( mem<s32>((gc<u8>(0x804A2CC0)) + 4 * (53 * a2)) > 100 )
+        mem<u32>((gc<u8>(0x804A2CC0)) + 4 * (53 * a2)) = 100;
       v2 = 1;
       break;
     case 30:
-      (&g_frameCount)[53 * a2 + 838] = set_loword((&g_frameCount)[53 * a2 + 838], loword((&g_frameCount)[53 * a2 + 838]) + (mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2))));
-      if ( mem<s16>((u32)(&G<u8>(0x804A2D7A)) + 2 * (106 * a2)) > 99 )
-        mem<u16>((u32)(&G<u8>(0x804A2D7A)) + 2 * (106 * a2)) = 99;
+      mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 838)) = P(set_loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 838)), loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 838))) + (mem<u32>(gc<u8>(0x803263E8) + 2 * (18 * a1 + 2)))));
+      if ( mem<s16>((gc<u8>(0x804A2D7A)) + 2 * (106 * a2)) > 99 )
+        mem<u16>((gc<u8>(0x804A2D7A)) + 2 * (106 * a2)) = 99;
       v2 = 1;
       break;
     case 31:
@@ -2045,7 +2045,7 @@ s32 b_get_item_caption(s32 a1) {
 
 // 800D5720 b_get_status_wep_change__FP17B_SUB_GAME_STATUSii
 s32 b_get_status_wep_change(u8* a1, s32 a2, s32 a3) {
-  return btl_get_status( P(a1), a2, (s16)((u32)((&g_frameCount)[53 * a2 + 834]) >> 16), (s16)((&g_frameCount)[53 * a2 + 834]), (s16)((u32)((&g_frameCount)[53 * a2 + 835]) >> 16), (s16)((&g_frameCount)[53 * a2 + 835]), a3);
+  return btl_get_status( P(a1), a2, shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 834))), (s16)(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 834))), shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 835))), (s16)(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 835))), a3);
 }
 
 // 800D5764 b_get_status_fm_change__FP17B_SUB_GAME_STATUSiii
@@ -2106,7 +2106,7 @@ s32 btl_get_status(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7) {
     at<u32>(a1, 12) = 100;
   if ( at<s32>(a1, 16) > 100 )
     at<u32>(a1, 16) = 100;
-  v17 = P((u8*)&(&G<s32>(0x804A2CA8))[v9]);
+  v17 = P((u8*)(gc<u8>(0x804A2CA8) + 4 * (v9)));
   at<u32>(a1, 20) = P(b_get_power_wfm(P(v17), a7, a3, a4, a5, a6));
   at<u32>(a1, 28) = P(b_get_armor_wfm(P(v17), a7, a3, a4, a5, a6));
   at<u32>(a1, 24) = P(b_get_shield_wfm(P(v17), a7, a3, a4, a5, a6));
@@ -2523,8 +2523,8 @@ s32 b_waza_sub_gamen(s32 a1, s32 a2) {
     {
       v8 = 0;
       v9 = P(&g_frameCount);
-      v10 = G<u8>(0x804A3294);
-      if ( G<u8>(0x804A3294) > 0 )
+      v10 = mem<u8>(gc<u8>(0x804A3294));
+      if ( mem<u8>(gc<u8>(0x804A3294)) > 0 )
       {
         do
         {
@@ -2540,11 +2540,11 @@ s32 b_waza_sub_gamen(s32 a1, s32 a2) {
       {
         v12 = P(&g_frameCount);
         v13 = mem<s32>(gc<u8>(0x80335918) + 4 * (9 * a1 + 1));
-        for ( i = 0; i < G<u8>(0x804A3294); ++i )
+        for ( i = 0; i < mem<u8>(gc<u8>(0x804A3294)); ++i )
         {
           v15 = P(&(&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v12) + 4661)]);
-          v16 = P((u32*)((char*)&G<u8>(0x804A2CBC) + 212 * mem<s8>(reinterpret_cast<u8*>(v12) + 4661)));
-          v17 = P((u32*)((char*)&G<u8>(0x804A2CB4) + 212 * mem<s8>(reinterpret_cast<u8*>(v12) + 4661)));
+          v16 = P((u32*)((char*)(gc<u8>(0x804A2CBC)) + 212 * mem<s8>(reinterpret_cast<u8*>(v12) + 4661)));
+          v17 = P((u32*)((char*)(gc<u8>(0x804A2CB4)) + 212 * mem<s8>(reinterpret_cast<u8*>(v12) + 4661)));
           mem<s32>(v15 + (789)) += mem<s32>(v15 + (791)) * v13 / 100;
           if ( mem<s32>(v15 + (789)) > mem<u32>(v16) )
             mem<u32>(v17) = P(mem<u32>(v16));
@@ -2560,8 +2560,8 @@ s32 b_waza_sub_gamen(s32 a1, s32 a2) {
     v3 = P(&(&g_frameCount)[53 * a2]);
     v4 = mem<s32>(v3 + (789));
     v5 = mem<s32>(v3 + (791));
-    v6 = P((u32*)((char*)&G<u8>(0x804A2CB4) + 212 * a2));
-    v7 = P((u32*)((char*)&G<u8>(0x804A2CBC) + 212 * a2));
+    v6 = P((u32*)((char*)(gc<u8>(0x804A2CB4)) + 212 * a2));
+    v7 = P((u32*)((char*)(gc<u8>(0x804A2CBC)) + 212 * a2));
     if ( v4 != v5 )
     {
       mem<u32>(v6) += v5 * mem<s32>(gc<u8>(0x80335918) + 4 * (9 * a1 + 1)) / 100;
@@ -2984,34 +2984,34 @@ s32 sp_item_add(s32 a1) {
       switch ( a1 )
       {
         case 11:
-          a1 = (u8)G<u8>(0x804A329D) + 1;
-          G<u8>(0x804A329D) = a1;
+          a1 = (u8)mem<u8>(gc<u8>(0x804A329D)) + 1;
+          mem<u8>(gc<u8>(0x804A329D)) = P(a1);
           if ( (s8)a1 >= 4 )
           {
-            G<u8>(0x804A329D) = 0;
-            if ( ++G<u8>(0x804A329C) > 10 )
-              G<u8>(0x804A329C) = 10;
-            a1 = G<s16>(0x804A329E);
-            G<s16>(0x804A329E) += 100;
-            if ( G<s16>(0x804A329E) > 100 * G<u8>(0x804A329C) )
-              G<s16>(0x804A329E) = 100 * G<u8>(0x804A329C);
+            mem<u8>(gc<u8>(0x804A329D)) = 0;
+            if ( ++mem<u8>(gc<u8>(0x804A329C)) > 10 )
+              mem<u8>(gc<u8>(0x804A329C)) = 10;
+            a1 = mem<s16>(gc<u8>(0x804A329E));
+            mem<s16>(gc<u8>(0x804A329E)) += 100;
+            if ( mem<s16>(gc<u8>(0x804A329E)) > 100 * mem<u8>(gc<u8>(0x804A329C)) )
+              mem<s16>(gc<u8>(0x804A329E)) = P(100 * mem<u8>(gc<u8>(0x804A329C)));
           }
           break;
         case 12:
-          if ( ++G<u8>(0x804A329C) > 10 )
-            G<u8>(0x804A329C) = 10;
-          a1 = G<s16>(0x804A329E);
-          G<s16>(0x804A329E) += 100;
-          if ( G<s16>(0x804A329E) > 100 * G<u8>(0x804A329C) )
-            G<s16>(0x804A329E) = 100 * G<u8>(0x804A329C);
+          if ( ++mem<u8>(gc<u8>(0x804A329C)) > 10 )
+            mem<u8>(gc<u8>(0x804A329C)) = 10;
+          a1 = mem<s16>(gc<u8>(0x804A329E));
+          mem<s16>(gc<u8>(0x804A329E)) += 100;
+          if ( mem<s16>(gc<u8>(0x804A329E)) > 100 * mem<u8>(gc<u8>(0x804A329C)) )
+            mem<s16>(gc<u8>(0x804A329E)) = P(100 * mem<u8>(gc<u8>(0x804A329C)));
           break;
         case 13:
-          if ( ++G<s32>(0x804A2CA0) > 9999 )
-            G<s32>(0x804A2CA0) = 9999;
+          if ( ++mem<s32>(gc<u8>(0x804A2CA0)) > 9999 )
+            mem<s32>(gc<u8>(0x804A2CA0)) = 9999;
           return G<s16>(0x804A2A86)++;
         case 14:
-          if ( ++G<s32>(0x804A2C9C) > 9999 )
-            G<s32>(0x804A2C9C) = 9999;
+          if ( ++mem<s32>(gc<u8>(0x804A2C9C)) > 9999 )
+            mem<s32>(gc<u8>(0x804A2C9C)) = 9999;
           return G<s16>(0x804A2A84)++;
       }
     }
@@ -3067,10 +3067,10 @@ s32 sp_item_add(s32 a1) {
     {
       v1 = 25;
     }
-    a1 = G<s16>(0x804A329E);
-    G<s16>(0x804A329E) += v1;
-    if ( G<s16>(0x804A329E) > 100 * G<u8>(0x804A329C) )
-      G<s16>(0x804A329E) = 100 * G<u8>(0x804A329C);
+    a1 = mem<s16>(gc<u8>(0x804A329E));
+    mem<s16>(gc<u8>(0x804A329E)) += v1;
+    if ( mem<s16>(gc<u8>(0x804A329E)) > 100 * mem<u8>(gc<u8>(0x804A329C)) )
+      mem<s16>(gc<u8>(0x804A329E)) = P(100 * mem<u8>(gc<u8>(0x804A329C)));
   }
   return a1;
 }
@@ -3274,7 +3274,7 @@ s32 item_add(s32 a1) {
     return 0;
   if ( v2 == 0x40000 )
   {
-    if ( v1 >= 1 && v1 <= 5 && G<s16>(0x804A329E) >= 100 * G<u8>(0x804A329C) )
+    if ( v1 >= 1 && v1 <= 5 && mem<s16>(gc<u8>(0x804A329E)) >= 100 * mem<u8>(gc<u8>(0x804A329C)) )
       return 0;
     sp_item_add(v1);
     check_target_data(27);
@@ -3314,20 +3314,20 @@ s32 item_add(s32 a1) {
     }
     else if ( v2 == 393216 )
     {
-      if ( G<s32>(0x804A2C94) >= 9999999 )
+      if ( mem<s32>(gc<u8>(0x804A2C94)) >= 9999999 )
         return 0;
-      G<s32>(0x804A2C94) += v1;
-      if ( G<s32>(0x804A2C94) > 9999999 )
-        G<s32>(0x804A2C94) = 9999999;
+      mem<s32>(gc<u8>(0x804A2C94)) += v1;
+      if ( mem<s32>(gc<u8>(0x804A2C94)) > 9999999 )
+        mem<s32>(gc<u8>(0x804A2C94)) = 9999999;
       G<s32>(0x804A2A7C) += v1;
     }
     else if ( v2 == 327680 )
     {
-      if ( G<s32>(0x804A2C98) >= 9999999 )
+      if ( mem<s32>(gc<u8>(0x804A2C98)) >= 9999999 )
         return 0;
-      G<s32>(0x804A2C98) += v1;
-      if ( G<s32>(0x804A2C98) > 9999999 )
-        G<s32>(0x804A2C98) = 9999999;
+      mem<s32>(gc<u8>(0x804A2C98)) += v1;
+      if ( mem<s32>(gc<u8>(0x804A2C98)) > 9999999 )
+        mem<s32>(gc<u8>(0x804A2C98)) = 9999999;
     }
   }
   else if ( v2 == 0x20000 )
@@ -3524,9 +3524,9 @@ s32 item_add(s32 a1) {
       }
       if ( v146 >= 0 )
       {
-        if ( byte2((&g_frameCount)[v146 + 1422]) + lobyte((&g_frameCount)[v146 + 1422]) >= 9 )
+        if ( byte2(mem<s32>(gc<u8>(0x804A2060) + 4 * (v146 + 1422))) + lobyte(mem<s32>(gc<u8>(0x804A2060) + 4 * (v146 + 1422))) >= 9 )
           return 0;
-        ++mem<u8>((u32)(&G<u8>(0x804A369A)) + 1 * (4 * v146));
+        ++mem<u8>((gc<u8>(0x804A369A)) + 1 * (4 * v146));
       }
       else
       {
@@ -3796,9 +3796,9 @@ s32 item_add(s32 a1) {
     }
     if ( v6 >= 0 )
     {
-      if ( mem<u8>((u32)(&G<u8>(0x804A32AA)) + 1 * (4 * v6)) >= 9u )
+      if ( mem<u8>((gc<u8>(0x804A32AA)) + 1 * (4 * v6)) >= 9u )
         return 0;
-      ++mem<u8>((u32)(&G<u8>(0x804A32AA)) + 1 * (4 * v6));
+      ++mem<u8>((gc<u8>(0x804A32AA)) + 1 * (4 * v6));
     }
     else
     {
@@ -3926,7 +3926,7 @@ s32 item_sub(s32 a1) {
   if ( v2 >= 0 )
   {
     a1 = (s32)&g_frameCount;
-    v13 = P((char*)&G<u8>(0x804A32AA) + 4 * v2);
+    v13 = P((char*)(gc<u8>(0x804A32AA)) + 4 * v2);
     if ( *v13 )
     {
       a1 = (u8)*v13;
@@ -4007,8 +4007,8 @@ s32 pl_del(s32 a1) {
 
   v1 = 0;
   v2 = P(&g_frameCount);
-  v3 = G<u8>(0x804A3294);
-  if ( G<u8>(0x804A3294) > 0 )
+  v3 = mem<u8>(gc<u8>(0x804A3294));
+  if ( mem<u8>(gc<u8>(0x804A3294)) > 0 )
   {
     do
     {
@@ -4020,12 +4020,12 @@ s32 pl_del(s32 a1) {
     }
     while ( v3 );
   }
-  if ( v1 != G<u8>(0x804A3294) )
+  if ( v1 != mem<u8>(gc<u8>(0x804A3294)) )
   {
     v4 = P(&g_frameCount);
     v5 = 0;
-    v6 = G<u8>(0x804A3294);
-    if ( G<u8>(0x804A3294) > 0 )
+    v6 = mem<u8>(gc<u8>(0x804A3294));
+    if ( mem<u8>(gc<u8>(0x804A3294)) > 0 )
     {
       do
       {
@@ -4039,15 +4039,15 @@ s32 pl_del(s32 a1) {
     }
     v7 = v5;
     v8 = P((char*)&g_frameCount + v5);
-    while ( v7 < G<u8>(0x804A3294) - 1 )
+    while ( v7 < mem<u8>(gc<u8>(0x804A3294)) - 1 )
     {
       ++v7;
       v8[4661] = v8[4662];
       ++v8;
     }
     v9 = 53 * a1;
-    --G<u8>(0x804A3294);
-    v10 = (s16)((u32)((&g_frameCount)[53 * a1 + 832]) >> 16);
+    --mem<u8>(gc<u8>(0x804A3294));
+    v10 = shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a1 + 832)));
     if ( (v10 & 0x8000u) == 0 )
     {
       v11 = P(&g_frameCount);
@@ -4473,11 +4473,11 @@ s32 pl_add(s32 a1) {
 
   v3 = a1 & 0xF;
   result = (s32)&g_frameCount;
-  v4 = G<u8>(0x804A3294);
-  if ( G<u8>(0x804A3294) <= 0 )
+  v4 = mem<u8>(gc<u8>(0x804A3294));
+  if ( mem<u8>(gc<u8>(0x804A3294)) <= 0 )
   {
 LABEL_4:
-    v5 = P((char*)&g_frameCount + G<u8>(0x804A3294)++);
+    v5 = P((char*)&g_frameCount + mem<u8>(gc<u8>(0x804A3294))++);
     v5[4661] = v3;
     if ( a1 == 33 )
     {
@@ -4485,12 +4485,12 @@ LABEL_4:
       v7 = P(&(&g_frameCount)[53 * v3]);
       v8 = mem<s32>(v7 + (787));
       v9 = mem<s32>(v7 + (786));
-      v10 = P(&(&G<s32>(0x804A2CA8))[53 * v3]);
+      v10 = P((gc<u8>(0x804A2CA8) + 4 * (53 * v3)));
       if ( v8 != 1 )
       {
         v11 = P(v10 - 1);
-        v13 = P(&(&G<s32>(0x804A2CB0))[53 * v3]);
-        v12 = (&g_frameCount)[v6 + 788];
+        v13 = P((gc<u8>(0x804A2CB0) + 4 * (53 * v3)));
+        v12 = mem<s32>(gc<u8>(0x804A2060) + 4 * (v6 + 788));
         v14 = P((s32*)(gc<u8>(0x80328200)));
         v15 = 23;
         do
@@ -4528,7 +4528,7 @@ LABEL_4:
         v25 = mem<u32>(v19 + (1));
         mem<s32>(v10) = P(v24);
         v26 = mem<u32>(v19 + (2));
-        mem<u32>((u32)(&G<u8>(0x804A2CAC)) + 4 * (53 * v3)) = v25;
+        mem<u32>((gc<u8>(0x804A2CAC)) + 4 * (53 * v3)) = P(v25);
         v27 = mem<u32>(v19 + (3));
         mem<s32>(v13) = P(v26);
         v28 = mem<u32>(v19 + (4));
@@ -4627,7 +4627,7 @@ LABEL_4:
       v71 = P(&(&g_frameCount)[53 * v3]);
       v72 = mem<s32>(v71 + (787));
       v73 = mem<s32>(v71 + (786));
-      v74 = P(&(&G<s32>(0x804A2CA8))[53 * v3]);
+      v74 = P((gc<u8>(0x804A2CA8) + 4 * (53 * v3)));
       if ( v72 != 3 )
       {
         v75 = P(v74 - 1);
@@ -4672,9 +4672,9 @@ LABEL_4:
       if ( a1 == 17 )
       {
         v86 = 53 * v3;
-        if ( (&g_frameCount)[53 * v3 + 787] != 1 )
+        if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 787)) != 1 )
         {
-          v87 = P(&(&G<s32>(0x804A2CA4))[53 * v3]);
+          v87 = P((gc<u8>(0x804A2CA4) + 4 * (53 * v3)));
           v88 = P((gc<u8>(0x80327C38) + 4 * (v86 - 1)));
           v89 = 23;
           do
@@ -4710,7 +4710,7 @@ LABEL_4:
           mem<u16>(reinterpret_cast<u8*>(v92) + 3354) = P(v97);
         }
         v98 = P(&(&g_frameCount)[v86]);
-        v99 = (&g_frameCount)[v86 + 788];
+        v99 = mem<s32>(gc<u8>(0x804A2060) + 4 * (v86 + 788));
         v100 = mem<s16>(gc<u8>(0x803282BC));
         v101 = v99 + mem<s32>(gc<u8>(0x8032820C));
         v99 = set_loword(v99, hiword(mem<s32>(gc<u8>(0x803282BE))));
@@ -4731,7 +4731,7 @@ LABEL_4:
       else
       {
         v104 = 53 * v3;
-        v105 = P(&(&G<s32>(0x804A2CA4))[53 * v3]);
+        v105 = P((gc<u8>(0x804A2CA4) + 4 * (53 * v3)));
         v106 = P((gc<u8>(0x80327C38) + 4 * (53 * v3 - 1)));
         v107 = 23;
         do
@@ -4766,7 +4766,7 @@ LABEL_4:
         mem<u16>(reinterpret_cast<u8*>(v110) + 3352) = P(v114);
         mem<u16>(reinterpret_cast<u8*>(v110) + 3354) = P(v115);
       }
-      item_add((s16)((u32)((&g_frameCount)[53 * v3 + 832]) >> 16) | 0x10000);
+      item_add(shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 832))) | 0x10000);
       v116 = 0;
       v117 = P(&(&g_frameCount)[53 * v3]);
       v118 = P(v117);
@@ -4789,7 +4789,7 @@ LABEL_4:
     }
     v122 = 53 * v3;
     v123 = P(&g_frameCount);
-    v124 = (s16)((u32)((&g_frameCount)[53 * v3 + 832]) >> 16);
+    v124 = shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 832)));
     v125 = 0;
     v126 = 20;
     while ( !(mem<u8>(reinterpret_cast<u8*>(v123) + 5210) + mem<u8>(reinterpret_cast<u8*>(v123) + 5211)) || mem<u16>(reinterpret_cast<u8*>(v123) + 5208) != v124 )
@@ -5133,8 +5133,8 @@ LABEL_4:
     }
     pl_status_set(v3);
     result = (s32)&(&g_frameCount)[v122];
-    mem<u32>(result + 3156) = P((&g_frameCount)[v122 + 791]);
-    mem<u16>(result + 3352) = P((&g_frameCount)[v122 + 838]);
+    mem<u32>(result + 3156) = P(mem<s32>(gc<u8>(0x804A2060) + 4 * (v122 + 791)));
+    mem<u16>(result + 3352) = P(mem<s32>(gc<u8>(0x804A2060) + 4 * (v122 + 838)));
     if ( a1 < 16 )
     {
       result = (s32)&g_frameCount + 2 * a1;

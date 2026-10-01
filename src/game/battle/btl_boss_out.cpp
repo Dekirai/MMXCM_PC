@@ -286,7 +286,7 @@ void b_boss_out_task(task_st* t) {
     case 8u:
       if ( --mem<u32>(a1 + 48) )
         goto LABEL_30;
-      G<s32>(0x804A3838) += G<s32>(0x804A3838) * mem<u32>(a1 + 44) / 100;
+      mem<s32>(gc<u8>(0x804A3838)) += mem<s32>(gc<u8>(0x804A3838)) * mem<u32>(a1 + 44) / 100;
       mem<u32>(mem<u32>(a1 + 12) + 16) = 1;
       kill_task(P(a1));
       break;

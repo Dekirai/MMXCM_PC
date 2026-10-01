@@ -1751,8 +1751,8 @@ s32 act_player_entry(u8* a1, u8* a2, task_st* t, s32 a4) {
 
   b_player_entry(P(t));
   b_fm_hz_check();
-  v6 = G<u8>(0x804A3294);
-  if ( G<u8>(0x804A3294) > 3 )
+  v6 = mem<u8>(gc<u8>(0x804A3294));
+  if ( mem<u8>(gc<u8>(0x804A3294)) > 3 )
     v6 = 3;
   v7 = P(&g_frameCount);
   v8 = 0;
