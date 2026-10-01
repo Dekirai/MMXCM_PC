@@ -23,6 +23,8 @@ struct HostConfig {
     std::string dumpAudio;     // write the mixed sound output to this WAV file (debugging)
     int bootTarget = 0;        // 0 = normal boot, 1 = debug stage select
     bool debugText = false;    // show the developer debug prints
+    bool hidden = false;       // no window on screen and no sound output (automated runs:
+                               // --frames, unless --show)
 };
 
 HostConfig& host_config();

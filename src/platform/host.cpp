@@ -3,6 +3,7 @@
 
 #include "common/dol.h"
 #include "common/log.h"
+#include "platform/audio.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_present.h"
 #include "platform/crash.h"
@@ -119,6 +120,7 @@ void save_screenshot(const std::string& path) {
 
 void shutdown() {
     if (!g_config.screenshotPath.empty()) save_screenshot(g_config.screenshotPath);
+    audio::shutdown();
     if (g_context) SDL_GL_DestroyContext(g_context);
     if (g_window) SDL_DestroyWindow(g_window);
     SDL_Quit();
@@ -332,6 +334,7 @@ static bool validate_root(std::string& error) {
 int main(int argc, char** argv) {
     install_crash_handler();
     load_settings();
+    bool show = false;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : std::string(); };
@@ -348,7 +351,10 @@ int main(int argc, char** argv) {
         else if (a == "--dump-audio") g_config.dumpAudio = next();
         else if (a == "--boot") g_config.bootTarget = std::atoi(next().c_str());
         else if (a == "--debug-text") g_config.debugText = true;
+        else if (a == "--hidden") g_config.hidden = true;
+        else if (a == "--show") show = true;
     }
+    if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO)) {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return 1;
@@ -364,7 +370,8 @@ int main(int argc, char** argv) {
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     g_window = SDL_CreateWindow("Mega Man X Command Mission", g_config.windowWidth, g_config.windowHeight,
                                 SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
-                                    (g_config.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
+                                    (g_config.fullscreen ? SDL_WINDOW_FULLSCREEN : 0) |
+                                    (g_config.hidden ? SDL_WINDOW_HIDDEN : 0));
     if (!g_window) host_fatal("cannot create window: %s", SDL_GetError());
     g_context = SDL_GL_CreateContext(g_window);
     if (!g_context) host_fatal("cannot create OpenGL 3.3 context: %s", SDL_GetError());
@@ -372,6 +379,7 @@ int main(int argc, char** argv) {
     SDL_GL_SetSwapInterval(0);
     if (!gl_load()) host_fatal("OpenGL 3.3 is required");
     gx_init(g_config.renderScale);
+    if (!g_config.hidden) audio::init();
     log_info("starting game (data: %s)", g_config.gameRoot.string().c_str());
     game_main();
     shutdown();
