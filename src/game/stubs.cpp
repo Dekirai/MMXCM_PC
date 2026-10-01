@@ -20,7 +20,6 @@ task_st* completing_child(task_st* parent, s32 value) {
     return t;
 }
 }  // namespace
-void do_anten() {}
 
 // Parent tasks wait for child_done; these finish immediately.
 namespace {

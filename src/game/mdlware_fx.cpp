@@ -5,6 +5,8 @@
 
 #include "game/game.h"
 
+#include <cstdlib>
+
 void apply_material(const u8* m, s16 texIndexOverride);
 void eob_skin_public(const EobEntry* e, const MATRIX* bones, VECTOR3D* pos, VECTOR3D* nrm);
 f32 anten_value();
@@ -580,6 +582,57 @@ void do_focus() {
         set_texel_offset(0.0f, 0.0f);
         draw_poly(v, 4, 1);
     }
+}
+
+// Transmission overlay of the cut scenes: darkens what lies beyond the
+// anten distance and, for parameters 1-3, scrolls static noise over the
+// left half, the right half or the whole screen.
+void do_anten() {
+    static f32 scroll = 0.0f, scroll2 = 0.0f;
+    f32 n = g_persp * 0.25f;
+    f32 av = anten_value();
+    f32 depth = 1.0f + (((av * n) / (300000.0f - n)) - ((300000.0f * n) / (300000.0f - n))) / av;
+    f32 z = -depth;
+    set_render_state(1);
+    set_render_state(3);
+    set_render_state(18);
+    set_render_state(10);
+    set_render_state(12);
+    set_render_state(7);
+    const u32 shade = static_cast<u32>(static_cast<s32>(anten_alpha()));
+    POLY_DIRECT v[4] = {{0.0f, 0.0f, z, shade, 0.0f, 0.0f},
+                        {640.0f, 0.0f, z, shade, 1.0f, 0.0f},
+                        {0.0f, 448.0f, z, shade, 0.0f, 1.0f},
+                        {640.0f, 448.0f, z, shade, 1.0f, 1.0f}};
+    set_current_texture(name2id("white"), 0);
+    set_texel_offset(0.0f, 0.0f);
+    draw_poly(v, 4, 1);
+    const s16 mode = anten_param();
+    if (!mode) return;
+    set_render_state(1);
+    set_render_state(3);
+    set_render_state(18);
+    set_render_state(10);
+    set_render_state(12);
+    set_render_state(mode == 3 ? 6 : 8);
+    const f32 x0 = mode == 2 ? 320.0f : 0.0f;
+    const f32 x1 = x0 + (mode == 3 ? 640.0f : 320.0f);
+    auto layer = [&](u32 color, f32 vOff, const char* tex) {
+        v[0] = {x0, 0.0f, z, color, 0.0f, vOff};
+        v[1] = {x1, 0.0f, z, color, 1.0f, vOff};
+        v[2] = {x0, 448.0f, z, color, 0.0f, 1.0f + vOff};
+        v[3] = {x1, 448.0f, z, color, 1.0f, 1.0f + vOff};
+        set_current_texture(name2id(tex), 0);
+        set_texel_offset(0.0f, 0.0f);
+        draw_poly(v, 4, 1);
+    };
+    layer(mode == 3 ? 0xFFFFFF23u : 0xFFFFFF90u, scroll, "gnoise");
+    scroll += 0.005f;
+    if (scroll >= 1.0f) scroll = 0.0f;
+    const u32 flicker = mode == 3 ? 4 * (std::rand() % 4) + 8 : 20 * (std::rand() % 4) + 64;
+    layer(flicker | 0xFFFFFF00u, scroll2, "gnoise2");
+    scroll2 += 0.3f;
+    if (scroll2 >= 2.0f) scroll2 = 0.0f;
 }
 
 // ------------------------------------------------------- data accessors
