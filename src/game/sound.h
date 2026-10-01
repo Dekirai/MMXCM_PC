@@ -1,5 +1,5 @@
-// Capcom sound library (slib.a): the game-facing functions are translated
-// in game/snd (Stream_*, Se_*, set_*), the driver underneath is native.
+// Capcom sound library (slib.a) and MusyX, translated in game/snd; the
+// hardware below them (audio DMA, DSP) is native (snd_manual.cpp).
 #pragma once
 
 #include "game/snd/snd.h"

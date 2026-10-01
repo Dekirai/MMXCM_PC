@@ -5,4 +5,4 @@
 void stub_log(const char* name);
 void stub_complete(task_st* parent);
 
-void lockon(task_st* a1) { stub_log("lockon"); }
+

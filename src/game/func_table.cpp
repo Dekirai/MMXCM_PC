@@ -108,6 +108,11 @@ void gadget(task_st* t);
 s32 make_gadget(u8* a1, task_st* t);
 s32 get_ta_offset(s16 a1, s16* a2);
 f32 get_ts_offset(s16 a1, f32* a2, f32* a3);
+void stage_name(task_st* t);
+void make_stage_name(task_st* parent);
+void lockon(task_st* t);
+void entry_lockon(s16* id, f32* x, f32* y, f32* z, s32* state);
+void make_lockon(task_st* parent);
 void demomenu(task_st* t);
 void make_demomenu(task_st* t);
 s32 hokan_cel_key(u8* a1);
@@ -2758,6 +2763,11 @@ const FuncEntry kFuncs[] = {
     {0x8004C878u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_gadget))},
     {0x8004CCD0u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, s16*)>(&get_ta_offset))},
     {0x8004D524u, reinterpret_cast<void*>(static_cast<f32 (*)(s16, f32*, f32*)>(&get_ts_offset))},
+    {0x8004E18Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&stage_name))},
+    {0x8004E454u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_stage_name))},
+    {0x8004E4ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&lockon))},
+    {0x8004EC80u, reinterpret_cast<void*>(static_cast<void (*)(s16*, f32*, f32*, f32*, s32*)>(&entry_lockon))},
+    {0x8004EDECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_lockon))},
     {0x8004EE2Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&demomenu))},
     {0x8004F078u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_demomenu))},
     {0x8004F0B8u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&hokan_cel_key))},

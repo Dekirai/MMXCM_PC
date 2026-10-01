@@ -30,10 +30,7 @@ void done_task(task_st* t, const char* what) {
     kill_task(t);
 }
 }  // namespace
-void make_lockon(task_st*) {}
-void make_stage_name(task_st*) {}
 void make_dbgwin(task_st*) {}
-void entry_lockon(s16*, f32*, f32*, f32*, s32*) {}
 
 // Helpers for the generated placeholders in stubs_auto.cpp.
 void stub_log(const char* name) { log_once("%s: not implemented yet", name); }

@@ -297,6 +297,7 @@ void disp_free_circle(MATRIX* m, f32 scale, u32 c0, u32 c1, u32 c2, u32 c3, s32 
 void init_lens();
 void disp_sprite3d3(f32 x, f32 y, f32 z, s16 offset, f32 size, f32 aspect, u32 c0, u32 c1, u32 c2, u32 c3, s32 blend);
 void disp_sprite3d2(f32 x, f32 y, f32 z, s16 a4, s16 a5, s16 pattern, s16 a7, f32 a8, f32 a9, u32 color);
+void disp_sprite3d(f32 x, f32 y, f32 z, s16 rot, f32 size, s16 cell, u32 color, s32 blend);
 void init_sprite3d();
 void disp_scm(s16 group, s16 index);
 void init_scm();

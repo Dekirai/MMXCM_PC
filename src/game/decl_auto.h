@@ -4,4 +4,4 @@
 
 #include "game/engine.h"
 
-void lockon(task_st* a1);  // cockpit.o
+

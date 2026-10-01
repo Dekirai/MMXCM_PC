@@ -399,6 +399,92 @@ void disp_sprite3d2(f32 x, f32 y, f32 z, s16 offset, s16 rot, s16 pattern, s16 f
         entry_cmd(c, blend == 17 ? 22 : 19);
 }
 
+namespace {
+// Texture cell of the simple 3D sprites (24 bytes, main.dol 0x802BDCC0).
+struct Sprite3dCell {
+    be_u64 tex;           // +0
+    be_u16 u, v;          // +8 +10 top left texel
+    be_s16 w, h;          // +12 +14
+    be_s16 texW, texH;    // +16 +18
+    u32 pad;
+};
+static_assert(sizeof(Sprite3dCell) == 24);
+
+// A camera-facing quad: square, or twice as tall when rotated.
+void draw_sprite3d(cmd_st* c) {
+    set_render_state(2);
+    set_render_state(3);
+    set_render_state(10);
+    set_render_state(12);
+    set_render_state(c->at<s32>(32));
+    if (c->at<s16>(24) == 2)
+        set_render_state(c->at<u32>(28) == 0x197B31FFu ? 6 : 9);
+    else
+        set_render_state(7);
+    f32 dy = c->at<f32>(12) - g_camPos.y;
+    f32 dx = c->at<f32>(8) - g_camPos.x;
+    f32 dz = c->at<f32>(16) - g_camPos.z;
+    f32 d = get_sqrt(dz * dz + (dx * dx + dy * dy));
+    f32 size = c->at<f32>(20);
+    if (size < 0.0f) {
+        size = size * -1.0f;
+    } else {
+        f32 k = (d - c->at<f32>(20)) / d;
+        dx *= k;
+        dy *= k;
+        dz *= k;
+    }
+    MATRIX m = g_camera;
+    trans_matrix(dx, dy, dz, &m);
+    mul_matrix(&g_view, &m, &m);
+    set_matrix(&m);
+    const Sprite3dCell& cell = gc<Sprite3dCell>(0x802BDCC0)[c->at<s16>(24)];
+    const f32 texW = static_cast<f32>(cell.texW), texH = static_cast<f32>(cell.texH);
+    const f32 u0 = static_cast<f32>(cell.u) / texW, v0 = static_cast<f32>(cell.v) / texH;
+    const f32 u1 = static_cast<f32>(cell.u + cell.w - 1) / texW, v1 = static_cast<f32>(cell.v + cell.h - 1) / texH;
+    const u32 color = c->at<u32>(28);
+    POLY_DIRECT v[4];
+    if (s16 r = c->at<s16>(26)) {
+        f32 x[4], y[4];
+        rot2(-size, -2.0f * size, r, &x[0], &y[0]);
+        rot2(size, -2.0f * size, r, &x[1], &y[1]);
+        rot2(-size, 2.0f * size, r, &x[2], &y[2]);
+        rot2(size, 2.0f * size, r, &x[3], &y[3]);
+        v[0] = {x[0], y[0], 0.0f, color, u0, v0};
+        v[1] = {x[1], y[1], 0.0f, color, u1, v0};
+        v[2] = {x[2], y[2], 0.0f, color, u0, v1};
+        v[3] = {x[3], y[3], 0.0f, color, u1, v1};
+    } else {
+        v[0] = {-size, -size, 0.0f, color, u0, v0};
+        v[1] = {size, -size, 0.0f, color, u1, v0};
+        v[2] = {-size, size, 0.0f, color, u0, v1};
+        v[3] = {size, size, 0.0f, color, u1, v1};
+    }
+    set_current_texture(cell.tex, 0);
+    set_texel_offset(0.0f, 0.0f);
+    draw_poly(v, 4, 1);
+}
+}  // namespace
+
+void disp_sprite3d(f32 x, f32 y, f32 z, s16 rot, f32 size, s16 cell, u32 color, s32 blend) {
+    cmd_st* c = alloc_cmd();
+    c->func = draw_sprite3d;
+    c->at<f32>(8) = x;
+    c->at<f32>(12) = y;
+    c->at<f32>(16) = z;
+    c->at<s16>(26) = rot;
+    c->at<f32>(20) = size;
+    c->at<s16>(24) = cell;
+    c->at<u32>(28) = color;
+    c->at<s32>(32) = blend;
+    if (cell == 2)
+        entry_cmd(c, 16);
+    else if (blend == 25 || blend == 17)
+        entry_cmd(c, 22);
+    else
+        entry_cmd(c, size < 10000.0f ? 19 : 16);
+}
+
 // --------------------------------------------------------- sprite strings
 
 struct SPPAT2_TBL;
