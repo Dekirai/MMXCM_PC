@@ -4554,8 +4554,8 @@ LABEL_10:
       }
       unit_matrix(P(&t->at<u8>(88)));
       rot_x_matrix(t->at<u16>(244), P(&t->at<u8>(88)));
-      rot_y_matrix(t->at<u16>(240), P(&t->at<u8>(88)));
-      rot_z_matrix(t->at<u16>(242), P(&t->at<u8>(88)));
+      rot_y_matrix(static_cast<u16>(t->at<u32>(240) >> 16), P(&t->at<u8>(88)));
+      rot_z_matrix(static_cast<u16>(t->at<u32>(240) >> 0), P(&t->at<u8>(88)));
       scale_matrix(t->at<f32>(56), t->at<f32>(56), t->at<f32>(56), P(&t->at<u8>(88)));
       trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(88)));
       v28 = set_rgba(0xFFFFFFFF, t->at<u16>(272));
@@ -4583,15 +4583,15 @@ LABEL_10:
       t->at<f32>(56) = t->at<f32>(56) * (f32)((f32)((f64)(s32)((100 * ((v5 & 1 ^ (v5 >> 31)) - (v5 >> 31)) + 200))) / 100.0f);
       v6 = rand();
       t->at<u32>(332) = P(rol32((v6 << 30) - (v6 >> 31), 2) + (v6 >> 31));
-      v7 = get_cos(t->at<u16>(242));
+      v7 = get_cos(static_cast<u16>(t->at<u32>(240) >> 0));
       t->at<f32>(228) = t->at<f32>(252) * (f32)v7;
-      v8 = get_sin(t->at<u16>(242));
+      v8 = get_sin(static_cast<u16>(t->at<u32>(240) >> 0));
       v9 = 0.0f;
       t->at<f32>(232) = t->at<f32>(252) * (f32)v8;
       t->at<f32>(236) = v9;
-      v10 = get_cos(t->at<u16>(242));
+      v10 = get_cos(static_cast<u16>(t->at<u32>(240) >> 0));
       t->at<f32>(44) = (f32)((f32)(50.0f * (f32)(4.0f - t->at<f32>(56))) * (f32)v10) + t->at<f32>(44);
-      v11 = get_sin(t->at<u16>(242));
+      v11 = get_sin(static_cast<u16>(t->at<u32>(240) >> 0));
       t->at<f32>(48) = (f32)((f32)(50.0f * (f32)(4.0f - t->at<f32>(56))) * (f32)v11) + t->at<f32>(48);
       ++t->at<u8>(24);
     }
@@ -4604,18 +4604,18 @@ LABEL_10:
     v13 = 0.05f;
     t->at<f32>(252) = (f32)((f32)((f64)(s32)(t->at<s16>(274))) * (f32)(25.0f * t->at<f32>(256))) / 100.0f;
     t->at<f32>(56) = t->at<f32>(56) - (f32)v13;
-    v14 = get_cos(t->at<u16>(242));
+    v14 = get_cos(static_cast<u16>(t->at<u32>(240) >> 0));
     t->at<f32>(228) = t->at<f32>(252) * (f32)v14;
-    v15 = get_sin(t->at<u16>(242));
+    v15 = get_sin(static_cast<u16>(t->at<u32>(240) >> 0));
     t->at<f32>(232) = (f32)(t->at<f32>(252) * (f32)v15) + t->at<f32>(236);
-    v16 = get_cos(t->at<u16>(242));
+    v16 = get_cos(static_cast<u16>(t->at<u32>(240) >> 0));
     v34 = t->at<s16>(276) ^ 0x80000000;
     t->at<f32>(44) = t->at<f32>(44) + (f32)((f32)((f32)((f64)(s32)(t->at<s16>(276))) * (f32)v16) + t->at<f32>(228));
-    v17 = get_sin(t->at<u16>(242));
+    v17 = get_sin(static_cast<u16>(t->at<u32>(240) >> 0));
     v33 = t->at<s16>(276) ^ 0x80000000;
     v18 = 0.48f;
     t->at<f32>(48) = t->at<f32>(48) + (f32)((f32)((f32)((f64)(s32)(t->at<s16>(276))) * (f32)v17) + t->at<f32>(232));
-    t->at<u16>(240) += t->at<u16>(246);
+    t->at<u32>(240) = static_cast<u32>((t->at<u32>(240) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(static_cast<u16>(t->at<u32>(240) >> 16) + (t->at<u16>(246)))) & 0xFFFFu) << 16));
     a1 = P((u32)t->at<s16>(244));
     t->at<u16>(244) = P((u16)a1 + t->at<u16>(250));
     t->at<f32>(236) = t->at<f32>(236) + (f32)v18;
@@ -8993,7 +8993,7 @@ void eparts357_move(task_st* t) {
       t->at<f32>(44) = t->at<f32>(44) + t->at<f32>(228);
       t->at<f32>(48) = t->at<f32>(48) + t->at<f32>(232);
       t->at<f32>(52) = t->at<f32>(52) + t->at<f32>(236);
-      t->at<u16>(240) += t->at<u16>(246);
+      t->at<u32>(240) = static_cast<u32>((t->at<u32>(240) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(static_cast<u16>(t->at<u32>(240) >> 16) + (t->at<u16>(246)))) & 0xFFFFu) << 16));
       t->at<u16>(244) += t->at<u16>(250);
       a1 = P(t->at<u32>(36));
       t->at<u32>(36) = P(a1 - 1);
@@ -9096,8 +9096,8 @@ void eparts357_move(task_st* t) {
     }
     unit_matrix(P(&t->at<u8>(88)));
     rot_x_matrix(t->at<u16>(244), P(&t->at<u8>(88)));
-    rot_y_matrix(t->at<u16>(240), P(&t->at<u8>(88)));
-    rot_z_matrix(t->at<u16>(242), P(&t->at<u8>(88)));
+    rot_y_matrix(static_cast<u16>(t->at<u32>(240) >> 16), P(&t->at<u8>(88)));
+    rot_z_matrix(static_cast<u16>(t->at<u32>(240) >> 0), P(&t->at<u8>(88)));
     scale_matrix(t->at<f32>(56), t->at<f32>(56), t->at<f32>(56), P(&t->at<u8>(88)));
     trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(88)));
     v22 = set_rgba(v3, t->at<u16>(272));
@@ -14434,12 +14434,12 @@ void effect075_move(task_st* t) {
       {
         t->at<u32>(332) += rand() % 30 + 30;
         t->at<s32>(332) %= 180;
-        t->at<u32>(240) = P((u16)(t->at<u16>(248) + t->at<u16>(332)));
+        t->at<u32>(240) = P((u16)(t->at<u16>(248) + static_cast<u16>(t->at<u32>(332) >> 16)));
         unit_matrix(P(&t->at<u8>(88)));
-        v3 = (t->at<s16>(242) << 16) ^ 0x80000000;
-        rot_y_matrix((s32)(((f64)(s32)((t->at<s16>(242) << 16))) / 360.0), P(&t->at<u8>(88)));
-        v4 = (t->at<s16>(240) << 16) ^ 0x80000000;
-        rot_x_matrix((s32)(((f64)(s32)((t->at<s16>(240) << 16))) / 360.0), P(&t->at<u8>(88)));
+        v3 = (static_cast<s16>(t->at<u32>(240) >> 0) << 16) ^ 0x80000000;
+        rot_y_matrix((s32)(((f64)(s32)((static_cast<s16>(t->at<u32>(240) >> 0) << 16))) / 360.0), P(&t->at<u8>(88)));
+        v4 = (static_cast<s16>(t->at<u32>(240) >> 16) << 16) ^ 0x80000000;
+        rot_x_matrix((s32)(((f64)(s32)((static_cast<s16>(t->at<u32>(240) >> 16) << 16))) / 360.0), P(&t->at<u8>(88)));
         trans_matrix2(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(88)));
         make_eparts( 819, 0.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
         t->at<u32>(32) = 14;
@@ -14449,8 +14449,8 @@ void effect075_move(task_st* t) {
     {
       t->at<u16>(248) = P(mem<u16>(t->at<u32>(200)));
       t->at<u32>(32) = 5;
-      t->at<u16>(242) = 0;
-      t->at<u16>(240) = 0;
+      t->at<u32>(240) = static_cast<u32>((t->at<u32>(240) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 0));
+      t->at<u32>(240) = static_cast<u32>((t->at<u32>(240) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 16));
       t->at<u32>(332) = 0;
       ++t->at<u8>(24);
     }

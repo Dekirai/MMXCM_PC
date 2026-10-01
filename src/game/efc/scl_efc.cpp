@@ -1478,7 +1478,7 @@ void s0907_12345(task_st* t) {
       }
       else
       {
-        if ( t->at<u16>(64) == 1 )
+        if ( static_cast<u16>(t->at<u32>(64) >> 16) == 1 )
         {
           t->at<u16>(62) = 0;
           flag_off(1196);
@@ -1505,17 +1505,17 @@ void s0907_12345(task_st* t) {
         v24 = t->at<u16>(56);
         v25 = t->at<u16>(58);
         t->at<u16>(56) = P(v24 + v25);
-        v43 = (2949120 * t->at<s16>(66)) ^ 0x80000000;
-        if ( (s16)(v24 + v25) < -(s16)(s32)(((f64)(s32)((2949120 * t->at<s16>(66)))) / 360.0) )
+        v43 = (2949120 * static_cast<s16>(t->at<u32>(64) >> 0)) ^ 0x80000000;
+        if ( (s16)(v24 + v25) < -(s16)(s32)(((f64)(s32)((2949120 * static_cast<s16>(t->at<u32>(64) >> 0)))) / 360.0) )
         {
           ++t->at<u8>(24);
           Se_Off(0, 607);
-          v27 = t->at<s16>(66);
-          t->at<u16>(66) = P(v27 + 1);
+          v27 = static_cast<s16>(t->at<u32>(64) >> 0);
+          t->at<u32>(64) = static_cast<u32>((t->at<u32>(64) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(P(v27 + 1))) & 0xFFFFu) << 0));
           if ( v27 == 3 )
           {
             t->at<u16>(56) = 24576;
-            t->at<u16>(64) = 1;
+            t->at<u32>(64) = static_cast<u32>((t->at<u32>(64) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
           }
           else
           {
@@ -1535,17 +1535,17 @@ LABEL_55:
         v29 = t->at<u16>(56);
         v30 = t->at<u16>(58);
         t->at<u16>(56) = P(v29 + v30);
-        v45 = (2949120 * t->at<s16>(66)) ^ 0x80000000;
-        if ( (s16)(v29 + v30) > (s16)(s32)(((f64)(s32)((2949120 * t->at<s16>(66)))) / 360.0) )
+        v45 = (2949120 * static_cast<s16>(t->at<u32>(64) >> 0)) ^ 0x80000000;
+        if ( (s16)(v29 + v30) > (s16)(s32)(((f64)(s32)((2949120 * static_cast<s16>(t->at<u32>(64) >> 0)))) / 360.0) )
         {
           ++t->at<u8>(24);
           Se_Off(0, 607);
-          v32 = t->at<s16>(66);
-          t->at<u16>(66) = P(v32 + 1);
+          v32 = static_cast<s16>(t->at<u32>(64) >> 0);
+          t->at<u32>(64) = static_cast<u32>((t->at<u32>(64) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(P(v32 + 1))) & 0xFFFFu) << 0));
           if ( v32 == 2 )
           {
             t->at<u16>(56) = 0x4000;
-            t->at<u16>(64) = 1;
+            t->at<u32>(64) = static_cast<u32>((t->at<u32>(64) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
           }
           else
           {
@@ -6477,7 +6477,7 @@ void s02m17(task_st* t) {
   {
     if ( t->at<u8>(24) == 1 )
     {
-      t->at<u16>(64) += t->at<u16>(66);
+      t->at<u32>(64) = static_cast<u32>((t->at<u32>(64) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(static_cast<u16>(t->at<u32>(64) >> 16) + (static_cast<u16>(t->at<u32>(64) >> 0)))) & 0xFFFFu) << 16));
     }
     else if ( !t->at<u8>(24) )
     {
@@ -6487,8 +6487,8 @@ void s02m17(task_st* t) {
         { u64 id_ = name2id("s02m17_1"); v7 = (u32)(id_ >> 32); v8 = (u32)id_; }
         t->at<u32>(60) = P(v8);
         t->at<u32>(56) = P(v7);
-        t->at<u16>(64) = 0x8000;
-        t->at<u16>(66) = -1092;
+        t->at<u32>(64) = static_cast<u32>((t->at<u32>(64) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(0x8000)) & 0xFFFFu) << 16));
+        t->at<u32>(64) = static_cast<u32>((t->at<u32>(64) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(-1092)) & 0xFFFFu) << 0));
       }
       else if ( v2 >= 2 )
       {
@@ -6515,14 +6515,14 @@ void s02m17(task_st* t) {
         { u64 id_ = name2id("s02m17"); v3 = (u32)(id_ >> 32); v4 = (u32)id_; }
         t->at<u32>(60) = P(v4);
         t->at<u32>(56) = P(v3);
-        t->at<u16>(64) = 0x8000;
-        t->at<u16>(66) = 1092;
+        t->at<u32>(64) = static_cast<u32>((t->at<u32>(64) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(0x8000)) & 0xFFFFu) << 16));
+        t->at<u32>(64) = static_cast<u32>((t->at<u32>(64) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(1092)) & 0xFFFFu) << 0));
       }
       ++t->at<u8>(24);
     }
   }
   unit_matrix(P(&t->at<u8>(68)));
-  rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(68)));
+  rot_y_matrix(static_cast<u16>(t->at<u32>(64) >> 16), P(&t->at<u8>(68)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(68)));
   return disp_mdl(P(&t->at<u8>(68)), mem<u64>(&t->at<u8>(56)), 0, 0, -1);
 }
@@ -6543,7 +6543,7 @@ void s02m16(task_st* t) {
   {
     if ( t->at<u8>(24) == 1 )
     {
-      t->at<u16>(66) += t->at<u16>(68);
+      t->at<u32>(66) = static_cast<u32>((t->at<u32>(66) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(static_cast<u16>(t->at<u32>(66) >> 16) + (static_cast<u16>(t->at<u32>(66) >> 0)))) & 0xFFFFu) << 16));
     }
     else if ( !t->at<u8>(24) )
     {
@@ -6554,8 +6554,8 @@ void s02m16(task_st* t) {
         t->at<u32>(60) = P(v8);
         t->at<u32>(56) = P(v7);
         t->at<u16>(64) = -24576;
-        t->at<u16>(66) = -21845;
-        t->at<u16>(68) = -182;
+        t->at<u32>(66) = static_cast<u32>((t->at<u32>(66) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(-21845)) & 0xFFFFu) << 16));
+        t->at<u32>(66) = static_cast<u32>((t->at<u32>(66) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(-182)) & 0xFFFFu) << 0));
       }
       else if ( v2 >= 2 )
       {
@@ -6585,14 +6585,14 @@ void s02m16(task_st* t) {
         t->at<u32>(60) = P(v4);
         t->at<u32>(56) = P(v3);
         t->at<u16>(64) = -24576;
-        t->at<u16>(66) = 0x4000;
-        t->at<u16>(68) = 273;
+        t->at<u32>(66) = static_cast<u32>((t->at<u32>(66) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(0x4000)) & 0xFFFFu) << 16));
+        t->at<u32>(66) = static_cast<u32>((t->at<u32>(66) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(273)) & 0xFFFFu) << 0));
       }
       ++t->at<u8>(24);
     }
   }
   unit_matrix(P(&t->at<u8>(72)));
-  rot_z_matrix(t->at<u16>(66), P(&t->at<u8>(72)));
+  rot_z_matrix(static_cast<u16>(t->at<u32>(66) >> 16), P(&t->at<u8>(72)));
   rot_y_matrix(t->at<u16>(64), P(&t->at<u8>(72)));
   trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(72)));
   return disp_mdl(P(&t->at<u8>(72)), mem<u64>(&t->at<u8>(56)), 0, 0, -1);

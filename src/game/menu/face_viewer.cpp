@@ -106,21 +106,21 @@ void face_viewer(task_st* t) {
     if ( v12 || v13 )
     {
       t->at<f32>(120) = t->at<f32>(120) + 1.0f;
-      v14 = t->at<u16>(114) + 1;
-      t->at<u16>(114) = P(v14);
+      v14 = static_cast<u16>(t->at<u32>(114) >> 16) + 1;
+      t->at<u32>(114) = static_cast<u32>((t->at<u32>(114) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(P(v14))) & 0xFFFFu) << 16));
       if ( v14 == t->at<s16>(112) )
-        t->at<u16>(114) = 0;
-      v15 = t->at<u16>(116) + 1;
-      t->at<u16>(116) = P(v15);
+        t->at<u32>(114) = static_cast<u32>((t->at<u32>(114) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 16));
+      v15 = static_cast<u16>(t->at<u32>(114) >> 0) + 1;
+      t->at<u32>(114) = static_cast<u32>((t->at<u32>(114) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(P(v15))) & 0xFFFFu) << 0));
       if ( v15 == t->at<s16>(112) )
-        t->at<u16>(116) = 0;
+        t->at<u32>(114) = static_cast<u32>((t->at<u32>(114) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 0));
     }
     unit_matrix(P(&t->at<u8>(56)));
     trans_matrix(0.0f, t->at<f32>(44), 0.0f, P(&t->at<u8>(56)));
     rot_x_matrix(t->at<u16>(52), P(&t->at<u8>(56)));
     rot_y_matrix(t->at<u16>(54), P(&t->at<u8>(56)));
     trans_matrix(t->at<f32>(40), 0.0f, t->at<f32>(48), P(&t->at<u8>(56)));
-    disp_obj2( P(&t->at<u8>(56)), mem<u64>(&t->at<u8>(104)), t->at<u16>(114), 0, 0, t->at<u16>(116), 0, 0, t->at<f32>(120), 1.0f, 0xFFFFFFFF, 17, 13);
+    disp_obj2( P(&t->at<u8>(56)), mem<u64>(&t->at<u8>(104)), static_cast<u16>(t->at<u32>(114) >> 16), 0, 0, static_cast<u16>(t->at<u32>(114) >> 0), 0, 0, t->at<f32>(120), 1.0f, 0xFFFFFFFF, 17, 13);
     print_font(64, 32, P((gc<u8>(0x80252938))), 0, 2);
     v16 = t->at<f32>(124);
     if ( v16 > 0.05f )
@@ -128,9 +128,9 @@ void face_viewer(task_st* t) {
 LABEL_42:
       print_dfont(80, 128, "PLAY", 0xFFFFFFFF, 17, 2);
 LABEL_46:
-      str__FPce = P((char*)make_str("PREV %02d", t->at<s16>(114)));
+      str__FPce = P((char*)make_str("PREV %02d", static_cast<s16>(t->at<u32>(114) >> 16)));
       print_dfont(80, 80, P(str__FPce), 0xFFFFFFFF, 17, 2);
-      v19 = P((char*)make_str("NEXT %02d", t->at<s16>(116)));
+      v19 = P((char*)make_str("NEXT %02d", static_cast<s16>(t->at<u32>(114) >> 0)));
       print_dfont(80, 96, P(v19), 0xFFFFFFFF, 17, 2);
       return disp_panel(0, 0, 640, 448, 0xC2430FFu, 17, -1);
     }
@@ -158,7 +158,7 @@ LABEL_45:
     rot_x_matrix(t->at<u16>(52), P(&t->at<u8>(56)));
     rot_y_matrix(t->at<u16>(54), P(&t->at<u8>(56)));
     trans_matrix(t->at<f32>(40), 0.0f, t->at<f32>(48), P(&t->at<u8>(56)));
-    disp_obj2( P(&t->at<u8>(56)), mem<u64>(&t->at<u8>(104)), t->at<u16>(114), 0, 0, t->at<u16>(116), 0, 0, t->at<f32>(120), 1.0f, 0xFFFFFFFF, 17, 13);
+    disp_obj2( P(&t->at<u8>(56)), mem<u64>(&t->at<u8>(104)), static_cast<u16>(t->at<u32>(114) >> 16), 0, 0, static_cast<u16>(t->at<u32>(114) >> 0), 0, 0, t->at<f32>(120), 1.0f, 0xFFFFFFFF, 17, 13);
     print_font(64, 32, P((gc<u8>(0x80252938))), 0, 2);
     v17 = t->at<f32>(124);
     if ( v17 > 0.05f )

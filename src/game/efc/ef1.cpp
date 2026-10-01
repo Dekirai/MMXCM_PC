@@ -5799,7 +5799,7 @@ void effect168_move(task_st* t) {
   if ( t->at<u8>(24) )
   {
     a9 = set_rgba(mem<u32>((u32)((gc<u8>(0x80366D70))) + 4 * (5 * t->at<s16>(496) + 1)), 0);
-    { disp_sprite_custom2( P(&t->at<u8>(396)), 0, 34, 640, 372, 0, P(t->at<u32>(32) % 3 + mem<u16>((u32)((gc<u8>(0x80366D70))) + 2 * (10 * t->at<s16>(496) + 1)) + t->at<u16>(332)), 0, a9, 6); return; }
+    { disp_sprite_custom2( P(&t->at<u8>(396)), 0, 34, 640, 372, 0, P(t->at<u32>(32) % 3 + mem<u16>((u32)((gc<u8>(0x80366D70))) + 2 * (10 * t->at<s16>(496) + 1)) + static_cast<u16>(t->at<u32>(332) >> 16)), 0, a9, 6); return; }
   }
   return;
 }
@@ -7045,7 +7045,7 @@ void eparts852_move(task_st* t) {
       v12 = ((4 * t->at<u32>(32) % 360) << 16) ^ 0x80000000;
       v7 = get_cos((s32)(((f64)(s32)(((4 * t->at<u32>(32) % 360) << 16))) / v6));
       t->at<u8>(222) = P((s32)(f32)(10.0f * (f32)v7));
-      t->at<u16>(232) = P(4 * t->at<u16>(32));
+      t->at<u16>(232) = P(4 * static_cast<u16>(t->at<u32>(32) >> 16));
       do_chr_anim(P(t->at<u32>(216)));
       result = t->at<u32>(32);
       t->at<u32>(32) = P(result - 1);

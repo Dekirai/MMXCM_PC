@@ -317,7 +317,7 @@ void npc_face(task_st* t) {
           }
           else
           {
-            if ( t->at<u16>(336) == 1 )
+            if ( static_cast<u16>(t->at<u32>(336) >> 16) == 1 )
             {
               v8 = P(t->at<u32>(300));
               mem<u32>(v8 + (1)) = 0;
@@ -347,8 +347,8 @@ LABEL_17:
             mem<u16>(t->at<u32>(300) + 12) = 0;
             mem<u16>(t->at<u32>(300) + 14) = 1;
             set_chr_anim(P(t->at<u32>(300)));
-            t->at<u16>(338) = P(mem<u8>(t->at<u32>(312)) >> 7);
-            t->at<u16>(336) = 1;
+            t->at<u32>(336) = static_cast<u32>((t->at<u32>(336) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(P(mem<u8>(t->at<u32>(312)) >> 7))) & 0xFFFFu) << 0));
+            t->at<u32>(336) = static_cast<u32>((t->at<u32>(336) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
           }
           v16 = 1400.0f;
           t->at<f32>(44) = -300.0f;
@@ -378,13 +378,13 @@ LABEL_17:
         }
         else
         {
-          t->at<u16>(338) = P(v4 < 0);
+          t->at<u32>(336) = static_cast<u32>((t->at<u32>(336) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(P(v4 < 0))) & 0xFFFFu) << 0));
         }
       }
     }
   }
   g_dispMode = 0;
-  if ( t->at<u16>(336) == 1 && !g_pauseCount )
+  if ( static_cast<u16>(t->at<u32>(336) >> 16) == 1 && !g_pauseCount )
     do_chr_anim(P(t->at<u32>(300)));
   v23 = (s8)t->at<u8>(24);
   if ( v23 == 2 )
@@ -399,7 +399,7 @@ LABEL_40:
     unit_matrix(P(&t->at<u8>(252)));
     set_win_camera(P(&t->at<u8>(252)), 511.0f);
     v26 = name2id("fe2");
-    if ( mem<u64>(&t->at<u8>(320)) != v26 && t->at<u16>(338) == 1 )
+    if ( mem<u64>(&t->at<u8>(320)) != v26 && static_cast<u16>(t->at<u32>(336) >> 0) == 1 )
     {
       if ( !G<u8>(0x805ABD24) )
       {
@@ -485,7 +485,7 @@ LABEL_40:
     disp_selecteob( P(&t->at<u8>(60)), P((u8*)(t->at<u32>(300) + 792)), P((u8*)(t->at<u32>(300) + 3864)), mem<u64>(&t->at<u8>(320)), P(t->at<u32>(32) | 0xFFFFFF00), -19, 13);
     if ( t->at<u8>(25) )
     {
-      if ( t->at<u16>(338) == 1 )
+      if ( static_cast<u16>(t->at<u32>(336) >> 0) == 1 )
         t->at<u32>(340) = 17;
     }
     else
@@ -719,7 +719,7 @@ LABEL_86:
   }
   if ( v23 >= 4 )
     goto LABEL_40;
-  if ( t->at<u16>(336) == 1 )
+  if ( static_cast<u16>(t->at<u32>(336) >> 16) == 1 )
   {
     v24 = P(t->at<u32>(300));
     mem<u32>(v24 + (1)) = 0;

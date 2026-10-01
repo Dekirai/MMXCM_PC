@@ -6051,8 +6051,8 @@ LABEL_5:
   t->at<u32>(32) = P(result + 1);
   if ( result + 1 >= 60 )
   {
-    t->at<u16>(252) = 1;
-    t->at<u16>(300) = 1;
+    t->at<u32>(252) = static_cast<u32>((t->at<u32>(252) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
+    t->at<u32>(300) = static_cast<u32>((t->at<u32>(300) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
     kill_task(P(t));
   }
   return;
@@ -6210,8 +6210,8 @@ LABEL_5:
   t->at<u32>(32) = P(result + 1);
   if ( result + 1 >= 60 )
   {
-    t->at<u16>(252) = 1;
-    t->at<u16>(300) = 1;
+    t->at<u32>(252) = static_cast<u32>((t->at<u32>(252) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
+    t->at<u32>(300) = static_cast<u32>((t->at<u32>(300) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
     kill_task(P(t));
   }
   return;

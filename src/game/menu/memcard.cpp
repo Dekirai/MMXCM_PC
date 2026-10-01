@@ -201,7 +201,7 @@ LABEL_37:
     if ( !g_discError )
     {
       disp_sprite2(0, 0, P((gc<u8>(0x80312298))), 0xFFFFFFFF, 18, 5);
-      disp_sprite(42, 32 * t->at<u16>(188) + 65, 979, v3 | 0xFF000000, 18, 4, nullptr);
+      disp_sprite(42, 32 * static_cast<u16>(t->at<u32>(188) >> 16) + 65, 979, v3 | 0xFF000000, 18, 4, nullptr);
       v9 = v8;
       v10 = 0;
       v11 = 74;
