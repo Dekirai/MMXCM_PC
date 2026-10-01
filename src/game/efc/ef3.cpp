@@ -2250,7 +2250,7 @@ void effect339_move(task_st* t) {
           mul_matrix(P(&t->at<u8>(136)), P(&t->at<u8>(88)), P(&t->at<u8>(88)));
           unit_vector3d(P(&t->at<u8>(216)));
           rot_trans_vect(P(&t->at<u8>(216)), P(&t->at<u8>(216)), P(&t->at<u8>(88)));
-          make_particle( t->at<u16>(270), t->at<f32>(216), t->at<f32>(220), t->at<f32>(224), 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
+          result = make_particle( t->at<u16>(270), t->at<f32>(216), t->at<f32>(220), t->at<f32>(224), 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
         }
         else if ( result == 795 )
         {

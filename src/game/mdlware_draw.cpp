@@ -545,7 +545,6 @@ void do_blur() {
 void do_glare();
 void do_anten();
 void do_focus();
-void lens_flare();
 
 static void draw_section(cmd_st* c) {
     switch (c->at<s32>(8)) {

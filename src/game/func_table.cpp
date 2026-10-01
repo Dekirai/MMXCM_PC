@@ -66,7 +66,7 @@ void s0221_2(task_st* t);
 void s07_enpipe(task_st* t);
 void sand_storm(task_st* t);
 void s10m04(task_st* t);
-s32 sub_80047E8C(f32* result);
+f32* sub_80047E8C(f32* result);
 void s09m11_13(task_st* t);
 void s03kingyo(task_st* t);
 void s09m5_8(task_st* t);
@@ -105,9 +105,9 @@ void hashira03(task_st* t);
 void nullsub_2();
 void rotor(task_st* t);
 void gadget(task_st* t);
-void make_gadget(u8* a1, task_st* t);
-void get_ta_offset(s16 a1, s16* a2);
-void get_ts_offset(s16 a1, f32* a2, f32* a3);
+s32 make_gadget(u8* a1, task_st* t);
+s32 get_ta_offset(s16 a1, s16* a2);
+f32 get_ts_offset(s16 a1, f32* a2, f32* a3);
 void demomenu(task_st* t);
 void make_demomenu(task_st* t);
 s32 hokan_cel_key(u8* a1);
@@ -135,10 +135,10 @@ void make_demo(task_st* t);
 void disp_loading();
 s32 disp_turuhasi(u8* a1);
 void npc_face(task_st* t);
-void make_npc_face(s16 a1, u64 a2, const char* a3, u32 a4, task_st* t);
+s32 make_npc_face(s16 a1, u64 a2, const char* a3, u32 a4, task_st* t);
 s32 npc0_motion_ctrl(u8* a1);
 void npc0(task_st* t);
-void make_npc0(u8* a1, task_st* t);
+s32 make_npc0(u8* a1, task_st* t);
 void script02_200(task_st* t);
 void script02_180(task_st* t);
 void script02_160(task_st* t);
@@ -159,20 +159,20 @@ s32 disp_db_cont(u8* a1);
 s32 disp_block_minimap(u8* a1, s32 a2);
 void blockmap(task_st* t);
 void make_blockmap(task_st* t);
-void disp_stage_name(f64 a1, f64 a2, f64 a3, f64 a4, s16 a5);
-void remove_minimap_tbl(u8* a1);
-void entry_minimap_tbl(u8* a1);
-void clear_minimap_tbl();
-void init_minimap();
-void minimap_flag_on2(s16 a1, s16 a2);
-void minimap_flag_on(s16 a1);
+s32 disp_stage_name(f64 a1, f64 a2, f64 a3, f64 a4, s16 a5);
+s32 remove_minimap_tbl(u8* a1);
+s32 entry_minimap_tbl(u8* a1);
+s32 clear_minimap_tbl();
+s32 init_minimap();
+s32 minimap_flag_on2(s16 a1, s16 a2);
+s32 minimap_flag_on(s16 a1);
 s32 disp_minimap_2d_cocpit(u8* a1);
 s32 disp_minimap_3d(u8* a1);
 void minimap(task_st* t);
 void make_minimap(task_st* t);
-void last_door_flg_clear();
-void last_door_flg_seton(s32 a1);
-void last_door_flg_on();
+s32 last_door_flg_clear();
+f32 last_door_flg_seton(s32 a1);
+s32 last_door_flg_on();
 void script03(task_st* t);
 void script01(task_st* t);
 s32 check_kills(s32 a1);
@@ -187,16 +187,16 @@ s32 disp_wld_world(u8* a1);
 void worldmap(task_st* t);
 void make_worldmap(task_st* t);
 void airbus(task_st* t);
-void disp_wire_chr(f64 a1, f64 a2, s16 a3);
+s32 disp_wire_chr(f64 a1, f64 a2, s16 a3);
 void trans(task_st* t);
-void make_trans(u8* a1, task_st* t);
+s32 make_trans(u8* a1, task_st* t);
 void script09(task_st* t);
 void script07(task_st* t);
 void face_viewer(task_st* t);
 void make_face_viewer(task_st* t);
-void set_hakensaki(s32 a1);
-void set_metto(s32 a1);
-void haken_status_init();
+s32 set_hakensaki(s32 a1);
+s32 set_metto(s32 a1);
+s32 haken_status_init();
 s32 disp_get_item_info(u8* a1);
 s32 disp_kekka(s16 a1, s16 a2, u8* a3);
 s32 disp_haken_check(u8* a1);
@@ -219,7 +219,7 @@ void make_haken(task_st* t);
 void sound_test(task_st* t);
 void make_sound_test(task_st* t);
 void streamstart(task_st* t);
-void Stream_Start(s16 a1);
+s32* Stream_Start(s16 a1);
 void entry_gba_item(f32 x, f32 z);
 void init_gbaradar_status();
 void init_gbaradar();
@@ -277,16 +277,16 @@ void mc_start_check(task_st* t);
 void mc_slot_select(task_st* t);
 void mc_selection(task_st* t);
 void memcard00(task_st* t);
-void make_memcard(u32 a1, task_st* t);
-void init_card();
+s32 make_memcard(u32 a1, task_st* t);
+s32 init_card();
 s32 dv_get_item_data_on(s32 a1, u8* a2, s32 a3);
 s32 one_check_help_flag(s16 a1);
 s32 see_check_help_flag();
 s32 help_flag_on(s16 a1);
 s32 dv_check_flag(u32* a1, s16 a2, s16 a3);
-void dv_flag_on(u32* a1, s16 a2, s16 a3);
+s32 dv_flag_on(u32* a1, s16 a2, s16 a3);
 s32 open_target_data(s32 a1);
-void check_target_data(s32 a1);
+s32 check_target_data(s32 a1);
 s32 vender_flag_check(u32* a1, s32 a2, s32 a3);
 s32 dv_get_item_data(s32 a1, u8* a2, s32 a3);
 void one_figure(task_st* t);
@@ -297,7 +297,7 @@ s32 vender_sys_02(s32 a1, task_st* t);
 s32 vender_sys_01(s32 a1, task_st* t);
 void vender_sys_00(task_st* t);
 void vender_sys(task_st* t);
-void make_vender_sys(s32 a1, task_st* t, s32 a3);
+s32 make_vender_sys(s32 a1, task_st* t, s32 a3);
 void rackfile_sys(task_st* t);
 void terminal_field_sys(task_st* t);
 void terminal_get_sys(task_st* t);
@@ -330,7 +330,7 @@ void bgmplayer(task_st* t);
 void make_bgmplayer(task_st* t);
 void disp_demoview(task_st* t);
 void demoview(task_st* t);
-void heya_status_init();
+s32 heya_status_init();
 void make_demoview(task_st* t);
 s32 help_at_absolute(u8* a1);
 s32 help_at_ultimate(u8* a1);
@@ -363,7 +363,7 @@ s32 help_battle_attack(u8* a1);
 s32 help_battle_screen(u8* a1);
 s32 help_battle_cont(u8* a1);
 void help_main(task_st* t);
-void make_help(task_st* t, s32 a2, s32 a3);
+s32 make_help(task_st* t, s32 a2, s32 a3);
 s32 shop_search_num(s32 a1, s32 a2, s32 a3);
 s32 shop_nandemo_list(s32 a1, s32* a2);
 s32 shop_disp_spkazu(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
@@ -375,9 +375,9 @@ s32 shop_trade_menu(u8* a1);
 s32 shop_buy_menu(u8* a1);
 s32 shop_main_menu(u8* a1);
 void shop(task_st* t);
-void make_shop(task_st* t, s16 a2, s16 a3);
+s32 make_shop(task_st* t, s16 a2, s16 a3);
 s32 b_get_boss_id();
-void b_pl_recover_bed();
+s32 b_pl_recover_bed();
 s32 b_get_fm_recipe(u8* a1, s32 a2);
 s32 b_get_range(s32 a1);
 s32 party_fm_equip_check(s32 a1);
@@ -424,8 +424,8 @@ s32 b_search_item(s32 a1);
 s32 sp_item_add(s32 a1);
 s32 item_add(s32 a1);
 s32 item_sub(s32 a1);
-void pl_del(s32 a1);
-void pl_add(s32 a1);
+s32 pl_del(s32 a1);
+s32 pl_add(s32 a1);
 s32 b_get2d_adr(f64 a1, f64 a2, f64 a3, f32* a4, f32* a5);
 s32 get2d_adr(s32 a1, s32 a2, f64 a3, f64 a4, f64 a5);
 s32 b_max_damage_check(s32 a1, s32 a2);
@@ -656,8 +656,8 @@ s32 b_damage_mess_entry(s32 a1, s32 a2, s32 a3, s32 a4);
 s32 b_enemy_bonus(u8* a1);
 s32 get_item_add(s32 a1, s32 a2, s32 a3);
 s32 enemy_attack(task_st* t, u8* a2, u8* a3);
-s32 sub_8010CF2C(u8* result);
-s32 sub_8010CF48(u8* result);
+u8* sub_8010CF2C(u8* result);
+u8* sub_8010CF48(u8* result);
 s32 b_em_reaction(u8* a1, u8* a2, s32 a3);
 void enemy_fade_out(task_st* t);
 void enemy_die(task_st* t);
@@ -685,7 +685,7 @@ void battle_in_fin(task_st* t);
 void battle_in(task_st* t);
 void battle_in_init(task_st* t);
 void make_battle(task_st* t);
-void battle_status_init();
+s32 battle_status_init();
 s32 kill_enemy(s32 a1, u8* a2);
 void make_judgment_task(task_st* t);
 s32 judgment_em_exec(u8* a1, s32 a2, u8* a3);
@@ -705,7 +705,7 @@ s32 b_get_pl_fm_sin(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 s32 b_get_pl_we_add(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 s32 b_get_pl_we(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
 s32 b_camera_reset();
-void set_string_num(s32 a1, s32 a2);
+s32 set_string_num(s32 a1, s32 a2);
 s32 b_asc_to_sjis(s16* a1, char* a2);
 s32 b_disp_task_kill_check(u8* a1);
 s32 btl_normal_disp(u8* a1, const char* a2, const char* a3, const char* a4);
@@ -795,7 +795,7 @@ s32 b_seq_idol(u8* a1, s32 a2, s32 a3);
 s32 b_action_idol_camera(u8* a1, u8* a2, u8* a3, s32 a4);
 s32 sub_80120BAC(s32 a1, s32 a2);
 s32 sub_80120BE0(s32 a1, s32 a2);
-s32 sub_80120C28(s32 a1, s16* a2, s32 a3, s32 a4);
+s16* sub_80120C28(s32 a1, s16* a2, s32 a3, s32 a4);
 s32 sub_80120D38(s32 a1, s32 a2, s32 a3, u32 a4);
 s32 sub_80120D70(s32 a1, s32 a2, s32 a3, u32 a4);
 s32 act_fade_out2(u8* a1, u8* a2, task_st* t, s32 a4);
@@ -804,20 +804,20 @@ s32 act_cmp_effect_type2(u8* a1, u8* a2, task_st* t, s32 a4);
 s32 act_cmp_effect(u8* a1, u8* a2, task_st* t, s32 a4);
 s32 act_vibrn(u8* a1, u8* a2, task_st* t, s32 a4);
 s32 act_cmp_stream(u8* a1, u8* a2, task_st* t, s32 a4);
-s32 sub_80121054(s32 a1, s16* a2, s32 a3, u32 a4);
+s16* sub_80121054(s32 a1, s16* a2, s32 a3, u32 a4);
 s32 sub_8012110C(s32 a1, s32 a2, s32 a3, u32 a4);
-s32 sub_80121140(s32 a1, u16* a2, s32 a3, u32 a4);
+u16* sub_80121140(s32 a1, u16* a2, s32 a3, u32 a4);
 s32 sub_8012118C(s32 a1, s32 a2, s32 a3, u32 a4);
-s32 sub_80121208(s32 a1, u16* a2, s32 a3, s32 a4);
+u16* sub_80121208(s32 a1, u16* a2, s32 a3, s32 a4);
 s32 sub_8012136C(s32 a1, s32 a2, s32 a3, s32 a4);
 s32 sub_801213A8(u32* a1, s32 a2);
 s32 sub_801213E8(s32 a1, s32 a2);
 s32 sub_80121400(s32 a1, s32 a2, s32 a3, s32 a4);
 s32 sub_80121454(s32 a1, s32 a2, s32 a3, s32 a4);
 s32 act_camera_lock(u8* a1, u8* a2, task_st* t, s32 a4);
-s32 sub_801215D4(s32 a1, s16* a2, s32 a3, s32 a4);
+s16* sub_801215D4(s32 a1, s16* a2, s32 a3, s32 a4);
 s32 sub_80121680(s32 a1, s32 a2, s32 a3, s32 a4);
-s32 sub_801216DC(s32 a1, s16* a2, s32 a3, s32 a4);
+s16* sub_801216DC(s32 a1, s16* a2, s32 a3, s32 a4);
 s32 sub_80121920(s32 a1, s32 a2, s32 a3, u32 a4);
 s32 sub_80121954(s32 a1, s32 a2, s32 a3, u32 a4);
 s32 sub_801219E0(s32 a1, s32 a2, s32 a3, u32 a4);
@@ -858,8 +858,8 @@ s32 sub_801235AC(u32* a1, s32 a2);
 s32 sub_8012360C(s32 a1, s32 a2);
 s32 act_load_wait(u8* a1, u8* a2, task_st* t, s32 a4);
 s32 sub_801236A0(s32 a1, s32 a2);
-s32 sub_801236DC(s32 a1, s16* a2);
-s32 sub_80123728(s32 a1, s16* a2);
+s16* sub_801236DC(s32 a1, s16* a2);
+s16* sub_80123728(s32 a1, s16* a2);
 s32 sub_80123774(s32 a1, s32 a2);
 s32 sub_8012378C(s32 a1, s32 a2);
 s32 act_se_off(u8* a1, u8* a2, task_st* t, s32 a4);
@@ -928,7 +928,7 @@ void em01_extra_open(task_st* t);
 void em03_atk_c(task_st* t);
 void em03_chg_req(task_st* t);
 void em03_idol_task(task_st* t);
-s32 sub_8012AF74(s32 a1);
+u32* sub_8012AF74(s32 a1);
 void em03_extra_open(task_st* t);
 s32 sub_8012B174(s32 a1);
 s32 sub_8012B220(s32 a1);
@@ -942,9 +942,9 @@ void em0a_skill112(task_st* t);
 void em0a_chg_req(task_st* t);
 s32 sub_8012B93C(s32 a1);
 void em0c_skill115(task_st* t);
-s32 sub_8012BB84(s32 a1);
+f32* sub_8012BB84(s32 a1);
 s32 sub_8012BC10(s32 a1);
-s32 sub_8012BCD4(s32 a1);
+u32* sub_8012BCD4(s32 a1);
 void em0e_chg_req(task_st* t);
 void em0e_extra_open(task_st* t);
 void em50_disp_task(task_st* t);
@@ -956,7 +956,7 @@ void em10_skill120(task_st* t);
 void em13_atk_pre_task(task_st* t);
 s32 sub_8012CA7C(s32 a1);
 void em14_disp_task(task_st* t);
-s32 sub_8012CC58(u32* a1);
+u32* sub_8012CC58(u32* a1);
 void em14_extra_open(task_st* t);
 void em75_skill144(task_st* t);
 void em75_disp_task(task_st* t);
@@ -972,7 +972,7 @@ void em15_extra_open(task_st* t);
 void em16_skill146(task_st* t);
 s32 sub_8012DC5C(s32 a1);
 s32 sub_8012DF08(s32 result);
-s32 sub_8012E02C(u32* a1);
+u32* sub_8012E02C(u32* a1);
 void em16_die_task(task_st* t);
 void em16_extra_open(task_st* t);
 void em17_skill151(task_st* t);
@@ -996,11 +996,11 @@ void em19_appear_task(task_st* t);
 void em19_disp_task(task_st* t);
 void em19_chg_req(task_st* t);
 void em19_die_task(task_st* t);
-s32 sub_80130AD8(s32 a1);
+u32* sub_80130AD8(s32 a1);
 void em19_extra_open(task_st* t);
 void em1a_skill160(task_st* t);
 void em1a_disp_task(task_st* t);
-s32 sub_801310DC(s32 a1);
+u32* sub_801310DC(s32 a1);
 void em1a_chg_req(task_st* t);
 void em1a_die_task(task_st* t);
 void em1a_extra_open(task_st* t);
@@ -1016,7 +1016,7 @@ void em1c_skill211(task_st* t);
 void em1c_skill168(task_st* t);
 void em1c_disp_task(task_st* t);
 void em1c_chg_req(task_st* t);
-s32 sub_80132A68(u32* result);
+u32* sub_80132A68(u32* result);
 void em1c_die_task(task_st* t);
 void em1c_extra_open(task_st* t);
 s32 sub_80132D6C(s32 a1);
@@ -1034,7 +1034,7 @@ void em1f_extra_open(task_st* t);
 void em20_skill177(task_st* t);
 void em20_disp_task(task_st* t);
 s32 sub_80134278(s32 a1);
-s32 sub_801342AC(u32* a1);
+u32* sub_801342AC(u32* a1);
 void em20_die_task(task_st* t);
 void em20_extra_open(task_st* t);
 void em21_ken_die_task(task_st* t);
@@ -1044,7 +1044,7 @@ void em21_die_task(task_st* t);
 void em21_extra_open(task_st* t);
 void em22_skill184(task_st* t);
 s32 sub_80134ECC(s32 a1);
-s32 sub_80134FB8(s32 a1);
+u32* sub_80134FB8(s32 a1);
 void em22_die_task(task_st* t);
 void em22_extra_open(task_st* t);
 void em23_skill191(task_st* t);
@@ -1053,14 +1053,14 @@ s32 sub_801357DC(s32 a1);
 void em24_skill185(task_st* t);
 void em25_skill196(task_st* t);
 void em25_disp_task(task_st* t);
-s32 sub_80136058(s32 a1);
+u32* sub_80136058(s32 a1);
 void em25_extra_open(task_st* t);
 void em26_die_task(task_st* t);
 s32 sub_80136324(s32 a1);
 void em_skill061(task_st* t);
 void em27_extra_open(task_st* t);
 void em28_disp_task(task_st* t);
-s32 sub_80136660(s32 a1);
+u32* sub_80136660(s32 a1);
 void em28_extra_open(task_st* t);
 void nullsub_3();
 void em2b_skill087(task_st* t);
@@ -1070,10 +1070,10 @@ void em2b_disp_task(task_st* t);
 s32 sub_80136BD4(s32 a1);
 void em_skill041(task_st* t);
 void em2f_skill089(task_st* t);
-s32 sub_801373E4(s32 a1);
+u32* sub_801373E4(s32 a1);
 void em2f_disp_task(task_st* t);
 void em2f_extra_open(task_st* t);
-s32 sub_8013760C(s32 a1);
+f32* sub_8013760C(s32 a1);
 void em31_ken_die_task(task_st* t);
 void em31_ken_task(task_st* t);
 void em31_ken_init_task(task_st* t);
@@ -1112,10 +1112,10 @@ void em46_disp_task(task_st* t);
 s32 sub_80139F94(s32 result);
 void em46_extra_open(task_st* t);
 void em4b_idol_task(task_st* t);
-s32 sub_8013A1AC(u32* result);
+u32* sub_8013A1AC(u32* result);
 void em67_skill074(task_st* t);
 s32 sub_8013A2E8(s32 a1);
-s32 sub_8013A3AC(s32 a1);
+u32* sub_8013A3AC(s32 a1);
 s32 sub_8013A3E4(s32 result);
 void em71_extra_open(task_st* t);
 void em77_skill130(task_st* t);
@@ -1124,7 +1124,7 @@ void em77_skill128(task_st* t);
 void em77_skill127(task_st* t);
 void em78_disp_task(task_st* t);
 void em79_disp_task(task_st* t);
-s32 sub_8013ABE8(s32 a1);
+u32* sub_8013ABE8(s32 a1);
 void em79_extra_open(task_st* t);
 void em81_extra_open(task_st* t);
 void em82_extra_open(task_st* t);
@@ -1144,11 +1144,11 @@ s32 b_pl00_act_trg_lv_init();
 s32 pl00_hyper_mode_status_set(u8* a1);
 void p00_disp_task(task_st* t);
 void p00_view_task(task_st* t);
-s32 sub_8013CF94(s32 a1, s32 a2, s32 a3);
-s32 sub_8013CFFC(u32* result);
+u32* sub_8013CF94(s32 a1, s32 a2, s32 a3);
+u32* sub_8013CFFC(u32* result);
 void pl00_weapon_alloc(task_st* t);
 void pl00_chr_alloc(task_st* t);
-s32 sub_8013D3B0(u32* a1);
+u32* sub_8013D3B0(u32* a1);
 void pl00_task_init(task_st* t);
 void pl01_absolute(task_st* t);
 s32 b_pl09_final_strike(u8* a1, u8* a2, task_st* t);
@@ -1165,9 +1165,9 @@ s32 b_make_zero_disp_task(s32 a1, s32 a2, s32 a3, s32 a4);
 void p01_disp_task(task_st* t);
 void p01_view_task(task_st* t);
 s32 b_make_pl01_view_task(u8* a1, s32* a2, s32 a3);
-s32 sub_801400A8(u32* result);
+u32* sub_801400A8(u32* result);
 void pl01_chr_alloc(task_st* t);
-s32 sub_80140264(s32 a1);
+u32* sub_80140264(s32 a1);
 void pl01_task_init(task_st* t);
 s32 b_pl02_final_strike(u8* a1, u8* a2, task_st* t);
 void pl02_final_strike(task_st* t);
@@ -1177,9 +1177,9 @@ s32 pl02_hyper_mode_status_set(u8* a1);
 void p02_disp_task(task_st* t);
 void p02_view_task(task_st* t);
 s32 b_make_pl02_view_task(u8* a1, s32* a2, s32 a3);
-s32 sub_8014138C(s32 a1);
+u32* sub_8014138C(s32 a1);
 void pl02_chr_alloc(task_st* t);
-s32 sub_80141440(s32 a1);
+u32* sub_80141440(s32 a1);
 void pl02_task_init(task_st* t);
 s32 b_pl03_final_strike(u8* a1, u8* a2, task_st* t);
 void pl03_final_strike(task_st* t);
@@ -1188,10 +1188,10 @@ s32 b_pl03_act_trg_lv_init();
 s32 pl03_hyper_mode_status_set(u8* a1);
 void p03_disp_task(task_st* t);
 void p03_view_task(task_st* t);
-s32 sub_80142150(s32 a1, s32 a2, s32 a3);
+u32* sub_80142150(s32 a1, s32 a2, s32 a3);
 s32 sub_801421B8(s32 result);
 void pl03_chr_alloc(task_st* t);
-s32 sub_801422A0(s32 a1);
+u32* sub_801422A0(s32 a1);
 void pl03_task_init(task_st* t);
 void p04_bun_task(task_st* t);
 void pl04_waza150(task_st* t);
@@ -1202,10 +1202,10 @@ s32 b_pl04_act_trg_lv_init();
 s32 pl04_hyper_mode_status_set(u8* a1);
 void p04_disp_task(task_st* t);
 void p04_view_task(task_st* t);
-s32 sub_80143648(s32 a1, s32 a2, s32 a3);
+u32* sub_80143648(s32 a1, s32 a2, s32 a3);
 s32 sub_801436B0(s32 result);
 void pl04_chr_alloc(task_st* t);
-s32 sub_801437F4(s32 a1);
+u32* sub_801437F4(s32 a1);
 void pl04_task_init(task_st* t);
 s32 b_pl05_final_strike(u8* a1, u8* a2, task_st* t);
 void pl05_final_strike(task_st* t);
@@ -1215,9 +1215,9 @@ s32 pl05_hyper_mode_status_set(u8* a1);
 void p05_disp_task(task_st* t);
 void p05_view_task(task_st* t);
 s32 b_make_pl05_view_task(u8* a1, s32* a2, s32 a3);
-s32 sub_8014488C(s32 a1);
+u32* sub_8014488C(s32 a1);
 void pl05_chr_alloc(task_st* t);
-s32 sub_8014494C(s32 a1);
+u32* sub_8014494C(s32 a1);
 void pl05_task_init(task_st* t);
 void pl06_final_strike(task_st* t);
 void pl06_waza158(task_st* t);
@@ -1232,10 +1232,10 @@ s32 b_pl06_act_trg_lv_check(s32 a1);
 s32 b_pl06_act_trg_lv_init();
 void p06_disp_task(task_st* t);
 void p06_view_task(task_st* t);
-s32 sub_80146DA8(s32 a1, s32 a2, s32 a3);
+u32* sub_80146DA8(s32 a1, s32 a2, s32 a3);
 s32 sub_80146E10(s32 result);
 void pl06_chr_alloc(task_st* t);
-s32 sub_80146F04(s32 a1);
+u32* sub_80146F04(s32 a1);
 void pl06_task_init(task_st* t);
 void effect502_move(task_st* t);
 void eparts1943_move(task_st* t);
@@ -1440,7 +1440,7 @@ void exec_lparts000(task_st* t);
 void lparts000(task_st* t);
 void laser(task_st* t);
 s32 make_laser(s16 a1, u8* a2, task_st* t);
-void lens_flare();
+s32 lens_flare();
 s32 init_lens_flare(f64 a1, f64 a2, f64 a3);
 s32 draw_sprite_custom(f64 a1, f64 a2, f64 a3, s16 a4, u32 a5, s32 a6);
 void lightning00(task_st* t);
@@ -1523,14 +1523,14 @@ f32 init_280(u8* a1, u8* a2, s32 a3);
 void ptcl_demo(task_st* t);
 s32 _sinit_efc_romdata_cpp();
 void make_eparts(s16 id, f32 x, f32 y, f32 z, f32 scale, void* matrix, s32* a, void* b, task_st* parent);
-void make_effectdemo(s16 a1, s16 a2, s16 a3, s16 a4, u8* a5);
+f32 make_effectdemo(s16 a1, s16 a2, s16 a3, s16 a4, u8* a5);
 s32 make_efc(s16 id, void* matrix, void* a, void* b, task_st* parent, f32 x, f32 y, f32 z, f32 scale);
 s32 sub_80175B38(s32 result);
 s32 make_part_effect(u8* info, task_st* parent);
 s32 make_effect(s16 a1, f64 a2, f64 a3, f64 a4, f64 a5, u8* a6, s32* a7, u8* a8, task_st* t);
 s32 sub_80175BFC(s32 result);
-void make_texscroll(u8* a1, task_st* t);
-void clear_texscroll();
+s32 make_texscroll(u8* a1, task_st* t);
+s32 clear_texscroll();
 s32 sp3d_type04_move(task_st* t, u8* a2);
 s32 sp3d_type03_move(task_st* t, u8* a2);
 s32 sp3d_type01_move(task_st* t, u8* a2);
@@ -1550,7 +1550,7 @@ s32 unit_vector3d(u8* a1);
 f32 frnd2(f64 a1, s32 a2);
 f32 frnd(f64 a1, s32 a2);
 s32 disp_sprite_custom4(u8* a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8, u32 a9, f64 a10, f64 a11, s16 a12);
-void disp_sprite_custom3(u8* a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8, u32 a9, s16 a10);
+s32 disp_sprite_custom3(u8* a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8, u32 a9, s16 a10);
 s32 disp_sprite_custom2(u8* a1, s16 a2, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8, u32 a9, s16 a10);
 s32 disp_sprite_custom(u8* a1, f64 a2, f64 a3, f64 a4, s16 a5, s16 a6, s16 a7, u32 a8);
 s32 disp_mdl2_custom2(u8* a1, s16 a2, s16 a3, u32 a4, s32 a5, f64 a6, f64 a7, s16 a8);
@@ -1558,8 +1558,8 @@ s32 disp_mdl2_custom(u8* a1, s16 a2, s16 a3, u32 a4, s32 a5, f64 a6, f64 a7, s16
 s32 get_set_no2(u8* a1, u32 a2, s16 a3);
 s32 get_set_no(u8* a1, s16 a2);
 s32 init_efc_work(u8* a1);
-void make_particle(s16 a1, f64 a2, f64 a3, f64 a4, f64 a5, u8* a6, s32* a7, u8* a8, task_st* t);
-void init_particle(task_st* t, s32 a2);
+s32 make_particle(s16 a1, f64 a2, f64 a3, f64 a4, f64 a5, u8* a6, s32* a7, u8* a8, task_st* t);
+s32 init_particle(task_st* t, s32 a2);
 void particle_sub(task_st* t);
 void particle(task_st* t);
 s32 draw_particle(u8* a1);
@@ -2140,45 +2140,518 @@ void effect098_move(task_st* t);
 void eparts540_move(task_st* t);
 void effect099_move(task_st* t);
 void script05(task_st* t);
-s32* CpCall_SndDriver(s32 command, u32 block);
-s32 GetSdtInfo(u8* result, s32 a2, u32* a3, s32* a4);
+s32 seqGetPrivateId(s32 a1);
+s32 seqStartPlay(s32 a1, s32 a2, u8* a3, u32* a4, s32 a5, char a6, s16 a7);
+s32 StartPause(s32 a1);
+s32 seqPause(s32 a1);
+s32 seqStop(s32 a1);
+s32 seqKillAllInstances();
+s32 seqKillInstancesByGroupID(s32 a1);
+u32* seqSpeed(s32 a1, s16 a2);
+u32* seqContinue(s32 a1);
+u32 seqMute(u32 a1, s32 a2, s32 a3);
+s32 seqVolume(s32 a1, s32 a2, s32 a3, char a4);
+s32 seqCrossFade(s32* a1, s32* a2, char a3);
+s32 GenerateNextTrackEvent(s32 a1);
+s32 HandleEvent(s32 a1, u16 a2, u32* a3, s32 a4, u16 a5);
+u32* InitTrackEvents();
+s32 HandleTrackEvents(s32 a1, u32 a2, s32 a3, u32* a4, u32* a5);
+void seqHandle(u32 deltaTime);
+s64 seqInit();
+char* synthSetBpm(s32 a1, s32 a2, s32 a3);
+s32 synthGetTicksPerSecond(s32 a1);
+s32 synthInitPortamento(s32 a1);
+s32 do_voice_portamento(u8 a1, u8 a2, u8 a3, s32 a4, s32* a5);
+s32 StartLayer(s32 a1, s16 a2, s32 a3, s32 a4, char a5, u8 a6, u8 a7, s32 a8, s32 a9, s32 a10, s32 a11, s32 a12, s32 a13, s32 a14, s32 a15, s32 a16);
+s32 StartKeymap(s32 a1, s16 a2, s32 a3, s32 a4, s32 a5, s32 a6, u8 a7, s32 a8, s32 a9, s32 a10, s32 a11, s32 a12, s32 a13, s32 a14, s32 a15, s32 a16);
+s32 synthStartSound(s32 a1, char a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10, s32 a11, s32 a12, s32 a13, s32 a14, s32 a15);
+s32 LowPrecisionHandler(s32 a1);
+s32 ZeroOffsetHandler(s32 a1);
+char* synthAddJob(char* a1, s32 a2, u32 a3, s32 a4, s32 a5);
+char* synthStartSynthJobHandling(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+char* synthForceLowPrecisionUpdate(const char* a1, s32 a2, s32 a3, s32 a4, s32 a5);
+s32 synthKeyStateUpdate(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+u32 synthHandle(u32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+s32 synthFXStart(u16 a1, u8 a2, s32 a3, s32 a4, u8 a5, s32 a6);
+bool synthCheckFXRealloc(u16 a1);
+s32 synthFXSetCtrl(s32 a1, s32 a2, s32 a3);
+s32 synthFXSetCtrl14(s32 a1, s32 a2, s32 a3);
+s32 synthFXCloneMidiSetup(s32 a1, s32 a2);
+s32 synthSendKeyOff(s32 a1);
+f32* synthVolume(u8 a1, u16 a2, u8 a3, char a4, s32 a5);
+bool synthIsFadeOutActive(u8 a1);
+f32* synthSetMusicVolumeType(f32* a1, char a2);
+s32 synthHWMessageHandler(s32 a1, s32 a2);
+s32 synthInit(s32 a1, s32 a2);
+s32 synthExit(s32 a1, s32 a2, s32 a3);
+u32 sndSeqGetValid(s32 a1);
+s32 sndSeqPause(s32 a1);
+s32 sndSeqSpeed(s32 a1, s16 a2);
+s32 sndSeqContinue(s32 a1);
+s32 sndSeqMute(u32 a1, s32 a2, s32 a3);
+s32 sndSeqVolume(s32 a1, s32 a2, s32 a3, char a4);
+s32 sndSeqGetMidiCtrl(s32 a1, s32 a2, s32 a3);
+s32 sndSeqGetMidiCtrl14(s32 a1, s32 a2, s32 a3);
+s32 sndSeqSetMidiCtrl(s32 a1, s32 a2, s32 a3, s32 a4);
+s32 sndSeqSetMidiCtrl14(s32 a1, s32 a2, s32 a3, s32 a4);
+s32 seqGetMIDIPriority(s32 a1, s32 a2);
+s32 seqGetInstanceForVoice(s32 a1);
+s32 sndFXCtrl(s32 a1, s32 a2, s32 a3);
+s32 sndFXCtrl14(s32 a1, s32 a2, s32 a3);
+s32 sndFXKeyOff(s32 a1);
+s32 sndFXStartEx(u16 a1, s32 a2, s32 a3, s32 a4);
+s32 sndFXStartParaInfo(u16 a1, s32 a2, s32 a3, s32 a4, u8* a5);
+s32 sndFXCheck(s32 a1);
+s32 sndSilence();
+bool sndIsIdle();
+s32 sndVolume(u8 a1, u16 a2, u8 a3);
+s32 sndMasterVolume(u8 a1, u16 a2, char a3, char a4);
+s32 sndOutputMode(s32 a1);
+s32 sndSetAuxProcessingCallbacks(s32 a1, s32 a2, s32 a3, u8 a4, s32 a5, s32 a6, s32 a7, u8 a8, s32 a9);
+char* streamInit();
+s32 SetHWMix(s32 a1);
+u32 streamHandle();
+void streamCorrectLoops();
+s32 streamKill(s32 a1);
+s32 GetPrivateIndex(s32 a1);
+s32 sndStreamARAMUpdate(s32 a1, u32 a2, s32 a3, u32 a4, s32 a5);
+u8* CheckOutputMode(u8* a1, u8* a2);
+u8* SetupVolume(u8* a1, char a2, char a3, char a4);
+u8* SetupVolumeAndPan(u8* a1, char a2, char a3, char a4, char a5, char a6);
+s32 streamOutputModeChanged();
+s32 sndStreamAllocEx(char a1, s32 a2, s32 a3, s32 a4, char a5, char a6, char a7, char a8, s32 a9, s32 a10, s32 a11, s32 a12, s32 a13, s32 a14);
+u32 sndStreamAllocLength(s32 a1, char a2);
+s32 sndStreamADPCMParameter(s32 a1, u16* a2);
+s32 sndStreamMixParameterEx(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
+s32 sndStreamFrq(s32 a1, s32 a2);
+s32 sndStreamFree(s32 a1);
+s32 sndStreamActivate(s32 a1);
+s32 sndStreamDeactivate(s32 a1);
+s32 dataInsertKeymap(u16 a1, s32 a2);
+s32 dataRemoveKeymap(u16 a1);
+s32 dataInsertLayer(u16 a1, s32 a2, s16 a3);
+s32 dataRemoveLayer(u16 a1);
+s32 dataInsertCurve(u16 a1, s32 a2);
+s32 dataRemoveCurve(u16 a1);
+s32 dataInsertSDir(s32 a1, s32 a2);
+s32 dataRemoveSDir(u16* a1);
+s32 dataAddSampleReference(u16 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, u32* a7);
+s32 dataRemoveSampleReference(u16 a1, s32 a2);
+s32 dataInsertFX(u16 a1, u8* a2, u16 a3);
+s32 dataRemoveFX(s16 a1);
+s32 dataInsertMacro(u32 a1, s32 a2);
+s32 dataRemoveMacro(u32 a1);
+s32 sub_80215A58(s32 a1, s32 a2);
+s32 sub_80215A68(u32 a1);
+s32 sub_80215AF4(u16* a1, u16* a2);
+s32 sub_80215B04(s16 a1, s32 a2);
+s32 sub_80215C34(s32 a1, s32 a2);
+s32 sub_80215C44(s16 a1);
+s32 sub_80215CA0(s16 a1);
+s32 sub_80215CFC(s32 a1, s32 a2);
+s32 dataGetMacro(s16 a1, u16* a2);
+s32 sub_80215D88(u16* a1, u16* a2);
+s32 dataGetFX(s16 a1);
+s32 dataInit(s32 a1, s32 a2);
+s32 dataExit();
+s32 mcmdWait(u32* a1, u32* a2);
+s32 mcmdGosub(s32 a1, u32* a2);
+s32 mcmdLoop(s32 a1, u32* a2);
+s32 mcmdPlayMacro(s32 a1, u32* a2);
+s32 mcmdAddKey(s32 a1, u32* a2);
+s32 mcmdStartSample(s32 a1, u32* a2);
+s32 mcmdVibrato(s32 a1, u32* a2);
+s32 DoSetPitch(s32 a1);
+u8* mcmdSetADSR(s32 a1, u32* a2);
+s32 mcmdSetADSRFromCtrl(s32 a1, u32* a2);
+u8* mcmdSetPitchADSR(s32 a1, u32* a2);
+s32 mcmdSetPanning(u32* a1, u32* a2);
+s32 mcmdSetSurroundPanning(u32* a1, u32* a2);
+s32 mcmdScaleVolume(u32* a1, u32* a2);
+s32 mcmdEnvelope(u32* a1, u32* a2);
+s32 mcmdFadeIn(u32* a1, u32* a2);
+s32 mcmdRandomKey(s32 a1, s32* a2);
+s32 mcmdVolumeSelect(u32* a1, u32* a2);
+s32 mcmdPanningSelect(u32* a1, u32* a2);
+s32 mcmdPitchWheelSelect(u32* a1, u32* a2);
+s32 mcmdModWheelSelect(u32* a1, u32* a2);
+s32 mcmdPedalSelect(u32* a1, u32* a2);
+s32 mcmdPortamentoSelect(u32* a1, u32* a2);
+s32 mcmdReverbSelect(u32* a1, u32* a2);
+s32 mcmdPreAuxASelect(u32* a1, u32* a2);
+s32 mcmdPreAuxBSelect(u32* a1, u32* a2);
+s32 mcmdPostAuxBSelect(u32* a1, u32* a2);
+s32 mcmdSurroundPanningSelect(u32* a1, u32* a2);
+s32 mcmdDopplerSelect(u32* a1, u32* a2);
+s32 mcmdTremoloSelect(u32* a1, u32* a2);
+s32 mcmdFilterSwitchSelect(u32* a1, u32* a2);
+s32 mcmdFilterParameterSelect(u32* a1, u32* a2);
+s32 mcmdAuxAFXSelect(s32 a1, u32* a2);
+s32 mcmdAuxBFXSelect(s32 a1, u32* a2);
+s32 mcmdPortamento(s32 a1, u32* a2);
+s32 varGet(s32 a1, s32 a2, char a3);
+char* mcmdVarCalculation(s32 a1, u32* a2, u8 a3);
+s32 mcmdIfVarCompare(s32 a1, s32* a2, char a3);
+s32 mcmdSendMessage(s32 a1, u32* a2);
+char* mcmdGetVID(s32 a1, u32* a2);
+s32 mcmdSetKeyGroup(s32 a1, u32* a2);
+s32 macHandleActive(s32 a1);
+s64 macHandle(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+s32 macSampleEndNotify(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+s32 macSetExternalKeyoff(s32 a1);
+s32 macSetPedalState(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+s32 TimeQueueAdd(s32 a1);
+s32 macMakeActive(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+s32 macMakeInactive(s32 a1, s32 a2);
+s32 macStart(u32 a1, s32 a2, s32 a3, s32 a4, s16 a5, char a6, char a7, s32 a8, s32 a9, s32 a10, s32 a11, s32 a12, s32 a13, s32 a14, s32 a15, s32 a16);
+u8* macInit();
+u32* vidInit();
+u32* vidRemoveVoiceReferences(u32* a1);
+s32 vidMakeRoot(s32 a1);
+s32 vidMakeNew(u32* a1, s32 a2);
+s32 vidGetInternalId(u32 a1);
+s32 vidGetPublicId(s32 a1);
+s32 voiceSetPriority(s32 a1, u8 a2, s32 a3, s32 a4, s32 a5, s32 a6);
+s32 voiceAllocateFind(u8 a1, u8 a2, s32 a3, char a4);
+s32 voiceAllocate(u8 a1, u8 a2, s32 a3, char a4);
+s32 voiceAllocatePeek(u8 a1, u8 a2, s32 a3, char a4, u32* a5);
+s32 voiceFree(s32 a1);
+s32 synthInitAllocationAids();
+s32 voiceBlock(u8 a1);
+s32 voiceUnblock(s32 a1);
+s32 voiceKill(s32 a1);
+s32 voiceKillSound(u32 a1);
+s32 synthKillAllVoices(s32 a1);
+s32 synthKillVoicesByMacroReferences(u16* a1);
+s32 synthKillVoicesBySampleReferences(u16* a1);
+s32 voiceIsLastStarted(s32 a1);
+u8* voiceSetLastStarted(u8* a1);
+u8* voiceResetLastStarted(u8* a1);
+char* voiceInitLastStarted();
+s32 sndPitchUpOne(u16 a1);
+s32 sndGetPitch(u8 a1, u32 a2);
+s32 adsrConvertTimeCents(s32 a1);
+s32 salChangeADSRState(s32 a1);
+s32 adsrSetup(s32 a1);
+s32 adsrStartRelease(s32 a1, u32 a2);
+s32 adsrRelease(u8* a1);
+s32 adsrHandle(s32 a1, u16* a2, u16* a3);
+s32 adsrHandleLowPrecision(s32 a1, u16* a2, u16* a3);
+char* vsInit();
+u32 vsSampleStartNotify(s32 a1);
+u32 vsSampleEndNotify(u32 a1);
+u32 vsUpdateBuffer(u32 a1, u32 a2);
+s32 vsSampleUpdates();
+s32 dataInitStack(s32 a1, s32 a2);
+s32* dataARAMDefaultGetInfo();
+s32 InsertData(s32 a1, u32* a2, u8 a3, s32 a4, s32 a5, s32 a6, u32* a7);
+s32 sndSetSampleDataUploadCallback(s32 a1, s32 a2);
+s32 sndPushGroup(s32 a1, u16 a2, s32 a3, u32* a4, u32* a5);
+s32 sndPopGroup();
+s32 seqPlaySong(u16 a1, u16 a2, u32* a3, s32 a4, char a5, char a6);
+s32 sndSeqPlayEx(u16 a1, u16 a2, u32* a3, s32 a4, char a5);
+s32 salInitDspCtrl(char a1, char a2, u32 a3);
+s32 salInitHRTFBuffer();
+s32 salExitDspCtrl(s32 a1, s32 a2, s32 a3);
+char* salActivateStudio(u8 a1, char a2, s32 a3);
+s32 salCheckVolErrorAndResetDelta(u16* a1, u16* a2, u16* a3, u16 a4, s32 a5, s16 a6);
+s32 sal_setup_dspvol(u16* a1, u16* a2, s16 a3);
+u32* sal_update_hostplayinfo(u32* a1);
+s32 DoDepopFade(s32* a1, s16* a2, s32* a3);
+u32* HandleDepopVoice(u32* a1, u8* a2);
+s32 SortVoices(s32 a1, s32 a2, s32 a3);
+s32 salBuildCommandList(s32 a1, u32 a2);
+s32 salSynthSendMessage(s32 a1, s32 a2);
+s32 salActivateVoice(s32 a1, u8 a2);
+s32 salDeactivateVoice(s32 a1);
+s32 salHandleAuxProcessing();
+f32* salCalcVolume(char a1, f32* a2, u32 a3, u32 a4, s32 a5, s32 a6, f64 a7, f64 a8, f64 a9);
+s32 CalcEmitter(s32 a1, f32* a2, f32* a3, f32* a4, f32* a5, f32* a6, f32* a7);
+s32 s3dKillAllEmitter();
+s32 s3dKillEmitterByFXID(s32 a1, s32 a2);
+s32 AddStartingEmitter(s32 a1, f64 a2, f64 a3, f64 a4, f64 a5, f64 a6, f64 a7);
+s32 StartContinousEmitters();
+s32 s3dHandle();
+s32 s3dInit(char a1);
+void s3dExit();
+s32 sndInit(u8 a1, char a2, char a3, u8 a4, char a5, s32 a6);
+s32 sndQuit();
+f32* salApplyMatrix(f32* a1, f32* a2, f32* a3);
+f32* salNormalizeVector(f32* a1);
+s32 inpSetGlobalMIDIDirtyFlag(s32 a1, s32 a2, s32 a3);
+s32 inpSetRPNHi(s32 a1, u8 a2, s32 a3);
+s32 inpSetRPNDec(s32 a1, u8 a2);
+s32 inpSetRPNInc(s32 a1, u8 a2);
+s32 inpSetMidiCtrl(s32 a1, u8 a2, u8 a3, s32 a4);
+s32 inpSetMidiCtrl14(s32 a1, u8 a2, u8 a3, u32 a4);
+s32 inpResetMidiCtrl(s32 a1, s32 a2, s32 a3);
+s32 inpGetMidiCtrl(u8 a1, u8 a2, u8 a3);
+char* inpGetChannelDefaults(u8 a1, u8 a2);
+char* inpResetChannelDefaults(u8 a1, u8 a2);
+s32 inpAddCtrl(s32 a1, char a2, s32 a3, char a4, s32 a5);
+char* inpFXCopyCtrl(u8 a1, s32 a2, s32 a3);
+char* inpSetMidiLastNote(u8 a1, s32 a2, char a3);
+s32 inpGetMidiLastNote(u8 a1, s32 a2);
+s32 GetInputValue(s32 a1, const char* a2, s32 a3, s32 a4);
+s32 inpGetVolume(s32 a1);
+s32 inpGetPanning(s32 a1);
+s32 inpGetSurPanning(s32 a1);
+s32 inpGetPitchBend(s32 a1);
+s32 inpGetDoppler(s32 a1);
+s32 inpGetModulation(s32 a1);
+s32 inpGetPedal(s32 a1);
+s32 inpGetPreAuxA(s32 a1);
+s32 inpGetReverb(s32 a1);
+s32 inpGetPreAuxB(s32 a1);
+s32 inpGetPostAuxB(s32 a1);
+s32 inpGetTremolo(s32 a1);
+s32 inpGetFilterSwitch(s32 a1);
+s32 inpGetFilterParameter(s32 a1);
+s32 inpGetAuxA(u8 a1, s32 a2, s32 a3, s32 a4);
+s32 inpGetAuxB(u8 a1, s32 a2, s32 a3, s32 a4);
+s32 inpInit(s32 a1);
+s32 inpTranslateExCtrl(char a1);
+s32 inpGetExCtrl(s32 a1, u8 a2);
+s32 inpSetExCtrl(s32 a1, u8 a2, s16 a3);
+s32 sndRand();
+s32 sndSin(s16 a1);
+s32 sndBSearch(s32 a1, s32 a2, s32 a3, s32 a4, u32 a5);
+f64 sndSqrt(f64 a1);
+u32* sndConvertMs(u32* a1);
+u32 sndConvertTicks(u32* a1, s32 a2);
+u32 sndConvert2Ms(u32 a1);
+void snd_handle_irq();
+s32 hwInit(s32 a1, char a2, char a3, s32 a4);
+s32 hwExit();
+char hwSetTimeOffset(char a1);
+s32 hwGetTimeOffset();
+u32 hwIsActive(s32 a1);
+s32 hwGlobalActivity();
+u32 hwSetMesgCallback(u32 result);
+s32 hwSetPriority(s32 a1, s32 a2);
+s32 hwInitSamplePlayback(s32 a1, s16 a2, u32* a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8);
+s32 hwBreak(s32 a1);
+s32 hwSetADSR(s32 a1, u16* a2, u8 a3);
+s32 hwSetVirtualSampleLoopBuffer(s32 a1, s32 a2, s32 a3);
+s32 hwGetVirtualSampleState(s32 a1);
+s32 hwGetSampleType(s32 a1);
+s32 hwGetSampleID(s32 a1);
+s32 hwGetSampleExtraData(s32 a1);
+s32 hwSetStreamLoopPS(s32 a1, char a2);
+s32 hwStart(s32 a1, u8 a2);
+s32 hwKeyOff(s32 a1);
+s32 hwSetPitch(s32 a1, s32 a2);
+s32 hwSetSRCType(s32 a1, s32 a2);
+s32 hwSetPolyPhaseFilter(s32 a1, s32 a2);
+s32 hwLowPassFrqToCoef(u32 a1, u16* a2, u16* a3);
+s32 hwSetFilter(s32 a1, char a2, s16 a3, s16 a4);
+s32 hwSetITDMode(s32 a1, char a2);
+s32 hwSetVolume(s32 a1, char a2, u32 a3, u32 a4, f64 a5, f64 a6, f64 a7);
+u32* hwSetAUXProcessingCallbacks(u8 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+s32 hwGetPos(s32 a1);
+s32 hwFlushStream(s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
+s32 hwInitStream(s32 a1);
+s32 hwExitStream(s32 a1);
+s32 hwGetStreamPlayBuffer(s32 a1);
+void hwTransAddr();
+s32 hwFrq2Pitch(u32 a1);
+s32 hwInitSampleMem(s32 a1, s32 a2);
+s32 hwExitSampleMem();
+s32 hwSaveSample(s32 a1, s32* a2, s32 a3);
+s32 hwSetSaveSampleCallback(s32 a1, s32 a2);
+s32 hwRemoveSample(s32 a1, s32 a2, s32 a3);
+s32 hwSyncSampleMem();
+void hwFrameDone();
+s32* sndSetHooks(s32* a1);
+void hwDisableHRTF();
+void hwEnableCompressor();
+s32 hwGetVirtualSampleID(s32 a1);
+bool hwVoiceInStartup(s32 a1);
+s32 aramQueueCallback(s32 a1, s32 a2, s32 a3);
+s32 aramUploadData(s32 a1, s32 a2, s32 a3, u32 a4, s32 a5, s32 a6);
+u8* aramSyncTransferQueue();
+s32 aramInit(s32 a1);
+void aramExit();
+s32 aramGetZeroBuffer();
+s32 aramGetFirstUserAddress();
+s32 aramGetUserBytes(s32 a1);
+u32 aramSetUploadCallback(u32 a1, s32 a2);
+s32 aramStoreData(char* a1, s32 a2, u32* a3);
+u32 aramRemoveData(s32 a1, s32 a2, s32 a3);
+char* InitStreamBuffers();
+s32 aramAllocateStreamBuffer(s32 a1);
+s32 aramGetStreamBufferAddress(s32 a1, u32* a2);
+s32 aramFreeStreamBuffer(s32 a1);
+void salCallback();
+s32 salInitAi(CodeAddr callback, s32, u32* outputRate);
+s32 salStartAi();
+s32 salExitAi();
+s32 salInitDsp(s32);
+s32 salCtrlDsp(u32 dest);
+s32 hwInitIrq();
+void hwExitIrq();
+s32 hwEnableIrq();
+s32 hwDisableIrq();
+s32 hwIRQEnterCritical();
+s32 hwIRQLeaveCritical();
+u8* salMalloc(u32 size);
+u8* salMallocPhysical(u32 size);
+void salFree(u8* ptr);
+s32 sndAuxCallbackReverbSTD(s32 a1, u32* a2, s32 a3);
+s32 sndAuxCallbackPrepareReverbSTD(s32 a1);
+s32 ReverbSTDCreate(s32 a1, f64 a2, f64 a3, f64 a4, f64 a5, f64 a6);
+s32* HandleReverb(s32* a1, s32 a2);
+s32* ReverbSTDCallback(s32* a1, s32 a2, s32 a3, s32 a4);
+s32 sndAuxCallbackReverbHI(s32 a1, u32* a2, s32 a3);
+s32 sndAuxCallbackPrepareReverbHI(s32 a1);
+s32 ReverbHICreate(s32 a1, f64 a2, f64 a3, f64 a4, f64 a5, f64 a6, f64 a7);
+u32* DoCrossTalk(u32* left, u32* right, f64 a, f64 b);
+s32* HandleReverb_0(s32* a1, s32 a2, s32 a3);
+s32* ReverbHICallback(s32* a1, s32* a2, s32* a3, s32 a4);
+u32 sndAuxCallbackDelay(u32 a1, u32* a2, u32* a3);
+s32 sndAuxCallbackUpdateSettingsDelay(u32* a1, s32 a2, s32 a3);
+s32 sndAuxCallbackPrepareDelay(u32* a1, s32 a2, s32 a3);
+s32 sndAuxCallbackShutdownDelay(s32 a1, s32 a2, s32 a3);
+s32* do_src1(s32* a1);
+s32* do_src2(s32* a1);
+s32 sndAuxCallbackChorus(s32 a1, s32 a2, s32 a3);
+s32 sndAuxCallbackPrepareChorus(s32 a1, s32 a2, s32 a3);
+s32* CpCall_SndDriver(s32 a1, s32 a2);
+s32 CpGetSlotVolSoftStream(s32 a1);
+s32 CpCancelDVDCueSoftStream();
+s32 CpPlayControlSoftStream(u32* a1);
+s32 CpChangeVolSoftStream(s32 a1);
+s32 CpStopSoftStream(s32 a1);
+s32 CpGetReadySyncSoftStream();
+s32 CpPlaySyncSoftStream();
+s32 CpPlaySoftStream(u32* a1);
+s32 CpSsStatus(s32 a1);
+s32 CpClearSoftDspSlot(s32 a1);
+bool CpCheckRegisterSoftDspSlot(s32 a1);
+s32 CpRegisterSoftDspSlot(s32 a1);
+s32 CpSoftStrInit();
+s32 CpDVDStrMoveToPrevTrack();
+s32 CpDVDStrMoveToNextTrack();
+s32 CpDVDStrGetRepeatMode(s32 a1);
+s32 CpDVDStrSetRepeatMode(s32 a1);
+s32 CpDVDStrGetVolume(s32 a1);
+s32 CpDVDStrSetVolume(s32 a1);
+s32 CpDVDStrContinue();
+s32 CpDVDStrPause();
+s32 CpDVDStrStop();
+s32 CpDVDStrStart();
+s32 CpDVDStrFlushTrack();
+s32 CpDVDStrClearAdpFile(s32 a1);
+s32 CpDVDStrRegisterAdpFile(s32 a1);
+s32 CpDVDStrSetSampleRate(s32 a1);
+s32 CpDVDStrInit();
+s32 CpSqSetCtrlChange(u32* a1);
+s32 CpSqSetVolume(u32* a1);
+s32 CpSqStatus(s32 a1);
+s32 CpDisConnectSqWithSlot(s32 a1);
+s32 CpConnectSqWithSlot(u32* a1);
+s32 CpSqReStart(s32 a1);
+s32 CpSqPause(s32 a1);
+s32 CpSqStop(s32 a1);
+s32 CpSqStart(u32* a1);
+s32 CpGetSESlotStat(s32 a1);
+s32 CpSESlotControl(u32* a1);
+s32 CpStopSEAnySlot(s32 a1);
+s32 CpStopSE_SDT(u32* a1);
+s32 CpPlaySE_SDT(u32* a1);
+s32 CpSetDinamicAllocStartVoice(s32 a1);
+s32 CpWaitForSEStop(s32 a1);
+s32 CpStopSE(s32 a1);
+s32 CpPlaySE(s32 a1);
+s32 CpPopMLS();
+s32 CpPushMLS(u32* a1);
+u32 sub_8022E284(u32 offset, u32 size);
+s32 CpClearMLS(u32 a1);
+s32 CpRegisterMLS(s32 a1, u32 a2);
+s32 CpCheckSDTKeyOn(s32 a1);
+u32 CpGetFadeComplete(s32 a1);
+s32 CpSetOutputMode(s32 a1);
+s32 CpSetMasterVol_SE(s32 a1);
+s32 CpSetMasterVol_BGM(s32 a1);
+s32 CpReadDVDData(s32 a1);
+s32 CpInitSoundTimer();
+s32 CpKillSoundDriver(s32 a1);
+s32 CpResetSoundDriver();
+s32 CpSetEffectParam(u32* a1);
+s32 CpInitSoundDriver(u32* a1);
+u8* CpGetSndDrvInfo();
+s32 CpInitGvar();
+s32 CB_RegisterSoftDsp_StR(s32 a1, u8* a2);
+s32 CB_RegisterSoftDsp_StL(s32 a1, u8* a2);
+s32 CB_RegisterSoftDsp_Mono2(s32 a1, u8* a2);
+s32 CB_RegisterSoftDsp_Mono1(s32 a1, u8* a2);
+void DoFree(u8* a1);
+u8* DoMalloc(u32 a1);
+u32 CpWaitMicroSec(s32 a1);
+s32 CpSndSoftStreamFadeControl();
+s32 CpSndDrvExecute();
+s32 my16msecTimerHandler();
+s32 my4msecTimerHandler();
+s32 my500microsecTimerHandler();
+s32 smgrCancelSoftStrDVDFileInfo();
+bool smgrGetReadySyncPlay();
+u8* smgrSyncPlay();
+u32 smgrSlotControl(u32 a1, s32 a2, s32 a3);
+s32 smgrChangeSlotParam(u32 a1, u8 a2, u8 a3, u8 a4);
+void nullsub_11();
+s32 smgrSSFadeCotrolHandler_STEREO();
+s32* smgrSSFadeCotrolHandler_MONO2();
+s32 smgrSSFadeCotrolHandler_MONO1();
+s32 smgrDvdCallback(s32 a1, u8* a2);
+u32 smgrStreamUpdateHandler(s32 a1, u32 a2, s32 a3, s32 a4, s32 a5);
+u32 smgrStreamData(s32 a1);
+u32 smgrIsActive(s32 a1);
+s32 smgrFree(s32 a1);
+s32 smgrAllocateStereo(s32 a1, s32 a2, char a3, char a4, s32 a5, char a6, s32 a7);
+s32 smgrAllocateMonoral(s32 a1, char a2, char a3, char a4, s32 a5, char a6, s32 a7);
+char* smgrInit();
+s32 getFree(u32* a1, u32* a2);
+u8* GetSdtInfo(u8* a1, s32 a2, u32* a3, s32* a4);
+s32 CpSetSWVoiceKeyOff(s32 a1);
+s32 CpSetSWVoiceKeyOn(s32 a1);
 s32 TransrateSEPackToSEREQ(u8* a1, s32 a2);
-s32 ClearSlotStatus(s32 result);
-s32 Sound_OutputMode(s16 a1);
+s32 ClearSlotStatus(s32 a1);
+s32* Sound_OutputMode(s16 a1);
 s32 Serch_PushARAM();
 s32 Stream_Span_Check_Stereo();
 s32 Stream_Pan_Check_Stereo();
 s32 Stream_Vol_Check_Stereo();
 s32 Stream_Vol_Check(s16 a1);
-s32 Stream_Vol_Mono(s32* result);
-s32 Stream_Vol_Stereo(s32* result);
-s32 Stream_Vol_All(s16 a1);
+s32* Stream_Vol_Mono(s32* a1);
+s32* Stream_Vol_Stereo(s32* a1);
+s32* Stream_Vol_All(s16 a1);
 s32 Stream_Check(s16 a1);
 s32* Stream_Stop_All();
 s32 Stream_Stop_Mono(s32 a1);
-s32 Stream_FadeOut_Stereo(s32 a1);
+s32* Stream_FadeOut_Stereo(s32 a1);
 s32 Stream_Stop_Stereo();
 s32* Stream_Start_Stereo();
-s16 Set_Stream_Status(s16 result);
+s16 Set_Stream_Status(s16 a1);
 s32 Check_Stream_Status(s16 a1);
-s32 Stream_Load_Start_Stereo(s16 a1);
-s32 Stream_Start_Task_Mono(s16 a1, s16 a2);
+s32* Stream_Load_Start_Stereo(s16 a1);
+s32* Stream_Start_Task_Mono(s16 a1, s16 a2);
 bool Stream_Load_Task_Wait(s16 a1);
 s32 Stream_Load_Task_Stereo(s16 a1);
 s32 Stream_Load_Task_Mono(s16 a1);
-s32 Se_Master_Vol(s16 a1);
+s32* Se_Master_Vol(s16 a1);
 s32 Se_Pop();
-s32 set_samp(s32 a1, s32 a2, u8* a3);
-s32 set_sdt(s32 result, s32 a2);
-s32 set_sdir(s32 result, s32 a2);
-s32 set_proj(s32 result, s32 a2);
-s32 set_pool(s32 result, s32 a2);
-s32 Se_Off_Grp(s16 a1);
-s32 Se_Off(s16 a1, s16 a2);
-s32 Se_Change(s32 a1, s16 a2, s16 a3, s16 a4, s16 a5);
-s32 Se_PanChange(s32* result, s16 a2, f32* a3);
+s32* set_samp(s32 a1, s32 a2, u8* a3);
+s32 set_sdt(s32 a1, s32 a2);
+s32 set_sdir(s32 a1, s32 a2);
+s32 set_proj(s32 a1, s32 a2);
+s32 set_pool(s32 a1, s32 a2);
+s32* Se_Off_Grp(s16 a1);
+s32* Se_Off(s16 a1, s16 a2);
+s32* Se_Change(s32 a1, s16 a2, s16 a3, s16 a4, s16 a5);
+s32* Se_PanChange(s32* a1, s16 a2, f32* a3);
 void Se_On(s16 a1, s16 a2, f32* a3);
 s32 SoundInit();
+char* sub_80235AC0(s32 a1);
 
 namespace {
 struct FuncEntry {
@@ -2243,7 +2716,7 @@ const FuncEntry kFuncs[] = {
     {0x800476E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s07_enpipe))},
     {0x80047914u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&sand_storm))},
     {0x80047D60u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s10m04))},
-    {0x80047E8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(f32*)>(&sub_80047E8C))},
+    {0x80047E8Cu, reinterpret_cast<void*>(static_cast<f32* (*)(f32*)>(&sub_80047E8C))},
     {0x80047ECCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s09m11_13))},
     {0x800481D4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s03kingyo))},
     {0x8004827Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s09m5_8))},
@@ -2282,9 +2755,9 @@ const FuncEntry kFuncs[] = {
     {0x8004C6A8u, reinterpret_cast<void*>(static_cast<void (*)()>(&nullsub_2))},
     {0x8004C6ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&rotor))},
     {0x8004C840u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&gadget))},
-    {0x8004C878u, reinterpret_cast<void*>(static_cast<void (*)(u8*, task_st*)>(&make_gadget))},
-    {0x8004CCD0u, reinterpret_cast<void*>(static_cast<void (*)(s16, s16*)>(&get_ta_offset))},
-    {0x8004D524u, reinterpret_cast<void*>(static_cast<void (*)(s16, f32*, f32*)>(&get_ts_offset))},
+    {0x8004C878u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_gadget))},
+    {0x8004CCD0u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, s16*)>(&get_ta_offset))},
+    {0x8004D524u, reinterpret_cast<void*>(static_cast<f32 (*)(s16, f32*, f32*)>(&get_ts_offset))},
     {0x8004EE2Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&demomenu))},
     {0x8004F078u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_demomenu))},
     {0x8004F0B8u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&hokan_cel_key))},
@@ -2312,10 +2785,10 @@ const FuncEntry kFuncs[] = {
     {0x80054D10u, reinterpret_cast<void*>(static_cast<void (*)()>(&disp_loading))},
     {0x800568DCu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&disp_turuhasi))},
     {0x80056E0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&npc_face))},
-    {0x80057C60u, reinterpret_cast<void*>(static_cast<void (*)(s16, u64, const char*, u32, task_st*)>(&make_npc_face))},
+    {0x80057C60u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, u64, const char*, u32, task_st*)>(&make_npc_face))},
     {0x80057F5Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&npc0_motion_ctrl))},
     {0x800581B8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&npc0))},
-    {0x80059454u, reinterpret_cast<void*>(static_cast<void (*)(u8*, task_st*)>(&make_npc0))},
+    {0x80059454u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_npc0))},
     {0x80059B38u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script02_200))},
     {0x80059F90u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script02_180))},
     {0x80059F94u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script02_160))},
@@ -2336,20 +2809,20 @@ const FuncEntry kFuncs[] = {
     {0x8006BA00u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s32)>(&disp_block_minimap))},
     {0x8006BFB0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&blockmap))},
     {0x8006D5A4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_blockmap))},
-    {0x8006DB1Cu, reinterpret_cast<void*>(static_cast<void (*)(f64, f64, f64, f64, s16)>(&disp_stage_name))},
-    {0x8006DC7Cu, reinterpret_cast<void*>(static_cast<void (*)(u8*)>(&remove_minimap_tbl))},
-    {0x8006DD24u, reinterpret_cast<void*>(static_cast<void (*)(u8*)>(&entry_minimap_tbl))},
-    {0x8006DD68u, reinterpret_cast<void*>(static_cast<void (*)()>(&clear_minimap_tbl))},
-    {0x8006DDF4u, reinterpret_cast<void*>(static_cast<void (*)()>(&init_minimap))},
-    {0x8006DEA0u, reinterpret_cast<void*>(static_cast<void (*)(s16, s16)>(&minimap_flag_on2))},
-    {0x8006DEDCu, reinterpret_cast<void*>(static_cast<void (*)(s16)>(&minimap_flag_on))},
+    {0x8006DB1Cu, reinterpret_cast<void*>(static_cast<s32 (*)(f64, f64, f64, f64, s16)>(&disp_stage_name))},
+    {0x8006DC7Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&remove_minimap_tbl))},
+    {0x8006DD24u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&entry_minimap_tbl))},
+    {0x8006DD68u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&clear_minimap_tbl))},
+    {0x8006DDF4u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&init_minimap))},
+    {0x8006DEA0u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, s16)>(&minimap_flag_on2))},
+    {0x8006DEDCu, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&minimap_flag_on))},
     {0x8006DF18u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&disp_minimap_2d_cocpit))},
     {0x8006E6DCu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&disp_minimap_3d))},
     {0x8006EE98u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&minimap))},
     {0x8006F0C8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_minimap))},
-    {0x8006F1CCu, reinterpret_cast<void*>(static_cast<void (*)()>(&last_door_flg_clear))},
-    {0x8006F1E8u, reinterpret_cast<void*>(static_cast<void (*)(s32)>(&last_door_flg_seton))},
-    {0x8006F29Cu, reinterpret_cast<void*>(static_cast<void (*)()>(&last_door_flg_on))},
+    {0x8006F1CCu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&last_door_flg_clear))},
+    {0x8006F1E8u, reinterpret_cast<void*>(static_cast<f32 (*)(s32)>(&last_door_flg_seton))},
+    {0x8006F29Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&last_door_flg_on))},
     {0x8006F2B8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script03))},
     {0x80073E98u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script01))},
     {0x80076A98u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&check_kills))},
@@ -2364,16 +2837,16 @@ const FuncEntry kFuncs[] = {
     {0x800803A4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&worldmap))},
     {0x8008181Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_worldmap))},
     {0x80081864u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&airbus))},
-    {0x8008234Cu, reinterpret_cast<void*>(static_cast<void (*)(f64, f64, s16)>(&disp_wire_chr))},
+    {0x8008234Cu, reinterpret_cast<void*>(static_cast<s32 (*)(f64, f64, s16)>(&disp_wire_chr))},
     {0x8008247Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&trans))},
-    {0x80083C18u, reinterpret_cast<void*>(static_cast<void (*)(u8*, task_st*)>(&make_trans))},
+    {0x80083C18u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_trans))},
     {0x80083F8Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script09))},
     {0x80085EE4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script07))},
     {0x80089BD0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&face_viewer))},
     {0x8008A220u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_face_viewer))},
-    {0x8008A25Cu, reinterpret_cast<void*>(static_cast<void (*)(s32)>(&set_hakensaki))},
-    {0x8008A364u, reinterpret_cast<void*>(static_cast<void (*)(s32)>(&set_metto))},
-    {0x8008A4A0u, reinterpret_cast<void*>(static_cast<void (*)()>(&haken_status_init))},
+    {0x8008A25Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&set_hakensaki))},
+    {0x8008A364u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&set_metto))},
+    {0x8008A4A0u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&haken_status_init))},
     {0x8008A840u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&disp_get_item_info))},
     {0x8008AF28u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, s16, u8*)>(&disp_kekka))},
     {0x8008B77Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&disp_haken_check))},
@@ -2396,7 +2869,7 @@ const FuncEntry kFuncs[] = {
     {0x80095A84u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&sound_test))},
     {0x800968A0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_sound_test))},
     {0x80096928u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&streamstart))},
-    {0x80096A8Cu, reinterpret_cast<void*>(static_cast<void (*)(s16)>(&Stream_Start))},
+    {0x80096A8Cu, reinterpret_cast<void*>(static_cast<s32* (*)(s16)>(&Stream_Start))},
     {0x800976D0u, reinterpret_cast<void*>(static_cast<void (*)(f32, f32)>(&entry_gba_item))},
     {0x80097700u, reinterpret_cast<void*>(static_cast<void (*)()>(&init_gbaradar_status))},
     {0x80097730u, reinterpret_cast<void*>(static_cast<void (*)()>(&init_gbaradar))},
@@ -2454,16 +2927,16 @@ const FuncEntry kFuncs[] = {
     {0x800B58C8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&mc_slot_select))},
     {0x800B5C28u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&mc_selection))},
     {0x800B6098u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&memcard00))},
-    {0x800B62E4u, reinterpret_cast<void*>(static_cast<void (*)(u32, task_st*)>(&make_memcard))},
-    {0x800B6448u, reinterpret_cast<void*>(static_cast<void (*)()>(&init_card))},
+    {0x800B62E4u, reinterpret_cast<void*>(static_cast<s32 (*)(u32, task_st*)>(&make_memcard))},
+    {0x800B6448u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&init_card))},
     {0x800B6468u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8*, s32)>(&dv_get_item_data_on))},
     {0x800B67E8u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&one_check_help_flag))},
     {0x800B68C8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&see_check_help_flag))},
     {0x800B69DCu, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&help_flag_on))},
     {0x800B6A20u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, s16, s16)>(&dv_check_flag))},
-    {0x800B6A6Cu, reinterpret_cast<void*>(static_cast<void (*)(u32*, s16, s16)>(&dv_flag_on))},
+    {0x800B6A6Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, s16, s16)>(&dv_flag_on))},
     {0x800B6AACu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&open_target_data))},
-    {0x800B6D9Cu, reinterpret_cast<void*>(static_cast<void (*)(s32)>(&check_target_data))},
+    {0x800B6D9Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&check_target_data))},
     {0x800B79B4u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, s32, s32)>(&vender_flag_check))},
     {0x800B79FCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8*, s32)>(&dv_get_item_data))},
     {0x800B7D38u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&one_figure))},
@@ -2474,7 +2947,7 @@ const FuncEntry kFuncs[] = {
     {0x800B9634u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, task_st*)>(&vender_sys_01))},
     {0x800BA1FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&vender_sys_00))},
     {0x800BB43Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&vender_sys))},
-    {0x800BB528u, reinterpret_cast<void*>(static_cast<void (*)(s32, task_st*, s32)>(&make_vender_sys))},
+    {0x800BB528u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, task_st*, s32)>(&make_vender_sys))},
     {0x800BB5CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&rackfile_sys))},
     {0x800BC2D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&terminal_field_sys))},
     {0x800BC800u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&terminal_get_sys))},
@@ -2507,7 +2980,7 @@ const FuncEntry kFuncs[] = {
     {0x800C6330u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_bgmplayer))},
     {0x800C63A4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&disp_demoview))},
     {0x800C73E4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&demoview))},
-    {0x800C7CE4u, reinterpret_cast<void*>(static_cast<void (*)()>(&heya_status_init))},
+    {0x800C7CE4u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&heya_status_init))},
     {0x800C803Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_demoview))},
     {0x800C80ACu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&help_at_absolute))},
     {0x800C829Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&help_at_ultimate))},
@@ -2540,7 +3013,7 @@ const FuncEntry kFuncs[] = {
     {0x800CCFE4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&help_battle_screen))},
     {0x800CD1F4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&help_battle_cont))},
     {0x800CD4D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&help_main))},
-    {0x800CD758u, reinterpret_cast<void*>(static_cast<void (*)(task_st*, s32, s32)>(&make_help))},
+    {0x800CD758u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, s32, s32)>(&make_help))},
     {0x800CD7C4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&shop_search_num))},
     {0x800CD8C0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32*)>(&shop_nandemo_list))},
     {0x800CDBF0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, s32)>(&shop_disp_spkazu))},
@@ -2552,9 +3025,9 @@ const FuncEntry kFuncs[] = {
     {0x800D0BE4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&shop_buy_menu))},
     {0x800D2B8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&shop_main_menu))},
     {0x800D2FBCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&shop))},
-    {0x800D345Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*, s16, s16)>(&make_shop))},
+    {0x800D345Cu, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, s16, s16)>(&make_shop))},
     {0x800D350Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&b_get_boss_id))},
-    {0x800D354Cu, reinterpret_cast<void*>(static_cast<void (*)()>(&b_pl_recover_bed))},
+    {0x800D354Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&b_pl_recover_bed))},
     {0x800D35B4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s32)>(&b_get_fm_recipe))},
     {0x800D374Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&b_get_range))},
     {0x800D38A8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&party_fm_equip_check))},
@@ -2601,8 +3074,8 @@ const FuncEntry kFuncs[] = {
     {0x800D6DF0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sp_item_add))},
     {0x800D70B8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&item_add))},
     {0x800D7C8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&item_sub))},
-    {0x800D7D7Cu, reinterpret_cast<void*>(static_cast<void (*)(s32)>(&pl_del))},
-    {0x800D81F8u, reinterpret_cast<void*>(static_cast<void (*)(s32)>(&pl_add))},
+    {0x800D7D7Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&pl_del))},
+    {0x800D81F8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&pl_add))},
     {0x800D8E84u, reinterpret_cast<void*>(static_cast<s32 (*)(f64, f64, f64, f32*, f32*)>(&b_get2d_adr))},
     {0x800D8F70u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, f64, f64, f64)>(&get2d_adr))},
     {0x800D9048u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&b_max_damage_check))},
@@ -2833,8 +3306,8 @@ const FuncEntry kFuncs[] = {
     {0x8010C4B0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&b_enemy_bonus))},
     {0x8010C8B4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&get_item_add))},
     {0x8010CAC8u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*, u8*)>(&enemy_attack))},
-    {0x8010CF2Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&sub_8010CF2C))},
-    {0x8010CF48u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&sub_8010CF48))},
+    {0x8010CF2Cu, reinterpret_cast<void*>(static_cast<u8* (*)(u8*)>(&sub_8010CF2C))},
+    {0x8010CF48u, reinterpret_cast<void*>(static_cast<u8* (*)(u8*)>(&sub_8010CF48))},
     {0x8010CF64u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, s32)>(&b_em_reaction))},
     {0x8010D658u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&enemy_fade_out))},
     {0x8010D7B8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&enemy_die))},
@@ -2862,7 +3335,7 @@ const FuncEntry kFuncs[] = {
     {0x80110C30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&battle_in))},
     {0x80110CA8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&battle_in_init))},
     {0x80110E18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_battle))},
-    {0x80110F00u, reinterpret_cast<void*>(static_cast<void (*)()>(&battle_status_init))},
+    {0x80110F00u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&battle_status_init))},
     {0x80110FB4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8*)>(&kill_enemy))},
     {0x80111268u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&make_judgment_task))},
     {0x80111298u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s32, u8*)>(&judgment_em_exec))},
@@ -2882,7 +3355,7 @@ const FuncEntry kFuncs[] = {
     {0x8011309Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, s32)>(&b_get_pl_we_add))},
     {0x80113194u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, s32)>(&b_get_pl_we))},
     {0x80113250u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&b_camera_reset))},
-    {0x8011327Cu, reinterpret_cast<void*>(static_cast<void (*)(s32, s32)>(&set_string_num))},
+    {0x8011327Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&set_string_num))},
     {0x801133E0u, reinterpret_cast<void*>(static_cast<s32 (*)(s16*, char*)>(&b_asc_to_sjis))},
     {0x80113508u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&b_disp_task_kill_check))},
     {0x80113558u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, const char*, const char*, const char*)>(&btl_normal_disp))},
@@ -2972,7 +3445,7 @@ const FuncEntry kFuncs[] = {
     {0x80120848u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, u8*, s32)>(&b_action_idol_camera))},
     {0x80120BACu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_80120BAC))},
     {0x80120BE0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_80120BE0))},
-    {0x80120C28u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16*, s32, s32)>(&sub_80120C28))},
+    {0x80120C28u, reinterpret_cast<void*>(static_cast<s16* (*)(s32, s16*, s32, s32)>(&sub_80120C28))},
     {0x80120D38u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, u32)>(&sub_80120D38))},
     {0x80120D70u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, u32)>(&sub_80120D70))},
     {0x80120DB0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*, s32)>(&act_fade_out2))},
@@ -2981,20 +3454,20 @@ const FuncEntry kFuncs[] = {
     {0x80120EC8u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*, s32)>(&act_cmp_effect))},
     {0x80120F8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*, s32)>(&act_vibrn))},
     {0x80120FC0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*, s32)>(&act_cmp_stream))},
-    {0x80121054u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16*, s32, u32)>(&sub_80121054))},
+    {0x80121054u, reinterpret_cast<void*>(static_cast<s16* (*)(s32, s16*, s32, u32)>(&sub_80121054))},
     {0x8012110Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, u32)>(&sub_8012110C))},
-    {0x80121140u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u16*, s32, u32)>(&sub_80121140))},
+    {0x80121140u, reinterpret_cast<void*>(static_cast<u16* (*)(s32, u16*, s32, u32)>(&sub_80121140))},
     {0x8012118Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, u32)>(&sub_8012118C))},
-    {0x80121208u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u16*, s32, s32)>(&sub_80121208))},
+    {0x80121208u, reinterpret_cast<void*>(static_cast<u16* (*)(s32, u16*, s32, s32)>(&sub_80121208))},
     {0x8012136Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32)>(&sub_8012136C))},
     {0x801213A8u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, s32)>(&sub_801213A8))},
     {0x801213E8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_801213E8))},
     {0x80121400u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32)>(&sub_80121400))},
     {0x80121454u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32)>(&sub_80121454))},
     {0x801214ACu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*, s32)>(&act_camera_lock))},
-    {0x801215D4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16*, s32, s32)>(&sub_801215D4))},
+    {0x801215D4u, reinterpret_cast<void*>(static_cast<s16* (*)(s32, s16*, s32, s32)>(&sub_801215D4))},
     {0x80121680u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32)>(&sub_80121680))},
-    {0x801216DCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16*, s32, s32)>(&sub_801216DC))},
+    {0x801216DCu, reinterpret_cast<void*>(static_cast<s16* (*)(s32, s16*, s32, s32)>(&sub_801216DC))},
     {0x80121920u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, u32)>(&sub_80121920))},
     {0x80121954u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, u32)>(&sub_80121954))},
     {0x801219E0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, u32)>(&sub_801219E0))},
@@ -3035,8 +3508,8 @@ const FuncEntry kFuncs[] = {
     {0x8012360Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_8012360C))},
     {0x80123638u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*, s32)>(&act_load_wait))},
     {0x801236A0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_801236A0))},
-    {0x801236DCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16*)>(&sub_801236DC))},
-    {0x80123728u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16*)>(&sub_80123728))},
+    {0x801236DCu, reinterpret_cast<void*>(static_cast<s16* (*)(s32, s16*)>(&sub_801236DC))},
+    {0x80123728u, reinterpret_cast<void*>(static_cast<s16* (*)(s32, s16*)>(&sub_80123728))},
     {0x80123774u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_80123774))},
     {0x8012378Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_8012378C))},
     {0x801237CCu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*, s32)>(&act_se_off))},
@@ -3105,7 +3578,7 @@ const FuncEntry kFuncs[] = {
     {0x8012AA4Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em03_atk_c))},
     {0x8012ACDCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em03_chg_req))},
     {0x8012AEE0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em03_idol_task))},
-    {0x8012AF74u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8012AF74))},
+    {0x8012AF74u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_8012AF74))},
     {0x8012AF88u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em03_extra_open))},
     {0x8012B174u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8012B174))},
     {0x8012B220u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8012B220))},
@@ -3119,9 +3592,9 @@ const FuncEntry kFuncs[] = {
     {0x8012B6ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em0a_chg_req))},
     {0x8012B93Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8012B93C))},
     {0x8012B968u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em0c_skill115))},
-    {0x8012BB84u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8012BB84))},
+    {0x8012BB84u, reinterpret_cast<void*>(static_cast<f32* (*)(s32)>(&sub_8012BB84))},
     {0x8012BC10u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8012BC10))},
-    {0x8012BCD4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8012BCD4))},
+    {0x8012BCD4u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_8012BCD4))},
     {0x8012BD48u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em0e_chg_req))},
     {0x8012BE0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em0e_extra_open))},
     {0x8012BF64u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em50_disp_task))},
@@ -3133,7 +3606,7 @@ const FuncEntry kFuncs[] = {
     {0x8012C8D8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em13_atk_pre_task))},
     {0x8012CA7Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8012CA7C))},
     {0x8012CAA8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em14_disp_task))},
-    {0x8012CC58u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&sub_8012CC58))},
+    {0x8012CC58u, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sub_8012CC58))},
     {0x8012CC9Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em14_extra_open))},
     {0x8012CDA0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em75_skill144))},
     {0x8012CF0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em75_disp_task))},
@@ -3149,7 +3622,7 @@ const FuncEntry kFuncs[] = {
     {0x8012DAE4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em16_skill146))},
     {0x8012DC5Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8012DC5C))},
     {0x8012DF08u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8012DF08))},
-    {0x8012E02Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&sub_8012E02C))},
+    {0x8012E02Cu, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sub_8012E02C))},
     {0x8012E070u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em16_die_task))},
     {0x8012E210u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em16_extra_open))},
     {0x8012E360u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em17_skill151))},
@@ -3173,11 +3646,11 @@ const FuncEntry kFuncs[] = {
     {0x80130580u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em19_disp_task))},
     {0x80130774u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em19_chg_req))},
     {0x80130938u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em19_die_task))},
-    {0x80130AD8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80130AD8))},
+    {0x80130AD8u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_80130AD8))},
     {0x80130B10u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em19_extra_open))},
     {0x80130C2Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em1a_skill160))},
     {0x80131018u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em1a_disp_task))},
-    {0x801310DCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_801310DC))},
+    {0x801310DCu, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_801310DC))},
     {0x8013112Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em1a_chg_req))},
     {0x8013133Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em1a_die_task))},
     {0x801315CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em1a_extra_open))},
@@ -3193,7 +3666,7 @@ const FuncEntry kFuncs[] = {
     {0x80132154u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em1c_skill168))},
     {0x8013234Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em1c_disp_task))},
     {0x801325C8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em1c_chg_req))},
-    {0x80132A68u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&sub_80132A68))},
+    {0x80132A68u, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sub_80132A68))},
     {0x80132A8Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em1c_die_task))},
     {0x80132C50u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em1c_extra_open))},
     {0x80132D6Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80132D6C))},
@@ -3211,7 +3684,7 @@ const FuncEntry kFuncs[] = {
     {0x801338BCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em20_skill177))},
     {0x80133A24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em20_disp_task))},
     {0x80134278u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80134278))},
-    {0x801342ACu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&sub_801342AC))},
+    {0x801342ACu, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sub_801342AC))},
     {0x801342FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em20_die_task))},
     {0x80134434u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em20_extra_open))},
     {0x801345D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em21_ken_die_task))},
@@ -3221,7 +3694,7 @@ const FuncEntry kFuncs[] = {
     {0x80134B3Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em21_extra_open))},
     {0x80134BD0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em22_skill184))},
     {0x80134ECCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80134ECC))},
-    {0x80134FB8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80134FB8))},
+    {0x80134FB8u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_80134FB8))},
     {0x80135060u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em22_die_task))},
     {0x801351D4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em22_extra_open))},
     {0x80135314u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em23_skill191))},
@@ -3230,14 +3703,14 @@ const FuncEntry kFuncs[] = {
     {0x80135824u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em24_skill185))},
     {0x80135C3Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em25_skill196))},
     {0x80135F70u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em25_disp_task))},
-    {0x80136058u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80136058))},
+    {0x80136058u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_80136058))},
     {0x801360A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em25_extra_open))},
     {0x801361F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em26_die_task))},
     {0x80136324u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80136324))},
     {0x80136380u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em_skill061))},
     {0x80136598u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em27_extra_open))},
     {0x8013659Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em28_disp_task))},
-    {0x80136660u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80136660))},
+    {0x80136660u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_80136660))},
     {0x80136698u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em28_extra_open))},
     {0x80136764u, reinterpret_cast<void*>(static_cast<void (*)()>(&nullsub_3))},
     {0x80136768u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em2b_skill087))},
@@ -3247,10 +3720,10 @@ const FuncEntry kFuncs[] = {
     {0x80136BD4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80136BD4))},
     {0x80136C0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em_skill041))},
     {0x8013716Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em2f_skill089))},
-    {0x801373E4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_801373E4))},
+    {0x801373E4u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_801373E4))},
     {0x801373F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em2f_disp_task))},
     {0x80137570u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em2f_extra_open))},
-    {0x8013760Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8013760C))},
+    {0x8013760Cu, reinterpret_cast<void*>(static_cast<f32* (*)(s32)>(&sub_8013760C))},
     {0x8013763Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em31_ken_die_task))},
     {0x8013766Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em31_ken_task))},
     {0x801377C4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em31_ken_init_task))},
@@ -3289,10 +3762,10 @@ const FuncEntry kFuncs[] = {
     {0x80139F94u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80139F94))},
     {0x80139FA0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em46_extra_open))},
     {0x8013A020u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em4b_idol_task))},
-    {0x8013A1ACu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&sub_8013A1AC))},
+    {0x8013A1ACu, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sub_8013A1AC))},
     {0x8013A1F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em67_skill074))},
     {0x8013A2E8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8013A2E8))},
-    {0x8013A3ACu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8013A3AC))},
+    {0x8013A3ACu, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_8013A3AC))},
     {0x8013A3E4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8013A3E4))},
     {0x8013A420u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em71_extra_open))},
     {0x8013A4F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em77_skill130))},
@@ -3301,7 +3774,7 @@ const FuncEntry kFuncs[] = {
     {0x8013A938u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em77_skill127))},
     {0x8013AA38u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em78_disp_task))},
     {0x8013AB24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em79_disp_task))},
-    {0x8013ABE8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8013ABE8))},
+    {0x8013ABE8u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_8013ABE8))},
     {0x8013AC20u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em79_extra_open))},
     {0x8013ACECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em81_extra_open))},
     {0x8013AD14u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em82_extra_open))},
@@ -3321,11 +3794,11 @@ const FuncEntry kFuncs[] = {
     {0x8013BF0Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&pl00_hyper_mode_status_set))},
     {0x8013C30Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p00_disp_task))},
     {0x8013C7D4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p00_view_task))},
-    {0x8013CF94u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sub_8013CF94))},
-    {0x8013CFFCu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&sub_8013CFFC))},
+    {0x8013CF94u, reinterpret_cast<void*>(static_cast<u32* (*)(s32, s32, s32)>(&sub_8013CF94))},
+    {0x8013CFFCu, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sub_8013CFFC))},
     {0x8013D034u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl00_weapon_alloc))},
     {0x8013D0E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl00_chr_alloc))},
-    {0x8013D3B0u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&sub_8013D3B0))},
+    {0x8013D3B0u, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sub_8013D3B0))},
     {0x8013D450u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl00_task_init))},
     {0x8013D5A0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl01_absolute))},
     {0x8013DA84u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*)>(&b_pl09_final_strike))},
@@ -3342,9 +3815,9 @@ const FuncEntry kFuncs[] = {
     {0x8013F4D4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p01_disp_task))},
     {0x8013FB50u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p01_view_task))},
     {0x80140040u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s32*, s32)>(&b_make_pl01_view_task))},
-    {0x801400A8u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&sub_801400A8))},
+    {0x801400A8u, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sub_801400A8))},
     {0x801400D0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl01_chr_alloc))},
-    {0x80140264u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80140264))},
+    {0x80140264u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_80140264))},
     {0x801402FCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl01_task_init))},
     {0x80140534u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*)>(&b_pl02_final_strike))},
     {0x80140804u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl02_final_strike))},
@@ -3354,9 +3827,9 @@ const FuncEntry kFuncs[] = {
     {0x8014101Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p02_disp_task))},
     {0x80141134u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p02_view_task))},
     {0x80141324u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s32*, s32)>(&b_make_pl02_view_task))},
-    {0x8014138Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8014138C))},
+    {0x8014138Cu, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_8014138C))},
     {0x801413A0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl02_chr_alloc))},
-    {0x80141440u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80141440))},
+    {0x80141440u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_80141440))},
     {0x8014146Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl02_task_init))},
     {0x801415F8u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*)>(&b_pl03_final_strike))},
     {0x80141998u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl03_final_strike))},
@@ -3365,10 +3838,10 @@ const FuncEntry kFuncs[] = {
     {0x80141A8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&pl03_hyper_mode_status_set))},
     {0x80141C74u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p03_disp_task))},
     {0x80141DD0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p03_view_task))},
-    {0x80142150u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sub_80142150))},
+    {0x80142150u, reinterpret_cast<void*>(static_cast<u32* (*)(s32, s32, s32)>(&sub_80142150))},
     {0x801421B8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_801421B8))},
     {0x80142200u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl03_chr_alloc))},
-    {0x801422A0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_801422A0))},
+    {0x801422A0u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_801422A0))},
     {0x801422CCu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl03_task_init))},
     {0x8014252Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p04_bun_task))},
     {0x801427D4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl04_waza150))},
@@ -3379,10 +3852,10 @@ const FuncEntry kFuncs[] = {
     {0x80142ED4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&pl04_hyper_mode_status_set))},
     {0x80143090u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p04_disp_task))},
     {0x801432A0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p04_view_task))},
-    {0x80143648u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sub_80143648))},
+    {0x80143648u, reinterpret_cast<void*>(static_cast<u32* (*)(s32, s32, s32)>(&sub_80143648))},
     {0x801436B0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_801436B0))},
     {0x80143754u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl04_chr_alloc))},
-    {0x801437F4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_801437F4))},
+    {0x801437F4u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_801437F4))},
     {0x80143820u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl04_task_init))},
     {0x80143AF4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u8*, task_st*)>(&b_pl05_final_strike))},
     {0x80143DD8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl05_final_strike))},
@@ -3392,9 +3865,9 @@ const FuncEntry kFuncs[] = {
     {0x80144268u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p05_disp_task))},
     {0x80144498u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p05_view_task))},
     {0x80144824u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s32*, s32)>(&b_make_pl05_view_task))},
-    {0x8014488Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8014488C))},
+    {0x8014488Cu, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_8014488C))},
     {0x801448ACu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl05_chr_alloc))},
-    {0x8014494Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_8014494C))},
+    {0x8014494Cu, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_8014494C))},
     {0x80144978u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl05_task_init))},
     {0x80144B64u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl06_final_strike))},
     {0x80144F24u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl06_waza158))},
@@ -3409,10 +3882,10 @@ const FuncEntry kFuncs[] = {
     {0x801466E4u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&b_pl06_act_trg_lv_init))},
     {0x801466F8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p06_disp_task))},
     {0x80146A68u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&p06_view_task))},
-    {0x80146DA8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sub_80146DA8))},
+    {0x80146DA8u, reinterpret_cast<void*>(static_cast<u32* (*)(s32, s32, s32)>(&sub_80146DA8))},
     {0x80146E10u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80146E10))},
     {0x80146E64u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl06_chr_alloc))},
-    {0x80146F04u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80146F04))},
+    {0x80146F04u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&sub_80146F04))},
     {0x80146F30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&pl06_task_init))},
     {0x80147100u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect502_move))},
     {0x801471E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts1943_move))},
@@ -3617,7 +4090,7 @@ const FuncEntry kFuncs[] = {
     {0x80164B18u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&lparts000))},
     {0x80164CC4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&laser))},
     {0x801651C4u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, u8*, task_st*)>(&make_laser))},
-    {0x80165284u, reinterpret_cast<void*>(static_cast<void (*)()>(&lens_flare))},
+    {0x80165284u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&lens_flare))},
     {0x801657D8u, reinterpret_cast<void*>(static_cast<s32 (*)(f64, f64, f64)>(&init_lens_flare))},
     {0x801657F8u, reinterpret_cast<void*>(static_cast<s32 (*)(f64, f64, f64, s16, u32, s32)>(&draw_sprite_custom))},
     {0x801661E0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&lightning00))},
@@ -3700,14 +4173,14 @@ const FuncEntry kFuncs[] = {
     {0x8016F8B4u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&ptcl_demo))},
     {0x8016F980u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&_sinit_efc_romdata_cpp))},
     {0x801756ECu, reinterpret_cast<void*>(static_cast<void (*)(s16, f32, f32, f32, f32, void*, s32*, void*, task_st*)>(&make_eparts))},
-    {0x80175844u, reinterpret_cast<void*>(static_cast<void (*)(s16, s16, s16, s16, u8*)>(&make_effectdemo))},
+    {0x80175844u, reinterpret_cast<void*>(static_cast<f32 (*)(s16, s16, s16, s16, u8*)>(&make_effectdemo))},
     {0x801759F8u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, void*, void*, void*, task_st*, f32, f32, f32, f32)>(&make_efc))},
     {0x80175B38u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80175B38))},
     {0x80175B84u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_part_effect))},
     {0x80175BF0u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, f64, f64, f64, f64, u8*, s32*, u8*, task_st*)>(&make_effect))},
     {0x80175BFCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80175BFC))},
-    {0x80175D30u, reinterpret_cast<void*>(static_cast<void (*)(u8*, task_st*)>(&make_texscroll))},
-    {0x80175DCCu, reinterpret_cast<void*>(static_cast<void (*)()>(&clear_texscroll))},
+    {0x80175D30u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, task_st*)>(&make_texscroll))},
+    {0x80175DCCu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&clear_texscroll))},
     {0x80175DD8u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&sp3d_type04_move))},
     {0x80176738u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&sp3d_type03_move))},
     {0x80176D8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, u8*)>(&sp3d_type01_move))},
@@ -3727,7 +4200,7 @@ const FuncEntry kFuncs[] = {
     {0x8017B214u, reinterpret_cast<void*>(static_cast<f32 (*)(f64, s32)>(&frnd2))},
     {0x8017B2BCu, reinterpret_cast<void*>(static_cast<f32 (*)(f64, s32)>(&frnd))},
     {0x8017B50Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16, s16, s16, s16, s16, s16, s16, u32, f64, f64, s16)>(&disp_sprite_custom4))},
-    {0x8017BAD4u, reinterpret_cast<void*>(static_cast<void (*)(u8*, s16, s16, s16, s16, s16, s16, s16, u32, s16)>(&disp_sprite_custom3))},
+    {0x8017BAD4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16, s16, s16, s16, s16, s16, s16, u32, s16)>(&disp_sprite_custom3))},
     {0x8017BEECu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16, s16, s16, s16, s16, s16, s16, u32, s16)>(&disp_sprite_custom2))},
     {0x8017C44Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, f64, f64, f64, s16, s16, s16, u32)>(&disp_sprite_custom))},
     {0x8017C948u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16, s16, u32, s32, f64, f64, s16)>(&disp_mdl2_custom2))},
@@ -3735,8 +4208,8 @@ const FuncEntry kFuncs[] = {
     {0x8017CD14u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, u32, s16)>(&get_set_no2))},
     {0x8017CE90u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s16)>(&get_set_no))},
     {0x8017CF70u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&init_efc_work))},
-    {0x8017CFB4u, reinterpret_cast<void*>(static_cast<void (*)(s16, f64, f64, f64, f64, u8*, s32*, u8*, task_st*)>(&make_particle))},
-    {0x8017D204u, reinterpret_cast<void*>(static_cast<void (*)(task_st*, s32)>(&init_particle))},
+    {0x8017CFB4u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, f64, f64, f64, f64, u8*, s32*, u8*, task_st*)>(&make_particle))},
+    {0x8017D204u, reinterpret_cast<void*>(static_cast<s32 (*)(task_st*, s32)>(&init_particle))},
     {0x8017D33Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&particle_sub))},
     {0x8017D390u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&particle))},
     {0x8017D714u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&draw_particle))},
@@ -4317,45 +4790,518 @@ const FuncEntry kFuncs[] = {
     {0x801CC500u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts540_move))},
     {0x801CC6A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect099_move))},
     {0x801CC7E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script05))},
-    {0x8022B104u, reinterpret_cast<void*>(static_cast<s32* (*)(s32, u32)>(&CpCall_SndDriver))},
-    {0x802338D4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s32, u32*, s32*)>(&GetSdtInfo))},
+    {0x802083B0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&seqGetPrivateId))},
+    {0x80208418u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, u8*, u32*, s32, char, s16)>(&seqStartPlay))},
+    {0x80208EE4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&StartPause))},
+    {0x80208F48u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&seqPause))},
+    {0x802091C4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&seqStop))},
+    {0x80209474u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&seqKillAllInstances))},
+    {0x802094D0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&seqKillInstancesByGroupID))},
+    {0x80209560u, reinterpret_cast<void*>(static_cast<u32* (*)(s32, s16)>(&seqSpeed))},
+    {0x80209644u, reinterpret_cast<void*>(static_cast<u32* (*)(s32)>(&seqContinue))},
+    {0x8020974Cu, reinterpret_cast<void*>(static_cast<u32 (*)(u32, s32, s32)>(&seqMute))},
+    {0x80209808u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, char)>(&seqVolume))},
+    {0x802099D4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32*, s32*, char)>(&seqCrossFade))},
+    {0x8020A52Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&GenerateNextTrackEvent))},
+    {0x8020A744u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u16, u32*, s32, u16)>(&HandleEvent))},
+    {0x8020B204u, reinterpret_cast<void*>(static_cast<u32* (*)()>(&InitTrackEvents))},
+    {0x8020B378u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32, s32, u32*, u32*)>(&HandleTrackEvents))},
+    {0x8020B814u, reinterpret_cast<void*>(static_cast<void (*)(u32)>(&seqHandle))},
+    {0x8020C230u, reinterpret_cast<void*>(static_cast<s64 (*)()>(&seqInit))},
+    {0x8020C3D8u, reinterpret_cast<void*>(static_cast<char* (*)(s32, s32, s32)>(&synthSetBpm))},
+    {0x8020C41Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&synthGetTicksPerSecond))},
+    {0x8020C450u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&synthInitPortamento))},
+    {0x8020C4C8u, reinterpret_cast<void*>(static_cast<s32 (*)(u8, u8, u8, s32, s32*)>(&do_voice_portamento))},
+    {0x8020C768u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16, s32, s32, char, u8, u8, s32, s32, s32, s32, s32, s32, s32, s32, s32)>(&StartLayer))},
+    {0x8020CB28u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16, s32, s32, s32, s32, u8, s32, s32, s32, s32, s32, s32, s32, s32, s32)>(&StartKeymap))},
+    {0x8020CD84u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, char, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32)>(&synthStartSound))},
+    {0x8020D1E4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&LowPrecisionHandler))},
+    {0x8020D928u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&ZeroOffsetHandler))},
+    {0x8020E0D8u, reinterpret_cast<void*>(static_cast<char* (*)(char*, s32, u32, s32, s32)>(&synthAddJob))},
+    {0x8020E228u, reinterpret_cast<void*>(static_cast<char* (*)(s32, s32, s32, s32, s32)>(&synthStartSynthJobHandling))},
+    {0x8020E28Cu, reinterpret_cast<void*>(static_cast<char* (*)(const char*, s32, s32, s32, s32)>(&synthForceLowPrecisionUpdate))},
+    {0x8020E2D0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, s32)>(&synthKeyStateUpdate))},
+    {0x8020E2F8u, reinterpret_cast<void*>(static_cast<u32 (*)(u32, s32, s32, s32, s32)>(&synthHandle))},
+    {0x8020E808u, reinterpret_cast<void*>(static_cast<s32 (*)(u16, u8, s32, s32, u8, s32)>(&synthFXStart))},
+    {0x8020E8ECu, reinterpret_cast<void*>(static_cast<bool (*)(u16)>(&synthCheckFXRealloc))},
+    {0x8020E968u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&synthFXSetCtrl))},
+    {0x8020EA4Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&synthFXSetCtrl14))},
+    {0x8020EB30u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&synthFXCloneMidiSetup))},
+    {0x8020EBB4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&synthSendKeyOff))},
+    {0x8020EC3Cu, reinterpret_cast<void*>(static_cast<f32* (*)(u8, u16, u8, char, s32)>(&synthVolume))},
+    {0x8020F16Cu, reinterpret_cast<void*>(static_cast<bool (*)(u8)>(&synthIsFadeOutActive))},
+    {0x8020F1C0u, reinterpret_cast<void*>(static_cast<f32* (*)(f32*, char)>(&synthSetMusicVolumeType))},
+    {0x8020F1E8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&synthHWMessageHandler))},
+    {0x8020F2B8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&synthInit))},
+    {0x8020F82Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&synthExit))},
+    {0x8020F850u, reinterpret_cast<void*>(static_cast<u32 (*)(s32)>(&sndSeqGetValid))},
+    {0x8020F880u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sndSeqPause))},
+    {0x8020F8B8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16)>(&sndSeqSpeed))},
+    {0x8020F900u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sndSeqContinue))},
+    {0x8020F938u, reinterpret_cast<void*>(static_cast<s32 (*)(u32, s32, s32)>(&sndSeqMute))},
+    {0x8020F990u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, char)>(&sndSeqVolume))},
+    {0x8020F9F8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sndSeqGetMidiCtrl))},
+    {0x8020FA7Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sndSeqGetMidiCtrl14))},
+    {0x8020FB00u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32)>(&sndSeqSetMidiCtrl))},
+    {0x8020FB7Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32)>(&sndSeqSetMidiCtrl14))},
+    {0x8020FBF8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&seqGetMIDIPriority))},
+    {0x8020FC14u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&seqGetInstanceForVoice))},
+    {0x8020FCB8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sndFXCtrl))},
+    {0x8020FD18u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sndFXCtrl14))},
+    {0x8020FD78u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sndFXKeyOff))},
+    {0x8020FDB8u, reinterpret_cast<void*>(static_cast<s32 (*)(u16, s32, s32, s32)>(&sndFXStartEx))},
+    {0x8020FE40u, reinterpret_cast<void*>(static_cast<s32 (*)(u16, s32, s32, s32, u8*)>(&sndFXStartParaInfo))},
+    {0x8020FF6Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sndFXCheck))},
+    {0x8020FFB8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&sndSilence))},
+    {0x8020FFECu, reinterpret_cast<void*>(static_cast<bool (*)()>(&sndIsIdle))},
+    {0x80210084u, reinterpret_cast<void*>(static_cast<s32 (*)(u8, u16, u8)>(&sndVolume))},
+    {0x802100E4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8, u16, char, char)>(&sndMasterVolume))},
+    {0x80210178u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sndOutputMode))},
+    {0x80210264u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, u8, s32, s32, s32, u8, s32)>(&sndSetAuxProcessingCallbacks))},
+    {0x802103BCu, reinterpret_cast<void*>(static_cast<char* (*)()>(&streamInit))},
+    {0x80210484u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&SetHWMix))},
+    {0x80210510u, reinterpret_cast<void*>(static_cast<u32 (*)()>(&streamHandle))},
+    {0x80210DF4u, reinterpret_cast<void*>(static_cast<void (*)()>(&streamCorrectLoops))},
+    {0x80210DF8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&streamKill))},
+    {0x80210E90u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&GetPrivateIndex))},
+    {0x80210FF0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32, s32, u32, s32)>(&sndStreamARAMUpdate))},
+    {0x80211484u, reinterpret_cast<void*>(static_cast<u8* (*)(u8*, u8*)>(&CheckOutputMode))},
+    {0x802114B8u, reinterpret_cast<void*>(static_cast<u8* (*)(u8*, char, char, char)>(&SetupVolume))},
+    {0x802114C8u, reinterpret_cast<void*>(static_cast<u8* (*)(u8*, char, char, char, char, char)>(&SetupVolumeAndPan))},
+    {0x8021150Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&streamOutputModeChanged))},
+    {0x8021163Cu, reinterpret_cast<void*>(static_cast<s32 (*)(char, s32, s32, s32, char, char, char, char, s32, s32, s32, s32, s32, s32)>(&sndStreamAllocEx))},
+    {0x80211ADCu, reinterpret_cast<void*>(static_cast<u32 (*)(s32, char)>(&sndStreamAllocLength))},
+    {0x80211B20u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u16*)>(&sndStreamADPCMParameter))},
+    {0x8021221Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, s32, s32)>(&sndStreamMixParameterEx))},
+    {0x80212784u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sndStreamFrq))},
+    {0x80212DECu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sndStreamFree))},
+    {0x802134C0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sndStreamActivate))},
+    {0x80213B18u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sndStreamDeactivate))},
+    {0x8021422Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u16, s32)>(&dataInsertKeymap))},
+    {0x8021441Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u16)>(&dataRemoveKeymap))},
+    {0x80214598u, reinterpret_cast<void*>(static_cast<s32 (*)(u16, s32, s16)>(&dataInsertLayer))},
+    {0x802147E0u, reinterpret_cast<void*>(static_cast<s32 (*)(u16)>(&dataRemoveLayer))},
+    {0x802149A4u, reinterpret_cast<void*>(static_cast<s32 (*)(u16, s32)>(&dataInsertCurve))},
+    {0x80214BA8u, reinterpret_cast<void*>(static_cast<s32 (*)(u16)>(&dataRemoveCurve))},
+    {0x80214D24u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&dataInsertSDir))},
+    {0x80214E8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u16*)>(&dataRemoveSDir))},
+    {0x80215068u, reinterpret_cast<void*>(static_cast<s32 (*)(u16, s32, s32, s32, s32, s32, u32*)>(&dataAddSampleReference))},
+    {0x80215140u, reinterpret_cast<void*>(static_cast<s32 (*)(u16, s32)>(&dataRemoveSampleReference))},
+    {0x802151DCu, reinterpret_cast<void*>(static_cast<s32 (*)(u16, u8*, u16)>(&dataInsertFX))},
+    {0x8021531Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&dataRemoveFX))},
+    {0x802154E8u, reinterpret_cast<void*>(static_cast<s32 (*)(u32, s32)>(&dataInsertMacro))},
+    {0x802157D4u, reinterpret_cast<void*>(static_cast<s32 (*)(u32)>(&dataRemoveMacro))},
+    {0x80215A58u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_80215A58))},
+    {0x80215A68u, reinterpret_cast<void*>(static_cast<s32 (*)(u32)>(&sub_80215A68))},
+    {0x80215AF4u, reinterpret_cast<void*>(static_cast<s32 (*)(u16*, u16*)>(&sub_80215AF4))},
+    {0x80215B04u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, s32)>(&sub_80215B04))},
+    {0x80215C34u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_80215C34))},
+    {0x80215C44u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&sub_80215C44))},
+    {0x80215CA0u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&sub_80215CA0))},
+    {0x80215CFCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sub_80215CFC))},
+    {0x80215D0Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s16, u16*)>(&dataGetMacro))},
+    {0x80215D88u, reinterpret_cast<void*>(static_cast<s32 (*)(u16*, u16*)>(&sub_80215D88))},
+    {0x80215D98u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&dataGetFX))},
+    {0x80215E34u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&dataInit))},
+    {0x80215F18u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&dataExit))},
+    {0x80215F38u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdWait))},
+    {0x80216228u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdGosub))},
+    {0x802162F8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdLoop))},
+    {0x8021644Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdPlayMacro))},
+    {0x802165D8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdAddKey))},
+    {0x802166B0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdStartSample))},
+    {0x802168B0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdVibrato))},
+    {0x80216A2Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&DoSetPitch))},
+    {0x80216BCCu, reinterpret_cast<void*>(static_cast<u8* (*)(s32, u32*)>(&mcmdSetADSR))},
+    {0x80216E24u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdSetADSRFromCtrl))},
+    {0x80216F50u, reinterpret_cast<void*>(static_cast<u8* (*)(s32, u32*)>(&mcmdSetPitchADSR))},
+    {0x802171CCu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdSetPanning))},
+    {0x80217268u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdSetSurroundPanning))},
+    {0x80217304u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdScaleVolume))},
+    {0x80217438u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdEnvelope))},
+    {0x80217568u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdFadeIn))},
+    {0x802176A4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32*)>(&mcmdRandomKey))},
+    {0x80217840u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdVolumeSelect))},
+    {0x80217944u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdPanningSelect))},
+    {0x80217A48u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdPitchWheelSelect))},
+    {0x80217B4Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdModWheelSelect))},
+    {0x80217C50u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdPedalSelect))},
+    {0x80217D54u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdPortamentoSelect))},
+    {0x80217E58u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdReverbSelect))},
+    {0x80217F5Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdPreAuxASelect))},
+    {0x80218060u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdPreAuxBSelect))},
+    {0x80218164u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdPostAuxBSelect))},
+    {0x80218268u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdSurroundPanningSelect))},
+    {0x8021836Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdDopplerSelect))},
+    {0x80218470u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdTremoloSelect))},
+    {0x80218574u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdFilterSwitchSelect))},
+    {0x80218678u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&mcmdFilterParameterSelect))},
+    {0x8021877Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdAuxAFXSelect))},
+    {0x802188F8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdAuxBFXSelect))},
+    {0x80218A74u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdPortamento))},
+    {0x80218BD8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, char)>(&varGet))},
+    {0x80218C40u, reinterpret_cast<void*>(static_cast<char* (*)(s32, u32*, u8)>(&mcmdVarCalculation))},
+    {0x80218E60u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32*, char)>(&mcmdIfVarCompare))},
+    {0x80218FACu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdSendMessage))},
+    {0x802191F0u, reinterpret_cast<void*>(static_cast<char* (*)(s32, u32*)>(&mcmdGetVID))},
+    {0x80219270u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&mcmdSetKeyGroup))},
+    {0x8021934Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&macHandleActive))},
+    {0x8021A2E0u, reinterpret_cast<void*>(static_cast<s64 (*)(s32, s32, s32, s32, s32)>(&macHandle))},
+    {0x8021A434u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, s32)>(&macSampleEndNotify))},
+    {0x8021A4E0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&macSetExternalKeyoff))},
+    {0x8021A5D0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, s32)>(&macSetPedalState))},
+    {0x8021A6D8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&TimeQueueAdd))},
+    {0x8021A77Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, s32)>(&macMakeActive))},
+    {0x8021A884u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&macMakeInactive))},
+    {0x8021A980u, reinterpret_cast<void*>(static_cast<s32 (*)(u32, s32, s32, s32, s16, char, char, s32, s32, s32, s32, s32, s32, s32, s32, s32)>(&macStart))},
+    {0x8021ADB8u, reinterpret_cast<void*>(static_cast<u8* (*)()>(&macInit))},
+    {0x8021AE20u, reinterpret_cast<void*>(static_cast<u32* (*)()>(&vidInit))},
+    {0x8021AF00u, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&vidRemoveVoiceReferences))},
+    {0x8021B268u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&vidMakeRoot))},
+    {0x8021B27Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, s32)>(&vidMakeNew))},
+    {0x8021B390u, reinterpret_cast<void*>(static_cast<s32 (*)(u32)>(&vidGetInternalId))},
+    {0x8021B3E0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&vidGetPublicId))},
+    {0x8021B434u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8, s32, s32, s32, s32)>(&voiceSetPriority))},
+    {0x8021B680u, reinterpret_cast<void*>(static_cast<s32 (*)(u8, u8, s32, char)>(&voiceAllocateFind))},
+    {0x8021BA08u, reinterpret_cast<void*>(static_cast<s32 (*)(u8, u8, s32, char)>(&voiceAllocate))},
+    {0x8021BB18u, reinterpret_cast<void*>(static_cast<s32 (*)(u8, u8, s32, char, u32*)>(&voiceAllocatePeek))},
+    {0x8021BB90u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&voiceFree))},
+    {0x8021BD54u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&synthInitAllocationAids))},
+    {0x8021BFF4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8)>(&voiceBlock))},
+    {0x8021C1B8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&voiceUnblock))},
+    {0x8021C3D0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&voiceKill))},
+    {0x8021C604u, reinterpret_cast<void*>(static_cast<s32 (*)(u32)>(&voiceKillSound))},
+    {0x8021C6C8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&synthKillAllVoices))},
+    {0x8021C770u, reinterpret_cast<void*>(static_cast<s32 (*)(u16*)>(&synthKillVoicesByMacroReferences))},
+    {0x8021C8CCu, reinterpret_cast<void*>(static_cast<s32 (*)(u16*)>(&synthKillVoicesBySampleReferences))},
+    {0x8021CA28u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&voiceIsLastStarted))},
+    {0x8021CA9Cu, reinterpret_cast<void*>(static_cast<u8* (*)(u8*)>(&voiceSetLastStarted))},
+    {0x8021CAF0u, reinterpret_cast<void*>(static_cast<u8* (*)(u8*)>(&voiceResetLastStarted))},
+    {0x8021CB64u, reinterpret_cast<void*>(static_cast<char* (*)()>(&voiceInitLastStarted))},
+    {0x8021CCA8u, reinterpret_cast<void*>(static_cast<s32 (*)(u16)>(&sndPitchUpOne))},
+    {0x8021CCE4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8, u32)>(&sndGetPitch))},
+    {0x8021CDC8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&adsrConvertTimeCents))},
+    {0x8021CE20u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&salChangeADSRState))},
+    {0x8021D08Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&adsrSetup))},
+    {0x8021D0B4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32)>(&adsrStartRelease))},
+    {0x8021D204u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&adsrRelease))},
+    {0x8021D36Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u16*, u16*)>(&adsrHandle))},
+    {0x8021D504u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u16*, u16*)>(&adsrHandleLowPrecision))},
+    {0x8021D588u, reinterpret_cast<void*>(static_cast<char* (*)()>(&vsInit))},
+    {0x8021D644u, reinterpret_cast<void*>(static_cast<u32 (*)(s32)>(&vsSampleStartNotify))},
+    {0x8021D910u, reinterpret_cast<void*>(static_cast<u32 (*)(u32)>(&vsSampleEndNotify))},
+    {0x8021D9B8u, reinterpret_cast<void*>(static_cast<u32 (*)(u32, u32)>(&vsUpdateBuffer))},
+    {0x8021DD10u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&vsSampleUpdates))},
+    {0x8021DF20u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&dataInitStack))},
+    {0x8021DF60u, reinterpret_cast<void*>(static_cast<s32* (*)()>(&dataARAMDefaultGetInfo))},
+    {0x8021DF70u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*, u8, s32, s32, s32, u32*)>(&InsertData))},
+    {0x8021E1FCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&sndSetSampleDataUploadCallback))},
+    {0x8021E21Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u16, s32, u32*, u32*)>(&sndPushGroup))},
+    {0x8021E568u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&sndPopGroup))},
+    {0x8021E8B8u, reinterpret_cast<void*>(static_cast<s32 (*)(u16, u16, u32*, s32, char, char)>(&seqPlaySong))},
+    {0x8021EA0Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u16, u16, u32*, s32, char)>(&sndSeqPlayEx))},
+    {0x8021EB30u, reinterpret_cast<void*>(static_cast<s32 (*)(char, char, u32)>(&salInitDspCtrl))},
+    {0x8021EEE4u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&salInitHRTFBuffer))},
+    {0x8021EF1Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&salExitDspCtrl))},
+    {0x8021EFFCu, reinterpret_cast<void*>(static_cast<char* (*)(u8, char, s32)>(&salActivateStudio))},
+    {0x8021F14Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u16*, u16*, u16*, u16, s32, s16)>(&salCheckVolErrorAndResetDelta))},
+    {0x8021F240u, reinterpret_cast<void*>(static_cast<s32 (*)(u16*, u16*, s16)>(&sal_setup_dspvol))},
+    {0x8021F288u, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sal_update_hostplayinfo))},
+    {0x8021F2FCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32*, s16*, s32*)>(&DoDepopFade))},
+    {0x8021F3A8u, reinterpret_cast<void*>(static_cast<u32* (*)(u32*, u8*)>(&HandleDepopVoice))},
+    {0x8021F6B4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&SortVoices))},
+    {0x8021F90Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32)>(&salBuildCommandList))},
+    {0x80221F04u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&salSynthSendMessage))},
+    {0x80221F48u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8)>(&salActivateVoice))},
+    {0x80221FE8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&salDeactivateVoice))},
+    {0x80222048u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&salHandleAuxProcessing))},
+    {0x802221A0u, reinterpret_cast<void*>(static_cast<f32* (*)(char, f32*, u32, u32, s32, s32, f64, f64, f64)>(&salCalcVolume))},
+    {0x80222890u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, f32*, f32*, f32*, f32*, f32*, f32*)>(&CalcEmitter))},
+    {0x80222F0Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&s3dKillAllEmitter))},
+    {0x80222FC4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&s3dKillEmitterByFXID))},
+    {0x802230C0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, f64, f64, f64, f64, f64, f64)>(&AddStartingEmitter))},
+    {0x80223214u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&StartContinousEmitters))},
+    {0x80223B08u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&s3dHandle))},
+    {0x80224230u, reinterpret_cast<void*>(static_cast<s32 (*)(char)>(&s3dInit))},
+    {0x80224268u, reinterpret_cast<void*>(static_cast<void (*)()>(&s3dExit))},
+    {0x8022426Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u8, char, char, u8, char, s32)>(&sndInit))},
+    {0x802243A4u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&sndQuit))},
+    {0x802243D8u, reinterpret_cast<void*>(static_cast<f32* (*)(f32*, f32*, f32*)>(&salApplyMatrix))},
+    {0x80224484u, reinterpret_cast<void*>(static_cast<f32* (*)(f32*)>(&salNormalizeVector))},
+    {0x80224538u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&inpSetGlobalMIDIDirtyFlag))},
+    {0x8022455Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8, s32)>(&inpSetRPNHi))},
+    {0x8022473Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8)>(&inpSetRPNDec))},
+    {0x80224960u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8)>(&inpSetRPNInc))},
+    {0x80224B84u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8, u8, s32)>(&inpSetMidiCtrl))},
+    {0x802250A0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8, u8, u32)>(&inpSetMidiCtrl14))},
+    {0x802251C4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&inpResetMidiCtrl))},
+    {0x802252B4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8, u8, u8)>(&inpGetMidiCtrl))},
+    {0x80225578u, reinterpret_cast<void*>(static_cast<char* (*)(u8, u8)>(&inpGetChannelDefaults))},
+    {0x802255BCu, reinterpret_cast<void*>(static_cast<char* (*)(u8, u8)>(&inpResetChannelDefaults))},
+    {0x80225618u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, char, s32, char, s32)>(&inpAddCtrl))},
+    {0x802256B0u, reinterpret_cast<void*>(static_cast<char* (*)(u8, s32, s32)>(&inpFXCopyCtrl))},
+    {0x802257C4u, reinterpret_cast<void*>(static_cast<char* (*)(u8, s32, char)>(&inpSetMidiLastNote))},
+    {0x80225800u, reinterpret_cast<void*>(static_cast<s32 (*)(u8, s32)>(&inpGetMidiLastNote))},
+    {0x8022583Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, const char*, s32, s32)>(&GetInputValue))},
+    {0x80225CDCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetVolume))},
+    {0x80225D24u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetPanning))},
+    {0x80225D6Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetSurPanning))},
+    {0x80225DB4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetPitchBend))},
+    {0x80225DFCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetDoppler))},
+    {0x80225E44u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetModulation))},
+    {0x80225E8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetPedal))},
+    {0x80225ED4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetPreAuxA))},
+    {0x80225F1Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetReverb))},
+    {0x80225F64u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetPreAuxB))},
+    {0x80225FACu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetPostAuxB))},
+    {0x80225FF4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetTremolo))},
+    {0x8022603Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetFilterSwitch))},
+    {0x80226084u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpGetFilterParameter))},
+    {0x802260CCu, reinterpret_cast<void*>(static_cast<s32 (*)(u8, s32, s32, s32)>(&inpGetAuxA))},
+    {0x80226180u, reinterpret_cast<void*>(static_cast<s32 (*)(u8, s32, s32, s32)>(&inpGetAuxB))},
+    {0x80226234u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&inpInit))},
+    {0x802264F8u, reinterpret_cast<void*>(static_cast<s32 (*)(char)>(&inpTranslateExCtrl))},
+    {0x80226568u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8)>(&inpGetExCtrl))},
+    {0x80226664u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8, s16)>(&inpSetExCtrl))},
+    {0x80226848u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&sndRand))},
+    {0x80226864u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&sndSin))},
+    {0x802268F0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, u32)>(&sndBSearch))},
+    {0x80226994u, reinterpret_cast<void*>(static_cast<f64 (*)(f64)>(&sndSqrt))},
+    {0x80226ABCu, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sndConvertMs))},
+    {0x80226ACCu, reinterpret_cast<void*>(static_cast<u32 (*)(u32*, s32)>(&sndConvertTicks))},
+    {0x80226B14u, reinterpret_cast<void*>(static_cast<u32 (*)(u32)>(&sndConvert2Ms))},
+    {0x80226B1Cu, reinterpret_cast<void*>(static_cast<void (*)()>(&snd_handle_irq))},
+    {0x80226C70u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, char, char, s32)>(&hwInit))},
+    {0x80226D34u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&hwExit))},
+    {0x80226D68u, reinterpret_cast<void*>(static_cast<char (*)(char)>(&hwSetTimeOffset))},
+    {0x80226D70u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&hwGetTimeOffset))},
+    {0x80226D78u, reinterpret_cast<void*>(static_cast<u32 (*)(s32)>(&hwIsActive))},
+    {0x80226D98u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&hwGlobalActivity))},
+    {0x80226DA0u, reinterpret_cast<void*>(static_cast<u32 (*)(u32)>(&hwSetMesgCallback))},
+    {0x80226DA8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&hwSetPriority))},
+    {0x80226DBCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16, u32*, s32, s32, s32, s32, s32)>(&hwInitSamplePlayback))},
+    {0x80226F70u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwBreak))},
+    {0x80226FC0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u16*, u8)>(&hwSetADSR))},
+    {0x8022716Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&hwSetVirtualSampleLoopBuffer))},
+    {0x8022718Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwGetVirtualSampleState))},
+    {0x802271A0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwGetSampleType))},
+    {0x802271B4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwGetSampleID))},
+    {0x802271C8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwGetSampleExtraData))},
+    {0x802271DCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, char)>(&hwSetStreamLoopPS))},
+    {0x802271F0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8)>(&hwStart))},
+    {0x8022722Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwKeyOff))},
+    {0x80227254u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&hwSetPitch))},
+    {0x802272CCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&hwSetSRCType))},
+    {0x802272F8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&hwSetPolyPhaseFilter))},
+    {0x80227324u, reinterpret_cast<void*>(static_cast<s32 (*)(u32, u16*, u16*)>(&hwLowPassFrqToCoef))},
+    {0x8022741Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, char, s16, s16)>(&hwSetFilter))},
+    {0x8022749Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, char)>(&hwSetITDMode))},
+    {0x802274F8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, char, u32, u32, f64, f64, f64)>(&hwSetVolume))},
+    {0x802277B8u, reinterpret_cast<void*>(static_cast<u32* (*)(u8, s32, s32, s32, s32)>(&hwSetAUXProcessingCallbacks))},
+    {0x802277E0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwGetPos))},
+    {0x8022788Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, s32, s32)>(&hwFlushStream))},
+    {0x8022791Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwInitStream))},
+    {0x8022793Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwExitStream))},
+    {0x8022795Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwGetStreamPlayBuffer))},
+    {0x80227980u, reinterpret_cast<void*>(static_cast<void (*)()>(&hwTransAddr))},
+    {0x80227984u, reinterpret_cast<void*>(static_cast<s32 (*)(u32)>(&hwFrq2Pitch))},
+    {0x802279E0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&hwInitSampleMem))},
+    {0x80227A04u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&hwExitSampleMem))},
+    {0x80227A24u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32*, s32)>(&hwSaveSample))},
+    {0x80227ABCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&hwSetSaveSampleCallback))},
+    {0x80227ADCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&hwRemoveSample))},
+    {0x80227B64u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&hwSyncSampleMem))},
+    {0x80227B84u, reinterpret_cast<void*>(static_cast<void (*)()>(&hwFrameDone))},
+    {0x80227B88u, reinterpret_cast<void*>(static_cast<s32* (*)(s32*)>(&sndSetHooks))},
+    {0x80227BA4u, reinterpret_cast<void*>(static_cast<void (*)()>(&hwDisableHRTF))},
+    {0x80227BB0u, reinterpret_cast<void*>(static_cast<void (*)()>(&hwEnableCompressor))},
+    {0x80227BBCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&hwGetVirtualSampleID))},
+    {0x80227BE4u, reinterpret_cast<void*>(static_cast<bool (*)(s32)>(&hwVoiceInStartup))},
+    {0x80227C04u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&aramQueueCallback))},
+    {0x80227CA4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, u32, s32, s32)>(&aramUploadData))},
+    {0x80227E80u, reinterpret_cast<void*>(static_cast<u8* (*)()>(&aramSyncTransferQueue))},
+    {0x80227E98u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&aramInit))},
+    {0x8022817Cu, reinterpret_cast<void*>(static_cast<void (*)()>(&aramExit))},
+    {0x80228180u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&aramGetZeroBuffer))},
+    {0x802281A0u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&aramGetFirstUserAddress))},
+    {0x802281C4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&aramGetUserBytes))},
+    {0x802281CCu, reinterpret_cast<void*>(static_cast<u32 (*)(u32, s32)>(&aramSetUploadCallback))},
+    {0x80228224u, reinterpret_cast<void*>(static_cast<s32 (*)(char*, s32, u32*)>(&aramStoreData))},
+    {0x80228648u, reinterpret_cast<void*>(static_cast<u32 (*)(s32, s32, s32)>(&aramRemoveData))},
+    {0x80228660u, reinterpret_cast<void*>(static_cast<char* (*)()>(&InitStreamBuffers))},
+    {0x80228724u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&aramAllocateStreamBuffer))},
+    {0x8022885Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*)>(&aramGetStreamBufferAddress))},
+    {0x80228894u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&aramFreeStreamBuffer))},
+    {0x8022898Cu, reinterpret_cast<void*>(static_cast<void (*)()>(&salCallback))},
+    {0x80228ACCu, reinterpret_cast<void*>(static_cast<s32 (*)(CodeAddr, s32, u32*)>(&salInitAi))},
+    {0x80228B94u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&salStartAi))},
+    {0x80228BB4u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&salExitAi))},
+    {0x80228C18u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&salInitDsp))},
+    {0x80228D3Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32)>(&salCtrlDsp))},
+    {0x80228DFCu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&hwInitIrq))},
+    {0x80228E28u, reinterpret_cast<void*>(static_cast<void (*)()>(&hwExitIrq))},
+    {0x80228E2Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&hwEnableIrq))},
+    {0x80228E64u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&hwDisableIrq))},
+    {0x80228E9Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&hwIRQEnterCritical))},
+    {0x80228EBCu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&hwIRQLeaveCritical))},
+    {0x80228EDCu, reinterpret_cast<void*>(static_cast<u8* (*)(u32)>(&salMalloc))},
+    {0x80228F08u, reinterpret_cast<void*>(static_cast<u8* (*)(u32)>(&salMallocPhysical))},
+    {0x80228F38u, reinterpret_cast<void*>(static_cast<void (*)(u8*)>(&salFree))},
+    {0x80228F68u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*, s32)>(&sndAuxCallbackReverbSTD))},
+    {0x80228FC4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sndAuxCallbackPrepareReverbSTD))},
+    {0x80229000u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, f64, f64, f64, f64, f64)>(&ReverbSTDCreate))},
+    {0x80229428u, reinterpret_cast<void*>(static_cast<s32* (*)(s32*, s32)>(&HandleReverb))},
+    {0x802297DCu, reinterpret_cast<void*>(static_cast<s32* (*)(s32*, s32, s32, s32)>(&ReverbSTDCallback))},
+    {0x80229800u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32*, s32)>(&sndAuxCallbackReverbHI))},
+    {0x8022985Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sndAuxCallbackPrepareReverbHI))},
+    {0x8022989Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, f64, f64, f64, f64, f64, f64)>(&ReverbHICreate))},
+    {0x80229DA8u, reinterpret_cast<void*>(static_cast<u32* (*)(u32*, u32*, f64, f64)>(&DoCrossTalk))},
+    {0x80229F2Cu, reinterpret_cast<void*>(static_cast<s32* (*)(s32*, s32, s32)>(&HandleReverb_0))},
+    {0x8022A438u, reinterpret_cast<void*>(static_cast<s32* (*)(s32*, s32*, s32*, s32)>(&ReverbHICallback))},
+    {0x8022A518u, reinterpret_cast<void*>(static_cast<u32 (*)(u32, u32*, u32*)>(&sndAuxCallbackDelay))},
+    {0x8022A680u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, s32, s32)>(&sndAuxCallbackUpdateSettingsDelay))},
+    {0x8022A850u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, s32, s32)>(&sndAuxCallbackPrepareDelay))},
+    {0x8022A878u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sndAuxCallbackShutdownDelay))},
+    {0x8022A8C4u, reinterpret_cast<void*>(static_cast<s32* (*)(s32*)>(&do_src1))},
+    {0x8022AA5Cu, reinterpret_cast<void*>(static_cast<s32* (*)(s32*)>(&do_src2))},
+    {0x8022AC48u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sndAuxCallbackChorus))},
+    {0x8022AF04u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32)>(&sndAuxCallbackPrepareChorus))},
+    {0x8022B104u, reinterpret_cast<void*>(static_cast<s32* (*)(s32, s32)>(&CpCall_SndDriver))},
+    {0x8022B9B8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpGetSlotVolSoftStream))},
+    {0x8022BA78u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpCancelDVDCueSoftStream))},
+    {0x8022BAFCu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpPlayControlSoftStream))},
+    {0x8022BB30u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpChangeVolSoftStream))},
+    {0x8022BB68u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpStopSoftStream))},
+    {0x8022BC14u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpGetReadySyncSoftStream))},
+    {0x8022BC34u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpPlaySyncSoftStream))},
+    {0x8022BC58u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpPlaySoftStream))},
+    {0x8022BD74u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSsStatus))},
+    {0x8022BDFCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpClearSoftDspSlot))},
+    {0x8022BF9Cu, reinterpret_cast<void*>(static_cast<bool (*)(s32)>(&CpCheckRegisterSoftDspSlot))},
+    {0x8022C020u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpRegisterSoftDspSlot))},
+    {0x8022C488u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpSoftStrInit))},
+    {0x8022C4C0u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpDVDStrMoveToPrevTrack))},
+    {0x8022C4E4u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpDVDStrMoveToNextTrack))},
+    {0x8022C508u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpDVDStrGetRepeatMode))},
+    {0x8022C53Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpDVDStrSetRepeatMode))},
+    {0x8022C564u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpDVDStrGetVolume))},
+    {0x8022C598u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpDVDStrSetVolume))},
+    {0x8022C5C8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpDVDStrContinue))},
+    {0x8022C5FCu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpDVDStrPause))},
+    {0x8022C630u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpDVDStrStop))},
+    {0x8022C664u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpDVDStrStart))},
+    {0x8022C698u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpDVDStrFlushTrack))},
+    {0x8022C6C0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpDVDStrClearAdpFile))},
+    {0x8022C710u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpDVDStrRegisterAdpFile))},
+    {0x8022C76Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpDVDStrSetSampleRate))},
+    {0x8022C794u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpDVDStrInit))},
+    {0x8022C7B8u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpSqSetCtrlChange))},
+    {0x8022CB7Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpSqSetVolume))},
+    {0x8022CC1Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSqStatus))},
+    {0x8022CC58u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpDisConnectSqWithSlot))},
+    {0x8022CC88u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpConnectSqWithSlot))},
+    {0x8022CCC0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSqReStart))},
+    {0x8022CD4Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSqPause))},
+    {0x8022CDDCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSqStop))},
+    {0x8022CE8Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpSqStart))},
+    {0x8022D010u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpGetSESlotStat))},
+    {0x8022D02Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpSESlotControl))},
+    {0x8022D16Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpStopSEAnySlot))},
+    {0x8022D194u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpStopSE_SDT))},
+    {0x8022D38Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpPlaySE_SDT))},
+    {0x8022DDB4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSetDinamicAllocStartVoice))},
+    {0x8022DDCCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpWaitForSEStop))},
+    {0x8022DE98u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpStopSE))},
+    {0x8022DF68u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpPlaySE))},
+    {0x8022E0D0u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpPopMLS))},
+    {0x8022E16Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpPushMLS))},
+    {0x8022E284u, reinterpret_cast<void*>(static_cast<u32 (*)(u32, u32)>(&sub_8022E284))},
+    {0x8022E290u, reinterpret_cast<void*>(static_cast<s32 (*)(u32)>(&CpClearMLS))},
+    {0x8022E3E0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u32)>(&CpRegisterMLS))},
+    {0x8022E4BCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpCheckSDTKeyOn))},
+    {0x8022E548u, reinterpret_cast<void*>(static_cast<u32 (*)(s32)>(&CpGetFadeComplete))},
+    {0x8022E69Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSetOutputMode))},
+    {0x8022E728u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSetMasterVol_SE))},
+    {0x8022E794u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSetMasterVol_BGM))},
+    {0x8022E800u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpReadDVDData))},
+    {0x8022E974u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpInitSoundTimer))},
+    {0x8022E98Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpKillSoundDriver))},
+    {0x8022EAD8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpResetSoundDriver))},
+    {0x8022EAE0u, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpSetEffectParam))},
+    {0x8022ED5Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*)>(&CpInitSoundDriver))},
+    {0x8022F20Cu, reinterpret_cast<void*>(static_cast<u8* (*)()>(&CpGetSndDrvInfo))},
+    {0x8022F218u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpInitGvar))},
+    {0x8022F4F0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8*)>(&CB_RegisterSoftDsp_StR))},
+    {0x8022F558u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8*)>(&CB_RegisterSoftDsp_StL))},
+    {0x8022F5C0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8*)>(&CB_RegisterSoftDsp_Mono2))},
+    {0x8022F628u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8*)>(&CB_RegisterSoftDsp_Mono1))},
+    {0x8022F690u, reinterpret_cast<void*>(static_cast<void (*)(u8*)>(&DoFree))},
+    {0x8022F6C0u, reinterpret_cast<void*>(static_cast<u8* (*)(u32)>(&DoMalloc))},
+    {0x8022F6F0u, reinterpret_cast<void*>(static_cast<u32 (*)(s32)>(&CpWaitMicroSec))},
+    {0x8022F76Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpSndSoftStreamFadeControl))},
+    {0x8022FA64u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&CpSndDrvExecute))},
+    {0x8022FC80u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&my16msecTimerHandler))},
+    {0x8022FCA0u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&my4msecTimerHandler))},
+    {0x8022FD14u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&my500microsecTimerHandler))},
+    {0x8022FEA8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&smgrCancelSoftStrDVDFileInfo))},
+    {0x8022FF8Cu, reinterpret_cast<void*>(static_cast<bool (*)()>(&smgrGetReadySyncPlay))},
+    {0x802300A4u, reinterpret_cast<void*>(static_cast<u8* (*)()>(&smgrSyncPlay))},
+    {0x802301A0u, reinterpret_cast<void*>(static_cast<u32 (*)(u32, s32, s32)>(&smgrSlotControl))},
+    {0x80230910u, reinterpret_cast<void*>(static_cast<s32 (*)(u32, u8, u8, u8)>(&smgrChangeSlotParam))},
+    {0x80230C08u, reinterpret_cast<void*>(static_cast<void (*)()>(&nullsub_11))},
+    {0x80230C0Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&smgrSSFadeCotrolHandler_STEREO))},
+    {0x80231004u, reinterpret_cast<void*>(static_cast<s32* (*)()>(&smgrSSFadeCotrolHandler_MONO2))},
+    {0x802313A8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&smgrSSFadeCotrolHandler_MONO1))},
+    {0x80231744u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, u8*)>(&smgrDvdCallback))},
+    {0x80231BCCu, reinterpret_cast<void*>(static_cast<u32 (*)(s32, u32, s32, s32, s32)>(&smgrStreamUpdateHandler))},
+    {0x80231EB0u, reinterpret_cast<void*>(static_cast<u32 (*)(s32)>(&smgrStreamData))},
+    {0x802325B8u, reinterpret_cast<void*>(static_cast<u32 (*)(s32)>(&smgrIsActive))},
+    {0x802326E8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&smgrFree))},
+    {0x80232A20u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, char, char, s32, char, s32)>(&smgrAllocateStereo))},
+    {0x802332C0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, char, char, char, s32, char, s32)>(&smgrAllocateMonoral))},
+    {0x802336ACu, reinterpret_cast<void*>(static_cast<char* (*)()>(&smgrInit))},
+    {0x8023378Cu, reinterpret_cast<void*>(static_cast<s32 (*)(u32*, u32*)>(&getFree))},
+    {0x802338D4u, reinterpret_cast<void*>(static_cast<u8* (*)(u8*, s32, u32*, s32*)>(&GetSdtInfo))},
+    {0x80233C10u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSetSWVoiceKeyOff))},
+    {0x80233CF8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&CpSetSWVoiceKeyOn))},
     {0x80233F28u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*, s32)>(&TransrateSEPackToSEREQ))},
     {0x802340ACu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&ClearSlotStatus))},
-    {0x80234110u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&Sound_OutputMode))},
+    {0x80234110u, reinterpret_cast<void*>(static_cast<s32* (*)(s16)>(&Sound_OutputMode))},
     {0x80234144u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&Serch_PushARAM))},
     {0x80234154u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&Stream_Span_Check_Stereo))},
     {0x802341B4u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&Stream_Pan_Check_Stereo))},
     {0x80234218u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&Stream_Vol_Check_Stereo))},
     {0x8023427Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&Stream_Vol_Check))},
-    {0x802342E0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32*)>(&Stream_Vol_Mono))},
-    {0x80234388u, reinterpret_cast<void*>(static_cast<s32 (*)(s32*)>(&Stream_Vol_Stereo))},
-    {0x80234400u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&Stream_Vol_All))},
+    {0x802342E0u, reinterpret_cast<void*>(static_cast<s32* (*)(s32*)>(&Stream_Vol_Mono))},
+    {0x80234388u, reinterpret_cast<void*>(static_cast<s32* (*)(s32*)>(&Stream_Vol_Stereo))},
+    {0x80234400u, reinterpret_cast<void*>(static_cast<s32* (*)(s16)>(&Stream_Vol_All))},
     {0x8023447Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&Stream_Check))},
     {0x802344D8u, reinterpret_cast<void*>(static_cast<s32* (*)()>(&Stream_Stop_All))},
     {0x80234744u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&Stream_Stop_Mono))},
-    {0x8023487Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&Stream_FadeOut_Stereo))},
+    {0x8023487Cu, reinterpret_cast<void*>(static_cast<s32* (*)(s32)>(&Stream_FadeOut_Stereo))},
     {0x8023493Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&Stream_Stop_Stereo))},
     {0x80234A24u, reinterpret_cast<void*>(static_cast<s32* (*)()>(&Stream_Start_Stereo))},
     {0x80234A90u, reinterpret_cast<void*>(static_cast<s16 (*)(s16)>(&Set_Stream_Status))},
     {0x80234AECu, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&Check_Stream_Status))},
-    {0x80234B14u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&Stream_Load_Start_Stereo))},
-    {0x80234CB8u, reinterpret_cast<void*>(static_cast<s32 (*)(s16, s16)>(&Stream_Start_Task_Mono))},
+    {0x80234B14u, reinterpret_cast<void*>(static_cast<s32* (*)(s16)>(&Stream_Load_Start_Stereo))},
+    {0x80234CB8u, reinterpret_cast<void*>(static_cast<s32* (*)(s16, s16)>(&Stream_Start_Task_Mono))},
     {0x80234D58u, reinterpret_cast<void*>(static_cast<bool (*)(s16)>(&Stream_Load_Task_Wait))},
     {0x80234DC0u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&Stream_Load_Task_Stereo))},
     {0x80234F78u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&Stream_Load_Task_Mono))},
-    {0x8023506Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&Se_Master_Vol))},
+    {0x8023506Cu, reinterpret_cast<void*>(static_cast<s32* (*)(s16)>(&Se_Master_Vol))},
     {0x802350CCu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&Se_Pop))},
-    {0x80235100u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, u8*)>(&set_samp))},
+    {0x80235100u, reinterpret_cast<void*>(static_cast<s32* (*)(s32, s32, u8*)>(&set_samp))},
     {0x802351D8u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&set_sdt))},
     {0x802351ECu, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&set_sdir))},
     {0x80235200u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&set_proj))},
     {0x80235214u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32)>(&set_pool))},
-    {0x80235228u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&Se_Off_Grp))},
-    {0x802352CCu, reinterpret_cast<void*>(static_cast<s32 (*)(s16, s16)>(&Se_Off))},
-    {0x80235330u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s16, s16, s16, s16)>(&Se_Change))},
-    {0x802353BCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32*, s16, f32*)>(&Se_PanChange))},
+    {0x80235228u, reinterpret_cast<void*>(static_cast<s32* (*)(s16)>(&Se_Off_Grp))},
+    {0x802352CCu, reinterpret_cast<void*>(static_cast<s32* (*)(s16, s16)>(&Se_Off))},
+    {0x80235330u, reinterpret_cast<void*>(static_cast<s32* (*)(s32, s16, s16, s16, s16)>(&Se_Change))},
+    {0x802353BCu, reinterpret_cast<void*>(static_cast<s32* (*)(s32*, s16, f32*)>(&Se_PanChange))},
     {0x80235630u, reinterpret_cast<void*>(static_cast<void (*)(s16, s16, f32*)>(&Se_On))},
     {0x8023596Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&SoundInit))},
+    {0x80235AC0u, reinterpret_cast<void*>(static_cast<char* (*)(s32)>(&sub_80235AC0))},
 };
 }  // namespace
 

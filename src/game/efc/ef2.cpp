@@ -4023,7 +4023,7 @@ void effect229_move(task_st* t) {
           t->at<f32>(228) = (f64)(s32)(t->at<s16>(280));
           v11 = t->at<s16>(278) ^ 0x80000000;
           t->at<f32>(232) = (f64)(s32)(t->at<s16>(278));
-          make_particle( t->at<u16>(270), v4, v6, v7, v8, P(&t->at<u8>(88)), nullptr, P(&t->at<u8>(228)), P(t));
+          result = make_particle( t->at<u16>(270), v4, v6, v7, v8, P(&t->at<u8>(88)), nullptr, P(&t->at<u8>(228)), P(t));
         }
         else
         {
@@ -7757,13 +7757,13 @@ void effect265_move(task_st* t) {
         {
           v4 = t->at<s16>(272) ^ 0x80000000;
           v6 = t->at<s16>(274) ^ 0x80000000;
-          make_particle( result, (f32)((f64)(s32)(t->at<s16>(272))), (f32)((f64)(s32)(t->at<s16>(274))), (f32)((f64)(s32)(t->at<s16>(276))), 0.0f, P(mem<u32>(v3 + 12)), nullptr, P(t->at<u32>(200)), P(t));
+          result = make_particle( result, (f32)((f64)(s32)(t->at<s16>(272))), (f32)((f64)(s32)(t->at<s16>(274))), (f32)((f64)(s32)(t->at<s16>(276))), 0.0f, P(mem<u32>(v3 + 12)), nullptr, P(t->at<u32>(200)), P(t));
         }
         else
         {
           v9 = t->at<s16>(272) ^ 0x80000000;
           v7 = t->at<s16>(274) ^ 0x80000000;
-          make_particle( result, (f32)((f64)(s32)(t->at<s16>(272))), (f32)((f64)(s32)(t->at<s16>(274))), (f32)((f64)(s32)(t->at<s16>(276))), 0.0f, P(&t->at<u8>(136)), nullptr, P(t->at<u32>(200)), P(t));
+          result = make_particle( result, (f32)((f64)(s32)(t->at<s16>(272))), (f32)((f64)(s32)(t->at<s16>(274))), (f32)((f64)(s32)(t->at<s16>(276))), 0.0f, P(&t->at<u8>(136)), nullptr, P(t->at<u32>(200)), P(t));
         }
         t->at<u16>(270) = -1;
       }
@@ -9184,7 +9184,7 @@ void effect278_move(task_st* t) {
         mul_matrix(P(t->at<u32>(184)), P(&t->at<u8>(136)), P(&t->at<u8>(136)));
         unit_vector3d(P((u8*)v17));
         rot_trans_vect(P((u8*)v17), P((u8*)v17), P(&t->at<u8>(136)));
-        return make_particle( 2581, v17[0], v17[1], v17[2], 1.0f, P(&t->at<u8>(136)), nullptr, nullptr, P(t));
+        { make_particle( 2581, v17[0], v17[1], v17[2], 1.0f, P(&t->at<u8>(136)), nullptr, nullptr, P(t)); return; }
       }
     }
   }

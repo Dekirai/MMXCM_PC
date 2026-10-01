@@ -161,7 +161,7 @@ void effect000_move(task_st* t) {
             rot_y_matrix(-16384, P(&t->at<u8>(88)));
           }
           scale_matrix(t->at<f32>(56), t->at<f32>(56), t->at<f32>(56), P(&t->at<u8>(88)));
-          make_particle( t->at<u16>(270), t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 0.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
+          result = make_particle( t->at<u16>(270), t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 0.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
         }
         t->at<u16>(270) = -1;
       }
@@ -582,7 +582,7 @@ LABEL_28:
     if ( result >= 2574 )
     {
       unit_matrix(P(&t->at<u8>(88)));
-      make_particle( t->at<u16>(270), t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
+      result = make_particle( t->at<u16>(270), t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
       goto LABEL_27;
     }
     switch ( result )
@@ -1143,7 +1143,7 @@ void effect006_move(task_st* t) {
           mul_matrix(P(t->at<u32>(184)), P(&t->at<u8>(88)), P(&t->at<u8>(88)));
           unit_vector3d(P((u8*)&v21));
           rot_trans_vect(P((u8*)&v21), P((u8*)&v18), P(&t->at<u8>(88)));
-          make_particle( t->at<u16>(270), v18, v19, v20, 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
+          result = make_particle( t->at<u16>(270), v18, v19, v20, 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
         }
         t->at<u16>(270) = -1;
       }
@@ -1371,7 +1371,7 @@ void effect007_move(task_st* t) {
             rot_y_matrix(-16384, P(&t->at<u8>(88)));
           }
           scale_matrix(t->at<f32>(56), t->at<f32>(56), t->at<f32>(56), P(&t->at<u8>(88)));
-          make_particle( t->at<u16>(270), t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
+          result = make_particle( t->at<u16>(270), t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
         }
         t->at<u16>(270) = -1;
       }
@@ -7217,7 +7217,7 @@ void effect036_move(task_st* t) {
         else
         {
           unit_matrix(P(&t->at<u8>(88)));
-          make_particle( t->at<u16>(270), t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
+          result = make_particle( t->at<u16>(270), t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
         }
         t->at<u16>(270) = -1;
       }
@@ -9164,7 +9164,7 @@ void effect049_move(task_st* t) {
         else
         {
           unit_matrix(P(v3 + 64));
-          make_particle( at<u16>(v3, 246), at<f32>(v3, 20), at<f32>(v3, 24), at<f32>(v3, 28), 1.0f, P(v3 + 64), P(mem<u32>(reinterpret_cast<u8*>(v3) + 172)), nullptr, P(t));
+          result = make_particle( at<u16>(v3, 246), at<f32>(v3, 20), at<f32>(v3, 24), at<f32>(v3, 28), 1.0f, P(v3 + 64), P(mem<u32>(reinterpret_cast<u8*>(v3) + 172)), nullptr, P(t));
         }
         at<u16>(v3, 246) = -1;
       }

@@ -28,7 +28,7 @@
 #include <cstring>
 
 // 8017CFB4 make_particle__FsffffP6MATRIXPiPvP7task_st
-void make_particle(s16 a1, f64 a2, f64 a3, f64 a4, f64 a5, u8* a6, s32* a7, u8* a8, task_st* t) {
+s32 make_particle(s16 a1, f64 a2, f64 a3, f64 a4, f64 a5, u8* a6, s32* a7, u8* a8, task_st* t) {
     u8* result = nullptr;
     s32* v22 = nullptr;
     s32 v23 = 0;
@@ -71,31 +71,31 @@ void make_particle(s16 a1, f64 a2, f64 a3, f64 a4, f64 a5, u8* a6, s32* a7, u8* 
   mem<u32>(result + 104) = P(a6);
   if ( a6 )
   {
-    v24 = mem<u32>(a6 + 4);
+    v24 = at<u32>(a6, 4);
     mem<u32>(result + 56) = P(mem<u32>(a6));
     mem<u32>(result + 60) = P(v24);
-    v25 = mem<u32>(a6 + 12);
-    mem<u32>(result + 64) = P(mem<u32>(a6 + 8));
+    v25 = at<u32>(a6, 12);
+    mem<u32>(result + 64) = P(at<u32>(a6, 8));
     mem<u32>(result + 68) = P(v25);
-    v26 = mem<u32>(a6 + 20);
-    mem<u32>(result + 72) = P(mem<u32>(a6 + 16));
+    v26 = at<u32>(a6, 20);
+    mem<u32>(result + 72) = P(at<u32>(a6, 16));
     mem<u32>(result + 76) = P(v26);
-    v27 = mem<u32>(a6 + 28);
-    mem<u32>(result + 80) = P(mem<u32>(a6 + 24));
+    v27 = at<u32>(a6, 28);
+    mem<u32>(result + 80) = P(at<u32>(a6, 24));
     mem<u32>(result + 84) = P(v27);
-    v28 = mem<u32>(a6 + 36);
-    mem<u32>(result + 88) = P(mem<u32>(a6 + 32));
+    v28 = at<u32>(a6, 36);
+    mem<u32>(result + 88) = P(at<u32>(a6, 32));
     mem<u32>(result + 92) = P(v28);
-    v29 = mem<u32>(a6 + 44);
-    mem<u32>(result + 96) = P(mem<u32>(a6 + 40));
+    v29 = at<u32>(a6, 44);
+    mem<u32>(result + 96) = P(at<u32>(a6, 40));
     mem<u32>(result + 100) = P(v29);
   }
   mem<u32>(result + 112) = P(a7);
-  return;
+  return P(result);
 }
 
 // 8017D204 init_particle__FP7task_sti
-void init_particle(task_st* t, s32 a2) {
+s32 init_particle(task_st* t, s32 a2) {
     s32 v4 = 0;
     u32* v5 = nullptr;
     s32 v6 = 0;
@@ -139,7 +139,7 @@ void init_particle(task_st* t, s32 a2) {
   G<s32>(0x805ABE40) = P((s32)&G<s32>(0x80564E68));
   (&G<s32>(0x80564E68))[16 * v4 + 15] = 0;
   G<s32>(0x805ABE48) = P(a2);
-  { make_task(particle_sub, P(t), a2 + 1); return; }
+  return P(make_task(particle_sub, P(t), a2 + 1));
 }
 
 // 8017D33C particle_sub__FP7task_st
@@ -310,7 +310,7 @@ s32 draw_particle(u8* a1) {
     s32 v5 = 0;
     s32 result = 0;
 
-  v1 = mem<u32>(a1 + 8);
+  v1 = at<u32>(a1, 8);
   v2 = P(mem<u32>(v1 + 120));
   set_render_state(2);
   set_render_state(4);

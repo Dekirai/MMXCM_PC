@@ -200,7 +200,7 @@ s32 help_at_marino(u8* a1) {
   v2 = (s8)a1[1];
   if ( v2 == 2 )
   {
-    if ( mem<u16>(a1 + 20) )
+    if ( at<u16>(a1, 20) )
     {
       disp_sprite(24, 69, 718, 0xFFFFFFFF, 18, 5, nullptr);
       disp_sprite(24, 141, 719, 0xFFFFFFFF, 18, 5, nullptr);
@@ -218,9 +218,9 @@ s32 help_at_marino(u8* a1) {
     }
     if ( (g_pad[0].repeat & 8) != 0 )
     {
-      if ( (s16)--mem<u16>(a1 + 20) < 0 )
+      if ( (s16)--at<u16>(a1, 20) < 0 )
       {
-        mem<u16>(a1 + 20) = 0;
+        at<u16>(a1, 20) = 0;
         goto LABEL_19;
       }
     }
@@ -228,19 +228,19 @@ s32 help_at_marino(u8* a1) {
     {
       if ( (g_pad[0].repeat & 4) == 0 )
         goto LABEL_19;
-      if ( (s16)++mem<u16>(a1 + 20) > 1 )
+      if ( (s16)++at<u16>(a1, 20) > 1 )
       {
-        mem<u16>(a1 + 20) = 1;
+        at<u16>(a1, 20) = 1;
         goto LABEL_19;
       }
     }
     Se_On(0, 0, 0);
 LABEL_19:
-    v3 = mem<s16>(a1 + 20);
+    v3 = at<s16>(a1, 20);
     disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
     v12 = v3 ^ 0x80000000;
     disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v3)) * 173.0f) + 75.0f), 627, (s32)(f32)(173.0f + (f32)((f32)((f32)((f64)(s32)(v3)) * 173.0f) + 75.0f)), 0xC1C1C1FF, 18, 3);
-    v4 = mem<s16>(a1 + 20);
+    v4 = at<s16>(a1, 20);
     if ( v4 == 1 )
     {
       if ( (G<s16>(0x804A327C) & 4) != 0 )
@@ -414,7 +414,7 @@ s32 help_field_gba(u8* a1) {
   {
     disp_sprite(348, 64, 683, 0xFFFFFFFF, 18, 5, nullptr);
     disp_sprite(360, 264, 684, 0xFFFFFFFF, 18, 5, nullptr);
-    if ( mem<u16>(a1 + 20) == 1 )
+    if ( at<u16>(a1, 20) == 1 )
     {
       if ( g_language == 2 )
       {
@@ -444,16 +444,16 @@ s32 help_field_gba(u8* a1) {
       goto LABEL_21;
     if ( (g_pad[0].repeat & 8) != 0 )
     {
-      if ( (s16)--mem<u16>(a1 + 20) < 0 )
+      if ( (s16)--at<u16>(a1, 20) < 0 )
       {
-        mem<u16>(a1 + 20) = 0;
+        at<u16>(a1, 20) = 0;
 LABEL_21:
-        v3 = mem<s16>(a1 + 20);
+        v3 = at<s16>(a1, 20);
         disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
         v8 = v3 ^ 0x80000000;
         disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v3)) * 173.0f) + 75.0f), 627, (s32)(f32)(173.0f + (f32)((f32)((f32)((f64)(s32)(v3)) * 173.0f) + 75.0f)), 0xC1C1C1FF, 18, 3);
         v4 = name2id("subgamen");
-        print_mes2(24, 60, 24, -1, -1, v4, mem<u16>(a1 + 20) + 510, 4);
+        print_mes2(24, 60, 24, -1, -1, v4, at<u16>(a1, 20) + 510, 4);
         goto LABEL_22;
       }
     }
@@ -461,9 +461,9 @@ LABEL_21:
     {
       if ( (g_pad[0].repeat & 4) == 0 )
         goto LABEL_21;
-      if ( (s16)++mem<u16>(a1 + 20) > 1 )
+      if ( (s16)++at<u16>(a1, 20) > 1 )
       {
-        mem<u16>(a1 + 20) = 1;
+        at<u16>(a1, 20) = 1;
         goto LABEL_21;
       }
     }
@@ -499,7 +499,7 @@ s32 help_field_status(u8* a1) {
       disp_sprite(356, 56, 748, 0xFFFFFFFF, 18, 5, nullptr);
     else
       disp_sprite(320, 56, 682, 0xFFFFFFFF, 18, 5, nullptr);
-    v3 = mem<s16>(a1 + 20);
+    v3 = at<s16>(a1, 20);
     if ( (u16)v3 )
     {
       if ( v3 == 1 )
@@ -529,16 +529,16 @@ s32 help_field_status(u8* a1) {
     }
     if ( (g_pad[0].repeat & 8) != 0 )
     {
-      if ( (s16)--mem<u16>(a1 + 20) < 0 )
+      if ( (s16)--at<u16>(a1, 20) < 0 )
       {
-        mem<u16>(a1 + 20) = 0;
+        at<u16>(a1, 20) = 0;
 LABEL_30:
-        v4 = mem<s16>(a1 + 20);
+        v4 = at<s16>(a1, 20);
         disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
         v9 = v4 ^ 0x80000000;
         disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v4)) * 115.333336f) + 75.0f), 627, (s32)(f32)(115.333336f + (f32)((f32)((f32)((f64)(s32)(v4)) * 115.333336f) + 75.0f)), 0xC1C1C1FF, 18, 3);
         v5 = name2id("subgamen");
-        print_mes2(24, 60, 24, -1, -1, v5, mem<u16>(a1 + 20) + 505, 4);
+        print_mes2(24, 60, 24, -1, -1, v5, at<u16>(a1, 20) + 505, 4);
         goto LABEL_31;
       }
     }
@@ -546,9 +546,9 @@ LABEL_30:
     {
       if ( (g_pad[0].repeat & 4) == 0 )
         goto LABEL_30;
-      if ( (s16)++mem<u16>(a1 + 20) > 2 )
+      if ( (s16)++at<u16>(a1, 20) > 2 )
       {
-        mem<u16>(a1 + 20) = 2;
+        at<u16>(a1, 20) = 2;
         goto LABEL_30;
       }
     }
@@ -583,7 +583,7 @@ s32 help_field_fmg(u8* a1) {
       disp_sprite(356, 56, 747, 0xFFFFFFFF, 18, 5, nullptr);
     else
       disp_sprite(320, 56, 681, 0xFFFFFFFF, 18, 5, nullptr);
-    v3 = mem<s16>(a1 + 20);
+    v3 = at<s16>(a1, 20);
     if ( (u16)v3 )
     {
       if ( v3 == 1 )
@@ -607,16 +607,16 @@ s32 help_field_fmg(u8* a1) {
       goto LABEL_24;
     if ( (g_pad[0].repeat & 8) != 0 )
     {
-      if ( (s16)--mem<u16>(a1 + 20) < 0 )
+      if ( (s16)--at<u16>(a1, 20) < 0 )
       {
-        mem<u16>(a1 + 20) = 0;
+        at<u16>(a1, 20) = 0;
 LABEL_24:
-        v4 = mem<s16>(a1 + 20);
+        v4 = at<s16>(a1, 20);
         disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
         v9 = v4 ^ 0x80000000;
         disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v4)) * 115.333336f) + 75.0f), 627, (s32)(f32)(115.333336f + (f32)((f32)((f32)((f64)(s32)(v4)) * 115.333336f) + 75.0f)), 0xC1C1C1FF, 18, 3);
         v5 = name2id("subgamen");
-        print_mes2(24, 60, 24, -1, -1, v5, mem<u16>(a1 + 20) + 502, 4);
+        print_mes2(24, 60, 24, -1, -1, v5, at<u16>(a1, 20) + 502, 4);
         goto LABEL_25;
       }
     }
@@ -624,9 +624,9 @@ LABEL_24:
     {
       if ( (g_pad[0].repeat & 4) == 0 )
         goto LABEL_24;
-      if ( (s16)++mem<u16>(a1 + 20) > 2 )
+      if ( (s16)++at<u16>(a1, 20) > 2 )
       {
-        mem<u16>(a1 + 20) = 2;
+        at<u16>(a1, 20) = 2;
         goto LABEL_24;
       }
     }
@@ -663,7 +663,7 @@ s32 help_field_fm(u8* a1) {
       disp_sprite(364, 60, 746, 0xFFFFFFFF, 18, 5, nullptr);
     else
       disp_sprite(328, 60, 680, 0xFFFFFFFF, 18, 5, nullptr);
-    v3 = mem<s16>(a1 + 20);
+    v3 = at<s16>(a1, 20);
     if ( (u16)v3 )
     {
       if ( v3 == 1 )
@@ -690,16 +690,16 @@ s32 help_field_fm(u8* a1) {
       goto LABEL_25;
     if ( (g_pad[0].repeat & 8) != 0 )
     {
-      if ( (s16)--mem<u16>(a1 + 20) < 0 )
+      if ( (s16)--at<u16>(a1, 20) < 0 )
       {
-        mem<u16>(a1 + 20) = 0;
+        at<u16>(a1, 20) = 0;
 LABEL_25:
-        v4 = mem<s16>(a1 + 20);
+        v4 = at<s16>(a1, 20);
         disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
         v9 = v4 ^ 0x80000000;
         disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v4)) * 115.333336f) + 75.0f), 627, (s32)(f32)(115.333336f + (f32)((f32)((f32)((f64)(s32)(v4)) * 115.333336f) + 75.0f)), 0xC1C1C1FF, 18, 3);
         v5 = name2id("subgamen");
-        print_mes2(24, 60, 24, -1, -1, v5, mem<u16>(a1 + 20) + 497, 4);
+        print_mes2(24, 60, 24, -1, -1, v5, at<u16>(a1, 20) + 497, 4);
         goto LABEL_26;
       }
     }
@@ -707,9 +707,9 @@ LABEL_25:
     {
       if ( (g_pad[0].repeat & 4) == 0 )
         goto LABEL_25;
-      if ( (s16)++mem<u16>(a1 + 20) > 2 )
+      if ( (s16)++at<u16>(a1, 20) > 2 )
       {
-        mem<u16>(a1 + 20) = 2;
+        at<u16>(a1, 20) = 2;
         goto LABEL_25;
       }
     }
@@ -744,7 +744,7 @@ s32 help_field_subtank(u8* a1) {
       disp_sprite(356, 56, 745, 0xFFFFFFFF, 18, 5, nullptr);
     else
       disp_sprite(320, 56, 679, 0xFFFFFFFF, 18, 5, nullptr);
-    if ( mem<u16>(a1 + 20) )
+    if ( at<u16>(a1, 20) )
     {
       disp_sprite(24, 60, 664, 0xFFFFFFFF, 18, 5, nullptr);
     }
@@ -764,16 +764,16 @@ s32 help_field_subtank(u8* a1) {
     }
     if ( (g_pad[0].repeat & 8) != 0 )
     {
-      if ( (s16)--mem<u16>(a1 + 20) < 0 )
+      if ( (s16)--at<u16>(a1, 20) < 0 )
       {
-        mem<u16>(a1 + 20) = 0;
+        at<u16>(a1, 20) = 0;
 LABEL_21:
-        v3 = mem<s16>(a1 + 20);
+        v3 = at<s16>(a1, 20);
         disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
         v8 = v3 ^ 0x80000000;
         disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v3)) * 173.0f) + 75.0f), 627, (s32)(f32)(173.0f + (f32)((f32)((f32)((f64)(s32)(v3)) * 173.0f) + 75.0f)), 0xC1C1C1FF, 18, 3);
         v4 = name2id("subgamen");
-        print_mes2(24, 60, 24, -1, -1, v4, mem<u16>(a1 + 20) + 494, 4);
+        print_mes2(24, 60, 24, -1, -1, v4, at<u16>(a1, 20) + 494, 4);
         goto LABEL_22;
       }
     }
@@ -781,9 +781,9 @@ LABEL_21:
     {
       if ( (g_pad[0].repeat & 4) == 0 )
         goto LABEL_21;
-      if ( (s16)++mem<u16>(a1 + 20) > 1 )
+      if ( (s16)++at<u16>(a1, 20) > 1 )
       {
-        mem<u16>(a1 + 20) = 1;
+        at<u16>(a1, 20) = 1;
         goto LABEL_21;
       }
     }
@@ -813,7 +813,7 @@ s32 help_field_itemcarry(u8* a1) {
   v2 = (s8)a1[1];
   if ( v2 == 2 )
   {
-    if ( mem<u16>(a1 + 20) )
+    if ( at<u16>(a1, 20) )
     {
       disp_sprite(368, 55, 678, 0xFFFFFFFF, 18, 5, nullptr);
       if ( g_language == 2 )
@@ -840,16 +840,16 @@ s32 help_field_itemcarry(u8* a1) {
     }
     if ( (g_pad[0].repeat & 8) != 0 )
     {
-      if ( (s16)--mem<u16>(a1 + 20) < 0 )
+      if ( (s16)--at<u16>(a1, 20) < 0 )
       {
-        mem<u16>(a1 + 20) = 0;
+        at<u16>(a1, 20) = 0;
 LABEL_23:
-        v3 = mem<s16>(a1 + 20);
+        v3 = at<s16>(a1, 20);
         disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
         v8 = v3 ^ 0x80000000;
         disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v3)) * 173.0f) + 75.0f), 627, (s32)(f32)(173.0f + (f32)((f32)((f32)((f64)(s32)(v3)) * 173.0f) + 75.0f)), 0xC1C1C1FF, 18, 3);
         v4 = name2id("subgamen");
-        print_mes2(24, 60, 24, -1, -1, v4, mem<u16>(a1 + 20) + 491, 4);
+        print_mes2(24, 60, 24, -1, -1, v4, at<u16>(a1, 20) + 491, 4);
         goto LABEL_24;
       }
     }
@@ -857,9 +857,9 @@ LABEL_23:
     {
       if ( (g_pad[0].repeat & 4) == 0 )
         goto LABEL_23;
-      if ( (s16)++mem<u16>(a1 + 20) > 1 )
+      if ( (s16)++at<u16>(a1, 20) > 1 )
       {
-        mem<u16>(a1 + 20) = 1;
+        at<u16>(a1, 20) = 1;
         goto LABEL_23;
       }
     }
@@ -1040,7 +1040,7 @@ s32 help_battle_unstate(u8* a1) {
   v2 = (s8)a1[1];
   if ( v2 == 2 )
   {
-    v3 = mem<s16>(a1 + 20);
+    v3 = at<s16>(a1, 20);
     if ( (u16)v3 )
     {
       if ( v3 == 1 )
@@ -1061,16 +1061,16 @@ s32 help_battle_unstate(u8* a1) {
     }
     if ( (g_pad[0].repeat & 8) != 0 )
     {
-      if ( (s16)--mem<u16>(a1 + 20) < 0 )
+      if ( (s16)--at<u16>(a1, 20) < 0 )
       {
-        mem<u16>(a1 + 20) = 0;
+        at<u16>(a1, 20) = 0;
 LABEL_19:
-        v4 = mem<s16>(a1 + 20);
+        v4 = at<s16>(a1, 20);
         disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
         v9 = v4 ^ 0x80000000;
         disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v4)) * 115.333336f) + 75.0f), 627, (s32)(f32)(115.333336f + (f32)((f32)((f32)((f64)(s32)(v4)) * 115.333336f) + 75.0f)), 0xC1C1C1FF, 18, 3);
         v5 = name2id("subgamen");
-        print_mes2(24, 60, 24, -1, -1, v5, mem<u16>(a1 + 20) + 468, 4);
+        print_mes2(24, 60, 24, -1, -1, v5, at<u16>(a1, 20) + 468, 4);
         goto LABEL_20;
       }
     }
@@ -1078,9 +1078,9 @@ LABEL_19:
     {
       if ( (g_pad[0].repeat & 4) == 0 )
         goto LABEL_19;
-      if ( (s16)++mem<u16>(a1 + 20) > 2 )
+      if ( (s16)++at<u16>(a1, 20) > 2 )
       {
-        mem<u16>(a1 + 20) = 2;
+        at<u16>(a1, 20) = 2;
         goto LABEL_19;
       }
     }
@@ -1118,7 +1118,7 @@ s32 help_battle_dispdamage(u8* a1) {
       ++a1[1];
     goto LABEL_28;
   }
-  v3 = mem<s16>(a1 + 20);
+  v3 = at<s16>(a1, 20);
   if ( (u16)v3 )
   {
     switch ( v3 )
@@ -1163,24 +1163,24 @@ s32 help_battle_dispdamage(u8* a1) {
   {
     if ( (g_pad[0].repeat & 4) == 0 )
       goto LABEL_24;
-    if ( (s16)++mem<u16>(a1 + 20) > 3 )
+    if ( (s16)++at<u16>(a1, 20) > 3 )
     {
-      mem<u16>(a1 + 20) = 3;
+      at<u16>(a1, 20) = 3;
       goto LABEL_24;
     }
 LABEL_23:
     Se_On(0, 0, 0);
     goto LABEL_24;
   }
-  if ( (s16)--mem<u16>(a1 + 20) >= 0 )
+  if ( (s16)--at<u16>(a1, 20) >= 0 )
     goto LABEL_23;
-  mem<u16>(a1 + 20) = 0;
+  at<u16>(a1, 20) = 0;
 LABEL_24:
-  v6 = mem<s16>(a1 + 20);
+  v6 = at<s16>(a1, 20);
   disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
   v12 = v6 ^ 0x80000000;
   disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v6)) * 86.5f) + 75.0f), 627, (s32)(f32)(86.5f + (f32)((f32)((f32)((f64)(s32)(v6)) * 86.5f) + 75.0f)), 0xC1C1C1FF, 18, 3);
-  if ( check_flag(809) && mem<u16>(a1 + 20) == 3 )
+  if ( check_flag(809) && at<u16>(a1, 20) == 3 )
   {
     v7 = name2id("subgamen");
     print_mes2(24, 60, 24, -1, -1, v7, 466, 4);
@@ -1188,7 +1188,7 @@ LABEL_24:
   else
   {
     v8 = name2id("subgamen");
-    print_mes2(24, 60, 24, -1, -1, v8, mem<u16>(a1 + 20) + 462, 4);
+    print_mes2(24, 60, 24, -1, -1, v8, at<u16>(a1, 20) + 462, 4);
   }
 LABEL_28:
   v9 = name2id("subgamen");
@@ -1214,7 +1214,7 @@ s32 help_battle_fmh(u8* a1) {
     else
       disp_sprite(324, 60, 710, 0xFFFFFFFF, 18, 5, nullptr);
     v3 = name2id("subgamen");
-    print_mes2(24, 60, 24, -1, -1, v3, mem<u16>(a1 + 20) + 460, 4);
+    print_mes2(24, 60, 24, -1, -1, v3, at<u16>(a1, 20) + 460, 4);
   }
   else if ( v2 == 1 && !arc_sync(0) )
   {
@@ -1246,7 +1246,7 @@ s32 help_battle_bmenu(u8* a1) {
       disp_sprite(328, 326, 722, 0xFFFFFFFF, 18, 5, nullptr);
     disp_sprite(24, 156, 661, 0xFFFFFFFF, 18, 5, nullptr);
     v3 = name2id("subgamen");
-    print_mes2(24, 60, 24, -1, -1, v3, mem<u16>(a1 + 20) + 458, 4);
+    print_mes2(24, 60, 24, -1, -1, v3, at<u16>(a1, 20) + 458, 4);
   }
   else if ( v2 == 1 && !arc_sync(0) )
   {
@@ -1273,7 +1273,7 @@ s32 help_battle_rotation(u8* a1) {
     disp_sprite(324, 60, 708, 0xFFFFFFFF, 18, 5, nullptr);
     disp_sprite(24, 156, 661, 0xFFFFFFFF, 18, 5, nullptr);
     v3 = name2id("subgamen");
-    print_mes2(24, 60, 24, -1, -1, v3, mem<u16>(a1 + 20) + 456, 4);
+    print_mes2(24, 60, 24, -1, -1, v3, at<u16>(a1, 20) + 456, 4);
   }
   else if ( v2 == 1 && !arc_sync(0) )
   {
@@ -1306,7 +1306,7 @@ s32 help_battle_final(u8* a1) {
       ++a1[1];
     goto LABEL_44;
   }
-  v3 = mem<s16>(a1 + 20);
+  v3 = at<s16>(a1, 20);
   if ( (u16)v3 )
   {
     if ( v3 == 1 )
@@ -1366,9 +1366,9 @@ s32 help_battle_final(u8* a1) {
   {
     if ( (g_pad[0].repeat & 8) != 0 )
     {
-      if ( (s16)--mem<u16>(a1 + 20) < 0 )
+      if ( (s16)--at<u16>(a1, 20) < 0 )
       {
-        mem<u16>(a1 + 20) = 0;
+        at<u16>(a1, 20) = 0;
         goto LABEL_39;
       }
     }
@@ -1376,16 +1376,16 @@ s32 help_battle_final(u8* a1) {
     {
       if ( (g_pad[0].repeat & 4) == 0 )
         goto LABEL_39;
-      if ( (s16)++mem<u16>(a1 + 20) > 2 )
+      if ( (s16)++at<u16>(a1, 20) > 2 )
       {
-        mem<u16>(a1 + 20) = 2;
+        at<u16>(a1, 20) = 2;
         goto LABEL_39;
       }
     }
     Se_On(0, 0, 0);
   }
 LABEL_39:
-  if ( g_scenario > 4 && mem<u16>(a1 + 20) == 2 )
+  if ( g_scenario > 4 && at<u16>(a1, 20) == 2 )
   {
     v4 = name2id("subgamen");
     print_mes2(24, 60, 24, -1, -1, v4, 452, 4);
@@ -1393,9 +1393,9 @@ LABEL_39:
   else
   {
     v5 = name2id("subgamen");
-    print_mes2(24, 60, 24, -1, -1, v5, mem<u16>(a1 + 20) + 449, 4);
+    print_mes2(24, 60, 24, -1, -1, v5, at<u16>(a1, 20) + 449, 4);
   }
-  v6 = mem<s16>(a1 + 20);
+  v6 = at<s16>(a1, 20);
   disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
   v10 = v6 ^ 0x80000000;
   disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v6)) * 115.333336f) + 75.0f), 627, (s32)(f32)(115.333336f + (f32)((f32)((f32)((f64)(s32)(v6)) * 115.333336f) + 75.0f)), 0xC1C1C1FF, 18, 3);
@@ -1429,7 +1429,7 @@ s32 help_battle_attack(u8* a1) {
   if ( v2 == 2 )
   {
     disp_sprite(0, 60, 693, 0xFFFFFFFF, 18, 5, nullptr);
-    if ( mem<u16>(a1 + 20) )
+    if ( at<u16>(a1, 20) )
     {
       disp_sprite(24, 276, 663, 0xFFFFFFFF, 18, 5, nullptr);
       disp_sprite(24, 348, 664, 0xFFFFFFFF, 18, 5, nullptr);
@@ -1441,16 +1441,16 @@ s32 help_battle_attack(u8* a1) {
     }
     if ( (g_pad[0].repeat & 8) != 0 )
     {
-      if ( (s16)--mem<u16>(a1 + 20) < 0 )
+      if ( (s16)--at<u16>(a1, 20) < 0 )
       {
-        mem<u16>(a1 + 20) = 0;
+        at<u16>(a1, 20) = 0;
 LABEL_16:
-        v3 = mem<s16>(a1 + 20);
+        v3 = at<s16>(a1, 20);
         disp_sprite(616, 60, 660, 0xFFFFFFFF, 18, 6, nullptr);
         v8 = v3 ^ 0x80000000;
         disp_panel( 620, (s32)(f32)((f32)((f32)((f64)(s32)(v3)) * 173.0f) + 75.0f), 627, (s32)(f32)(173.0f + (f32)((f32)((f32)((f64)(s32)(v3)) * 173.0f) + 75.0f)), 0xC1C1C1FF, 18, 3);
         v4 = name2id("subgamen");
-        print_mes2(24, 60, 24, -1, -1, v4, mem<u16>(a1 + 20) + 427, 4);
+        print_mes2(24, 60, 24, -1, -1, v4, at<u16>(a1, 20) + 427, 4);
         goto LABEL_17;
       }
     }
@@ -1458,9 +1458,9 @@ LABEL_16:
     {
       if ( (g_pad[0].repeat & 4) == 0 )
         goto LABEL_16;
-      if ( (s16)++mem<u16>(a1 + 20) > 1 )
+      if ( (s16)++at<u16>(a1, 20) > 1 )
       {
-        mem<u16>(a1 + 20) = 1;
+        at<u16>(a1, 20) = 1;
         goto LABEL_16;
       }
     }
@@ -1591,7 +1591,7 @@ void help_main(task_st* t) {
       {
         if ( v3 >= 0 )
         {
-          make_arc_tbl(0, g_word21CE, P(((gc<u8>(0x80315430) + 4 * (35 * g_language)))[mem<s16>(a1 + 40)]));
+          make_arc_tbl(0, g_word21CE, P(mem<u32>(gc<u8>(0x80315430) + 4 * (35 * g_language + (mem<s16>(a1 + 40))))));
           make_arc_tbl(1, 99, nullptr);
           load_arc(0);
           v2[1] = 1;
@@ -1641,7 +1641,7 @@ LABEL_23:
 }
 
 // 800CD758 make_help__FP7task_stii
-void make_help(task_st* t, s32 a2, s32 a3) {
+s32 make_help(task_st* t, s32 a2, s32 a3) {
     s16 v3 = 0;
     s16 v4 = 0;
     u8* result = nullptr;
@@ -1655,5 +1655,5 @@ void make_help(task_st* t, s32 a2, s32 a3) {
   mem<u16>(result + 42) = P(v3);
   mem<u16>(result + 44) = 0;
   mem<u32>(result + 32) = 0;
-  return;
+  return P(result);
 }

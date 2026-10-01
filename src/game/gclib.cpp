@@ -24,7 +24,7 @@ void ARAMInit() {
     std::memset(g_aramClear, 0, sizeof(g_aramClear));
     g_aramDone = 0;
     static u8 request[32];
-    ARQPostRequest(reinterpret_cast<ARQRequest*>(request), 0, 0, 1, addr(g_aramClear), 0x4000, 256, aram_callback);
+    ARQPostRequest(reinterpret_cast<ARQRequest*>(request), 0, 0, 1, addr(g_aramClear), 0x4000, 256, reinterpret_cast<const void*>(aram_callback));
     while (!g_aramDone) VIWaitForRetrace();
     g_aramTop = 0x200000;
 }

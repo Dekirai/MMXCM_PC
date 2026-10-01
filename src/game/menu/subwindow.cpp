@@ -332,7 +332,7 @@ LABEL_45:
                       a1[382] = 0;
                     a1[376] = 0;
                     a1[379] = 0;
-                    mem<u16>(a1 + 40) = 0;
+                    at<u16>(a1, 40) = 0;
                   }
                 }
                 else
@@ -341,7 +341,7 @@ LABEL_45:
                     a1[382] = 4;
                   a1[376] = 0;
                   a1[379] = 0;
-                  mem<u16>(a1 + 40) = 0;
+                  at<u16>(a1, 40) = 0;
                 }
               }
               else if ( (u8)v2[4 * v25 + 2] < 9u )
@@ -1151,7 +1151,7 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
   v8 = -1;
   if ( (&G<s16>(0x8047858C))[0] )
   {
-    if ( !mem<u32>(a1 + 8) )
+    if ( !at<u32>(a1, 8) )
     {
       v9 = a1[381];
       if ( !v9 || v9 == 4 )
@@ -1182,8 +1182,8 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
       v12 = a1[72];
       if ( v12 == -1 )
       {
-        mem<u16>(a1 + 42) = P((s8)a1[71]);
-        mem<u16>(a1 + 44) = P((s8)a1[379]);
+        at<u16>(a1, 42) = P((s8)a1[71]);
+        at<u16>(a1, 44) = P((s8)a1[379]);
         a1[72] = a1[71] + 1;
         v13 = (s8)a1[72];
         if ( v13 > result && (s8)a1[379] == a3 )
@@ -1197,15 +1197,15 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
             a1[379] = a3;
           a1[72] = result;
           v14 = a1[72];
-          result = mem<s16>(a1 + 42);
-          if ( v14 + (s8)a1[379] == result + mem<s16>(a1 + 44) )
+          result = at<s16>(a1, 42);
+          if ( v14 + (s8)a1[379] == result + at<s16>(a1, 44) )
             a1[72] = v14 - 1;
         }
       }
       else
       {
         result = -1;
-        v15 = P(&v3[4 * mem<s16>(a1 + 42) + 4 * mem<s16>(a1 + 44)]);
+        v15 = P(&v3[4 * at<s16>(a1, 42) + 4 * at<s16>(a1, 44)]);
         v16 = P(&v3[4 * v12 + 4 * (s8)a1[379]]);
         v17 = mem<u16>(v15);
         v18 = v15[2];
@@ -1218,12 +1218,12 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
         v20[2] = v18;
         v20[3] = v19;
         a1[71] = a1[72];
-        mem<u16>(a1 + 44) = -1;
-        mem<u16>(a1 + 42) = -1;
+        at<u16>(a1, 44) = -1;
+        at<u16>(a1, 42) = -1;
         a1[72] = -1;
       }
     }
-    mem<u16>(a1 + 40) = 1;
+    at<u16>(a1, 40) = 1;
   }
   else if ( (g_pad[0].trig & 0x200) != 0 )
   {
@@ -1238,10 +1238,10 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
       }
       else
       {
-        a1[71] = mem<u16>(a1 + 42);
-        result = mem<s16>(a1 + 44);
+        a1[71] = at<u16>(a1, 42);
+        result = at<s16>(a1, 44);
         a1[379] = result;
-        mem<u16>(a1 + 42) = -1;
+        at<u16>(a1, 42) = -1;
         a1[72] = -1;
       }
     }
@@ -1251,7 +1251,7 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
       a1[381] = v21 == 2 || v21 == 3;
       a1[57] = -1;
     }
-    mem<u16>(a1 + 40) = 2;
+    at<u16>(a1, 40) = 2;
   }
   else if ( (g_pad[0].repeat & 8) != 0 )
   {
@@ -1277,7 +1277,7 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
       {
         a1[72] = v22 - 1;
         v23 = a1[72];
-        if ( v23 + (s8)a1[379] == mem<s16>(a1 + 42) + mem<s16>(a1 + 44) )
+        if ( v23 + (s8)a1[379] == at<s16>(a1, 42) + at<s16>(a1, 44) )
           a1[72] = v23 - 1;
         if ( (a1[72] & 0x80u) != 0 )
         {
@@ -1292,8 +1292,8 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
           }
         }
         v24 = a1[72];
-        result = mem<s16>(a1 + 42);
-        if ( v24 + (s8)a1[379] == result + mem<s16>(a1 + 44) )
+        result = at<s16>(a1, 42);
+        if ( v24 + (s8)a1[379] == result + at<s16>(a1, 44) )
           a1[72] = v24 - 1;
       }
     }
@@ -1301,7 +1301,7 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
     {
       a1[71] = result;
     }
-    mem<u16>(a1 + 40) = 0;
+    at<u16>(a1, 40) = 0;
   }
   else if ( (g_pad[0].repeat & 4) != 0 )
   {
@@ -1327,7 +1327,7 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
       {
         a1[72] = v25 + 1;
         v26 = a1[72];
-        if ( v26 + (s8)a1[379] == mem<s16>(a1 + 42) + mem<s16>(a1 + 44) )
+        if ( v26 + (s8)a1[379] == at<s16>(a1, 42) + at<s16>(a1, 44) )
           a1[72] = v26 + 1;
         if ( (s8)a1[72] > result )
         {
@@ -1342,8 +1342,8 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
           }
         }
         v27 = a1[72];
-        result = mem<s16>(a1 + 42);
-        if ( v27 + (s8)a1[379] == result + mem<s16>(a1 + 44) )
+        result = at<s16>(a1, 42);
+        if ( v27 + (s8)a1[379] == result + at<s16>(a1, 44) )
           a1[72] = v27 + 1;
       }
     }
@@ -1351,7 +1351,7 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
     {
       a1[71] = 0;
     }
-    mem<u16>(a1 + 40) = 0;
+    at<u16>(a1, 40) = 0;
   }
   else if ( (g_pad[0].repeat & 2) != 0 || v8 == 2 )
   {
@@ -1361,7 +1361,7 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
       a1[379] = a3;
       a1[71] = result;
     }
-    mem<u32>(a1 + 8) = 10;
+    at<u32>(a1, 8) = 10;
   }
   else if ( (g_pad[0].repeat & 1) != 0 || !v8 )
   {
@@ -1371,7 +1371,7 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
       a1[379] = 0;
       a1[71] = 0;
     }
-    mem<u32>(a1 + 8) = 10;
+    at<u32>(a1, 8) = 10;
   }
   return result;
 }
@@ -1392,7 +1392,7 @@ s32 sw_equip_remove(u8* a1, s16 a2) {
     char* v13 = nullptr;
 
   v2 = a1[376];
-  mem<u16>(a1 + 40) = 3;
+  at<u16>(a1, 40) = 3;
   if ( a2 == 2 )
   {
     v8 = 2 * v2;
@@ -1413,11 +1413,11 @@ s32 sw_equip_remove(u8* a1, s16 a2) {
       ++v13[2];
       --v13[3];
       mem<u16>((char*)&G<u8>(0x804A2D68) + 212 * (&G<u8>(0x804A3295))[(s8)a1[58]] + v8) = -1;
-      mem<u16>(a1 + 40) = 4;
+      at<u16>(a1, 40) = 4;
     }
     else
     {
-      mem<u16>(a1 + 40) = 3;
+      at<u16>(a1, 40) = 3;
     }
   }
   else if ( a2 == 1 )
@@ -1439,11 +1439,11 @@ s32 sw_equip_remove(u8* a1, s16 a2) {
       ++v7[2];
       --v7[3];
       (&G<s16>(0x804A2D60))[106 * (&G<u8>(0x804A3295))[(s8)a1[58]] + (s8)a1[376]] = -1;
-      mem<u16>(a1 + 40) = 4;
+      at<u16>(a1, 40) = 4;
     }
     else
     {
-      mem<u16>(a1 + 40) = 3;
+      at<u16>(a1, 40) = 3;
     }
   }
   return (s32)a1;
@@ -1641,11 +1641,11 @@ s32 sw_equip(u8* a1, s16 a2) {
       --mem<u8>((u32)(&G<u8>(0x804A3698)) + 1 * (v34 + 2));
       result = mem<u8>((u32)(&G<u8>(0x804A3698)) + 1 * (v34 + 3)) + 1;
       mem<u8>((u32)(&G<u8>(0x804A3698)) + 1 * (v34 + 3)) = result;
-      mem<u16>(a1 + 40) = 4;
+      at<u16>(a1, 40) = 4;
     }
     else
     {
-      mem<u16>(a1 + 40) = 3;
+      at<u16>(a1, 40) = 3;
     }
   }
   else if ( a2 >= 1 )
@@ -1725,11 +1725,11 @@ s32 sw_equip(u8* a1, s16 a2) {
         --mem<u8>((u32)(&G<u8>(0x804A3328)) + 1 * (v48 + 2));
         result = mem<u8>((u32)(&G<u8>(0x804A3328)) + 1 * (v48 + 3));
         mem<u8>((u32)(&G<u8>(0x804A3328)) + 1 * (v48 + 3)) = result + 1;
-        mem<u16>(a1 + 40) = 5;
+        at<u16>(a1, 40) = 5;
       }
       else
       {
-        mem<u16>(a1 + 40) = 3;
+        at<u16>(a1, 40) = 3;
       }
     }
   }
@@ -1827,11 +1827,11 @@ s32 sw_equip(u8* a1, s16 a2) {
         --v30;
       }
       while ( v30 );
-      mem<u16>(a1 + 40) = 4;
+      at<u16>(a1, 40) = 4;
     }
     else
     {
-      mem<u16>(a1 + 40) = 3;
+      at<u16>(a1, 40) = 3;
     }
   }
   return result;
@@ -2003,7 +2003,7 @@ s32 sw_kaiwawin_mini(u8* a1, s32 a2, s32 a3) {
     v6 = a1[377] - 1;
     a1[377] = v6;
     if ( v6 >= 0 )
-      mem<u16>(a1 + 40) = 0;
+      at<u16>(a1, 40) = 0;
     else
       a1[377] = 0;
   }
@@ -2012,29 +2012,29 @@ s32 sw_kaiwawin_mini(u8* a1, s32 a2, s32 a3) {
     v7 = a1[377] + 1;
     a1[377] = v7;
     if ( v7 <= 1 )
-      mem<u16>(a1 + 40) = 0;
+      at<u16>(a1, 40) = 0;
     else
       a1[377] = 1;
   }
   else if ( (g_pad[0].trig & 0x100) != 0 )
   {
     a1[75] = a1[377] + 2;
-    mem<u16>(a1 + 40) = 1;
+    at<u16>(a1, 40) = 1;
   }
   else if ( (g_pad[0].trig & 0x200) != 0 )
   {
     a1[75] = 3;
-    mem<u16>(a1 + 40) = 2;
+    at<u16>(a1, 40) = 2;
   }
-  disp_sprite( a2 + 18, a3 + 32 * (s8)a1[377] + 11, 475, mem<s16>(a1 + 36) | 0xFF000000, 18, 2, nullptr);
+  disp_sprite( a2 + 18, a3 + 32 * (s8)a1[377] + 11, 475, at<s16>(a1, 36) | 0xFF000000, 18, 2, nullptr);
   v8 = name2id("subgamen");
   print_mes2(v4 + 60, v3 + 13, 32, -1, -1, v8, 200, 2);
-  mem<u16>(a1 + 24) += 4;
-  if ( mem<s16>(a1 + 24) >= 194 )
-    mem<u16>(a1 + 24) = -4;
+  at<u16>(a1, 24) += 4;
+  if ( at<s16>(a1, 24) >= 194 )
+    at<u16>(a1, 24) = -4;
   disp_sprite(v4, v3, 466, 0xFFFFFFFF, 18, 2, nullptr);
   v9 = name2id("white");
-  disp_panel2( v4 - 30, v3, v4 + 18, v3 + 82, mem<u16>(a1 + 24), 0, 300.0f, 20, 0x80000000, v9, 0.0f, 1.0f, 3);
+  disp_panel2( v4 - 30, v3, v4 + 18, v3 + 82, at<u16>(a1, 24), 0, 300.0f, 20, 0x80000000, v9, 0.0f, 1.0f, 3);
   v10 = name2id("new2");
   { disp_panel2( v4 - 30, v3, v4 + 214, v3 + 82, 0, 0, 200.0f, 21, 0xFFFFFFFF, v10, 0.0f, 1.0f, 3); return 0; }
 }
@@ -2178,27 +2178,27 @@ s32 sw_set_config(u8* a1, s32 a2) {
     if ( a2 == 1 )
     {
       v7 = g_textSpeed ^ 0x80000000;
-      mem<f32>(a1 + 128) = (f64)(s32)(g_textSpeed);
+      at<f32>(a1, 128) = (f64)(s32)(g_textSpeed);
       v8 = g_vibrationOff ^ 0x80000000;
-      mem<f32>(a1 + 132) = (f64)(s32)(g_vibrationOff);
+      at<f32>(a1, 132) = (f64)(s32)(g_vibrationOff);
       v9 = g_soundMode ^ 0x80000000;
-      mem<f32>(a1 + 136) = (f64)(s32)(g_soundMode);
+      at<f32>(a1, 136) = (f64)(s32)(g_soundMode);
       v10 = g_seVolume ^ 0x80000000;
-      mem<f32>(a1 + 140) = (f64)(s32)(g_seVolume);
+      at<f32>(a1, 140) = (f64)(s32)(g_seVolume);
       v11 = g_bgmVolume ^ 0x80000000;
-      mem<f32>(a1 + 144) = (f64)(s32)(g_bgmVolume);
+      at<f32>(a1, 144) = (f64)(s32)(g_bgmVolume);
       v12 = g_option21C6 ^ 0x80000000;
-      mem<f32>(a1 + 148) = (f64)(s32)(g_option21C6);
+      at<f32>(a1, 148) = (f64)(s32)(g_option21C6);
       v13 = g_option21C5 ^ 0x80000000;
-      mem<f32>(a1 + 152) = (f64)(s32)(g_option21C5);
-      Se_Master_Vol((s32)mem<f32>(a1 + 140));
-      return Stream_Vol_All((s32)mem<f32>(v2 + (36)));
+      at<f32>(a1, 152) = (f64)(s32)(g_option21C5);
+      Se_Master_Vol((s32)at<f32>(a1, 140));
+      return P(Stream_Vol_All((s32)mem<f32>(v2 + (36))));
     }
     else if ( a2 == 2 )
     {
       v14 = g_vibrationOff ^ 0x80000000;
-      g_textSpeed = (u32)(s32)mem<f32>(a1 + 128) >> 24;
-      v4 = mem<f32>(a1 + 132);
+      g_textSpeed = (u32)(s32)at<f32>(a1, 128) >> 24;
+      v4 = at<f32>(a1, 132);
       g_vibrationOff = (s32)v4;
       if ( (f32)((f64)(s32)(g_vibrationOff)) != v4 )
         vibration_set_mode((s8)(s32)v4);
@@ -2209,7 +2209,7 @@ s32 sw_set_config(u8* a1, s32 a2) {
       g_option21C6 = (s32)mem<f32>(v2 + (37));
       g_option21C5 = (s32)mem<f32>(v2 + (38));
       Se_Master_Vol(v5);
-      return Stream_Vol_All((s32)mem<f32>(v2 + (36)));
+      return P(Stream_Vol_All((s32)mem<f32>(v2 + (36))));
     }
   }
   else
@@ -2875,7 +2875,7 @@ LABEL_170:
         else
           v8 = 530;
       }
-      if ( (s8)a1[54] < 99 && (!a1[381] && !a1[55] && !a1[1] || mem<u32>(a1 + 124) == 1) )
+      if ( (s8)a1[54] < 99 && (!a1[381] && !a1[55] && !a1[1] || at<u32>(a1, 124) == 1) )
       {
         v12 = name2id("subgamen");
         disp_mes(424, 410, v12, 60, 0, 255, 4);
@@ -2986,9 +2986,9 @@ s32 sw_disp_cursor(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     v15 = 27;
     if ( a4 == 2 )
       v15 = 47;
-    v16 = mem<u16>(a1 + 370);
+    v16 = at<u16>(a1, 370);
     v10 = v15;
-    v17 = mem<u16>(a1 + 368);
+    v17 = at<u16>(a1, 368);
     v18 = 630;
     v19 = v16 + (s8)a1[376] * v15;
     if ( a4 == 3 )
@@ -3123,7 +3123,7 @@ s32 sw_disp_cursor(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
       if ( a1[7] == 3 )
         disp_sprite2(v24 + loword(v51) * v23 + 24, v44[v25] + 3, P(v26), 0xFFFFu, 18, 4);
       else
-        disp_sprite2( v24 + loword(v51) * v23 + 24, v44[v25] + 3, P(v26), mem<s16>(a1 + 36) | 0xFF000000, 18, 4);
+        disp_sprite2( v24 + loword(v51) * v23 + 24, v44[v25] + 3, P(v26), at<s16>(a1, 36) | 0xFF000000, 18, 4);
       v27 = P(a1);
       v28 = P(v50);
       v29 = P(v47);
@@ -3204,15 +3204,15 @@ s32 sw_disp_cursor(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     if ( a4 == 8 )
     {
       if ( a1[54] == 4 )
-        { disp_sprite2( mem<u16>(a1 + 368), mem<u16>(a1 + 370) + (s8)a1[376] * v6, P((gc<u8>(0x80311EA8))), mem<s16>(a1 + 36) | 0xFF000000, 18, 4); return 0; }
+        { disp_sprite2( at<u16>(a1, 368), at<u16>(a1, 370) + (s8)a1[376] * v6, P((gc<u8>(0x80311EA8))), at<s16>(a1, 36) | 0xFF000000, 18, 4); return 0; }
       else
-        { disp_sprite2( mem<u16>(a1 + 368), mem<u16>(a1 + 370) + (s8)a1[376] * v6, P((gc<u8>(0x80311E68))), mem<s16>(a1 + 36) | 0xFF000000, 18, 4); return 0; }
+        { disp_sprite2( at<u16>(a1, 368), at<u16>(a1, 370) + (s8)a1[376] * v6, P((gc<u8>(0x80311E68))), at<s16>(a1, 36) | 0xFF000000, 18, 4); return 0; }
     }
     result = mem<s16>(gc<u8>(0x80311F74) + 2 * (6 * a4));
-    if ( mem<s16>(a1 + 28) != result )
+    if ( at<s16>(a1, 28) != result )
       return result;
     if ( a4 == 11 )
-      { disp_sprite( mem<u16>(a1 + 368), mem<u16>(a1 + 370) + (s8)a1[376] * v6 + 8, v9, mem<s16>(a1 + 36) | 0xFF000000, 18, 4, nullptr); return 0; }
+      { disp_sprite( at<u16>(a1, 368), at<u16>(a1, 370) + (s8)a1[376] * v6 + 8, v9, at<s16>(a1, 36) | 0xFF000000, 18, 4, nullptr); return 0; }
     if ( a4 == 12 )
       v39 = (s8)a1[49];
     else
@@ -3223,44 +3223,44 @@ s32 sw_disp_cursor(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
       if ( a4 == 12 && a1[54] == 99 )
         disp_sprite(mem<u8>(gc<u8>(0x80311F60)), mem<u8>(gc<u8>(0x80311F62)) + v39 * v6, v9, 0xFFFFu, 18, 4, nullptr);
       else
-        disp_sprite( mem<s16>(gc<u8>(0x80311EE8) + 2 * (5 * a4)), mem<s16>(gc<u8>(0x80311EE8) + 2 * (5 * a4 + 1)) + v39 * v6, v9, mem<s16>(a1 + 36) | 0xFF000000, 18, 4, nullptr);
+        disp_sprite( mem<s16>(gc<u8>(0x80311EE8) + 2 * (5 * a4)), mem<s16>(gc<u8>(0x80311EE8) + 2 * (5 * a4 + 1)) + v39 * v6, v9, at<s16>(a1, 36) | 0xFF000000, 18, 4, nullptr);
       goto LABEL_124;
     }
     v20 = (s8)v20;
     if ( (s8)v20 == 1 )
     {
       if ( a4 == 3 )
-        disp_sprite(mem<u16>(a1 + 368), mem<u16>(a1 + 370) + v39 * v6, 589, 0xFFFFu, 18, 4, nullptr);
+        disp_sprite(at<u16>(a1, 368), at<u16>(a1, 370) + v39 * v6, 589, 0xFFFFu, 18, 4, nullptr);
       else
-        disp_sprite(mem<u16>(a1 + 368), mem<u16>(a1 + 370) + v39 * v6, v9, 0xFFFFu, 18, 4, nullptr);
+        disp_sprite(at<u16>(a1, 368), at<u16>(a1, 370) + v39 * v6, v9, 0xFFFFu, 18, 4, nullptr);
       v40 = (s8)a1[52];
       if ( v40 == 6 )
       {
         if ( a1[4] )
         {
-          disp_sprite( mem<u16>(a1 + 372), mem<u16>(a1 + 374) + v10 + (s8)a1[377] * (v7 + v11), 653, 0xFFFFu, 18, 4, nullptr);
-          disp_sprite( mem<u16>(a1 + 372), mem<u16>(a1 + 374) + v10 + (s8)a1[378] * (v7 + v11), 653, mem<s16>(a1 + 36) | 0xFF000000, 18, 4, nullptr);
+          disp_sprite( at<u16>(a1, 372), at<u16>(a1, 374) + v10 + (s8)a1[377] * (v7 + v11), 653, 0xFFFFu, 18, 4, nullptr);
+          disp_sprite( at<u16>(a1, 372), at<u16>(a1, 374) + v10 + (s8)a1[378] * (v7 + v11), 653, at<s16>(a1, 36) | 0xFF000000, 18, 4, nullptr);
           goto LABEL_124;
         }
 LABEL_114:
-        disp_sprite( mem<u16>(a1 + 372), mem<u16>(a1 + 374) + v10 + (s8)a1[377] * (v7 + v11), 653, mem<s16>(a1 + 36) | 0xFF000000, 18, 4, nullptr);
+        disp_sprite( at<u16>(a1, 372), at<u16>(a1, 374) + v10 + (s8)a1[377] * (v7 + v11), 653, at<s16>(a1, 36) | 0xFF000000, 18, 4, nullptr);
         goto LABEL_124;
       }
       if ( v40 == 12 )
         goto LABEL_114;
       if ( (s8)a1[49] + (s8)a1[50] < 2 )
         v9 = 653;
-      disp_sprite( mem<u16>(a1 + 372), mem<u16>(a1 + 374) + v10 + (s8)a1[377] * (v7 + v11), v9, mem<s16>(a1 + 36) | 0xFF000000, 18, 4, nullptr);
+      disp_sprite( at<u16>(a1, 372), at<u16>(a1, 374) + v10 + (s8)a1[377] * (v7 + v11), v9, at<s16>(a1, 36) | 0xFF000000, 18, 4, nullptr);
     }
     else if ( v20 == 2 )
     {
-      disp_sprite( mem<u16>(a1 + 368), mem<u16>(a1 + 370) + v39 * v6, v9, 0xFFFFu, 18, 4, nullptr);
+      disp_sprite( at<u16>(a1, 368), at<u16>(a1, 370) + v39 * v6, v9, 0xFFFFu, 18, 4, nullptr);
       v41 = 0;
       v42 = v7 + v11;
       v43 = 0;
       while ( v41 < G<u8>(0x804A3294) )
       {
-        disp_sprite( mem<u16>(a1 + 372), mem<u16>(a1 + 374) + v10 + v43, 653, mem<s16>(a1 + 36) | 0xFF000000, 18, 4, nullptr);
+        disp_sprite( at<u16>(a1, 372), at<u16>(a1, 374) + v10 + v43, 653, at<s16>(a1, 36) | 0xFF000000, 18, 4, nullptr);
         v43 += v42;
         ++v41;
       }
@@ -3299,7 +3299,7 @@ LABEL_124:
   }
   if ( (s8)v20 == 3 )
   {
-    disp_sprite( v12, 28 * (s8)a1[71] + 76, 628, mem<s16>(a1 + 36) | 0xFF000000, 18, 2, nullptr);
+    disp_sprite( v12, 28 * (s8)a1[71] + 76, 628, at<s16>(a1, 36) | 0xFF000000, 18, 2, nullptr);
   }
   else
   {
@@ -3309,9 +3309,9 @@ LABEL_124:
       disp_sprite(30, 76, 628, 0xFFFFu, 18, 2, nullptr);
     v22 = (s8)a1[72];
     if ( v22 <= -1 )
-      disp_sprite( v12, v13 + (s8)a1[71] * v14, 630, mem<s16>(a1 + 36) | 0xFF000000, 18, 2, nullptr);
+      disp_sprite( v12, v13 + (s8)a1[71] * v14, 630, at<s16>(a1, 36) | 0xFF000000, 18, 2, nullptr);
     else
-      disp_sprite( v12, v13 + v22 * v14, 630, mem<s16>(a1 + 36) | 0xFF000000, 18, 2, nullptr);
+      disp_sprite( v12, v13 + v22 * v14, 630, at<s16>(a1, 36) | 0xFF000000, 18, 2, nullptr);
   }
   if ( a4 == 1 )
     { disp_sprite(44 * (s8)a1[382] + 66, 53, 590, 0xFFFFFFFF, 18, 4, nullptr); return 0; }
@@ -3433,7 +3433,7 @@ s32 disp_sw_keyitem(u8* a1) {
   {
     v18 = 4;
   }
-  v19 = mem<u16>(a1 + 28);
+  v19 = at<u16>(a1, 28);
   v20 = (s8)a1[379];
   v37 = v20 ^ 0x80000000;
   v36 = v20 ^ 0x80000000 | 0x4330000000000000LL;
@@ -3445,7 +3445,7 @@ s32 disp_sw_keyitem(u8* a1) {
   v24 = 121;
   while ( v22 < v18 )
   {
-    disp_panel(mem<u16>(a1 + 28) + 283, v24, mem<u16>(a1 + 28) + 290, v23, 0xC94A00FF, 18, 4);
+    disp_panel(at<u16>(a1, 28) + 283, v24, at<u16>(a1, 28) + 290, v23, 0xC94A00FF, 18, 4);
     v23 += 51;
     v24 += 51;
     ++v22;
@@ -3465,7 +3465,7 @@ s32 disp_sw_keyitem(u8* a1) {
       {
         if ( g_word21BC )
         {
-          disp_dic(mem<u16>(a1 + 28) + 8, v26 + 118, 2, mem<s32>(v28 + (1)), 0, 255, 4);
+          disp_dic(at<u16>(a1, 28) + 8, v26 + 118, 2, mem<s32>(v28 + (1)), 0, 255, 4);
           result = (s8)a1[376];
           if ( v27 == result + (s8)a1[379] )
           {
@@ -3483,7 +3483,7 @@ s32 disp_sw_keyitem(u8* a1) {
         result = check_flag(v29);
         if ( result == 1 )
         {
-          disp_dic(mem<u16>(a1 + 28) + 8, v26 + 118, 2, mem<s32>(v28 + (1)), 0, 255, 4);
+          disp_dic(at<u16>(a1, 28) + 8, v26 + 118, 2, mem<s32>(v28 + (1)), 0, 255, 4);
           result = (s8)a1[376];
           if ( v27 == result + (s8)a1[379] )
           {
@@ -3558,10 +3558,10 @@ s32 sw_set_menu(u8* a1) {
       }
       *a1 = 0;
       result = (s32)(gc<u8>(0x80311EE8) + 2 * (5 * v7));
-      mem<u16>(a1 + 368) = P(mem<u16>(result));
-      mem<u16>(a1 + 370) = P(mem<u16>(result + 2));
-      mem<u16>(a1 + 372) = P(mem<u16>(result + 4));
-      mem<u16>(a1 + 374) = P(mem<u16>(result + 6));
+      at<u16>(a1, 368) = P(mem<u16>(result));
+      at<u16>(a1, 370) = P(mem<u16>(result + 2));
+      at<u16>(a1, 372) = P(mem<u16>(result + 4));
+      at<u16>(a1, 374) = P(mem<u16>(result + 6));
     }
   }
   else
@@ -3596,8 +3596,8 @@ s32 sw_leftwin_move(u8* a1, s32 a2, s32 a3, s32 a4) {
   }
   else if ( v5 == -1 )
   {
-    mem<u16>(a1 + 28) -= 30;
-    v7 = mem<s16>(a1 + 28);
+    at<u16>(a1, 28) -= 30;
+    v7 = at<s16>(a1, 28);
     a1 = P((u8*)mem<s16>(gc<u8>(0x80311F74) + 2 * (6 * a2 + 1)));
     if ( v7 < (s32)a1 )
     {
@@ -3618,9 +3618,9 @@ s32 sw_leftwin_move(u8* a1, s32 a2, s32 a3, s32 a4) {
         *v4 = 0;
         a1 = P((u8*)(gc<u8>(0x80311EE8) + 2 * (5 * v8)));
         at<u16>(v4, 368) = P(mem<u16>(a1));
-        at<u16>(v4, 370) = P(mem<u16>(a1 + 2));
-        at<u16>(v4, 372) = P(mem<u16>(a1 + 4));
-        at<u16>(v4, 374) = P(mem<u16>(a1 + 6));
+        at<u16>(v4, 370) = P(at<u16>(a1, 2));
+        at<u16>(v4, 372) = P(at<u16>(a1, 4));
+        at<u16>(v4, 374) = P(at<u16>(a1, 6));
         v4[382] = 0;
       }
       if ( a4 == -1 )
@@ -3642,9 +3642,9 @@ s32 sw_leftwin_move(u8* a1, s32 a2, s32 a3, s32 a4) {
         *v4 = 0;
         a1 = P((u8*)(gc<u8>(0x80311EE8) + 2 * (5 * v9)));
         at<u16>(v4, 368) = P(mem<u16>(a1));
-        at<u16>(v4, 370) = P(mem<u16>(a1 + 2));
-        at<u16>(v4, 372) = P(mem<u16>(a1 + 4));
-        at<u16>(v4, 374) = P(mem<u16>(a1 + 6));
+        at<u16>(v4, 370) = P(at<u16>(a1, 2));
+        at<u16>(v4, 372) = P(at<u16>(a1, 4));
+        at<u16>(v4, 374) = P(at<u16>(a1, 6));
       }
       else if ( a2 == 11 )
       {
@@ -3694,21 +3694,21 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
     v4 = (s8)a1[57];
     if ( v4 == 1 )
     {
-      mem<u16>(a1 + 42) = -1;
+      at<u16>(a1, 42) = -1;
       mem<u16>(a1 + 71) = 255;
-      mem<u16>(a1 + 32) -= 30;
-      if ( mem<s16>(a1 + 32) < 450 )
+      at<u16>(a1, 32) -= 30;
+      if ( at<s16>(a1, 32) < 450 )
       {
-        mem<u16>(a1 + 32) = 450;
+        at<u16>(a1, 32) = 450;
         a1[57] = 0;
       }
     }
     else if ( v4 == -1 )
     {
-      mem<u16>(a1 + 32) += 30;
-      if ( mem<s16>(a1 + 32) > 640 )
+      at<u16>(a1, 32) += 30;
+      if ( at<s16>(a1, 32) > 640 )
       {
-        mem<u16>(a1 + 32) = 640;
+        at<u16>(a1, 32) = 640;
         a1[57] = 0;
       }
     }
@@ -3718,26 +3718,26 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
     v5 = (s8)a1[57];
     if ( v5 == 1 )
     {
-      mem<u16>(a1 + 42) = -1;
+      at<u16>(a1, 42) = -1;
       mem<u16>(a1 + 71) = 255;
-      mem<u16>(a1 + 32) += 30;
-      if ( mem<s16>(a1 + 32) > 24 )
+      at<u16>(a1, 32) += 30;
+      if ( at<s16>(a1, 32) > 24 )
       {
-        mem<u16>(a1 + 32) = 24;
+        at<u16>(a1, 32) = 24;
         a1[57] = 0;
       }
     }
     else if ( v5 == -1 )
     {
-      mem<u16>(a1 + 32) -= 30;
-      if ( mem<s16>(a1 + 32) < -260 )
+      at<u16>(a1, 32) -= 30;
+      if ( at<s16>(a1, 32) < -260 )
       {
-        mem<u16>(a1 + 32) = -260;
+        at<u16>(a1, 32) = -260;
         a1[57] = 0;
       }
     }
   }
-  disp_sprite(mem<u16>(a1 + 32), 64, 619, 0xFFFFFFFF, 18, 3, nullptr);
+  disp_sprite(at<u16>(a1, 32), 64, 619, 0xFFFFFFFF, 18, 3, nullptr);
   result = mem<s32>(gc<u8>(0x80269754));
   v29[0] = mem<u8>(gc<u8>(0x805B0FCC));
   v29[1] = mem<u8>(gc<u8>(0x805B0FD0));
@@ -3757,7 +3757,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
       do
       {
         v24 = name2id("subgamen");
-        print_mes2(mem<u16>(a1 + 32) + 13, v23, 24, -1, -1, v24, mem<s16>(v21), 2);
+        print_mes2(at<u16>(a1, 32) + 13, v23, 24, -1, -1, v24, mem<s16>(v21), 2);
         ++v22;
         v23 += 28;
         ++v21;
@@ -3775,7 +3775,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
       do
       {
         v28 = name2id("subgamen");
-        print_mes2(mem<u16>(a1 + 32) + 13, v27, 24, -1, -1, v28, mem<s16>(v25), 2);
+        print_mes2(at<u16>(a1, 32) + 13, v27, 24, -1, -1, v28, mem<s16>(v25), 2);
         ++v26;
         v27 += 28;
         ++v25;
@@ -3792,9 +3792,9 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
       {
         case 1:
           v11 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 32) + 13, 78, 24, -1, -1, v11, 326, 2);
+          print_mes2(at<u16>(a1, 32) + 13, 78, 24, -1, -1, v11, 326, 2);
           for ( i = 0; i < (s8)a1[76]; ++i )
-            disp_dic(mem<u16>(a1 + 32) + 13, 28 * (i + 1) + 78, 0, i, 0, 255, 2);
+            disp_dic(at<u16>(a1, 32) + 13, 28 * (i + 1) + 78, 0, i, 0, 255, 2);
           break;
         case 2:
           v13 = P((s16*)v31);
@@ -3803,7 +3803,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
           do
           {
             v16 = name2id("subgamen");
-            print_mes2(mem<u16>(a1 + 32) + 13, v15, 24, -1, -1, v16, mem<s16>(v13), 2);
+            print_mes2(at<u16>(a1, 32) + 13, v15, 24, -1, -1, v16, mem<s16>(v13), 2);
             ++v14;
             v15 += 28;
             ++v13;
@@ -3817,7 +3817,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
           do
           {
             v20 = name2id("subgamen");
-            print_mes2(mem<u16>(a1 + 32) + 13, v19, 24, -1, -1, v20, mem<s16>(v17), 2);
+            print_mes2(at<u16>(a1, 32) + 13, v19, 24, -1, -1, v20, mem<s16>(v17), 2);
             ++v18;
             v19 += 28;
             ++v17;
@@ -3834,7 +3834,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
       do
       {
         v10 = name2id("subgamen");
-        print_mes2(mem<u16>(a1 + 32) + 13, v9, 24, -1, -1, v10, mem<s16>(v7), 2);
+        print_mes2(at<u16>(a1, 32) + 13, v9, 24, -1, -1, v10, mem<s16>(v7), 2);
         ++v8;
         v9 += 28;
         ++v7;
@@ -4144,9 +4144,9 @@ LABEL_52:
     if ( !a1[381] )
       goto LABEL_52;
   }
-  disp_sprite2(mem<u16>(a1 + 28) + a2, a3 + 64, P((gc<u8>(0x80311C98))), 0xFFFFFFFF, 18, 5);
-  disp_sprite( mem<u16>(a1 + 28) + a2 + 8, a3 + 71, hiword(mem<u32>(v97 + (53 * (&G<u8>(0x804A3295))[(s8)a1[58]]))) + 542, 0xFFFFFFFF, 17, 4, nullptr);
-  sw_disp_spkazu( P(a1), (&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 786], mem<s16>(a1 + 28) + a2 + 114, a3 + 71, 2, -100);
+  disp_sprite2(at<u16>(a1, 28) + a2, a3 + 64, P((gc<u8>(0x80311C98))), 0xFFFFFFFF, 18, 5);
+  disp_sprite( at<u16>(a1, 28) + a2 + 8, a3 + 71, hiword(mem<u32>(v97 + (53 * (&G<u8>(0x804A3295))[(s8)a1[58]]))) + 542, 0xFFFFFFFF, 17, 4, nullptr);
+  sw_disp_spkazu( P(a1), (&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 786], at<s16>(a1, 28) + a2 + 114, a3 + 71, 2, -100);
   if ( a1[52] == 3 )
   {
     if ( v71 <= v51 )
@@ -4181,7 +4181,7 @@ LABEL_52:
     if ( (f32)((f32)(s32)(v28)) < (f64)1.0f )
       v27 = 1.0f;
   }
-  sw_disp_spkazu( P(a1), (&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 789], mem<s16>(a1 + 28) + a2 + 124, a3 + 96, 4, v3);
+  sw_disp_spkazu( P(a1), (&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 789], at<s16>(a1, 28) + a2 + 124, a3 + 96, 4, v3);
   if ( a1[52] == 3 )
   {
     if ( v72 <= v52 )
@@ -4218,7 +4218,7 @@ LABEL_52:
     if ( (f32)((f64)(s32)(((s32)(f32)((f32)((f32)mem<f64>(&v93) - (f32)4503601774854144.0) / 10.0f)))) < (f64)1.0f )
       v29 = 1.0f;
   }
-  v32 = mem<s16>(a1 + 28) + 202;
+  v32 = at<s16>(a1, 28) + 202;
   v92 = v32 ^ 0x80000000;
   v91 = (-13 * (4 - v30)) ^ 0x80000000;
   v93 = a2 ^ 0x80000000;
@@ -4233,7 +4233,7 @@ LABEL_52:
     v36 = -100;
   if ( v35 < 10 )
     v33 = -6;
-  sw_disp_spkazu(P(a1), v35, mem<s16>(a1 + 28) + a2 + v33 + 207, a3 + 71, 4, v36);
+  sw_disp_spkazu(P(a1), v35, at<s16>(a1, 28) + a2 + v33 + 207, a3 + 71, 4, v36);
   v37 = P(v49);
   v38 = P((s16*)(gc<u8>(0x803120E8)));
   v39 = 0;
@@ -4244,7 +4244,7 @@ LABEL_52:
   do
   {
     v40 = name2id("subgamen");
-    disp_mes2(mem<u16>(a1 + 28) + mem<s16>(v38) + a2 + 5, a3 + mem<s16>(v38 + (1)), v40, P(mem<u32>(v37)), 0, 255, 4, 16, 16);
+    disp_mes2(at<u16>(a1, 28) + mem<s16>(v38) + a2 + 5, a3 + mem<s16>(v38 + (1)), v40, P(mem<u32>(v37)), 0, 255, 4, 16, 16);
     if ( v39 )
     {
       switch ( v39 )
@@ -4296,11 +4296,11 @@ LABEL_52:
     }
     if ( v41 == 3 && a1[381] == 1 && !b_fm_equip_check( hiword((&g_frameCount)[(s8)a1[379] + 1202 + (s8)a1[377]]), (&g_frameCount)[53 * *((char*)&(&g_frameCount)[1165] + (s8)a1[58] + 1) + 787]) )
     {
-      sw_disp_spkazu(P(a1), v4, mem<s16>(a1 + 28) + mem<s16>(v38) + 78 + a2, a3 + mem<s16>(v38 + (1)), 3, 0);
+      sw_disp_spkazu(P(a1), v4, at<s16>(a1, 28) + mem<s16>(v38) + 78 + a2, a3 + mem<s16>(v38 + (1)), 3, 0);
     }
     else
     {
-      sw_disp_spkazu(P(a1), v42, mem<s16>(a1 + 28) + mem<s16>(v38) + 78 + a2, a3 + mem<s16>(v38 + (1)), 3, v36);
+      sw_disp_spkazu(P(a1), v42, at<s16>(a1, 28) + mem<s16>(v38) + 78 + a2, a3 + mem<s16>(v38 + (1)), 3, v36);
     }
     ++v39;
     v38 += 17;
@@ -4322,11 +4322,11 @@ LABEL_52:
     v96 = 160 * v44 / 100;
     if ( v44 < 50 )
       v46 = -438693121;
-    disp_panel( mem<u16>(a1 + 28) + 113 + a2, a3 + 127, mem<u16>(a1 + 28) + 113 + hiword(v96) + a2, a3 + 131, v46, 17, 4);
+    disp_panel( at<u16>(a1, 28) + 113 + a2, a3 + 127, at<u16>(a1, 28) + 113 + hiword(v96) + a2, a3 + 131, v46, 17, 4);
   }
   if ( v44 != 100 )
   {
-    v47 = mem<u16>(a1 + 28) + 113;
+    v47 = at<u16>(a1, 28) + 113;
     v48 = v47 + v96;
     v96 = 160 * v45 / 100;
     if ( v44 + v45 > 99 )
@@ -5346,7 +5346,7 @@ LABEL_77:
         v32 = 4 * v31 + 128;
         if ( mem<f32>(&v3[v32]) == (f32)((f64)(s32)(mem<u32>(v30))) )
         {
-          v33 = *(v30 - 1);
+          v33 = mem<u32>(v30 - (1));
           j = 20;
           v143 = v33 ^ 0x80000000;
           mem<f32>(&v3[v32]) = (f64)(s32)(v33);
@@ -5795,7 +5795,7 @@ s32 subwin_status2_menu(u8* a1) {
   v22 = P((s16*)&v47[22 * v20 + 4]);
   v43[4] = mem<s32>(gc<u8>(0x802694F0));
   v44[0] = mem<s32>(gc<u8>(0x80269470));
-  v23 = mem<u16>(a1 + 28);
+  v23 = at<u16>(a1, 28);
   v24 = mem<s16>((u32)(v41) + 2 * (v20));
   v44[1] = mem<s32>(gc<u8>(0x80269474));
   v25 = v23 + 10;
@@ -5851,8 +5851,8 @@ s32 subwin_status2_menu(u8* a1) {
     ++v18;
   }
   sw_leftwin_move(P(a1), 11, 12, 0);
-  disp_sprite(mem<u16>(a1 + 28) + 20, 60, 586, 0xFFFFFFFF, 18, 5, nullptr);
-  disp_sprite(mem<u16>(a1 + 28), 71, 620, 0xFFFFFFFF, 18, 5, nullptr);
+  disp_sprite(at<u16>(a1, 28) + 20, 60, 586, 0xFFFFFFFF, 18, 5, nullptr);
+  disp_sprite(at<u16>(a1, 28), 71, 620, 0xFFFFFFFF, 18, 5, nullptr);
   sw_disp_cursor(P(a1), 27, 0, 11, 630);
   b_set_waza_caption_string(mem<s16>(&v47[22 * v20 + 4 + 2 * mem<s16>((u32)(v45) + 2 * ((s8)a1[376]))]));
   v26 = name2id("caption");
@@ -5868,10 +5868,10 @@ s32 subwin_status2_menu(u8* a1) {
   v31 = (s8)a1[2];
   if ( v31 == 5 )
   {
-    if ( mem<u32>(a1 + 80) == 3 )
+    if ( at<u32>(a1, 80) == 3 )
     {
       result = 1;
-      mem<u32>(a1 + 80) = 1;
+      at<u32>(a1, 80) = 1;
       a1[2] = 0;
     }
   }
@@ -5883,11 +5883,11 @@ s32 subwin_status2_menu(u8* a1) {
       {
         if ( !a1[2] && !a1[55] )
         {
-          mem<u32>(a1 + 80) = 1;
+          at<u32>(a1, 80) = 1;
           b_make_player_viewer( P(a1 + 168), mem<u32>((u32)(&G<u8>(0x804A2CAC)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]])), g_word21CE, P((s32*)a1 + 20), (s8)a1[77]);
           unit_matrix(P(a1 + 216));
           set_win_camera(P(a1 + 216), 512.0f);
-          mem<u16>(a1 + 18) = P(v43[mem<u32>((u32)(&G<u8>(0x804A2CAC)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]]))]);
+          at<u16>(a1, 18) = P(v43[mem<u32>((u32)(&G<u8>(0x804A2CAC)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]]))]);
           ++a1[2];
         }
         goto LABEL_115;
@@ -5898,21 +5898,21 @@ s32 subwin_status2_menu(u8* a1) {
       {
         result = 102;
         a1[1] = 102;
-        mem<u16>(a1 + 40) = 2;
-        mem<u32>(a1 + 80) = 2;
+        at<u16>(a1, 40) = 2;
+        at<u32>(a1, 80) = 2;
         goto LABEL_115;
       }
       if ( (g_pad[0].trig & 0x200) != 0 )
       {
-        mem<u16>(a1 + 40) = 2;
-        mem<u32>(a1 + 80) = 2;
+        at<u16>(a1, 40) = 2;
+        at<u32>(a1, 80) = 2;
         a1[2] = 100;
         a1[54] = 0;
       }
       else if ( (g_pad[0].trig & 0x100) != 0 )
       {
-        mem<u16>(a1 + 40) = 1;
-        mem<u32>(a1 + 80) = 2;
+        at<u16>(a1, 40) = 1;
+        at<u32>(a1, 80) = 2;
         a1[2] = 50;
       }
       else
@@ -5921,14 +5921,14 @@ s32 subwin_status2_menu(u8* a1) {
         {
           if ( (--a1[376] & 0x80u) != 0 )
             a1[376] = v17 - 1;
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
           goto LABEL_96;
         }
         if ( (g_pad[0].repeat & 4) != 0 )
         {
           if ( (s8)++a1[376] > v17 - 1 )
             a1[376] = 0;
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
           goto LABEL_96;
         }
         if ( (g_pad[0].trig & 0x10) != 0 )
@@ -5942,10 +5942,10 @@ s32 subwin_status2_menu(u8* a1) {
               a1[77] = v35;
               if ( v35 > 1 )
                 a1[77] = 0;
-              mem<u32>(a1 + 80) = 2;
+              at<u32>(a1, 80) = 2;
               a1[2] = 5;
-              mem<u32>(a1 + 8) = 10;
-              mem<u16>(a1 + 40) = 1;
+              at<u32>(a1, 8) = 10;
+              at<u16>(a1, 40) = 1;
             }
           }
           else
@@ -5967,9 +5967,9 @@ s32 subwin_status2_menu(u8* a1) {
                 a1[77] = 0;
               }
             }
-            mem<u32>(a1 + 80) = 2;
+            at<u32>(a1, 80) = 2;
             a1[2] = 5;
-            mem<u16>(a1 + 40) = 1;
+            at<u16>(a1, 40) = 1;
           }
           goto LABEL_96;
         }
@@ -5977,8 +5977,8 @@ s32 subwin_status2_menu(u8* a1) {
         {
           if ( (g_pad[0].repeat & 0x40) != 0 )
           {
-            mem<u16>(a1 + 20) = 0;
-            mem<u16>(a1 + 18) = 0;
+            at<u16>(a1, 20) = 0;
+            at<u16>(a1, 18) = 0;
             if ( (--a1[58] & 0x80u) != 0 )
               a1[58] = G<u8>(0x804A3294) - 1;
             if ( G<u8>(0x804A3294) != 1 )
@@ -5988,8 +5988,8 @@ s32 subwin_status2_menu(u8* a1) {
           {
             if ( (g_pad[0].repeat & 0x20) == 0 )
               goto LABEL_96;
-            mem<u16>(a1 + 20) = 0;
-            mem<u16>(a1 + 18) = 0;
+            at<u16>(a1, 20) = 0;
+            at<u16>(a1, 18) = 0;
             if ( (s8)++a1[58] > G<u8>(0x804A3294) - 1 )
               a1[58] = 0;
             if ( G<u8>(0x804A3294) != 1 )
@@ -5997,10 +5997,10 @@ s32 subwin_status2_menu(u8* a1) {
           }
           a1[381] = 0;
           v36 = 1.5f;
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
           a1[2] = 5;
-          mem<f32>(a1 + 160) = v36;
-          mem<u32>(a1 + 80) = 2;
+          at<f32>(a1, 160) = v36;
+          at<u32>(a1, 80) = 2;
           a1[77] = 0;
         }
       }
@@ -6010,11 +6010,11 @@ LABEL_96:
         v37 = (u16)(g_pad[0].cstickAngle + 0x2000) >> 14;
         if ( v37 == 3 )
         {
-          mem<u16>(a1 + 18) += 364;
+          at<u16>(a1, 18) += 364;
         }
         else if ( v37 == 1 )
         {
-          mem<u16>(a1 + 18) -= 364;
+          at<u16>(a1, 18) -= 364;
         }
       }
       v38 = mem<u32>((u32)(&G<u8>(0x804A2CAC)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]]));
@@ -6033,7 +6033,7 @@ LABEL_96:
       unit_matrix(P(a1 + 168));
       scale_matrix(v39, v39, v39, P(a1 + 168));
       trans_matrix(0.0f, 1500.0f, 0.0f, P(a1 + 168));
-      rot_y_matrix(mem<u16>(a1 + 18), P(a1 + 168));
+      rot_y_matrix(at<u16>(a1, 18), P(a1 + 168));
       trans_matrix(0.0f, -1500.0f, 0.0f, P(a1 + 168));
       v48 = (G<s32>(0x805ABD88) + 1000) ^ 0x80000000;
       trans_matrix( 1500.0f, (f32)((f64)(s32)((G<s32>(0x805ABD88) + 1000))), 5000.0f, P(a1 + 168));
@@ -6041,25 +6041,25 @@ LABEL_96:
     }
     if ( v31 == 100 )
     {
-      if ( mem<u32>(a1 + 80) == 3 )
+      if ( at<u32>(a1, 80) == 3 )
       {
         result = -1;
-        mem<u16>(a1 + 20) = 0;
-        mem<u16>(a1 + 18) = 0;
+        at<u16>(a1, 20) = 0;
+        at<u16>(a1, 18) = 0;
         a1[55] = -1;
-        mem<u32>(a1 + 80) = 1;
+        at<u32>(a1, 80) = 1;
         a1[77] = 0;
         a1[2] = 0;
       }
     }
-    else if ( v31 == 50 && mem<u32>(a1 + 80) == 3 )
+    else if ( v31 == 50 && at<u32>(a1, 80) == 3 )
     {
       a1[52] = 5;
       result = 0;
-      mem<u16>(a1 + 20) = 0;
-      mem<u16>(a1 + 18) = 0;
+      at<u16>(a1, 20) = 0;
+      at<u16>(a1, 18) = 0;
       a1[5] = 0;
-      mem<u32>(a1 + 80) = 1;
+      at<u32>(a1, 80) = 1;
       a1[77] = 0;
       a1[2] = 0;
     }
@@ -6150,12 +6150,12 @@ s32 subwin_status_menu(u8* a1) {
       if ( (g_pad[0].trig & 0x800) != 0 )
       {
         a1[1] = 100;
-        mem<u16>(a1 + 40) = 2;
+        at<u16>(a1, 40) = 2;
       }
       else if ( (g_pad[0].trig & 0x100) != 0 )
       {
         a1[52] = 11;
-        mem<u32>(a1 + 80) = 1;
+        at<u32>(a1, 80) = 1;
         v5 = (s8)a1[52];
         if ( !a1[381] )
         {
@@ -6166,17 +6166,17 @@ s32 subwin_status_menu(u8* a1) {
         }
         *a1 = 0;
         v6 = P((gc<u8>(0x80311EE8) + 2 * (5 * v5)));
-        mem<u16>(a1 + 368) = P(mem<u16>(v6));
-        mem<u16>(a1 + 370) = P(mem<u16>(v6 + (1)));
-        mem<u16>(a1 + 372) = P(mem<u16>(v6 + (2)));
-        mem<u16>(a1 + 374) = P(mem<u16>(v6 + (3)));
-        mem<u16>(a1 + 40) = 1;
+        at<u16>(a1, 368) = P(mem<u16>(v6));
+        at<u16>(a1, 370) = P(mem<u16>(v6 + (1)));
+        at<u16>(a1, 372) = P(mem<u16>(v6 + (2)));
+        at<u16>(a1, 374) = P(mem<u16>(v6 + (3)));
+        at<u16>(a1, 40) = 1;
       }
       else if ( (g_pad[0].trig & 0x200) != 0 )
       {
         a1[55] = -1;
         a1[56] = -1;
-        mem<u16>(a1 + 40) = 2;
+        at<u16>(a1, 40) = 2;
         a1[54] = 0;
       }
     }
@@ -6188,19 +6188,19 @@ s32 subwin_status_menu(u8* a1) {
   v7 = (s8)a1[56];
   if ( v7 == 1 )
   {
-    mem<u16>(a1 + 26) -= 30;
-    if ( mem<s16>(a1 + 26) < mem<s16>(gc<u8>(0x80311FB4)) )
+    at<u16>(a1, 26) -= 30;
+    if ( at<s16>(a1, 26) < mem<s16>(gc<u8>(0x80311FB4)) )
     {
-      mem<u16>(a1 + 26) = P(mem<s16>(gc<u8>(0x80311FB4)));
+      at<u16>(a1, 26) = P(mem<s16>(gc<u8>(0x80311FB4)));
       a1[56] = 0;
     }
   }
   else if ( v7 == -1 )
   {
-    mem<u16>(a1 + 26) += 30;
-    if ( mem<s16>(a1 + 26) > mem<s16>(gc<u8>(0x80311FB6)) )
+    at<u16>(a1, 26) += 30;
+    if ( at<s16>(a1, 26) > mem<s16>(gc<u8>(0x80311FB6)) )
     {
-      mem<u16>(a1 + 26) = P(mem<s16>(gc<u8>(0x80311FB6)));
+      at<u16>(a1, 26) = P(mem<s16>(gc<u8>(0x80311FB6)));
       a1[56] = 1;
       if ( (s8)a1[1] >= 100 )
         a1[56] = 0;
@@ -6210,13 +6210,13 @@ s32 subwin_status_menu(u8* a1) {
   sw_leftwin_move(P(a1), 5, 12, 0);
   disp_basic_status(P(a1), 0, -8);
   b_get_status(P(v63), mem<u32>((u32)(&G<u8>(0x804A2CAC)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]])));
-  disp_sprite(mem<u16>(a1 + 28) + 19, 314, 581, 0xFFFFFFFF, 18, 5, nullptr);
-  disp_sprite(mem<u16>(a1 + 28), 205, 618, 0xFFFFFFFF, 18, 5, nullptr);
-  disp_dic( mem<u16>(a1 + 26) + 20, 79, 4, shiword((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 832]), 0, 255, 4);
-  disp_dic( mem<u16>(a1 + 26) + 20, 125, 11, (s16)((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 832]), 0, 255, 4);
-  disp_dic( mem<u16>(a1 + 26) + 20, 171, 11, shiword((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 833]), 0, 255, 4);
-  disp_sprite2(mem<u16>(a1 + 26) + 5, 55, P((gc<u8>(0x80311D70))), 0xFFFFFFFF, 18, 5);
-  disp_sprite2(mem<u16>(a1 + 26) + 5, 203, P((gc<u8>(0x80311DD8))), 0xFFFFFFFF, 18, 5);
+  disp_sprite(at<u16>(a1, 28) + 19, 314, 581, 0xFFFFFFFF, 18, 5, nullptr);
+  disp_sprite(at<u16>(a1, 28), 205, 618, 0xFFFFFFFF, 18, 5, nullptr);
+  disp_dic( at<u16>(a1, 26) + 20, 79, 4, shiword((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 832]), 0, 255, 4);
+  disp_dic( at<u16>(a1, 26) + 20, 125, 11, (s16)((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 832]), 0, 255, 4);
+  disp_dic( at<u16>(a1, 26) + 20, 171, 11, shiword((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 833]), 0, 255, 4);
+  disp_sprite2(at<u16>(a1, 26) + 5, 55, P((gc<u8>(0x80311D70))), 0xFFFFFFFF, 18, 5);
+  disp_sprite2(at<u16>(a1, 26) + 5, 203, P((gc<u8>(0x80311DD8))), 0xFFFFFFFF, 18, 5);
   v8 = mem<u32>((u32)(&G<u8>(0x804A2D70)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]]));
   if ( v8 == v65 )
   {
@@ -6244,20 +6244,20 @@ s32 subwin_status_menu(u8* a1) {
     v9 = 0;
   }
   v10 = name2id("subgamen");
-  disp_mes(mem<u16>(a1 + 26) + 219, 342, v10, v1, v9, 255, 4);
-  sw_disp_spkazu( P(a1), mem<u32>((u32)(&G<u8>(0x804A2D70)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]])), mem<s16>(a1 + 26) + 189, 347, 2, -v9);
-  sw_disp_spkazu(P(a1), v65, mem<s16>(a1 + 26) + 232, 347, 3, -v9);
+  disp_mes(at<u16>(a1, 26) + 219, 342, v10, v1, v9, 255, 4);
+  sw_disp_spkazu( P(a1), mem<u32>((u32)(&G<u8>(0x804A2D70)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]])), at<s16>(a1, 26) + 189, 347, 2, -v9);
+  sw_disp_spkazu(P(a1), v65, at<s16>(a1, 26) + 232, 347, 3, -v9);
   v11 = name2id("subgamen");
-  disp_mes2(mem<u16>(a1 + 26) + 197, 207, v11, 21, v9, 255, 4, 24, 24);
+  disp_mes2(at<u16>(a1, 26) + 197, 207, v11, 21, v9, 255, 4, 24, 24);
   v12 = name2id("subgamen");
-  disp_mes2(mem<u16>(a1 + 26) + 16, 342, v12, 22, v9, 255, 4, 24, 24);
+  disp_mes2(at<u16>(a1, 26) + 16, 342, v12, 22, v9, 255, 4, 24, 24);
   if ( v64 == 1 )
   {
-    disp_sprite(mem<u16>(a1 + 26) + 116, 329, 562, 0xFFFFFFFF, 18, 4, nullptr);
+    disp_sprite(at<u16>(a1, 26) + 116, 329, 562, 0xFFFFFFFF, 18, 4, nullptr);
   }
   else if ( v64 == 2 )
   {
-    disp_sprite(mem<u16>(a1 + 26) + 116, 329, 561, 0xFFFFFFFF, 18, 4, nullptr);
+    disp_sprite(at<u16>(a1, 26) + 116, 329, 561, 0xFFFFFFFF, 18, 4, nullptr);
   }
   v13 = 0;
   v14 = 0;
@@ -6272,31 +6272,31 @@ s32 subwin_status_menu(u8* a1) {
     if ( (s16)v20 <= 0 )
     {
       if ( v13 >= mem<s16>(reinterpret_cast<u8*>(v19) + 3334) )
-        disp_sprite(mem<u16>(a1 + 26) + 13, v18, 616, 0xFFFFFFFF, 18, 4, nullptr);
+        disp_sprite(at<u16>(a1, 26) + 13, v18, 616, 0xFFFFFFFF, 18, 4, nullptr);
     }
     else
     {
-      disp_dic(mem<u16>(a1 + 26) + 16, v15, 5, v20, v9, 255, 4);
+      disp_dic(at<u16>(a1, 26) + 16, v15, 5, v20, v9, 255, 4);
       v21 = mem<s16>((char*)&(&g_frameCount)[53 * *((char*)&(&g_frameCount)[1165] + (s8)a1[58] + 1) + 834] + v14);
       if ( v21 == 67 )
       {
-        sw_disp_spkazu(P(a1), 10, mem<s16>(a1 + 26) + 248, v16, 2, -v9);
-        disp_sprite(mem<u16>(a1 + 26) + 238, v17, 107, 0xFFFFFFFF, 18, 4, nullptr);
+        sw_disp_spkazu(P(a1), 10, at<s16>(a1, 26) + 248, v16, 2, -v9);
+        disp_sprite(at<u16>(a1, 26) + 238, v17, 107, 0xFFFFFFFF, 18, 4, nullptr);
       }
       else if ( v21 == 68 )
       {
-        sw_disp_spkazu(P(a1), 20, mem<s16>(a1 + 26) + 248, v16, 2, -v9);
-        disp_sprite(mem<u16>(a1 + 26) + 238, v17, 107, 0xFFFFFFFF, 18, 4, nullptr);
+        sw_disp_spkazu(P(a1), 20, at<s16>(a1, 26) + 248, v16, 2, -v9);
+        disp_sprite(at<u16>(a1, 26) + 238, v17, 107, 0xFFFFFFFF, 18, 4, nullptr);
       }
       else if ( (u16)(v21 - 84) <= 1u || v21 == 86 )
       {
-        disp_sprite(mem<u16>(a1 + 26) + 248, v17, 107, 0xFFFFFFFF, 18, 4, nullptr);
-        disp_sprite(mem<u16>(a1 + 26) + 261, v17, 107, 0xFFFFFFFF, 18, 4, nullptr);
+        disp_sprite(at<u16>(a1, 26) + 248, v17, 107, 0xFFFFFFFF, 18, 4, nullptr);
+        disp_sprite(at<u16>(a1, 26) + 261, v17, 107, 0xFFFFFFFF, 18, 4, nullptr);
       }
       else if ( (s16)v21 > 0 )
       {
         fm_sin__Fi = b_get_fm_sin(v21);
-        sw_disp_spkazu(P(a1), fm_sin__Fi, mem<s16>(a1 + 26) + 235, v16, 3, -v9);
+        sw_disp_spkazu(P(a1), fm_sin__Fi, at<s16>(a1, 26) + 235, v16, 3, -v9);
       }
     }
     ++v13;
@@ -6348,11 +6348,11 @@ s32 subwin_status_menu(u8* a1) {
   v37 = mem<s32>(gc<u8>(0x803282D8) + 4 * (495 * mem<u32>((char*)&G<u8>(0x804A2CAC) + v26 * 4) + 5 * v27)) - ((&G<s32>(0x804A2CB0))[v26] - v23);
   if ( v27 == 99 )
     v37 = 0;
-  sw_disp_spkazu(P(a1), v37, mem<s16>(a1 + 28) + 204, 329, 5, -100);
+  sw_disp_spkazu(P(a1), v37, at<s16>(a1, 28) + 204, 329, 5, -100);
   v38 = (&G<s32>(0x804A2CB0))[53 * (&G<u8>(0x804A3295))[(s8)a1[58]]];
   if ( v38 > 9999999 )
     v38 = 9999999;
-  sw_disp_spkazu(P(a1), v38, mem<s16>(a1 + 28) + 178, 352, 7, -100);
+  sw_disp_spkazu(P(a1), v38, at<s16>(a1, 28) + 178, 352, 7, -100);
   v39 = P(v63);
   v40 = 0;
   v41 = 216;
@@ -6365,63 +6365,63 @@ s32 subwin_status_menu(u8* a1) {
       {
         case 1:
           v46 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 100, v41, 24, -1, -1, v46, 180, 4);
+          print_mes2(at<u16>(a1, 28) + 100, v41, 24, -1, -1, v46, 180, 4);
           v47 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 110, v41, 24, -1, -1, v47, 182, 4);
+          print_mes2(at<u16>(a1, 28) + 110, v41, 24, -1, -1, v47, 182, 4);
           v48 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 125, v41, 24, -1, -1, v48, 179, 4);
+          print_mes2(at<u16>(a1, 28) + 125, v41, 24, -1, -1, v48, 179, 4);
           break;
         case 2:
           v49 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 100, v41, 24, -1, -1, v49, 180, 4);
+          print_mes2(at<u16>(a1, 28) + 100, v41, 24, -1, -1, v49, 180, 4);
           v50 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 111, v41, 24, -1, -1, v50, 179, 4);
+          print_mes2(at<u16>(a1, 28) + 111, v41, 24, -1, -1, v50, 179, 4);
           v51 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 126, v41, 24, -1, -1, v51, 179, 4);
+          print_mes2(at<u16>(a1, 28) + 126, v41, 24, -1, -1, v51, 179, 4);
           break;
         case 3:
           v52 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 110, v41, 24, -1, -1, v52, 183, 4);
+          print_mes2(at<u16>(a1, 28) + 110, v41, 24, -1, -1, v52, 183, 4);
           v53 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 125, v41, 24, -1, -1, v53, 182, 4);
+          print_mes2(at<u16>(a1, 28) + 125, v41, 24, -1, -1, v53, 182, 4);
           break;
         case 4:
           v54 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 110, v41, 24, -1, -1, v54, 182, 4);
+          print_mes2(at<u16>(a1, 28) + 110, v41, 24, -1, -1, v54, 182, 4);
           v55 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 125, v41, 24, -1, -1, v55, 179, 4);
+          print_mes2(at<u16>(a1, 28) + 125, v41, 24, -1, -1, v55, 179, 4);
           break;
         case 5:
           v56 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 110, v41, 24, -1, -1, v56, 181, 4);
+          print_mes2(at<u16>(a1, 28) + 110, v41, 24, -1, -1, v56, 181, 4);
           v57 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 125, v41, 24, -1, -1, v57, 182, 4);
+          print_mes2(at<u16>(a1, 28) + 125, v41, 24, -1, -1, v57, 182, 4);
           break;
         case 6:
           v58 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 100, v41, 24, -1, -1, v58, 184, 4);
+          print_mes2(at<u16>(a1, 28) + 100, v41, 24, -1, -1, v58, 184, 4);
           break;
         case 7:
           v59 = name2id("subgamen");
-          print_mes2(mem<u16>(a1 + 28) + 100, v41, 24, -1, -1, v59, 185, 4);
+          print_mes2(at<u16>(a1, 28) + 100, v41, 24, -1, -1, v59, 185, 4);
           break;
       }
     }
     else
     {
       v43 = name2id("subgamen");
-      print_mes2(mem<u16>(a1 + 28) + 100, v41, 24, -1, -1, v43, 181, 4);
+      print_mes2(at<u16>(a1, 28) + 100, v41, 24, -1, -1, v43, 181, 4);
       v44 = name2id("subgamen");
-      print_mes2(mem<u16>(a1 + 28) + 110, v41, 24, -1, -1, v44, 179, 4);
+      print_mes2(at<u16>(a1, 28) + 110, v41, 24, -1, -1, v44, 179, 4);
       v45 = name2id("subgamen");
-      print_mes2(mem<u16>(a1 + 28) + 125, v41, 24, -1, -1, v45, 179, 4);
+      print_mes2(at<u16>(a1, 28) + 125, v41, 24, -1, -1, v45, 179, 4);
     }
     v60 = name2id("subgamen");
-    print_mes2(mem<u16>(a1 + 28) + 10, v41, 24, -1, -1, v60, v40 + 175, 4);
+    print_mes2(at<u16>(a1, 28) + 10, v41, 24, -1, -1, v60, v40 + 175, 4);
     if ( at<s32>(v39, 44) < 6 )
     {
       v62 = name2id("subgamen");
-      print_mes2(mem<u16>(a1 + 28) + 142, v41, 24, -1, -1, v62, 178, 4);
+      print_mes2(at<u16>(a1, 28) + 142, v41, 24, -1, -1, v62, 178, 4);
     }
     ++v40;
     v41 += 29;
@@ -7262,9 +7262,9 @@ s32 subwin_fm_menu(u8* a1) {
     if ( !v5 && !a1[55] )
       a1[54] = 1;
 LABEL_86:
-    v15 = mem<u32>(a1 + 8);
+    v15 = at<u32>(a1, 8);
     if ( v15 > 0 )
-      mem<u32>(a1 + 8) = P(v15 - 1);
+      at<u32>(a1, 8) = P(v15 - 1);
     goto LABEL_88;
   }
   if ( !a1[1] )
@@ -7272,7 +7272,7 @@ LABEL_86:
     if ( (g_pad[0].trig & 0x800) != 0 )
     {
       a1[1] = 100;
-      mem<u16>(a1 + 40) = 2;
+      at<u16>(a1, 40) = 2;
     }
     else
     {
@@ -7280,7 +7280,7 @@ LABEL_86:
       {
         if ( (g_pad[0].trig & 0x100) != 0 )
         {
-          mem<u16>(a1 + 40) = 4;
+          at<u16>(a1, 40) = 4;
           v9 = P(&(&G<s16>(0x804A3328))[2 * (s8)a1[377] + 2 * (s8)a1[379]]);
           if ( mem<u8>(reinterpret_cast<u8*>(v9) + 2) + mem<u8>(reinterpret_cast<u8*>(v9) + 3) >= 1 )
             sw_equip(P(a1), 2);
@@ -7298,7 +7298,7 @@ LABEL_86:
         else if ( (g_pad[0].trig & 0x200) != 0 )
         {
           a1[381] = 0;
-          mem<u16>(a1 + 40) = 2;
+          at<u16>(a1, 40) = 2;
         }
         else if ( (g_pad[0].trig & 0x400) == 0 )
         {
@@ -7307,8 +7307,8 @@ LABEL_86:
             a1[381] = 3;
             a1[57] = 1;
             a1[71] = 0;
-            mem<u16>(a1 + 32) = -260;
-            mem<u16>(a1 + 40) = 1;
+            at<u16>(a1, 32) = -260;
+            at<u16>(a1, 40) = 1;
           }
           else if ( (g_pad[0].repeat & 8) != 0 )
           {
@@ -7326,9 +7326,9 @@ LABEL_86:
               }
             }
             if ( v3 != (s8)a1[377] )
-              mem<u16>(a1 + 40) = 0;
+              at<u16>(a1, 40) = 0;
             if ( v4 != (s8)a1[379] )
-              mem<u16>(a1 + 40) = 0;
+              at<u16>(a1, 40) = 0;
           }
           else if ( (g_pad[0].repeat & 4) != 0 )
           {
@@ -7346,11 +7346,11 @@ LABEL_86:
               }
             }
             if ( v3 != (s8)a1[377] )
-              mem<u16>(a1 + 40) = 0;
+              at<u16>(a1, 40) = 0;
             if ( v4 != (s8)a1[379] )
-              mem<u16>(a1 + 40) = 0;
+              at<u16>(a1, 40) = 0;
           }
-          else if ( (&G<s16>(0x8047858C))[0] && !mem<u32>(a1 + 8) )
+          else if ( (&G<s16>(0x8047858C))[0] && !at<u32>(a1, 8) )
           {
             if ( (u16)(g_pad[0].cstickAngle + 0x2000) >> 14 == 2 )
             {
@@ -7370,13 +7370,13 @@ LABEL_86:
                 a1[377] = 0;
               }
             }
-            mem<u32>(a1 + 8) = 10;
+            at<u32>(a1, 8) = 10;
           }
         }
         if ( v3 != (s8)a1[377] )
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
         if ( v4 != (s8)a1[379] )
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
       }
       else if ( a1[381] )
       {
@@ -7385,19 +7385,19 @@ LABEL_86:
       else if ( (g_pad[0].trig & 0x100) != 0 )
       {
         a1[381] = 1;
-        mem<u16>(a1 + 40) = 1;
+        at<u16>(a1, 40) = 1;
       }
       else if ( (g_pad[0].trig & 0x200) != 0 )
       {
         a1[55] = -1;
         a1[56] = -1;
-        mem<u32>(a1 + 8) = 0;
-        mem<u16>(a1 + 40) = 2;
+        at<u32>(a1, 8) = 0;
+        at<u16>(a1, 40) = 2;
         a1[54] = 0;
       }
       else if ( (g_pad[0].trig & 0x400) != 0 )
       {
-        mem<u16>(a1 + 40) = 5;
+        at<u16>(a1, 40) = 5;
         sw_equip_remove(P(a1), 2);
         b_get_status( P((u8*)&v70), mem<u32>((u32)(&G<u8>(0x804A2CAC)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]])));
         v6 = v72;
@@ -7412,13 +7412,13 @@ LABEL_86:
       {
         if ( (--a1[376] & 0x80u) != 0 )
           a1[376] = loword((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 833]) - 1;
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       }
       else if ( (g_pad[0].repeat & 4) != 0 )
       {
         if ( (s8)++a1[376] > (s16)((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 833]) - 1 )
           a1[376] = 0;
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       }
       if ( (g_pad[0].repeat & 1) != 0 && ((v13 = (s8)a1[381], v13 == 1) || v13 == 4) )
       {
@@ -7443,9 +7443,9 @@ LABEL_86:
         }
       }
       if ( v3 != (s8)a1[377] )
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       if ( v4 != (s8)a1[379] )
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
     }
     goto LABEL_86;
   }
@@ -7457,19 +7457,19 @@ LABEL_88:
   v16 = (s8)a1[56];
   if ( v16 == 1 )
   {
-    mem<u16>(a1 + 26) -= 30;
-    if ( mem<s16>(a1 + 26) < mem<s16>(gc<u8>(0x80311F9C)) )
+    at<u16>(a1, 26) -= 30;
+    if ( at<s16>(a1, 26) < mem<s16>(gc<u8>(0x80311F9C)) )
     {
-      mem<u16>(a1 + 26) = P(mem<s16>(gc<u8>(0x80311F9C)));
+      at<u16>(a1, 26) = P(mem<s16>(gc<u8>(0x80311F9C)));
       a1[56] = 0;
     }
   }
   else if ( v16 == -1 )
   {
-    mem<u16>(a1 + 26) += 30;
-    if ( mem<s16>(a1 + 26) > mem<s16>(gc<u8>(0x80311F9E)) )
+    at<u16>(a1, 26) += 30;
+    if ( at<s16>(a1, 26) > mem<s16>(gc<u8>(0x80311F9E)) )
     {
-      mem<u16>(a1 + 26) = P(mem<s16>(gc<u8>(0x80311F9E)));
+      at<u16>(a1, 26) = P(mem<s16>(gc<u8>(0x80311F9E)));
       a1[56] = 1;
       if ( (s8)a1[1] >= 100 )
         a1[56] = 0;
@@ -7478,8 +7478,8 @@ LABEL_88:
   }
   sw_leftwin_move(P(a1), 3, 12, 0);
   sw_sortwin_move(P(a1), 3);
-  disp_sprite2(mem<u16>(a1 + 28), 194, P((gc<u8>(0x80311DD8))), 0xFFFFFFFF, 18, 5);
-  disp_sprite2(mem<u16>(a1 + 26), 66, P((gc<u8>(0x80311DF0))), 0xFFFFFFFF, 18, 5);
+  disp_sprite2(at<u16>(a1, 28), 194, P((gc<u8>(0x80311DD8))), 0xFFFFFFFF, 18, 5);
+  disp_sprite2(at<u16>(a1, 26), 66, P((gc<u8>(0x80311DF0))), 0xFFFFFFFF, 18, 5);
   v17 = (s8)a1[379];
   v18 = 2 * v17;
   v19 = 79;
@@ -7497,18 +7497,18 @@ LABEL_88:
       v24 = 7;
     if ( hibyte((&G<s16>(0x804A3328))[v18 + 1]) + mem<u8>(reinterpret_cast<u8*>(v22) + 3) > 0 )
     {
-      disp_dic(mem<u16>(a1 + 26) + 8, v19, 5, mem<u16>(v22), v24, 255, 4);
+      disp_dic(at<u16>(a1, 26) + 8, v19, 5, mem<u16>(v22), v24, 255, 4);
       str__FPce = P((char*)make_str("%2d", mem<u8>(reinterpret_cast<u8*>(v22) + 2)));
-      print_number_font(mem<u16>(a1 + 26) + 232, i, P(str__FPce), v24, 4);
+      print_number_font(at<u16>(a1, 26) + 232, i, P(str__FPce), v24, 4);
     }
-    if ( v17 == mem<s16>(a1 + 42) + mem<s16>(a1 + 44) && (s8)a1[72] > -1 )
+    if ( v17 == at<s16>(a1, 42) + at<s16>(a1, 44) && (s8)a1[72] > -1 )
       disp_sprite(325, v19, 630, 0xFFFFu, 18, 2, nullptr);
     v18 += 2;
     ++v17;
     v19 += 27;
   }
   v90 = v26 ^ 0x80000000;
-  v27 = mem<u16>(a1 + 26);
+  v27 = at<u16>(a1, 26);
   v91 = v26 ^ 0x80000000;
   v93 = (s32)(f32)((f32)((f32)((f64)(s32)(v26)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(v26)) * 2.27f) + 80.0f));
   v94 = (s32)(f32)(22.7f + (f32)((f32)((f32)((f64)(s32)(v26)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(v26)) * 2.27f) + 80.0f)));
@@ -7541,7 +7541,7 @@ LABEL_116:
     if ( v35 == 1 )
     {
       v94 = v28 ^ 0x80000000;
-      v36 = mem<u16>(a1 + 26);
+      v36 = at<u16>(a1, 26);
       v93 = (s32)(f32)((f32)((f32)((f64)(s32)(v28)) * 24.7f) + 80.0f);
       v91 = (s32)(f32)(22.7f + (f32)((f32)((f32)((f64)(s32)(v28)) * 24.7f) + 80.0f));
       disp_panel(v36 + 280, v93, v36 + 287, (s16)(v91), 0xC94A00FF, 18, 4);
@@ -7577,31 +7577,31 @@ LABEL_116:
     if ( (s16)v45 <= 0 )
     {
       if ( v38 >= mem<s16>(reinterpret_cast<u8*>(v44) + 3334) )
-        disp_sprite(mem<u16>(a1 + 28) + 8, v39, 616, 0xFFFFFFFF, 18, 4, nullptr);
+        disp_sprite(at<u16>(a1, 28) + 8, v39, 616, 0xFFFFFFFF, 18, 4, nullptr);
     }
     else
     {
-      disp_dic(mem<u16>(a1 + 28) + 12, v39, 5, v45, v37, 255, 4);
+      disp_dic(at<u16>(a1, 28) + 12, v39, 5, v45, v37, 255, 4);
       v46 = mem<s16>((char*)&(&g_frameCount)[53 * *((char*)&(&g_frameCount)[1165] + (s8)a1[58] + 1) + 834] + v40);
       if ( v46 == 67 )
       {
-        sw_disp_spkazu(P(a1), 10, mem<s16>(a1 + 28) + 242, v41, 2, -v37);
-        disp_sprite(mem<u16>(a1 + 28) + 232, v42, 107, 0xFFFFFFFF, 18, 4, nullptr);
+        sw_disp_spkazu(P(a1), 10, at<s16>(a1, 28) + 242, v41, 2, -v37);
+        disp_sprite(at<u16>(a1, 28) + 232, v42, 107, 0xFFFFFFFF, 18, 4, nullptr);
       }
       else if ( v46 == 68 )
       {
-        sw_disp_spkazu(P(a1), 20, mem<s16>(a1 + 28) + 242, v41, 2, -v37);
-        disp_sprite(mem<u16>(a1 + 28) + 232, v42, 107, 0xFFFFFFFF, 18, 4, nullptr);
+        sw_disp_spkazu(P(a1), 20, at<s16>(a1, 28) + 242, v41, 2, -v37);
+        disp_sprite(at<u16>(a1, 28) + 232, v42, 107, 0xFFFFFFFF, 18, 4, nullptr);
       }
       else if ( (u16)(v46 - 84) <= 1u || v46 == 86 )
       {
-        disp_sprite(mem<u16>(a1 + 28) + 243, v43, 107, 0xFFFFFFFF, 18, 4, nullptr);
-        disp_sprite(mem<u16>(a1 + 28) + 256, v43, 107, 0xFFFFFFFF, 18, 4, nullptr);
+        disp_sprite(at<u16>(a1, 28) + 243, v43, 107, 0xFFFFFFFF, 18, 4, nullptr);
+        disp_sprite(at<u16>(a1, 28) + 256, v43, 107, 0xFFFFFFFF, 18, 4, nullptr);
       }
       else
       {
         fm_sin__Fi = b_get_fm_sin(v46);
-        sw_disp_spkazu(P(a1), fm_sin__Fi, mem<s16>(a1 + 28) + 242, v41, 2, -v37);
+        sw_disp_spkazu(P(a1), fm_sin__Fi, at<s16>(a1, 28) + 242, v41, 2, -v37);
       }
     }
     ++v38;
@@ -7613,9 +7613,9 @@ LABEL_116:
   }
   while ( v38 < 4 );
   v48 = name2id("subgamen");
-  disp_mes2(mem<u16>(a1 + 28) + 192, 199, v48, 21, v37, 255, 4, 24, 24);
+  disp_mes2(at<u16>(a1, 28) + 192, 199, v48, 21, v37, 255, 4, 24, 24);
   v49 = name2id("subgamen");
-  disp_mes2(mem<u16>(a1 + 28) + 12, 336, v49, 22, v37, 255, 4, 24, 24);
+  disp_mes2(at<u16>(a1, 28) + 12, 336, v49, 22, v37, 255, 4, 24, 24);
   v50 = 0;
   v51 = 1;
   if ( a1[52] == 3 && a1[381] == 1 )
@@ -7651,9 +7651,9 @@ LABEL_116:
       v20 = -4;
     }
     v56 = name2id("subgamen");
-    disp_mes(mem<u16>(a1 + 28) + 214, 335, v56, v50, v37, 255, 4);
-    sw_disp_spkazu( P(a1), mem<u32>((u32)(&G<u8>(0x804A2D70)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]])), mem<s16>(a1 + 28) + 182, 339, 2, 0);
-    result = sw_disp_spkazu(P(a1), v60, mem<s16>(a1 + 28) + 229, 339, 3, v20);
+    disp_mes(at<u16>(a1, 28) + 214, 335, v56, v50, v37, 255, 4);
+    sw_disp_spkazu( P(a1), mem<u32>((u32)(&G<u8>(0x804A2D70)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]])), at<s16>(a1, 28) + 182, 339, 2, 0);
+    result = sw_disp_spkazu(P(a1), v60, at<s16>(a1, 28) + 229, 339, 3, v20);
   }
   else
   {
@@ -7672,18 +7672,18 @@ LABEL_116:
       v50 = 18;
     }
     v53 = name2id("subgamen");
-    disp_mes(mem<u16>(a1 + 28) + 214, 335, v53, v50, v37, 255, 4);
-    sw_disp_spkazu( P(a1), mem<u32>((u32)(&G<u8>(0x804A2D70)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]])), mem<s16>(a1 + 28) + 182, 339, 2, -v37);
-    result = sw_disp_spkazu(P(a1), v80, mem<s16>(a1 + 28) + 229, 339, 3, -v37);
+    disp_mes(at<u16>(a1, 28) + 214, 335, v53, v50, v37, 255, 4);
+    sw_disp_spkazu( P(a1), mem<u32>((u32)(&G<u8>(0x804A2D70)) + 4 * (53 * (&G<u8>(0x804A3295))[(s8)a1[58]])), at<s16>(a1, 28) + 182, 339, 2, -v37);
+    result = sw_disp_spkazu(P(a1), v80, at<s16>(a1, 28) + 229, 339, 3, -v37);
   }
   if ( a1[381] )
     v57 = v59;
   else
     v57 = v79;
   if ( v57 == 1 )
-    { disp_sprite(mem<u16>(a1 + 28) + 107, 321, 562, 0xFFFFFFFF, 18, 4, nullptr); return 0; }
+    { disp_sprite(at<u16>(a1, 28) + 107, 321, 562, 0xFFFFFFFF, 18, 4, nullptr); return 0; }
   if ( v57 == 2 )
-    { disp_sprite(mem<u16>(a1 + 28) + 107, 321, 561, 0xFFFFFFFF, 18, 4, nullptr); return 0; }
+    { disp_sprite(at<u16>(a1, 28) + 107, 321, 561, 0xFFFFFFFF, 18, 4, nullptr); return 0; }
   return result;
 }
 
@@ -7837,7 +7837,7 @@ s32 subwin_weapon_menu(u8* a1) {
       if ( (g_pad[0].trig & 0x800) != 0 )
       {
         a1[1] = 100;
-        mem<u16>(a1 + 40) = 2;
+        at<u16>(a1, 40) = 2;
       }
       if ( a1[381] == 1 )
       {
@@ -7845,7 +7845,7 @@ s32 subwin_weapon_menu(u8* a1) {
         {
           if ( a1[376] )
           {
-            mem<u16>(a1 + 40) = 4;
+            at<u16>(a1, 40) = 4;
             v23 = P((char*)&G<u8>(0x804A3698) + 4 * (s8)a1[377] + 4 * (s8)a1[379]);
             if ( (u8)v23[2] + (u8)v23[3] >= 1 )
               sw_equip(P(a1), 1);
@@ -7854,14 +7854,14 @@ s32 subwin_weapon_menu(u8* a1) {
           }
           else
           {
-            mem<u16>(a1 + 40) = 4;
+            at<u16>(a1, 40) = 4;
             sw_equip(P(a1), 0);
           }
         }
         else if ( (g_pad[0].trig & 0x200) != 0 )
         {
           a1[381] = 0;
-          mem<u16>(a1 + 40) = 2;
+          at<u16>(a1, 40) = 2;
         }
         else if ( (g_pad[0].trig & 0x10) != 0 )
         {
@@ -7870,8 +7870,8 @@ s32 subwin_weapon_menu(u8* a1) {
             a1[381] = 3;
             a1[57] = 1;
             a1[71] = 0;
-            mem<u16>(a1 + 32) = -260;
-            mem<u16>(a1 + 40) = 1;
+            at<u16>(a1, 32) = -260;
+            at<u16>(a1, 40) = 1;
           }
         }
         else if ( (g_pad[0].repeat & 8) != 0 )
@@ -7902,9 +7902,9 @@ s32 subwin_weapon_menu(u8* a1) {
           }
         }
         if ( v7 != a1[377] )
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
         if ( v8 != a1[379] )
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
       }
       else if ( a1[381] )
       {
@@ -7913,21 +7913,21 @@ s32 subwin_weapon_menu(u8* a1) {
       else if ( (g_pad[0].trig & 0x100) != 0 )
       {
         a1[381] = 1;
-        mem<u16>(a1 + 40) = 1;
+        at<u16>(a1, 40) = 1;
       }
       else if ( (g_pad[0].trig & 0x200) != 0 )
       {
         a1[55] = -1;
         a1[56] = -1;
-        mem<u32>(a1 + 8) = 0;
-        mem<u16>(a1 + 40) = 2;
+        at<u32>(a1, 8) = 0;
+        at<u16>(a1, 40) = 2;
         a1[54] = 0;
       }
       else if ( (g_pad[0].trig & 0x400) != 0 )
       {
         if ( (s8)a1[376] > 0 )
         {
-          mem<u16>(a1 + 40) = 4;
+          at<u16>(a1, 40) = 4;
           sw_equip_remove(P(a1), 1);
         }
       }
@@ -7945,7 +7945,7 @@ s32 subwin_weapon_menu(u8* a1) {
           a1[379] = 0;
         }
         if ( v6 != a1[376] )
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
       }
       else if ( (g_pad[0].repeat & 4) != 0 )
       {
@@ -7960,10 +7960,10 @@ s32 subwin_weapon_menu(u8* a1) {
           a1[377] = 0;
           a1[379] = 0;
         }
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       }
       v24 = (s8)a1[381];
-      if ( v24 < 3 && (&G<s16>(0x8047858C))[0] && !mem<u32>(a1 + 8) && v24 == 1 )
+      if ( v24 < 3 && (&G<s16>(0x8047858C))[0] && !at<u32>(a1, 8) && v24 == 1 )
       {
         if ( (u16)(g_pad[0].cstickAngle + 0x2000) >> 14 == 2 )
         {
@@ -7987,11 +7987,11 @@ s32 subwin_weapon_menu(u8* a1) {
             a1[71] = 0;
           }
         }
-        mem<u32>(a1 + 8) = 10;
+        at<u32>(a1, 8) = 10;
         if ( v7 != a1[377] )
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
         if ( v8 != a1[379] )
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
       }
       if ( (g_pad[0].repeat & 1) != 0 && ((v25 = (s8)a1[381], v25 == 1) || v25 == 4) )
       {
@@ -8016,35 +8016,35 @@ s32 subwin_weapon_menu(u8* a1) {
         }
       }
       if ( v7 != a1[377] )
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       if ( v8 != a1[379] )
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
     }
   }
   else if ( !v22 && !a1[55] )
   {
     a1[54] = 1;
   }
-  v27 = mem<u32>(a1 + 8);
+  v27 = at<u32>(a1, 8);
   if ( v27 > 0 )
-    mem<u32>(a1 + 8) = P(v27 - 1);
+    at<u32>(a1, 8) = P(v27 - 1);
   sw_disp_cursor(P(a1), 47, 27, 2, 630);
   v28 = (s8)a1[56];
   if ( v28 == 1 )
   {
-    mem<u16>(a1 + 26) -= 30;
-    if ( mem<s16>(a1 + 26) < mem<s16>(gc<u8>(0x80311F90)) )
+    at<u16>(a1, 26) -= 30;
+    if ( at<s16>(a1, 26) < mem<s16>(gc<u8>(0x80311F90)) )
     {
-      mem<u16>(a1 + 26) = P(mem<s16>(gc<u8>(0x80311F90)));
+      at<u16>(a1, 26) = P(mem<s16>(gc<u8>(0x80311F90)));
       a1[56] = 0;
     }
   }
   else if ( v28 == -1 )
   {
-    mem<u16>(a1 + 26) += 30;
-    if ( mem<s16>(a1 + 26) > mem<s16>(gc<u8>(0x80311F92)) )
+    at<u16>(a1, 26) += 30;
+    if ( at<s16>(a1, 26) > mem<s16>(gc<u8>(0x80311F92)) )
     {
-      mem<u16>(a1 + 26) = P(mem<s16>(gc<u8>(0x80311F92)));
+      at<u16>(a1, 26) = P(mem<s16>(gc<u8>(0x80311F92)));
       a1[56] = 1;
       if ( (s8)a1[1] >= 100 )
         a1[56] = 0;
@@ -8053,9 +8053,9 @@ s32 subwin_weapon_menu(u8* a1) {
   }
   sw_leftwin_move(P(a1), 2, 12, 0);
   sw_sortwin_move(P(a1), 2);
-  disp_sprite2(mem<u16>(a1 + 28), 210, P((gc<u8>(0x80311D70))), 0xFFFFFFFF, 18, 5);
-  disp_sprite(mem<u16>(a1 + 26), 66, 614, 0xFFFFFFFF, 18, 5, nullptr);
-  disp_sprite(mem<u16>(a1 + 26) + 20, 56, 577 - (a1[376] == 0), 0xFFFFFFFF, 18, 4, nullptr);
+  disp_sprite2(at<u16>(a1, 28), 210, P((gc<u8>(0x80311D70))), 0xFFFFFFFF, 18, 5);
+  disp_sprite(at<u16>(a1, 26), 66, 614, 0xFFFFFFFF, 18, 5, nullptr);
+  disp_sprite(at<u16>(a1, 26) + 20, 56, 577 - (a1[376] == 0), 0xFFFFFFFF, 18, 4, nullptr);
   v29 = 78;
   v30 = 79;
   v31 = (s8)a1[379];
@@ -8071,9 +8071,9 @@ s32 subwin_weapon_menu(u8* a1) {
       v34 = ~((-v33 | v33) >> 31) & 7;
       if ( v33 + mem<u8>(reinterpret_cast<u8*>(v32) + 3) > 0 )
       {
-        disp_dic(mem<u16>(a1 + 26) + 8, v29, 4, mem<u16>(v32), (s16)v34, 255, 4);
+        disp_dic(at<u16>(a1, 26) + 8, v29, 4, mem<u16>(v32), (s16)v34, 255, 4);
         str__FPce = P((char*)make_str("%2d", mem<u8>(reinterpret_cast<u8*>(v32) + 2)));
-        print_number_font(mem<u16>(a1 + 26) + 233, v30, P(str__FPce), v34, 4);
+        print_number_font(at<u16>(a1, 26) + 233, v30, P(str__FPce), v34, 4);
       }
     }
     v32 += 2;
@@ -8097,12 +8097,12 @@ s32 subwin_weapon_menu(u8* a1) {
         v41 = 7;
       if ( mem<u8>(reinterpret_cast<u8*>(v38) + 5690) + mem<u8>(reinterpret_cast<u8*>(v38) + 5691) > 0 )
       {
-        disp_dic(mem<u16>(a1 + 26) + 8, v37, 11, mem<u16>(reinterpret_cast<u8*>(v38) + 5688), v41, 255, 4);
+        disp_dic(at<u16>(a1, 26) + 8, v37, 11, mem<u16>(reinterpret_cast<u8*>(v38) + 5688), v41, 255, 4);
         v42 = P((char*)make_str("%2d", mem<u8>(reinterpret_cast<u8*>(v38) + 5690)));
-        print_number_font(mem<u16>(a1 + 26) + 233, j, P(v42), v41, 4);
+        print_number_font(at<u16>(a1, 26) + 233, j, P(v42), v41, 4);
       }
     }
-    if ( v36 == mem<s16>(a1 + 42) + mem<s16>(a1 + 44) && (s8)a1[72] > -1 )
+    if ( v36 == at<s16>(a1, 42) + at<s16>(a1, 44) && (s8)a1[72] > -1 )
       disp_sprite(325, v37, 630, 0xFFFFu, 18, 2, nullptr);
     ++v38;
     ++v36;
@@ -8122,7 +8122,7 @@ s32 subwin_weapon_menu(u8* a1) {
     v44 = 80.333336f;
     v1 = P(&G<u8>(0x804A34B8));
   }
-  v45 = mem<u16>(a1 + 26);
+  v45 = at<u16>(a1, 26);
   v66 = v43 ^ 0x80000000;
   v67 = (v43 ^ 0x80000000);
   v69 = (s32)(f32)((f32)((f32)((f64)(s32)(v43)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(((v43 ^ 0x80000000)) ^ 0x80000000)) * (f32)((f32)v44 / 10.0f)) + 81.0f));
@@ -8159,7 +8159,7 @@ LABEL_149:
       if ( v58 == 1 )
       {
         v70 = v50 ^ 0x80000000;
-        v59 = mem<u16>(a1 + 26);
+        v59 = at<u16>(a1, 26);
         v69 = (s32)(f32)((f32)((f32)((f64)(s32)(v50)) * (f32)v53) + 81.0f);
         v67 = (s32)(f32)((f32)v44 + (f32)((f32)((f32)((f64)(s32)(v50)) * (f32)v53) + 81.0f));
         disp_panel(v59 + 280, v69, v59 + 287, (s16)(v67), 0xC94A00FF, 18, 4);
@@ -8181,7 +8181,7 @@ LABEL_149:
       if ( v5 > v47 )
       {
         v70 = v46 ^ 0x80000000;
-        v49 = mem<u16>(a1 + 26);
+        v49 = at<u16>(a1, 26);
         v69 = (s32)(f32)((f32)((f32)((f64)(s32)(v46)) * (f32)v48) + 81.0f);
         v67 = (s32)(f32)((f32)v44 + (f32)((f32)((f32)((f64)(s32)(v46)) * (f32)v48) + 81.0f));
         disp_panel(v49 + 280, v69, v49 + 287, (s16)(v67), 0xC94A00FF, 18, 4);
@@ -8192,14 +8192,14 @@ LABEL_149:
     while ( v46 < 3 );
   }
   disp_basic_status(P(a1), 0, 0);
-  disp_dic( mem<u16>(a1 + 28) + 12, 233, 4, shiword((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 832]), 0, 255, 4);
+  disp_dic( at<u16>(a1, 28) + 12, 233, 4, shiword((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 832]), 0, 255, 4);
   v60 = (s16)((&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]] + 832]);
   if ( (s16)v60 > 0 )
-    disp_dic(mem<u16>(a1 + 28) + 12, 279, 11, v60, 0, 255, 4);
+    disp_dic(at<u16>(a1, 28) + 12, 279, 11, v60, 0, 255, 4);
   result = (s32)&(&g_frameCount)[53 * (&G<u8>(0x804A3295))[(s8)a1[58]]];
   v62 = mem<s16>(result + 3332);
   if ( (s16)v62 > 0 )
-    disp_dic(mem<u16>(a1 + 28) + 12, 326, 11, v62, 0, 255, 4);
+    disp_dic(at<u16>(a1, 28) + 12, 326, 11, v62, 0, 255, 4);
   return result;
 }
 
@@ -8264,7 +8264,7 @@ s32 subwin_subtank_menu(u8* a1) {
     disp_sprite(0, 368, 541, 0xFFFFFFFF, 18, 6, nullptr);
   sw_disp_cursor(P(a1), 28, 44, 0, 630);
   sw_leftwin_move(P(a1), 0, 12, 0);
-  disp_sprite2(mem<u16>(a1 + 28), 64, P((gc<u8>(0x80311DC0))), 0xFFFFFFFF, 18, 5);
+  disp_sprite2(at<u16>(a1, 28), 64, P((gc<u8>(0x80311DC0))), 0xFFFFFFFF, 18, 5);
   v11 = 0;
   if ( g_language )
   {
@@ -8282,7 +8282,7 @@ s32 subwin_subtank_menu(u8* a1) {
     v11 = 0;
   }
   v12 = name2id("subgamen");
-  disp_mes(mem<u16>(a1 + 28) + v11 + 220, 68, v12, 151, 0, 255, 4);
+  disp_mes(at<u16>(a1, 28) + v11 + 220, 68, v12, 151, 0, 255, 4);
   if ( v7 )
   {
     v15 = 0.0f;
@@ -8296,8 +8296,8 @@ s32 subwin_subtank_menu(u8* a1) {
       if ( (f32)((f32)(s32)(v16)) < (f64)1.0f )
         v15 = 1.0f;
     }
-    disp_sprite2(mem<u16>(a1 + 28), 304, P((gc<u8>(0x80311C20))), 0xFFFFFFFF, 18, 5);
-    sw_disp_spkazu(P(a1), mem<s16>(a1 + 38), mem<s16>(a1 + 28) + 109, 309, 4, -100);
+    disp_sprite2(at<u16>(a1, 28), 304, P((gc<u8>(0x80311C20))), 0xFFFFFFFF, 18, 5);
+    sw_disp_spkazu(P(a1), at<s16>(a1, 38), at<s16>(a1, 28) + 109, 309, 4, -100);
   }
   else
   {
@@ -8313,10 +8313,10 @@ s32 subwin_subtank_menu(u8* a1) {
         v13 = 1.0f;
     }
     disp_sprite2(mem<s16>(gc<u8>(0x80311F74) + 2 * (0)), 304, P((gc<u8>(0x80311C20))), 0xFFFFFFFF, 18, 5);
-    sw_disp_spkazu(P(a1), mem<s16>(a1 + 38), mem<s16>(gc<u8>(0x80311F74) + 2 * (0)) + 109, 309, 4, -100);
+    sw_disp_spkazu(P(a1), at<s16>(a1, 38), mem<s16>(gc<u8>(0x80311F74) + 2 * (0)) + 109, 309, 4, -100);
   }
-  v17 = mem<s16>(a1 + 38);
-  v18 = mem<u16>(a1 + 28);
+  v17 = at<s16>(a1, 38);
+  v18 = at<u16>(a1, 28);
   v19 = -32513;
   v52 = v17 ^ 0x80000000;
   v20 = (f32)((f64)(s32)(v17));
@@ -8369,7 +8369,7 @@ s32 subwin_subtank_menu(u8* a1) {
   v31 = 0;
   while ( v30 < G<u8>(0x804A329C) )
   {
-    disp_sprite(mem<u16>(a1 + 28) + v31 + 7, 272, 608, 0xFFFFFFFF, 18, 4, nullptr);
+    disp_sprite(at<u16>(a1, 28) + v31 + 7, 272, 608, 0xFFFFFFFF, 18, 4, nullptr);
     v31 += 26;
     ++v30;
   }
@@ -8389,7 +8389,7 @@ s32 subwin_subtank_menu(u8* a1) {
     {
       v32 = 611;
     }
-    disp_sprite(mem<u16>(a1 + 28) + 26 * v30 + 7, 272, v32, 0xFFFFFFFF, 18, 4, nullptr);
+    disp_sprite(at<u16>(a1, 28) + 26 * v30 + 7, 272, v32, 0xFFFFFFFF, 18, 4, nullptr);
   }
   v33 = 0;
   v34 = 1;
@@ -8398,9 +8398,9 @@ s32 subwin_subtank_menu(u8* a1) {
   while ( v33 < 6 )
   {
     v37 = b_waza_cost_sub_tank(v34);
-    disp_dic( mem<u16>(a1 + 28) + 10, v35, 6, v34, ((((u64)(v37 >> 31) << 32 | (u32)(G<s16>(0x804A329E))) - ((u64)((u32)G<s16>(0x804A329E) >> 31) << 32 | (u32)(v37))) >> 32) & 7, 255, 4);
+    disp_dic( at<u16>(a1, 28) + 10, v35, 6, v34, ((((u64)(v37 >> 31) << 32 | (u32)(G<s16>(0x804A329E))) - ((u64)((u32)G<s16>(0x804A329E) >> 31) << 32 | (u32)(v37))) >> 32) & 7, 255, 4);
     v38 = b_waza_cost_sub_tank(v34);
-    sw_disp_spkazu(P(a1), v38, mem<s16>(a1 + 28) + 252, v36, 3, -100);
+    sw_disp_spkazu(P(a1), v38, at<s16>(a1, 28) + 252, v36, 3, -100);
     v35 += 28;
     v36 += 28;
     ++v33;
@@ -8414,7 +8414,7 @@ s32 subwin_subtank_menu(u8* a1) {
     {
       result = 100;
       a1[1] = 100;
-      mem<u16>(a1 + 40) = 2;
+      at<u16>(a1, 40) = 2;
     }
     else if ( (g_pad[0].trig & 0x100) != 0 )
     {
@@ -8429,10 +8429,10 @@ s32 subwin_subtank_menu(u8* a1) {
           {
             G<s16>(0x804A329E) -= v42;
             result = (u32)((u64)(2290649225LL * v42) >> 32) >> 31;
-            mem<u16>(a1 + 22) = P((s16)v42 / 30);
-            if ( mem<s16>(a1 + 22) < 1 )
-              mem<u16>(a1 + 22) = 1;
-            mem<u16>(a1 + 40) = 10;
+            at<u16>(a1, 22) = P((s16)v42 / 30);
+            if ( at<s16>(a1, 22) < 1 )
+              at<u16>(a1, 22) = 1;
+            at<u16>(a1, 40) = 10;
           }
           if ( G<s16>(0x804A329E) < v42 )
             a1[381] = 0;
@@ -8444,7 +8444,7 @@ s32 subwin_subtank_menu(u8* a1) {
         v40 = (s8)a1[376];
         if ( G<s16>(0x804A329E) < v48[v40] )
         {
-          mem<u16>(a1 + 40) = 3;
+          at<u16>(a1, 40) = 3;
         }
         else
         {
@@ -8474,11 +8474,11 @@ s32 subwin_subtank_menu(u8* a1) {
           }
           *a1 = 0;
           result = (s32)(gc<u8>(0x80311EE8) + 2 * (5 * v41));
-          mem<u16>(a1 + 368) = P(mem<u16>(result));
-          mem<u16>(a1 + 370) = P(mem<u16>(result + 2));
-          mem<u16>(a1 + 372) = P(mem<u16>(result + 4));
-          mem<u16>(a1 + 374) = P(mem<u16>(result + 6));
-          mem<u16>(a1 + 40) = 1;
+          at<u16>(a1, 368) = P(mem<u16>(result));
+          at<u16>(a1, 370) = P(mem<u16>(result + 2));
+          at<u16>(a1, 372) = P(mem<u16>(result + 4));
+          at<u16>(a1, 374) = P(mem<u16>(result + 6));
+          at<u16>(a1, 40) = 1;
         }
       }
     }
@@ -8494,7 +8494,7 @@ s32 subwin_subtank_menu(u8* a1) {
       {
         a1[55] = -1;
       }
-      mem<u16>(a1 + 40) = 2;
+      at<u16>(a1, 40) = 2;
     }
     else
     {
@@ -8510,7 +8510,7 @@ s32 subwin_subtank_menu(u8* a1) {
             a1[377] = G<u8>(0x804A3294) - 1;
           }
           if ( v9 != a1[377] )
-            mem<u16>(a1 + 40) = 0;
+            at<u16>(a1, 40) = 0;
         }
         else
         {
@@ -8518,7 +8518,7 @@ s32 subwin_subtank_menu(u8* a1) {
           if ( (a1[376] & 0x80u) != 0 )
             a1[376] = 5;
           if ( v8 != a1[376] )
-            mem<u16>(a1 + 40) = 0;
+            at<u16>(a1, 40) = 0;
         }
       }
       else if ( (g_pad[0].repeat & 4) != 0 )
@@ -8530,7 +8530,7 @@ s32 subwin_subtank_menu(u8* a1) {
           if ( (s8)a1[377] > G<u8>(0x804A3294) - 1 )
             a1[377] = 0;
           if ( v9 != a1[377] )
-            mem<u16>(a1 + 40) = 0;
+            at<u16>(a1, 40) = 0;
         }
         else
         {
@@ -8538,7 +8538,7 @@ s32 subwin_subtank_menu(u8* a1) {
           if ( (s8)a1[376] > 5 )
             a1[376] = 0;
           if ( v8 != a1[376] )
-            mem<u16>(a1 + 40) = 0;
+            at<u16>(a1, 40) = 0;
         }
       }
     }
@@ -8647,7 +8647,7 @@ s32 subwin_item_menu(u8* a1) {
           a1[382] = 0;
         a1[376] = 0;
         a1[379] = 0;
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       }
     }
     else
@@ -8656,7 +8656,7 @@ s32 subwin_item_menu(u8* a1) {
         a1[382] = 4;
       a1[376] = 0;
       a1[379] = 0;
-      mem<u16>(a1 + 40) = 0;
+      at<u16>(a1, 40) = 0;
     }
   }
   v14 = (s8)a1[382];
@@ -8704,7 +8704,7 @@ s32 subwin_item_menu(u8* a1) {
   if ( (g_pad[0].trig & 0x800) != 0 )
   {
     a1[1] = 100;
-    mem<u16>(a1 + 40) = 2;
+    at<u16>(a1, 40) = 2;
   }
   v16 = a1[381];
   if ( v16 )
@@ -8727,31 +8727,31 @@ s32 subwin_item_menu(u8* a1) {
           }
           if ( !hibyte(mem<u16>(v4 + (2 * (s8)a1[376] + 1 + 2 * (s8)a1[379]))) )
             a1[381] = 0;
-          mem<u16>(a1 + 40) = 10;
+          at<u16>(a1, 40) = 10;
         }
       }
       else if ( (g_pad[0].trig & 0x200) != 0 )
       {
         a1[381] = 0;
         a1[377] = 0;
-        mem<u16>(a1 + 40) = 2;
+        at<u16>(a1, 40) = 2;
       }
       else if ( (g_pad[0].repeat & 8) != 0 )
       {
         if ( (--a1[377] & 0x80u) != 0 )
           a1[377] = G<u8>(0x804A3294) - 1;
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       }
       else if ( (g_pad[0].repeat & 4) != 0 )
       {
         if ( (s8)++a1[377] > G<u8>(0x804A3294) - 1 )
           a1[377] = 0;
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       }
       if ( v10 != a1[376] )
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       if ( v11 != a1[379] )
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
     }
     goto LABEL_113;
   }
@@ -8760,8 +8760,8 @@ s32 subwin_item_menu(u8* a1) {
     if ( (g_pad[0].trig & 0x200) != 0 )
     {
       a1[55] = -1;
-      mem<u32>(a1 + 8) = 0;
-      mem<u16>(a1 + 40) = 2;
+      at<u32>(a1, 8) = 0;
+      at<u16>(a1, 40) = 2;
       a1[54] = 0;
     }
     else if ( (g_pad[0].trig & 0x10) != 0 )
@@ -8771,8 +8771,8 @@ s32 subwin_item_menu(u8* a1) {
         a1[381] = 3;
         a1[57] = 1;
         a1[71] = 0;
-        mem<u16>(a1 + 32) = 640;
-        mem<u16>(a1 + 40) = 1;
+        at<u16>(a1, 32) = 640;
+        at<u16>(a1, 40) = 1;
       }
     }
     else if ( (g_pad[0].repeat & 8) != 0 )
@@ -8789,7 +8789,7 @@ s32 subwin_item_menu(u8* a1) {
           a1[376] = 7;
         }
       }
-      mem<u16>(a1 + 40) = 0;
+      at<u16>(a1, 40) = 0;
     }
     else if ( (g_pad[0].repeat & 4) != 0 )
     {
@@ -8805,7 +8805,7 @@ s32 subwin_item_menu(u8* a1) {
           a1[376] = 0;
         }
       }
-      mem<u16>(a1 + 40) = 0;
+      at<u16>(a1, 40) = 0;
     }
     else if ( (g_pad[0].repeat & 1) != 0 )
     {
@@ -8827,14 +8827,14 @@ s32 subwin_item_menu(u8* a1) {
     }
     goto LABEL_87;
   }
-  mem<u16>(a1 + 40) = 3;
+  at<u16>(a1, 40) = 3;
   if ( a1[382] )
   {
 LABEL_87:
     if ( v10 != a1[376] )
-      mem<u16>(a1 + 40) = 0;
+      at<u16>(a1, 40) = 0;
     if ( v11 != a1[379] )
-      mem<u16>(a1 + 40) = 0;
+      at<u16>(a1, 40) = 0;
     goto LABEL_113;
   }
   if ( b_item_sub_gamen_check(mem<u16>(v4 + (2 * (s8)a1[379] + 2 * (s8)a1[376]))) )
@@ -8869,18 +8869,18 @@ LABEL_87:
       *a1 = 0;
       v19 = mem<s16>(gc<u8>(0x80311EE8) + 2 * (5 * v18));
       v20 = P((gc<u8>(0x80311EE8) + 2 * (5 * v18)));
-      mem<u16>(a1 + 368) = P(v19);
-      mem<u16>(a1 + 370) = P(mem<u16>(v20 + (1)));
-      mem<u16>(a1 + 372) = P(mem<u16>(v20 + (2)));
-      mem<u16>(a1 + 374) = P(mem<u16>(v20 + (3)));
-      mem<u16>(a1 + 40) = 1;
+      at<u16>(a1, 368) = P(v19);
+      at<u16>(a1, 370) = P(mem<u16>(v20 + (1)));
+      at<u16>(a1, 372) = P(mem<u16>(v20 + (2)));
+      at<u16>(a1, 374) = P(mem<u16>(v20 + (3)));
+      at<u16>(a1, 40) = 1;
       goto LABEL_87;
     }
   }
 LABEL_113:
   if ( (&G<s16>(0x8047858C))[0] )
   {
-    if ( !mem<u32>(a1 + 8) )
+    if ( !at<u32>(a1, 8) )
     {
       v23 = a1[381];
       if ( !v23 || v23 == 4 )
@@ -8904,18 +8904,18 @@ LABEL_113:
             a1[376] = 0;
           }
         }
-        mem<u32>(a1 + 8) = 10;
+        at<u32>(a1, 8) = 10;
         if ( v10 != a1[376] )
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
         if ( v11 != a1[379] )
-          mem<u16>(a1 + 40) = 0;
+          at<u16>(a1, 40) = 0;
       }
     }
   }
 LABEL_127:
-  v25 = mem<u32>(a1 + 8);
+  v25 = at<u32>(a1, 8);
   if ( v25 > 0 )
-    mem<u32>(a1 + 8) = P(v25 - 1);
+    at<u32>(a1, 8) = P(v25 - 1);
   sw_disp_cursor(P(a1), 28, 44, 1, 630);
   sw_leftwin_move(P(a1), 1, 12, 0);
   sw_sortwin_move(P(a1), 1);
@@ -8942,8 +8942,8 @@ LABEL_127:
   {
     v2 = 575;
   }
-  disp_sprite(mem<u16>(a1 + 28) + 25, 94, v2, 0xFFFFFFFF, 18, 5, nullptr);
-  disp_sprite(mem<u16>(a1 + 28), 56, 598, 0xFFFFFFFF, 18, 5, nullptr);
+  disp_sprite(at<u16>(a1, 28) + 25, 94, v2, 0xFFFFFFFF, 18, 5, nullptr);
+  disp_sprite(at<u16>(a1, 28), 56, 598, 0xFFFFFFFF, 18, 5, nullptr);
   v27 = a1[382];
   v28 = 0.0f;
   if ( v27 == 2 )
@@ -8980,7 +8980,7 @@ LABEL_127:
   if ( v27 != 4 )
   {
     v62 = (s8)a1[379] ^ 0x80000000;
-    disp_panel( mem<u16>(a1 + 28) + 283, (s32)(f32)((f32)((f32)((f64)(s32)((((s8)a1[379] ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)((s8)a1[379])) * (f32)((f32)v28 * 0.125f)) + 121.0f)), mem<u16>(a1 + 28) + 290, (s32)(f32)((f32)v28 + (f32)((f32)((f32)((f64)(s32)((((s8)a1[379] ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)((s8)a1[379])) * (f32)((f32)v28 * 0.125f)) + 121.0f))), 0xC1C1C1FF, 18, 3);
+    disp_panel( at<u16>(a1, 28) + 283, (s32)(f32)((f32)((f32)((f64)(s32)((((s8)a1[379] ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)((s8)a1[379])) * (f32)((f32)v28 * 0.125f)) + 121.0f)), at<u16>(a1, 28) + 290, (s32)(f32)((f32)v28 + (f32)((f32)((f32)((f64)(s32)((((s8)a1[379] ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)((s8)a1[379])) * (f32)((f32)v28 * 0.125f)) + 121.0f))), 0xC1C1C1FF, 18, 3);
     v29 = 0;
     v31 = 0;
     v32 = (f32)(2.0f + (f32)v28);
@@ -9012,7 +9012,7 @@ LABEL_157:
       if ( v38 == 1 )
       {
         v63 = v33 ^ 0x80000000;
-        disp_panel( mem<u16>(a1 + 28) + 283, (s32)(f32)((f32)((f32)((f64)(s32)(v33)) * (f32)v32) + 121.0f), mem<u16>(a1 + 28) + 290, (s32)(f32)((f32)v28 + (f32)((f32)((f32)((f64)(s32)(v33)) * (f32)v32) + 121.0f)), 0xC94A00FF, 18, 4);
+        disp_panel( at<u16>(a1, 28) + 283, (s32)(f32)((f32)((f32)((f64)(s32)(v33)) * (f32)v32) + 121.0f), at<u16>(a1, 28) + 290, (s32)(f32)((f32)v28 + (f32)((f32)((f32)((f64)(s32)(v33)) * (f32)v32) + 121.0f)), 0xC94A00FF, 18, 4);
       }
       v29 += 8;
       v31 += 16;
@@ -9042,12 +9042,12 @@ LABEL_157:
           if ( v54 + mem<u8>(reinterpret_cast<u8*>(v51) + 3) > 0 )
           {
             v55 = ~((-v54 | v54) >> 31) & 7;
-            disp_dic(mem<u16>(a1 + 28) + 8, v49, v1, mem<u16>(v51), v55, 255, 4);
+            disp_dic(at<u16>(a1, 28) + 8, v49, v1, mem<u16>(v51), v55, 255, 4);
             str__FPce = P((char*)make_str("%2d", mem<u8>(reinterpret_cast<u8*>(v53) + 2)));
-            print_number_font(mem<u16>(a1 + 28) + 236, v49, P(str__FPce), v55, 4);
+            print_number_font(at<u16>(a1, 28) + 236, v49, P(str__FPce), v55, 4);
           }
         }
-        if ( v50 == mem<s16>(a1 + 42) + mem<s16>(a1 + 44) && (s8)a1[72] > -1 )
+        if ( v50 == at<s16>(a1, 42) + at<s16>(a1, 44) && (s8)a1[72] > -1 )
           disp_sprite(29, v49, 630, 0xFFFFu, 18, 2, nullptr);
         v51 += 2;
         ++v50;
@@ -9070,11 +9070,11 @@ LABEL_157:
       if ( v44 < v40 && mem<u8>(reinterpret_cast<u8*>(v45) + 2) )
       {
         v46 = b_item_sub_gamen_check(mem<u16>(v45));
-        disp_dic(mem<u16>(a1 + 28) + 8, v43, v1, mem<u16>(v45), ~(~((v46 - 1) | (1 - v46)) >> 31) & 7, 255, 4);
+        disp_dic(at<u16>(a1, 28) + 8, v43, v1, mem<u16>(v45), ~(~((v46 - 1) | (1 - v46)) >> 31) & 7, 255, 4);
         v47 = P((char*)make_str("%2d", mem<u8>(reinterpret_cast<u8*>(v45) + 2)));
-        print_number_font(mem<u16>(a1 + 28) + 236, v43, P(v47), 0, 4);
+        print_number_font(at<u16>(a1, 28) + 236, v43, P(v47), 0, 4);
       }
-      if ( v42 == mem<s16>(a1 + 42) + mem<s16>(a1 + 44) && (s8)a1[72] > -1 )
+      if ( v42 == at<s16>(a1, 42) + at<s16>(a1, 44) && (s8)a1[72] > -1 )
         disp_sprite(29, v43, 630, 0xFFFFu, 18, 2, nullptr);
       ++v41;
       ++v42;
@@ -9200,7 +9200,7 @@ s32 subwin_main_menu(u8* a1) {
       if ( (g_pad[0].trig & 0x800) != 0 )
       {
         a1[1] = 100;
-        mem<u16>(a1 + 40) = 2;
+        at<u16>(a1, 40) = 2;
       }
       if ( (g_pad[0].trig & 0x100) != 0 )
       {
@@ -9231,7 +9231,7 @@ s32 subwin_main_menu(u8* a1) {
           if ( (s8)a1[378] > G<u8>(0x804A3294) - 1 )
             a1[378] = 0;
         }
-        mem<u16>(a1 + 40) = 1;
+        at<u16>(a1, 40) = 1;
       }
       else if ( (g_pad[0].trig & 0x200) != 0 )
       {
@@ -9245,7 +9245,7 @@ s32 subwin_main_menu(u8* a1) {
           a1[381] = 0;
           a1[52] = 12;
         }
-        mem<u16>(a1 + 40) = 2;
+        at<u16>(a1, 40) = 2;
       }
       else if ( (g_pad[0].repeat & 8) != 0 )
       {
@@ -9262,16 +9262,16 @@ s32 subwin_main_menu(u8* a1) {
           if ( (a1[378] & 0x80u) != 0 )
             a1[378] = G<u8>(0x804A3294) - 1;
           if ( v6 != a1[378] )
-            mem<u16>(a1 + 40) = 0;
+            at<u16>(a1, 40) = 0;
         }
         else
         {
           if ( (--a1[377] & 0x80u) != 0 )
             a1[377] = G<u8>(0x804A3294) - 1;
           if ( v5 != a1[377] )
-            mem<u16>(a1 + 40) = 0;
+            at<u16>(a1, 40) = 0;
         }
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       }
       else if ( (g_pad[0].repeat & 4) != 0 )
       {
@@ -9288,16 +9288,16 @@ s32 subwin_main_menu(u8* a1) {
           if ( (a1[378] & 0x80u) != 0 )
             a1[378] = G<u8>(0x804A3294) - 1;
           if ( v6 != a1[378] )
-            mem<u16>(a1 + 40) = 0;
+            at<u16>(a1, 40) = 0;
         }
         else
         {
           if ( (s8)++a1[377] > G<u8>(0x804A3294) - 1 )
             a1[377] = 0;
           if ( v5 != a1[377] )
-            mem<u16>(a1 + 40) = 0;
+            at<u16>(a1, 40) = 0;
         }
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       }
     }
   }
@@ -9429,7 +9429,7 @@ s32 subwin_main_menu(u8* a1) {
           if ( (g_pad[0].trig & 0x800) != 0 )
           {
             a1[1] = 100;
-            mem<u16>(a1 + 40) = 2;
+            at<u16>(a1, 40) = 2;
           }
           if ( (g_pad[0].trig & 0x100) != 0 )
           {
@@ -9442,25 +9442,25 @@ s32 subwin_main_menu(u8* a1) {
             a1[53] = a1[49] + a1[50];
             a1[381] = 0;
             a1[54] = 0;
-            mem<u16>(a1 + 40) = 1;
+            at<u16>(a1, 40) = 1;
           }
           else if ( (g_pad[0].trig & 0x200) != 0 )
           {
             a1[54] = 1;
             a1[381] = 0;
-            mem<u16>(a1 + 40) = 2;
+            at<u16>(a1, 40) = 2;
           }
           else if ( (g_pad[0].repeat & 8) != 0 )
           {
             if ( (--a1[377] & 0x80u) != 0 )
               a1[377] = G<u8>(0x804A3294) - 1;
-            mem<u16>(a1 + 40) = 0;
+            at<u16>(a1, 40) = 0;
           }
           else if ( (g_pad[0].repeat & 4) != 0 )
           {
             if ( (s8)++a1[377] > G<u8>(0x804A3294) - 1 )
               a1[377] = 0;
-            mem<u16>(a1 + 40) = 0;
+            at<u16>(a1, 40) = 0;
           }
         }
       }
@@ -9476,12 +9476,12 @@ s32 subwin_main_menu(u8* a1) {
     if ( (g_pad[0].trig & 0x800) != 0 )
     {
       a1[1] = 100;
-      mem<u32>(a1 + 124) = 1;
-      mem<u16>(a1 + 40) = 2;
+      at<u32>(a1, 124) = 1;
+      at<u16>(a1, 40) = 2;
     }
     if ( (g_pad[0].trig & 0x100) != 0 )
     {
-      mem<u16>(a1 + 40) = 1;
+      at<u16>(a1, 40) = 1;
       v12 = v55[(s8)a1[49] + (s8)a1[50]];
       if ( v12 == 10 )
       {
@@ -9509,10 +9509,10 @@ s32 subwin_main_menu(u8* a1) {
           }
           *a1 = 0;
           v14 = P((gc<u8>(0x80311EE8) + 2 * (5 * v13)));
-          mem<u16>(a1 + 368) = P(mem<u16>(v14));
-          mem<u16>(a1 + 370) = P(mem<u16>(v14 + (1)));
-          mem<u16>(a1 + 372) = P(mem<u16>(v14 + (2)));
-          mem<u16>(a1 + 374) = P(mem<u16>(v14 + (3)));
+          at<u16>(a1, 368) = P(mem<u16>(v14));
+          at<u16>(a1, 370) = P(mem<u16>(v14 + (1)));
+          at<u16>(a1, 372) = P(mem<u16>(v14 + (2)));
+          at<u16>(a1, 374) = P(mem<u16>(v14 + (3)));
           a1[54] = 50;
           goto LABEL_189;
         }
@@ -9524,10 +9524,10 @@ s32 subwin_main_menu(u8* a1) {
           a1[381] = 1;
           a1[377] = 0;
           a1[54] = 10;
-          mem<u16>(a1 + 368) = P(mem<s16>(gc<u8>(0x80311F24)));
-          mem<u16>(a1 + 370) = P(mem<s16>(gc<u8>(0x80311F26)));
-          mem<u16>(a1 + 372) = P(mem<s16>(gc<u8>(0x80311F28)));
-          mem<u16>(a1 + 374) = P(mem<s16>(gc<u8>(0x80311F2A)));
+          at<u16>(a1, 368) = P(mem<s16>(gc<u8>(0x80311F24)));
+          at<u16>(a1, 370) = P(mem<s16>(gc<u8>(0x80311F26)));
+          at<u16>(a1, 372) = P(mem<s16>(gc<u8>(0x80311F28)));
+          at<u16>(a1, 374) = P(mem<s16>(gc<u8>(0x80311F2A)));
         }
         else
         {
@@ -9540,7 +9540,7 @@ s32 subwin_main_menu(u8* a1) {
         }
       }
       if ( v55[(s8)a1[49] + (s8)a1[50]] == 6 && G<u8>(0x804A3294) == 1 )
-        mem<u16>(a1 + 40) = 3;
+        at<u16>(a1, 40) = 3;
     }
     else if ( (g_pad[0].trig & 0x10) != 0 )
     {
@@ -9548,7 +9548,7 @@ s32 subwin_main_menu(u8* a1) {
         a1[51] = 0;
       else
         a1[51] = 1;
-      mem<u16>(a1 + 40) = 1;
+      at<u16>(a1, 40) = 1;
     }
     else if ( (g_pad[0].trig & 0x200) != 0 )
     {
@@ -9556,7 +9556,7 @@ s32 subwin_main_menu(u8* a1) {
       a1[55] = -1;
       a1[56] = -1;
       a1[51] = 0;
-      mem<u16>(a1 + 40) = 2;
+      at<u16>(a1, 40) = 2;
     }
     else if ( (g_pad[0].repeat & 8) != 0 )
     {
@@ -9570,9 +9570,9 @@ s32 subwin_main_menu(u8* a1) {
         }
       }
       if ( v7 != (s8)a1[49] )
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       if ( v8 != a1[50] )
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
     }
     else if ( (g_pad[0].repeat & 4) != 0 )
     {
@@ -9586,9 +9586,9 @@ s32 subwin_main_menu(u8* a1) {
         }
       }
       if ( v7 != (s8)a1[49] )
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
       if ( v8 != a1[50] )
-        mem<u16>(a1 + 40) = 0;
+        at<u16>(a1, 40) = 0;
     }
   }
 LABEL_189:
@@ -9599,11 +9599,11 @@ LABEL_189:
   if ( v35 >= 2 || v35 <= -2 )
   {
     v36 = 24;
-    v37 = mem<u16>(a1 + 28);
+    v37 = at<u16>(a1, 28);
   }
   else
   {
-    v36 = mem<u16>(a1 + 28);
+    v36 = at<u16>(a1, 28);
     v37 = v36;
   }
   disp_sprite2(v36, 64, P((gc<u8>(0x80311BE0))), 0xFFFFFFFF, 18, 5);
@@ -9611,7 +9611,7 @@ LABEL_189:
   {
     disp_sprite2(v36, 272, P((gc<u8>(0x80311C00))), 0xFFFFFFFF, 18, 5);
     v38 = 0.0f;
-    v39 = mem<u32>(a1 + 84);
+    v39 = at<u32>(a1, 84);
     v40 = v39;
     while ( 0.0f == v38 )
     {
@@ -9622,7 +9622,7 @@ LABEL_189:
       if ( (f32)((f64)(s32)(v58)) < (f64)1.0f )
         v38 = 1.0f;
     }
-    sw_disp_spkazu(P(a1), v39, mem<s16>(a1 + 28) + 70, 277, 7, -100);
+    sw_disp_spkazu(P(a1), v39, at<s16>(a1, 28) + 70, 277, 7, -100);
   }
   if ( a1[51] )
   {
@@ -9648,9 +9648,9 @@ LABEL_189:
     else
       v41 = 24;
     if ( (s8)a1[1] >= 100 )
-      v41 = mem<u16>(a1 + 28);
+      v41 = at<u16>(a1, 28);
     disp_sprite2(v41, 304, P((gc<u8>(0x80311C20))), 0xFFFFFFFF, 18, 5);
-    sw_disp_spkazu(P(a1), mem<s16>(a1 + 38), v41 + 109, 309, 4, -100);
+    sw_disp_spkazu(P(a1), at<s16>(a1, 38), v41 + 109, 309, 4, -100);
     disp_sprite2(v37, 336, P((gc<u8>(0x80311C40))), 0xFFFFFFFF, 18, 5);
     sw_disp_spkazu(P(a1), G<s32>(0x804A2C94), v37 + 70, 341, 7, -100);
   }
@@ -9691,7 +9691,7 @@ LABEL_189:
     ++v45;
     ++v44;
   }
-  disp_panel( mem<u16>(a1 + 28) + 182, 8 * v53 + 80, mem<u16>(a1 + 28) + 189, 149 - 8 * v3 + 8 * v53 + 80, 0xC1C1C1FF, 18, 4);
+  disp_panel( at<u16>(a1, 28) + 182, 8 * v53 + 80, at<u16>(a1, 28) + 189, 149 - 8 * v3 + 8 * v53 + 80, 0xC1C1C1FF, 18, 4);
   return subwin_char_data(P(a1));
 }
 
@@ -9771,19 +9771,19 @@ s32 subwin_char_data(u8* a1) {
   v6 = a1[56];
   if ( v6 == 1 )
   {
-    mem<u16>(a1 + 26) -= 30;
-    if ( mem<s16>(a1 + 26) < mem<s16>(gc<u8>(0x80312014)) )
+    at<u16>(a1, 26) -= 30;
+    if ( at<s16>(a1, 26) < mem<s16>(gc<u8>(0x80312014)) )
     {
-      mem<u16>(a1 + 26) = P(mem<s16>(gc<u8>(0x80312014)));
+      at<u16>(a1, 26) = P(mem<s16>(gc<u8>(0x80312014)));
       a1[56] = 0;
     }
   }
   else if ( v6 == -1 )
   {
-    mem<u16>(a1 + 26) += 30;
-    if ( mem<s16>(a1 + 26) > mem<s16>(gc<u8>(0x80312016)) )
+    at<u16>(a1, 26) += 30;
+    if ( at<s16>(a1, 26) > mem<s16>(gc<u8>(0x80312016)) )
     {
-      mem<u16>(a1 + 26) = P(mem<s16>(gc<u8>(0x80312016)));
+      at<u16>(a1, 26) = P(mem<s16>(gc<u8>(0x80312016)));
       a1[56] = 1;
       if ( (s8)a1[1] >= 100 )
         a1[56] = 0;
@@ -9832,7 +9832,7 @@ s32 subwin_char_data(u8* a1) {
     {
       v17 = P((u8*)(gc<u8>(0x80311CD0)));
     }
-    disp_sprite2(mem<u16>(a1 + 26), mem<s16>(gc<u8>(0x8031201A)) + v16 + v14, P(v17), 0xFFFFFFFF, 18, 5);
+    disp_sprite2(at<u16>(a1, 26), mem<s16>(gc<u8>(0x8031201A)) + v16 + v14, P(v17), 0xFFFFFFFF, 18, 5);
     v16 += v13;
     ++v15;
   }
@@ -9855,22 +9855,22 @@ s32 subwin_char_data(u8* a1) {
       v28 = loword((&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 837]);
       if ( v28 == 9 )
       {
-        disp_sprite(mem<u16>(a1 + 26) + 15, v25 + v14 + 60, 569, 0xFFFFFFFF, 17, 3, nullptr);
-        disp_sprite(mem<u16>(a1 + 26) + 45, v25 + v14 + 60, 570, 0xFFFFFFFF, 17, 3, nullptr);
+        disp_sprite(at<u16>(a1, 26) + 15, v25 + v14 + 60, 569, 0xFFFFFFFF, 17, 3, nullptr);
+        disp_sprite(at<u16>(a1, 26) + 45, v25 + v14 + 60, 570, 0xFFFFFFFF, 17, 3, nullptr);
       }
       else if ( (v28 & 1) != 0 )
       {
-        disp_sprite(mem<u16>(a1 + 26) + 30, v25 + v14 + 60, 569, 0xFFFFFFFF, 17, 3, nullptr);
+        disp_sprite(at<u16>(a1, 26) + 30, v25 + v14 + 60, 569, 0xFFFFFFFF, 17, 3, nullptr);
       }
       else if ( (v28 & 8) != 0 )
       {
-        disp_sprite(mem<u16>(a1 + 26) + 30, v25 + v14 + 60, 570, 0xFFFFFFFF, 17, 3, nullptr);
+        disp_sprite(at<u16>(a1, 26) + 30, v25 + v14 + 60, 570, 0xFFFFFFFF, 17, 3, nullptr);
       }
     }
     else
     {
-      disp_sprite(mem<u16>(a1 + 26) + 15, v25 + v14 + 60, 549, 0xFFFFFFFF, 17, 3, nullptr);
-      sw_disp_spkazu( P(a1), (&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 786], mem<s16>(a1 + 26) + 43, v25 + v14 + 60, 2, -100);
+      disp_sprite(at<u16>(a1, 26) + 15, v25 + v14 + 60, 549, 0xFFFFFFFF, 17, 3, nullptr);
+      sw_disp_spkazu( P(a1), (&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 786], at<s16>(a1, 26) + 43, v25 + v14 + 60, 2, -100);
     }
     v29 = mem<u8>(reinterpret_cast<u8*>(v22) + 4661);
     v30 = 0;
@@ -9890,7 +9890,7 @@ s32 subwin_char_data(u8* a1) {
     {
       v30 = 2;
     }
-    disp_sprite( mem<u16>(a1 + 26) + v30 + 7, v25 + v14 + v31 + 80, v29 + 88, 0xFFFFFFFF, 18, 3, nullptr);
+    disp_sprite( at<u16>(a1, 26) + v30 + 7, v25 + v14 + v31 + 80, v29 + 88, 0xFFFFFFFF, 18, 3, nullptr);
     v33 = 0.0f;
     v34 = 0;
     v35 = v74;
@@ -9916,14 +9916,14 @@ s32 subwin_char_data(u8* a1) {
       if ( (f32)((f64)(s32)(v79)) < v19 )
         v36 = v19;
     }
-    sw_disp_spkazu( P(a1), (&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 789], mem<s16>(a1 + 26) + 122, v25 + v14 + 60, 4, v24 + 100);
-    result = sw_disp_spkazu( P(a1), v74, mem<s16>(a1 + 26) + v38 + 210, v25 + v14 + 59, 4, v24 + 100);
+    sw_disp_spkazu( P(a1), (&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 789], at<s16>(a1, 26) + 122, v25 + v14 + 60, 4, v24 + 100);
+    result = sw_disp_spkazu( P(a1), v74, at<s16>(a1, 26) + v38 + 210, v25 + v14 + 59, 4, v24 + 100);
     v38 = set_loword(P(v38), 0);
     v39 = v75;
     v40 = v76;
     if ( a1[51] )
     {
-      disp_sprite( mem<u16>(a1 + 26) - 92, mem<s16>(gc<u8>(0x8031201A)) + v25 + v14 + 20, 553, 0xFFFFFFFF, 18, 4, nullptr);
+      disp_sprite( at<u16>(a1, 26) - 92, mem<s16>(gc<u8>(0x8031201A)) + v25 + v14 + 20, 553, 0xFFFFFFFF, 18, 4, nullptr);
       v44 = 0;
       v45 = P(&(&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661)]);
       v46 = mem<s16>(reinterpret_cast<u8*>(v45) + 3352);
@@ -9933,7 +9933,7 @@ s32 subwin_char_data(u8* a1) {
         v47 = -100;
       if ( v46 < 10 )
         v44 = -6;
-      sw_disp_spkazu( P(a1), v46, mem<s16>(a1 + 26) + v44 - 37, mem<s16>(gc<u8>(0x8031201A)) + v25 + v14 + 20, 2, v47);
+      sw_disp_spkazu( P(a1), v46, at<s16>(a1, 26) + v44 - 37, mem<s16>(gc<u8>(0x8031201A)) + v25 + v14 + 20, 2, v47);
       v48 = 0;
       v49 = 0;
       v50 = 0;
@@ -10010,7 +10010,7 @@ s32 subwin_char_data(u8* a1) {
         v67 = set_loword(P(v67), 0);
       else
         v67 = 160 * (mem<s32>(v51 + (788)) - v49) / mem<s32>(gc<u8>(0x803282D8) + 4 * (495 * mem<s32>(v51 + (787)) + 5 * v52));
-      disp_panel( mem<u16>(a1 + 26) + 117, v25 + v14 + 84, mem<u16>(a1 + 26) + 117 + v67, v25 + v14 + 88, 0xFFFF00FF, 18, 4);
+      disp_panel( at<u16>(a1, 26) + 117, v25 + v14 + 84, at<u16>(a1, 26) + 117 + v67, v25 + v14 + 88, 0xFFFF00FF, 18, 4);
     }
     else
     {
@@ -10020,15 +10020,15 @@ s32 subwin_char_data(u8* a1) {
         v38 = 160 * v75 / 100;
         if ( v75 < 50 )
           v41 = -438693121;
-        disp_panel( mem<u16>(a1 + 26) + 117, v25 + v14 + 84, mem<u16>(a1 + 26) + 117 + v38, v25 + v14 + 88, v41, 17, 4);
+        disp_panel( at<u16>(a1, 26) + 117, v25 + v14 + 84, at<u16>(a1, 26) + 117 + v38, v25 + v14 + 88, v41, 17, 4);
       }
       if ( v39 != 100 )
       {
-        v42 = mem<u16>(a1 + 26) + 117 + v38;
+        v42 = at<u16>(a1, 26) + 117 + v38;
         v43 = 160 * v40 / 100;
         if ( v39 + v40 > 99 )
         {
-          v42 = mem<u16>(a1 + 26) + 117;
+          v42 = at<u16>(a1, 26) + 117;
           v43 = set_loword(P(v43), 160);
         }
         disp_panel(v42 + v43 - 2, v25 + v14 + 84, v42 + v43 + 2, v25 + v14 + 88, 0xFF0000FF, 17, 4);
@@ -10053,7 +10053,7 @@ void cockpit(task_st* t) {
     s32 v9 = 0;
     s32 v10 = 0;
     s16 v11 = 0;
-    s32 result = 0;
+    u8* result = nullptr;
     s32 v13 = 0;
     s32 v14 = 0;
     s32 v15 = 0;
@@ -10110,17 +10110,17 @@ void cockpit(task_st* t) {
     at<u16>(v4, 36) = P(v11);
   else
     at<u16>(v4, 36) = P(-v11);
-  result = at<s16>(v4, 36);
+  result = P(at<s16>(v4, 36));
   at<u16>(v4, 36) = P(result + 100);
   v13 = at<s16>(v4, 46);
   if ( v13 == 1 )
   {
-    result = check_fade();
+    result = P(check_fade());
     if ( !result )
     {
       set_fade_in();
       v4[1] = 0;
-      result = at<s16>(v4, 46);
+      result = P(at<s16>(v4, 46));
       at<u16>(v4, 46) = P(result + 1);
     }
   }
@@ -10270,7 +10270,7 @@ LABEL_50:
       v3 += 3;
     }
     while ( v14 < 25 );
-    result = Stream_Vol_All((s16)(2 * (g_bgmVolume / 3)));
+    result = P((u8*)Stream_Vol_All((s16)(2 * (g_bgmVolume / 3))));
   }
   v25 = at<s16>(v4, 40);
   if ( v25 != -1 )
@@ -10281,7 +10281,7 @@ LABEL_50:
   v26 = (s8)v4[1];
   if ( v26 == 101 )
   {
-    result = check_fade();
+    result = P(check_fade());
     if ( !result )
     {
       Stream_Vol_All(g_bgmVolume);

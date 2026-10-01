@@ -3,6 +3,8 @@
 #pragma once
 
 #include "common/types.h"
+
+#include <cstdint>
 #include "platform/gx/gx.h"
 
 struct Vec {
@@ -60,6 +62,17 @@ struct OSCalendarTime {
 };
 void OSInit();
 void OSInitAlarm();
+// Alarms (OSAlarm work areas are opaque here; handlers are original code
+// addresses or native functions, called as handler(alarm, context)).
+void OSCreateAlarm(void* alarm);
+void OSSetAlarm(void* alarm, OSTime tick, u32 handler);
+void OSSetPeriodicAlarm(void* alarm, OSTime start, OSTime period, u32 handler);
+void OSCancelAlarm(void* alarm);
+int OSEnableInterrupts();
+// Emulated time for alarms and the audio interrupt: it advances by one
+// 59.94 Hz field per VIWaitForRetrace and fires what is due, in time order.
+void os_add_timer_callback(void (*fn)(), OSTime period);
+void os_remove_timer_callback(void (*fn)());
 OSTime OSGetTime();
 OSTick OSGetTick();
 void OSTicksToCalendarTime(OSTime ticks, OSCalendarTime* td);
@@ -77,6 +90,13 @@ void OSResetSystem(int reset, u32 resetCode, int forceMenu);
 void* OSAllocFromHeap(int heap, u32 size);
 void OSFreeToHeap(int heap, void* ptr);
 void DCFlushRange(void*, u32);
+void DCFlushRangeNoSync(void*, u32);
+void DCStoreRangeNoSync(void*, u32);
+void PPCSync();
+// Audio interface: the port's output runs through MusyX's AI layer
+// (snd_manual.cpp); these are only reset/init calls.
+void AIReset();
+void AIInit(u8* stack);
 void DCStoreRange(void*, u32);
 void DCInvalidateRange(void*, u32);
 
@@ -127,18 +147,45 @@ struct DVDCommandBlock {
 struct DVDFileInfo;
 typedef void (*DVDCallback)(s32 result, DVDFileInfo* fileInfo);
 struct DVDFileInfo {
-    DVDCommandBlock cb;     // 0x00 (host file index in data[0])
-    u32 startAddr;          // 0x30
-    u32 length;             // 0x34
-    DVDCallback callback;   // 0x38
+    union {
+        struct {
+            DVDCommandBlock cb;     // 0x00 (host file index in data[0])
+            u32 startAddr;          // 0x30
+            u32 length;             // 0x34
+            DVDCallback callback;   // 0x38
+        };
+        u32 d[15];  // word view used by reconstructed code
+    };
 };
 static_assert(sizeof(DVDFileInfo) == 0x3C);
 void DVDInit();
 int DVDOpen(const char* fileName, DVDFileInfo* fileInfo);
 int DVDClose(DVDFileInfo* fileInfo);
 int DVDReadAsyncPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, DVDCallback callback, s32 prio);
+// callback given as a code address or native function address
+inline int DVDReadAsyncPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, u32 callback, s32 prio) {
+    return DVDReadAsyncPrio(fileInfo, addr, length, offset,
+                            reinterpret_cast<DVDCallback>(static_cast<std::uintptr_t>(callback)), prio);
+}
 int DVDReadPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, s32 prio);
 int DVDGetDriveStatus();
+// DVD audio streaming (DTK). The game streams its music through MusyX; the
+// driver's DTK path is never started, these keep it idle.
+void DTKInit();
+u32 DTKQueueTrack(const char* fileName, u32 track, u32 eventMask, u32 callback);
+u32 DTKRemoveTrack(u32 track);
+void DTKFlushTracks(void* callback);
+void DTKSetSampleRate(u32 rate = 0);
+void DTKSetState(u32 state);
+u32 DTKGetState();
+void DTKNextTrack();
+void DTKPrevTrack();
+u32 DTKGetRepeatMode();
+void DTKSetRepeatMode(u32 mode);
+u16 DTKGetVolume();
+void DTKSetVolume(u8 left, u8 right);
+int DVDCancel(void* block);
+int DVDGetCommandBlockStatus(const void* block);
 int DVDCancelAll();
 int DVDCheckDisk();
 // Port: completes queued asynchronous reads (called once per retrace).
@@ -148,11 +195,17 @@ void dvd_process();
 u32 ARInit(u32* stackIndexAddr, u32 numEntries);
 u32 ARAlloc(u32 length);
 u32 ARGetSize();
+u32 ARGetBaseAddress();
+u32 ARFree(u32* length);
+void ARReset();
+void ARQReset();
+u32 ARQGetChunkSize();
 struct ARQRequest;
 typedef void (*ARQCallback)(u32 request);
 void ARQInit();
+// callback: an original code address or a function address
 void ARQPostRequest(ARQRequest* task, u32 owner, u32 type, u32 priority, u32 source, u32 dest, u32 length,
-                    ARQCallback callback);
+                    const void* callback);
 // Port: host memory backing the 16 MB auxiliary RAM (ARAM addresses are offsets).
 u8* aram_base();
 

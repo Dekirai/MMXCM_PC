@@ -33,12 +33,12 @@ s32 em22_skill184_calc(u8* a1, u8* a2) {
     s32 v3 = 0;
 
   v2 = G<s32>(0x805ABDF8);
-  v3 = 43896 * mem<s16>(a1 + 50);
+  v3 = 43896 * at<s16>(a1, 50);
   mem<u32>(a2) = 1;
-  mem<u32>(a2 + 48) = P(mem<u32>(v2 + v3 + 336) - 1);
+  at<u32>(a2, 48) = P(mem<u32>(v2 + v3 + 336) - 1);
   if ( mem<s32>(v2 + v3 + 416) >= 6 )
-    mem<u32>(a2 + 48) = 0;
-  return btl_damage(mem<s16>(a1 + 50), P(mem<u32>(a2 + 48)), 0, 3);
+    at<u32>(a2, 48) = 0;
+  return btl_damage(at<s16>(a1, 50), at<u32>(a2, 48), 0, 3);
 }
 
 // 800E97E0 skill073_calc__FP17_BTL_JUDGMENT_REQP16BTL_JUDGMENT_TBL
@@ -48,10 +48,10 @@ s32 skill073_calc(u8* a1, u8* a2) {
     u32* v5 = nullptr;
     s32 v6 = 0;
 
-  v3 = 43896 * mem<s16>(a1 + 50);
-  result = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 48);
+  v3 = 43896 * at<s16>(a1, 50);
+  result = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 48);
   v5 = P((u32*)(G<s32>(0x805ABDF8) + v3));
-  if ( mem<u32>(a2) && mem<s32>(a2 + 48) > 0 )
+  if ( mem<u32>(a2) && at<s32>(a2, 48) > 0 )
   {
     v6 = 25;
     if ( mem<u32>(result + 324) >= mem<u32>(v5 + (81)) )
@@ -59,7 +59,7 @@ s32 skill073_calc(u8* a1, u8* a2) {
     result = rand();
     if ( v6 > result % 101 )
     {
-      mem<u16>(a2 + 46) = 2;
+      at<u16>(a2, 46) = 2;
       mem<u32>(v5 + (70)) = P(mem<u32>(v5 + (71)));
       return b_speed_reel_cheange_req();
     }
@@ -71,9 +71,9 @@ s32 skill073_calc(u8* a1, u8* a2) {
 s32 skill039_calc(u8* a1, u8* a2) {
     s32 v2 = 0;
 
-  v2 = 43896 * mem<s16>(a1 + 50) + 548;
+  v2 = 43896 * at<s16>(a1, 50) + 548;
   mem<u32>(G<s32>(0x805ABDF8) + v2) |= 1u;
-  return b_damage_mess_entry(mem<s16>(a1 + 50), 7, 0, 0);
+  return b_damage_mess_entry(at<s16>(a1, 50), 7, 0, 0);
 }
 
 // 800E9900 b_virvration__FP16BTL_JUDGMENT_TBL
@@ -82,19 +82,19 @@ s32 b_virvration(u8* a1) {
     s32 v2 = 0;
 
   v1 = -1;
-  if ( mem<u32>(a1) && mem<s32>(a1 + 48) > 0 )
+  if ( mem<u32>(a1) && at<s32>(a1, 48) > 0 )
   {
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921716) )
     {
-      v2 = mem<s16>(a1 + 22);
+      v2 = at<s16>(a1, 22);
       if ( v2 == 1 || v2 == 2 )
         v1 = 4;
       else
         v1 = 5;
     }
-    else if ( !mem<u16>(a1 + 22) )
+    else if ( !at<u16>(a1, 22) )
     {
-      a1 = P((u8*)mem<s16>(a1 + 24));
+      a1 = P((u8*)at<s16>(a1, 24));
       switch ( (u32)a1 )
       {
         case 0x6Fu:
@@ -190,10 +190,10 @@ s32 skill071_calc(u8* a1, u8* a2) {
     s32 result = 0;
     f32* v3 = nullptr;
 
-  result = 43896 * mem<s16>(a1 + 50);
+  result = 43896 * at<s16>(a1, 50);
   if ( mem<u32>(a2) )
   {
-    if ( mem<u16>(a2 + 38) != 1 )
+    if ( at<u16>(a2, 38) != 1 )
     {
       v3 = P((f32*)(G<s32>(0x805ABDF8) + result));
       return make_efc( 60, P(v3 + 39), 0, P(v3 + 10650), 0, (f32)(mem<f32>(v3 + (18)) + mem<f32>(v3 + (21))), (f32)(mem<f32>(v3 + (19)) + mem<f32>(v3 + (22))), (f32)(mem<f32>(v3 + (20)) + mem<f32>(v3 + (23))), 1.0f);
@@ -242,7 +242,7 @@ s32 pl_waza068_calc(u8* a1, u8* a2) {
     s32 result = 0;
     s32 v3 = 0;
 
-  result = mem<s16>(a1 + 50);
+  result = at<s16>(a1, 50);
   v3 = G<s32>(0x805ABDF8) + 43896 * result;
   if ( mem<u32>(v3 + 336) )
   {
@@ -267,11 +267,11 @@ s32 pl_waza057_calc(u8* a1, u8* a2) {
     s32 v11 = 0;
     u32 v12 = 0;
 
-  v2 = mem<s16>(a1 + 50);
+  v2 = at<s16>(a1, 50);
   v3 = G<s32>(0x805ABDF8);
-  v4 = 43896 * mem<s16>(a1 + 48);
+  v4 = 43896 * at<s16>(a1, 48);
   mem<u32>(a2) = 1;
-  v5 = mem<u16>(a1 + 30) & 0xF0;
+  v5 = at<u16>(a1, 30) & 0xF0;
   v6 = v3 + v4;
   v7 = mem<u32>(v3 + v4 + 56);
   v8 = P((u32*)(v3 + 43896 * v2));
@@ -281,7 +281,7 @@ s32 pl_waza057_calc(u8* a1, u8* a2) {
   }
   else
   {
-    if ( (mem<u16>(a1 + 30) & 0xF0u) >= 0x40 )
+    if ( (at<u16>(a1, 30) & 0xF0u) >= 0x40 )
     {
 LABEL_23:
       v9 = mem<u32>(v8 + (107));
@@ -307,7 +307,7 @@ LABEL_23:
     }
     else
     {
-      if ( (mem<u16>(a1 + 30) & 0xF0u) >= 0x20 || v5 != 16 )
+      if ( (at<u16>(a1, 30) & 0xF0u) >= 0x20 || v5 != 16 )
         goto LABEL_23;
       v9 = mem<u32>(v8 + (104));
       if ( v9 != 7 )
@@ -328,9 +328,9 @@ LABEL_23:
   }
 LABEL_24:
   v12 = (s32)((u64)(1374389535LL * v7 * mem<s16>(gc<u8>(0x8031B278) + 2 * (v9))) >> 32) >> 5;
-  mem<u32>(a2 + 48) = P(v12 + (v12 >> 31));
+  at<u32>(a2, 48) = P(v12 + (v12 >> 31));
   mem<u32>(v6 + 56) = 0;
-  return btl_damage(mem<s16>(a1 + 50), P(mem<u32>(a2 + 48)), 0, 3);
+  return btl_damage(at<s16>(a1, 50), at<u32>(a2, 48), 0, 3);
 }
 
 // 800E9F34 btl_dmg_post_calc__FP17_BTL_JUDGMENT_REQP16BTL_JUDGMENT_TBL
@@ -353,24 +353,24 @@ s32 btl_dmg_post_calc(u8* a1, u8* a2) {
     s32 v19 = 0;
     s32 v20 = 0;
 
-  v4 = mem<s16>(a1 + 50);
-  result = 43896 * mem<s16>(a1 + 48);
+  v4 = at<s16>(a1, 50);
+  result = 43896 * at<s16>(a1, 48);
   v6 = G<s32>(0x805ABDF8) + result;
   v7 = G<s32>(0x805ABDF8) + 43896 * v4;
   if ( mem<u32>(a2) != 1 )
     return result;
-  result = mem<s16>(a1 + 54);
+  result = at<s16>(a1, 54);
   if ( result != 3 )
   {
     if ( result >= 3 )
       return result;
-    if ( mem<u16>(a1 + 54) )
+    if ( at<u16>(a1, 54) )
     {
       if ( result >= 0 )
       {
-        if ( mem<u16>(a1 + 56) == 30 )
+        if ( at<u16>(a1, 56) == 30 )
         {
-          v17 = mem<u32>(a2 + 48);
+          v17 = at<u32>(a2, 48);
           if ( v17 > 0 )
           {
             mem<f32>(v7 + 42740) = mem<f32>(v7 + 72) + mem<f32>(v7 + 84);
@@ -382,17 +382,17 @@ s32 btl_dmg_post_calc(u8* a1, u8* a2) {
             mem<s32>(gc<u8>(0x80343314)) = P(v17);
             if ( result == 1 )
             {
-              b_add_judgment_list( mem<s16>(a1 + 48), mem<s16>(a1 + 48), 2, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
+              b_add_judgment_list( at<s16>(a1, 48), at<s16>(a1, 48), 2, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
               result = make_efc( mem<s16>(gc<u8>(0x805AB86A)), P(v7 + 156), 0, P(v7 + 42600), 0, 0.0f, 0.0f, 0.0f, 1.0f);
             }
             else
             {
-              b_add_judgment_list( mem<s16>(a1 + 48), mem<s16>(a1 + 48), 2, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
+              b_add_judgment_list( at<s16>(a1, 48), at<s16>(a1, 48), 2, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
               result = make_efc( mem<s16>(gc<u8>(0x805AB86C)), P(v7 + 156), 0, P(v7 + 42600), 0, 0.0f, 0.0f, 0.0f, 1.0f);
             }
           }
         }
-        if ( mem<u16>(a2 + 12) == 2 )
+        if ( at<u16>(a2, 12) == 2 )
           goto LABEL_99;
         result = pl_fm_equip_check(mem<s16>(v6 + 2), 77);
         if ( !result )
@@ -427,28 +427,28 @@ s32 btl_dmg_post_calc(u8* a1, u8* a2) {
         {
           v18 = 0;
         }
-        if ( v18 && (result = mem<u32>(v7 + 336), result >= 4) && (v19 = mem<u32>(a2 + 48), v19 > 0) && result <= v19 )
+        if ( v18 && (result = mem<u32>(v7 + 336), result >= 4) && (v19 = at<u32>(a2, 48), v19 > 0) && result <= v19 )
         {
-          mem<u32>(a2 + 48) = P(result - 4);
+          at<u32>(a2, 48) = P(result - 4);
         }
         else
         {
 LABEL_99:
-          if ( mem<u16>(a1 + 56) == 9 )
+          if ( at<u16>(a1, 56) == 9 )
           {
             result = mem<u32>(v7 + 336);
             if ( result >= 4 )
             {
-              v20 = mem<u32>(a2 + 48);
+              v20 = at<u32>(a2, 48);
               if ( v20 > 0 && result <= v20 )
-                mem<u32>(a2 + 48) = P(result - 4);
+                at<u32>(a2, 48) = P(result - 4);
             }
           }
         }
       }
       return result;
     }
-    v13 = mem<s16>(a1 + 56);
+    v13 = at<s16>(a1, 56);
     if ( v13 != 39 )
     {
       if ( v13 < 39 )
@@ -460,9 +460,9 @@ LABEL_99:
             result = mem<u32>(v7 + 336);
             if ( result >= 4 )
             {
-              v14 = mem<u32>(a2 + 48);
+              v14 = at<u32>(a2, 48);
               if ( v14 > 0 && result <= v14 )
-                mem<u32>(a2 + 48) = P(result - 1);
+                at<u32>(a2, 48) = P(result - 1);
             }
           }
           goto LABEL_55;
@@ -474,7 +474,7 @@ LABEL_99:
         if ( v13 != 58 )
         {
 LABEL_55:
-          if ( mem<u16>(a2 + 12) != 2 )
+          if ( at<u16>(a2, 12) != 2 )
           {
             result = pl_fm_equip_check(mem<s16>(v6 + 2), 77);
             if ( result )
@@ -511,15 +511,15 @@ LABEL_55:
               }
               if ( v15 )
               {
-                v16 = mem<s16>(a1 + 50);
+                v16 = at<s16>(a1, 50);
                 if ( v16 >= 3 )
                 {
                   result = G<s32>(0x805ABDF8) + 1966080 + 4 * v16;
                   if ( mem<s32>(result - 28320) >= 4 )
                   {
                     result = mem<u32>(v7 + 336);
-                    if ( result <= mem<u32>(a2 + 48) )
-                      mem<u32>(a2 + 48) = P(result - 1);
+                    if ( result <= at<u32>(a2, 48) )
+                      at<u32>(a2, 48) = P(result - 1);
                   }
                 }
               }
@@ -528,7 +528,7 @@ LABEL_55:
           return result;
         }
 LABEL_47:
-        result = mem<u32>(a2 + 48);
+        result = at<u32>(a2, 48);
         if ( result > 0 && mem<u32>(v7 + 336) <= result )
         {
           result = v7 + 0x10000;
@@ -543,7 +543,7 @@ LABEL_47:
         goto LABEL_55;
       }
     }
-    result = mem<u32>(a2 + 48);
+    result = at<u32>(a2, 48);
     if ( result > 0 && mem<u32>(v7 + 336) <= result )
     {
       result = v7 + 0x10000;
@@ -557,17 +557,17 @@ LABEL_47:
     }
     goto LABEL_55;
   }
-  v8 = mem<s16>(a1 + 56);
+  v8 = at<s16>(a1, 56);
   if ( v8 == 93 )
   {
-    v9 = mem<u16>(a1 + 30) & 0xF0;
+    v9 = at<u16>(a1, 30) & 0xF0;
     if ( v9 == 64 )
     {
       v10 = mem<u32>(v7 + 424);
     }
     else
     {
-      if ( (mem<u16>(a1 + 30) & 0xF0u) >= 0x40 )
+      if ( (at<u16>(a1, 30) & 0xF0u) >= 0x40 )
         goto LABEL_33;
       if ( v9 == 32 )
       {
@@ -588,7 +588,7 @@ LABEL_47:
         }
         goto LABEL_34;
       }
-      if ( (mem<u16>(a1 + 30) & 0xF0u) < 0x20 && v9 == 16 )
+      if ( (at<u16>(a1, 30) & 0xF0u) < 0x20 && v9 == 16 )
       {
         v10 = mem<u32>(v7 + 416);
         if ( v10 != 7 )
@@ -614,14 +614,14 @@ LABEL_33:
     }
 LABEL_34:
     result = (u32)((u64)(1374389535LL * mem<u32>(v6 + 56) * mem<s16>(gc<u8>(0x8031B278) + 2 * (v10))) >> 32) >> 31;
-    mem<u32>(a2 + 48) = P(mem<u32>(v6 + 56) * mem<s16>(gc<u8>(0x8031B278) + 2 * (v10)) / 100);
+    at<u32>(a2, 48) = P(mem<u32>(v6 + 56) * mem<s16>(gc<u8>(0x8031B278) + 2 * (v10)) / 100);
     return result;
   }
   if ( v8 == 7 )
   {
     result = mem<u32>(v7 + 336);
-    if ( result <= mem<u32>(a2 + 48) )
-      mem<u32>(a2 + 48) = P(result - 1);
+    if ( result <= at<u32>(a2, 48) )
+      at<u32>(a2, 48) = P(result - 1);
   }
   return result;
 }
@@ -632,10 +632,10 @@ s32 btl_sp007_calc(u8* a1, u8* a2) {
     s32 v3 = 0;
 
   v2 = G<s32>(0x805ABDF8);
-  v3 = 43896 * mem<s16>(a1 + 50);
+  v3 = 43896 * at<s16>(a1, 50);
   mem<u32>(a2) = 1;
-  mem<u32>(a2 + 48) = P(mem<u32>(v2 + v3 + 344) * mem<u32>(a1 + 12) / 100);
-  return btl_damage(mem<s16>(a1 + 50), P(mem<u32>(a2 + 48)), 0, 3);
+  at<u32>(a2, 48) = P(mem<u32>(v2 + v3 + 344) * at<u32>(a1, 12) / 100);
+  return btl_damage(at<s16>(a1, 50), at<u32>(a2, 48), 0, 3);
 }
 
 // 800EA6BC pl_waza045_calc__FP17_BTL_JUDGMENT_REQP16BTL_JUDGMENT_TBL
@@ -649,12 +649,12 @@ s32 pl_waza045_calc(u8* a1, u8* a2) {
     char v9 = 0;
     s32 v10 = 0;
 
-  v3 = mem<s16>(a1 + 48);
-  v4 = 43896 * mem<s16>(a1 + 50);
+  v3 = at<s16>(a1, 48);
+  v4 = 43896 * at<s16>(a1, 50);
   result = G<s32>(0x805ABDF8) + 589824;
   v6 = P((u32*)(G<s32>(0x805ABDF8) + v4));
   v7 = mem<s16>(G<s32>(0x805ABDF8) + v4 + 12);
-  if ( v7 != mem<u32>(G<s32>(0x805ABDF8) + 614712) && mem<u32>(a2) && mem<s32>(a2 + 48) > 0 )
+  if ( v7 != mem<u32>(G<s32>(0x805ABDF8) + 614712) && mem<u32>(a2) && at<s32>(a2, 48) > 0 )
   {
     v8 = 0;
     v9 = mem<u8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17);
@@ -675,7 +675,7 @@ s32 pl_waza045_calc(u8* a1, u8* a2) {
     result = rand();
     if ( v10 > result % 101 )
     {
-      mem<u16>(a2 + 46) = 2;
+      at<u16>(a2, 46) = 2;
       mem<u32>(v6 + (70)) = P(mem<u32>(v6 + (71)));
       return b_speed_reel_cheange_req();
     }
@@ -696,8 +696,8 @@ s32 pl_waza147_calc(u8* a1, u8* a2) {
     s32 v10 = 0;
     s32 v11 = 0;
 
-  v2 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50);
-  v3 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 48);
+  v2 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50);
+  v3 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 48);
   if ( mem<s32>(v2 + 43032) <= 0 && mem<s32>(v2 + 43036) <= 0 )
     return b_mess_entry(mem<s16>(v3 + 12), 0, 29, 1);
   v5 = v2 + 8;
@@ -761,8 +761,8 @@ s32 pl_swep029_calc(u8* a1, u8* a2) {
     u32 v8 = 0;
     s32 v9 = 0;
 
-  v2 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50);
-  v3 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 48);
+  v2 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50);
+  v3 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 48);
   if ( mem<s32>(v2 + 43032) <= 0 && mem<s32>(v2 + 43036) <= 0 )
     return b_mess_entry(mem<s16>(v3 + 12), 0, 29, 1);
   v5 = v2 + 8;
@@ -825,82 +825,82 @@ s32 btl_pre_calc(u8* a1, u8* a2) {
     s32 v12 = 0;
 
   v2 = P(a1);
-  v3 = mem<s16>(a1 + 54);
+  v3 = at<s16>(a1, 54);
   if ( v3 == 3 )
   {
-    if ( mem<u16>(a1 + 56) == 214 )
+    if ( at<u16>(a1, 56) == 214 )
     {
-      v12 = mem<s16>(a1 + 58);
+      v12 = at<s16>(a1, 58);
       if ( v12 == 2 )
       {
-        mem<u16>(a2 + 4) &= 0xF0u;
-        mem<u16>(a2 + 4) |= 2u;
-        mem<u16>(a1 + 30) = P(mem<u16>(a2 + 4));
+        at<u16>(a2, 4) &= 0xF0u;
+        at<u16>(a2, 4) |= 2u;
+        at<u16>(a1, 30) = P(at<u16>(a2, 4));
       }
       else if ( v12 >= 2 )
       {
         if ( v12 < 4 )
         {
-          mem<u16>(a2 + 4) &= 0xF0u;
-          mem<u16>(a2 + 4) |= 4u;
-          mem<u16>(a1 + 30) = P(mem<u16>(a2 + 4));
+          at<u16>(a2, 4) &= 0xF0u;
+          at<u16>(a2, 4) |= 4u;
+          at<u16>(a1, 30) = P(at<u16>(a2, 4));
         }
       }
       else if ( v12 >= 1 )
       {
-        mem<u16>(a2 + 4) &= 0xF0u;
-        mem<u16>(a2 + 4) |= 1u;
-        mem<u16>(a1 + 30) = P(mem<u16>(a2 + 4));
+        at<u16>(a2, 4) &= 0xF0u;
+        at<u16>(a2, 4) |= 1u;
+        at<u16>(a1, 30) = P(at<u16>(a2, 4));
       }
     }
   }
-  else if ( v3 < 3 && !mem<u16>(a1 + 54) )
+  else if ( v3 < 3 && !at<u16>(a1, 54) )
   {
-    v4 = mem<s16>(a1 + 56);
+    v4 = at<s16>(a1, 56);
     if ( v4 == 114 )
     {
-      if ( mem<u16>(a1 + 58) == 1 )
-        mem<u32>(a1 + 16) = 100;
+      if ( at<u16>(a1, 58) == 1 )
+        at<u32>(a1, 16) = 100;
       else
-        mem<u32>(a1 + 16) = 10;
+        at<u32>(a1, 16) = 10;
     }
     else if ( v4 >= 114 )
     {
       if ( v4 == 149 )
       {
-        mem<u16>(a1 + 58) = 1;
+        at<u16>(a1, 58) = 1;
       }
       else if ( v4 == 138 )
       {
-        v5 = mem<s16>(a1 + 58);
+        v5 = at<s16>(a1, 58);
         if ( v5 == 2 )
         {
-          mem<u16>(a2 + 4) &= 0xF0u;
-          mem<u16>(a2 + 4) |= 2u;
-          mem<u16>(a1 + 30) = P(mem<u16>(a2 + 4));
+          at<u16>(a2, 4) &= 0xF0u;
+          at<u16>(a2, 4) |= 2u;
+          at<u16>(a1, 30) = P(at<u16>(a2, 4));
         }
         else if ( v5 >= 2 )
         {
           if ( v5 < 4 )
           {
-            mem<u16>(a2 + 4) &= 0xF0u;
-            mem<u16>(a2 + 4) |= 4u;
-            mem<u16>(a1 + 30) = P(mem<u16>(a2 + 4));
+            at<u16>(a2, 4) &= 0xF0u;
+            at<u16>(a2, 4) |= 4u;
+            at<u16>(a1, 30) = P(at<u16>(a2, 4));
           }
         }
         else if ( v5 >= 1 )
         {
-          mem<u16>(a2 + 4) &= 0xF0u;
-          mem<u16>(a2 + 4) |= 1u;
-          mem<u16>(a1 + 30) = P(mem<u16>(a2 + 4));
+          at<u16>(a2, 4) &= 0xF0u;
+          at<u16>(a2, 4) |= 1u;
+          at<u16>(a1, 30) = P(at<u16>(a2, 4));
         }
       }
     }
     else if ( v4 == 67 )
     {
       v7 = G<s32>(0x805ABDF8);
-      v8 = mem<s16>(a1 + 50);
-      mem<u16>(a1 + 32) &= ~0x8000u;
+      v8 = at<s16>(a1, 50);
+      at<u16>(a1, 32) &= ~0x8000u;
       a1 = P((u8*)(43896 * v8));
       at<u16>(v2, 32) &= ~0x4000u;
       at<u16>(v2, 32) &= ~0x2000u;
@@ -938,7 +938,7 @@ s32 btl_pre_calc(u8* a1, u8* a2) {
     {
       if ( v4 < 82 && v4 >= 75 )
       {
-        a1 = P((u8*)(43896 * mem<s16>(a1 + 50)));
+        a1 = P((u8*)(43896 * at<s16>(a1, 50)));
         v11 = P(&a1[G<s32>(0x805ABDF8)]);
         switch ( at<u16>(v2, 56) )
         {
@@ -984,14 +984,14 @@ s32 btl_pre_calc(u8* a1, u8* a2) {
     }
     else if ( v4 == 62 )
     {
-      v6 = mem<s16>(a1 + 58);
+      v6 = at<s16>(a1, 58);
       if ( v6 == 2 )
       {
-        mem<u16>(a1 + 74) = 25;
+        at<u16>(a1, 74) = 25;
       }
       else if ( v6 == 1 )
       {
-        a1 = P((u8*)mem<s16>(a1 + 40));
+        a1 = P((u8*)at<s16>(a1, 40));
         at<u16>(v2, 40) = P((u16)a1 + 25);
       }
     }
@@ -1008,19 +1008,19 @@ s32 pl_waza148_calc(u8* a1, u8* a2) {
     s32 v6 = 0;
     s32 v7 = 0;
 
-  v2 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 48)));
-  v3 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50);
-  if ( mem<s16>(a1 + 58) == mem<s16>(a1 + 60) )
+  v2 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 48)));
+  v3 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50);
+  if ( at<s16>(a1, 58) == at<s16>(a1, 60) )
   {
     v4 = mem<u32>(v3 + 21872);
-    v5 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50)));
+    v5 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50)));
     v6 = 0;
     v7 = v4 + 1;
     if ( v4 >= 0 )
     {
       do
       {
-        if ( mem<u32>(v5 + (5482)) == mem<u32>(a1 + 64) && mem<u32>(v5 + (5469)) )
+        if ( mem<u32>(v5 + (5482)) == at<u32>(a1, 64) && mem<u32>(v5 + (5469)) )
           v6 += mem<u32>(v5 + (5481));
         v5 += 16;
         --v7;
@@ -1036,7 +1036,7 @@ s32 pl_waza148_calc(u8* a1, u8* a2) {
       mem<f32>(v3 + 42756) = mem<f32>(v2 + (19)) + mem<f32>(v2 + (22));
       mem<f32>(v3 + 42760) = mem<f32>(v2 + (20)) + mem<f32>(v2 + (23));
       mem<s32>(gc<u8>(0x80343410)) = P(v6);
-      b_add_judgment_list( mem<s16>(a1 + 48), mem<s16>(a1 + 48), 9, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
+      b_add_judgment_list( at<s16>(a1, 48), at<s16>(a1, 48), 9, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
       return make_efc( mem<s16>(gc<u8>(0x805AB868)), P(v3 + 156), 0, P(v3 + 42600), 0, 0.0f, 0.0f, 0.0f, 1.0f);
     }
   }
@@ -1058,7 +1058,7 @@ s32 pl_waza144_calc(u8* a1, u8* a2) {
     s32 v11 = 0;
     s32 v12 = 0;
 
-  v3 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50);
+  v3 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50);
   v4 = mem<u32>(v3 + 464);
   v5 = mem<s16>(v3 + 518);
   v6 = mem<s16>(v3 + 520);
@@ -1127,13 +1127,13 @@ LABEL_22:
   v4 = 10;
 LABEL_24:
   if ( v4 == 10 )
-    return b_damage_mess_entry(mem<s16>(a1 + 50), 2, 0, 0);
+    return b_damage_mess_entry(at<s16>(a1, 50), 2, 0, 0);
   mem<u32>(v3 + 336) = 0;
-  mem<u16>(a2 + 16) |= 4u;
-  mem<u16>(a2 + 8) = 1;
-  b_damage_mess_entry(mem<s16>(a1 + 50), 0, 0, 0);
+  at<u16>(a2, 16) |= 4u;
+  at<u16>(a2, 8) = 1;
+  b_damage_mess_entry(at<s16>(a1, 50), 0, 0, 0);
   make_efc( 59, P(v3 + 156), 0, P(v3 + 42600), 0, (f32)(mem<f32>(v3 + 72) + mem<f32>(v3 + 84)), (f32)(mem<f32>(v3 + 76) + mem<f32>(v3 + 88)), (f32)(mem<f32>(v3 + 80) + mem<f32>(v3 + 92)), 1.0f);
-  mem<u16>(G<s32>(0x805ABDF8) + 1900544 + 2 * mem<s16>(a1 + 50) + 21070) = 0;
+  mem<u16>(G<s32>(0x805ABDF8) + 1900544 + 2 * at<s16>(a1, 50) + 21070) = 0;
   { vibration_entry(23); return 0; }
 }
 
@@ -1156,7 +1156,7 @@ s32 sub_800EB354(s32 a1) {
 
 // 800EB398 btl_sp002_calc__FP17_BTL_JUDGMENT_REQP16BTL_JUDGMENT_TBL
 s32 btl_sp002_calc(u8* a1, u8* a2) {
-  return btl_damage(mem<s16>(a1 + 50), -mem<u32>(a1 + 12), 0, 3);
+  return btl_damage(at<s16>(a1, 50), -at<u32>(a1, 12), 0, 3);
 }
 
 // 800EB3CC btl_sp001_calc__FP17_BTL_JUDGMENT_REQP16BTL_JUDGMENT_TBL
@@ -1165,17 +1165,17 @@ s32 btl_sp001_calc(u8* a1, u8* a2) {
     s32 v3 = 0;
 
   v2 = G<s32>(0x805ABDF8);
-  v3 = 43896 * mem<s16>(a1 + 50);
+  v3 = 43896 * at<s16>(a1, 50);
   mem<u32>(a2) = 1;
-  mem<u32>(a2 + 48) = P(mem<u32>(v2 + v3 + 344) * mem<u32>(a1 + 12) / 100);
-  return btl_damage(mem<s16>(a1 + 50), P(mem<u32>(a2 + 48)), 0, 3);
+  at<u32>(a2, 48) = P(mem<u32>(v2 + v3 + 344) * at<u32>(a1, 12) / 100);
+  return btl_damage(at<s16>(a1, 50), at<u32>(a2, 48), 0, 3);
 }
 
 // 800EB444 pl_item031_calc__FP17_BTL_JUDGMENT_REQP16BTL_JUDGMENT_TBL
 s32 pl_item031_calc(u8* a1, u8* a2) {
     s32 v2 = 0;
 
-  v2 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50);
+  v2 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50);
   mem<u32>(v2 + 588) = P((s16)((&g_frameCount)[53 * mem<s16>(v2 + 2) + 838]));
   set_string_dic(12, 0, mem<s16>(v2 + 2));
   return b_mess_entry(mem<s16>(v2 + 12), 0, 79, 1);
@@ -1186,23 +1186,23 @@ s32 pl_item014_calc(u8* a1, u8* a2) {
     s32 v3 = 0;
     s32 v4 = 0;
 
-  v3 = mem<s16>(a1 + 50);
+  v3 = at<s16>(a1, 50);
   v4 = G<s32>(0x805ABDF8) + 43896 * v3;
   if ( mem<u32>(v4 + 584) )
     return b_damage_mess_entry(v3, 14, 0, 0);
   if ( (mem<u32>(v4 + 536) & 1) != 0 )
   {
-    b_mess_entry(mem<s16>(a1 + 48), 0, 74, 1);
-    return b_damage_mess_entry(mem<s16>(a1 + 50), 14, 0, 0);
+    b_mess_entry(at<s16>(a1, 48), 0, 74, 1);
+    return b_damage_mess_entry(at<s16>(a1, 50), 14, 0, 0);
   }
   else
   {
     set_string_dic(12, 0, mem<s16>(v4 + 2));
-    b_mess_entry(mem<s16>(a1 + 50), 0, 75, 1);
-    b_damage_mess_entry(mem<s16>(a1 + 50), 19, 0, 0);
-    b_damage_mess_entry(mem<s16>(a1 + 50), 20, 0, 0);
-    b_damage_mess_entry(mem<s16>(a1 + 50), 21, 0, 0);
-    b_damage_mess_entry(mem<s16>(a1 + 50), 22, 0, 0);
+    b_mess_entry(at<s16>(a1, 50), 0, 75, 1);
+    b_damage_mess_entry(at<s16>(a1, 50), 19, 0, 0);
+    b_damage_mess_entry(at<s16>(a1, 50), 20, 0, 0);
+    b_damage_mess_entry(at<s16>(a1, 50), 21, 0, 0);
+    b_damage_mess_entry(at<s16>(a1, 50), 22, 0, 0);
     mem<u32>(v4 + 536) |= 1u;
     mem<u32>(v4 + 540) = 4;
     return b_speed_reel_cheange_req();
@@ -1227,16 +1227,16 @@ s32 b_get_hangeki(u8* a1, s32 a2) {
   }
   if ( a2 == 32 )
   {
-    if ( mem<u16>(a1 + 42804) )
+    if ( at<u16>(a1, 42804) )
       return 100;
     v5 = 0;
-    if ( (mem<u32>(a1 + 568) & 2) != 0 )
+    if ( (at<u32>(a1, 568) & 2) != 0 )
       v5 = 75;
-    if ( mem<u32>(a1 + 496) > v5 )
-      v5 = mem<u32>(a1 + 496);
-    if ( mem<u16>(a1 + 516) == 34 )
+    if ( at<u32>(a1, 496) > v5 )
+      v5 = at<u32>(a1, 496);
+    if ( at<u16>(a1, 516) == 34 )
       v5 += mem<s32>(gc<u8>(0x80325044));
-    if ( mem<u16>(a1 + 518) == 34 )
+    if ( at<u16>(a1, 518) == 34 )
       v5 += mem<s32>(gc<u8>(0x80325044));
     v6 = P(a1 + 4);
     if ( at<u16>(v6, 516) == 34 )
@@ -1249,16 +1249,16 @@ s32 b_get_hangeki(u8* a1, s32 a2) {
   }
   else if ( a2 == 16 )
   {
-    if ( mem<u16>(a1 + 42804) )
+    if ( at<u16>(a1, 42804) )
       return 100;
     v3 = 0;
-    if ( (mem<u32>(a1 + 568) & 1) != 0 )
+    if ( (at<u32>(a1, 568) & 1) != 0 )
       v3 = 75;
-    if ( mem<u32>(a1 + 492) > v3 )
-      v3 = mem<u32>(a1 + 492);
-    if ( mem<u16>(a1 + 516) == 34 )
+    if ( at<u32>(a1, 492) > v3 )
+      v3 = at<u32>(a1, 492);
+    if ( at<u16>(a1, 516) == 34 )
       v3 += mem<s32>(gc<u8>(0x80325044));
-    if ( mem<u16>(a1 + 518) == 34 )
+    if ( at<u16>(a1, 518) == 34 )
       v3 += mem<s32>(gc<u8>(0x80325044));
     v4 = P(a1 + 4);
     if ( at<u16>(v4, 516) == 34 )
@@ -1279,16 +1279,16 @@ s32 b_le_drain_custom(u8* a1, u8* a2) {
     s32 v4 = 0;
     s32 v5 = 0;
 
-  v2 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 48)));
-  v3 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50)));
-  if ( mem<u16>(a1 + 54) == 3 )
+  v2 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 48)));
+  v3 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50)));
+  if ( at<u16>(a1, 54) == 3 )
   {
-    v4 = mem<s16>(a1 + 56);
+    v4 = at<s16>(a1, 56);
     if ( v4 == 183 )
     {
-      if ( mem<u16>(a2 + 18) )
+      if ( at<u16>(a2, 18) )
       {
-        v5 = mem<u32>(a2 + 48);
+        v5 = at<u32>(a2, 48);
         if ( v5 )
           goto LABEL_16;
       }
@@ -1304,17 +1304,17 @@ s32 b_le_drain_custom(u8* a1, u8* a2) {
       {
         if ( v4 == 105 )
         {
-          if ( mem<u16>(a2 + 18) )
-            return btl_damage(mem<s16>(a1 + 48), -mem<u32>(a2 + 48), 0, 3);
+          if ( at<u16>(a2, 18) )
+            return btl_damage(at<s16>(a1, 48), -at<u32>(a2, 48), 0, 3);
           else
-            return b_damage_mess_entry(mem<s16>(a1 + 48), 14, 0, 0);
+            return b_damage_mess_entry(at<s16>(a1, 48), 14, 0, 0);
         }
         if ( v4 != 40 )
           return (s32)a1;
       }
-      if ( mem<u16>(a2 + 18) )
+      if ( at<u16>(a2, 18) )
       {
-        v5 = mem<u32>(a2 + 48);
+        v5 = at<u32>(a2, 48);
         if ( v5 )
         {
 LABEL_16:
@@ -1325,7 +1325,7 @@ LABEL_16:
           mem<f32>(v3 + (10689)) = mem<f32>(v2 + (19)) + mem<f32>(v2 + (22));
           mem<f32>(v3 + (10690)) = mem<f32>(v2 + (20)) + mem<f32>(v2 + (23));
           mem<s32>(gc<u8>(0x80343314)) = P(v5);
-          b_add_judgment_list( mem<s16>(a1 + 48), mem<s16>(a1 + 48), 2, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
+          b_add_judgment_list( at<s16>(a1, 48), at<s16>(a1, 48), 2, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
           return make_efc( mem<s16>(gc<u8>(0x805AB868)), P(v3 + 39), 0, P(v3 + 10650), 0, 0.0f, 0.0f, 0.0f, 1.0f);
         }
       }
@@ -1402,17 +1402,17 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
   v5 = 0;
   switch ( a2 )
   {
-    case '(': if ( a3 ) v5 = mem<u32>(a1 + 344) / a3 >= mem<u32>(a1 + 336); break; case ')':
+    case '(': if ( a3 ) v5 = at<u32>(a1, 344) / a3 >= at<u32>(a1, 336); break; case ')':
       if ( a3 )
-        v5 = mem<u32>(a1 + 344) / a3 <= mem<u32>(a1 + 336);
+        v5 = at<u32>(a1, 344) / a3 <= at<u32>(a1, 336);
       break;
     case '*':
       if ( a3 )
-        v5 = mem<u32>(a1 + 336) <= a3;
+        v5 = at<u32>(a1, 336) <= a3;
       break;
     case '+':
       if ( a3 )
-        v5 = mem<u32>(a1 + 336) >= a3;
+        v5 = at<u32>(a1, 336) >= a3;
       break;
     case ',':
       if ( a3 )
@@ -1538,7 +1538,7 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
         v24 += 43896;
       }
       while ( v23 < 7 );
-      if ( mem<u32>(a1 + 368) == v22 )
+      if ( at<u32>(a1, 368) == v22 )
         v5 = 1;
       break;
     case '9':
@@ -1658,30 +1658,30 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
         v5 = 1;
       break;
     case 'C':
-      v5 = (&G<s32>(0x804A2CA8))[0] + a3 <= mem<u32>(a1 + 324);
+      v5 = (&G<s32>(0x804A2CA8))[0] + a3 <= at<u32>(a1, 324);
       break;
     case 'D':
-      v5 = (&G<s32>(0x804A2CA8))[0] >= mem<u32>(a1 + 324) + a3;
+      v5 = (&G<s32>(0x804A2CA8))[0] >= at<u32>(a1, 324) + a3;
       break;
     case 'E':
-      v5 = mem<s16>(a1 + 43778) >= a3;
+      v5 = at<s16>(a1, 43778) >= a3;
       break;
     case 'F':
-      v5 = mem<s16>(a1 + 43780) >= a3;
+      v5 = at<s16>(a1, 43780) >= a3;
       break;
     case 'G':
-      v5 = (mem<u16>(a1 + 43780) & 1) == 0;
+      v5 = (at<u16>(a1, 43780) & 1) == 0;
       break;
     case 'H':
-      v5 = (mem<u16>(a1 + 43780) & 1) == 1;
+      v5 = (at<u16>(a1, 43780) & 1) == 1;
       break;
     case 'I':
       if ( a3 )
-        v5 = mem<s16>(a1 + 43780) % a3 == 0;
+        v5 = at<s16>(a1, 43780) % a3 == 0;
       break;
     case 'J':
       if ( a3 )
-        v5 = mem<s16>(a1 + 43780) % a3 != 0;
+        v5 = at<s16>(a1, 43780) % a3 != 0;
       break;
     case 'K':
       v42 = 3;
@@ -1698,33 +1698,33 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
         v5 = 1;
       break;
     case 'L':
-      v5 = (mem<u32>(a1 + 572) & 8) != 0;
+      v5 = (at<u32>(a1, 572) & 8) != 0;
       break;
     case 'M':
-      v5 = (mem<u32>(a1 + 572) & 0x10) != 0;
+      v5 = (at<u32>(a1, 572) & 0x10) != 0;
       break;
     case 'N':
-      v5 = (mem<u32>(a1 + 572) & 0x20) != 0;
+      v5 = (at<u32>(a1, 572) & 0x20) != 0;
       break;
     case 'O':
-      v5 = (mem<u32>(a1 + 572) & 0x40) != 0;
+      v5 = (at<u32>(a1, 572) & 0x40) != 0;
       break;
     case 'P':
-      v5 = mem<s16>(a1 + 43772) >= a3;
+      v5 = at<s16>(a1, 43772) >= a3;
       break;
     case 'Q':
-      v5 = mem<s16>(a1 + 43776) >= a3;
+      v5 = at<s16>(a1, 43776) >= a3;
       break;
     case 'R':
-      v5 = mem<s16>(a1 + 43774) >= a3;
+      v5 = at<s16>(a1, 43774) >= a3;
       break;
     case 'S':
-      v44 = mem<u32>(a1 + 572);
+      v44 = at<u32>(a1, 572);
       if ( (v44 & 8) != 0 )
         v5 = (v44 & 0x10) != 0;
       break;
     case 'T':
-      v45 = mem<u32>(a1 + 572);
+      v45 = at<u32>(a1, 572);
       if ( (v45 & 0x20) != 0 )
         v5 = (v45 & 0x40) != 0;
       break;
@@ -1764,7 +1764,7 @@ s32 b_check_chg_a(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
   v12 = 0;
   v13 = 1 << (rol32((a2 << 29) - ((u32)a2 >> 31), 3) + (a2 < 0));
   v14 = a2 / 8 + 43756;
-  while ( v12 < mem<u32>(a1 + 21872) )
+  while ( v12 < at<u32>(a1, 21872) )
   {
     if ( b_chg_a_hantei(P(a1), P(v11 + 21876), a2, a3) )
     {
@@ -1772,7 +1772,7 @@ s32 b_check_chg_a(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
       if ( a4 == -1 )
         return 1;
       v15 = P(a1);
-      for ( i = 0; i < mem<u32>(a1 + 21872); ++i )
+      for ( i = 0; i < at<u32>(a1, 21872); ++i )
       {
         if ( b_chg_a_hantei(P(a1), P(v15 + 21876), a4, a5) )
         {
@@ -1800,133 +1800,133 @@ s32 b_chg_a_hantei(u8* a1, u8* a2, s32 a3, s32 a4) {
       v4 = 0;
       break;
     case 1:
-      if ( (mem<u16>(a2 + 4) & 7) == 1 )
+      if ( (at<u16>(a2, 4) & 7) == 1 )
         v4 = mem<u32>(a2) != 0;
       break;
     case 2:
-      if ( (mem<u16>(a2 + 4) & 7) == 2 )
+      if ( (at<u16>(a2, 4) & 7) == 2 )
         v4 = mem<u32>(a2) != 0;
       break;
     case 3:
-      if ( (mem<u16>(a2 + 4) & 7) == 4 )
+      if ( (at<u16>(a2, 4) & 7) == 4 )
         v4 = mem<u32>(a2) != 0;
       break;
     case 4:
-      v4 = mem<s16>(a2 + 6);
+      v4 = at<s16>(a2, 6);
       break;
     case 5:
-      v4 = mem<s16>(a2 + 10) & mem<u32>(a2);
+      v4 = at<s16>(a2, 10) & mem<u32>(a2);
       break;
     case 6:
-      if ( mem<u16>(a2 + 12) == 2 )
+      if ( at<u16>(a2, 12) == 2 )
         v4 = mem<u32>(a2) != 0;
       break;
     case 7:
-      v4 = mem<u32>(a2 + 48) > 0;
+      v4 = at<u32>(a2, 48) > 0;
       break;
     case 8:
-      v4 = mem<s16>(a2 + 14) & mem<u32>(a2);
+      v4 = at<s16>(a2, 14) & mem<u32>(a2);
       break;
     case 9:
-      if ( (mem<u16>(a2 + 4) & 0xF0) == 0x10 && mem<u32>(a2) )
-        v4 = mem<u32>(a2 + 48) > 0;
+      if ( (at<u16>(a2, 4) & 0xF0) == 0x10 && mem<u32>(a2) )
+        v4 = at<u32>(a2, 48) > 0;
       break;
     case 10:
-      if ( (mem<u16>(a2 + 4) & 0xF0) == 0x20 && mem<u32>(a2) )
-        v4 = mem<u32>(a2 + 48) > 0;
+      if ( (at<u16>(a2, 4) & 0xF0) == 0x20 && mem<u32>(a2) )
+        v4 = at<u32>(a2, 48) > 0;
       break;
     case 11:
-      if ( (mem<u16>(a2 + 4) & 0xF0) == 0x40 && mem<u32>(a2) )
-        v4 = mem<u32>(a2 + 48) > 0;
+      if ( (at<u16>(a2, 4) & 0xF0) == 0x40 && mem<u32>(a2) )
+        v4 = at<u32>(a2, 48) > 0;
       break;
     case 12:
-      if ( (mem<u16>(a2 + 4) & 0xF0) == 0x80 && mem<u32>(a2) )
-        v4 = mem<u32>(a2 + 48) > 0;
+      if ( (at<u16>(a2, 4) & 0xF0) == 0x80 && mem<u32>(a2) )
+        v4 = at<u32>(a2, 48) > 0;
       break;
     case 13:
       v4 = 0;
       break;
     case 14:
-      v4 = (mem<u16>(a2 + 16) & 0x80) != 0;
+      v4 = (at<u16>(a2, 16) & 0x80) != 0;
       break;
     case 15:
-      v4 = (mem<u16>(a2 + 16) & 0x10) != 0;
+      v4 = (at<u16>(a2, 16) & 0x10) != 0;
       break;
     case 16:
-      v4 = (mem<u16>(a2 + 16) & 0x40) != 0;
+      v4 = (at<u16>(a2, 16) & 0x40) != 0;
       break;
     case 17:
-      v4 = (mem<u16>(a2 + 16) & 0x20) != 0;
+      v4 = (at<u16>(a2, 16) & 0x20) != 0;
       break;
     case 18:
-      v4 = (mem<u16>(a2 + 16) & 8) != 0;
+      v4 = (at<u16>(a2, 16) & 8) != 0;
       break;
     case 19:
-      v4 = mem<s16>(a2 + 30);
+      v4 = at<s16>(a2, 30);
       break;
     case 20:
-      v4 = mem<s16>(a2 + 32);
+      v4 = at<s16>(a2, 32);
       break;
     case 21:
-      v4 = mem<s16>(a2 + 18);
+      v4 = at<s16>(a2, 18);
       break;
     case 22:
       v4 = mem<u32>(&a1[4 * a4 + 43032]) == -1;
       break;
     case 23:
-      if ( mem<s16>(a2 + 24) == a4 )
-        v4 = mem<u16>(a2 + 22) == 0;
+      if ( at<s16>(a2, 24) == a4 )
+        v4 = at<u16>(a2, 22) == 0;
       break;
     case 24:
-      if ( mem<s16>(a2 + 24) == a4 )
-        v4 = mem<s16>(a2 + 22) == 4;
+      if ( at<s16>(a2, 24) == a4 )
+        v4 = at<s16>(a2, 22) == 4;
       break;
     case 25:
       v4 = 0;
       break;
     case 26:
-      v4 = mem<u32>(a1 + 43704) <= a4;
+      v4 = at<u32>(a1, 43704) <= a4;
       break;
     case 27:
-      v4 = (mem<u32>(a1 + 572) & 8) != 0;
+      v4 = (at<u32>(a1, 572) & 8) != 0;
       break;
     case 28:
-      v4 = (mem<u32>(a1 + 572) & 0x10) != 0;
+      v4 = (at<u32>(a1, 572) & 0x10) != 0;
       break;
     case 29:
-      v4 = (mem<u32>(a1 + 572) & 0x20) != 0;
+      v4 = (at<u32>(a1, 572) & 0x20) != 0;
       break;
     case 30:
-      v4 = (mem<u32>(a1 + 572) & 0x40) != 0;
+      v4 = (at<u32>(a1, 572) & 0x40) != 0;
       break;
     case 31:
-      if ( (mem<u32>(a1 + 572) & 8) != 0 )
-        v4 = (mem<u32>(a1 + 572) & 0x10) != 0;
+      if ( (at<u32>(a1, 572) & 8) != 0 )
+        v4 = (at<u32>(a1, 572) & 0x10) != 0;
       break;
     case 32:
-      if ( (mem<u32>(a1 + 572) & 0x20) != 0 )
-        v4 = (mem<u32>(a1 + 572) & 0x40) != 0;
+      if ( (at<u32>(a1, 572) & 0x20) != 0 )
+        v4 = (at<u32>(a1, 572) & 0x40) != 0;
       break;
     case 33:
-      if ( mem<s16>(a2 + 24) == a4 )
-        v4 = mem<s16>(a2 + 22) == 3;
+      if ( at<s16>(a2, 24) == a4 )
+        v4 = at<s16>(a2, 22) == 3;
       break;
     case 34:
-      if ( mem<s16>(a2 + 24) == a4 )
+      if ( at<s16>(a2, 24) == a4 )
       {
-        v5 = mem<s16>(a2 + 22);
+        v5 = at<s16>(a2, 22);
         if ( v5 == 1 || v5 == 2 )
           v4 = 1;
       }
       break;
     case 35:
-      v4 = mem<s16>(a1 + 43782) >= a4;
+      v4 = at<s16>(a1, 43782) >= a4;
       break;
     case 36:
-      v4 = mem<s16>(a1 + 43784) >= a4;
+      v4 = at<s16>(a1, 43784) >= a4;
       break;
     case 37:
-      v4 = mem<s16>(a1 + 43786) >= a4;
+      v4 = at<s16>(a1, 43786) >= a4;
       break;
     default:
       return v4;
@@ -1958,11 +1958,11 @@ s32 b_get_atr_d_atr(s32 a1, u8* a2) {
   {
     if ( a1 >= 5 )
       return 2;
-    v10 = mem<u32>(a2 + 440);
-    v11 = mem<s16>(a2 + 518);
-    v12 = mem<s16>(a2 + 520);
-    v13 = mem<s16>(a2 + 522);
-    v14 = mem<s16>(a2 + 516);
+    v10 = at<u32>(a2, 440);
+    v11 = at<s16>(a2, 518);
+    v12 = at<s16>(a2, 520);
+    v13 = at<s16>(a2, 522);
+    v14 = at<s16>(a2, 516);
     if ( v10 != 7 )
     {
       if ( v14 == 49 )
@@ -2019,17 +2019,17 @@ s32 b_get_atr_d_atr(s32 a1, u8* a2) {
   }
   else if ( a1 == 1 )
   {
-    if ( (mem<u32>(a2 + 548) & 1) != 0 )
+    if ( (at<u32>(a2, 548) & 1) != 0 )
     {
       return 1;
     }
     else
     {
-      v3 = mem<u32>(a2 + 432);
-      v4 = mem<s16>(a2 + 516);
-      v15 = mem<s16>(a2 + 518);
-      v16 = mem<s16>(a2 + 520);
-      v17 = mem<s16>(a2 + 522);
+      v3 = at<u32>(a2, 432);
+      v4 = at<s16>(a2, 516);
+      v15 = at<s16>(a2, 518);
+      v16 = at<s16>(a2, 520);
+      v17 = at<s16>(a2, 522);
       if ( v3 != 7 )
       {
         if ( v4 == 43 )
@@ -2089,11 +2089,11 @@ s32 b_get_atr_d_atr(s32 a1, u8* a2) {
   {
     if ( a1 < 1 )
       return 2;
-    v5 = mem<u32>(a2 + 436);
-    v6 = mem<s16>(a2 + 518);
-    v7 = mem<s16>(a2 + 520);
-    v8 = mem<s16>(a2 + 522);
-    v9 = mem<s16>(a2 + 516);
+    v5 = at<u32>(a2, 436);
+    v6 = at<s16>(a2, 518);
+    v7 = at<s16>(a2, 520);
+    v8 = at<s16>(a2, 522);
+    v9 = at<s16>(a2, 516);
     if ( v5 != 7 )
     {
       if ( v9 == 46 )
@@ -2154,7 +2154,7 @@ s32 b_get_atr_d_atr(s32 a1, u8* a2) {
 s32 b_get_d_atr_thunder(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 result = 0;
 
-  result = mem<u32>(a1 + 116);
+  result = at<u32>(a1, 116);
   if ( result != 7 )
   {
     if ( a2 == 49 )
@@ -2214,7 +2214,7 @@ s32 b_get_d_atr_thunder(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
 s32 b_get_d_atr_ice(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 result = 0;
 
-  result = mem<u32>(a1 + 112);
+  result = at<u32>(a1, 112);
   if ( result != 7 )
   {
     if ( a2 == 46 )
@@ -2274,7 +2274,7 @@ s32 b_get_d_atr_ice(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
 s32 b_get_d_atr_fire(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 result = 0;
 
-  result = mem<u32>(a1 + 108);
+  result = at<u32>(a1, 108);
   if ( result != 7 )
   {
     if ( a2 == 43 )
@@ -2373,7 +2373,7 @@ s32 b_get_pl_def(u8* a1, u8* a2) {
     s32 v43 = 0;
     s32 v44 = 0;
 
-  if ( mem<u16>(a1 + 2) == 1 && mem<u32>(a1 + 584) != 2 && mem<u32>(a1 + 508) == 67 )
+  if ( at<u16>(a1, 2) == 1 && at<u32>(a1, 584) != 2 && at<u32>(a1, 508) == 67 )
     return 0;
   v5 = 0;
   v6 = 0;
@@ -2459,17 +2459,17 @@ s32 b_get_pl_def(u8* a1, u8* a2) {
   }
   v20 = v9 / G<u8>(0x804A3294);
   v21 = v8 / G<u8>(0x804A3294);
-  if ( (mem<u32>(a1 + 552) & 4) != 0 )
+  if ( (at<u32>(a1, 552) & 4) != 0 )
   {
     v22 = 0;
   }
   else
   {
-    v23 = mem<s16>(a1 + 516);
-    v24 = mem<s16>(a1 + 518);
-    v25 = mem<s16>(a1 + 520);
-    v26 = mem<s16>(a1 + 522);
-    v27 = mem<u32>(a1 + 360) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a1 + 508) + 14));
+    v23 = at<s16>(a1, 516);
+    v24 = at<s16>(a1, 518);
+    v25 = at<s16>(a1, 520);
+    v26 = at<s16>(a1, 522);
+    v27 = at<u32>(a1, 360) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a1, 508) + 14));
     if ( v23 >= 0 )
       v27 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v23 + 16));
     if ( v24 >= 0 )
@@ -2480,25 +2480,25 @@ s32 b_get_pl_def(u8* a1, u8* a2) {
       v27 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v26 + 16));
     if ( v27 > 999 )
       v27 = 999;
-    v22 = v27 * mem<s16>(a1 + 530) / 100;
-    v28 = (mem<u32>(a1 + 536) & 1) != 0 && mem<u32>(a1 + 540) != 0;
+    v22 = v27 * at<s16>(a1, 530) / 100;
+    v28 = (at<u32>(a1, 536) & 1) != 0 && at<u32>(a1, 540) != 0;
     if ( v28 >= 1 )
       v22 = 150 * v22 / 100;
     if ( v22 > 2000 )
       v22 = 2000;
   }
   v29 = v20 + v22;
-  if ( (mem<u32>(a1 + 552) & 4) != 0 )
+  if ( (at<u32>(a1, 552) & 4) != 0 )
   {
     v30 = 0;
   }
   else
   {
-    v31 = mem<s16>(a1 + 516);
-    v32 = mem<s16>(a1 + 518);
-    v33 = mem<s16>(a1 + 520);
-    v34 = mem<s16>(a1 + 522);
-    v35 = mem<u32>(a1 + 364) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a1 + 508) + 15));
+    v31 = at<s16>(a1, 516);
+    v32 = at<s16>(a1, 518);
+    v33 = at<s16>(a1, 520);
+    v34 = at<s16>(a1, 522);
+    v35 = at<u32>(a1, 364) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a1, 508) + 15));
     if ( v31 >= 0 )
       v35 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v31 + 17));
     if ( v32 >= 0 )
@@ -2509,20 +2509,20 @@ s32 b_get_pl_def(u8* a1, u8* a2) {
       v35 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v34 + 17));
     if ( v35 > 999 )
       v35 = 999;
-    v30 = v35 * mem<s16>(a1 + 532) / 100;
-    v36 = (mem<u32>(a1 + 536) & 1) != 0 && mem<u32>(a1 + 540) != 0;
+    v30 = v35 * at<s16>(a1, 532) / 100;
+    v36 = (at<u32>(a1, 536) & 1) != 0 && at<u32>(a1, 540) != 0;
     if ( v36 >= 1 )
       v30 = 150 * v30 / 100;
     if ( v30 > 2000 )
       v30 = 2000;
   }
   v37 = v21 + v30;
-  v38 = mem<u16>(a2 + 22) & 0xF0;
-  if ( v38 != 64 && (mem<u16>(a2 + 22) & 0xF0u) < 0x40 )
+  v38 = at<u16>(a2, 22) & 0xF0;
+  if ( v38 != 64 && (at<u16>(a2, 22) & 0xF0u) < 0x40 )
   {
     if ( v38 == 32 )
       return v37 / 2;
-    if ( (mem<u16>(a2 + 22) & 0xF0u) < 0x20 && v38 == 16 )
+    if ( (at<u16>(a2, 22) & 0xF0u) < 0x20 && v38 == 16 )
       return v29 / 2;
   }
   return (v29 / 2 + v37 / 2) / 2;
@@ -2547,17 +2547,17 @@ s32 b_get_em_def(u8* a1, u8* a2) {
     s32 v16 = 0;
     s32 v17 = 0;
 
-  if ( (mem<u32>(a1 + 552) & 4) != 0 )
+  if ( (at<u32>(a1, 552) & 4) != 0 )
   {
     v2 = 0;
   }
   else
   {
-    v3 = mem<s16>(a1 + 516);
-    v4 = mem<s16>(a1 + 518);
-    v5 = mem<s16>(a1 + 522);
-    v6 = mem<s16>(a1 + 520);
-    v7 = mem<u32>(a1 + 360) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a1 + 508) + 14));
+    v3 = at<s16>(a1, 516);
+    v4 = at<s16>(a1, 518);
+    v5 = at<s16>(a1, 522);
+    v6 = at<s16>(a1, 520);
+    v7 = at<u32>(a1, 360) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a1, 508) + 14));
     if ( v3 >= 0 )
       v7 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v3 + 16));
     if ( v4 >= 0 )
@@ -2568,8 +2568,8 @@ s32 b_get_em_def(u8* a1, u8* a2) {
       v7 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v5 + 16));
     if ( v7 > 999 )
       v7 = 999;
-    v2 = v7 * mem<s16>(a1 + 530) / 100;
-    v8 = (mem<u32>(a1 + 536) & 1) != 0 && mem<u32>(a1 + 540) != 0;
+    v2 = v7 * at<s16>(a1, 530) / 100;
+    v8 = (at<u32>(a1, 536) & 1) != 0 && at<u32>(a1, 540) != 0;
     if ( v8 >= 1 )
     {
       v9 = (s32)((u64)(206158430250LL * v2) >> 32) >> 5;
@@ -2578,17 +2578,17 @@ s32 b_get_em_def(u8* a1, u8* a2) {
     if ( v2 > 2000 )
       v2 = 2000;
   }
-  if ( (mem<u32>(a1 + 552) & 4) != 0 )
+  if ( (at<u32>(a1, 552) & 4) != 0 )
   {
     v10 = 0;
   }
   else
   {
-    v11 = mem<s16>(a1 + 516);
-    v12 = mem<s16>(a1 + 518);
-    v13 = mem<s16>(a1 + 520);
-    v14 = mem<s16>(a1 + 522);
-    v15 = mem<u32>(a1 + 364) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a1 + 508) + 15));
+    v11 = at<s16>(a1, 516);
+    v12 = at<s16>(a1, 518);
+    v13 = at<s16>(a1, 520);
+    v14 = at<s16>(a1, 522);
+    v15 = at<u32>(a1, 364) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a1, 508) + 15));
     if ( v11 >= 0 )
       v15 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v11 + 17));
     if ( v12 >= 0 )
@@ -2599,19 +2599,19 @@ s32 b_get_em_def(u8* a1, u8* a2) {
       v15 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v14 + 17));
     if ( v15 > 999 )
       v15 = 999;
-    v10 = v15 * mem<s16>(a1 + 532) / 100;
-    v16 = (mem<u32>(a1 + 536) & 1) != 0 && mem<u32>(a1 + 540) != 0;
+    v10 = v15 * at<s16>(a1, 532) / 100;
+    v16 = (at<u32>(a1, 536) & 1) != 0 && at<u32>(a1, 540) != 0;
     if ( v16 >= 1 )
       v10 = 150 * v10 / 100;
     if ( v10 > 2000 )
       v10 = 2000;
   }
-  v17 = mem<u16>(a2 + 22) & 0xF0;
-  if ( v17 != 64 && (mem<u16>(a2 + 22) & 0xF0u) < 0x40 )
+  v17 = at<u16>(a2, 22) & 0xF0;
+  if ( v17 != 64 && (at<u16>(a2, 22) & 0xF0u) < 0x40 )
   {
     if ( v17 == 32 )
       return v10;
-    if ( (mem<u16>(a2 + 22) & 0xF0u) < 0x20 && v17 == 16 )
+    if ( (at<u16>(a2, 22) & 0xF0u) < 0x20 && v17 == 16 )
       return v2;
   }
   return (v2 + v10) / 2;
@@ -2628,7 +2628,7 @@ s32 b_get_d_st_death(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 v9 = 0;
     s32 v10 = 0;
 
-  result = mem<u32>(a1 + 140);
+  result = at<u32>(a1, 140);
   v11[0] = a2;
   v11[1] = a3;
   v11[2] = a4;
@@ -2702,7 +2702,7 @@ s32 b_get_d_st_virus(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 v9 = 0;
     s32 v10 = 0;
 
-  result = mem<u32>(a1 + 120);
+  result = at<u32>(a1, 120);
   v11[0] = a2;
   v11[1] = a3;
   v11[2] = a4;
@@ -2774,7 +2774,7 @@ s32 b_get_d_st_blind(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 v9 = 0;
     s32 v10 = 0;
 
-  result = mem<u32>(a1 + 136);
+  result = at<u32>(a1, 136);
   v11[0] = a2;
   v11[1] = a3;
   v11[2] = a4;
@@ -2846,7 +2846,7 @@ s32 b_get_d_st_bousou(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 v9 = 0;
     s32 v10 = 0;
 
-  result = mem<u32>(a1 + 132);
+  result = at<u32>(a1, 132);
   v11[0] = a2;
   v11[1] = a3;
   v11[2] = a4;
@@ -2918,7 +2918,7 @@ s32 b_get_d_st_bind(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 v9 = 0;
     s32 v10 = 0;
 
-  result = mem<u32>(a1 + 124);
+  result = at<u32>(a1, 124);
   v11[0] = a2;
   v11[1] = a3;
   v11[2] = a4;
@@ -2990,7 +2990,7 @@ s32 b_get_d_st_ice(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     s32 v9 = 0;
     s32 v10 = 0;
 
-  result = mem<u32>(a1 + 128);
+  result = at<u32>(a1, 128);
   v11[0] = a2;
   v11[1] = a3;
   v11[2] = a4;
@@ -3193,16 +3193,16 @@ LABEL_42:
   v20 = v10 * (10 - v11) / 10;
   if ( v20 )
   {
-    if ( !mem<u16>(a3 + 22) && mem<u16>(a3 + 24) == 149 )
+    if ( !at<u16>(a3, 22) && at<u16>(a3, 24) == 149 )
       v20 *= 2;
     result = rand();
-    if ( v20 >= result % 101 || (mem<u16>(a4 + 28) & 0x2000) != 0 )
+    if ( v20 >= result % 101 || (at<u16>(a4, 28) & 0x2000) != 0 )
     {
       if ( a2 < 3 )
         flag_on(1310);
       mem<u32>(v7 + 336) = 0;
-      mem<u16>(a3 + 16) |= 4u;
-      mem<u16>(a3 + 8) = 1;
+      at<u16>(a3, 16) |= 4u;
+      at<u16>(a3, 8) = 1;
       b_damage_mess_entry(a2, 0, 0, 0);
       return make_efc( 59, P(v7 + 156), 0, P(v7 + 42600), 0, (f32)(mem<f32>(v7 + 72) + mem<f32>(v7 + 84)), (f32)(mem<f32>(v7 + 76) + mem<f32>(v7 + 88)), (f32)(mem<f32>(v7 + 80) + mem<f32>(v7 + 92)), 1.0f);
     }
@@ -3232,8 +3232,8 @@ s32 b_speed_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
   result = 43896 * a1;
   v8 = 43896 * a2;
   v9 = G<s32>(0x805ABDF8) + 43896 * a2;
-  v10 = mem<s16>(a4 + 40) != 0;
-  if ( !mem<u16>(a4 + 40) )
+  v10 = at<s16>(a4, 40) != 0;
+  if ( !at<u16>(a4, 40) )
   {
     v11 = G<s32>(0x805ABDF8) + 43896 * a2;
     v12 = mem<u32>(v9 + 488);
@@ -3275,7 +3275,7 @@ s32 b_speed_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       {
         v17 = 0;
       }
-      else if ( (mem<u16>(a3 + 28) & 0x2000) != 0 )
+      else if ( (at<u16>(a3, 28) & 0x2000) != 0 )
       {
         v17 = 1;
       }
@@ -3307,7 +3307,7 @@ s32 b_speed_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
     }
     if ( v17 )
     {
-      v19 = mem<u32>(a3 + 8);
+      v19 = at<u32>(a3, 8);
       v20 = G<s32>(0x805ABDF8) + v8;
       v21 = -v19;
       mem<u16>(v20 + 534) = P(mem<u16>(G<s32>(0x805ABDF8) + v8 + 534) - v19);
@@ -3371,8 +3371,8 @@ s32 b_shield_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
   result = 43896 * a1;
   v8 = 43896 * a2;
   v9 = G<s32>(0x805ABDF8) + 43896 * a2;
-  v10 = mem<s16>(a4 + 40) != 0;
-  if ( !mem<u16>(a4 + 40) )
+  v10 = at<s16>(a4, 40) != 0;
+  if ( !at<u16>(a4, 40) )
   {
     v11 = G<s32>(0x805ABDF8) + 43896 * a2;
     v12 = mem<u32>(v9 + 484);
@@ -3414,7 +3414,7 @@ s32 b_shield_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       {
         v17 = 0;
       }
-      else if ( (mem<u16>(a3 + 28) & 0x2000) != 0 )
+      else if ( (at<u16>(a3, 28) & 0x2000) != 0 )
       {
         v17 = 1;
       }
@@ -3446,7 +3446,7 @@ s32 b_shield_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
     }
     if ( v17 )
     {
-      v19 = mem<u32>(a3 + 8);
+      v19 = at<u32>(a3, 8);
       v20 = G<s32>(0x805ABDF8) + v8;
       v21 = -v19;
       mem<u16>(v20 + 532) = P(mem<u16>(G<s32>(0x805ABDF8) + v8 + 532) - v19);
@@ -3509,8 +3509,8 @@ s32 b_armor_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
   result = 43896 * a1;
   v8 = 43896 * a2;
   v9 = G<s32>(0x805ABDF8) + 43896 * a2;
-  v10 = mem<s16>(a4 + 40) != 0;
-  if ( !mem<u16>(a4 + 40) )
+  v10 = at<s16>(a4, 40) != 0;
+  if ( !at<u16>(a4, 40) )
   {
     v11 = G<s32>(0x805ABDF8) + 43896 * a2;
     v12 = mem<u32>(v9 + 480);
@@ -3552,7 +3552,7 @@ s32 b_armor_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       {
         v17 = 0;
       }
-      else if ( (mem<u16>(a3 + 28) & 0x2000) != 0 )
+      else if ( (at<u16>(a3, 28) & 0x2000) != 0 )
       {
         v17 = 1;
       }
@@ -3584,7 +3584,7 @@ s32 b_armor_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
     }
     if ( v17 )
     {
-      v19 = mem<u32>(a3 + 8);
+      v19 = at<u32>(a3, 8);
       v20 = G<s32>(0x805ABDF8) + v8;
       v21 = -v19;
       mem<u16>(v20 + 530) = P(mem<u16>(G<s32>(0x805ABDF8) + v8 + 530) - v19);
@@ -3647,8 +3647,8 @@ s32 b_str_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
   result = 43896 * a1;
   v8 = 43896 * a2;
   v9 = G<s32>(0x805ABDF8) + 43896 * a2;
-  v10 = mem<s16>(a4 + 40) != 0;
-  if ( !mem<u16>(a4 + 40) )
+  v10 = at<s16>(a4, 40) != 0;
+  if ( !at<u16>(a4, 40) )
   {
     v11 = mem<u32>(v9 + 476);
     if ( v11 != 10 )
@@ -3694,7 +3694,7 @@ LABEL_17:
       {
         v17 = 0;
       }
-      else if ( (mem<u16>(a3 + 28) & 0x2000) != 0 )
+      else if ( (at<u16>(a3, 28) & 0x2000) != 0 )
       {
         v17 = 1;
       }
@@ -3726,7 +3726,7 @@ LABEL_17:
     }
     if ( v17 )
     {
-      v19 = mem<u32>(a3 + 8);
+      v19 = at<u32>(a3, 8);
       v20 = G<s32>(0x805ABDF8) + v8;
       v21 = -v19;
       mem<u16>(v20 + 528) = P(mem<u16>(G<s32>(0x805ABDF8) + v8 + 528) - v19);
@@ -3782,8 +3782,8 @@ s32 b_we_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
   v7 = 43896 * a2;
   result = G<s32>(0x805ABDF8) + 43896 * a1;
   v9 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * a2));
-  v10 = mem<s16>(a4 + 40) != 0;
-  if ( !mem<u16>(a4 + 40) )
+  v10 = at<s16>(a4, 40) != 0;
+  if ( !at<u16>(a4, 40) )
   {
     v11 = mem<u32>(v9 + (118));
     if ( a2 >= 3 )
@@ -3795,7 +3795,7 @@ s32 b_we_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       {
         v12 = 0;
       }
-      else if ( (mem<u16>(a3 + 28) & 0x2000) != 0 )
+      else if ( (at<u16>(a3, 28) & 0x2000) != 0 )
       {
         v12 = 1;
       }
@@ -3828,8 +3828,8 @@ s32 b_we_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
     if ( v12 )
     {
       v14 = G<s32>(0x805ABDF8) + v7;
-      result = (u32)((u64)(1374389535LL * mem<u32>(v9 + (10706)) * mem<u32>(a3 + 8)) >> 32) >> 31;
-      v15 = mem<u32>(v9 + (10706)) * mem<u32>(a3 + 8) / 100;
+      result = (u32)((u64)(1374389535LL * mem<u32>(v9 + (10706)) * at<u32>(a3, 8)) >> 32) >> 31;
+      v15 = mem<u32>(v9 + (10706)) * at<u32>(a3, 8) / 100;
       if ( v15 )
       {
         mem<u32>(v14 + 42824) -= v15;
@@ -3842,7 +3842,7 @@ s32 b_we_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         else
           result = b_damage_mess_entry(a2, 12, v15, 0);
       }
-      mem<u16>(a4 + 20) = 1;
+      at<u16>(a4, 20) = 1;
     }
     else
     {
@@ -3866,8 +3866,8 @@ s32 b_le_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
 
   result = G<s32>(0x805ABDF8) + 43896 * a1;
   v8 = G<s32>(0x805ABDF8) + 43896 * a2;
-  v9 = mem<s16>(a4 + 40) != 0;
-  if ( !mem<u16>(a4 + 40) )
+  v9 = at<s16>(a4, 40) != 0;
+  if ( !at<u16>(a4, 40) )
   {
     v10 = mem<u32>(v8 + 468);
     result = mem<u32>(result + 324);
@@ -3877,7 +3877,7 @@ s32 b_le_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       {
         v11 = 0;
       }
-      else if ( (mem<u16>(a3 + 28) & 0x2000) != 0 )
+      else if ( (at<u16>(a3, 28) & 0x2000) != 0 )
       {
         v11 = 1;
       }
@@ -3909,9 +3909,9 @@ s32 b_le_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
     }
     if ( v11 )
     {
-      mem<u32>(a4 + 48) = P(mem<u32>(v8 + 336) * mem<u32>(a3 + 8) / 100);
-      btl_damage(a2, P(mem<u32>(a4 + 48)), 0, 3);
-      mem<u16>(a4 + 18) = 1;
+      at<u32>(a4, 48) = P(mem<u32>(v8 + 336) * at<u32>(a3, 8) / 100);
+      btl_damage(a2, at<u32>(a4, 48), 0, 3);
+      at<u16>(a4, 18) = 1;
       result = make_efc( 0, P(v8 + 156), 0, P(v8 + 42600), 0, (f32)(mem<f32>(v8 + 72) + mem<f32>(v8 + 84)), (f32)(mem<f32>(v8 + 76) + mem<f32>(v8 + 88)), (f32)(mem<f32>(v8 + 80) + mem<f32>(v8 + 92)), 1.0f);
     }
     else
@@ -3949,7 +3949,7 @@ s32 b_virus_check(s32 a1, s32 a2, u8* a3, u8* a4) {
   result = 43896 * a1;
   v8 = G<s32>(0x805ABDF8) + result;
   v9 = G<s32>(0x805ABDF8) + 43896 * a2;
-  v10 = mem<s16>(a3 + 40) != 0;
+  v10 = at<s16>(a3, 40) != 0;
   if ( (mem<u32>(v9 + 552) & 1) != 0 )
     v10 = 1;
   if ( v10 )
@@ -4028,7 +4028,7 @@ LABEL_27:
     {
       v20 = 0;
     }
-    else if ( (mem<u16>(a4 + 28) & 0x2000) != 0 )
+    else if ( (at<u16>(a4, 28) & 0x2000) != 0 )
     {
       v20 = 1;
     }
@@ -4061,7 +4061,7 @@ LABEL_27:
   if ( v20 )
   {
     v22 = 1.0f;
-    mem<u16>(a3 + 16) |= 0x80u;
+    at<u16>(a3, 16) |= 0x80u;
     mem<u32>(v9 + 552) |= 1u;
     make_efc( 436, P(v9 + 156), 0, P(v9 + 42600), 0, (f32)(mem<f32>(v9 + 72) + mem<f32>(v9 + 84)), (f32)(mem<f32>(v9 + 76) + mem<f32>(v9 + 88)), (f32)(mem<f32>(v9 + 80) + mem<f32>(v9 + 92)), v22);
     Se_On(0, 31, 0);
@@ -4073,7 +4073,7 @@ LABEL_27:
 LABEL_44:
   if ( v10 )
   {
-    if ( v4 == 10 || mem<u16>(a3 + 40) )
+    if ( v4 == 10 || at<u16>(a3, 40) )
     {
       return b_damage_mess_entry(a2, 2, 0, 0);
     }
@@ -4110,7 +4110,7 @@ s32 b_blind_check(s32 a1, s32 a2, u8* a3, u8* a4) {
   result = 43896 * a1;
   v8 = G<s32>(0x805ABDF8) + result;
   v9 = G<s32>(0x805ABDF8) + 43896 * a2;
-  v10 = mem<s16>(a3 + 40) != 0;
+  v10 = at<s16>(a3, 40) != 0;
   if ( (mem<u32>(v9 + 552) & 8) != 0 )
     v10 = 1;
   if ( v10 )
@@ -4189,7 +4189,7 @@ LABEL_27:
     {
       v20 = 0;
     }
-    else if ( (mem<u16>(a4 + 28) & 0x2000) != 0 )
+    else if ( (at<u16>(a4, 28) & 0x2000) != 0 )
     {
       v20 = 1;
     }
@@ -4222,7 +4222,7 @@ LABEL_27:
   if ( v20 )
   {
     v22 = 1.0f;
-    mem<u16>(a3 + 16) |= 0x10u;
+    at<u16>(a3, 16) |= 0x10u;
     mem<u32>(v9 + 552) |= 8u;
     make_efc( 435, P(v9 + 156), 0, P(v9 + 42600), 0, (f32)(mem<f32>(v9 + 72) + mem<f32>(v9 + 84)), (f32)(mem<f32>(v9 + 76) + mem<f32>(v9 + 88)), (f32)(mem<f32>(v9 + 80) + mem<f32>(v9 + 92)), v22);
     Se_On(0, 31, 0);
@@ -4234,7 +4234,7 @@ LABEL_27:
 LABEL_44:
   if ( v10 )
   {
-    if ( v4 == 10 || mem<u16>(a3 + 40) )
+    if ( v4 == 10 || at<u16>(a3, 40) )
     {
       return b_damage_mess_entry(a2, 2, 0, 0);
     }
@@ -4271,7 +4271,7 @@ s32 b_bousou_check(s32 a1, s32 a2, u8* a3, u8* a4) {
   result = 43896 * a1;
   v8 = G<s32>(0x805ABDF8) + result;
   v9 = G<s32>(0x805ABDF8) + 43896 * a2;
-  v10 = mem<s16>(a3 + 40) != 0;
+  v10 = at<s16>(a3, 40) != 0;
   if ( (mem<u32>(v9 + 552) & 0x16) != 0 )
     v10 = 1;
   if ( v10 )
@@ -4350,7 +4350,7 @@ LABEL_27:
     {
       v20 = 0;
     }
-    else if ( (mem<u16>(a4 + 28) & 0x2000) != 0 )
+    else if ( (at<u16>(a4, 28) & 0x2000) != 0 )
     {
       v20 = 1;
     }
@@ -4383,7 +4383,7 @@ LABEL_27:
   if ( v20 )
   {
     v22 = 1.0f;
-    mem<u16>(a3 + 16) |= 8u;
+    at<u16>(a3, 16) |= 8u;
     mem<u32>(v9 + 552) |= 0x10u;
     mem<u32>(v9 + 564) = 8;
     make_efc( 176, P(v9 + 156), 0, P(v9 + 42600), 0, (f32)(mem<f32>(v9 + 72) + mem<f32>(v9 + 84)), (f32)(mem<f32>(v9 + 76) + mem<f32>(v9 + 88)), (f32)(mem<f32>(v9 + 80) + mem<f32>(v9 + 92)), v22);
@@ -4396,7 +4396,7 @@ LABEL_27:
 LABEL_44:
   if ( v10 )
   {
-    if ( v4 == 10 || mem<u16>(a3 + 40) )
+    if ( v4 == 10 || at<u16>(a3, 40) )
     {
       return b_damage_mess_entry(a2, 2, 0, 0);
     }
@@ -4432,7 +4432,7 @@ s32 b_bind_check(s32 a1, s32 a2, u8* a3, u8* a4) {
   result = 43896 * a1;
   v8 = G<s32>(0x805ABDF8) + result;
   v9 = G<s32>(0x805ABDF8) + 43896 * a2;
-  v10 = mem<s16>(a3 + 40) != 0;
+  v10 = at<s16>(a3, 40) != 0;
   if ( (mem<u32>(v9 + 552) & 6) != 0 )
     v10 = 1;
   if ( v10 )
@@ -4511,7 +4511,7 @@ LABEL_27:
     {
       v20 = 0;
     }
-    else if ( (mem<u16>(a4 + 28) & 0x2000) != 0 )
+    else if ( (at<u16>(a4, 28) & 0x2000) != 0 )
     {
       v20 = 1;
     }
@@ -4543,7 +4543,7 @@ LABEL_27:
   }
   if ( v20 )
   {
-    mem<u16>(a3 + 16) |= 0x40u;
+    at<u16>(a3, 16) |= 0x40u;
     mem<u32>(v9 + 552) &= ~0x10u;
     mem<u32>(v9 + 552) |= 2u;
     b_speed_reel_cheange_req();
@@ -4557,7 +4557,7 @@ LABEL_27:
 LABEL_44:
   if ( v10 )
   {
-    if ( v4 == 10 || mem<u16>(a3 + 40) )
+    if ( v4 == 10 || at<u16>(a3, 40) )
     {
       return b_damage_mess_entry(a2, 2, 0, 0);
     }
@@ -4593,7 +4593,7 @@ s32 b_ice_check(s32 a1, s32 a2, u8* a3, u8* a4) {
   result = 43896 * a1;
   v8 = G<s32>(0x805ABDF8) + result;
   v9 = G<s32>(0x805ABDF8) + 43896 * a2;
-  v10 = mem<s16>(a3 + 40) != 0;
+  v10 = at<s16>(a3, 40) != 0;
   if ( (mem<u32>(v9 + 552) & 4) != 0 )
     v10 = 1;
   if ( v10 )
@@ -4672,7 +4672,7 @@ LABEL_27:
     {
       v20 = 0;
     }
-    else if ( (mem<u16>(a4 + 28) & 0x2000) != 0 )
+    else if ( (at<u16>(a4, 28) & 0x2000) != 0 )
     {
       v20 = 1;
     }
@@ -4704,7 +4704,7 @@ LABEL_27:
   }
   if ( v20 )
   {
-    mem<u16>(a3 + 16) |= 0x20u;
+    at<u16>(a3, 16) |= 0x20u;
     mem<u32>(v9 + 552) &= 0xFFFFFFED;
     mem<u32>(v9 + 552) |= 4u;
     mem<u32>(v9 + 556) = 8;
@@ -4717,7 +4717,7 @@ LABEL_27:
 LABEL_44:
   if ( v10 )
   {
-    if ( v4 == 10 || mem<u16>(a3 + 40) )
+    if ( v4 == 10 || at<u16>(a3, 40) )
     {
       return b_damage_mess_entry(a2, 2, 0, 0);
     }
@@ -4739,11 +4739,11 @@ s32 b_get_speed(u8* a1) {
     s32 v6 = 0;
     s32 v7 = 0;
 
-  v1 = mem<s16>(a1 + 516);
-  v2 = mem<s16>(a1 + 518);
-  v3 = mem<s16>(a1 + 522);
-  v4 = mem<s16>(a1 + 520);
-  v5 = mem<u32>(a1 + 368) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a1 + 508) + 16));
+  v1 = at<s16>(a1, 516);
+  v2 = at<s16>(a1, 518);
+  v3 = at<s16>(a1, 522);
+  v4 = at<s16>(a1, 520);
+  v5 = at<u32>(a1, 368) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a1, 508) + 16));
   if ( v1 >= 0 )
     v5 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v1 + 18));
   if ( v2 >= 0 )
@@ -4754,8 +4754,8 @@ s32 b_get_speed(u8* a1) {
     v5 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v3 + 18));
   if ( v5 > 200 )
     v5 = 200;
-  v6 = v5 * mem<s16>(a1 + 534) / 100;
-  v7 = (mem<u32>(a1 + 536) & 1) != 0 && mem<u32>(a1 + 540) != 0;
+  v6 = v5 * at<s16>(a1, 534) / 100;
+  v7 = (at<u32>(a1, 536) & 1) != 0 && at<u32>(a1, 540) != 0;
   if ( v7 >= 1 )
     v6 = 150 * v6 / 100;
   if ( v6 >= 200 )
@@ -4770,30 +4770,30 @@ s32 b_barrier_check(u8* a1, u8* a2) {
     u8* v5 = nullptr;
     s32 v6 = 0;
 
-  if ( (mem<u16>(a2 + 28) & 0x4000) != 0 )
+  if ( (at<u16>(a2, 28) & 0x4000) != 0 )
     return 0;
-  if ( mem<u32>(a1 + 580) )
+  if ( at<u32>(a1, 580) )
     return 1;
-  v3 = mem<u16>(a2 + 22);
+  v3 = at<u16>(a2, 22);
   if ( (v3 & 0x10) != 0 )
   {
-    v4 = mem<u32>(a1 + 396);
+    v4 = at<u32>(a1, 396);
   }
   else if ( (v3 & 0x20) != 0 )
   {
-    v4 = mem<u32>(a1 + 400);
+    v4 = at<u32>(a1, 400);
   }
   else if ( (v3 & 0x40) != 0 )
   {
-    v4 = mem<u32>(a1 + 404);
+    v4 = at<u32>(a1, 404);
   }
   else
   {
-    v4 = mem<u32>(a1 + 408);
+    v4 = at<u32>(a1, 408);
   }
-  if ( mem<u16>(a1 + 516) == 71 )
+  if ( at<u16>(a1, 516) == 71 )
     v4 += mem<s32>(gc<u8>(0x80325C68));
-  if ( mem<u16>(a1 + 518) == 71 )
+  if ( at<u16>(a1, 518) == 71 )
     v4 += mem<s32>(gc<u8>(0x80325C68));
   v5 = P(a1 + 4);
   if ( at<u16>(v5, 516) == 71 )
@@ -4833,11 +4833,11 @@ s32 b_get_power(u8* a1, u8* a2) {
     s32 v25 = 0;
     s32 v26 = 0;
 
-  v2 = mem<s16>(a1 + 516);
-  v3 = mem<u32>(a1 + 356) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a1 + 508) + 13));
-  v24 = mem<s16>(a1 + 518);
-  v25 = mem<s16>(a1 + 520);
-  v26 = mem<s16>(a1 + 522);
+  v2 = at<s16>(a1, 516);
+  v3 = at<u32>(a1, 356) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a1, 508) + 13));
+  v24 = at<s16>(a1, 518);
+  v25 = at<s16>(a1, 520);
+  v26 = at<s16>(a1, 522);
   if ( v2 >= 0 )
     v3 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v2 + 15));
   if ( v24 >= 0 )
@@ -4849,19 +4849,19 @@ s32 b_get_power(u8* a1, u8* a2) {
   if ( v3 > 999 )
     v3 = 999;
   v4 = v3;
-  if ( !mem<u16>(a2 + 54) && mem<u16>(a2 + 56) == 26 )
+  if ( !at<u16>(a2, 54) && at<u16>(a2, 56) == 26 )
   {
-    if ( (mem<u32>(a1 + 552) & 4) != 0 )
+    if ( (at<u32>(a1, 552) & 4) != 0 )
     {
       v5 = 0;
     }
     else
     {
-      v6 = mem<s16>(a1 + 516);
-      v7 = mem<s16>(a1 + 518);
-      v8 = mem<s16>(a1 + 520);
-      v9 = mem<s16>(a1 + 522);
-      v10 = mem<u32>(a1 + 360) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a1 + 508) + 14));
+      v6 = at<s16>(a1, 516);
+      v7 = at<s16>(a1, 518);
+      v8 = at<s16>(a1, 520);
+      v9 = at<s16>(a1, 522);
+      v10 = at<u32>(a1, 360) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a1, 508) + 14));
       if ( v6 >= 0 )
         v10 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v6 + 16));
       if ( v7 >= 0 )
@@ -4872,8 +4872,8 @@ s32 b_get_power(u8* a1, u8* a2) {
         v10 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v9 + 16));
       if ( v10 > 999 )
         v10 = 999;
-      v5 = v10 * mem<s16>(a1 + 530) / 100;
-      v11 = (mem<u32>(a1 + 536) & 1) != 0 && mem<u32>(a1 + 540) != 0;
+      v5 = v10 * at<s16>(a1, 530) / 100;
+      v11 = (at<u32>(a1, 536) & 1) != 0 && at<u32>(a1, 540) != 0;
       if ( v11 >= 1 )
       {
         v12 = (s32)((u64)(206158430250LL * v5) >> 32) >> 5;
@@ -4882,17 +4882,17 @@ s32 b_get_power(u8* a1, u8* a2) {
       if ( v5 > 2000 )
         v5 = 2000;
     }
-    if ( (mem<u32>(a1 + 552) & 4) != 0 )
+    if ( (at<u32>(a1, 552) & 4) != 0 )
     {
       v13 = 0;
     }
     else
     {
-      v14 = mem<s16>(a1 + 516);
-      v15 = mem<s16>(a1 + 518);
-      v16 = mem<s16>(a1 + 520);
-      v17 = mem<s16>(a1 + 522);
-      v18 = mem<u32>(a1 + 364) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a1 + 508) + 15));
+      v14 = at<s16>(a1, 516);
+      v15 = at<s16>(a1, 518);
+      v16 = at<s16>(a1, 520);
+      v17 = at<s16>(a1, 522);
+      v18 = at<u32>(a1, 364) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a1, 508) + 15));
       if ( v14 >= 0 )
         v18 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v14 + 17));
       if ( v15 >= 0 )
@@ -4903,8 +4903,8 @@ s32 b_get_power(u8* a1, u8* a2) {
         v18 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v17 + 17));
       if ( v18 > 999 )
         v18 = 999;
-      v13 = v18 * mem<s16>(a1 + 532) / 100;
-      v19 = (mem<u32>(a1 + 536) & 1) != 0 && mem<u32>(a1 + 540) != 0;
+      v13 = v18 * at<s16>(a1, 532) / 100;
+      v19 = (at<u32>(a1, 536) & 1) != 0 && at<u32>(a1, 540) != 0;
       if ( v19 >= 1 )
         v13 = 150 * v13 / 100;
       if ( v13 > 2000 )
@@ -4912,11 +4912,11 @@ s32 b_get_power(u8* a1, u8* a2) {
     }
     v4 += (v5 + v13) / 2;
   }
-  v20 = v4 * mem<s16>(a1 + 528) / 100;
-  v21 = (mem<u32>(a1 + 536) & 1) != 0 && mem<u32>(a1 + 540) != 0;
+  v20 = v4 * at<s16>(a1, 528) / 100;
+  v21 = (at<u32>(a1, 536) & 1) != 0 && at<u32>(a1, 540) != 0;
   if ( v21 >= 1 )
     v20 = 150 * v20 / 100;
-  v22 = mem<u32>(a1 + 544);
+  v22 = at<u32>(a1, 544);
   if ( v22 )
   {
     if ( v22 == 1 )
@@ -4937,7 +4937,7 @@ s32 b_get_power(u8* a1, u8* a2) {
 s32 b_get_speed_wfm(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6) {
     s32 result = 0;
 
-  result = mem<u32>(a1 + 44) + mem<s16>((gc<u8>(0x80345508)) + 2 * (22 * a2 + 16));
+  result = at<u32>(a1, 44) + mem<s16>((gc<u8>(0x80345508)) + 2 * (22 * a2 + 16));
   if ( a3 >= 0 )
     result += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * a3 + 18));
   if ( a4 >= 0 )
@@ -4955,7 +4955,7 @@ s32 b_get_speed_wfm(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6) {
 s32 b_get_shield_wfm(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6) {
     s32 result = 0;
 
-  result = mem<u32>(a1 + 40) + mem<s16>((gc<u8>(0x80345508)) + 2 * (22 * a2 + 15));
+  result = at<u32>(a1, 40) + mem<s16>((gc<u8>(0x80345508)) + 2 * (22 * a2 + 15));
   if ( a3 >= 0 )
     result += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * a3 + 17));
   if ( a4 >= 0 )
@@ -4973,7 +4973,7 @@ s32 b_get_shield_wfm(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6) {
 s32 b_get_armor_wfm(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6) {
     s32 result = 0;
 
-  result = mem<u32>(a1 + 36) + mem<s16>((gc<u8>(0x80345508)) + 2 * (22 * a2 + 14));
+  result = at<u32>(a1, 36) + mem<s16>((gc<u8>(0x80345508)) + 2 * (22 * a2 + 14));
   if ( a3 >= 0 )
     result += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * a3 + 16));
   if ( a4 >= 0 )
@@ -4991,7 +4991,7 @@ s32 b_get_armor_wfm(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6) {
 s32 b_get_power_wfm(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6) {
     s32 result = 0;
 
-  result = mem<u32>(a1 + 32) + mem<s16>((gc<u8>(0x80345508)) + 2 * (22 * a2 + 13));
+  result = at<u32>(a1, 32) + mem<s16>((gc<u8>(0x80345508)) + 2 * (22 * a2 + 13));
   if ( a3 >= 0 )
     result += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * a3 + 15));
   if ( a4 >= 0 )
@@ -5015,13 +5015,13 @@ s32 b_get_armor(u8* a1) {
     s32 v7 = 0;
     s32 v8 = 0;
 
-  if ( (mem<u32>(a1 + 552) & 4) != 0 )
+  if ( (at<u32>(a1, 552) & 4) != 0 )
     return 0;
-  v2 = mem<s16>(a1 + 516);
-  v3 = mem<s16>(a1 + 518);
-  v4 = mem<s16>(a1 + 522);
-  v5 = mem<s16>(a1 + 520);
-  v6 = mem<u32>(a1 + 360) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a1 + 508) + 14));
+  v2 = at<s16>(a1, 516);
+  v3 = at<s16>(a1, 518);
+  v4 = at<s16>(a1, 522);
+  v5 = at<s16>(a1, 520);
+  v6 = at<u32>(a1, 360) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a1, 508) + 14));
   if ( v2 >= 0 )
     v6 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v2 + 16));
   if ( v3 >= 0 )
@@ -5032,8 +5032,8 @@ s32 b_get_armor(u8* a1) {
     v6 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v4 + 16));
   if ( v6 > 999 )
     v6 = 999;
-  v7 = v6 * mem<s16>(a1 + 530) / 100;
-  v8 = (mem<u32>(a1 + 536) & 1) != 0 && mem<u32>(a1 + 540) != 0;
+  v7 = v6 * at<s16>(a1, 530) / 100;
+  v8 = (at<u32>(a1, 536) & 1) != 0 && at<u32>(a1, 540) != 0;
   if ( v8 >= 1 )
     v7 = 150 * v7 / 100;
   if ( v7 > 2000 )
@@ -5051,13 +5051,13 @@ s32 b_get_shield(u8* a1) {
     s32 v7 = 0;
     s32 v8 = 0;
 
-  if ( (mem<u32>(a1 + 552) & 4) != 0 )
+  if ( (at<u32>(a1, 552) & 4) != 0 )
     return 0;
-  v2 = mem<s16>(a1 + 516);
-  v3 = mem<s16>(a1 + 518);
-  v4 = mem<s16>(a1 + 522);
-  v5 = mem<s16>(a1 + 520);
-  v6 = mem<u32>(a1 + 364) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a1 + 508) + 15));
+  v2 = at<s16>(a1, 516);
+  v3 = at<s16>(a1, 518);
+  v4 = at<s16>(a1, 522);
+  v5 = at<s16>(a1, 520);
+  v6 = at<u32>(a1, 364) + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a1, 508) + 15));
   if ( v2 >= 0 )
     v6 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v2 + 17));
   if ( v3 >= 0 )
@@ -5068,8 +5068,8 @@ s32 b_get_shield(u8* a1) {
     v6 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v4 + 17));
   if ( v6 > 999 )
     v6 = 999;
-  v7 = v6 * mem<s16>(a1 + 532) / 100;
-  v8 = (mem<u32>(a1 + 536) & 1) != 0 && mem<u32>(a1 + 540) != 0;
+  v7 = v6 * at<s16>(a1, 532) / 100;
+  v8 = (at<u32>(a1, 536) & 1) != 0 && at<u32>(a1, 540) != 0;
   if ( v8 >= 1 )
     v7 = 150 * v7 / 100;
   if ( v7 > 2000 )
@@ -5128,7 +5128,7 @@ s32 btl_hit_calc(s32 a1, s32 a2, u8* a3) {
   if ( (mem<u32>(v6 + 548) & 2) != 0 )
     return 1;
   v9 = 0;
-  if ( (mem<u16>(a3 + 28) & 0x8000) == 0 )
+  if ( (at<u16>(a3, 28) & 0x8000) == 0 )
   {
     if ( a2 < 3 && pl_fm_equip_check(mem<s16>(v7 + 2), 72) && !mem<u16>(v7 + 42816) )
     {
@@ -5156,7 +5156,7 @@ s32 btl_hit_calc(s32 a1, s32 a2, u8* a3) {
         v11 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v14 + 19));
       v15 = v11;
     }
-    v16 = v15 + mem<s16>(a3 + 32);
+    v16 = v15 + at<s16>(a3, 32);
     if ( (mem<u32>(v6 + 552) & 8) != 0 )
       v16 -= 20;
     v17 = mem<s16>(v6 + 516);
@@ -5277,7 +5277,7 @@ s32 btl_hit_calc(s32 a1, s32 a2, u8* a3) {
         v16 = 100 * v16 / 100;
       }
     }
-    v35 = mem<u16>(a3 + 22) & 0xF0;
+    v35 = at<u16>(a3, 22) & 0xF0;
     if ( a2 >= 3 )
     {
       v47 = mem<u32>(v7 + 568) & 4;
@@ -5328,11 +5328,11 @@ s32 btl_hit_calc(s32 a1, s32 a2, u8* a3) {
     }
     if ( v35 == 64 )
       goto LABEL_112;
-    if ( (mem<u16>(a3 + 22) & 0xF0u) >= 0x40 )
+    if ( (at<u16>(a3, 22) & 0xF0u) >= 0x40 )
       goto LABEL_111;
     if ( v35 != 32 )
     {
-      if ( (mem<u16>(a3 + 22) & 0xF0u) >= 0x20 || v35 != 16 )
+      if ( (at<u16>(a3, 22) & 0xF0u) >= 0x20 || v35 != 16 )
       {
 LABEL_111:
         v46 = (v37 + v46) / 2;
@@ -5368,20 +5368,20 @@ s32 b_critical_check(u8* a1) {
 
   if ( (g_pad[1].held & 0x200) != 0 )
     return 1;
-  v2 = mem<s16>(a1 + 48);
-  v3 = mem<s16>(a1 + 54);
+  v2 = at<s16>(a1, 48);
+  v3 = at<s16>(a1, 54);
   v4 = G<s32>(0x805ABDF8) + 43896 * v2;
   if ( v3 == 3 )
   {
-    if ( mem<u16>(a1 + 56) == 216 && mem<s16>(a1 + 58) == mem<s16>(a1 + 60) )
+    if ( at<u16>(a1, 56) == 216 && at<s16>(a1, 58) == at<s16>(a1, 60) )
       return 1;
   }
-  else if ( v3 < 3 && !mem<u16>(a1 + 54) )
+  else if ( v3 < 3 && !at<u16>(a1, 54) )
   {
-    v5 = mem<s16>(a1 + 56);
+    v5 = at<s16>(a1, 56);
     if ( v5 == 143 )
     {
-      if ( mem<s16>(a1 + 58) == mem<s16>(a1 + 60) )
+      if ( at<s16>(a1, 58) == at<s16>(a1, 60) )
         return 1;
     }
     else if ( v5 == 111 && mem<u32>(v4 + 43248) == 100 )
@@ -5389,9 +5389,9 @@ s32 b_critical_check(u8* a1) {
       return 1;
     }
   }
-  if ( (mem<u16>(a1 + 36) & 0x800) != 0 )
+  if ( (at<u16>(a1, 36) & 0x800) != 0 )
     return 0;
-  if ( (mem<u16>(a1 + 36) & 0x1000) != 0 )
+  if ( (at<u16>(a1, 36) & 0x1000) != 0 )
     return 1;
   if ( v2 >= 3 )
   {
@@ -5401,7 +5401,7 @@ s32 b_critical_check(u8* a1) {
     }
     else
     {
-      v12 = mem<s16>(a1 + 74);
+      v12 = at<s16>(a1, 74);
       if ( (u16)v12 )
         v8 = v12;
       else
@@ -5410,8 +5410,8 @@ s32 b_critical_check(u8* a1) {
   }
   else
   {
-    v6 = mem<s16>(a1 + 74);
-    if ( !mem<u16>(a1 + 74) )
+    v6 = at<s16>(a1, 74);
+    if ( !at<u16>(a1, 74) )
       v6 = mem<u32>(v4 + 388);
     v7 = mem<s16>(v4 + 516);
     v8 = v6 + mem<s16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(v4 + 508) + 18));
@@ -5457,13 +5457,13 @@ s32 b_jakuten_check(u8* a1) {
     s32 v21 = 0;
 
   v1 = 0;
-  v2 = mem<u16>(a1 + 30) & 7;
-  v3 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50);
+  v2 = at<u16>(a1, 30) & 7;
+  v3 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50);
   if ( v2 == 3 )
     goto LABEL_85;
-  if ( (mem<u16>(a1 + 30) & 7u) >= 3 )
+  if ( (at<u16>(a1, 30) & 7u) >= 3 )
   {
-    if ( (mem<u16>(a1 + 30) & 7u) >= 5 )
+    if ( (at<u16>(a1, 30) & 7u) >= 5 )
     {
 LABEL_85:
       v4 = 2;
@@ -5596,7 +5596,7 @@ LABEL_85:
   }
   else
   {
-    if ( (mem<u16>(a1 + 30) & 7) == 0 )
+    if ( (at<u16>(a1, 30) & 7) == 0 )
       goto LABEL_85;
     v4 = mem<u32>(v3 + 436);
     v6 = mem<s16>(v3 + 518);
@@ -5659,13 +5659,13 @@ LABEL_85:
 LABEL_86:
   if ( v4 <= 1 )
     v1 = 1;
-  v14 = mem<u16>(a1 + 30) & 0xF0;
+  v14 = at<u16>(a1, 30) & 0xF0;
   if ( v14 == 64 )
   {
     v15 = mem<u32>(v3 + 424);
     goto LABEL_111;
   }
-  if ( (mem<u16>(a1 + 30) & 0xF0u) >= 0x40 )
+  if ( (at<u16>(a1, 30) & 0xF0u) >= 0x40 )
     goto LABEL_110;
   if ( v14 == 32 )
   {
@@ -5687,7 +5687,7 @@ LABEL_86:
   }
   else
   {
-    if ( (mem<u16>(a1 + 30) & 0xF0u) >= 0x20 || v14 != 16 )
+    if ( (at<u16>(a1, 30) & 0xF0u) >= 0x20 || v14 != 16 )
     {
 LABEL_110:
       v15 = mem<u32>(v3 + 428);
@@ -5712,7 +5712,7 @@ LABEL_110:
 LABEL_111:
   if ( v15 <= 1 )
     v1 = 1;
-  if ( mem<s16>(a1 + 50) >= 3 && mem<s16>(a1 + 48) < 3 && v1 == 1 )
+  if ( at<s16>(a1, 50) >= 3 && at<s16>(a1, 48) < 3 && v1 == 1 )
     mem<u32>(G<s32>(0x805ABDF8) + 1940948) = 1;
   return v1;
 }
@@ -5727,14 +5727,14 @@ s32 b_hit_effect_entry(u8* a1) {
     s32 result = 0;
     s32 v8 = 0;
 
-  v2 = mem<s16>(a1 + 50);
-  v3 = mem<u16>(a1 + 30) & 7;
+  v2 = at<s16>(a1, 50);
+  v3 = at<u16>(a1, 30) & 7;
   v4 = G<s32>(0x805ABDF8) + 43896 * v2;
   if ( v3 == 3 )
     goto LABEL_17;
-  if ( (mem<u16>(a1 + 30) & 7u) >= 3 )
+  if ( (at<u16>(a1, 30) & 7u) >= 3 )
   {
-    if ( (mem<u16>(a1 + 30) & 7u) >= 5 )
+    if ( (at<u16>(a1, 30) & 7u) >= 5 )
     {
 LABEL_17:
       v5 = 0;
@@ -5752,14 +5752,14 @@ LABEL_17:
   }
   else
   {
-    if ( (mem<u16>(a1 + 30) & 7) == 0 )
+    if ( (at<u16>(a1, 30) & 7) == 0 )
       goto LABEL_17;
     v5 = 24;
     if ( v2 < 3 && mem<u16>(v4 + 2) == 5 )
       flag_on(1294);
   }
 LABEL_18:
-  v6 = mem<u16>(a1 + 30) & 0xF0;
+  v6 = at<u16>(a1, 30) & 0xF0;
   if ( v6 == 64 )
   {
     if ( mem<s16>(v4 + 42792) >= 0 )
@@ -5767,7 +5767,7 @@ LABEL_18:
   }
   else
   {
-    if ( (mem<u16>(a1 + 30) & 0xF0u) >= 0x40 )
+    if ( (at<u16>(a1, 30) & 0xF0u) >= 0x40 )
       goto LABEL_31;
     if ( v6 == 32 )
     {
@@ -5776,7 +5776,7 @@ LABEL_18:
     }
     else
     {
-      if ( (mem<u16>(a1 + 30) & 0xF0u) >= 0x20 || v6 != 16 )
+      if ( (at<u16>(a1, 30) & 0xF0u) >= 0x20 || v6 != 16 )
       {
 LABEL_31:
         if ( mem<s16>(v4 + 42794) >= 0 )
@@ -5789,10 +5789,10 @@ LABEL_31:
   }
 LABEL_33:
   result = make_efc( v5, P(v4 + 156), 0, P(v4 + 42600), 0, (f32)(mem<f32>(v4 + 72) + mem<f32>(v4 + 84)), (f32)(mem<f32>(v4 + 76) + mem<f32>(v4 + 88)), (f32)(mem<f32>(v4 + 80) + mem<f32>(v4 + 92)), 1.0f);
-  v8 = mem<s16>(a1 + 76);
+  v8 = at<s16>(a1, 76);
   if ( v8 > 0 )
   {
-    result = make_efc( mem<s16>(a1 + 76), P(v4 + 156), 0, P(v4 + 42600), 0, (f32)(mem<f32>(v4 + 72) + mem<f32>(v4 + 84)), (f32)(mem<f32>(v4 + 76) + mem<f32>(v4 + 88)), (f32)(mem<f32>(v4 + 80) + mem<f32>(v4 + 92)), 1.0f);
+    result = make_efc( at<s16>(a1, 76), P(v4 + 156), 0, P(v4 + 42600), 0, (f32)(mem<f32>(v4 + 72) + mem<f32>(v4 + 84)), (f32)(mem<f32>(v4 + 76) + mem<f32>(v4 + 88)), (f32)(mem<f32>(v4 + 80) + mem<f32>(v4 + 92)), 1.0f);
     if ( v8 == 5 )
     {
       Se_On(0, 322, 0);
@@ -5802,7 +5802,7 @@ LABEL_33:
       Se_On(0, 33, 0);
     }
   }
-  if ( mem<s16>(a1 + 50) >= 3 )
+  if ( at<s16>(a1, 50) >= 3 )
     { Se_On(0, 24, 0); return 0; }
   return result;
 }
@@ -5870,8 +5870,8 @@ s32 b_main_damage_calc(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, u8* a6) {
 
   v10 = G<s32>(0x805ABDF8) + 43896 * a2;
   v11 = G<s32>(0x805ABDF8) + 43896 * a3;
-  v12 = b_get_power(P((u8*)v10), P(a6)) * mem<u32>(a5 + 4) / 100 * a4 / 100;
-  if ( (mem<u16>(a5 + 16) & 0x40) != 0 )
+  v12 = b_get_power(P((u8*)v10), P(a6)) * at<u32>(a5, 4) / 100 * a4 / 100;
+  if ( (at<u16>(a5, 16) & 0x40) != 0 )
   {
     em_def__FP11BTL_FIGHTERP14BTL_SKILL_DATA = 0;
   }
@@ -5955,7 +5955,7 @@ s32 b_main_damage_calc(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, u8* a6) {
   v21 = rand();
   v22 = v20 * mem<s16>(gc<u8>(0x8031B268) + 2 * (rol32((v21 << 29) - (v21 >> 31), 3) + (v21 >> 31))) / 100;
   v23 = rand();
-  v24 = mem<u16>(a5 + 22);
+  v24 = at<u16>(a5, 22);
   v25 = v24 & 0xF0;
   v26 = v22 + (v23 & 1 ^ (v23 >> 31)) - (v23 >> 31);
   if ( v25 == 64 )
@@ -6212,7 +6212,7 @@ LABEL_137:
   result = (v35 >> 5) + ((u32)v35 >> 31);
   if ( !a1 )
     return result;
-  v37 = mem<u16>(a5 + 22);
+  v37 = at<u16>(a5, 22);
   v38 = v37 & 0xF0;
   if ( v38 == 64 )
   {
@@ -6527,7 +6527,7 @@ s32 b_sub_damage_calc(s32 a1, s32 a2, s32 a3, u8* a4, u8* a5) {
     f64 v62 = 0;
     f64 v63 = 0;
 
-  v8 = mem<u32>(a4 + 4);
+  v8 = at<u32>(a4, 4);
   v11 = P((u8*)(G<s32>(0x805ABDF8) + 43896 * a2));
   v12 = G<s32>(0x805ABDF8) + 43896 * a3;
   v13 = rand();
@@ -6537,7 +6537,7 @@ s32 b_sub_damage_calc(s32 a1, s32 a2, s32 a3, u8* a4, u8* a5) {
   v62 = power__FP11BTL_FIGHTERP17_BTL_JUDGMENT_REQ ^ 0x80000000;
   v61 = v8 ^ 0x80000000;
   v15 = (s32)(f32)((f32)((f64)(s32)(v8)) * (f32)(1.0f + (f32)((f32)((f64)(s32)(power__FP11BTL_FIGHTERP17_BTL_JUDGMENT_REQ)) / 100.0f)));
-  if ( (mem<u16>(a4 + 16) & 0x40) != 0 )
+  if ( (at<u16>(a4, 16) & 0x40) != 0 )
   {
     em_def__FP11BTL_FIGHTERP14BTL_SKILL_DATA = 0;
   }
@@ -6554,7 +6554,7 @@ s32 b_sub_damage_calc(s32 a1, s32 a2, s32 a3, u8* a4, u8* a5) {
     v17 = 0.25f;
   v18 = rand();
   v63 = v15 ^ 0x80000000;
-  v19 = mem<u16>(a4 + 22);
+  v19 = at<u16>(a4, 22);
   v20 = rol32((v18 << 29) - (v18 >> 31), 3) + (v18 >> 31);
   v21 = v19 & 0xF0;
   v22 = (s32)(f32)((f32)((f64)(s32)(v15)) * (f32)v17) * mem<s16>(gc<u8>(0x8031B258) + 2 * (v20)) / 100;
@@ -6810,7 +6810,7 @@ LABEL_118:
   result = v22 * mem<s16>(gc<u8>(0x8031B278) + 2 * (v23)) / 100 * mem<s16>(gc<u8>(0x8031B288) + 2 * (v26)) / 100;
   if ( a1 )
   {
-    v31 = mem<u16>(a4 + 22);
+    v31 = at<u16>(a4, 22);
     v32 = v31 & 0xF0;
     if ( v32 == 64 )
     {
@@ -7084,17 +7084,17 @@ s32 btl_main_calc(u8* a1, u8* a2) {
     s32 v13 = 0;
     s32 v14 = 0;
 
-  result = btl_hit_calc(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a1 + 8));
+  result = btl_hit_calc(at<s16>(a1, 48), at<s16>(a1, 50), P(a1 + 8));
   mem<u32>(a2) = result;
   if ( !result )
     return result;
-  mem<u16>(a2 + 38) = P(b_critical_check(P(a1)));
+  at<u16>(a2, 38) = P(b_critical_check(P(a1)));
   v5 = 100;
-  v6 = mem<s16>(a1 + 54);
-  v7 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 48);
+  v6 = at<s16>(a1, 54);
+  v7 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 48);
   if ( v6 == 3 )
   {
-    v8 = mem<s16>(a1 + 56);
+    v8 = at<s16>(a1, 56);
     if ( v8 == 200 )
     {
       v5 = 100 * mem<u32>(v7 + 336) / mem<u32>(v7 + 344) + 50;
@@ -7119,20 +7119,20 @@ LABEL_6:
       v5 = rand() % 151 + 50;
     }
   }
-  else if ( v6 < 3 && !mem<u16>(a1 + 54) && mem<u16>(a1 + 56) == 125 )
+  else if ( v6 < 3 && !at<u16>(a1, 54) && at<u16>(a1, 56) == 125 )
   {
     goto LABEL_6;
   }
-  mem<u32>(a2 + 48) = P(b_main_damage_calc( mem<s16>(a2 + 38), mem<s16>(a1 + 48), mem<s16>(a1 + 50), v5, P(a1 + 8), P(a1)));
-  v9 = mem<u32>(a1 + 68);
-  v10 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 48)));
+  at<u32>(a2, 48) = P(b_main_damage_calc( at<s16>(a2, 38), at<s16>(a1, 48), at<s16>(a1, 50), v5, P(a1 + 8), P(a1)));
+  v9 = at<u32>(a1, 68);
+  v10 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 48)));
   if ( v9 != 100 )
     goto LABEL_70;
-  v11 = mem<s16>(a1 + 54);
+  v11 = at<s16>(a1, 54);
   v9 = 100;
   if ( v11 == 3 )
   {
-    v13 = mem<s16>(a1 + 56);
+    v13 = at<s16>(a1, 56);
     if ( v13 != 124 )
     {
       if ( v13 >= 124 )
@@ -7163,14 +7163,14 @@ LABEL_6:
         }
       }
     }
-    v9 = mem<u32>(a1 + 16);
+    v9 = at<u32>(a1, 16);
     goto LABEL_70;
   }
   if ( v11 >= 3 )
     goto LABEL_70;
-  if ( mem<u16>(a1 + 54) )
+  if ( at<u16>(a1, 54) )
     goto LABEL_70;
-  v12 = mem<s16>(a1 + 56);
+  v12 = at<s16>(a1, 56);
   if ( v12 == 108 )
     goto LABEL_70;
   if ( v12 >= 108 )
@@ -7194,7 +7194,7 @@ LABEL_6:
       }
     }
 LABEL_51:
-    v9 = mem<u32>(a1 + 16);
+    v9 = at<u32>(a1, 16);
     goto LABEL_70;
   }
   if ( v12 == 24 )
@@ -7227,16 +7227,16 @@ LABEL_51:
   if ( v12 == 14 )
     goto LABEL_51;
 LABEL_70:
-  result = (u32)((u64)(1374389535LL * mem<u32>(a2 + 48) * v9) >> 32) >> 31;
-  mem<u32>(a2 + 48) = P(mem<u32>(a2 + 48) * v9 / 100);
-  if ( mem<u16>(a1 + 52) )
+  result = (u32)((u64)(1374389535LL * at<u32>(a2, 48) * v9) >> 32) >> 31;
+  at<u32>(a2, 48) = P(at<u32>(a2, 48) * v9 / 100);
+  if ( at<u16>(a1, 52) )
   {
-    v14 = mem<u32>(a2 + 48);
-    if ( mem<s16>(a1 + 50) >= 3 )
+    v14 = at<u32>(a2, 48);
+    if ( at<s16>(a1, 50) >= 3 )
       result = 25 * v14 / 100;
     else
       result = v14 / 2;
-    mem<u32>(a2 + 48) = P(result);
+    at<u32>(a2, 48) = P(result);
   }
   return result;
 }
@@ -7251,21 +7251,21 @@ s32 btl_sub_calc(u8* a1, u8* a2) {
     s32 v9 = 0;
     s32 v10 = 0;
 
-  result = btl_hit_calc(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a1 + 8));
+  result = btl_hit_calc(at<s16>(a1, 48), at<s16>(a1, 50), P(a1 + 8));
   mem<u32>(a2) = result;
   if ( !result )
     return result;
-  mem<u16>(a2 + 38) = P(b_critical_check(P(a1)));
-  mem<u32>(a2 + 48) = P(b_sub_damage_calc( mem<s16>(a2 + 38), mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a1 + 8), P(a1)));
-  v5 = mem<u32>(a1 + 68);
-  v6 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 48)));
+  at<u16>(a2, 38) = P(b_critical_check(P(a1)));
+  at<u32>(a2, 48) = P(b_sub_damage_calc( at<s16>(a2, 38), at<s16>(a1, 48), at<s16>(a1, 50), P(a1 + 8), P(a1)));
+  v5 = at<u32>(a1, 68);
+  v6 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 48)));
   if ( v5 != 100 )
     goto LABEL_49;
-  v7 = mem<s16>(a1 + 54);
+  v7 = at<s16>(a1, 54);
   v5 = 100;
   if ( v7 == 3 )
   {
-    v9 = mem<s16>(a1 + 56);
+    v9 = at<s16>(a1, 56);
     if ( v9 != 124 )
     {
       if ( v9 >= 124 )
@@ -7296,14 +7296,14 @@ s32 btl_sub_calc(u8* a1, u8* a2) {
         }
       }
     }
-    v5 = mem<u32>(a1 + 16);
+    v5 = at<u32>(a1, 16);
     goto LABEL_49;
   }
   if ( v7 >= 3 )
     goto LABEL_49;
-  if ( mem<u16>(a1 + 54) )
+  if ( at<u16>(a1, 54) )
     goto LABEL_49;
-  v8 = mem<s16>(a1 + 56);
+  v8 = at<s16>(a1, 56);
   if ( v8 == 108 )
     goto LABEL_49;
   if ( v8 >= 108 )
@@ -7327,7 +7327,7 @@ s32 btl_sub_calc(u8* a1, u8* a2) {
       }
     }
 LABEL_30:
-    v5 = mem<u32>(a1 + 16);
+    v5 = at<u32>(a1, 16);
     goto LABEL_49;
   }
   if ( v8 == 24 )
@@ -7360,16 +7360,16 @@ LABEL_30:
   if ( v8 == 14 )
     goto LABEL_30;
 LABEL_49:
-  result = (u32)((u64)(1374389535LL * mem<u32>(a2 + 48) * v5) >> 32) >> 31;
-  mem<u32>(a2 + 48) = P(mem<u32>(a2 + 48) * v5 / 100);
-  if ( mem<u16>(a1 + 52) )
+  result = (u32)((u64)(1374389535LL * at<u32>(a2, 48) * v5) >> 32) >> 31;
+  at<u32>(a2, 48) = P(at<u32>(a2, 48) * v5 / 100);
+  if ( at<u16>(a1, 52) )
   {
-    v10 = mem<u32>(a2 + 48);
-    if ( mem<s16>(a1 + 50) >= 3 )
+    v10 = at<u32>(a2, 48);
+    if ( at<s16>(a1, 50) >= 3 )
       result = 25 * v10 / 100;
     else
       result = v10 / 2;
-    mem<u32>(a2 + 48) = P(result);
+    at<u32>(a2, 48) = P(result);
   }
   return result;
 }
@@ -7383,16 +7383,16 @@ s32 btl_wariai_calc(s32 a1, s32 a2, u8* a3, u8* a4) {
     s32 v8 = 0;
     s32 v9 = 0;
 
-  v4 = mem<u16>(a3 + 22) & 0xF0;
+  v4 = at<u16>(a3, 22) & 0xF0;
   v5 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * a2));
-  v6 = mem<u32>(v5 + (86)) * mem<u32>(a3 + 4) / 100;
+  v6 = mem<u32>(v5 + (86)) * at<u32>(a3, 4) / 100;
   if ( v4 == 64 )
   {
     v7 = mem<u32>(v5 + (106));
   }
   else
   {
-    if ( (mem<u16>(a3 + 22) & 0xF0u) >= 0x40 )
+    if ( (at<u16>(a3, 22) & 0xF0u) >= 0x40 )
       goto LABEL_22;
     if ( v4 == 32 )
     {
@@ -7449,8 +7449,8 @@ s32 btl_direct_calc(s32 a1, s32 a2, u8* a3, u8* a4) {
     s32 v8 = 0;
     s32 v9 = 0;
 
-  v4 = mem<u16>(a3 + 22) & 0xF0;
-  v5 = mem<u32>(a3 + 4);
+  v4 = at<u16>(a3, 22) & 0xF0;
+  v5 = at<u32>(a3, 4);
   v6 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * a2));
   if ( v4 == 64 )
   {
@@ -7533,24 +7533,24 @@ s32 btl_status_calc(s32 a1, s32 a2, u8* a3, u8* a4) {
   v7 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * a2));
   if ( mem<u32>(v7 + (146)) )
   {
-    if ( mem<u16>(a4 + 22) == 4 )
+    if ( at<u16>(a4, 22) == 4 )
     {
-      v8 = mem<s16>(a4 + 24);
+      v8 = at<s16>(a4, 24);
       if ( v8 < 14 && v8 >= 10 )
         return b_damage_mess_entry(a2, 14, 0, 0);
     }
   }
-  if ( (mem<u16>(a3 + 24) & 0xF000) != 0 )
+  if ( (at<u16>(a3, 24) & 0xF000) != 0 )
   {
-    mem<u16>(a4 + 30) = 1;
-    v10 = mem<u16>(a3 + 22) & 0xF0;
+    at<u16>(a4, 30) = 1;
+    v10 = at<u16>(a3, 22) & 0xF0;
     if ( v10 == 64 )
     {
       result = mem<u32>(v7 + (106));
     }
     else
     {
-      if ( (mem<u16>(a3 + 22) & 0xF0u) >= 0x40 )
+      if ( (at<u16>(a3, 22) & 0xF0u) >= 0x40 )
         goto LABEL_29;
       if ( v10 == 32 )
       {
@@ -7571,7 +7571,7 @@ s32 btl_status_calc(s32 a1, s32 a2, u8* a3, u8* a4) {
         }
         goto LABEL_30;
       }
-      if ( (mem<u16>(a3 + 22) & 0xF0u) < 0x20 && v10 == 16 )
+      if ( (at<u16>(a3, 22) & 0xF0u) < 0x20 && v10 == 16 )
       {
         result = mem<u32>(v7 + (104));
         if ( result != 7 )
@@ -7598,9 +7598,9 @@ LABEL_29:
 LABEL_30:
     if ( result < 6 )
     {
-      if ( (mem<u16>(a3 + 24) & 0x8000) != 0 )
+      if ( (at<u16>(a3, 24) & 0x8000) != 0 )
       {
-        v13 = mem<u32>(a3 + 8);
+        v13 = at<u32>(a3, 8);
         v14 = G<s32>(0x805ABDF8) + v6;
         mem<u16>(v14 + 528) = P(mem<u16>(G<s32>(0x805ABDF8) + v6 + 528) + v13);
         if ( mem<s16>(v14 + 528) < 50 )
@@ -7630,9 +7630,9 @@ LABEL_30:
             flag_on(1314);
         }
       }
-      if ( (mem<u16>(a3 + 24) & 0x4000) != 0 )
+      if ( (at<u16>(a3, 24) & 0x4000) != 0 )
       {
-        v16 = mem<u32>(a3 + 8);
+        v16 = at<u32>(a3, 8);
         v17 = G<s32>(0x805ABDF8) + v6;
         mem<u16>(v17 + 530) = P(mem<u16>(G<s32>(0x805ABDF8) + v6 + 530) + v16);
         if ( mem<s16>(v17 + 530) < 50 )
@@ -7662,9 +7662,9 @@ LABEL_30:
             flag_on(1314);
         }
       }
-      if ( (mem<u16>(a3 + 24) & 0x2000) != 0 )
+      if ( (at<u16>(a3, 24) & 0x2000) != 0 )
       {
-        v19 = mem<u32>(a3 + 8);
+        v19 = at<u32>(a3, 8);
         v20 = G<s32>(0x805ABDF8) + v6;
         mem<u16>(v20 + 532) = P(mem<u16>(G<s32>(0x805ABDF8) + v6 + 532) + v19);
         if ( mem<s16>(v20 + 532) < 50 )
@@ -7694,9 +7694,9 @@ LABEL_30:
             flag_on(1314);
         }
       }
-      if ( (mem<u16>(a3 + 24) & 0x1000) != 0 )
+      if ( (at<u16>(a3, 24) & 0x1000) != 0 )
       {
-        v22 = mem<u32>(a3 + 8);
+        v22 = at<u32>(a3, 8);
         v23 = G<s32>(0x805ABDF8) + v6;
         mem<u16>(v23 + 534) = P(mem<u16>(G<s32>(0x805ABDF8) + v6 + 534) + v22);
         if ( mem<s16>(v23 + 534) < 50 )
@@ -7752,7 +7752,7 @@ s32 btl_repair_calc(s32 a1, s32 a2, u8* a3, u8* a4) {
 
   result = 43896 * a1;
   v7 = 0;
-  v8 = mem<u16>(a3 + 24);
+  v8 = at<u16>(a3, 24);
   v9 = G<s32>(0x805ABDF8) + result;
   v10 = G<s32>(0x805ABDF8) + 43896 * a2;
   if ( (v8 & 0xF8) != 0 )
@@ -7766,7 +7766,7 @@ s32 btl_repair_calc(s32 a1, s32 a2, u8* a3, u8* a4) {
         mem<u32>(v10 + 552) &= ~0x10u;
       }
     }
-    if ( (mem<u16>(a3 + 24) & 0x10) != 0 )
+    if ( (at<u16>(a3, 24) & 0x10) != 0 )
     {
       result = mem<u32>(v10 + 552);
       if ( (result & 8) != 0 )
@@ -7775,7 +7775,7 @@ s32 btl_repair_calc(s32 a1, s32 a2, u8* a3, u8* a4) {
         mem<u32>(v10 + 552) = P(result & 0xFFFFFFF7);
       }
     }
-    if ( (mem<u16>(a3 + 24) & 0x20) != 0 )
+    if ( (at<u16>(a3, 24) & 0x20) != 0 )
     {
       result = mem<u32>(v10 + 552);
       if ( (result & 4) != 0 )
@@ -7785,13 +7785,13 @@ s32 btl_repair_calc(s32 a1, s32 a2, u8* a3, u8* a4) {
         mem<u16>(v10 + 238) &= ~1u;
       }
     }
-    if ( (mem<u16>(a3 + 24) & 0x40) != 0 && (mem<u32>(v10 + 552) & 2) != 0 )
+    if ( (at<u16>(a3, 24) & 0x40) != 0 && (mem<u32>(v10 + 552) & 2) != 0 )
     {
       result = b_speed_reel_cheange_req();
       v7 = 1;
       mem<u32>(v10 + 552) &= ~2u;
     }
-    if ( (mem<u16>(a3 + 24) & 0x80) != 0 )
+    if ( (at<u16>(a3, 24) & 0x80) != 0 )
     {
       result = mem<u32>(v10 + 552);
       if ( (result & 1) != 0 )
@@ -7837,11 +7837,11 @@ s32 b_item_damage_calc(s32 a1, s32 a2, s32 a3, u8* a4) {
     s32 v25 = 0;
     s32 v26 = 0;
 
-  v4 = mem<u32>(a4 + 4);
+  v4 = at<u32>(a4, 4);
   v5 = G<s32>(0x805ABDF8) + 43896 * a3;
   if ( a1 )
-    v4 = mem<u32>(a4 + 4) + mem<u32>(a4 + 4) / 3;
-  v6 = mem<u16>(a4 + 22);
+    v4 = at<u32>(a4, 4) + at<u32>(a4, 4) / 3;
+  v6 = at<u16>(a4, 22);
   v7 = v6 & 0xF0;
   if ( v7 == 64 )
   {
@@ -8108,17 +8108,17 @@ s32 btl_item_calc(u8* a1, u8* a2) {
     s32 v10 = 0;
 
   mem<u32>(a2) = 1;
-  mem<u16>(a2 + 38) = 0;
-  mem<u32>(a2 + 48) = P(b_item_damage_calc( mem<s16>(a2 + 38), mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a1 + 8)));
-  v4 = mem<u32>(a1 + 68);
-  v5 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 48)));
+  at<u16>(a2, 38) = 0;
+  at<u32>(a2, 48) = P(b_item_damage_calc( at<s16>(a2, 38), at<s16>(a1, 48), at<s16>(a1, 50), P(a1 + 8)));
+  v4 = at<u32>(a1, 68);
+  v5 = P((u32*)(G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 48)));
   if ( v4 != 100 )
     goto LABEL_48;
-  v6 = mem<s16>(a1 + 54);
+  v6 = at<s16>(a1, 54);
   v4 = 100;
   if ( v6 == 3 )
   {
-    v8 = mem<s16>(a1 + 56);
+    v8 = at<s16>(a1, 56);
     if ( v8 != 124 )
     {
       if ( v8 >= 124 )
@@ -8149,14 +8149,14 @@ s32 btl_item_calc(u8* a1, u8* a2) {
         }
       }
     }
-    v4 = mem<u32>(a1 + 16);
+    v4 = at<u32>(a1, 16);
     goto LABEL_48;
   }
   if ( v6 >= 3 )
     goto LABEL_48;
-  if ( mem<u16>(a1 + 54) )
+  if ( at<u16>(a1, 54) )
     goto LABEL_48;
-  v7 = mem<s16>(a1 + 56);
+  v7 = at<s16>(a1, 56);
   if ( v7 == 108 )
     goto LABEL_48;
   if ( v7 >= 108 )
@@ -8180,7 +8180,7 @@ s32 btl_item_calc(u8* a1, u8* a2) {
       }
     }
 LABEL_29:
-    v4 = mem<u32>(a1 + 16);
+    v4 = at<u32>(a1, 16);
     goto LABEL_48;
   }
   if ( v7 == 24 )
@@ -8213,16 +8213,16 @@ LABEL_29:
   if ( v7 == 14 )
     goto LABEL_29;
 LABEL_48:
-  result = (u32)((u64)(1374389535LL * mem<u32>(a2 + 48) * v4) >> 32) >> 31;
-  mem<u32>(a2 + 48) = P(mem<u32>(a2 + 48) * v4 / 100);
-  if ( mem<u16>(a1 + 52) )
+  result = (u32)((u64)(1374389535LL * at<u32>(a2, 48) * v4) >> 32) >> 31;
+  at<u32>(a2, 48) = P(at<u32>(a2, 48) * v4 / 100);
+  if ( at<u16>(a1, 52) )
   {
-    v10 = mem<u32>(a2 + 48);
-    if ( mem<s16>(a1 + 50) >= 3 )
+    v10 = at<u32>(a2, 48);
+    if ( at<s16>(a1, 50) >= 3 )
       result = 25 * v10 / 100;
     else
       result = v10 / 2;
-    mem<u32>(a2 + 48) = P(result);
+    at<u32>(a2, 48) = P(result);
   }
   return result;
 }
@@ -8354,16 +8354,16 @@ s32 em13_skill123_calc(u8* a1, u8* a2) {
     s32 v8 = 0;
 
   v4 = P(a1 + 8);
-  v6 = mem<s16>(a1 + 50);
-  v5 = mem<s16>(a1 + 48);
+  v6 = at<s16>(a1, 50);
+  v5 = at<s16>(a1, 48);
   v7 = G<s32>(0x805ABDF8) + 43896 * v5;
   v8 = btl_hit_calc(v5, v6, P(v4));
   mem<u32>(a2) = v8;
   if ( !v8 )
-    return b_damage_mess_entry(mem<s16>(a1 + 50), 14, 0, 0);
-  mem<u32>(a2 + 48) = P(mem<u32>(v7 + 336) * mem<u32>(a1 + 12) / mem<u32>(v7 + 344));
-  mem<u32>(a2 + 48) = P(mem<u32>(a2 + 48) * mem<u32>(a1 + 16) / 100);
-  btl_damage(mem<s16>(a1 + 50), P(mem<u32>(a2 + 48)), 0, 3);
+    return b_damage_mess_entry(at<s16>(a1, 50), 14, 0, 0);
+  at<u32>(a2, 48) = P(mem<u32>(v7 + 336) * at<u32>(a1, 12) / mem<u32>(v7 + 344));
+  at<u32>(a2, 48) = P(at<u32>(a2, 48) * at<u32>(a1, 16) / 100);
+  btl_damage(at<s16>(a1, 50), at<u32>(a2, 48), 0, 3);
   return b_hit_effect_entry(P(a1));
 }
 
@@ -8406,19 +8406,19 @@ s32 skill008_calc(u8* a1, u8* a2) {
     s32 v26 = 0;
     s32 v27 = 0;
 
-  v3 = mem<s16>(a1 + 48);
-  v4 = mem<s16>(a1 + 50);
+  v3 = at<s16>(a1, 48);
+  v4 = at<s16>(a1, 50);
   v5 = G<s32>(0x805ABDF8);
   mem<u32>(a2) = 1;
-  mem<u32>(a2 + 48) = P(mem<u32>(v5 + 43896 * v3 + 336));
+  at<u32>(a2, 48) = P(mem<u32>(v5 + 43896 * v3 + 336));
   v6 = v5 + 43896 * v4;
-  v7 = mem<u16>(a1 + 30) & 0xF0;
+  v7 = at<u16>(a1, 30) & 0xF0;
   if ( v7 == 64 )
   {
     v8 = mem<u32>(v6 + 424);
     goto LABEL_24;
   }
-  if ( (mem<u16>(a1 + 30) & 0xF0u) >= 0x40 )
+  if ( (at<u16>(a1, 30) & 0xF0u) >= 0x40 )
     goto LABEL_23;
   if ( v7 == 32 )
   {
@@ -8440,7 +8440,7 @@ s32 skill008_calc(u8* a1, u8* a2) {
   }
   else
   {
-    if ( (mem<u16>(a1 + 30) & 0xF0u) >= 0x20 || v7 != 16 )
+    if ( (at<u16>(a1, 30) & 0xF0u) >= 0x20 || v7 != 16 )
     {
 LABEL_23:
       v8 = mem<u32>(v6 + 428);
@@ -8463,13 +8463,13 @@ LABEL_23:
     }
   }
 LABEL_24:
-  mem<u32>(a2 + 48) = P(mem<u32>(a2 + 48) * mem<s16>(gc<u8>(0x8031B278) + 2 * (v8)) / 100);
-  v11 = mem<u16>(a1 + 30) & 7;
+  at<u32>(a2, 48) = P(at<u32>(a2, 48) * mem<s16>(gc<u8>(0x8031B278) + 2 * (v8)) / 100);
+  v11 = at<u16>(a1, 30) & 7;
   if ( v11 == 3 )
     goto LABEL_108;
-  if ( (mem<u16>(a1 + 30) & 7u) >= 3 )
+  if ( (at<u16>(a1, 30) & 7u) >= 3 )
   {
-    if ( (mem<u16>(a1 + 30) & 7u) < 5 )
+    if ( (at<u16>(a1, 30) & 7u) < 5 )
     {
       v12 = mem<u32>(v6 + 440);
       v18 = mem<s16>(v6 + 518);
@@ -8603,7 +8603,7 @@ LABEL_108:
   }
   else
   {
-    if ( (mem<u16>(a1 + 30) & 7) == 0 )
+    if ( (at<u16>(a1, 30) & 7) == 0 )
       goto LABEL_108;
     v12 = mem<u32>(v6 + 436);
     v14 = mem<s16>(v6 + 518);
@@ -8664,17 +8664,17 @@ LABEL_108:
     }
   }
 LABEL_109:
-  mem<u32>(a2 + 48) = P(mem<u32>(a2 + 48) * mem<s16>(gc<u8>(0x8031B288) + 2 * (v12)) / 100);
-  if ( mem<u16>(a1 + 52) )
+  at<u32>(a2, 48) = P(at<u32>(a2, 48) * mem<s16>(gc<u8>(0x8031B288) + 2 * (v12)) / 100);
+  if ( at<u16>(a1, 52) )
   {
-    v22 = mem<u32>(a2 + 48);
-    if ( mem<s16>(a1 + 50) >= 3 )
+    v22 = at<u32>(a2, 48);
+    if ( at<s16>(a1, 50) >= 3 )
       v23 = 25 * v22 / 100;
     else
       v23 = v22 / 2;
-    mem<u32>(a2 + 48) = P(v23);
+    at<u32>(a2, 48) = P(v23);
   }
-  btl_damage(mem<s16>(a1 + 50), P(mem<u32>(a2 + 48)), 0, 3);
+  btl_damage(at<s16>(a1, 50), at<u32>(a2, 48), 0, 3);
   return b_hit_effect_entry(P(a1));
 }
 
@@ -8700,7 +8700,7 @@ s32 btl_calc(u8* a1, u8* a2) {
     s32 v21 = 0;
 
   v4 = P(a1 + 8);
-  v5 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50);
+  v5 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50);
   gc_memset(P((s32)a2), 0, 64);
   if ( (at<u16>(v4, 28) & 0x4000) != 0 )
   {
@@ -8742,26 +8742,26 @@ s32 btl_calc(u8* a1, u8* a2) {
     else
       v6 = 0;
   }
-  mem<u16>(a1 + 52) = P(v6);
-  mem<u16>(a2 + 4) = P(mem<u16>(a1 + 30));
-  mem<u16>(a2 + 40) = P(mem<u16>(a1 + 52));
-  mem<u16>(a2 + 22) = P(mem<u16>(a1 + 54));
-  mem<u16>(a2 + 24) = P(mem<u16>(a1 + 56));
-  mem<u16>(a2 + 26) = P(mem<u16>(a1 + 58));
-  mem<u16>(a2 + 28) = P(mem<u16>(a1 + 60));
-  mem<u16>(a2 + 46) = P(mem<u16>(a1 + 72));
-  mem<u16>(a2 + 12) = P(mem<u32>(G<s32>(0x805ABDF8) + 1940960));
-  mem<u32>(a2 + 52) = P(mem<u32>(a1 + 64));
-  mem<u32>(a2 + 56) = P(mem<s16>(a1 + 48));
-  mem<u32>(a2 + 60) = 0;
-  mem<u32>(a2 + 48) = 0;
-  if ( mem<s16>(a1 + 50) >= 3 && !mem<u32>(v5 + 336) )
-    mem<u32>(a2 + 60) = 1;
+  at<u16>(a1, 52) = P(v6);
+  at<u16>(a2, 4) = P(at<u16>(a1, 30));
+  at<u16>(a2, 40) = P(at<u16>(a1, 52));
+  at<u16>(a2, 22) = P(at<u16>(a1, 54));
+  at<u16>(a2, 24) = P(at<u16>(a1, 56));
+  at<u16>(a2, 26) = P(at<u16>(a1, 58));
+  at<u16>(a2, 28) = P(at<u16>(a1, 60));
+  at<u16>(a2, 46) = P(at<u16>(a1, 72));
+  at<u16>(a2, 12) = P(mem<u32>(G<s32>(0x805ABDF8) + 1940960));
+  at<u32>(a2, 52) = P(at<u32>(a1, 64));
+  at<u32>(a2, 56) = P(at<s16>(a1, 48));
+  at<u32>(a2, 60) = 0;
+  at<u32>(a2, 48) = 0;
+  if ( at<s16>(a1, 50) >= 3 && !mem<u32>(v5 + 336) )
+    at<u32>(a2, 60) = 1;
   btl_pre_calc(P(a1), P(a2));
   if ( (at<u16>(v4, 16) & 0x1000) != 0 )
-    mem<u16>(a2 + 10) = 1;
+    at<u16>(a2, 10) = 1;
   mem<u32>(a2) = -1;
-  mem<u16>(a2 + 42) = 0;
+  at<u16>(a2, 42) = 0;
   v9 = at<u16>(v4, 28);
   if ( (v9 & 0x83) != 0 )
   {
@@ -8769,16 +8769,16 @@ s32 btl_calc(u8* a1, u8* a2) {
     {
       btl_main_calc(P(a1), P(a2));
       btl_dmg_post_calc(P(a1), P(a2));
-      v10 = mem<s16>(a1 + 50);
+      v10 = at<s16>(a1, 50);
       v11 = G<s32>(0x805ABDF8) + 43896 * v10;
       if ( mem<u32>(a2) )
       {
-        if ( mem<s32>(a2 + 48) > 0 && v10 < 3 )
+        if ( at<s32>(a2, 48) > 0 && v10 < 3 )
         {
           v12 = b_absolute_zero_check(P((u8*)(G<s32>(0x805ABDF8) + 43896 * v10)))
              || pl_fm_equip_check(mem<s16>(v11 + 2), 73) != 0;
-          if ( v12 && 5 * mem<u32>(v11 + 324) >= mem<u32>(a2 + 48) )
-            mem<u32>(a2 + 48) = 0;
+          if ( v12 && 5 * mem<u32>(v11 + 324) >= at<u32>(a2, 48) )
+            at<u32>(a2, 48) = 0;
         }
       }
     }
@@ -8786,136 +8786,136 @@ s32 btl_calc(u8* a1, u8* a2) {
     {
       btl_sub_calc(P(a1), P(a2));
       btl_dmg_post_calc(P(a1), P(a2));
-      v13 = mem<s16>(a1 + 50);
+      v13 = at<s16>(a1, 50);
       v14 = G<s32>(0x805ABDF8) + 43896 * v13;
       if ( mem<u32>(a2) )
       {
-        if ( mem<s32>(a2 + 48) > 0 && v13 < 3 )
+        if ( at<s32>(a2, 48) > 0 && v13 < 3 )
         {
           v15 = b_absolute_zero_check(P((u8*)(G<s32>(0x805ABDF8) + 43896 * v13)))
              || pl_fm_equip_check(mem<s16>(v14 + 2), 73) != 0;
-          if ( v15 && 5 * mem<u32>(v14 + 324) >= mem<u32>(a2 + 48) )
-            mem<u32>(a2 + 48) = 0;
+          if ( v15 && 5 * mem<u32>(v14 + 324) >= at<u32>(a2, 48) )
+            at<u32>(a2, 48) = 0;
         }
       }
     }
     if ( (at<u16>(v4, 28) & 0x80) != 0 )
     {
       btl_item_calc(P(a1), P(a2));
-      mem<u16>(a2 + 14) = 1;
+      at<u16>(a2, 14) = 1;
     }
     if ( mem<u32>(a2) )
     {
-      mem<u16>(a2 + 34) = P(b_jakuten_check(P(a1)));
-      btl_damage(mem<s16>(a1 + 50), P(mem<u32>(a2 + 48)), mem<s16>(a2 + 34), 3);
-      if ( mem<u16>(a2 + 38) )
+      at<u16>(a2, 34) = P(b_jakuten_check(P(a1)));
+      btl_damage(at<s16>(a1, 50), at<u32>(a2, 48), at<s16>(a2, 34), 3);
+      if ( at<u16>(a2, 38) )
       {
         make_efc( 60, P(v5 + 156), 0, P(v5 + 42600), 0, (f32)(mem<f32>(v5 + 72) + mem<f32>(v5 + 84)), (f32)(mem<f32>(v5 + 76) + mem<f32>(v5 + 88)), (f32)(mem<f32>(v5 + 80) + mem<f32>(v5 + 92)), 1.0f);
-        b_damage_mess_entry(mem<s16>(a1 + 50), 1, P(mem<u32>(a2 + 48)), 0);
+        b_damage_mess_entry(at<s16>(a1, 50), 1, at<u32>(a2, 48), 0);
       }
       b_hit_effect_entry(P(a1));
-      mem<u16>(a2 + 42) = P(mem<u16>(a2 + 40));
+      at<u16>(a2, 42) = P(at<u16>(a2, 40));
     }
     else
     {
-      b_damage_mess_entry(mem<s16>(a1 + 50), 14, 0, 0);
+      b_damage_mess_entry(at<s16>(a1, 50), 14, 0, 0);
     }
   }
-  if ( (at<u16>(v4, 28) & 4) != 0 && mem<u16>(a1 + 58) == 1 && mem<s32>(v5 + 336) > 0 )
+  if ( (at<u16>(v4, 28) & 4) != 0 && at<u16>(a1, 58) == 1 && mem<s32>(v5 + 336) > 0 )
   {
-    mem<u16>(a2 + 42) = P(mem<u16>(a2 + 40));
+    at<u16>(a2, 42) = P(at<u16>(a2, 40));
     if ( (at<u16>(v4, 24) & 4) != 0 )
     {
-      mem<u16>(a2 + 6) = 1;
+      at<u16>(a2, 6) = 1;
       if ( (at<u16>(v4, 28) & 1) != 0 )
       {
-        if ( mem<u16>(a1 + 52) )
-          b_damage_mess_entry(mem<s16>(a1 + 50), 2, 0, 0);
+        if ( at<u16>(a1, 52) )
+          b_damage_mess_entry(at<s16>(a1, 50), 2, 0, 0);
         else
-          b_crush_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a2), P(v4));
+          b_crush_check(at<s16>(a1, 48), at<s16>(a1, 50), P(a2), P(v4));
       }
       else
       {
-        mem<u16>(a2 + 36) = 1;
-        if ( mem<u16>(a1 + 52) )
-          b_damage_mess_entry(mem<s16>(a1 + 50), 2, 0, 0);
+        at<u16>(a2, 36) = 1;
+        if ( at<u16>(a1, 52) )
+          b_damage_mess_entry(at<s16>(a1, 50), 2, 0, 0);
         else
-          b_crush_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a2), P(v4));
-        if ( !mem<u16>(a2 + 8) )
-          b_damage_mess_entry(mem<s16>(a1 + 50), 14, 0, 0);
+          b_crush_check(at<s16>(a1, 48), at<s16>(a1, 50), P(a2), P(v4));
+        if ( !at<u16>(a2, 8) )
+          b_damage_mess_entry(at<s16>(a1, 50), 14, 0, 0);
       }
     }
     if ( (at<u16>(v4, 24) & 0x20) != 0 && mem<u32>(a2) )
-      b_ice_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a2), P(v4));
+      b_ice_check(at<s16>(a1, 48), at<s16>(a1, 50), P(a2), P(v4));
     if ( (at<u16>(v4, 24) & 0x40) != 0 && mem<u32>(a2) )
-      b_bind_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a2), P(v4));
+      b_bind_check(at<s16>(a1, 48), at<s16>(a1, 50), P(a2), P(v4));
     if ( (at<u16>(v4, 24) & 8) != 0 && mem<u32>(a2) )
-      b_bousou_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a2), P(v4));
+      b_bousou_check(at<s16>(a1, 48), at<s16>(a1, 50), P(a2), P(v4));
     if ( (at<u16>(v4, 24) & 0x10) != 0 && mem<u32>(a2) )
-      b_blind_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a2), P(v4));
+      b_blind_check(at<s16>(a1, 48), at<s16>(a1, 50), P(a2), P(v4));
     if ( (at<u16>(v4, 24) & 0x80) != 0 && mem<u32>(a2) )
-      b_virus_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(a2), P(v4));
+      b_virus_check(at<s16>(a1, 48), at<s16>(a1, 50), P(a2), P(v4));
     if ( (at<u16>(v4, 24) & 0x8000) != 0 && mem<u32>(a2) )
-      b_str_down_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(v4), P(a2));
+      b_str_down_check(at<s16>(a1, 48), at<s16>(a1, 50), P(v4), P(a2));
     if ( (at<u16>(v4, 24) & 0x4000) != 0 && mem<u32>(a2) )
-      b_armor_down_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(v4), P(a2));
+      b_armor_down_check(at<s16>(a1, 48), at<s16>(a1, 50), P(v4), P(a2));
     if ( (at<u16>(v4, 24) & 0x2000) != 0 && mem<u32>(a2) )
-      b_shield_down_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(v4), P(a2));
+      b_shield_down_check(at<s16>(a1, 48), at<s16>(a1, 50), P(v4), P(a2));
     if ( (at<u16>(v4, 24) & 0x1000) != 0 && mem<u32>(a2) )
-      b_speed_down_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(v4), P(a2));
+      b_speed_down_check(at<s16>(a1, 48), at<s16>(a1, 50), P(v4), P(a2));
     if ( (at<u16>(v4, 24) & 0xF000) != 0 )
-      mem<u16>(a2 + 32) = 1;
+      at<u16>(a2, 32) = 1;
   }
   if ( (at<u16>(v4, 28) & 4) != 0 && mem<s32>(v5 + 336) > 0 )
   {
     if ( (at<u16>(v4, 24) & 0x400) != 0 )
-      b_we_drain_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(v4), P(a2));
+      b_we_drain_check(at<s16>(a1, 48), at<s16>(a1, 50), P(v4), P(a2));
     if ( (at<u16>(v4, 24) & 0x800) != 0 )
     {
-      b_le_drain_check(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(v4), P(a2));
-      if ( (mem<u16>(a1 + 36) & 0x100) != 0 )
+      b_le_drain_check(at<s16>(a1, 48), at<s16>(a1, 50), P(v4), P(a2));
+      if ( (at<u16>(a1, 36) & 0x100) != 0 )
         b_le_drain_custom(P(a1), P(a2));
     }
   }
   if ( (at<u16>(v4, 28) & 8) != 0 )
-    btl_wariai_calc(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(v4), P(a2));
+    btl_wariai_calc(at<s16>(a1, 48), at<s16>(a1, 50), P(v4), P(a2));
   if ( (at<u16>(v4, 28) & 0x10) != 0 )
-    btl_repair_calc(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(v4), P(a2));
+    btl_repair_calc(at<s16>(a1, 48), at<s16>(a1, 50), P(v4), P(a2));
   if ( (at<u16>(v4, 28) & 0x20) != 0 )
   {
-    if ( mem<u16>(a1 + 54) == 3 && mem<u16>(a1 + 56) == 146 )
-      btl_status_calc(mem<s16>(a1 + 48), mem<s16>(a1 + 48), P(v4), P(a2));
+    if ( at<u16>(a1, 54) == 3 && at<u16>(a1, 56) == 146 )
+      btl_status_calc(at<s16>(a1, 48), at<s16>(a1, 48), P(v4), P(a2));
     else
-      btl_status_calc(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(v4), P(a2));
+      btl_status_calc(at<s16>(a1, 48), at<s16>(a1, 50), P(v4), P(a2));
   }
   if ( (at<u16>(v4, 28) & 0x40) != 0 )
-    btl_direct_calc(mem<s16>(a1 + 48), mem<s16>(a1 + 50), P(v4), P(a2));
+    btl_direct_calc(at<s16>(a1, 48), at<s16>(a1, 50), P(v4), P(a2));
   if ( (at<u16>(v4, 28) & 0x100) != 0 )
   {
     v16 = mem<u32>(a1 + 4 * 11);
     if ( v16 )
       call_fn<void>(v16, a1, a2);
   }
-  v17 = mem<s16>(a1 + 48);
-  if ( v17 != mem<s16>(a1 + 50) )
+  v17 = at<s16>(a1, 48);
+  if ( v17 != at<s16>(a1, 50) )
     mem<u32>(G<s32>(0x805ABDF8) + 43896 * v17 + 544) = 0;
   v18 = 0;
-  if ( mem<u16>(a1 + 54) == 3 )
-    v18 = mem<s16>(a1 + 56) == 56;
+  if ( at<u16>(a1, 54) == 3 )
+    v18 = at<s16>(a1, 56) == 56;
   if ( v18 )
   {
-    v19 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50);
+    v19 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50);
     ++mem<u32>(v19 + 544);
-    v20 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(a1 + 50);
+    v20 = G<s32>(0x805ABDF8) + 43896 * at<s16>(a1, 50);
     if ( mem<s32>(v20 + 544) > 2 )
       mem<u32>(v20 + 544) = 2;
-    v21 = mem<s16>(a1 + 50);
+    v21 = at<s16>(a1, 50);
     if ( mem<u32>(G<s32>(0x805ABDF8) + 43896 * v21 + 544) == 1 )
       b_damage_mess_entry(v21, 4, 0, 0);
     else
       b_damage_mess_entry(v21, 5, 0, 0);
   }
-  if ( mem<u16>(a2 + 42) )
+  if ( at<u16>(a2, 42) )
   {
     Se_On(0, 253, 0);
     make_efc(135, P(v5 + 156), 0, P(v5 + 42600), 0, 0.0f, 0.0f, 0.0f, 1.0f);

@@ -272,11 +272,11 @@ s32 b_ana_resut_win_disp(u8* a1) {
     s32 v47 = 0;
     s32 v48 = 0;
 
-  v3 = mem<s16>(a1 + 46);
-  v4 = mem<s16>(a1 + 42);
-  v5 = mem<s16>(a1 + 48);
+  v3 = at<s16>(a1, 46);
+  v4 = at<s16>(a1, 42);
+  v5 = at<s16>(a1, 48);
   v6 = v4 - v3;
-  v7 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(&a1[2 * mem<s16>(a1 + 50) + 24]);
+  v7 = G<s32>(0x805ABDF8) + 43896 * mem<s16>(&a1[2 * at<s16>(a1, 50) + 24]);
   if ( v3 - v4 >= 0 )
     v6 = v3 - v4;
   if ( v6 >= v5 )
@@ -286,9 +286,9 @@ s32 b_ana_resut_win_disp(u8* a1) {
     if ( !v8 )
       v3 = set_loword(P(v3), v4 - v5);
   }
-  mem<u16>(a1 + 42) = P(v3);
-  v9 = mem<s16>(a1 + 42);
-  v10 = mem<s16>(a1 + 44);
+  at<u16>(a1, 42) = P(v3);
+  v9 = at<s16>(a1, 42);
+  v10 = at<s16>(a1, 44);
   b_disp_menu_num(v9 + 40, v10 + 13, 2, P(mem<u32>(v7 + 324)), 0xFFFFFFFF, 18, 5);
   disp_dic(v9 + 123, v10 + 9, 10, P(mem<u32>(v7 + 43016) + 23), 0, 255, 5);
   v11 = name2id("battle");
@@ -300,8 +300,8 @@ s32 b_ana_resut_win_disp(u8* a1) {
     v13 = v9 + 7;
   disp_sprite(v13, v10 + 35, 254, 0xFFFFFFFF, 18, 4, nullptr);
   disp_sprite(v9, v10, 251, 0xFFFFFFFF, 18, 6, nullptr);
-  v14 = mem<u16>(a1 + 42);
-  v15 = mem<u16>(a1 + 44);
+  v14 = at<u16>(a1, 42);
+  v15 = at<u16>(a1, 44);
   v16 = 0;
   v17 = v15 + 72;
   v18 = P((s16*)(gc<u8>(0x805AB850)));
@@ -378,11 +378,11 @@ s32 b_ana_resut_win_disp(u8* a1) {
   }
   while ( v16 < 3 );
   disp_sprite(v14, v17, 252, 0xFFFFFFFF, 18, 6, nullptr);
-  v42 = mem<u16>(a1 + 42);
+  v42 = at<u16>(a1, 42);
   v43 = v7;
   v44 = 0;
   v45 = P((gc<u8>(0x805AB858)));
-  v46 = mem<u16>(a1 + 44) + 173;
+  v46 = at<u16>(a1, 44) + 173;
   do
   {
     if ( mem<s32>(v43 + 43024) > 0 )

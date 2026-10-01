@@ -5,4 +5,3 @@
 #include "game/engine.h"
 
 void lockon(task_st* a1);  // cockpit.o
-u32 sub_800054F4(u32 result, u32 a2, s32 a3);  // unknown

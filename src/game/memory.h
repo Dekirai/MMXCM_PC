@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstddef>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdint>
@@ -33,11 +34,21 @@ struct AnyPtr {
 // pointers (as the original did) reads and writes each correctly.
 extern std::uintptr_t g_beArcBase;  // archive memory [base, base + size)
 extern std::uintptr_t g_beArcSize;
+extern std::uintptr_t g_beSndBase;  // sound driver heap (shared with the DSP)
+extern std::uintptr_t g_beSndSize;
+// Stack frames of the sound libraries (BeFrame below) keep the console's
+// byte order: their structures are filled field-wise and read back word-wise.
+constexpr std::uintptr_t kBeStackSize = 1u << 20;
+inline unsigned char g_beStack[kBeStackSize];
+inline std::uintptr_t g_beStackTop = 0;
 // A few run-time buffers are filled word-wise from game data and read
 // byte-wise afterwards; they keep the original byte order as well.
 inline bool be_region(std::uintptr_t a) {
     return (a >= 0x802430A0u && a < 0x803E75A0u) || (a >= 0x805AB3C0u && a < 0x805ABB60u) ||
-           (a >= 0x805AC680u && a < 0x805B73E0u) || (a - g_beArcBase < g_beArcSize) ||
+           (a >= 0x805AC680u && a < 0x805B73E0u) || (a - g_beArcBase < g_beArcSize) || (a - g_beSndBase < g_beSndSize) ||
+           (a - reinterpret_cast<std::uintptr_t>(g_beStack) < kBeStackSize) ||
+           (a >= 0x8057A068u && a < 0x805A6100u) ||  // sound library BSS (MusyX, slib)
+           (a >= 0x805AC288u && a < 0x805AC4E8u) || (a >= 0x805AC4F4u && a < 0x805AC500u) ||
            (a - 0x80563578u < 16u);  // debug battle enemy layout (d_battle)
 }
 
@@ -94,6 +105,18 @@ struct MemRef {
     }
     MemRef& operator=(const MemRef& o) { return *this = o.get(); }
     MemRef& operator=(AnyPtr p) { return *this = static_cast<T>(p.v); }
+    template <typename N, typename = std::enable_if_t<std::is_same_v<N, std::nullptr_t>>>
+    MemRef& operator=(N) {
+        return *this = static_cast<T>(0);
+    }
+    template <typename N, typename = std::enable_if_t<std::is_same_v<N, std::nullptr_t>>>
+    bool operator==(N) const {
+        return static_cast<T>(*this) == static_cast<T>(0);
+    }
+    template <typename N, typename = std::enable_if_t<std::is_same_v<N, std::nullptr_t>>>
+    bool operator!=(N) const {
+        return static_cast<T>(*this) != static_cast<T>(0);
+    }
     // A 32-bit word can take a pointer (GC pointers are native).
     template <typename U, typename TT = T, typename = std::enable_if_t<std::is_integral_v<TT> && sizeof(TT) == 4>>
     MemRef& operator=(U* p) {
@@ -131,6 +154,46 @@ inline MemRef<T> mem(A address) {
     return MemRef<T>{(std::uintptr_t)(address)};
 }
 
+// An array in game memory (element access through MemRef).
+template <typename T>
+struct MemArr {
+    unsigned char* p;
+    MemRef<T> operator[](s32 i) const { return MemRef<T>{reinterpret_cast<std::uintptr_t>(p) + i * sizeof(T)}; }
+    operator T*() const { return reinterpret_cast<T*>(p); }
+    template <typename U>
+    explicit operator U*() const {
+        return reinterpret_cast<U*>(p);
+    }
+    template <typename U, typename = std::enable_if_t<std::is_integral_v<U>>>
+    explicit operator U() const {
+        return static_cast<U>(reinterpret_cast<std::uintptr_t>(p));
+    }
+};
+
+// A stack frame of reconstructed code whose locals are reached by address
+// (BYREF): laid out as on the console, in the big-endian frame arena.
+struct BeFrame {
+    unsigned char* base;
+    std::uintptr_t prevTop;
+    explicit BeFrame(u32 size) : prevTop(g_beStackTop) {
+        base = g_beStack + g_beStackTop;
+        g_beStackTop += (size + 15) & ~15u;
+        std::memset(base, 0, size);
+    }
+    ~BeFrame() { g_beStackTop = prevTop; }
+    BeFrame(const BeFrame&) = delete;
+    BeFrame& operator=(const BeFrame&) = delete;
+    unsigned char* operator+(u32 offset) const { return base + offset; }
+    template <typename T>
+    MemRef<T> ref(u32 offset) const {
+        return MemRef<T>{reinterpret_cast<std::uintptr_t>(base + offset)};
+    }
+    template <typename T>
+    MemArr<T> array(u32 offset) const {
+        return MemArr<T>{base + offset};
+    }
+};
+
 template <typename T>
 inline MemRef<T> at(const u8* base, s32 offset) {
     return MemRef<T>{reinterpret_cast<std::uintptr_t>(base) + static_cast<std::uintptr_t>(offset)};
@@ -153,6 +216,10 @@ inline u8* addr_of(const MemRef<T>& r) {
 template <typename A>
 inline AnyPtr P(A value) {
     return AnyPtr{(std::uintptr_t)(value)};
+}
+template <typename T>
+inline AnyPtr P(const MemArr<T>& a) {
+    return AnyPtr{reinterpret_cast<std::uintptr_t>(a.p)};
 }
 template <typename T>
 inline AnyPtr P(const MemRef<T>& r) {
@@ -193,6 +260,7 @@ inline void wr16(u32 address, u16 v) { wr16(reinterpret_cast<void*>(static_cast<
 inline void wrf32(u32 address, f32 v) { wrf32(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
 inline s16 shiword(u32 v) { return static_cast<s16>(v >> 16); }
 inline s8 sbyte1(u32 v) { return static_cast<s8>(v >> 16); }
+inline s8 sbyte2(u32 v) { return static_cast<s8>(v >> 8); }  // IDA byte numbers count in memory order (big-endian)
 inline s32 abs32(s32 v) { return v < 0 ? -v : v; }
 // PowerPC reciprocal square root estimate.
 inline f64 __frsqrte(f64 x) { return 1.0 / std::sqrt(x); }
@@ -203,13 +271,36 @@ inline u32 bits_of(f32 f) {
     return v;
 }
 inline s8 shibyte(u32 v) { return static_cast<s8>(v >> 24); }
+inline s8 shibyte(s32 v) { return static_cast<s8>(static_cast<u32>(v) >> 24); }
 inline s8 shibyte(f32 f) { return static_cast<s8>(bits_of(f) >> 24); }
+template <typename T>
+inline s8 shibyte(const MemRef<T>& r) {
+    if constexpr (std::is_floating_point_v<T>)
+        return shibyte(static_cast<f32>(static_cast<T>(r)));
+    else
+        return shibyte(static_cast<u32>(static_cast<T>(r)));
+}
 inline s32 shidword(u64 v) { return static_cast<s32>(v >> 32); }
 inline s32 shidword(s64 v) { return static_cast<s32>(static_cast<u64>(v) >> 32); }
 inline u32 lodword(u64 v) { return static_cast<u32>(v); }
 inline u32 lodword(f32 f) { return bits_of(f); }
 inline u32 lodword(u32 v) { return v; }
 inline u32 lodword(s32 v) { return static_cast<u32>(v); }
+inline u32 hidword(u64 v) { return static_cast<u32>(v >> 32); }
+inline u32 hidword(s64 v) { return static_cast<u32>(static_cast<u64>(v) >> 32); }
+template <typename T>
+inline u32 lodword(const MemRef<T>& r) { return lodword(static_cast<T>(r)); }
+template <typename T>
+inline u32 hidword(const MemRef<T>& r) { return hidword(static_cast<T>(r)); }
+// carry out of an unsigned 32-bit addition (Hex-Rays __CFADD__)
+template <typename A, typename B>
+inline bool __CFADD__(A a, B b) { return static_cast<u32>(a) + static_cast<u32>(b) < static_cast<u32>(a); }
+// count leading zeros (cntlzw)
+inline u32 _cntlzw(u32 v) {
+    u32 n = 0;
+    while (n < 32 && !(v & (0x80000000u >> n))) ++n;
+    return n;
+}
 // 64-bit register pairs (Hex-Rays HIDWORD(v) = x / LODWORD(v) = x).
 template <typename T>
 inline T set_hidword(T v, u32 hi) {
@@ -218,6 +309,14 @@ inline T set_hidword(T v, u32 hi) {
 template <typename T>
 inline T set_lodword(T v, u32 lo) {
     return static_cast<T>((static_cast<u64>(v) & 0xFFFFFFFF00000000ull) | lo);
+}
+template <typename T>
+inline T set_hidword(const MemRef<T>& r, u32 hi) {
+    return set_hidword(static_cast<T>(r), hi);
+}
+template <typename T>
+inline T set_lodword(const MemRef<T>& r, u32 lo) {
+    return set_lodword(static_cast<T>(r), lo);
 }
 // memset as called by the original code (returns the destination).
 inline u32 gc_memset(u32 dst, s32 value, u32 size) {
@@ -289,3 +388,11 @@ template <typename A0, typename... A>
 inline int sprintf(char* buf, const char* fmt, A0 a0, A... args) {
     return gc_sprintf(buf, fmt, va_value(a0), va_value(args)...);
 }
+
+// MSL runtime helpers called by the C libraries
+inline u32 gc_memmove(u32 dst, u32 src, s32 n) {  // memmove (bytes as they are)
+    std::memmove(reinterpret_cast<void*>(static_cast<std::uintptr_t>(dst)),
+                 reinterpret_cast<const void*>(static_cast<std::uintptr_t>(src)), static_cast<size_t>(n));
+    return dst;
+}
+inline u64 _cvt_dbl_usll(f64 v) { return v <= 0.0 ? 0 : static_cast<u64>(v); }

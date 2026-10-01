@@ -48,7 +48,7 @@ s32 b_stream_start(s32 a1) {
 LABEL_5:
     mem<u32>(G<s32>(0x805ABDF8) + 1940940) = P(a1);
     mem<u32>(G<s32>(0x805ABDF8) + 1940944) = P(mem<u32>(G<s32>(0x805ABDF8) + 1940976));
-    { Stream_Start(a1); return 0; }
+    return P(Stream_Start(a1));
   }
   return a1;
 }
@@ -280,7 +280,7 @@ s32 b_camera_reset() {
 }
 
 // 8011327C set_string_num__Fii
-void set_string_num(s32 a1, s32 a2) {
+s32 set_string_num(s32 a1, s32 a2) {
     alignas(8) u8 frame_[272] = {};  // original stack layout
     u16 (&v10)[130] = *reinterpret_cast<u16 (*)[130]>(frame_ + 8);
     char* str__FPce = nullptr;
@@ -367,7 +367,7 @@ void set_string_num(s32 a1, s32 a2) {
   }
   while ( v6 );
   v10[v5] = 0;
-  return set_string(a1, P((u8*)v10));
+  { set_string(a1, P((u8*)v10)); return 0; }
 }
 
 // 801133E0 b_asc_to_sjis__FPsPc
@@ -462,12 +462,12 @@ s32 b_disp_task_kill_check(u8* a1) {
     s32 v1 = 0;
 
   v1 = 0;
-  if ( mem<s16>(a1 + 12) >= 3 )
+  if ( at<s16>(a1, 12) >= 3 )
   {
     if ( !mem<u16>(a1) || (mem<u16>(a1) & 0x10) != 0 )
       return 1;
   }
-  else if ( !mem<u16>(a1) || mem<u16>(a1 + 6) == 13 )
+  else if ( !mem<u16>(a1) || at<u16>(a1, 6) == 13 )
   {
     return 1;
   }
@@ -489,13 +489,13 @@ s32 btl_normal_disp(u8* a1, const char* a2, const char* a3, const char* a4) {
     u64 v16 = 0;
 
   v4 = P(a1);
-  v7 = mem<u32>(a1 + 16);
-  v8 = mem<u32>(a1 + 24);
-  v9 = mem<u32>(a1 + 28);
-  v10 = mem<u32>(a1 + 36);
-  v11 = mem<u32>(a1 + 32);
-  v12 = mem<u32>(a1 + 40);
-  v13 = mem<u32>(a1 + 20);
+  v7 = at<u32>(a1, 16);
+  v8 = at<u32>(a1, 24);
+  v9 = at<u32>(a1, 28);
+  v10 = at<u32>(a1, 36);
+  v11 = at<u32>(a1, 32);
+  v12 = at<u32>(a1, 40);
+  v13 = at<u32>(a1, 20);
   if ( a2 )
   {
     v14 = name2id(P(a2));
@@ -519,7 +519,7 @@ s32 b_obj_disp_check(u8* a1) {
     s32 v1 = 0;
     s32 result = 0;
 
-  v1 = mem<s16>(a1 + 4);
+  v1 = at<s16>(a1, 4);
   result = 0;
   if ( v1 )
     return (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 2) != 0;
@@ -554,7 +554,7 @@ s32 get_bone_matrix(u8* a1, u8* a2, s32 a3) {
 
 // 8011378C b_lod_check__FP11BTL_FIGHTER
 s32 b_lod_check(u8* a1) {
-  return mem<s16>(a1 + 14);
+  return at<s16>(a1, 14);
 }
 
 // 80113794 b_out_line_check__Ffff
@@ -1042,9 +1042,9 @@ s32 b_get_base_time(u8* a1) {
     s32 result = 0;
 
   result = 101 - b_get_speed(P(a1)) / 2;
-  if ( (mem<u32>(a1 + 552) & 2) != 0 )
+  if ( (at<u32>(a1, 552) & 2) != 0 )
     result *= 2;
-  if ( mem<u16>(a1 + 2) == 117 )
+  if ( at<u16>(a1, 2) == 117 )
     result *= 2;
   return result;
 }
@@ -1053,14 +1053,14 @@ s32 b_get_base_time(u8* a1) {
 s32 b_speed_set(s32 a1, u8* a2) {
     s32 result = 0;
 
-  mem<u32>(a2 + 284) = P(mem<u32>(a2 + 280) + mem<u32>(a2 + 312) * a1);
-  mem<u32>(a2 + 288) = P(mem<u32>(a2 + 284) + 20 * mem<u32>(a2 + 312));
-  mem<u32>(a2 + 292) = P(mem<u32>(a2 + 288) + 20 * mem<u32>(a2 + 312));
-  mem<u32>(a2 + 296) = P(mem<u32>(a2 + 292) + 20 * mem<u32>(a2 + 312));
-  mem<u32>(a2 + 300) = P(mem<u32>(a2 + 296) + 20 * mem<u32>(a2 + 312));
-  mem<u32>(a2 + 304) = P(mem<u32>(a2 + 300) + 20 * mem<u32>(a2 + 312));
-  result = mem<u32>(a2 + 304);
-  mem<u32>(a2 + 308) = P(result + 20 * mem<u32>(a2 + 312));
+  at<u32>(a2, 284) = P(at<u32>(a2, 280) + at<u32>(a2, 312) * a1);
+  at<u32>(a2, 288) = P(at<u32>(a2, 284) + 20 * at<u32>(a2, 312));
+  at<u32>(a2, 292) = P(at<u32>(a2, 288) + 20 * at<u32>(a2, 312));
+  at<u32>(a2, 296) = P(at<u32>(a2, 292) + 20 * at<u32>(a2, 312));
+  at<u32>(a2, 300) = P(at<u32>(a2, 296) + 20 * at<u32>(a2, 312));
+  at<u32>(a2, 304) = P(at<u32>(a2, 300) + 20 * at<u32>(a2, 312));
+  result = at<u32>(a2, 304);
+  at<u32>(a2, 308) = P(result + 20 * at<u32>(a2, 312));
   return result;
 }
 
@@ -1117,7 +1117,7 @@ s32 get_judgment_buf(u8* a1) {
   v3 = 266;
   do
   {
-    if ( !mem<u32>(a1 + 592) )
+    if ( !at<u32>(a1, 592) )
       return (s32)&v1[80 * v2 + 592];
     a1 += 80;
     ++v2;
@@ -2256,9 +2256,9 @@ LABEL_64:
     if ( !v14 )
     {
       result = v175[0];
-      mem<u16>(a5 + 96) = P(loword(v175[0]) - 8);
-      if ( mem<s16>(a5 + 96) < 1 )
-        mem<u16>(a5 + 96) = 2;
+      at<u16>(a5, 96) = P(loword(v175[0]) - 8);
+      if ( at<s16>(a5, 96) < 1 )
+        at<u16>(a5, 96) = 2;
     }
   }
   if ( v191 > 0 && !v14 )
@@ -2510,22 +2510,22 @@ s32 b_format(u8* a1) {
     s32 v2 = 0;
     s32 result = 0;
 
-  mem<u16>(a1 + 528) = 100;
-  mem<u16>(a1 + 530) = 100;
-  mem<u16>(a1 + 532) = 100;
-  mem<u16>(a1 + 534) = 100;
-  mem<u32>(a1 + 536) = 0;
-  mem<u32>(a1 + 540) = 0;
-  mem<u32>(a1 + 544) = 0;
-  mem<u32>(a1 + 548) = 0;
-  mem<u32>(a1 + 580) = 0;
-  mem<u32>(a1 + 56) = 0;
-  mem<u16>(a1 + 42804) = 0;
-  v2 = mem<s16>(a1 + 12);
+  at<u16>(a1, 528) = 100;
+  at<u16>(a1, 530) = 100;
+  at<u16>(a1, 532) = 100;
+  at<u16>(a1, 534) = 100;
+  at<u32>(a1, 536) = 0;
+  at<u32>(a1, 540) = 0;
+  at<u32>(a1, 544) = 0;
+  at<u32>(a1, 548) = 0;
+  at<u32>(a1, 580) = 0;
+  at<u32>(a1, 56) = 0;
+  at<u16>(a1, 42804) = 0;
+  v2 = at<s16>(a1, 12);
   result = G<s32>(0x805ABDF8) + 589824;
   if ( v2 == mem<u32>(G<s32>(0x805ABDF8) + 614980) )
     result = b_operation_reset();
-  mem<u32>(a1 + 576) = 0;
+  at<u32>(a1, 576) = 0;
   return result;
 }
 
@@ -2534,16 +2534,16 @@ s32 b_em_footwork_type_set(u8* a1, s32 a2) {
     u8* v2 = nullptr;
 
   v2 = P(&a1[12 * a2 + 0x10000]);
-  mem<f32>(a1 + 84) = mem<f32>((u32)(v2) - 4 * (5597));
-  mem<f32>(a1 + 88) = mem<f32>((u32)(v2) - 4 * (5596));
-  mem<f32>(a1 + 92) = mem<f32>((u32)(v2) - 4 * (5595));
-  mem<f32>(a1 + 96) = mem<f32>((u32)(v2) - 4 * (5591));
-  mem<f32>(a1 + 100) = mem<f32>((u32)(v2) - 4 * (5590));
-  mem<f32>(a1 + 104) = mem<f32>((u32)(v2) - 4 * (5589));
-  mem<f32>(a1 + 108) = mem<f32>((u32)(v2) - 4 * (5585));
-  mem<f32>(a1 + 112) = mem<f32>((u32)(v2) - 4 * (5584));
-  mem<f32>(a1 + 116) = mem<f32>((u32)(v2) - 4 * (5583));
-  mem<u16>(a1 + 236) = P(a2);
+  at<f32>(a1, 84) = mem<f32>((u32)(v2) - 4 * (5597));
+  at<f32>(a1, 88) = mem<f32>((u32)(v2) - 4 * (5596));
+  at<f32>(a1, 92) = mem<f32>((u32)(v2) - 4 * (5595));
+  at<f32>(a1, 96) = mem<f32>((u32)(v2) - 4 * (5591));
+  at<f32>(a1, 100) = mem<f32>((u32)(v2) - 4 * (5590));
+  at<f32>(a1, 104) = mem<f32>((u32)(v2) - 4 * (5589));
+  at<f32>(a1, 108) = mem<f32>((u32)(v2) - 4 * (5585));
+  at<f32>(a1, 112) = mem<f32>((u32)(v2) - 4 * (5584));
+  at<f32>(a1, 116) = mem<f32>((u32)(v2) - 4 * (5583));
+  at<u16>(a1, 236) = P(a2);
   return (s32)a1;
 }
 

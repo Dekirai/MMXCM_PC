@@ -251,11 +251,11 @@ s32 b_set_camera2(u8* a1) {
 
   b_battle_req();
   mem<f32>(G<s32>(0x805ABDE8) + 88) = mem<f32>(a1);
-  mem<f32>(G<s32>(0x805ABDE8) + 92) = mem<f32>(a1 + 4);
-  mem<f32>(G<s32>(0x805ABDE8) + 96) = mem<f32>(a1 + 8);
-  mem<u16>(G<s32>(0x805ABDE8) + 84) = P(mem<u16>(a1 + 12));
-  mem<u16>(G<s32>(0x805ABDE8) + 86) = P(mem<u16>(a1 + 14));
-  mem<u16>(G<s32>(0x805ABDE8) + 100) = P(mem<u16>(a1 + 16));
+  mem<f32>(G<s32>(0x805ABDE8) + 92) = at<f32>(a1, 4);
+  mem<f32>(G<s32>(0x805ABDE8) + 96) = at<f32>(a1, 8);
+  mem<u16>(G<s32>(0x805ABDE8) + 84) = P(at<u16>(a1, 12));
+  mem<u16>(G<s32>(0x805ABDE8) + 86) = P(at<u16>(a1, 14));
+  mem<u16>(G<s32>(0x805ABDE8) + 100) = P(at<u16>(a1, 16));
   mem<u8>(G<s32>(0x805ABDE8) + 102) = P(a1[18]);
   result = G<s32>(0x805ABDE8);
   mem<u8>(G<s32>(0x805ABDE8) + 103) = P(a1[19]);
@@ -265,11 +265,11 @@ s32 b_set_camera2(u8* a1) {
 // 800F6FF4 b_get_camera__FP8B_CAMERA
 s32 b_get_camera(u8* a1) {
   mem<f32>(a1) = mem<f32>(G<s32>(0x805ABDE8) + 88);
-  mem<f32>(a1 + 4) = mem<f32>(G<s32>(0x805ABDE8) + 92);
-  mem<f32>(a1 + 8) = mem<f32>(G<s32>(0x805ABDE8) + 96);
-  mem<u16>(a1 + 12) = P(mem<u16>(G<s32>(0x805ABDE8) + 84));
-  mem<u16>(a1 + 14) = P(mem<u16>(G<s32>(0x805ABDE8) + 86));
-  mem<u16>(a1 + 16) = P(mem<u16>(G<s32>(0x805ABDE8) + 100));
+  at<f32>(a1, 4) = mem<f32>(G<s32>(0x805ABDE8) + 92);
+  at<f32>(a1, 8) = mem<f32>(G<s32>(0x805ABDE8) + 96);
+  at<u16>(a1, 12) = P(mem<u16>(G<s32>(0x805ABDE8) + 84));
+  at<u16>(a1, 14) = P(mem<u16>(G<s32>(0x805ABDE8) + 86));
+  at<u16>(a1, 16) = P(mem<u16>(G<s32>(0x805ABDE8) + 100));
   a1[18] = mem<u8>(G<s32>(0x805ABDE8) + 102);
   a1[19] = mem<u8>(G<s32>(0x805ABDE8) + 103);
   return (s32)a1;

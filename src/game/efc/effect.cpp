@@ -28,7 +28,7 @@
 #include <cstring>
 
 // 80175844 make_effectdemo__FssssP6MATRIX
-void make_effectdemo(s16 a1, s16 a2, s16 a3, s16 a4, u8* a5) {
+f32 make_effectdemo(s16 a1, s16 a2, s16 a3, s16 a4, u8* a5) {
     s32 v6 = 0;
     u32 task__FPFP7task_st_vP7task_stUl = 0;
     f64 v12 = 0;
@@ -58,23 +58,23 @@ void make_effectdemo(s16 a1, s16 a2, s16 a3, s16 a4, u8* a5) {
         init_efc_work(P((u8*)(task__FPFP7task_st_vP7task_stUl + 24)));
         if ( a5 )
         {
-          v14 = mem<u32>(a5 + 4);
+          v14 = at<u32>(a5, 4);
           mem<u32>(v13 + 112) = P(mem<u32>(a5));
           mem<u32>(v13 + 116) = P(v14);
-          v15 = mem<u32>(a5 + 12);
-          mem<u32>(v13 + 120) = P(mem<u32>(a5 + 8));
+          v15 = at<u32>(a5, 12);
+          mem<u32>(v13 + 120) = P(at<u32>(a5, 8));
           mem<u32>(v13 + 124) = P(v15);
-          v16 = mem<u32>(a5 + 20);
-          mem<u32>(v13 + 128) = P(mem<u32>(a5 + 16));
+          v16 = at<u32>(a5, 20);
+          mem<u32>(v13 + 128) = P(at<u32>(a5, 16));
           mem<u32>(v13 + 132) = P(v16);
-          v17 = mem<u32>(a5 + 28);
-          mem<u32>(v13 + 136) = P(mem<u32>(a5 + 24));
+          v17 = at<u32>(a5, 28);
+          mem<u32>(v13 + 136) = P(at<u32>(a5, 24));
           mem<u32>(v13 + 140) = P(v17);
-          v18 = mem<u32>(a5 + 36);
-          mem<u32>(v13 + 144) = P(mem<u32>(a5 + 32));
+          v18 = at<u32>(a5, 36);
+          mem<u32>(v13 + 144) = P(at<u32>(a5, 32));
           mem<u32>(v13 + 148) = P(v18);
-          v19 = mem<u32>(a5 + 44);
-          mem<u32>(v13 + 152) = P(mem<u32>(a5 + 40));
+          v19 = at<u32>(a5, 44);
+          mem<u32>(v13 + 152) = P(at<u32>(a5, 40));
           mem<u32>(v13 + 156) = P(v19);
         }
         else
@@ -108,7 +108,7 @@ void make_effectdemo(s16 a1, s16 a2, s16 a3, s16 a4, u8* a5) {
       }
     }
   }
-  return;
+  return reinterpret_cast<f32*>(&v12)[1];
 }
 
 // 80175B38 sub_80175B38
@@ -197,7 +197,7 @@ s32 sub_80175BFC(s32 result) {
 }
 
 // 80175D30 make_texscroll__FP14TEXSCROLL_INFOP7task_st
-void make_texscroll(u8* a1, task_st* t) {
+s32 make_texscroll(u8* a1, task_st* t) {
     u8* task__FPFP7task_st_vP7task_stUl = nullptr;
     f64 v4 = 0;
     s32 v6 = 0;
@@ -212,12 +212,13 @@ void make_texscroll(u8* a1, task_st* t) {
   mem<u8>(task__FPFP7task_st_vP7task_stUl + 24) = 0;
   v6 = G<s32>(0x805ABE38)++;
   (&G<s32>(0x80564E28))[v6] = P(task__FPFP7task_st_vP7task_stUl + 24);
-  return;
+  return (s32)G<s32>(0x80564E28);
 }
 
 // 80175DCC clear_texscroll__Fv
-void clear_texscroll() {
+s32 clear_texscroll() {
+    s32 result = 0;
 
   G<s32>(0x805ABE38) = 0;
-  return;
+  return result;
 }

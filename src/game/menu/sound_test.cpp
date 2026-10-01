@@ -74,7 +74,7 @@ void sound_test(task_st* t) {
     s16 v41 = 0;
     s32 v42 = 0;
     s32 i = 0;
-    s32 v44 = 0;
+    u8* v44 = nullptr;
     s8 v45 = 0;
     char* str__FPce = nullptr;
     char* v47 = nullptr;
@@ -460,7 +460,7 @@ LABEL_136:
 LABEL_144:
   if ( (g_pad[0].held & 0x1000) != 0 )
   {
-    v44 = Se_Off_Grp(-1);
+    v44 = P((u8*)Se_Off_Grp(-1));
     Stream_Stop_All();
   }
   v45 = t->at<u8>(40);
@@ -633,7 +633,7 @@ void streamstart(task_st* t) {
 }
 
 // 80096A8C Stream_Start
-void Stream_Start(s16 a1) {
+s32* Stream_Start(s16 a1) {
     char v1 = 0;
     s16 Task_Mono = 0;
     s32* result = nullptr;
@@ -644,7 +644,7 @@ void Stream_Start(s16 a1) {
     Task_Mono = 2;
     result = P((s32*)Stream_Load_Task_Stereo(a1));
     if ( (s16)result == -1 )
-      return;
+      return result;
     if ( (s16)result == -2 )
       v1 = 2;
   }
@@ -655,7 +655,7 @@ void Stream_Start(s16 a1) {
     {
       result = P(&g_frameCount);
       if ( g_gameMode != 4 )
-        return;
+        return result;
       Task_Mono = 0;
       Stream_Stop_Mono(2);
       v1 = 2;
@@ -666,5 +666,5 @@ void Stream_Start(s16 a1) {
   mem<u8>(reinterpret_cast<u8*>(result) + 24) = P(v1);
   mem<u16>(reinterpret_cast<u8*>(result) + 40) = P(a1);
   mem<u16>(reinterpret_cast<u8*>(result) + 42) = P(Task_Mono);
-  return;
+  return result;
 }

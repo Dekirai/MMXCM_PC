@@ -309,9 +309,10 @@ void airbus(task_st* t) {
 }
 
 // 8008234C disp_wire_chr__Fffs
-void disp_wire_chr(f64 a1, f64 a2, s16 a3) {
+s32 disp_wire_chr(f64 a1, f64 a2, s16 a3) {
     u32 v8 = 0;
     u64 v9 = 0;
+    s32 result = 0;
 
   unit_matrix(P(&G<u8>(0x803E75C4)));
   scale_matrix(a1, a2, a1, P(&G<u8>(0x803E75C4)));
@@ -320,7 +321,7 @@ void disp_wire_chr(f64 a1, f64 a2, s16 a3) {
   v8 = set_rgba(0xFF00FFu, (s16)(100 * a3) / 255);
   v9 = name2id("p00_enb");
   disp_eob(P(&G<u8>(0x803E75C4)), P((u8*)(((u32)(g_plChr)) + 3864)), v9, v8, 20, -2);
-  return;
+  return result;
 }
 
 // 8008247C trans__FP7task_st
@@ -958,7 +959,7 @@ LABEL_158:
 }
 
 // 80083C18 make_trans__FP10TRANS_INFOP7task_st
-void make_trans(u8* a1, task_st* t) {
+s32 make_trans(u8* a1, task_st* t) {
     s32 v3 = 0;
     u8* task__FPFP7task_st_vP7task_stUl = nullptr;
     u64 v5 = 0;
@@ -981,10 +982,10 @@ void make_trans(u8* a1, task_st* t) {
   {
     task__FPFP7task_st_vP7task_stUl = P((u8*)make_task(airbus, P(t), 0x24260000u));
     mem<u16>(task__FPFP7task_st_vP7task_stUl + 40) = P(mem<u16>(a1));
-    mem<f32>(task__FPFP7task_st_vP7task_stUl + 44) = mem<f32>(a1 + 4);
-    mem<f32>(task__FPFP7task_st_vP7task_stUl + 48) = mem<f32>(a1 + 8);
-    mem<u32>(task__FPFP7task_st_vP7task_stUl + 52) = P(mem<u32>(a1 + 12));
-    mem<u16>(task__FPFP7task_st_vP7task_stUl + 56) = P(mem<u16>(a1 + 16));
+    mem<f32>(task__FPFP7task_st_vP7task_stUl + 44) = at<f32>(a1, 4);
+    mem<f32>(task__FPFP7task_st_vP7task_stUl + 48) = at<f32>(a1, 8);
+    mem<u32>(task__FPFP7task_st_vP7task_stUl + 52) = P(at<u32>(a1, 12));
+    mem<u16>(task__FPFP7task_st_vP7task_stUl + 56) = P(at<u16>(a1, 16));
     v5 = name2id("d61");
     mem<u32>(task__FPFP7task_st_vP7task_stUl + 144) = P(alloc_chr_info(v5));
     mem<u16>(mem<u32>(task__FPFP7task_st_vP7task_stUl + 144) + 8) = 0;
@@ -1010,10 +1011,10 @@ void make_trans(u8* a1, task_st* t) {
     v8 = 1500.0f;
     mem<u16>(v7 + 40) = P(mem<u16>(a1));
     v9 = 500.0f;
-    mem<f32>(v7 + 44) = mem<f32>(a1 + 4);
-    mem<f32>(v7 + 48) = mem<f32>(a1 + 8);
-    mem<u32>(v7 + 52) = P(mem<u32>(a1 + 12));
-    mem<u16>(v7 + 56) = P(mem<u16>(a1 + 16));
+    mem<f32>(v7 + 44) = at<f32>(a1, 4);
+    mem<f32>(v7 + 48) = at<f32>(a1, 8);
+    mem<u32>(v7 + 52) = P(at<u32>(a1, 12));
+    mem<u16>(v7 + 56) = P(at<u16>(a1, 16));
     mem<u32>(v7 + 248) = 0;
     mem<u32>(v7 + 252) = 0;
     mem<f32>(v7 + 256) = mem<f32>(v7 + 44);
@@ -1052,5 +1053,5 @@ void make_trans(u8* a1, task_st* t) {
     mem<u8>(v7 + 24) = 0;
     mem<u8>(v7 + 25) = 0;
   }
-  return;
+  return result;
 }

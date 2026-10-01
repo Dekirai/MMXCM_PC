@@ -1796,10 +1796,10 @@ s32 make_beam00(u8* a1, task_st* t) {
   v4 = 0;
   v6 = 0;
   v7 = 360.0;
-  mem<u32>(task__FPFP7task_st_vP7task_stUl + (8)) = P(mem<u32>(a1 + 68));
+  mem<u32>(task__FPFP7task_st_vP7task_stUl + (8)) = P(at<u32>(a1, 68));
   v8 = 0.0f;
   v9 = 3840 * mem<s16>(mem<u32>(task__FPFP7task_st_vP7task_stUl + (10)));
-  mem<u32>(task__FPFP7task_st_vP7task_stUl + (9)) = P(mem<u32>(a1 + 68) + v9);
+  mem<u32>(task__FPFP7task_st_vP7task_stUl + (9)) = P(at<u32>(a1, 68) + v9);
   v10 = v9 + 416 * mem<s16>(mem<u32>(task__FPFP7task_st_vP7task_stUl + (10)));
   while ( 1 )
   {
@@ -2552,33 +2552,33 @@ s32 make_lparts(s16 a1, u8* a2, task_st* t) {
   if ( a1 == 2558 )
   {
     mem<u32>(&a1) = make_task(lparts002, P(t), 0x24290000u);
-    if ( mem<u16>(a2 + 16) )
+    if ( at<u16>(a2, 16) )
     {
-      mem<u32>(a1 + 128) = P(mem<u32>(a2 + 24));
-      mem<u32>(a1 + 132) = P(mem<u32>(a2 + 24) - (9600 * mem<s16>(a2 + 16) + 1632));
-      mem<u32>(a1 + 136) = P(mem<u32>(a2 + 24) - (9600 * mem<s16>(a2 + 16) + 816));
+      mem<u32>(a1 + 128) = P(at<u32>(a2, 24));
+      mem<u32>(a1 + 132) = P(at<u32>(a2, 24) - (9600 * at<s16>(a2, 16) + 1632));
+      mem<u32>(a1 + 136) = P(at<u32>(a2, 24) - (9600 * at<s16>(a2, 16) + 816));
     }
     else
     {
-      mem<u32>(a1 + 132) = P(mem<u32>(a2 + 24));
-      mem<u32>(a1 + 136) = P(mem<u32>(a2 + 24) + 816);
-      mem<u32>(a1 + 128) = P(mem<u32>(a2 + 24) + 1632);
+      mem<u32>(a1 + 132) = P(at<u32>(a2, 24));
+      mem<u32>(a1 + 136) = P(at<u32>(a2, 24) + 816);
+      mem<u32>(a1 + 128) = P(at<u32>(a2, 24) + 1632);
     }
     mem<u16>(a1 + 30) = P(((u32)(s32)(f32)(mem<f32>(mem<u32>(a2 + 8)) / 200.0f) >> 16) + 1);
     if ( mem<s16>(a1 + 30) > 50 )
       mem<u16>(a1 + 30) = 50;
     mem<u16>(a1 + 140) = P(mem<u16>(a2));
-    mem<u32>(a1 + 144) = P(mem<u32>(a2 + 4));
-    mem<u32>(a1 + 148) = P(mem<u32>(a2 + 8));
-    mem<u16>(a1 + 152) = P(mem<u16>(a2 + 12));
-    mem<u16>(a1 + 154) = P(mem<u16>(a2 + 14));
-    mem<u16>(a1 + 156) = P(mem<u16>(a2 + 16));
-    mem<u16>(a1 + 158) = P(mem<u16>(a2 + 18));
-    mem<u32>(a1 + 160) = P(mem<u32>(a2 + 20));
-    mem<u32>(a1 + 164) = P(mem<u32>(a2 + 24));
-    mem<u32>(a1 + 168) = P(mem<u32>(a2 + 28));
+    mem<u32>(a1 + 144) = P(at<u32>(a2, 4));
+    mem<u32>(a1 + 148) = P(at<u32>(a2, 8));
+    mem<u16>(a1 + 152) = P(at<u16>(a2, 12));
+    mem<u16>(a1 + 154) = P(at<u16>(a2, 14));
+    mem<u16>(a1 + 156) = P(at<u16>(a2, 16));
+    mem<u16>(a1 + 158) = P(at<u16>(a2, 18));
+    mem<u32>(a1 + 160) = P(at<u32>(a2, 20));
+    mem<u32>(a1 + 164) = P(at<u32>(a2, 24));
+    mem<u32>(a1 + 168) = P(at<u32>(a2, 28));
     mem<u16>(a1 + 24) = 0;
-    mem<u16>(a1 + 26) = P((mem<u16>(a2 + 16) & 1 ^ ((u32)mem<s16>(a2 + 16) >> 31)) - ((u32)mem<s16>(a2 + 16) >> 31));
+    mem<u16>(a1 + 26) = P((at<u16>(a2, 16) & 1 ^ ((u32)at<s16>(a2, 16) >> 31)) - ((u32)at<s16>(a2, 16) >> 31));
     mem<u16>(a1 + 28) = 0;
   }
   else if ( a1 >= 2558 )
@@ -2587,16 +2587,16 @@ s32 make_lparts(s16 a1, u8* a2, task_st* t) {
     {
       mem<u32>(&a1) = make_task(lparts003, P(t), 0x24290000u);
       mem<u16>(a1 + 112) = P(mem<u16>(a2));
-      mem<u32>(a1 + 116) = P(mem<u32>(a2 + 4));
-      mem<u32>(a1 + 120) = P(mem<u32>(a2 + 8));
-      mem<u16>(a1 + 124) = P(mem<u16>(a2 + 12));
-      mem<u16>(a1 + 126) = P(mem<u16>(a2 + 14));
-      mem<u16>(a1 + 128) = P(mem<u16>(a2 + 16));
-      mem<u16>(a1 + 130) = P(mem<u16>(a2 + 18));
-      mem<u32>(a1 + 132) = P(mem<u32>(a2 + 20));
-      mem<u32>(a1 + 136) = P(mem<u32>(a2 + 24));
-      mem<u32>(a1 + 140) = P(mem<u32>(a2 + 28));
-      mem<u32>(a1 + 104) = P(mem<u32>(a2 + 24));
+      mem<u32>(a1 + 116) = P(at<u32>(a2, 4));
+      mem<u32>(a1 + 120) = P(at<u32>(a2, 8));
+      mem<u16>(a1 + 124) = P(at<u16>(a2, 12));
+      mem<u16>(a1 + 126) = P(at<u16>(a2, 14));
+      mem<u16>(a1 + 128) = P(at<u16>(a2, 16));
+      mem<u16>(a1 + 130) = P(at<u16>(a2, 18));
+      mem<u32>(a1 + 132) = P(at<u32>(a2, 20));
+      mem<u32>(a1 + 136) = P(at<u32>(a2, 24));
+      mem<u32>(a1 + 140) = P(at<u32>(a2, 28));
+      mem<u32>(a1 + 104) = P(at<u32>(a2, 24));
       mem<u16>(a1 + 24) = 0;
     }
   }
@@ -2604,16 +2604,16 @@ s32 make_lparts(s16 a1, u8* a2, task_st* t) {
   {
     mem<u32>(&a1) = make_task(lparts000, P(t), 0x24290000u);
     mem<u16>(a1 + 108) = P(mem<u16>(a2));
-    mem<u32>(a1 + 112) = P(mem<u32>(a2 + 4));
-    mem<u32>(a1 + 116) = P(mem<u32>(a2 + 8));
-    mem<u16>(a1 + 120) = P(mem<u16>(a2 + 12));
-    mem<u16>(a1 + 122) = P(mem<u16>(a2 + 14));
-    mem<u16>(a1 + 124) = P(mem<u16>(a2 + 16));
-    mem<u16>(a1 + 126) = P(mem<u16>(a2 + 18));
-    mem<u32>(a1 + 128) = P(mem<u32>(a2 + 20));
-    mem<u32>(a1 + 132) = P(mem<u32>(a2 + 24));
-    mem<u32>(a1 + 136) = P(mem<u32>(a2 + 28));
-    mem<u32>(a1 + 104) = P(mem<u32>(a2 + 24));
+    mem<u32>(a1 + 112) = P(at<u32>(a2, 4));
+    mem<u32>(a1 + 116) = P(at<u32>(a2, 8));
+    mem<u16>(a1 + 120) = P(at<u16>(a2, 12));
+    mem<u16>(a1 + 122) = P(at<u16>(a2, 14));
+    mem<u16>(a1 + 124) = P(at<u16>(a2, 16));
+    mem<u16>(a1 + 126) = P(at<u16>(a2, 18));
+    mem<u32>(a1 + 128) = P(at<u32>(a2, 20));
+    mem<u32>(a1 + 132) = P(at<u32>(a2, 24));
+    mem<u32>(a1 + 136) = P(at<u32>(a2, 28));
+    mem<u32>(a1 + 104) = P(at<u32>(a2, 24));
     mem<u16>(a1 + 24) = 0;
     mem<u16>(a1 + 26) = 0;
   }
@@ -2621,17 +2621,17 @@ s32 make_lparts(s16 a1, u8* a2, task_st* t) {
   {
     task__FPFP7task_st_vP7task_stUl = P((u8*)make_task( lparts001, P(t), 0x24290000u));
     v5 = P(task__FPFP7task_st_vP7task_stUl);
-    if ( mem<u16>(a2 + 16) )
+    if ( at<u16>(a2, 16) )
     {
-      mem<u32>(task__FPFP7task_st_vP7task_stUl + 84) = P(mem<u32>(a2 + 24));
-      mem<u32>(task__FPFP7task_st_vP7task_stUl + 88) = P(mem<u32>(a2 + 24) - (19200 * mem<s16>(a2 + 16) + 3232));
-      mem<u32>(task__FPFP7task_st_vP7task_stUl + 92) = P(mem<u32>(a2 + 24) - (19200 * mem<s16>(a2 + 16) + 1616));
+      mem<u32>(task__FPFP7task_st_vP7task_stUl + 84) = P(at<u32>(a2, 24));
+      mem<u32>(task__FPFP7task_st_vP7task_stUl + 88) = P(at<u32>(a2, 24) - (19200 * at<s16>(a2, 16) + 3232));
+      mem<u32>(task__FPFP7task_st_vP7task_stUl + 92) = P(at<u32>(a2, 24) - (19200 * at<s16>(a2, 16) + 1616));
     }
     else
     {
-      mem<u32>(task__FPFP7task_st_vP7task_stUl + 88) = P(mem<u32>(a2 + 24));
-      mem<u32>(task__FPFP7task_st_vP7task_stUl + 92) = P(mem<u32>(a2 + 24) + 1616);
-      mem<u32>(task__FPFP7task_st_vP7task_stUl + 84) = P(mem<u32>(a2 + 24) + 3232);
+      mem<u32>(task__FPFP7task_st_vP7task_stUl + 88) = P(at<u32>(a2, 24));
+      mem<u32>(task__FPFP7task_st_vP7task_stUl + 92) = P(at<u32>(a2, 24) + 1616);
+      mem<u32>(task__FPFP7task_st_vP7task_stUl + 84) = P(at<u32>(a2, 24) + 3232);
     }
     v6 = 600.0f;
     mem<u16>(task__FPFP7task_st_vP7task_stUl + 32) = P((s32)(f32)(1.0f + (f32)(mem<f32>(mem<u32>(a2 + 8)) / 200.0f)));
@@ -2642,15 +2642,15 @@ s32 make_lparts(s16 a1, u8* a2, task_st* t) {
       mem<u16>(task__FPFP7task_st_vP7task_stUl + 34) = P(mem<s16>(task__FPFP7task_st_vP7task_stUl + 32) / 3);
     }
     mem<u16>(task__FPFP7task_st_vP7task_stUl + 96) = P(mem<u16>(a2));
-    mem<u32>(task__FPFP7task_st_vP7task_stUl + 100) = P(mem<u32>(a2 + 4));
-    mem<u32>(task__FPFP7task_st_vP7task_stUl + 104) = P(mem<u32>(a2 + 8));
-    mem<u16>(task__FPFP7task_st_vP7task_stUl + 108) = P(mem<u16>(a2 + 12));
-    mem<u16>(task__FPFP7task_st_vP7task_stUl + 110) = P(mem<u16>(a2 + 14));
-    mem<u16>(task__FPFP7task_st_vP7task_stUl + 112) = P(mem<u16>(a2 + 16));
-    mem<u16>(task__FPFP7task_st_vP7task_stUl + 114) = P(mem<u16>(a2 + 18));
-    mem<u32>(task__FPFP7task_st_vP7task_stUl + 116) = P(mem<u32>(a2 + 20));
-    mem<u32>(task__FPFP7task_st_vP7task_stUl + 120) = P(mem<u32>(a2 + 24));
-    mem<u32>(task__FPFP7task_st_vP7task_stUl + 124) = P(mem<u32>(a2 + 28));
+    mem<u32>(task__FPFP7task_st_vP7task_stUl + 100) = P(at<u32>(a2, 4));
+    mem<u32>(task__FPFP7task_st_vP7task_stUl + 104) = P(at<u32>(a2, 8));
+    mem<u16>(task__FPFP7task_st_vP7task_stUl + 108) = P(at<u16>(a2, 12));
+    mem<u16>(task__FPFP7task_st_vP7task_stUl + 110) = P(at<u16>(a2, 14));
+    mem<u16>(task__FPFP7task_st_vP7task_stUl + 112) = P(at<u16>(a2, 16));
+    mem<u16>(task__FPFP7task_st_vP7task_stUl + 114) = P(at<u16>(a2, 18));
+    mem<u32>(task__FPFP7task_st_vP7task_stUl + 116) = P(at<u32>(a2, 20));
+    mem<u32>(task__FPFP7task_st_vP7task_stUl + 120) = P(at<u32>(a2, 24));
+    mem<u32>(task__FPFP7task_st_vP7task_stUl + 124) = P(at<u32>(a2, 28));
     mem<u16>(task__FPFP7task_st_vP7task_stUl + 24) = 0;
     v7 = rand();
     mem<u32>(&a1) = (v7 & 1 ^ (v7 >> 31)) - (v7 >> 31);
@@ -3228,12 +3228,12 @@ void exec_lparts002(task_st* t) {
       {
         mem<f32>(v34) = mem<f32>(v34) - mem<f32>(v11);
         mem<f32>(v34 + (1)) = mem<f32>(v34 + (1)) - mem<f32>(v11 + 4);
-        *(v34 - 4) = *(v34 - 4) - mem<f32>(v11);
-        *(v34 - 3) = *(v34 - 3) - mem<f32>(v11 + 4);
-        *(v34 - 8) = *(v34 - 8) - mem<f32>(v11);
-        *(v34 - 7) = *(v34 - 7) - mem<f32>(v11 + 4);
-        *(v34 - 12) = *(v34 - 12) - mem<f32>(v11);
-        *(v34 - 11) = *(v34 - 11) - mem<f32>(v11 + 4);
+        mem<f32>(v34 - (4)) = mem<f32>(v34 - (4)) - mem<f32>(v11);
+        mem<f32>(v34 - (3)) = mem<f32>(v34 - (3)) - mem<f32>(v11 + 4);
+        mem<f32>(v34 - (8)) = mem<f32>(v34 - (8)) - mem<f32>(v11);
+        mem<f32>(v34 - (7)) = mem<f32>(v34 - (7)) - mem<f32>(v11 + 4);
+        mem<f32>(v34 - (12)) = mem<f32>(v34 - (12)) - mem<f32>(v11);
+        mem<f32>(v34 - (11)) = mem<f32>(v34 - (11)) - mem<f32>(v11 + 4);
         v34 -= 16;
         --v36;
       }
@@ -4254,7 +4254,7 @@ LABEL_5:
         at<f32>(v5, 268) = (f64)(s32)(at<s16>(v5, 204));
         v38 = at<s16>(v5, 202) ^ 0x80000000;
         at<f32>(v5, 272) = (f64)(s32)(at<s16>(v5, 202));
-        make_particle( at<u16>(v5, 194), v17, v19, v20, v21, P(v5 + 40), P(&t->at<u8>(16)), P(v5 + 268), P(t));
+        result = make_particle( at<u16>(v5, 194), v17, v19, v20, v21, P(v5 + 40), P(&t->at<u8>(16)), P(v5 + 268), P(t));
       }
       at<u16>(v5, 194) = -1;
     }
@@ -4295,7 +4295,7 @@ s32 make_laser(s16 a1, u8* a2, task_st* t) {
 }
 
 // 80165284 lens_flare__Fv
-void lens_flare() {
+s32 lens_flare() {
     alignas(8) u8 frame_[2560] = {};  // original stack layout
     u8 (&v34)[28] = *reinterpret_cast<u8 (*)[28]>(frame_ + 8);
     u8 (&v35)[24] = *reinterpret_cast<u8 (*)[24]>(frame_ + 36);
@@ -4465,7 +4465,7 @@ void lens_flare() {
       while ( v25 < 9 );
     }
   }
-  return;
+  return result;
 }
 
 // 801657D8 init_lens_flare__Ffff
@@ -5186,9 +5186,9 @@ s32 make_lightning00(u8* a1, task_st* t) {
   v10 = 1000.0f;
   v11 = 0;
   v12 = 360.0;
-  mem<u32>(task__FPFP7task_st_vP7task_stUl + (48)) = P(mem<u32>(a1 + 60));
+  mem<u32>(task__FPFP7task_st_vP7task_stUl + (48)) = P(at<u32>(a1, 60));
   v13 = 0.0f;
-  mem<u32>(task__FPFP7task_st_vP7task_stUl + (49)) = P(mem<u32>(a1 + 60) + 12800);
+  mem<u32>(task__FPFP7task_st_vP7task_stUl + (49)) = P(at<u32>(a1, 60) + 12800);
   while ( 1 )
   {
     v23 = mem<u32>(task__FPFP7task_st_vP7task_stUl + (50));
@@ -5861,8 +5861,8 @@ s32 make_ray02(u8* a1, task_st* t) {
   mem<u32>(task__FPFP7task_st_vP7task_stUl + 136) = P(v4);
   v16 = 0;
   v17 = 360.0;
-  mem<u32>(task__FPFP7task_st_vP7task_stUl + 140) = P(mem<u32>(a1 + 24));
-  mem<u32>(task__FPFP7task_st_vP7task_stUl + 144) = P(mem<u32>(a1 + 24) + 4800);
+  mem<u32>(task__FPFP7task_st_vP7task_stUl + 140) = P(at<u32>(a1, 24));
+  mem<u32>(task__FPFP7task_st_vP7task_stUl + 144) = P(at<u32>(a1, 24) + 4800);
   v18 = P(mem<u32>(task__FPFP7task_st_vP7task_stUl + 148));
   v19 = mem<u32>(task__FPFP7task_st_vP7task_stUl + 144);
   v20 = P(v18);
@@ -5898,7 +5898,7 @@ s32 make_ray02(u8* a1, task_st* t) {
     ++v16;
   }
   mem<u32>(task__FPFP7task_st_vP7task_stUl + 24) = 0;
-  mem<u16>(task__FPFP7task_st_vP7task_stUl + 130) = P(mem<u16>(a1 + 20));
+  mem<u16>(task__FPFP7task_st_vP7task_stUl + 130) = P(at<u16>(a1, 20));
   set_seq2( P((u8*)mem<u32>(gc<u8>(0x80375990) + 4 * (mem<s16>(mem<u32>(task__FPFP7task_st_vP7task_stUl + 148) + 22)))), P((u8*)(task__FPFP7task_st_vP7task_stUl + 152)));
   return 6400;
 }
@@ -6464,16 +6464,16 @@ s32 poly_hokan(u8* a1, u8* a2, u8* a3, task_st* t) {
   {
     v16 = mem<f32>(a2);
     v62 = v15 ^ 0x80000000;
-    v17 = mem<f32>(a2 + 8);
+    v17 = at<f32>(a2, 8);
     v18 = (f32)((f32)((f64)(s32)(v15)) * (f32)v9);
-    v19 = mem<f32>(a2 + 12);
-    v20 = (f32)(mem<f32>(a3 + 8) - mem<f32>(a2 + 8));
-    v21 = mem<f32>(a2 + 16);
-    v22 = mem<f32>(a3 + 16);
-    v23 = (f32)(mem<f32>(a3 + 12) - mem<f32>(a2 + 12));
-    v24 = mem<f32>(a2 + 20);
-    v25 = (f32)((f32)((f32)((f32)((f64)(s32)(v15)) * (f32)v9) * (f32)(mem<f32>(a3 + 4) - mem<f32>(a2 + 4))) + mem<f32>(a2 + 4));
-    v26 = mem<f32>(a3 + 20);
+    v19 = at<f32>(a2, 12);
+    v20 = (f32)(at<f32>(a3, 8) - at<f32>(a2, 8));
+    v21 = at<f32>(a2, 16);
+    v22 = at<f32>(a3, 16);
+    v23 = (f32)(at<f32>(a3, 12) - at<f32>(a2, 12));
+    v24 = at<f32>(a2, 20);
+    v25 = (f32)((f32)((f32)((f32)((f64)(s32)(v15)) * (f32)v9) * (f32)(at<f32>(a3, 4) - at<f32>(a2, 4))) + at<f32>(a2, 4));
+    v26 = at<f32>(a3, 20);
     mem<f32>(v14) = (f32)((f32)((f32)((f64)(s32)(v15)) * (f32)v9) * (f32)(mem<f32>(a3) - (f32)v16)) + (f32)v16;
     mem<f32>(v14 + (1)) = v25;
     mem<f32>(v14 + (2)) = (f32)((f32)v18 * (f32)v20) + (f32)v17;
@@ -6484,9 +6484,9 @@ s32 poly_hokan(u8* a1, u8* a2, u8* a3, task_st* t) {
     mem<f32>(v14 + (7)) = mem<f32>(v14 + (1)) - mem<f32>(v14 + (4));
     mem<f32>(v14 + (8)) = mem<f32>(v14 + (2)) - mem<f32>(v14 + (5));
     v27 = get_sqrt((f32)((f32)(mem<f32>(v14 + (8)) * mem<f32>(v14 + (8))) + (f32)((f32)(mem<f32>(v14 + (6)) * mem<f32>(v14 + (6))) + (f32)(mem<f32>(v14 + (7)) * mem<f32>(v14 + (7))))));
-    v28 = mem<s16>(a2 + 26);
+    v28 = at<s16>(a2, 26);
     ++v15;
-    v29 = (mem<s16>(a3 + 26) - v28) ^ 0x80000000;
+    v29 = (at<s16>(a3, 26) - v28) ^ 0x80000000;
     v64 = v28 ^ 0x80000000;
     v63 = v29 | 0x4330000000000000LL;
     v30 = v64;
@@ -6526,47 +6526,47 @@ s32 poly_hokan(u8* a1, u8* a2, u8* a3, task_st* t) {
     v38 = mem<s16>(reinterpret_cast<u8*>(v7) + 40);
     mem<f32>(a1) = mem<f32>(v7);
     v39 = mem<f32>(v7 + (2));
-    mem<f32>(a1 + 4) = mem<f32>(v7 + (1));
+    at<f32>(a1, 4) = mem<f32>(v7 + (1));
     v40 = mem<f32>(v7 + (11));
-    mem<f32>(a1 + 8) = v39;
+    at<f32>(a1, 8) = v39;
     v41 = mem<f32>(v7 + (12));
-    mem<f32>(a1 + 24) = v40;
+    at<f32>(a1, 24) = v40;
     v42 = mem<f32>(v7 + (13));
-    mem<f32>(a1 + 28) = v41;
+    at<f32>(a1, 28) = v41;
     v43 = mem<f32>(v7 + (3));
-    mem<f32>(a1 + 32) = v42;
+    at<f32>(a1, 32) = v42;
     v44 = mem<f32>(v7 + (4));
-    mem<f32>(a1 + 48) = v43;
+    at<f32>(a1, 48) = v43;
     v45 = mem<f32>(v7 + (5));
-    mem<f32>(a1 + 52) = v44;
+    at<f32>(a1, 52) = v44;
     v46 = mem<f32>(v7 + (14));
-    mem<f32>(a1 + 56) = v45;
+    at<f32>(a1, 56) = v45;
     v47 = mem<f32>(v7 + (15));
-    mem<f32>(a1 + 72) = v46;
+    at<f32>(a1, 72) = v46;
     v48 = mem<f32>(v7 + (16));
-    mem<f32>(a1 + 76) = v47;
-    mem<f32>(a1 + 80) = v48;
+    at<f32>(a1, 76) = v47;
+    at<f32>(a1, 80) = v48;
     v49 = set_rgba(P(mem<u32>(t->at<u32>(88) + 32)), (1000 - v38) / 10);
     v50 = mem<s16>(reinterpret_cast<u8*>(v7) + 84);
-    mem<u32>(a1 + 12) = P(v49);
+    at<u32>(a1, 12) = P(v49);
     v51 = set_rgba(P(mem<u32>(t->at<u32>(88) + 32)), (1000 - v50) / 10);
     v52 = mem<s16>(reinterpret_cast<u8*>(v7) + 40);
-    mem<u32>(a1 + 36) = P(v51);
+    at<u32>(a1, 36) = P(v51);
     v53 = set_rgba(P(mem<u32>(t->at<u32>(88) + 32)), (1000 - v52) / 10);
     v54 = mem<s16>(reinterpret_cast<u8*>(v7) + 84);
-    mem<u32>(a1 + 60) = P(v53);
+    at<u32>(a1, 60) = P(v53);
     result = set_rgba(P(mem<u32>(t->at<u32>(88) + 32)), (1000 - v54) / 10);
-    mem<u32>(a1 + 84) = P(result);
+    at<u32>(a1, 84) = P(result);
     ++v37;
     v7 += 11;
-    mem<f32>(a1 + 16) = v35;
-    mem<f32>(a1 + 20) = v35;
-    mem<f32>(a1 + 40) = v36;
-    mem<f32>(a1 + 44) = v35;
-    mem<f32>(a1 + 64) = v35;
-    mem<f32>(a1 + 68) = v36;
-    mem<f32>(a1 + 88) = v36;
-    mem<f32>(a1 + 92) = v36;
+    at<f32>(a1, 16) = v35;
+    at<f32>(a1, 20) = v35;
+    at<f32>(a1, 40) = v36;
+    at<f32>(a1, 44) = v35;
+    at<f32>(a1, 64) = v35;
+    at<f32>(a1, 68) = v36;
+    at<f32>(a1, 88) = v36;
+    at<f32>(a1, 92) = v36;
     a1 += 96;
   }
   while ( v37 < 8 );
@@ -6768,12 +6768,12 @@ s32 make_zanzou02(u8* a1, task_st* t) {
   task__FPFP7task_st_vP7task_stUl = P((u8*)make_task( zanzou02, P(t), P(t->at<u32>(20) + 1)));
   mem<u32>(task__FPFP7task_st_vP7task_stUl + 88) = P(a1);
   v4 = 0;
-  mem<u32>(task__FPFP7task_st_vP7task_stUl + 84) = P(mem<u32>(a1 + 44));
-  mem<u32>(task__FPFP7task_st_vP7task_stUl + 80) = P(mem<u32>(a1 + 44) + 8);
+  mem<u32>(task__FPFP7task_st_vP7task_stUl + 84) = P(at<u32>(a1, 44));
+  mem<u32>(task__FPFP7task_st_vP7task_stUl + 80) = P(at<u32>(a1, 44) + 8);
   mem<u16>(mem<u32>(task__FPFP7task_st_vP7task_stUl + 84) + 2) = P(mem<u16>(mem<u32>(task__FPFP7task_st_vP7task_stUl + 88) + 38) + 1);
   v5 = mem<u32>(task__FPFP7task_st_vP7task_stUl + 84);
   v6 = 768 * mem<s16>(v5 + 2) + 8;
-  mem<u32>(v5 + 4) = P(mem<u32>(a1 + 44) + v6);
+  mem<u32>(v5 + 4) = P(at<u32>(a1, 44) + v6);
   v7 = mem<u32>(task__FPFP7task_st_vP7task_stUl + 84);
   v8 = mem<u32>(v7 + 4);
   v9 = 28 * mem<s16>(v7 + 2);

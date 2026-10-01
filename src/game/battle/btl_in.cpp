@@ -147,7 +147,7 @@ void battle_in_init(task_st* t) {
 }
 
 // 80110F00 battle_status_init__Fv
-void battle_status_init() {
+s32 battle_status_init() {
   gc_memset(P((s32)&G<s32>(0x804A2C94)), 0, 3172);
   pl_add(0);
   b_pl06_act_trg_lv_init();
@@ -162,5 +162,5 @@ void battle_status_init() {
   G<s16>(0x804A32A6) = 50;
   G<s16>(0x804A32A2) = 100;
   flag_on(1918);
-  return flag_on(1919);
+  { flag_on(1919); return 0; }
 }

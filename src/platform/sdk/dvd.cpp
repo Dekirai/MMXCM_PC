@@ -3,6 +3,7 @@
 #include "platform/sdk/dolphin.h"
 
 #include "common/log.h"
+#include "game/memory.h"
 #include "platform/gx/gx.h"
 #include "platform/host.h"
 
@@ -29,7 +30,8 @@ struct Request {
 std::deque<Request> g_queue;
 
 OpenFile* file_of(DVDFileInfo* info) {
-    u32 index = info->cb.data[0];
+    // file info blocks may lie in big-endian game memory: go through mem<>
+    u32 index = mem<u32>(&info->cb.data[0]);
     if (index == 0 || index >= g_files.size() || !g_files[index].file) return nullptr;
     return &g_files[index];
 }
@@ -69,8 +71,8 @@ int DVDOpen(const char* fileName, DVDFileInfo* info) {
     }
     g_files[index].file = f;
     g_files[index].name = fileName;
-    info->cb.data[0] = index;
-    info->length = static_cast<u32>(size);
+    mem<u32>(&info->cb.data[0]) = index;
+    mem<u32>(&info->length) = static_cast<u32>(size);
     return 1;
 }
 
@@ -80,7 +82,7 @@ int DVDClose(DVDFileInfo* info) {
         std::fclose(f->file);
         f->file = nullptr;
     }
-    info->cb.data[0] = 0;
+    mem<u32>(&info->cb.data[0]) = 0;
     return 1;
 }
 
@@ -94,6 +96,17 @@ int DVDReadPrio(DVDFileInfo* info, void* addr, s32 length, s32 offset, s32) {
 }
 
 int DVDGetDriveStatus() { return 0; }
+// The command block is the first member of DVDFileInfo.
+int DVDCancel(void* block) {
+    for (size_t i = 0; i < g_queue.size(); ++i)
+        if (static_cast<void*>(g_queue[i].info) == block) g_queue.erase(g_queue.begin() + static_cast<std::ptrdiff_t>(i--));
+    return 0;
+}
+int DVDGetCommandBlockStatus(const void* block) {
+    for (const Request& r : g_queue)
+        if (static_cast<const void*>(r.info) == block) return 1;  // busy
+    return 0;
+}
 int DVDCancelAll() {
     g_queue.clear();
     return 1;
@@ -110,3 +123,24 @@ void dvd_process() {
         if (r.callback) r.callback(result, r.info);
     }
 }
+
+// ------------------------------------------------------------------- dtk
+
+namespace {
+u32 g_dtkState = 0, g_dtkRepeat = 0;
+u16 g_dtkVolume = 0xFFFF;
+}  // namespace
+
+void DTKInit() {}
+u32 DTKQueueTrack(const char*, u32, u32, u32) { return 1; }  // DTK_QUEUE_FAILURE
+u32 DTKRemoveTrack(u32) { return 1; }
+void DTKFlushTracks(void*) {}
+void DTKSetSampleRate(u32) {}
+void DTKSetState(u32 state) { g_dtkState = state; }
+u32 DTKGetState() { return g_dtkState; }
+void DTKNextTrack() {}
+void DTKPrevTrack() {}
+u32 DTKGetRepeatMode() { return g_dtkRepeat; }
+void DTKSetRepeatMode(u32 mode) { g_dtkRepeat = mode; }
+u16 DTKGetVolume() { return g_dtkVolume; }
+void DTKSetVolume(u8 left, u8 right) { g_dtkVolume = static_cast<u16>((left << 8) | right); }

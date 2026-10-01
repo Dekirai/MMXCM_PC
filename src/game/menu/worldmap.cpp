@@ -68,7 +68,7 @@ s32 disp_wld_world(u8* a1) {
 
   if ( *a1 == 2 )
   {
-    mem<u16>(a1 + 48) = 0;
+    at<u16>(a1, 48) = 0;
     v6 = P((f32*)gc<u8>(0x802FCD98));
     v7 = 320.0f;
     v8 = 0;
@@ -86,23 +86,23 @@ s32 disp_wld_world(u8* a1) {
       get2d_adr(P(&v41), P(&v40), v42, v43, v44);
       v14 = get_sqrt((f32)((f32)((f32)((f32)v7 - v41) * (f32)((f32)v7 - v41)) + (f32)((f32)((f32)v9 - v40) * (f32)((f32)v9 - v40))));
       if ( (f32)((f32)v10 - (f32)v14) > v11 )
-        mem<u16>(a1 + 48) = P(v8 + 1);
+        at<u16>(a1, 48) = P(v8 + 1);
       ++v8;
       v6 += 7;
     }
     while ( v8 < 9 );
   }
-  mem<u16>(a1 + 30) -= 2;
+  at<u16>(a1, 30) -= 2;
   unit_matrix(P(a1 + 100));
-  rot_z_matrix(mem<u16>(a1 + 34) + mem<u16>(a1 + 30), P(a1 + 100));
-  rot_x_matrix(mem<u16>(a1 + 28), P(a1 + 100));
-  trans_matrix(mem<f32>(a1 + 16), mem<f32>(a1 + 20), mem<f32>(a1 + 24), P(a1 + 100));
+  rot_z_matrix(at<u16>(a1, 34) + at<u16>(a1, 30), P(a1 + 100));
+  rot_x_matrix(at<u16>(a1, 28), P(a1 + 100));
+  trans_matrix(at<f32>(a1, 16), at<f32>(a1, 20), at<f32>(a1, 24), P(a1 + 100));
   v15 = name2id("base7");
   disp_mdl2(P(a1 + 100), v15, 0xFFFFFFFF, 4, 19, 0, 0.0f, 0.0f, 0);
   unit_matrix(P(a1 + 52));
-  rot_z_matrix(mem<u16>(a1 + 34), P(a1 + 52));
-  rot_x_matrix(mem<u16>(a1 + 28), P(a1 + 52));
-  trans_matrix(mem<f32>(a1 + 16), mem<f32>(a1 + 20), mem<f32>(a1 + 24), P(a1 + 52));
+  rot_z_matrix(at<u16>(a1, 34), P(a1 + 52));
+  rot_x_matrix(at<u16>(a1, 28), P(a1 + 52));
+  trans_matrix(at<f32>(a1, 16), at<f32>(a1, 20), at<f32>(a1, 24), P(a1 + 52));
   v16 = name2id("base_8");
   disp_mdl(P(a1 + 52), v16, 0, 0, 0);
   v17 = name2id("base6");
@@ -122,12 +122,12 @@ s32 disp_wld_world(u8* a1) {
   do
   {
     unit_matrix(P(v22));
-    rot_z_matrix(mem<u16>(a1 + 34), P(v22));
-    rot_x_matrix(mem<u16>(a1 + 28), P(v22));
-    trans_matrix(mem<f32>(a1 + 16), mem<f32>(a1 + 20), mem<f32>(a1 + 24), P(v22));
+    rot_z_matrix(at<u16>(a1, 34), P(v22));
+    rot_x_matrix(at<u16>(a1, 28), P(v22));
+    trans_matrix(at<f32>(a1, 16), at<f32>(a1, 20), at<f32>(a1, 24), P(v22));
     if ( v23 + 1 < g_scenario )
     {
-      if ( mem<s16>(a1 + 48) == v23 + 1 )
+      if ( at<s16>(a1, 48) == v23 + 1 )
       {
         v26 = name2id(P(mem<u32>(v24 + (4))));
         disp_mdl(P(a1 + 52), v26, 0, 0, 0);
@@ -150,7 +150,7 @@ s32 disp_wld_world(u8* a1) {
     v22 += 48;
   }
   while ( v23 < 9 );
-  v29 = mem<s16>(a1 + 48);
+  v29 = at<s16>(a1, 48);
   if ( (u16)v29 )
   {
     if ( v29 < g_scenario )
@@ -164,24 +164,24 @@ s32 disp_wld_world(u8* a1) {
       print_mes2(160, 32, 0, 160, 48, v30, 11, 4);
     }
     disp_sprite(32, 32, 532, 0xFFFFFFFF, 18, 5, nullptr);
-    if ( mem<u16>(a1 + 44) == 112 )
+    if ( at<u16>(a1, 44) == 112 )
       Se_On(0, 532, 0);
-    v32 = mem<s16>(a1 + 44);
+    v32 = at<s16>(a1, 44);
     if ( v32 < 320 )
-      mem<u16>(a1 + 44) = P(v32 + 32);
+      at<u16>(a1, 44) = P(v32 + 32);
   }
   else
   {
-    if ( mem<u16>(a1 + 44) == 320 )
+    if ( at<u16>(a1, 44) == 320 )
       Se_On(0, 533, 0);
-    v33 = mem<s16>(a1 + 44);
+    v33 = at<s16>(a1, 44);
     if ( v33 > 112 )
-      mem<u16>(a1 + 44) = P(v33 - 32);
+      at<u16>(a1, 44) = P(v33 - 32);
   }
-  if ( mem<s16>(a1 + 44) > 320 )
-    mem<u16>(a1 + 44) = 320;
-  if ( mem<s16>(a1 + 44) < 112 )
-    mem<u16>(a1 + 44) = 112;
+  if ( at<s16>(a1, 44) > 320 )
+    at<u16>(a1, 44) = 320;
+  if ( at<s16>(a1, 44) < 112 )
+    at<u16>(a1, 44) = 112;
   G<f32>(0x80531170) = 320.0f;
   G<f32>(0x80531174) = 0.0f;
   G<f32>(0x80531178) = 0.0f;

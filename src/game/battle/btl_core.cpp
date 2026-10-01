@@ -46,7 +46,7 @@ s32 b_fm_fukkatu(u8* a1) {
   v5 = P((u32*)(G<s32>(0x805ABDF8) + result));
   if ( a1[1] == 1 )
   {
-    ++mem<u32>(a1 + 8);
+    ++at<u32>(a1, 8);
     result = G<s32>(0x805ABDF8) + 1900544;
     if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
     {
@@ -65,7 +65,7 @@ s32 b_fm_fukkatu(u8* a1) {
         v8 = result == 0;
       }
     }
-    if ( v8 && mem<s32>(a1 + 8) > 220 )
+    if ( v8 && at<s32>(a1, 8) > 220 )
     {
       if ( ++mem<u16>(G<s32>(0x805ABDF8) + 1940874) >= mem<u16>(G<s32>(0x805ABDF8) + 1940872) )
       {
@@ -107,7 +107,7 @@ s32 b_fm_fukkatu(u8* a1) {
       mem<u16>(v3) &= ~0x10u;
       mem<u16>(v3 + 4) = 1;
       make_efc(17, P(v3 + 156), 0, P(v3 + 42600), 0, mem<f32>(v3 + 72), mem<f32>(v3 + 76), mem<f32>(v3 + 80), v7);
-      mem<u32>(a1 + 8) = 0;
+      at<u32>(a1, 8) = 0;
       if ( mem<u16>(v3 + 2) == 29 )
       {
         mem<u32>(v5 + (138)) |= 0x80u;
@@ -703,7 +703,7 @@ void battle_pause(task_st* t) {
 
 // 800FB9D8 b_absolute_zero_check__FP11BTL_FIGHTER
 s32 b_absolute_zero_check(u8* a1) {
-  return mem<u16>(a1 + 2) == 1 && mem<u32>(a1 + 584) == 2 && mem<s16>(a1 + 12) < 3;
+  return at<u16>(a1, 2) == 1 && at<u32>(a1, 584) == 2 && at<s16>(a1, 12) < 3;
 }
 
 // 800FBA0C b_make_em_target_list__FP14BTL_SKILL_DATAP11BTL_FIGHTER
@@ -776,7 +776,7 @@ s32 b_make_em_target_list(u8* a1, u8* a2) {
     s32 v66 = 0;
 
   gc_memset(P(G<s32>(0x805ABDF8) + 614724), 0, 28);
-  switch ( mem<u16>(a1 + 26) )
+  switch ( at<u16>(a1, 26) )
   {
     case 0:
       mem<u32>(G<s32>(0x805ABDF8) + 614720) = 1;
@@ -836,9 +836,9 @@ LABEL_39:
       v29 = mem<u32>(G<s32>(0x805ABDF8) + 614720);
       if ( v29 == 1 )
         return result;
-      if ( (mem<u16>(a1 + 28) & 0x68) != 0 )
+      if ( (at<u16>(a1, 28) & 0x68) != 0 )
       {
-        if ( mem<u16>(a1 + 26) != 2 || (mem<u32>(a2 + 568) & 0x4000) == 0 )
+        if ( at<u16>(a1, 26) != 2 || (at<u32>(a2, 568) & 0x4000) == 0 )
           return b_make_em_target_list_kaifuku();
         v30 = G<s32>(0x805ABDF8);
         v31 = 0;
@@ -870,10 +870,10 @@ LABEL_39:
           return b_make_em_target_list_kaifuku();
         return result;
       }
-      v35 = mem<u16>(a1 + 26);
+      v35 = at<u16>(a1, 26);
       if ( v35 == 1 )
       {
-        if ( mem<u32>(a2 + 576) )
+        if ( at<u32>(a2, 576) )
         {
           v36 = mem<u32>(G<s32>(0x805ABDF8) + 614988);
           if ( v36 < 3 )
@@ -887,7 +887,7 @@ LABEL_39:
       }
       if ( v35 == 2 )
       {
-        if ( mem<u32>(a2 + 576) )
+        if ( at<u32>(a2, 576) )
         {
           v37 = mem<u32>(G<s32>(0x805ABDF8) + 614988);
           if ( v37 >= 3 )
@@ -901,7 +901,7 @@ LABEL_39:
       }
       if ( v35 != 1 )
         goto LABEL_72;
-      v38 = mem<u32>(a2 + 568);
+      v38 = at<u32>(a2, 568);
       if ( (v38 & 0x3F80) == 0 )
         goto LABEL_72;
       v39 = P((gc<u8>(0x8031CB84)));
@@ -1032,7 +1032,7 @@ LABEL_71:
   if ( v46 )
     return result;
 LABEL_72:
-  if ( mem<u16>(a1 + 26) == 1 && (mem<u32>(a2 + 568) & 0x40) != 0 )
+  if ( at<u16>(a1, 26) == 1 && (at<u32>(a2, 568) & 0x40) != 0 )
   {
     v47 = G<s32>(0x805ABDF8);
     v48 = 0;
@@ -1097,10 +1097,10 @@ LABEL_72:
   }
   else
   {
-    if ( (mem<u16>(a1 + 16) & 0x10) != 0 )
-      v64 = mem<u16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * mem<u32>(a2 + 508) + 11));
+    if ( (at<u16>(a1, 16) & 0x10) != 0 )
+      v64 = mem<u16>((u32)((gc<u8>(0x80345508))) + 2 * (22 * at<u32>(a2, 508) + 11));
     else
-      v64 = mem<u16>(a1 + 22);
+      v64 = at<u16>(a1, 22);
     v65 = v64 & 0xF0;
     if ( v65 == 16 || v65 == 32 )
     {
@@ -1192,13 +1192,13 @@ s32 b_point_b_add2(s32* a1, s32* a2) {
     v11 = v7 - 1 - v6;
     do
     {
-      v12 = *(v9 - 1);
+      v12 = mem<s32>(v9 - (1));
       if ( v12 < mem<s32>(v9) )
       {
-        v13 = *(v10 - 1);
+        v13 = mem<s32>(v10 - (1));
         v14 = mem<s32>(v10);
-        *(v9 - 1) = mem<s32>(v9);
-        *(v10 - 1) = v14;
+        mem<s32>(v9 - (1)) = P(mem<s32>(v9));
+        mem<s32>(v10 - (1)) = P(v14);
         mem<s32>(v9) = P(v12);
         mem<s32>(v10) = P(v13);
       }
@@ -1445,13 +1445,13 @@ s32 b_point_b_add(s32* a1, s32* a2, s32 a3) {
     v13 = v9 - 1 - v8;
     do
     {
-      v14 = *(v11 - 1);
+      v14 = mem<s32>(v11 - (1));
       if ( v14 < mem<s32>(v11) )
       {
-        v15 = *(v12 - 1);
+        v15 = mem<s32>(v12 - (1));
         v16 = mem<s32>(v12);
-        *(v11 - 1) = mem<s32>(v11);
-        *(v12 - 1) = v16;
+        mem<s32>(v11 - (1)) = P(mem<s32>(v11));
+        mem<s32>(v12 - (1)) = P(v16);
         mem<s32>(v11) = P(v14);
         mem<s32>(v12) = P(v15);
       }
@@ -1541,13 +1541,13 @@ s32 btl_sort(s32* a1, s32* a2, s32 a3) {
     v8 = a3 - 1 - i;
     do
     {
-      v9 = *(v6 - 1);
+      v9 = mem<s32>(v6 - (1));
       if ( v9 < mem<s32>(v6) )
       {
-        *(v6 - 1) = mem<s32>(v6);
+        mem<s32>(v6 - (1)) = P(mem<s32>(v6));
         mem<s32>(v6) = P(v9);
-        v10 = *(v7 - 1);
-        *(v7 - 1) = mem<s32>(v7);
+        v10 = mem<s32>(v7 - (1));
+        mem<s32>(v7 - (1)) = P(mem<s32>(v7));
         mem<s32>(v7) = P(v10);
       }
       --v6;
@@ -1942,26 +1942,26 @@ s32 b_phase_init(u8* a1, u8* a2) {
     s32 v16 = 0;
     s32 result = 0;
 
-  v3 = mem<u32>(a2 + 540);
+  v3 = at<u32>(a2, 540);
   if ( v3 )
   {
-    mem<u32>(a2 + 540) = P(v3 - 1);
-    if ( !mem<u32>(a2 + 540) )
+    at<u32>(a2, 540) = P(v3 - 1);
+    if ( !at<u32>(a2, 540) )
       mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
   }
-  if ( mem<s16>(a2 + 12) < 3 )
+  if ( at<s16>(a2, 12) < 3 )
   {
-    if ( pl_fm_equip_check(mem<s16>(a2 + 2), 39) )
+    if ( pl_fm_equip_check(at<s16>(a2, 2), 39) )
     {
-      mem<u32>(a2 + 336) += (mem<u32>(a2 + 336) + 5) / 10;
-      v4 = mem<u32>(a2 + 344);
-      if ( mem<u32>(a2 + 336) > v4 )
-        mem<u32>(a2 + 336) = P(v4);
+      at<u32>(a2, 336) += (at<u32>(a2, 336) + 5) / 10;
+      v4 = at<u32>(a2, 344);
+      if ( at<u32>(a2, 336) > v4 )
+        at<u32>(a2, 336) = P(v4);
     }
     v5 = 0;
     v6 = 100;
     v7 = 0;
-    v8 = mem<u32>(a2 + 42828) + mem<u32>(G<s32>(0x805ABDF8) + 616960);
+    v8 = at<u32>(a2, 42828) + mem<u32>(G<s32>(0x805ABDF8) + 616960);
     do
     {
       if ( b_life_check(v5) )
@@ -1975,42 +1975,42 @@ s32 b_phase_init(u8* a1, u8* a2) {
     }
     while ( v5 < 3 );
     v10 = v8 * v6 / 100;
-    if ( mem<u32>(a2 + 580) )
-      v11 = mem<u32>(a2 + 42824) + v10 / 2;
+    if ( at<u32>(a2, 580) )
+      v11 = at<u32>(a2, 42824) + v10 / 2;
     else
-      v11 = mem<u32>(a2 + 42824) + v10;
-    mem<u32>(a2 + 42824) = P(v11);
-    if ( mem<s32>(a2 + 42824) > 100 )
-      mem<u32>(a2 + 42824) = 100;
-    if ( mem<u16>(a2 + 2) == 5 )
+      v11 = at<u32>(a2, 42824) + v10;
+    at<u32>(a2, 42824) = P(v11);
+    if ( at<s32>(a2, 42824) > 100 )
+      at<u32>(a2, 42824) = 100;
+    if ( at<u16>(a2, 2) == 5 )
       mem<u32>(G<s32>(0x805ABDF8) + 616960) = 0;
-    if ( mem<u32>(a2 + 584) )
+    if ( at<u32>(a2, 584) )
     {
-      v12 = mem<u32>(a2 + 588);
+      v12 = at<u32>(a2, 588);
       if ( v12 )
-        mem<u32>(a2 + 588) = P(v12 - 1);
+        at<u32>(a2, 588) = P(v12 - 1);
     }
-    if ( mem<u16>(a2 + 2) == 1 && mem<u32>(a2 + 584) == 2 && mem<s16>(a2 + 12) < 3 )
+    if ( at<u16>(a2, 2) == 1 && at<u32>(a2, 584) == 2 && at<s16>(a2, 12) < 3 )
     {
-      if ( mem<u32>(a2 + 588) )
+      if ( at<u32>(a2, 588) )
       {
-        mem<u16>(a2 + 42904) = 0;
-        mem<u16>(a2 + 42906) = 0;
-        if ( mem<u32>(a2 + 336) > 25 * mem<u32>(a2 + 344) / 100 )
+        at<u16>(a2, 42904) = 0;
+        at<u16>(a2, 42906) = 0;
+        if ( at<u32>(a2, 336) > 25 * at<u32>(a2, 344) / 100 )
         {
-          mem<u32>(a2 + 552) &= ~0x10u;
-          mem<u32>(a2 + 564) = 0;
+          at<u32>(a2, 552) &= ~0x10u;
+          at<u32>(a2, 564) = 0;
         }
         else
         {
-          mem<u32>(a2 + 552) |= 0x10u;
-          mem<u32>(a2 + 564) = 8;
+          at<u32>(a2, 552) |= 0x10u;
+          at<u32>(a2, 564) = 8;
         }
       }
       else
       {
-        mem<u32>(a2 + 552) &= ~0x10u;
-        mem<u32>(a2 + 564) = 0;
+        at<u32>(a2, 552) &= ~0x10u;
+        at<u32>(a2, 564) = 0;
       }
     }
     v14 = 3;
@@ -2034,25 +2034,25 @@ s32 b_phase_init(u8* a1, u8* a2) {
   }
   else
   {
-    ++mem<u16>(a2 + 43780);
-    if ( (mem<u32>(a2 + 572) & 4) != 0 )
-      ++mem<u16>(a2 + 43774);
-    if ( mem<s16>(a2 + 43774) > 9999 )
-      mem<u16>(a2 + 43774) = 9999;
-    if ( mem<s16>(a2 + 43780) > 9999 )
-      mem<u16>(a2 + 43780) = 9999;
-    mem<u32>(a2 + 43704) = P(mem<u32>(a2 + 412));
+    ++at<u16>(a2, 43780);
+    if ( (at<u32>(a2, 572) & 4) != 0 )
+      ++at<u16>(a2, 43774);
+    if ( at<s16>(a2, 43774) > 9999 )
+      at<u16>(a2, 43774) = 9999;
+    if ( at<s16>(a2, 43780) > 9999 )
+      at<u16>(a2, 43780) = 9999;
+    at<u32>(a2, 43704) = P(at<u32>(a2, 412));
   }
-  if ( mem<u32>(a2 + 580) && mem<s16>(a2 + 12) < 3 && mem<u32>(a2 + 584) != 2 )
+  if ( at<u32>(a2, 580) && at<s16>(a2, 12) < 3 && at<u32>(a2, 584) != 2 )
   {
-    mem<u16>(a2 + 232) = P(b_get_pl_fwmt(P(a2)));
-    mem<u16>(mem<u32>(a2 + 252) + 8) = P(mem<u16>(a2 + 232));
-    mem<u16>(mem<u32>(a2 + 252) + 12) = -22;
-    mem<u16>(mem<u32>(a2 + 252) + 14) = 1;
+    at<u16>(a2, 232) = P(b_get_pl_fwmt(P(a2)));
+    mem<u16>(at<u32>(a2, 252) + 8) = P(at<u16>(a2, 232));
+    mem<u16>(at<u32>(a2, 252) + 12) = -22;
+    mem<u16>(at<u32>(a2, 252) + 14) = 1;
     set_chr_anim(P(mem<u32>(a2 + 252)));
   }
-  mem<u32>(a2 + 580) = 0;
-  mem<u32>(a2 + 548) = 0;
+  at<u32>(a2, 580) = 0;
+  at<u32>(a2, 548) = 0;
   mem<u32>(G<s32>(0x805ABDF8) + 1921712) = 0;
   mem<u32>(G<s32>(0x805ABDF8) + 1937772) = P(mem<u32>(G<s32>(0x805ABDF8) + 132024));
   mem<u32>(G<s32>(0x805ABDF8) + 1937788) = 0;
@@ -2108,9 +2108,9 @@ s32 b_turn_init(u8* a1) {
   v4 = 131688;
   mem<u32>(G<s32>(0x805ABDF8) + 614752) = 0;
   mem<u32>(G<s32>(0x805ABDF8) + 614756) = 0;
-  mem<u16>(a1 + 152) = 0;
-  mem<u16>(a1 + 154) = 0;
-  mem<u16>(a1 + 164) = 0;
+  at<u16>(a1, 152) = 0;
+  at<u16>(a1, 154) = 0;
+  at<u16>(a1, 164) = 0;
   ++mem<u32>(G<s32>(0x805ABDF8) + 1921640);
   v5 = 4;
   do
@@ -2990,7 +2990,7 @@ s32 b_choice_event_check(u8* a1, u8* a2) {
   v3 = mem<u32>(a2);
   if ( v3 == 6 )
   {
-    if ( mem<u32>(a2 + 4) != 3 )
+    if ( at<u32>(a2, 4) != 3 )
       return 0;
     for ( i = 3; i < 7; ++i )
     {
@@ -3005,23 +3005,23 @@ s32 b_choice_event_check(u8* a1, u8* a2) {
       return 0;
     if ( v3 < 8 )
     {
-      v34 = mem<u32>(a2 + 4);
+      v34 = at<u32>(a2, 4);
       switch ( v34 )
       {
         case 4:
-          if ( mem<u32>(G<s32>(0x805ABDF8) + 1921640) >= mem<u32>(a2 + 8) )
+          if ( mem<u32>(G<s32>(0x805ABDF8) + 1921640) >= at<u32>(a2, 8) )
             return 1;
           break;
         case 7:
-          if ( mem<u32>(G<s32>(0x805ABDF8) + 1921644) >= (u32)(60 * mem<u32>(a2 + 8)) )
+          if ( mem<u32>(G<s32>(0x805ABDF8) + 1921644) >= (u32)(60 * at<u32>(a2, 8)) )
             return 1;
           break;
         case 8:
-          if ( mem<u32>(G<s32>(0x805ABDF8) + 1921648) >= (u32)(60 * mem<u32>(a2 + 8)) )
+          if ( mem<u32>(G<s32>(0x805ABDF8) + 1921648) >= (u32)(60 * at<u32>(a2, 8)) )
             return 1;
           break;
         case 9:
-          v35 = mem<u32>(a2 + 8);
+          v35 = at<u32>(a2, 8);
           if ( v35 == 5 )
           {
             v36 = mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17);
@@ -3072,10 +3072,10 @@ s32 b_choice_event_check(u8* a1, u8* a2) {
         goto LABEL_161;
       if ( v41 >= 3 )
         return 0;
-      v43 = mem<u32>(a2 + 4);
+      v43 = at<u32>(a2, 4);
       if ( v43 == 1 )
       {
-        v44 = mem<u32>(a2 + 8);
+        v44 = at<u32>(a2, 8);
         v45 = mem<u32>(v40 + 344);
         v46 = mem<u32>(v40 + 336);
         if ( v44 >= 11 )
@@ -3112,7 +3112,7 @@ LABEL_161:
       if ( !--v42 )
         return 0;
     }
-    v50 = mem<u32>(a2 + 8);
+    v50 = at<u32>(a2, 8);
     v51 = mem<u32>(v40 + 552);
     if ( v50 == 3 )
     {
@@ -3158,10 +3158,10 @@ LABEL_156:
         v4 = v3 - 1;
         if ( b_life_check(v3 - 1) )
         {
-          v5 = mem<u32>(a2 + 4);
+          v5 = at<u32>(a2, 4);
           if ( v5 == 1 )
           {
-            v6 = mem<u32>(a2 + 8);
+            v6 = at<u32>(a2, 8);
             v7 = G<s32>(0x805ABDF8) + 43896 * v4;
             v8 = mem<u32>(v7 + 344);
             v9 = mem<u32>(v7 + 336);
@@ -3183,7 +3183,7 @@ LABEL_156:
           }
           if ( v5 == 2 )
           {
-            v12 = mem<u32>(a2 + 8);
+            v12 = at<u32>(a2, 8);
             v13 = G<s32>(0x805ABDF8) + 43896 * v4;
             v14 = mem<u16>(v13);
             v15 = mem<u32>(v13 + 552);
@@ -3233,10 +3233,10 @@ LABEL_37:
     v24 = mem<u16>(G<s32>(0x805ABDF8) + 43896 * v22);
     if ( !v24 )
       return 0;
-    v25 = mem<u32>(a2 + 4);
+    v25 = at<u32>(a2, 4);
     if ( v25 == 1 )
     {
-      v26 = mem<u32>(a2 + 8);
+      v26 = at<u32>(a2, 8);
       v27 = mem<u32>(G<s32>(0x805ABDF8) + v23 + 344);
       v28 = mem<u32>(G<s32>(0x805ABDF8) + v23 + 336);
       if ( v26 >= 11 )
@@ -3262,13 +3262,13 @@ LABEL_37:
         if ( b_boss_die_check(v22) )
           return 1;
       }
-      else if ( v25 == 10 && mem<u32>(G<s32>(0x805ABDF8) + v23 + 56) <= mem<u32>(a2 + 8) )
+      else if ( v25 == 10 && mem<u32>(G<s32>(0x805ABDF8) + v23 + 56) <= at<u32>(a2, 8) )
       {
         return 1;
       }
       return 0;
     }
-    v30 = mem<u32>(a2 + 8);
+    v30 = at<u32>(a2, 8);
     v31 = mem<u32>(G<s32>(0x805ABDF8) + v23 + 552);
     if ( v30 == 3 )
     {
@@ -3302,7 +3302,7 @@ LABEL_37:
     v32 = 0;
     return v32 != 0;
   }
-  v17 = mem<u32>(a2 + 4);
+  v17 = at<u32>(a2, 4);
   if ( v17 == 3 )
   {
     for ( j = 0; j < 3; ++j )
@@ -3331,48 +3331,48 @@ s32 b_set_navi_cockpit(u8* a1, u8* a2) {
     s32 v2 = 0;
     s32 v3 = 0;
 
-  v2 = mem<s16>(a2 + 42842);
+  v2 = at<s16>(a2, 42842);
   if ( (v2 & 0x8000u) != 0 )
   {
-    mem<u16>(a2 + 42868) = -1;
-    mem<u16>(a2 + 42882) = -1;
+    at<u16>(a2, 42868) = -1;
+    at<u16>(a2, 42882) = -1;
   }
   else
   {
-    mem<u16>(a2 + 42868) = P(mem<s16>(gc<u8>(0x80343868) + 2 * (18 * v2 + 15)));
-    mem<u16>(a2 + 42882) = P(mem<u16>(a2 + 42842));
+    at<u16>(a2, 42868) = P(mem<s16>(gc<u8>(0x80343868) + 2 * (18 * v2 + 15)));
+    at<u16>(a2, 42882) = P(at<u16>(a2, 42842));
   }
-  v3 = mem<s16>(a2 + 42844);
+  v3 = at<s16>(a2, 42844);
   if ( (v3 & 0x8000u) != 0 )
   {
-    mem<u16>(a2 + 42870) = -1;
-    mem<u16>(a2 + 42884) = -1;
+    at<u16>(a2, 42870) = -1;
+    at<u16>(a2, 42884) = -1;
   }
   else
   {
-    mem<u16>(a2 + 42870) = P(mem<s16>(gc<u8>(0x80343868) + 2 * (18 * v3 + 15)));
-    mem<u16>(a2 + 42884) = P(mem<u16>(a2 + 42844));
+    at<u16>(a2, 42870) = P(mem<s16>(gc<u8>(0x80343868) + 2 * (18 * v3 + 15)));
+    at<u16>(a2, 42884) = P(at<u16>(a2, 42844));
   }
-  if ( mem<u32>(a1 + 208) )
-    mem<u16>(a2 + 42872) = P(mem<u32>(a2 + 42824) >= mem<s16>(a2 + 42868));
+  if ( at<u32>(a1, 208) )
+    at<u16>(a2, 42872) = P(at<u32>(a2, 42824) >= at<s16>(a2, 42868));
   else
-    mem<u16>(a2 + 42872) = 0;
-  if ( mem<u32>(a1 + 212) )
-    mem<u16>(a2 + 42874) = P(mem<u32>(a2 + 42824) >= mem<s16>(a2 + 42870));
+    at<u16>(a2, 42872) = 0;
+  if ( at<u32>(a1, 212) )
+    at<u16>(a2, 42874) = P(at<u32>(a2, 42824) >= at<s16>(a2, 42870));
   else
-    mem<u16>(a2 + 42874) = 0;
-  if ( mem<u32>(a1 + 224) )
-    mem<u16>(a2 + 42876) = 1;
+    at<u16>(a2, 42874) = 0;
+  if ( at<u32>(a1, 224) )
+    at<u16>(a2, 42876) = 1;
   else
-    mem<u16>(a2 + 42876) = 0;
-  if ( mem<u32>(a1 + 216) && !mem<u16>(a1 + 154) )
+    at<u16>(a2, 42876) = 0;
+  if ( at<u32>(a1, 216) && !at<u16>(a1, 154) )
   {
-    mem<u16>(a2 + 42880) = 1;
+    at<u16>(a2, 42880) = 1;
     return (s32)(a2 + 0x10000);
   }
   else
   {
-    mem<u16>(a2 + 42880) = 0;
+    at<u16>(a2, 42880) = 0;
     return (s32)(a2 + 0x10000);
   }
 }
@@ -4088,20 +4088,20 @@ s32 battle_tbl_set(u8* a1) {
     else
       mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548)) = 28;
     v3 = 0;
-    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 2) = P(mem<u32>(a1 + 36));
+    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 2) = P(at<u32>(a1, 36));
     mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 4) = 0;
     mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 6) = -1;
-    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 54) = P(mem<u16>(mem<u32>(a1 + 40) + 2));
+    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 54) = P(mem<u16>(at<u32>(a1, 40) + 2));
     mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 12) = -1;
     mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 14) = -1;
-    mem<u8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 16) = P(mem<u8>(mem<u32>(a1 + 40) + 1));
+    mem<u8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 16) = P(mem<u8>(at<u32>(a1, 40) + 1));
     mem<u8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17) = -1;
-    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 20) = P(mem<u16>(mem<u32>(a1 + 40) + 4));
-    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 22) = P(mem<u16>(mem<u32>(a1 + 40) + 6));
-    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 24) = P(mem<u16>(mem<u32>(a1 + 40) + 8));
-    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 26) = P(mem<u16>(mem<u32>(a1 + 40) + 10));
-    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 44) = P(mem<u16>(mem<u32>(a1 + 40) + 12));
-    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 46) = P(mem<u16>(mem<u32>(a1 + 40) + 14));
+    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 20) = P(mem<u16>(at<u32>(a1, 40) + 4));
+    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 22) = P(mem<u16>(at<u32>(a1, 40) + 6));
+    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 24) = P(mem<u16>(at<u32>(a1, 40) + 8));
+    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 26) = P(mem<u16>(at<u32>(a1, 40) + 10));
+    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 44) = P(mem<u16>(at<u32>(a1, 40) + 12));
+    mem<u16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 46) = P(mem<u16>(at<u32>(a1, 40) + 14));
     v4 = P(mem<u32>(G<s32>(0x805ABDF8) + 614548));
     mem<s16>(v4 + (18)) = -1;
     mem<s16>(v4 + (19)) = -1;
@@ -4556,8 +4556,8 @@ s32 b_auto_sub_tank(u8* a1, u8* a2, task_st* t) {
       if ( !result )
       {
         ++a1[2];
-        btl_out_memory_info(P(mem<u32>(G<s32>(0x805ABDF8) + 614676) + mem<s16>(a1 + 146)));
-        mem<u32>(v7 + 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + mem<s16>(a1 + 146)]);
+        btl_out_memory_info(P(mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(a1, 146)));
+        mem<u32>(v7 + 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(a1, 146)]);
         return v7 + 0x10000;
       }
     }
@@ -4566,8 +4566,8 @@ s32 b_auto_sub_tank(u8* a1, u8* a2, task_st* t) {
   {
     mem<u16>(v7 + 8) = 1;
     mem<u16>(v7 + 10) = 0;
-    mem<u16>(a1 + 146) = P(btl_make_skill_file( mem<s16>(v7 + 10), mem<s16>(v7 + 8), -1, P(mem<u32>(G<s32>(0x805ABDF8) + 614676))));
-    if ( mem<u16>(a1 + 146) )
+    at<u16>(a1, 146) = P(btl_make_skill_file( mem<s16>(v7 + 10), mem<s16>(v7 + 8), -1, P(mem<u32>(G<s32>(0x805ABDF8) + 614676))));
+    if ( at<u16>(a1, 146) )
     {
       load_arc(0);
       ++a1[2];
@@ -4631,7 +4631,7 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
         ++v10;
       }
       a1 = P(a2 + 0x10000);
-      if ( !mem<u32>(a2 + 42796) )
+      if ( !at<u32>(a2, 42796) )
       {
         a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 1;
@@ -4639,13 +4639,13 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
     }
     else if ( v5 < 4 )
     {
-      mem<u32>(a2 + 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + mem<s16>(a1 + 146)]);
-      mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614724));
-      v9 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144)));
-      mem<f32>(a2 + 132) = mem<f32>(v9 + (18)) + (f32)(mem<f32>(v9 + (51)) + mem<f32>(a2 + 204));
-      mem<f32>(a2 + 136) = mem<f32>(a2 + 76);
-      mem<f32>(a2 + 140) = mem<f32>(v9 + (20));
-      mem<u16>(a2 + 6) = 2;
+      at<u32>(a2, 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(a1, 146)]);
+      at<u32>(a2, 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614724));
+      v9 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * at<u32>(a2, 144)));
+      at<f32>(a2, 132) = mem<f32>(v9 + (18)) + (f32)(mem<f32>(v9 + (51)) + at<f32>(a2, 204));
+      at<f32>(a2, 136) = at<f32>(a2, 76);
+      at<f32>(a2, 140) = mem<f32>(v9 + (20));
+      at<u16>(a2, 6) = 2;
       a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
@@ -4658,13 +4658,13 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
       at<u32>(v3, 8) = P(a1 + 1);
       if ( at<s32>(v3, 8) >= 60 )
       {
-        v6 = mem<s16>(a2 + 2);
-        v7 = mem<s16>(a2 + 42840);
+        v6 = at<s16>(a2, 2);
+        v7 = at<s16>(a2, 42840);
         if ( v6 == 2 )
         {
           if ( v7 == 33 )
           {
-            if ( mem<s32>(a2 + 42824) >= 75 )
+            if ( at<s32>(a2, 42824) >= 75 )
               v7 = set_loword(P(v7), 38);
           }
           else if ( v7 >= 33 )
@@ -4674,24 +4674,24 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
               v8 = rand();
               v7 = rol32((v8 << 30) - (v8 >> 31), 2) + (v8 >> 31) + 36;
             }
-            else if ( v7 < 35 && mem<s32>(a2 + 42824) >= 75 )
+            else if ( v7 < 35 && at<s32>(a2, 42824) >= 75 )
             {
               v7 = set_loword(P(v7), 39);
             }
           }
           else if ( v7 == 31 )
           {
-            if ( mem<s32>(a2 + 42824) >= 75 )
+            if ( at<s32>(a2, 42824) >= 75 )
               v7 = set_loword(P(v7), 36);
           }
-          else if ( v7 >= 31 && mem<s32>(a2 + 42824) >= 75 )
+          else if ( v7 >= 31 && at<s32>(a2, 42824) >= 75 )
           {
             v7 = set_loword(P(v7), 37);
           }
         }
-        mem<u16>(a2 + 8) = P(v7);
-        mem<u16>(a2 + 10) = 0;
-        at<u16>(v3, 146) = P(btl_make_skill_file( mem<s16>(a2 + 10), mem<s16>(a2 + 8), -1, P(mem<u32>(G<s32>(0x805ABDF8) + 614676))));
+        at<u16>(a2, 8) = P(v7);
+        at<u16>(a2, 10) = 0;
+        at<u16>(v3, 146) = P(btl_make_skill_file( at<s16>(a2, 10), at<s16>(a2, 8), -1, P(mem<u32>(G<s32>(0x805ABDF8) + 614676))));
         if ( at<u16>(v3, 146) )
         {
           load_arc(0);
@@ -4708,7 +4708,7 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
   }
   else
   {
-    mem<u32>(a1 + 8) = 0;
+    at<u32>(a1, 8) = 0;
     a1 = P((u8*)a1[2]);
     v3[2] = (u8)a1 + 1;
   }
@@ -4731,8 +4731,8 @@ s32 b_normal_attack(u8* a1, u8* a2, task_st* t) {
   v5 = (s8)a1[2];
   if ( v5 == 2 )
   {
-    mem<u32>(a2 + 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + mem<s16>(a1 + 146)]);
-    mem<u16>(a2 + 6) = 2;
+    at<u32>(a2, 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(a1, 146)]);
+    at<u16>(a2, 6) = 2;
     a1 = P((u8*)a1[2]);
     v3[2] = (u8)a1 + 1;
   }
@@ -4774,7 +4774,7 @@ s32 b_normal_attack(u8* a1, u8* a2, task_st* t) {
         ++v9;
       }
       a1 = P(a2 + 0x10000);
-      if ( !mem<u32>(a2 + 42796) )
+      if ( !at<u32>(a2, 42796) )
       {
         v3[1] = 30;
         v3[2] = 0;
@@ -4796,7 +4796,7 @@ s32 b_normal_attack(u8* a1, u8* a2, task_st* t) {
   }
   else
   {
-    mem<u16>(a1 + 146) = P(btl_make_skill_file( mem<s16>(a2 + 10), mem<s16>(a2 + 8), -1, P(mem<u32>(G<s32>(0x805ABDF8) + 614676))));
+    at<u16>(a1, 146) = P(btl_make_skill_file( at<s16>(a2, 10), at<s16>(a2, 8), -1, P(mem<u32>(G<s32>(0x805ABDF8) + 614676))));
     if ( at<u16>(v3, 146) )
     {
       load_arc(0);
@@ -4830,10 +4830,10 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
   v5 = (s8)a1[2];
   if ( v5 == 3 )
   {
-    mem<u32>(a2 + 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + mem<s16>(a1 + 146)]);
-    mem<u16>(a2 + 8) = P(mem<u32>(a2 + 43072));
-    mem<u16>(a2 + 10) = 3;
-    if ( mem<u16>((u32)((gc<u8>(0x8033B8B8))) + 2 * (18 * mem<s16>(a2 + 8) + 13)) == 5 )
+    at<u32>(a2, 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(a1, 146)]);
+    at<u16>(a2, 8) = P(at<u32>(a2, 43072));
+    at<u16>(a2, 10) = 3;
+    if ( mem<u16>((u32)((gc<u8>(0x8033B8B8))) + 2 * (18 * at<s16>(a2, 8) + 13)) == 5 )
     {
       v6 = 0;
       mem<u32>(G<s32>(0x805ABDF8) + 614720) = 0;
@@ -4855,11 +4855,11 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
       mem<u32>(G<s32>(0x805ABDF8) + 614724) = P(mem<u32>(G<s32>(0x805ABDF8) + 614712));
       mem<u32>(G<s32>(0x805ABDF8) + 614720) = 1;
     }
-    mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614724));
-    v9 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144)));
-    mem<f32>(a2 + 132) = mem<f32>(v9 + (18)) + (f32)(mem<f32>(v9 + (51)) + mem<f32>(a2 + 204));
-    mem<f32>(a2 + 136) = mem<f32>(a2 + 76);
-    mem<f32>(a2 + 140) = mem<f32>(v9 + (20));
+    at<u32>(a2, 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614724));
+    v9 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * at<u32>(a2, 144)));
+    at<f32>(a2, 132) = mem<f32>(v9 + (18)) + (f32)(mem<f32>(v9 + (51)) + at<f32>(a2, 204));
+    at<f32>(a2, 136) = at<f32>(a2, 76);
+    at<f32>(a2, 140) = mem<f32>(v9 + (20));
     a1 = P((u8*)v4[2]);
     v4[2] = (u8)a1 + 1;
   }
@@ -4913,7 +4913,7 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
       }
       if ( v10 == v12 )
       {
-        mem<u16>(a2 + 6) = 4;
+        at<u16>(a2, 6) = 4;
         a1 = P((u8*)v4[2]);
         v4[2] = (u8)a1 + 1;
       }
@@ -4925,9 +4925,9 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
     at<u32>(v4, 8) = P(a1 + 1);
     if ( at<s32>(v4, 8) >= 60 )
     {
-      mem<u16>(a2 + 8) = P(mem<u32>(a2 + 43072));
-      mem<u16>(a2 + 10) = 3;
-      at<u16>(v4, 146) = P(btl_make_skill_file( mem<s16>(a2 + 10), mem<s16>(a2 + 8), mem<s16>(a2 + 2), P(mem<u32>(G<s32>(0x805ABDF8) + 614676))));
+      at<u16>(a2, 8) = P(at<u32>(a2, 43072));
+      at<u16>(a2, 10) = 3;
+      at<u16>(v4, 146) = P(btl_make_skill_file( at<s16>(a2, 10), at<s16>(a2, 8), at<s16>(a2, 2), P(mem<u32>(G<s32>(0x805ABDF8) + 614676))));
       if ( at<u16>(v4, 146) )
       {
         load_arc(0);
@@ -4952,7 +4952,7 @@ s32 b_enemy_hangeki(u8* a1, u8* a2, task_st* t) {
   }
   else if ( v5 >= 0 )
   {
-    mem<u32>(a1 + 8) = 0;
+    at<u32>(a1, 8) = 0;
     a1 = P((u8*)a1[2]);
     v4[2] = (u8)a1 + 1;
   }
@@ -4979,7 +4979,7 @@ s32 b_check_final_strike(u8* a1, u8* a2) {
     s32 v18 = 0;
     s32 v19 = 0;
 
-  if ( !pl_fm_equip_check(mem<s16>(a2 + 2), 77) && pl_fm_equip_check(mem<s16>(a2 + 2), 78) )
+  if ( !pl_fm_equip_check(at<s16>(a2, 2), 77) && pl_fm_equip_check(at<s16>(a2, 2), 78) )
     return 0;
   v5 = b_choice_event_check( P(a1), P((u8*)(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 28 * mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 53) + 64)));
   if ( (-v5 | v5) < 0 )
@@ -5241,7 +5241,7 @@ LABEL_34:
       if ( !a1 )
       {
         mem<u32>(G<s32>(0x805ABDF8) + 1940936) = 0;
-        mem<u32>(a2 + 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(v5, 146)]);
+        at<u32>(a2, 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(v5, 146)]);
         btl_out_memory_info(P(mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(v5, 146)));
         t->child_done = 0;
         make_fs_control_task(P(t));
@@ -5295,7 +5295,7 @@ LABEL_34:
         mem<u32>(G<s32>(0x805ABDF8) + 616944) = 0;
         mem<u32>(G<s32>(0x805ABDF8) + 616948) = 0;
         a1 = P((u8*)(G<s32>(0x805ABDF8) + 589824));
-        mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(a2 + 12));
+        mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(at<s16>(a2, 12));
         v5[1] = 110;
         v5[2] = 0;
       }
@@ -5341,9 +5341,9 @@ s32 b_act_trg(u8* a1, u8* a2, task_st* t) {
     }
     if ( v9 )
     {
-      mem<u32>(G<s32>(0x805ABDF8) + 616944) = P(mem<s16>(a2 + 10));
-      mem<u32>(G<s32>(0x805ABDF8) + 616948) = P(mem<s16>(a2 + 8));
-      mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(a2 + 12));
+      mem<u32>(G<s32>(0x805ABDF8) + 616944) = P(at<s16>(a2, 10));
+      mem<u32>(G<s32>(0x805ABDF8) + 616948) = P(at<s16>(a2, 8));
+      mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(at<s16>(a2, 12));
       mem<u32>(G<s32>(0x805ABDF8) + 1940936) = 0;
       t->child_done = 0;
       mem<u32>(b_make_task(mem<u32>((u32)(v5) + 4 * (58)), P(t), P(t->at<u32>(20) + 1)) + 140) = P(mem<u32>(G<s32>(0x805ABDF8) + 614712));
@@ -5388,7 +5388,7 @@ s32 b_act_trg(u8* a1, u8* a2, task_st* t) {
       a1 = P((u8*)arc_sync(0));
       if ( !a1 )
       {
-        mem<u32>(a2 + 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(v5, 146)]);
+        at<u32>(a2, 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(v5, 146)]);
         ++v5[2];
         return btl_out_memory_info(P(mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(v5, 146)));
       }
@@ -5397,24 +5397,24 @@ s32 b_act_trg(u8* a1, u8* a2, task_st* t) {
   else
   {
     mem<u32>(G<s32>(0x805ABDF8) + 1940960) = 1;
-    mem<u16>(a2 + 8) = P(mem<u16>(a2 + 2) + 111);
-    mem<u16>(a2 + 10) = 0;
-    v7 = mem<s16>(a2 + 2);
-    if ( (u16)v7 || (v8 = mem<u32>(a2 + 584)) == 0 )
+    at<u16>(a2, 8) = P(at<u16>(a2, 2) + 111);
+    at<u16>(a2, 10) = 0;
+    v7 = at<s16>(a2, 2);
+    if ( (u16)v7 || (v8 = at<u32>(a2, 584)) == 0 )
     {
-      if ( v7 == 1 && mem<u32>(a2 + 584) == 2 )
-        mem<u16>(a2 + 8) = 120;
+      if ( v7 == 1 && at<u32>(a2, 584) == 2 )
+        at<u16>(a2, 8) = 120;
     }
     else
     {
-      mem<u16>(a2 + 8) = P(v8 + 117);
+      at<u16>(a2, 8) = P(v8 + 117);
     }
     ++G<s32>(0x804A3810);
     G<s32>(0x804A3810) = P(b_max_counter_check(G<s32>(0x804A3810)));
     if ( G<s32>(0x804A3810) == 100 )
       check_target_data(14);
     at<u16>(v5, 146) = 0;
-    b_make_arc_tbl2( at<u16>(v5, 146), mem<u16>(G<s32>(0x805ABDF8) + 614676) + at<u16>(v5, 146), P(((gc<u8>(0x80335670) + 4 * (7 * mem<u32>(a2 + 584))))[mem<s16>(a2 + 2)]));
+    b_make_arc_tbl2( at<u16>(v5, 146), mem<u16>(G<s32>(0x805ABDF8) + 614676) + at<u16>(v5, 146), P(mem<u32>(gc<u8>(0x80335670) + 4 * (7 * at<u32>(a2, 584) + (at<s16>(a2, 2))))));
     b_make_arc_tbl2(++at<u16>(v5, 146), 99, nullptr);
     load_arc(0);
     a1 = P((u8*)(v5[2] + 1));
@@ -5437,30 +5437,30 @@ s32 b_cool_down(u8* a1, u8* a2, task_st* t) {
   v6 = (s8)a1[2];
   if ( v6 == 2 )
   {
-    ++mem<u32>(a1 + 136);
+    ++at<u32>(a1, 136);
     while ( 1 )
     {
-      a1 = P((u8*)b_seq(P(v4 + 44), P(t), mem<s16>(a2 + 12)));
+      a1 = P((u8*)b_seq(P(v4 + 44), P(t), at<s16>(a2, 12)));
       if ( !a1 )
         break;
-      v7 = mem<s16>(a1 + 2);
+      v7 = at<s16>(a1, 2);
       if ( v7 == 49 )
       {
         ++v4[2];
       }
       else if ( v7 == 71 )
       {
-        if ( mem<u16>(a1 + 4) == 1 )
+        if ( at<u16>(a1, 4) == 1 )
         {
           a2[48] = 0;
           a2[49] = 0;
           a2[50] = 0;
           a2[51] = 0;
         }
-        else if ( !mem<u16>(a1 + 4) )
+        else if ( !at<u16>(a1, 4) )
         {
-          mem<u32>(a2 + 584) = 0;
-          mem<u32>(a2 + 42596) = 1;
+          at<u32>(a2, 584) = 0;
+          at<u32>(a2, 42596) = 1;
         }
       }
     }
@@ -5476,7 +5476,7 @@ s32 b_cool_down(u8* a1, u8* a2, task_st* t) {
           a1 = P((u8*)arc_sync(0));
           if ( !a1 )
           {
-            b_seq_init( P(v4 + 44), P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * mem<s16>(a2 + 2) + mem<u32>(a2 + 584) + 24))), 1);
+            b_seq_init( P(v4 + 44), P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * at<s16>(a2, 2) + at<u32>(a2, 584) + 24))), 1);
             a1 = P((u8*)v4[2]);
             v4[2] = (u8)a1 + 1;
           }
@@ -5485,7 +5485,7 @@ s32 b_cool_down(u8* a1, u8* a2, task_st* t) {
       else
       {
         set_string_dic(15, 6, 92);
-        b_mess_entry(mem<s16>(a2 + 12), 0, 19, 0);
+        b_mess_entry(at<s16>(a2, 12), 0, 19, 0);
         b_make_arc_tbl(0, P(mem<u32>(G<s32>(0x805ABDF8) + 614676)), "b_hyper");
         b_make_arc_tbl(1, 99, nullptr);
         load_arc(0);
@@ -5524,11 +5524,11 @@ s32 b_cool_down(u8* a1, u8* a2, task_st* t) {
           return (s32)a1;
         }
         at<u32>(v4, 208) = 0;
-        v9 = mem<s16>(a2 + 42842);
+        v9 = at<s16>(a2, 42842);
         if ( (v9 & 0x8000u) == 0 )
           at<u32>(v4, 208) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v9)));
         at<u32>(v4, 212) = 0;
-        v10 = mem<s16>(a2 + 42844);
+        v10 = at<s16>(a2, 42844);
         if ( (v10 & 0x8000u) == 0 )
           at<u32>(v4, 212) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v10)));
         if ( G<u8>(0x804A3294) <= 3 )
@@ -5569,7 +5569,7 @@ LABEL_48:
 LABEL_49:
         at<u32>(v4, 224) = P(reinterpret_cast<u32>(&b_menu));
         at<u32>(v4, 228) = P(reinterpret_cast<u32>(&b_normal_attack));
-        at<u32>(v4, 232) = P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * mem<s16>(a2 + 2) + 16)));
+        at<u32>(v4, 232) = P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * at<s16>(a2, 2) + 16)));
         mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
         v4[1] = 1;
         v4[2] = 0;
@@ -5604,13 +5604,13 @@ s32 b_hyper_mode(u8* a1, u8* a2, task_st* t) {
           a1 = P((u8*)arc_sync(0));
           if ( !a1 )
           {
-            v7 = mem<s16>(a2 + 2);
+            v7 = at<s16>(a2, 2);
             v8 = ((v7 + 83 - at<s16>(v5, 156)) | (u32)(at<s16>(v5, 156) - (v7 + 83))) >> 31;
-            if ( v7 == 5 && mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(a2 + 508) + 1)) == 39 )
+            if ( v7 == 5 && mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * at<u32>(a2, 508) + 1)) == 39 )
               v8 = 1;
             b_seq_init(P(v5 + 44), P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * v7 + v8 + 23))), 1);
             at<u32>(v5, 204) = 2;
-            mem<u32>(a2 + 552) = 0;
+            at<u32>(a2, 552) = 0;
             a1 = P((u8*)v5[2]);
             v5[2] = (u8)a1 + 1;
           }
@@ -5618,15 +5618,15 @@ s32 b_hyper_mode(u8* a1, u8* a2, task_st* t) {
       }
       else
       {
-        b_stream_start(mem<s16>(gc<u8>(0x8031CB64) + 2 * (mem<s16>(a2 + 2))));
-        mem<u32>(a2 + 540) = 0;
-        mem<u32>(a2 + 544) = 0;
-        mem<u16>(a2 + 528) = 100;
-        mem<u16>(a2 + 530) = 100;
-        mem<u16>(a2 + 532) = 100;
-        mem<u16>(a2 + 534) = 100;
+        b_stream_start(mem<s16>(gc<u8>(0x8031CB64) + 2 * (at<s16>(a2, 2))));
+        at<u32>(a2, 540) = 0;
+        at<u32>(a2, 544) = 0;
+        at<u16>(a2, 528) = 100;
+        at<u16>(a2, 530) = 100;
+        at<u16>(a2, 532) = 100;
+        at<u16>(a2, 534) = 100;
         set_string_dic(15, 6, at<s16>(v5, 156));
-        b_mess_entry(mem<s16>(a2 + 12), 0, 19, 0);
+        b_mess_entry(at<s16>(a2, 12), 0, 19, 0);
         b_make_arc_tbl(0, P(mem<u32>(G<s32>(0x805ABDF8) + 614676)), "b_hyper");
         b_make_arc_tbl(1, 99, nullptr);
         load_arc(0);
@@ -5659,11 +5659,11 @@ s32 b_hyper_mode(u8* a1, u8* a2, task_st* t) {
       return (s32)a1;
     ++mem<u32>(G<s32>(0x805ABDF8) + 1940956);
     at<u32>(v5, 208) = 0;
-    v11 = mem<s16>(a2 + 42842);
+    v11 = at<s16>(a2, 42842);
     if ( (v11 & 0x8000u) == 0 )
       at<u32>(v5, 208) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v11)));
     at<u32>(v5, 212) = 0;
-    v12 = mem<s16>(a2 + 42844);
+    v12 = at<s16>(a2, 42844);
     if ( (v12 & 0x8000u) == 0 )
       at<u32>(v5, 212) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v12)));
     if ( G<u8>(0x804A3294) <= 3 )
@@ -5704,42 +5704,42 @@ LABEL_52:
 LABEL_53:
     at<u32>(v5, 224) = P(reinterpret_cast<u32>(&b_menu));
     at<u32>(v5, 228) = P(reinterpret_cast<u32>(&b_normal_attack));
-    at<u32>(v5, 232) = P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * mem<s16>(a2 + 2) + 16)));
+    at<u32>(v5, 232) = P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * at<s16>(a2, 2) + 16)));
     mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
     at<u16>(v5, 154) = 1;
     v5[1] = 1;
     v5[2] = 0;
     return 1;
   }
-  ++mem<u32>(a1 + 136);
+  ++at<u32>(a1, 136);
   while ( 1 )
   {
-    a1 = P((u8*)b_seq(P(v5 + 44), P(t), mem<s16>(a2 + 12)));
+    a1 = P((u8*)b_seq(P(v5 + 44), P(t), at<s16>(a2, 12)));
     if ( !a1 )
       break;
-    v9 = mem<s16>(a1 + 2);
+    v9 = at<s16>(a1, 2);
     if ( v9 == 49 )
     {
       at<u32>(v5, 204) = 1;
-      make_efc( 50, 0, P(v5 + 204), 0, P(t), (f32)(mem<f32>(a2 + 72) + mem<f32>(a2 + 42856)), (f32)(mem<f32>(a2 + 76) + mem<f32>(a2 + 42860)), (f32)(mem<f32>(a2 + 80) + mem<f32>(a2 + 42864)), 1.0f);
+      make_efc( 50, 0, P(v5 + 204), 0, P(t), (f32)(at<f32>(a2, 72) + at<f32>(a2, 42856)), (f32)(at<f32>(a2, 76) + at<f32>(a2, 42860)), (f32)(at<f32>(a2, 80) + at<f32>(a2, 42864)), 1.0f);
       ++v5[2];
     }
     else if ( v9 == 71 )
     {
-      if ( mem<u16>(a1 + 4) == 1 )
+      if ( at<u16>(a1, 4) == 1 )
       {
         a2[48] = 1;
         a2[49] = 16;
         a2[50] = 16;
         a2[51] = 0;
       }
-      else if ( !mem<u16>(a1 + 4) )
+      else if ( !at<u16>(a1, 4) )
       {
-        if ( at<s16>(v5, 156) == mem<s16>(a2 + 2) + 83 )
-          mem<u32>(a2 + 584) = 1;
+        if ( at<s16>(v5, 156) == at<s16>(a2, 2) + 83 )
+          at<u32>(a2, 584) = 1;
         else
-          mem<u32>(a2 + 584) = 2;
-        mem<u32>(a2 + 42596) = 1;
+          at<u32>(a2, 584) = 2;
+        at<u32>(a2, 42596) = 1;
       }
     }
   }
@@ -5771,13 +5771,13 @@ s32 b_player_chg(u8* a1, u8* a2, task_st* t) {
         v5[3] = (u8)a1 + 1;
         return (s32)a1;
       case 1u:
-        ++mem<u32>(a1 + 136);
+        ++at<u32>(a1, 136);
         while ( 1 )
         {
-          a1 = P((u8*)b_seq(P(v5 + 44), P(t), mem<s16>(a2 + 12)));
+          a1 = P((u8*)b_seq(P(v5 + 44), P(t), at<s16>(a2, 12)));
           if ( !a1 )
             break;
-          if ( mem<u16>(a1 + 2) == 49 )
+          if ( at<u16>(a1, 2) == 49 )
           {
             a1 = P((u8*)v5[3]);
             v5[3] = (u8)a1 + 1;
@@ -5791,13 +5791,13 @@ s32 b_player_chg(u8* a1, u8* a2, task_st* t) {
         v5[3] = (u8)a1 + 1;
         return (s32)a1;
       case 3u:
-        ++mem<u32>(a1 + 136);
+        ++at<u32>(a1, 136);
         while ( 1 )
         {
-          a1 = P((u8*)b_seq(P(v5 + 44), P(t), mem<s16>(a2 + 12)));
+          a1 = P((u8*)b_seq(P(v5 + 44), P(t), at<s16>(a2, 12)));
           if ( !a1 )
             break;
-          if ( mem<u16>(a1 + 2) == 49 )
+          if ( at<u16>(a1, 2) == 49 )
           {
             a1 = P((u8*)v5[3]);
             v5[3] = (u8)a1 + 1;
@@ -5807,12 +5807,12 @@ s32 b_player_chg(u8* a1, u8* a2, task_st* t) {
         return (s32)a1;
       case 4u:
         mem<u32>(G<s32>(0x805ABDF8) + 1921632) = 1;
-        v9 = mem<u32>(a2 + 276);
-        b_player_to_fighter(mem<s16>(a2 + 12), mem<s16>(a1 + 160));
-        mem<u32>(a2 + 276) = P(v9);
-        mem<u16>(a2 + 238) = 0;
-        b_make_arc_tbl( 0, mem<u16>(G<s32>(0x805ABDF8) + 614664) + 2 * mem<u16>(a2 + 12), P(mem<u32>(gc<u8>(0x8033553C) + 4 * (at<s16>(v5, 160)))));
-        b_make_arc_tbl( 1, P(mem<u32>(G<s32>(0x805ABDF8) + 614664) + 2 * mem<u16>(a2 + 12) + 1), P(mem<u32>(gc<u8>(0x803355B4) + 4 * (mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * mem<u32>(a2 + 508) + 1))))));
+        v9 = at<u32>(a2, 276);
+        b_player_to_fighter(at<s16>(a2, 12), at<s16>(a1, 160));
+        at<u32>(a2, 276) = P(v9);
+        at<u16>(a2, 238) = 0;
+        b_make_arc_tbl( 0, mem<u16>(G<s32>(0x805ABDF8) + 614664) + 2 * at<u16>(a2, 12), P(mem<u32>(gc<u8>(0x8033553C) + 4 * (at<s16>(v5, 160)))));
+        b_make_arc_tbl( 1, P(mem<u32>(G<s32>(0x805ABDF8) + 614664) + 2 * at<u16>(a2, 12) + 1), P(mem<u32>(gc<u8>(0x803355B4) + 4 * (mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * at<u32>(a2, 508) + 1))))));
         b_make_arc_tbl(2, 99, nullptr);
         load_arc(0);
         a1 = P((u8*)v5[3]);
@@ -5822,23 +5822,23 @@ s32 b_player_chg(u8* a1, u8* a2, task_st* t) {
         a1 = P((u8*)arc_sync(0));
         if ( !a1 )
         {
-          b_make_player_task(mem<s16>(a2 + 12), mem<s16>(a2 + 2), P(t));
+          b_make_player_task(at<s16>(a2, 12), at<s16>(a2, 2), P(t));
           a1 = P((u8*)v5[3]);
           v5[3] = (u8)a1 + 1;
         }
         return (s32)a1;
       case 6u:
-        mem<u16>(a2 + 6) = 1;
-        mem<u16>(a2 + 8) = 1;
+        at<u16>(a2, 6) = 1;
+        at<u16>(a2, 8) = 1;
         a1 = P((u8*)a1[3]);
         v5[3] = (u8)a1 + 1;
         return (s32)a1;
       case 7u:
-        if ( !mem<u16>(a2 + 6) )
+        if ( !at<u16>(a2, 6) )
           a1[3] = v8 + 1;
         return (s32)a1;
       case 8u:
-        mem<u32>(a2 + 280) = P(mem<u32>(a1 + 168));
+        at<u32>(a2, 280) = P(at<u32>(a1, 168));
         make_speed_reel_chg(P(mem<u32>(G<s32>(0x805ABDF8) + 614876)));
         mem<u8>(G<s32>(0x805ABDF8) + 1921568) = P(mem<u32>(G<s32>(0x805ABDF8) + 614880));
         mem<u8>(G<s32>(0x805ABDF8) + 1921569) = P(mem<u32>(G<s32>(0x805ABDF8) + 614884));
@@ -5858,33 +5858,33 @@ s32 b_player_chg(u8* a1, u8* a2, task_st* t) {
           v5[3] = v8 + 1;
         return (s32)a1;
       case 0xAu:
-        mem<u32>(a1 + 208) = 0;
-        v10 = mem<s16>(a2 + 42842);
+        at<u32>(a1, 208) = 0;
+        v10 = at<s16>(a2, 42842);
         if ( (v10 & 0x8000u) == 0 )
-          mem<u32>(a1 + 208) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v10)));
-        mem<u32>(a1 + 212) = 0;
-        v11 = mem<s16>(a2 + 42844);
+          at<u32>(a1, 208) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v10)));
+        at<u32>(a1, 212) = 0;
+        v11 = at<s16>(a2, 42844);
         if ( (v11 & 0x8000u) == 0 )
-          mem<u32>(a1 + 212) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v11)));
+          at<u32>(a1, 212) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v11)));
         if ( G<u8>(0x804A3294) <= 3 )
-          mem<u32>(a1 + 216) = 0;
+          at<u32>(a1, 216) = 0;
         else
-          mem<u32>(a1 + 216) = P(reinterpret_cast<u32>(&b_player_chg));
+          at<u32>(a1, 216) = P(reinterpret_cast<u32>(&b_player_chg));
         if ( g_option21C5 == 3 )
         {
-          mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_hyper_mode));
+          at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_hyper_mode));
           goto LABEL_82;
         }
         if ( g_option21C5 >= 3 )
         {
           if ( g_option21C5 == 5 )
           {
-            mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_analyzer));
+            at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_analyzer));
             goto LABEL_82;
           }
           if ( g_option21C5 < 5 )
           {
-            mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_pl_z_esc));
+            at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_pl_z_esc));
             goto LABEL_82;
           }
         }
@@ -5892,26 +5892,26 @@ s32 b_player_chg(u8* a1, u8* a2, task_st* t) {
         {
           if ( g_option21C5 == 1 )
           {
-            mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_item));
+            at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_item));
             goto LABEL_82;
           }
           if ( !g_option21C5 )
           {
-            mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_sub_tank));
+            at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_sub_tank));
             goto LABEL_82;
           }
         }
-        mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_guard));
+        at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_guard));
 LABEL_82:
-        mem<u32>(a1 + 224) = P(reinterpret_cast<u32>(&b_menu));
-        mem<u32>(a1 + 228) = P(reinterpret_cast<u32>(&b_normal_attack));
+        at<u32>(a1, 224) = P(reinterpret_cast<u32>(&b_menu));
+        at<u32>(a1, 228) = P(reinterpret_cast<u32>(&b_normal_attack));
         v12 = 1.0f;
-        mem<u32>(a1 + 232) = P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * mem<s16>(a2 + 2) + 16)));
+        at<u32>(a1, 232) = P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * at<s16>(a2, 2) + 16)));
         mem<u32>(G<s32>(0x805ABDF8) + 1921552) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
         mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
-        mem<u16>(a2 + 42878) = 1;
-        mem<u32>(a1 + 204) = 1;
-        make_efc( 50, 0, P(a1 + 204), 0, P(t), (f32)(mem<f32>(a2 + 72) + mem<f32>(a2 + 42856)), (f32)(mem<f32>(a2 + 76) + mem<f32>(a2 + 42860)), (f32)(mem<f32>(a2 + 80) + mem<f32>(a2 + 42864)), v12);
+        at<u16>(a2, 42878) = 1;
+        at<u32>(a1, 204) = 1;
+        make_efc( 50, 0, P(a1 + 204), 0, P(t), (f32)(at<f32>(a2, 72) + at<f32>(a2, 42856)), (f32)(at<f32>(a2, 76) + at<f32>(a2, 42860)), (f32)(at<f32>(a2, 80) + at<f32>(a2, 42864)), v12);
         if ( mem<u32>(G<s32>(0x805ABDF8) + 614716) )
           at<u32>(v5, 176) = 0;
         else
@@ -5971,14 +5971,14 @@ LABEL_82:
       {
         if ( v7 == 2 )
         {
-          if ( mem<s16>(a2 + 12) == mem<u32>(G<s32>(0x805ABDF8) + 614980) || mem<s16>(a2 + 2) == mem<u32>(G<s32>(0x805ABDF8) + 614988) )
+          if ( at<s16>(a2, 12) == mem<u32>(G<s32>(0x805ABDF8) + 614980) || at<s16>(a2, 2) == mem<u32>(G<s32>(0x805ABDF8) + 614988) )
           {
             b_operation_reset();
           }
-          mem<u32>(a2 + 544) = 0;
-          mem<u32>(a2 + 548) = 0;
+          at<u32>(a2, 544) = 0;
+          at<u32>(a2, 548) = 0;
           (&G<u8>(0x804A3295))[mem<u32>(G<s32>(0x805ABDF8) + 614712)] = at<u16>(v5, 160);
-          (&G<u8>(0x804A3295))[at<s16>(v5, 162)] = mem<u16>(a2 + 2);
+          (&G<u8>(0x804A3295))[at<s16>(v5, 162)] = at<u16>(a2, 2);
           at<u32>(v5, 204) = 2;
           a1 = P((u8*)v5[2]);
           v5[2] = (u8)a1 + 1;
@@ -5988,17 +5988,17 @@ LABEL_82:
         {
           mem<u32>(G<s32>(0x805ABDF8) + 1921552) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
           mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
-          mem<u32>(a1 + 204) = 1;
+          at<u32>(a1, 204) = 1;
           if ( mem<u32>(G<s32>(0x805ABDF8) + 614716) )
-            mem<u32>(a1 + 176) = 0;
+            at<u32>(a1, 176) = 0;
           else
-            mem<u32>(a1 + 176) = 1;
-          mem<u32>(a1 + 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
-          mem<u32>(a1 + 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
-          mem<u32>(a1 + 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
-          mem<u32>(a1 + 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
-          mem<u32>(a1 + 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
-          mem<u32>(a1 + 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
+            at<u32>(a1, 176) = 1;
+          at<u32>(a1, 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
+          at<u32>(a1, 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
+          at<u32>(a1, 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
+          at<u32>(a1, 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
+          at<u32>(a1, 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
+          at<u32>(a1, 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
           a1[1] = 1;
           a1[2] = 0;
           return 1;
@@ -6006,25 +6006,25 @@ LABEL_82:
       }
     }
   }
-  else if ( mem<u16>(a1 + 154) )
+  else if ( at<u16>(a1, 154) )
   {
     Se_On(0, 3, 0);
-    a1 = P((u8*)b_mess_entry(mem<s16>(a2 + 12), 0, 30, 1));
+    a1 = P((u8*)b_mess_entry(at<s16>(a2, 12), 0, 30, 1));
     v5[2] = 3;
   }
   else
   {
     mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
-    mem<u32>(a1 + 204) = 0;
+    at<u32>(a1, 204) = 0;
     mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-    mem<u32>(a1 + 176) = 0;
-    mem<u32>(a1 + 180) = 0;
-    mem<u32>(a1 + 184) = 0;
-    mem<u32>(a1 + 188) = 0;
-    mem<u32>(a1 + 192) = 0;
-    mem<u32>(a1 + 196) = 0;
-    mem<u32>(a1 + 200) = 0;
-    mem<u32>(a1 + 168) = P(mem<u32>(a2 + 280));
+    at<u32>(a1, 176) = 0;
+    at<u32>(a1, 180) = 0;
+    at<u32>(a1, 184) = 0;
+    at<u32>(a1, 188) = 0;
+    at<u32>(a1, 192) = 0;
+    at<u32>(a1, 196) = 0;
+    at<u32>(a1, 200) = 0;
+    at<u32>(a1, 168) = P(at<u32>(a2, 280));
     t->child_done = 0;
     b_make_player_chg_task(P(t));
     a1 = P((u8*)v5[2]);
@@ -6041,7 +6041,7 @@ s32 b_guard(u8* a1, u8* a2, task_st* t) {
   result = a1[2];
   if ( (s8)result == 1 )
   {
-    if ( !mem<u16>(a2 + 6) )
+    if ( !at<u16>(a2, 6) )
       a1[2] = result + 1;
   }
   else if ( (s8)result >= 1 )
@@ -6077,21 +6077,21 @@ s32 b_guard(u8* a1, u8* a2, task_st* t) {
   else if ( (result & 0x80u) == 0 )
   {
     mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
-    mem<u32>(a1 + 204) = 2;
+    at<u32>(a1, 204) = 2;
     mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-    mem<u32>(a1 + 176) = 3;
-    mem<u32>(a1 + 180) = 3;
-    mem<u32>(a1 + 184) = 3;
-    mem<u32>(a1 + 188) = 3;
-    mem<u32>(a1 + 192) = 3;
-    mem<u32>(a1 + 196) = 3;
-    mem<u32>(a1 + 200) = 3;
+    at<u32>(a1, 176) = 3;
+    at<u32>(a1, 180) = 3;
+    at<u32>(a1, 184) = 3;
+    at<u32>(a1, 188) = 3;
+    at<u32>(a1, 192) = 3;
+    at<u32>(a1, 196) = 3;
+    at<u32>(a1, 200) = 3;
     mem<u32>(G<s32>(0x805ABDF8) + 614720) = 0;
     mem<u32>(G<s32>(0x805ABDF8) + 614876) = 10;
     mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
-    mem<u16>(a2 + 6) = 9;
+    at<u16>(a2, 6) = 9;
     set_string_dic(10, 10, 22);
-    b_mess_entry2(mem<s16>(a2 + 12), 0, 0, 0, 80);
+    b_mess_entry2(at<s16>(a2, 12), 0, 0, 0, 80);
     ++a1[2];
   }
   return result;
@@ -6141,8 +6141,8 @@ s32 b_z_sub_tank(u8* a1, u8* a2, task_st* t) {
         at<u32>(v3, 196) = 3;
         at<u32>(v3, 200) = 3;
         a1 = P((u8*)at<s16>(v3, 158));
-        mem<u16>(a2 + 8) = P((u16)a1);
-        mem<u16>(a2 + 10) = 0;
+        at<u16>(a2, 8) = P((u16)a1);
+        at<u16>(a2, 10) = 0;
         v3[1] = 100;
         v3[2] = 0;
       }
@@ -6151,15 +6151,15 @@ s32 b_z_sub_tank(u8* a1, u8* a2, task_st* t) {
         mem<u32>(G<s32>(0x805ABDF8) + 1921552) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
         mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
         if ( mem<u32>(G<s32>(0x805ABDF8) + 614716) )
-          mem<u32>(a1 + 176) = 0;
+          at<u32>(a1, 176) = 0;
         else
-          mem<u32>(a1 + 176) = 1;
-        mem<u32>(a1 + 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
-        mem<u32>(a1 + 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
-        mem<u32>(a1 + 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
-        mem<u32>(a1 + 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
-        mem<u32>(a1 + 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
-        mem<u32>(a1 + 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
+          at<u32>(a1, 176) = 1;
+        at<u32>(a1, 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
+        at<u32>(a1, 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
+        at<u32>(a1, 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
+        at<u32>(a1, 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
+        at<u32>(a1, 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
+        at<u32>(a1, 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
         mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
         mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
         a1[1] = 1;
@@ -6172,13 +6172,13 @@ s32 b_z_sub_tank(u8* a1, u8* a2, task_st* t) {
   {
     mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
     mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-    mem<u32>(a1 + 176) = 0;
-    mem<u32>(a1 + 180) = 0;
-    mem<u32>(a1 + 184) = 0;
-    mem<u32>(a1 + 188) = 0;
-    mem<u32>(a1 + 192) = 0;
-    mem<u32>(a1 + 196) = 0;
-    mem<u32>(a1 + 200) = 0;
+    at<u32>(a1, 176) = 0;
+    at<u32>(a1, 180) = 0;
+    at<u32>(a1, 184) = 0;
+    at<u32>(a1, 188) = 0;
+    at<u32>(a1, 192) = 0;
+    at<u32>(a1, 196) = 0;
+    at<u32>(a1, 200) = 0;
     mem<u32>(G<s32>(0x805ABDF8) + 614876) = 15;
     mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
     t->child_done = 0;
@@ -6231,8 +6231,8 @@ s32 b_z_item(u8* a1, u8* a2, task_st* t) {
         at<u32>(v3, 192) = 3;
         at<u32>(v3, 196) = 3;
         at<u32>(v3, 200) = 3;
-        mem<u16>(a2 + 8) = P(at<u16>(v3, 158));
-        mem<u16>(a2 + 10) = 4;
+        at<u16>(a2, 8) = P(at<u16>(v3, 158));
+        at<u16>(a2, 10) = 4;
         v3[1] = 100;
         v3[2] = 0;
         return 100;
@@ -6242,15 +6242,15 @@ s32 b_z_item(u8* a1, u8* a2, task_st* t) {
         mem<u32>(G<s32>(0x805ABDF8) + 1921552) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
         mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
         if ( mem<u32>(G<s32>(0x805ABDF8) + 614716) )
-          mem<u32>(a1 + 176) = 0;
+          at<u32>(a1, 176) = 0;
         else
-          mem<u32>(a1 + 176) = 1;
-        mem<u32>(a1 + 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
-        mem<u32>(a1 + 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
-        mem<u32>(a1 + 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
-        mem<u32>(a1 + 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
-        mem<u32>(a1 + 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
-        mem<u32>(a1 + 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
+          at<u32>(a1, 176) = 1;
+        at<u32>(a1, 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
+        at<u32>(a1, 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
+        at<u32>(a1, 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
+        at<u32>(a1, 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
+        at<u32>(a1, 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
+        at<u32>(a1, 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
         mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
         mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
         a1[1] = 1;
@@ -6263,13 +6263,13 @@ s32 b_z_item(u8* a1, u8* a2, task_st* t) {
   {
     mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
     mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-    mem<u32>(a1 + 176) = 0;
-    mem<u32>(a1 + 180) = 0;
-    mem<u32>(a1 + 184) = 0;
-    mem<u32>(a1 + 188) = 0;
-    mem<u32>(a1 + 192) = 0;
-    mem<u32>(a1 + 196) = 0;
-    mem<u32>(a1 + 200) = 0;
+    at<u32>(a1, 176) = 0;
+    at<u32>(a1, 180) = 0;
+    at<u32>(a1, 184) = 0;
+    at<u32>(a1, 188) = 0;
+    at<u32>(a1, 192) = 0;
+    at<u32>(a1, 196) = 0;
+    at<u32>(a1, 200) = 0;
     mem<u32>(G<s32>(0x805ABDF8) + 614876) = 15;
     mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
     t->child_done = 0;
@@ -6334,15 +6334,15 @@ s32 b_z_hyper_mode(u8* a1, u8* a2, task_st* t) {
           mem<u32>(G<s32>(0x805ABDF8) + 1921552) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
           mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
           if ( mem<u32>(G<s32>(0x805ABDF8) + 614716) )
-            mem<u32>(a1 + 176) = 0;
+            at<u32>(a1, 176) = 0;
           else
-            mem<u32>(a1 + 176) = 1;
-          mem<u32>(a1 + 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
-          mem<u32>(a1 + 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
-          mem<u32>(a1 + 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
-          mem<u32>(a1 + 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
-          mem<u32>(a1 + 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
-          mem<u32>(a1 + 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
+            at<u32>(a1, 176) = 1;
+          at<u32>(a1, 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
+          at<u32>(a1, 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
+          at<u32>(a1, 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
+          at<u32>(a1, 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
+          at<u32>(a1, 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
+          at<u32>(a1, 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
           a1[1] = 1;
           a1[2] = 0;
           return 1;
@@ -6352,31 +6352,31 @@ s32 b_z_hyper_mode(u8* a1, u8* a2, task_st* t) {
   }
   else if ( v5 >= 0 )
   {
-    if ( mem<u16>(a1 + 152) )
+    if ( at<u16>(a1, 152) )
     {
       Se_On(0, 3, 0);
-      b_mess_entry(mem<s16>(a2 + 12), 0, 33, 1);
+      b_mess_entry(at<s16>(a2, 12), 0, 33, 1);
       a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
-    else if ( mem<u32>(a2 + 584) )
+    else if ( at<u32>(a2, 584) )
     {
       Se_On(0, 3, 0);
-      b_mess_entry(mem<s16>(a2 + 12), 0, 26, 1);
+      b_mess_entry(at<s16>(a2, 12), 0, 26, 1);
       a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
-    else if ( mem<u32>(a2 + 588) )
+    else if ( at<u32>(a2, 588) )
     {
       mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
       mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-      mem<u32>(a1 + 176) = 0;
-      mem<u32>(a1 + 180) = 0;
-      mem<u32>(a1 + 184) = 0;
-      mem<u32>(a1 + 188) = 0;
-      mem<u32>(a1 + 192) = 0;
-      mem<u32>(a1 + 196) = 0;
-      mem<u32>(a1 + 200) = 0;
+      at<u32>(a1, 176) = 0;
+      at<u32>(a1, 180) = 0;
+      at<u32>(a1, 184) = 0;
+      at<u32>(a1, 188) = 0;
+      at<u32>(a1, 192) = 0;
+      at<u32>(a1, 196) = 0;
+      at<u32>(a1, 200) = 0;
       t->child_done = 0;
       b_make_z_hyper_menu_task(P(t));
       a1 = P((u8*)v3[2]);
@@ -6385,7 +6385,7 @@ s32 b_z_hyper_mode(u8* a1, u8* a2, task_st* t) {
     else
     {
       Se_On(0, 3, 0);
-      b_mess_entry(mem<s16>(a2 + 12), 0, 15, 1);
+      b_mess_entry(at<s16>(a2, 12), 0, 15, 1);
       a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
@@ -6435,19 +6435,19 @@ s32 b_z_analyzer(u8* a1, u8* a2, task_st* t) {
   {
     if ( v6 < 3 && t->child_done )
     {
-      mem<u32>(a1 + 204) = 1;
+      at<u32>(a1, 204) = 1;
       mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
-      mem<u32>(a1 + 204) = 1;
+      at<u32>(a1, 204) = 1;
       if ( mem<u32>(G<s32>(0x805ABDF8) + 614716) )
-        mem<u32>(a1 + 176) = 0;
+        at<u32>(a1, 176) = 0;
       else
-        mem<u32>(a1 + 176) = 1;
-      mem<u32>(a1 + 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
-      mem<u32>(a1 + 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
-      mem<u32>(a1 + 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
-      mem<u32>(a1 + 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
-      mem<u32>(a1 + 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
-      mem<u32>(a1 + 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
+        at<u32>(a1, 176) = 1;
+      at<u32>(a1, 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
+      at<u32>(a1, 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
+      at<u32>(a1, 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
+      at<u32>(a1, 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
+      at<u32>(a1, 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
+      at<u32>(a1, 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
       mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 1u;
       a1[1] = 1;
       a1[2] = 0;
@@ -6489,7 +6489,7 @@ LABEL_12:
     else
     {
       Se_On(0, 3, 0);
-      b_mess_entry(mem<s16>(a2 + 12), 0, 25, 1);
+      b_mess_entry(at<s16>(a2, 12), 0, 25, 1);
       a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
@@ -6535,13 +6535,13 @@ s32 b_pl_z_esc(u8* a1, u8* a2, task_st* t) {
     if ( (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 1) != 0 )
     {
       Se_On(0, 3, 0);
-      b_mess_entry(mem<s16>(a2 + 12), 0, 16, 1);
+      b_mess_entry(at<s16>(a2, 12), 0, 16, 1);
       a1 = P((u8*)v4[2]);
       v4[2] = (u8)a1 + 1;
     }
     else
     {
-      mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_pl_esc));
+      at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_pl_esc));
       return 0x80100000u;
     }
   }
@@ -6600,11 +6600,11 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
   }
   else if ( v5 >= 2 )
   {
-    if ( v5 < 4 && mem<u16>(a2 + 6) == 11 )
+    if ( v5 < 4 && at<u16>(a2, 6) == 11 )
     {
       mem<u32>(G<s32>(0x805ABDF8) + 616944) = 7;
       mem<u32>(G<s32>(0x805ABDF8) + 616948) = 0;
-      mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(a2 + 12));
+      mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(at<s16>(a2, 12));
       G<s32>(0x804A3830) = 1;
       a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       G<s32>(0x804A3838) /= 4;
@@ -6647,7 +6647,7 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
         }
         v12 += 43896;
       }
-      v15 = v10 - v13 / v11 + 2 * mem<u32>(a2 + 372) + 10 * mem<s16>(G<s32>(0x805ABDF8) + 1921702);
+      v15 = v10 - v13 / v11 + 2 * at<u32>(a2, 372) + 10 * mem<s16>(G<s32>(0x805ABDF8) + 1921702);
       v16 = v15 >= rand() % 100 + 1;
       v17 = 0;
       v18 = 0;
@@ -6661,9 +6661,9 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
       while ( v17 < 3 );
       if ( v16 )
       {
-        b_mess_entry(mem<s16>(a2 + 12), 0, 66, 1);
+        b_mess_entry(at<s16>(a2, 12), 0, 66, 1);
         mem<u32>(G<s32>(0x805ABDF8) + 1940936) = 0;
-        b_stream_start(mem<s16>(gc<u8>(0x8031CB54) + 2 * (mem<s16>(a2 + 2))));
+        b_stream_start(mem<s16>(gc<u8>(0x8031CB54) + 2 * (at<s16>(a2, 2))));
         v19 = 0;
         v20 = 0;
         do
@@ -6677,7 +6677,7 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
           v20 += 43896;
         }
         while ( v19 < 3 );
-        mem<u16>(a2 + 8) = 1;
+        at<u16>(a2, 8) = 1;
         v3[2] += 2;
         a1 = P((u8*)b_max_counter_check(++G<s32>(0x804A38D4)));
         G<s32>(0x804A38D4) = P((s32)a1);
@@ -6688,7 +6688,7 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
       {
         mem<u32>(G<s32>(0x805ABDF8) + 614876) = 25;
         mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
-        b_mess_entry(mem<s16>(a2 + 12), 0, 67, 1);
+        b_mess_entry(at<s16>(a2, 12), 0, 67, 1);
         a1 = P((u8*)v3[2]);
         v3[2] = (u8)a1 + 1;
       }
@@ -6697,15 +6697,15 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
   else
   {
     mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
-    mem<u32>(a1 + 204) = 2;
+    at<u32>(a1, 204) = 2;
     mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-    mem<u32>(a1 + 176) = 3;
-    mem<u32>(a1 + 180) = 3;
-    mem<u32>(a1 + 184) = 3;
-    mem<u32>(a1 + 188) = 3;
-    mem<u32>(a1 + 192) = 3;
-    mem<u32>(a1 + 196) = 3;
-    mem<u32>(a1 + 200) = 3;
+    at<u32>(a1, 176) = 3;
+    at<u32>(a1, 180) = 3;
+    at<u32>(a1, 184) = 3;
+    at<u32>(a1, 188) = 3;
+    at<u32>(a1, 192) = 3;
+    at<u32>(a1, 196) = 3;
+    at<u32>(a1, 200) = 3;
     mem<u32>(G<s32>(0x805ABDF8) + 614720) = 0;
     a1 = P((u8*)a1[2]);
     v3[2] = (u8)a1 + 1;
@@ -6740,15 +6740,15 @@ s32 b_menu(u8* a1, u8* a2, task_st* t) {
           mem<u32>(G<s32>(0x805ABDF8) + 1921552) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
           mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
           if ( mem<u32>(G<s32>(0x805ABDF8) + 614716) )
-            mem<u32>(a1 + 176) = 0;
+            at<u32>(a1, 176) = 0;
           else
-            mem<u32>(a1 + 176) = 1;
-          mem<u32>(a1 + 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
-          mem<u32>(a1 + 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
-          mem<u32>(a1 + 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
-          mem<u32>(a1 + 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
-          mem<u32>(a1 + 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
-          mem<u32>(a1 + 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
+            at<u32>(a1, 176) = 1;
+          at<u32>(a1, 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
+          at<u32>(a1, 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
+          at<u32>(a1, 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
+          at<u32>(a1, 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
+          at<u32>(a1, 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
+          at<u32>(a1, 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
           mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
           mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
           v3[1] = 1;
@@ -6782,8 +6782,8 @@ s32 b_menu(u8* a1, u8* a2, task_st* t) {
           at<u32>(v3, 196) = 3;
           at<u32>(v3, 200) = 3;
           a1 = P((u8*)at<s16>(v3, 158));
-          mem<u16>(a2 + 8) = P((u16)a1);
-          mem<u16>(a2 + 10) = 0;
+          at<u16>(a2, 8) = P((u16)a1);
+          at<u16>(a2, 10) = 0;
           v3[1] = 100;
           v3[2] = 0;
           break;
@@ -6812,8 +6812,8 @@ s32 b_menu(u8* a1, u8* a2, task_st* t) {
           at<u32>(v3, 192) = 3;
           at<u32>(v3, 196) = 3;
           at<u32>(v3, 200) = 3;
-          mem<u16>(a2 + 8) = P(at<u16>(v3, 158));
-          mem<u16>(a2 + 10) = 4;
+          at<u16>(a2, 8) = P(at<u16>(v3, 158));
+          at<u16>(a2, 10) = 4;
           v3[1] = 100;
           v3[2] = 0;
           a1 = P((u8*)100);
@@ -6852,13 +6852,13 @@ s32 b_menu(u8* a1, u8* a2, task_st* t) {
   {
     mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
     mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-    mem<u32>(a1 + 176) = 0;
-    mem<u32>(a1 + 180) = 0;
-    mem<u32>(a1 + 184) = 0;
-    mem<u32>(a1 + 188) = 0;
-    mem<u32>(a1 + 192) = 0;
-    mem<u32>(a1 + 196) = 0;
-    mem<u32>(a1 + 200) = 0;
+    at<u32>(a1, 176) = 0;
+    at<u32>(a1, 180) = 0;
+    at<u32>(a1, 184) = 0;
+    at<u32>(a1, 188) = 0;
+    at<u32>(a1, 192) = 0;
+    at<u32>(a1, 196) = 0;
+    at<u32>(a1, 200) = 0;
     t->child_done = 0;
     b_make_menu_task(P(t));
     a1 = P((u8*)v3[2]);
@@ -6991,61 +6991,61 @@ s32 b_player_turn(u8* a1, u8* a2, task_st* t) {
   switch ( a1[1] )
   {
     case 0u:
-      if ( (mem<u32>(a2 + 552) & 0x10) != 0 )
+      if ( (at<u32>(a2, 552) & 0x10) != 0 )
       {
-        mem<u32>(a1 + 208) = 0;
-        v6 = mem<s16>(a2 + 42842);
+        at<u32>(a1, 208) = 0;
+        v6 = at<s16>(a2, 42842);
         if ( (v6 & 0x8000u) == 0 )
-          mem<u32>(a1 + 208) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v6)));
-        mem<u32>(a1 + 212) = 0;
-        v7 = mem<s16>(a2 + 42844);
+          at<u32>(a1, 208) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v6)));
+        at<u32>(a1, 212) = 0;
+        v7 = at<s16>(a2, 42844);
         if ( (v7 & 0x8000u) == 0 )
-          mem<u32>(a1 + 212) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v7)));
+          at<u32>(a1, 212) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v7)));
         if ( G<u8>(0x804A3294) <= 3 )
-          mem<u32>(a1 + 216) = 0;
+          at<u32>(a1, 216) = 0;
         else
-          mem<u32>(a1 + 216) = P(reinterpret_cast<u32>(&b_player_chg));
+          at<u32>(a1, 216) = P(reinterpret_cast<u32>(&b_player_chg));
         if ( g_option21C5 == 3 )
         {
-          mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_hyper_mode));
+          at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_hyper_mode));
         }
         else if ( g_option21C5 >= 3 )
         {
           if ( g_option21C5 == 5 )
           {
-            mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_analyzer));
+            at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_analyzer));
           }
           else
           {
             if ( g_option21C5 >= 5 )
             {
 LABEL_22:
-              mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_guard));
+              at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_guard));
               goto LABEL_23;
             }
-            mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_pl_z_esc));
+            at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_pl_z_esc));
           }
         }
         else if ( g_option21C5 == 1 )
         {
-          mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_item));
+          at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_item));
         }
         else
         {
           if ( g_option21C5 )
             goto LABEL_22;
-          mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_sub_tank));
+          at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_sub_tank));
         }
 LABEL_23:
-        mem<u32>(a1 + 224) = P(reinterpret_cast<u32>(&b_menu));
-        mem<u32>(a1 + 228) = P(reinterpret_cast<u32>(&b_normal_attack));
-        mem<u32>(a1 + 232) = P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * mem<s16>(a2 + 2) + 16)));
+        at<u32>(a1, 224) = P(reinterpret_cast<u32>(&b_menu));
+        at<u32>(a1, 228) = P(reinterpret_cast<u32>(&b_normal_attack));
+        at<u32>(a1, 232) = P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * at<s16>(a2, 2) + 16)));
         a1[1] = 4;
         a1[2] = 0;
         return b_set_navi_cockpit(P(a1), P(a2));
       }
-      mem<u32>(a1 + 204) = 1;
-      make_efc( 50, 0, P(a1 + 204), 0, P(t), (f32)(mem<f32>(a2 + 72) + mem<f32>(a2 + 42856)), (f32)(mem<f32>(a2 + 76) + mem<f32>(a2 + 42860)), (f32)(mem<f32>(a2 + 80) + mem<f32>(a2 + 42864)), 1.0f);
+      at<u32>(a1, 204) = 1;
+      make_efc( 50, 0, P(a1 + 204), 0, P(t), (f32)(at<f32>(a2, 72) + at<f32>(a2, 42856)), (f32)(at<f32>(a2, 76) + at<f32>(a2, 42860)), (f32)(at<f32>(a2, 80) + at<f32>(a2, 42864)), 1.0f);
       v8 = P(a1);
       v9 = 0;
       v10 = 0;
@@ -7076,34 +7076,34 @@ LABEL_23:
       mem<u32>(G<s32>(0x805ABDF8) + 614716) = P(mem<s8>(G<s32>(0x805ABDF8) + 589824 + 7 * mem<s8>(G<s32>(0x805ABDF8) + 614824) + 25002));
       mem<u32>(&a1[4 * mem<u32>(G<s32>(0x805ABDF8) + 614716) + 176]) = 1;
       mem<u32>(G<s32>(0x805ABDF8) + 1921552) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
-      mem<u16>(a1 + 148) = 1;
-      mem<u32>(a1 + 208) = 0;
-      v16 = mem<s16>(a2 + 42842);
+      at<u16>(a1, 148) = 1;
+      at<u32>(a1, 208) = 0;
+      v16 = at<s16>(a2, 42842);
       if ( (v16 & 0x8000u) == 0 )
-        mem<u32>(a1 + 208) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v16)));
-      mem<u32>(a1 + 212) = 0;
-      v17 = mem<s16>(a2 + 42844);
+        at<u32>(a1, 208) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v16)));
+      at<u32>(a1, 212) = 0;
+      v17 = at<s16>(a2, 42844);
       if ( (v17 & 0x8000u) == 0 )
-        mem<u32>(a1 + 212) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v17)));
+        at<u32>(a1, 212) = P(mem<u32>(gc<u8>(0x8034406C) + 2 * (46 * v17)));
       if ( G<u8>(0x804A3294) <= 3 )
-        mem<u32>(a1 + 216) = 0;
+        at<u32>(a1, 216) = 0;
       else
-        mem<u32>(a1 + 216) = P(reinterpret_cast<u32>(&b_player_chg));
+        at<u32>(a1, 216) = P(reinterpret_cast<u32>(&b_player_chg));
       if ( g_option21C5 == 3 )
       {
-        mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_hyper_mode));
+        at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_hyper_mode));
         goto LABEL_46;
       }
       if ( g_option21C5 >= 3 )
       {
         if ( g_option21C5 == 5 )
         {
-          mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_analyzer));
+          at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_analyzer));
           goto LABEL_46;
         }
         if ( g_option21C5 < 5 )
         {
-          mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_pl_z_esc));
+          at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_pl_z_esc));
           goto LABEL_46;
         }
       }
@@ -7111,28 +7111,28 @@ LABEL_23:
       {
         if ( g_option21C5 == 1 )
         {
-          mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_item));
+          at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_item));
           goto LABEL_46;
         }
         if ( !g_option21C5 )
         {
-          mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_z_sub_tank));
+          at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_z_sub_tank));
           goto LABEL_46;
         }
       }
-      mem<u32>(a1 + 220) = P(reinterpret_cast<u32>(&b_guard));
+      at<u32>(a1, 220) = P(reinterpret_cast<u32>(&b_guard));
 LABEL_46:
-      mem<u32>(a1 + 224) = P(reinterpret_cast<u32>(&b_menu));
-      mem<u32>(a1 + 228) = P(reinterpret_cast<u32>(&b_normal_attack));
-      mem<u32>(a1 + 232) = P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * mem<s16>(a2 + 2) + 16)));
+      at<u32>(a1, 224) = P(reinterpret_cast<u32>(&b_menu));
+      at<u32>(a1, 228) = P(reinterpret_cast<u32>(&b_normal_attack));
+      at<u32>(a1, 232) = P(mem<u32>((u32)((gc<u8>(0x8032B8FC))) + 4 * (27 * at<s16>(a2, 2) + 16)));
       mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
-      mem<u16>(a2 + 42878) = 1;
+      at<u16>(a2, 42878) = 1;
       ++a1[1];
       return b_set_navi_cockpit(P(a1), P(a2));
     case 1u:
       if ( (g_pad[0].trig & 0x1000) != 0 )
       {
-        mem<u32>(a1 + 172) = 0;
+        at<u32>(a1, 172) = 0;
         mem<u32>(t) = reinterpret_cast<u32>(&battle_pause);
         return 0x80100000u;
       }
@@ -7141,7 +7141,7 @@ LABEL_46:
         a1[1] = 3;
         return b_set_navi_cockpit(P(a1), P(a2));
       }
-      if ( mem<u16>(a1 + 148) )
+      if ( at<u16>(a1, 148) )
       {
         v19 = mem<s8>(G<s32>(0x805ABDF8) + 614824);
         if ( (g_pad[0].repeat & 5) != 0 )
@@ -7155,18 +7155,18 @@ LABEL_46:
         if ( mem<s8>(G<s32>(0x805ABDF8) + 614824) != v19 )
           Se_On(0, 0, 0);
         mem<u32>(G<s32>(0x805ABDF8) + 614716) = P(mem<s8>(G<s32>(0x805ABDF8) + 589824 + 7 * mem<s8>(G<s32>(0x805ABDF8) + 614824) + 25002));
-        mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
+        at<u32>(a2, 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
         mem<u32>(G<s32>(0x805ABDF8) + 1921552) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
         if ( mem<u32>(G<s32>(0x805ABDF8) + 614716) )
-          mem<u32>(a1 + 176) = 0;
+          at<u32>(a1, 176) = 0;
         else
-          mem<u32>(a1 + 176) = 1;
-        mem<u32>(a1 + 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
-        mem<u32>(a1 + 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
-        mem<u32>(a1 + 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
-        mem<u32>(a1 + 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
-        mem<u32>(a1 + 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
-        mem<u32>(a1 + 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
+          at<u32>(a1, 176) = 1;
+        at<u32>(a1, 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
+        at<u32>(a1, 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
+        at<u32>(a1, 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
+        at<u32>(a1, 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
+        at<u32>(a1, 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
+        at<u32>(a1, 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
       }
       v20 = P(a1);
       v21 = P(a2);
@@ -7176,12 +7176,12 @@ LABEL_46:
       {
         if ( ((u16)g_pad[0].trig & mem<u16>(v23)) != 0 )
         {
-          if ( at<u32>(v20, 208) && (v24 = mem<u32>(a2 + 42824), v25 = at<s16>(v21, 42868), v24 >= v25) )
+          if ( at<u32>(v20, 208) && (v24 = at<u32>(a2, 42824), v25 = at<s16>(v21, 42868), v24 >= v25) )
           {
-            mem<u32>(a2 + 42824) = P(v24 - v25);
+            at<u32>(a2, 42824) = P(v24 - v25);
             if ( mem<s16>(gc<u8>(0x8034406C) + 2 * (46 * at<s16>(v21, 42842) + 5)) )
             {
-              if ( mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144) + 336) != 1 && G<u8>(0x804A3294) >= 3 && (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 2) == 0 )
+              if ( mem<u32>(G<s32>(0x805ABDF8) + 43896 * at<u32>(a2, 144) + 336) != 1 && G<u8>(0x804A3294) >= 3 && (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 2) == 0 )
               {
                 if ( mem<u32>(G<s32>(0x805ABDF8) + 336) )
                 {
@@ -7205,13 +7205,13 @@ LABEL_46:
                 }
               }
               mem<u16>(G<s32>(0x805ABDF8) + 2 * mem<u32>(G<s32>(0x805ABDF8) + 614716) + 1921614) = 1;
-              mem<u16>(a1 + 148) = 0;
+              at<u16>(a1, 148) = 0;
             }
             call_fn<void>(mem<u32>(v20 + 4 * (52)), v22, at<s16>(v21, 42842), a2, t);
             at<u32>(v20, 208) = 0;
-            mem<u32>(a1 + 224) = 0;
-            mem<u32>(a1 + 216) = 0;
-            mem<u32>(a1 + 220) = 0;
+            at<u32>(a1, 224) = 0;
+            at<u32>(a1, 216) = 0;
+            at<u32>(a1, 220) = 0;
           }
           else
           {
@@ -7226,7 +7226,7 @@ LABEL_46:
       while ( v22 < 2 );
       if ( (g_pad[0].trig & 0x40) != 0 )
       {
-        if ( !mem<u32>(a1 + 216) )
+        if ( !at<u32>(a1, 216) )
         {
 LABEL_109:
           Se_On(0, 3, 0);
@@ -7238,7 +7238,7 @@ LABEL_109:
       }
       else if ( (g_pad[0].trig & 0x10) != 0 )
       {
-        if ( !mem<u32>(a1 + 220) )
+        if ( !at<u32>(a1, 220) )
           goto LABEL_109;
         a1[1] = 60;
         a1[2] = 0;
@@ -7246,7 +7246,7 @@ LABEL_109:
       }
       else if ( (g_pad[0].trig & 0x200) != 0 )
       {
-        if ( mem<u32>(a1 + 224) )
+        if ( at<u32>(a1, 224) )
         {
           a1[1] = 70;
           a1[2] = 0;
@@ -7254,24 +7254,24 @@ LABEL_109:
         }
         else
         {
-          v29 = mem<u16>(a2 + 2) == 1 && mem<u32>(a2 + 584) == 2 && mem<s16>(a2 + 12) < 3;
-          if ( v29 && mem<u16>(a2 + 6) == 14 )
+          v29 = at<u16>(a2, 2) == 1 && at<u32>(a2, 584) == 2 && at<s16>(a2, 12) < 3;
+          if ( v29 && at<u16>(a2, 6) == 14 )
           {
-            v30 = mem<s16>(a2 + 42906);
-            mem<u16>(a2 + 42906) = P(v30 + 1);
+            v30 = at<s16>(a2, 42906);
+            at<u16>(a2, 42906) = P(v30 + 1);
             mem<u32>(&a2[4 * v30 + 42908]) = 512;
           }
-          mem<u16>(a2 + 150) = -16384;
+          at<u16>(a2, 150) = -16384;
           mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
-          mem<u32>(a1 + 204) = 2;
+          at<u32>(a1, 204) = 2;
           mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-          mem<u32>(a1 + 176) = 3;
-          mem<u32>(a1 + 180) = 3;
-          mem<u32>(a1 + 184) = 3;
-          mem<u32>(a1 + 188) = 3;
-          mem<u32>(a1 + 192) = 3;
-          mem<u32>(a1 + 196) = 3;
-          mem<u32>(a1 + 200) = 3;
+          at<u32>(a1, 176) = 3;
+          at<u32>(a1, 180) = 3;
+          at<u32>(a1, 184) = 3;
+          at<u32>(a1, 188) = 3;
+          at<u32>(a1, 192) = 3;
+          at<u32>(a1, 196) = 3;
+          at<u32>(a1, 200) = 3;
           mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~4u;
           a1[1] = 49;
           a1[2] = 0;
@@ -7279,18 +7279,18 @@ LABEL_109:
       }
       else if ( (g_pad[0].trig & 0x20) != 0 )
       {
-        if ( mem<s32>(a2 + 42824) < 50 )
+        if ( at<s32>(a2, 42824) < 50 )
           goto LABEL_109;
-        v31 = mem<u16>(a2 + 2) == 1 && mem<u32>(a2 + 584) == 2 && mem<s16>(a2 + 12) < 3;
-        if ( v31 && mem<u16>(a2 + 6) == 14 )
+        v31 = at<u16>(a2, 2) == 1 && at<u32>(a2, 584) == 2 && at<s16>(a2, 12) < 3;
+        if ( v31 && at<u16>(a2, 6) == 14 )
         {
-          v32 = mem<s16>(a2 + 42906);
-          mem<u16>(a2 + 42906) = P(v32 + 1);
+          v32 = at<s16>(a2, 42906);
+          at<u16>(a2, 42906) = P(v32 + 1);
           mem<u32>(&a2[4 * v32 + 42908]) = 512;
         }
         v33 = 30;
         mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
-        v34 = mem<s16>(a1 + 164);
+        v34 = at<s16>(a1, 164);
         if ( v34 == 1 )
         {
           v33 = 23;
@@ -7300,20 +7300,20 @@ LABEL_109:
           v33 = 15;
         }
         mem<u32>(G<s32>(0x805ABDF8) + 614876) = P(v33);
-        mem<u32>(a1 + 204) = 2;
+        at<u32>(a1, 204) = 2;
         mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-        mem<u32>(a1 + 176) = 3;
-        mem<u32>(a1 + 180) = 3;
-        mem<u32>(a1 + 184) = 3;
-        mem<u32>(a1 + 188) = 3;
-        mem<u32>(a1 + 192) = 3;
-        mem<u32>(a1 + 196) = 3;
-        mem<u32>(a1 + 200) = 3;
-        mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
+        at<u32>(a1, 176) = 3;
+        at<u32>(a1, 180) = 3;
+        at<u32>(a1, 184) = 3;
+        at<u32>(a1, 188) = 3;
+        at<u32>(a1, 192) = 3;
+        at<u32>(a1, 196) = 3;
+        at<u32>(a1, 200) = 3;
+        at<u32>(a2, 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
         mem<u32>(G<s32>(0x805ABDF8) + 614720) = 1;
         if ( b_life_check(P(mem<u32>(G<s32>(0x805ABDF8) + 614716))) )
           mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
-        if ( mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144) + 336) != 1 && G<u8>(0x804A3294) >= 3 && (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 2) == 0 )
+        if ( mem<u32>(G<s32>(0x805ABDF8) + 43896 * at<u32>(a2, 144) + 336) != 1 && G<u8>(0x804A3294) >= 3 && (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 2) == 0 )
         {
           if ( mem<u32>(G<s32>(0x805ABDF8) + 336) )
           {
@@ -7341,12 +7341,12 @@ LABEL_109:
       }
       else if ( (g_pad[0].trig & 0x100) != 0 )
       {
-        v38 = mem<s16>(a2 + 42840);
-        if ( mem<u16>(a2 + 2) == 2 )
+        v38 = at<s16>(a2, 42840);
+        if ( at<u16>(a2, 2) == 2 )
         {
           if ( v38 == 33 )
           {
-            if ( mem<s32>(a2 + 42824) >= 75 )
+            if ( at<s32>(a2, 42824) >= 75 )
               v38 = 38;
           }
           else if ( v38 >= 33 )
@@ -7356,17 +7356,17 @@ LABEL_109:
               v39 = rand();
               v38 = rol32((v39 << 30) - (v39 >> 31), 2) + (v39 >> 31) + 36;
             }
-            else if ( v38 < 35 && mem<s32>(a2 + 42824) >= 75 )
+            else if ( v38 < 35 && at<s32>(a2, 42824) >= 75 )
             {
               v38 = 39;
             }
           }
           else if ( v38 == 31 )
           {
-            if ( mem<s32>(a2 + 42824) >= 75 )
+            if ( at<s32>(a2, 42824) >= 75 )
               v38 = 36;
           }
-          else if ( v38 >= 31 && mem<s32>(a2 + 42824) >= 75 )
+          else if ( v38 >= 31 && at<s32>(a2, 42824) >= 75 )
           {
             v38 = 37;
           }
@@ -7374,7 +7374,7 @@ LABEL_109:
         Se_On(0, 138, 0);
         v40 = 20;
         mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
-        v41 = mem<s16>(a1 + 164);
+        v41 = at<s16>(a1, 164);
         if ( v41 == 1 )
         {
           v40 = 15;
@@ -7429,16 +7429,16 @@ LABEL_109:
           mem<u16>(G<s32>(0x805ABDF8) + 1900544 + 2 * mem<u32>(G<s32>(0x805ABDF8) + 614716) + 21070) = 1;
         }
         v52 = 0;
-        mem<u32>(a1 + 204) = 2;
+        at<u32>(a1, 204) = 2;
         v53 = 0;
         mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-        mem<u32>(a1 + 176) = 3;
-        mem<u32>(a1 + 180) = 3;
-        mem<u32>(a1 + 184) = 3;
-        mem<u32>(a1 + 188) = 3;
-        mem<u32>(a1 + 192) = 3;
-        mem<u32>(a1 + 196) = 3;
-        mem<u32>(a1 + 200) = 3;
+        at<u32>(a1, 176) = 3;
+        at<u32>(a1, 180) = 3;
+        at<u32>(a1, 184) = 3;
+        at<u32>(a1, 188) = 3;
+        at<u32>(a1, 192) = 3;
+        at<u32>(a1, 196) = 3;
+        at<u32>(a1, 200) = 3;
         while ( v52 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
         {
           ++v52;
@@ -7446,14 +7446,14 @@ LABEL_109:
           v53 += 4;
           mem<u32>(&a1[4 * v54 + 176]) = 2;
         }
-        mem<u16>(a2 + 8) = P(v38);
-        mem<u16>(a2 + 10) = 0;
-        mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
+        at<u16>(a2, 8) = P(v38);
+        at<u16>(a2, 10) = 0;
+        at<u32>(a2, 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
         v55 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * mem<u32>(G<s32>(0x805ABDF8) + 614716)));
-        mem<f32>(a2 + 132) = mem<f32>(v55 + (18)) + (f32)(mem<f32>(v55 + (51)) + mem<f32>(a2 + 204));
-        mem<f32>(a2 + 136) = mem<f32>(a2 + 76);
-        mem<f32>(a2 + 140) = mem<f32>(v55 + (20));
-        if ( mem<u32>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144) + 336) != 1 && G<u8>(0x804A3294) >= 3 && (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 2) == 0 )
+        at<f32>(a2, 132) = mem<f32>(v55 + (18)) + (f32)(mem<f32>(v55 + (51)) + at<f32>(a2, 204));
+        at<f32>(a2, 136) = at<f32>(a2, 76);
+        at<f32>(a2, 140) = mem<f32>(v55 + (20));
+        if ( mem<u32>(G<s32>(0x805ABDF8) + 43896 * at<u32>(a2, 144) + 336) != 1 && G<u8>(0x804A3294) >= 3 && (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 2) == 0 )
         {
           if ( mem<u32>(G<s32>(0x805ABDF8) + 336) )
           {
@@ -7476,14 +7476,14 @@ LABEL_109:
             }
           }
         }
-        v59 = mem<u16>(a2 + 2) == 1 && mem<u32>(a2 + 584) == 2 && mem<s16>(a2 + 12) < 3;
-        if ( v59 && mem<u16>(a2 + 6) == 14 )
+        v59 = at<u16>(a2, 2) == 1 && at<u32>(a2, 584) == 2 && at<s16>(a2, 12) < 3;
+        if ( v59 && at<u16>(a2, 6) == 14 )
         {
-          v60 = mem<s16>(a2 + 42906);
-          mem<u16>(a2 + 42906) = P(v60 + 1);
+          v60 = at<s16>(a2, 42906);
+          at<u16>(a2, 42906) = P(v60 + 1);
           mem<u32>(&a2[4 * v60 + 42908]) = 256;
-          v61 = mem<s16>(a2 + 42906);
-          mem<u16>(a2 + 42906) = P(v61 + 1);
+          v61 = at<s16>(a2, 42906);
+          at<u16>(a2, 42906) = P(v61 + 1);
           mem<u32>(&a2[4 * v61 + 42908]) = 512;
           a1[1] = 29;
           a1[2] = 0;
@@ -7508,20 +7508,20 @@ LABEL_109:
       }
       return b_set_navi_cockpit(P(a1), P(a2));
     case 3u:
-      mem<u32>(a1 + 204) = 2;
+      at<u32>(a1, 204) = 2;
       mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-      mem<u32>(a1 + 176) = 3;
-      mem<u32>(a1 + 180) = 3;
-      mem<u32>(a1 + 184) = 3;
-      mem<u32>(a1 + 188) = 3;
-      mem<u32>(a1 + 192) = 3;
-      mem<u32>(a1 + 196) = 3;
-      mem<u32>(a1 + 200) = 3;
+      at<u32>(a1, 176) = 3;
+      at<u32>(a1, 180) = 3;
+      at<u32>(a1, 184) = 3;
+      at<u32>(a1, 188) = 3;
+      at<u32>(a1, 192) = 3;
+      at<u32>(a1, 196) = 3;
+      at<u32>(a1, 200) = 3;
       v63 = P((u32*)(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 28 * mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 53) + 64));
-      mem<u16>(a1 + 144) = P(mem<u32>(v63 + (4)));
-      mem<u32>(a1 + 16) = P(mem<u32>(v63 + (5)));
-      mem<u32>(a1 + 20) = P(mem<u32>(v63 + (6)));
-      mem<u32>(t) = mem<u32>(gc<u8>(0x8031CB10) + 4 * (mem<s16>(a1 + 144)));
+      at<u16>(a1, 144) = P(mem<u32>(v63 + (4)));
+      at<u32>(a1, 16) = P(mem<u32>(v63 + (5)));
+      at<u32>(a1, 20) = P(mem<u32>(v63 + (6)));
+      mem<u32>(t) = mem<u32>(gc<u8>(0x8031CB10) + 4 * (at<s16>(a1, 144)));
       *a1 = 0;
       a1[1] = 0;
       a1[2] = 0;
@@ -7529,7 +7529,7 @@ LABEL_109:
       mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~4u;
       return b_set_navi_cockpit(P(a1), P(a2));
     case 4u:
-      if ( mem<u32>(a2 + 576) && mem<u32>(G<s32>(0x805ABDF8) + 614976) )
+      if ( at<u32>(a2, 576) && mem<u32>(G<s32>(0x805ABDF8) + 614976) )
       {
         mem<u32>(G<s32>(0x805ABDF8) + 614720) = 1;
         v64 = mem<u32>(G<s32>(0x805ABDF8) + 614988);
@@ -7537,13 +7537,13 @@ LABEL_109:
         mem<u32>(G<s32>(0x805ABDF8) + 614724) = P(v64);
         if ( mem<s32>(G<s32>(0x805ABDF8) + 614988) >= 3 )
         {
-          v65 = mem<s16>(a2 + 2);
-          v66 = mem<s16>(a2 + 42840);
+          v65 = at<s16>(a2, 2);
+          v66 = at<s16>(a2, 42840);
           if ( v65 == 2 )
           {
             if ( v66 == 33 )
             {
-              if ( mem<s32>(a2 + 42824) >= 75 )
+              if ( at<s32>(a2, 42824) >= 75 )
                 v66 = set_loword(P(v66), 38);
             }
             else if ( v66 >= 33 )
@@ -7553,38 +7553,38 @@ LABEL_109:
                 v67 = rand();
                 v66 = rol32((v67 << 30) - (v67 >> 31), 2) + (v67 >> 31) + 36;
               }
-              else if ( v66 < 35 && mem<s32>(a2 + 42824) >= 75 )
+              else if ( v66 < 35 && at<s32>(a2, 42824) >= 75 )
               {
                 v66 = set_loword(P(v66), 39);
               }
             }
             else if ( v66 == 31 )
             {
-              if ( mem<s32>(a2 + 42824) >= 75 )
+              if ( at<s32>(a2, 42824) >= 75 )
                 v66 = set_loword(P(v66), 36);
             }
-            else if ( v66 >= 31 && mem<s32>(a2 + 42824) >= 75 )
+            else if ( v66 >= 31 && at<s32>(a2, 42824) >= 75 )
             {
               v66 = set_loword(P(v66), 37);
             }
           }
-          mem<u16>(a2 + 8) = P(v66);
+          at<u16>(a2, 8) = P(v66);
         }
         else
         {
-          mem<u16>(a2 + 8) = P(mem<u16>(a2 + 42848));
+          at<u16>(a2, 8) = P(at<u16>(a2, 42848));
         }
       }
       else
       {
         if ( rand() % 100 < 50 )
         {
-          v68 = mem<s16>(a2 + 42840);
-          if ( mem<u16>(a2 + 2) == 2 )
+          v68 = at<s16>(a2, 42840);
+          if ( at<u16>(a2, 2) == 2 )
           {
             if ( v68 == 33 )
             {
-              if ( mem<s32>(a2 + 42824) >= 75 )
+              if ( at<s32>(a2, 42824) >= 75 )
                 v68 = set_loword(P(v68), 38);
             }
             else if ( v68 >= 33 )
@@ -7594,28 +7594,28 @@ LABEL_109:
                 v69 = rand();
                 v68 = rol32((v69 << 30) - (v69 >> 31), 2) + (v69 >> 31) + 36;
               }
-              else if ( v68 < 35 && mem<s32>(a2 + 42824) >= 75 )
+              else if ( v68 < 35 && at<s32>(a2, 42824) >= 75 )
               {
                 v68 = set_loword(P(v68), 39);
               }
             }
             else if ( v68 == 31 )
             {
-              if ( mem<s32>(a2 + 42824) >= 75 )
+              if ( at<s32>(a2, 42824) >= 75 )
                 v68 = set_loword(P(v68), 36);
             }
-            else if ( v68 >= 31 && mem<s32>(a2 + 42824) >= 75 )
+            else if ( v68 >= 31 && at<s32>(a2, 42824) >= 75 )
             {
               v68 = set_loword(P(v68), 37);
             }
           }
-          mem<u16>(a2 + 8) = P(v68);
-          b_make_target_list( loword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(a2 + 8) + 6))), P(mem<u32>(G<s32>(0x805ABDF8) + 614712)));
+          at<u16>(a2, 8) = P(v68);
+          b_make_target_list( loword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(a2, 8) + 6))), P(mem<u32>(G<s32>(0x805ABDF8) + 614712)));
         }
         else
         {
-          b_make_target_list( loword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(a2 + 42848) + 6))), P(mem<u32>(G<s32>(0x805ABDF8) + 614712)));
-          mem<u16>(a2 + 8) = P(mem<u16>(a2 + 42848));
+          b_make_target_list( loword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(a2, 42848) + 6))), P(mem<u32>(G<s32>(0x805ABDF8) + 614712)));
+          at<u16>(a2, 8) = P(at<u16>(a2, 42848));
         }
         v70 = rand();
         v71 = 0;
@@ -7640,12 +7640,12 @@ LABEL_109:
     case 5u:
       mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
       mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
-      mem<u16>(a2 + 10) = 0;
-      mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
+      at<u16>(a2, 10) = 0;
+      at<u32>(a2, 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
       v77 = P((f32*)(G<s32>(0x805ABDF8) + 43896 * mem<u32>(G<s32>(0x805ABDF8) + 614716)));
-      mem<f32>(a2 + 132) = mem<f32>(v77 + (18)) + (f32)(mem<f32>(v77 + (51)) + mem<f32>(a2 + 204));
-      mem<f32>(a2 + 136) = mem<f32>(a2 + 76);
-      mem<f32>(a2 + 140) = mem<f32>(v77 + (20));
+      at<f32>(a2, 132) = mem<f32>(v77 + (18)) + (f32)(mem<f32>(v77 + (51)) + at<f32>(a2, 204));
+      at<f32>(a2, 136) = at<f32>(a2, 76);
+      at<f32>(a2, 140) = mem<f32>(v77 + (20));
       a1[1] = 10;
       a1[2] = 0;
       call_fn<void>(mem<u32>(a1 + 4 * (57)), a1, a2, t);
@@ -7699,16 +7699,16 @@ LABEL_109:
       b_atk_post(P(a1), P(a2), P(t));
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x1Fu:
-      if ( (mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(a2 + 8) + 7)) & 0x4000000) == 0 || (v81 = mem<u32>(a2 + 144), v82 = G<s32>(0x805ABDF8) + 43896 * v81, !b_life_check(v81)) || (mem<u32>(v82 + 552) & 4) != 0 || b_boss_die_check(P(mem<u32>(a2 + 144))) || (hangeki__FP11BTL_FIGHTERi = b_get_hangeki(P((u8*)v82), mem<s16>(a2 + 524)), rand() % 100 >= hangeki__FP11BTL_FIGHTERi) )
+      if ( (mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(a2, 8) + 7)) & 0x4000000) == 0 || (v81 = at<u32>(a2, 144), v82 = G<s32>(0x805ABDF8) + 43896 * v81, !b_life_check(v81)) || (mem<u32>(v82 + 552) & 4) != 0 || b_boss_die_check(at<u32>(a2, 144)) || (hangeki__FP11BTL_FIGHTERi = b_get_hangeki(P((u8*)v82), at<s16>(a2, 524)), rand() % 100 >= hangeki__FP11BTL_FIGHTERi) )
       {
         a1[1] = 40;
       }
       else
       {
         set_string_dic(10, 10, 31);
-        b_mess_entry(mem<s16>(a2 + 12), 0, 0, 0);
+        b_mess_entry(at<s16>(a2, 12), 0, 0, 0);
         mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
-        mem<u32>(v82 + 144) = P(mem<s16>(a2 + 12));
+        mem<u32>(v82 + 144) = P(at<s16>(a2, 12));
         ++a1[1];
         a1[2] = 0;
       }
@@ -7742,7 +7742,7 @@ LABEL_109:
       }
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x21u:
-      b_enemy_hangeki( P(a1), P((u8*)(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144))), P(t));
+      b_enemy_hangeki( P(a1), P((u8*)(G<s32>(0x805ABDF8) + 43896 * at<u32>(a2, 144))), P(t));
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x22u:
       v88 = 0;
@@ -7755,13 +7755,13 @@ LABEL_109:
         mem<u32>(G<s32>(0x805ABDF8) + v89 + 614724) = P(v90);
         v89 += 4;
       }
-      if ( mem<u32>(a2 + 336) )
+      if ( at<u32>(a2, 336) )
         a1[1] = 40;
       else
         a1[1] = 50;
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x28u:
-      if ( mem<u16>(a2 + 2) == 3 )
+      if ( at<u16>(a2, 2) == 3 )
         b_pl03_act_trg_lv_check(P(mem<u32>(G<s32>(0x805ABDF8) + 1921712)));
       a1[1] = 50;
       return b_set_navi_cockpit(P(a1), P(a2));
@@ -7829,16 +7829,16 @@ LABEL_109:
       }
       while ( v92 < 2 );
       v104 = 0;
-      mem<u16>(a1 + 150) = 0;
+      at<u16>(a1, 150) = 0;
       v105 = 0;
       while ( v104 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
       {
         if ( !b_life_check(P(mem<u32>(G<s32>(0x805ABDF8) + v105 + 614724))) )
-          ++mem<u16>(a1 + 150);
+          ++at<u16>(a1, 150);
         v105 += 4;
         ++v104;
       }
-      if ( mem<u16>(a1 + 150) )
+      if ( at<u16>(a1, 150) )
         ++a1[1];
       else
         a1[1] += 2;
@@ -7874,7 +7874,7 @@ LABEL_109:
         v108 += 4;
         ++v107;
       }
-      if ( mem<u16>(a1 + 150) )
+      if ( at<u16>(a1, 150) )
         ++a1[1];
       else
         a1[1] += 2;
@@ -7932,7 +7932,7 @@ LABEL_109:
       v115 = a1[2];
       if ( v115 == 1 )
       {
-        if ( !mem<u16>(a2 + 6) )
+        if ( !at<u16>(a2, 6) )
           a1[2] = v115 + 1;
       }
       else if ( v115 >= 1 )
@@ -7953,21 +7953,21 @@ LABEL_109:
       else if ( v115 >= 0 )
       {
         mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
-        mem<u32>(a1 + 204) = 2;
+        at<u32>(a1, 204) = 2;
         mem<u32>(G<s32>(0x805ABDF8) + 1921552) = -1;
-        mem<u32>(a1 + 176) = 3;
-        mem<u32>(a1 + 180) = 3;
-        mem<u32>(a1 + 184) = 3;
-        mem<u32>(a1 + 188) = 3;
-        mem<u32>(a1 + 192) = 3;
-        mem<u32>(a1 + 196) = 3;
-        mem<u32>(a1 + 200) = 3;
+        at<u32>(a1, 176) = 3;
+        at<u32>(a1, 180) = 3;
+        at<u32>(a1, 184) = 3;
+        at<u32>(a1, 188) = 3;
+        at<u32>(a1, 192) = 3;
+        at<u32>(a1, 196) = 3;
+        at<u32>(a1, 200) = 3;
         mem<u32>(G<s32>(0x805ABDF8) + 614720) = 0;
         mem<u32>(G<s32>(0x805ABDF8) + 614876) = 10;
         mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
-        mem<u16>(a2 + 6) = 9;
+        at<u16>(a2, 6) = 9;
         set_string_dic(10, 10, 22);
-        b_mess_entry2(mem<s16>(a2 + 12), 0, 0, 0, 80);
+        b_mess_entry2(at<s16>(a2, 12), 0, 0, 0, 80);
         ++a1[2];
       }
       return b_set_navi_cockpit(P(a1), P(a2));
@@ -7976,19 +7976,19 @@ LABEL_109:
       {
         if ( t->child_done )
         {
-          mem<u32>(a1 + 204) = 1;
+          at<u32>(a1, 204) = 1;
           mem<u32>(G<s32>(0x805ABDF8) + 1921552) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716));
           mem<u32>(G<s32>(0x805ABDF8) + 1921536) |= 2u;
           if ( mem<u32>(G<s32>(0x805ABDF8) + 614716) )
-            mem<u32>(a1 + 176) = 0;
+            at<u32>(a1, 176) = 0;
           else
-            mem<u32>(a1 + 176) = 1;
-          mem<u32>(a1 + 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
-          mem<u32>(a1 + 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
-          mem<u32>(a1 + 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
-          mem<u32>(a1 + 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
-          mem<u32>(a1 + 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
-          mem<u32>(a1 + 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
+            at<u32>(a1, 176) = 1;
+          at<u32>(a1, 180) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 1);
+          at<u32>(a1, 184) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 2);
+          at<u32>(a1, 188) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 3);
+          at<u32>(a1, 192) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 4);
+          at<u32>(a1, 196) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 5);
+          at<u32>(a1, 200) = P(mem<u32>(G<s32>(0x805ABDF8) + 614716) == 6);
           mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
           mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
           a1[1] = 1;
@@ -7997,7 +7997,7 @@ LABEL_109:
       }
       else if ( !a1[2] )
       {
-        mem<u32>(a1 + 204) = 0;
+        at<u32>(a1, 204) = 0;
         t->child_done = 0;
         b_make_analyzer_task(P(t));
         ++a1[2];
@@ -8010,11 +8010,11 @@ LABEL_109:
       b_normal_attack(P(a1), P(a2), P(t));
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x6Eu:
-      mem<u16>(a2 + 42800) = 0;
+      at<u16>(a2, 42800) = 0;
       v117 = b_choice_event_check( P(a1), P((u8*)(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 28 * mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 53) + 64)));
       if ( (-v117 | v117) >= 0 )
       {
-        if ( (mem<u32>(a2 + 552) & 1) != 0 )
+        if ( (at<u32>(a2, 552) & 1) != 0 )
           ++a1[1];
         else
           a1[1] = 115;
@@ -8039,8 +8039,8 @@ LABEL_109:
       }
       if ( v118 )
       {
-        b_add_judgment_list( mem<s16>(a2 + 12), mem<s16>(a2 + 12), 1, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
-        b_mess_entry(mem<s16>(a2 + 12), 0, 130, 1);
+        b_add_judgment_list( at<s16>(a2, 12), at<s16>(a2, 12), 1, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
+        b_mess_entry(at<s16>(a2, 12), 0, 130, 1);
         ++a1[1];
       }
       return b_set_navi_cockpit(P(a1), P(a2));
@@ -8061,13 +8061,13 @@ LABEL_109:
         a1[1] = 115;
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x73u:
-      if ( mem<u32>(G<s32>(0x805ABDF8) + 616944) || mem<u32>(G<s32>(0x805ABDF8) + 616948) != 47 || mem<s32>(a2 + 336) <= 0 )
+      if ( mem<u32>(G<s32>(0x805ABDF8) + 616944) || mem<u32>(G<s32>(0x805ABDF8) + 616948) != 47 || at<s32>(a2, 336) <= 0 )
       {
         a1[1] = 120;
       }
       else
       {
-        b_add_judgment_list( mem<s16>(a2 + 12), mem<s16>(a2 + 12), 7, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
+        b_add_judgment_list( at<s16>(a2, 12), at<s16>(a2, 12), 7, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
         ++a1[1];
       }
       return b_set_navi_cockpit(P(a1), P(a2));
@@ -8111,10 +8111,10 @@ s32 b_enemy_attack(u8* a1, u8* a2, task_st* t) {
   v5 = (s8)a1[2];
   if ( v5 == 2 )
   {
-    mem<u32>(a2 + 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + mem<s16>(a1 + 146)]);
-    b_make_em_target_list( P((u8*)(gc<u8>(0x8033B8B8)) + 36 * mem<s16>(a2 + 8)), P(a2));
-    mem<u32>(a2 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614724));
-    mem<u16>(a2 + 6) = 4;
+    at<u32>(a2, 42764) = P(g_arcBase[mem<u32>(G<s32>(0x805ABDF8) + 614676) + at<s16>(a1, 146)]);
+    b_make_em_target_list( P((u8*)(gc<u8>(0x8033B8B8)) + 36 * at<s16>(a2, 8)), P(a2));
+    at<u32>(a2, 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614724));
+    at<u16>(a2, 6) = 4;
     a1 = P((u8*)v4[2]);
     v4[2] = (u8)a1 + 1;
   }
@@ -8198,7 +8198,7 @@ s32 b_enemy_attack(u8* a1, u8* a2, task_st* t) {
   }
   else
   {
-    mem<u16>(a1 + 146) = P(btl_make_skill_file( mem<s16>(a2 + 10), mem<s16>(a2 + 8), mem<s16>(a2 + 2), P(mem<u32>(G<s32>(0x805ABDF8) + 614676))));
+    at<u16>(a1, 146) = P(btl_make_skill_file( at<s16>(a2, 10), at<s16>(a2, 8), at<s16>(a2, 2), P(mem<u32>(G<s32>(0x805ABDF8) + 614676))));
     if ( at<u16>(v4, 146) )
     {
       load_arc(0);
@@ -8265,32 +8265,32 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
       a1 = P((u8*)a1[2]);
       if ( (s8)a1 == 2 )
       {
-        if ( (mem<u32>(a2 + 576) & mem<u32>(G<s32>(0x805ABDF8) + 614976)) != 0 )
+        if ( (at<u32>(a2, 576) & mem<u32>(G<s32>(0x805ABDF8) + 614976)) != 0 )
         {
           if ( mem<s32>(G<s32>(0x805ABDF8) + 614988) < 3 )
           {
             mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
-            mem<u16>(a2 + 8) = P(mem<u32>(a2 + 43072));
+            at<u16>(a2, 8) = P(at<u32>(a2, 43072));
           }
           else
           {
             mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
-            mem<u16>(a2 + 8) = 71;
+            at<u16>(a2, 8) = 71;
           }
           a1 = P((u8*)v3[2]);
           v3[2] = (u8)a1 + 1;
         }
-        else if ( (mem<u32>(a2 + 552) & 0x10) != 0 )
+        else if ( (at<u32>(a2, 552) & 0x10) != 0 )
         {
           if ( rand() % 100 < 50 )
           {
             mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
-            mem<u16>(a2 + 8) = 71;
+            at<u16>(a2, 8) = 71;
           }
           else
           {
             mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
-            mem<u16>(a2 + 8) = P(mem<u32>(a2 + 43072));
+            at<u16>(a2, 8) = P(at<u32>(a2, 43072));
           }
           a1 = P((u8*)v3[2]);
           v3[2] = (u8)a1 + 1;
@@ -8307,7 +8307,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
         if ( (s8)a1 < 4 )
         {
           mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
-          mem<u16>(a2 + 10) = 3;
+          at<u16>(a2, 10) = 3;
           v3[1] = 3;
           v3[2] = 0;
           return 3;
@@ -8327,10 +8327,10 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
           }
         }
       }
-      else if ( (mem<u32>(a2 + 552) & 0x10) != 0 )
+      else if ( (at<u32>(a2, 552) & 0x10) != 0 )
       {
-        set_string_dic(0, 1, mem<s16>(a2 + 2));
-        b_mess_entry(mem<s16>(a2 + 12), 0, 36, 1);
+        set_string_dic(0, 1, at<s16>(a2, 2));
+        b_mess_entry(at<s16>(a2, 12), 0, 36, 1);
         a1 = P((u8*)(v3[2] + 1));
         v3[2] = (u8)a1;
         at<u32>(v3, 8) = 150;
@@ -8366,28 +8366,28 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
       }
       return (s32)a1;
     case 2u:
-      v7 = mem<u32>(a2 + 552);
+      v7 = at<u32>(a2, 552);
       v8 = 0;
       if ( (v7 & 0x80) != 0 )
       {
-        v8 = mem<u32>(a2 + 336) / 2;
+        v8 = at<u32>(a2, 336) / 2;
       }
       else if ( (v7 & 0x100) != 0 )
       {
-        v8 = mem<u32>(a2 + 336) / 4;
+        v8 = at<u32>(a2, 336) / 4;
       }
       else if ( (v7 & 0x200) != 0 )
       {
-        v8 = mem<u32>(a2 + 336) / 8;
+        v8 = at<u32>(a2, 336) / 8;
       }
       if ( v8 )
       {
         Se_On(0, 49, 0);
-        btl_damage(mem<s16>(a2 + 12), -v8, 0, 3);
+        btl_damage(at<s16>(a2, 12), -v8, 0, 3);
       }
-      v9 = mem<u32>(a2 + 344);
-      if ( mem<u32>(a2 + 336) > v9 )
-        mem<u32>(a2 + 336) = P(v9);
+      v9 = at<u32>(a2, 344);
+      if ( at<u32>(a2, 336) > v9 )
+        at<u32>(a2, 336) = P(v9);
       v10 = rand();
       v11 = mem<u32>(&a2[4 * rol32((v10 << 30) - (v10 >> 31), 2) + 43056 + 4 * (v10 >> 31)]);
       if ( v11 == 2 )
@@ -8395,7 +8395,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
         mem<u32>(G<s32>(0x805ABDF8) + 614876) = 10;
         a1 = P((u8*)(mem<u32>(G<s32>(0x805ABDF8) + 1921540) | 2));
         mem<u32>(G<s32>(0x805ABDF8) + 1921540) = P(a1);
-        mem<u16>(a2 + 6) = 7;
+        at<u16>(a2, 6) = 7;
         v3[1] = 10;
       }
       else
@@ -8406,8 +8406,8 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
         {
           mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
           mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
-          mem<u16>(a2 + 8) = P(mem<u32>(a2 + 43072));
-          mem<u16>(a2 + 10) = 3;
+          at<u16>(a2, 8) = P(at<u32>(a2, 43072));
+          at<u16>(a2, 10) = 3;
           a1 = P((u8*)(v3[1] + 1));
           v3[1] = (u8)a1;
           v3[2] = 0;
@@ -8418,8 +8418,8 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
           mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
           mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
           v12 = rand();
-          mem<u16>(a2 + 8) = P(mem<u32>(&a2[4 * rol32((v12 << 29) - (v12 >> 31), 3) + 43076 + 4 * (v12 >> 31)]));
-          mem<u16>(a2 + 10) = 3;
+          at<u16>(a2, 8) = P(mem<u32>(&a2[4 * rol32((v12 << 29) - (v12 >> 31), 3) + 43076 + 4 * (v12 >> 31)]));
+          at<u16>(a2, 10) = 3;
           a1 = P((u8*)(v3[1] + 1));
           v3[1] = (u8)a1;
           v3[2] = 0;
@@ -8427,11 +8427,11 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
         else
         {
 LABEL_52:
-          if ( mem<s16>(a2 + 12) == mem<u32>(G<s32>(0x805ABDF8) + 614980) )
+          if ( at<s16>(a2, 12) == mem<u32>(G<s32>(0x805ABDF8) + 614980) )
             b_operation_reset();
           mem<u32>(G<s32>(0x805ABDF8) + 616944) = 6;
           mem<u32>(G<s32>(0x805ABDF8) + 616948) = 0;
-          mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(a2 + 12));
+          mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(at<s16>(a2, 12));
           b_mess_entry(P(mem<u32>(G<s32>(0x805ABDF8) + 614712)), 0, 68, 1);
           mem<u16>(G<s32>(0x805ABDF8) + 43896 * mem<u32>(G<s32>(0x805ABDF8) + 614712) + 6) = 9;
           Se_On(0, 29, 0);
@@ -8462,16 +8462,16 @@ LABEL_52:
       }
       if ( v13 )
       {
-        a1 = P((u8*)(gc<u8>(0x8033B8B8)) + 36 * mem<s16>(a2 + 8));
-        v14 = mem<u16>(a1 + 26);
+        a1 = P((u8*)(gc<u8>(0x8033B8B8)) + 36 * at<s16>(a2, 8));
+        v14 = at<u16>(a1, 26);
         if ( v14 == 2 || v14 == 6 || v14 == 9 )
         {
           a1 = P((u8*)v3[1]);
           v3[1] = (u8)a1 + 1;
         }
-        else if ( (mem<u16>(a1 + 28) & 0x400) != 0 && (v15 = mem<u32>(a2 + 144), v16 = G<s32>(0x805ABDF8) + 43896 * v15, (a1 = (u8*)b_life_check(v15)) != nullptr) && (mem<u32>(v16 + 552) & 4) == 0 && (hangeki__FP11BTL_FIGHTERi = b_get_hangeki( P((u8*)v16), mem<s16>(a2 + 524)), a1 = (u8*)rand(), (s32)a1 % 100 < hangeki__FP11BTL_FIGHTERi) )
+        else if ( (at<u16>(a1, 28) & 0x400) != 0 && (v15 = at<u32>(a2, 144), v16 = G<s32>(0x805ABDF8) + 43896 * v15, (a1 = (u8*)b_life_check(v15)) != nullptr) && (mem<u32>(v16 + 552) & 4) == 0 && (hangeki__FP11BTL_FIGHTERi = b_get_hangeki( P((u8*)v16), at<s16>(a2, 524)), a1 = (u8*)rand(), (s32)a1 % 100 < hangeki__FP11BTL_FIGHTERi) )
         {
-          mem<u32>(v16 + 144) = P(mem<s16>(a2 + 12));
+          mem<u32>(v16 + 144) = P(at<s16>(a2, 12));
           v3[1] = 40;
           v3[2] = 0;
           return 40;
@@ -8544,7 +8544,7 @@ LABEL_52:
       return (s32)a1;
     case 7u:
       v23 = 0;
-      mem<u16>(a1 + 150) = 0;
+      at<u16>(a1, 150) = 0;
       v24 = 0;
       while ( v23 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
       {
@@ -8639,13 +8639,13 @@ LABEL_102:
       }
       return (s32)a1;
     case 0x1Eu:
-      if ( (mem<u32>(a2 + 552) & 1) != 0 )
+      if ( (at<u32>(a2, 552) & 1) != 0 )
       {
         mem<u32>(G<s32>(0x805ABDF8) + 616944) = 5;
         mem<u32>(G<s32>(0x805ABDF8) + 616948) = 1;
-        mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(mem<s16>(a2 + 12));
-        b_add_judgment_list( mem<s16>(a2 + 12), mem<s16>(a2 + 12), 1, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
-        b_mess_entry(mem<s16>(a2 + 12), 0, 130, 1);
+        mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(at<s16>(a2, 12));
+        b_add_judgment_list( at<s16>(a2, 12), at<s16>(a2, 12), 1, 5, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
+        b_mess_entry(at<s16>(a2, 12), 0, 130, 1);
         a1 = P((u8*)v3[1]);
         v3[1] = (u8)a1 + 1;
       }
@@ -8675,14 +8675,14 @@ LABEL_102:
       }
       if ( v29 )
       {
-        if ( mem<u32>(a2 + 336) )
+        if ( at<u32>(a2, 336) )
         {
           a1 = P((u8*)v3[1]);
           v3[1] = (u8)a1 + 2;
         }
         else
         {
-          mem<u16>(a2 + 6) = 5;
+          at<u16>(a2, 6) = 5;
           a1 = P((u8*)v3[1]);
           v3[1] = (u8)a1 + 1;
         }
@@ -8800,7 +8800,7 @@ LABEL_102:
           mem<u8>(G<s32>(0x805ABDF8) + v39 + 614817) = P(v41);
           ++v39;
         }
-        v42 = G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144);
+        v42 = G<s32>(0x805ABDF8) + 43896 * at<u32>(a2, 144);
         if ( mem<u16>(v42 + 42804) )
           --mem<u16>(v42 + 42804);
         mem<u32>(G<s32>(0x805ABDF8) + 614720) = 1;
@@ -8813,7 +8813,7 @@ LABEL_102:
       }
       return (s32)a1;
     case 0x29u:
-      return b_player_hangeki( P(a1), P((u8*)(G<s32>(0x805ABDF8) + 43896 * mem<u32>(a2 + 144))), P(t));
+      return b_player_hangeki( P(a1), P((u8*)(G<s32>(0x805ABDF8) + 43896 * at<u32>(a2, 144))), P(t));
     case 0x2Au:
       a1 = P((u8*)(G<s32>(0x805ABDF8) + 1900544));
       if ( mem<u32>(G<s32>(0x805ABDF8) + 1921636) )
@@ -8835,15 +8835,15 @@ LABEL_102:
       }
       if ( v43 )
       {
-        a1 = P((u8*)b_life_check(mem<s16>(a2 + 12)));
+        a1 = P((u8*)b_life_check(at<s16>(a2, 12)));
         if ( a1 )
         {
           v3[1] = 30;
         }
         else
         {
-          if ( mem<u16>(a2 + 6) != 2 )
-            mem<u16>(a2 + 6) = 5;
+          if ( at<u16>(a2, 6) != 2 )
+            at<u16>(a2, 6) = 5;
           v3[1] = 32;
         }
       }
@@ -9804,7 +9804,7 @@ void battle_tbl_init(task_st* t) {
     s32 v5 = 0;
     s32 v6 = 0;
     s16 v7 = 0;
-    s32 v8 = 0;
+    u8* v8 = nullptr;
     s32 v9 = 0;
     bool v10 = 0;
 
@@ -9845,19 +9845,19 @@ void battle_tbl_init(task_st* t) {
   v7 = Serch_PushARAM();
   v9 = mem<u32>(G<s32>(0x805ABDF8) + 614688);
   v10 = v9 == v7;
-  v8 = G<s32>(0x805ABDF8) + 589824;
+  v8 = P(G<s32>(0x805ABDF8) + 589824);
   if ( !v10 )
   {
     while ( 1 )
     {
-      v8 = Serch_PushARAM();
+      v8 = P(Serch_PushARAM());
       if ( v9 >= (s16)v8 )
         break;
-      v8 = Se_Off_Grp((s16)v9++);
+      v8 = P((u8*)Se_Off_Grp((s16)v9++));
     }
   }
   while ( mem<u32>(G<s32>(0x805ABDF8) + 614688) != (s16)Serch_PushARAM() )
-    v8 = Se_Pop();
+    v8 = P(Se_Pop());
   mem<u32>(t) = reinterpret_cast<u32>(&battle_appear_wait);
   *v2 = 0;
   return;

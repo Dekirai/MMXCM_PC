@@ -843,7 +843,7 @@ s32 disp_d_battle(u8* a1) {
     char* v40 = nullptr;
 
   print_font(40, 16, P((gc<u8>(0x8026F410))), 0, 2);
-  str__FPce = P((char*)make_str("%2d", P(mem<u32>(a1 + 76))));
+  str__FPce = P((char*)make_str("%2d", at<u32>(a1, 76)));
   print_number_font3(272, 16, P(str__FPce), 5, 255, 2, 24, 24);
   v3 = P(a1);
   v4 = 0;
@@ -867,7 +867,7 @@ s32 disp_d_battle(u8* a1) {
         print_font(64, v5, P((gc<u8>(0x8026F424))), 7, 2);
       disp_dic(272, v5, 0, mem<s16>(gc<u8>(0x80348EF8) + 2 * (at<s16>(v3, 94))), 5, 255, 2);
       if ( at<u16>(v3, 94) == 1 )
-        print_font(344, v5, P((char*)mem<u32>(gc<u8>(0x8034A7A4) + 4 * (mem<u32>(a1 + 84)))), 5, 2);
+        print_font(344, v5, P((char*)mem<u32>(gc<u8>(0x8034A7A4) + 4 * (at<u32>(a1, 84)))), 5, 2);
     }
     ++v4;
     v5 += 24;
@@ -875,17 +875,17 @@ s32 disp_d_battle(u8* a1) {
   }
   while ( v4 < 7 );
   print_font(40, 208, P((gc<u8>(0x8026F440))), 0, 2);
-  v8 = mem<u32>(a1 + 56);
+  v8 = at<u32>(a1, 56);
   if ( v8 )
   {
     switch ( v8 )
     {
       case 1:
         v19 = 0;
-        if ( get_enc_info(P(mem<u32>(a1 + 36)), P(v48)) )
+        if ( get_enc_info(at<u32>(a1, 36), P(v48)) )
         {
           v20 = P(&v46);
-          v21 = P((s16*)(v49 + 16 * mem<u32>(a1 + 68)));
+          v21 = P((s16*)(v49 + 16 * at<u32>(a1, 68)));
           if ( mem<s16>(v21 + (2)) >= 0 )
           {
             v46 = mem<s16>(v21 + (2));
@@ -944,14 +944,14 @@ s32 disp_d_battle(u8* a1) {
             ++v25;
           }
         }
-        if ( get_enc_info(P(mem<u32>(a1 + 36)), P((u8*)&v44)) )
+        if ( get_enc_info(at<u32>(a1, 36), P((u8*)&v44)) )
         {
           v30 = 0;
           v31 = P((char*)id2name(v44));
           b_asc_to_sjis(P(v50), P(v31));
           print_font(352, 232, P((gc<u8>(0x8026F4AC))), 0, 2);
           print_font(472, 232, P((char*)v50), 0, 2);
-          v32 = v45 + 16 * mem<u32>(a1 + 68);
+          v32 = v45 + 16 * at<u32>(a1, 68);
           print_font(352, 280, P((gc<u8>(0x8026F4B8))), 0, 2);
           v33 = P((char*)make_str("%3d", mem<s16>(v32 + 2)));
           print_number_font(520, 280, P(v33), 0, 2);
@@ -962,12 +962,12 @@ s32 disp_d_battle(u8* a1) {
         }
         print_font(272, 208, P((gc<u8>(0x8026F4C8))), 5, 2);
         print_font(40, 232, P((gc<u8>(0x8026F4E0))), v30, 2);
-        v34 = P((char*)make_str("%2d", P(mem<u32>(a1 + 36))));
+        v34 = P((char*)make_str("%2d", at<u32>(a1, 36)));
         print_number_font(272, 232, P(v34), 5, 2);
         print_font(40, 256, P((gc<u8>(0x8026F4F0))), v30, 2);
-        v35 = P((char*)make_str("%2d", P(mem<u32>(a1 + 68) + 1)));
+        v35 = P((char*)make_str("%2d", at<u32>(a1, 68) + 1));
         print_number_font(272, 256, P(v35), 5, 2);
-        if ( get_enc_info(P(mem<u32>(a1 + 36)), P(v42)) )
+        if ( get_enc_info(at<u32>(a1, 36), P(v42)) )
         {
           v36 = P(v43);
           v37 = 1;
@@ -985,10 +985,10 @@ s32 disp_d_battle(u8* a1) {
         v38 = P((char*)make_str("%d", v37));
         print_number_font(344, 256, P(v38), 3, 2);
         print_font(40, 280, P((gc<u8>(0x8026F504))), v30, 2);
-        v39 = P((char*)make_str("%2d", P(mem<u32>(a1 + 40) + 1)));
+        v39 = P((char*)make_str("%2d", at<u32>(a1, 40) + 1));
         print_number_font(272, 280, P(v39), 5, 2);
         print_font(40, 304, P((gc<u8>(0x8026F510))), v30, 2);
-        v40 = P((char*)make_str("%2d", P(mem<u32>(a1 + 44))));
+        v40 = P((char*)make_str("%2d", at<u32>(a1, 44)));
         print_number_font(272, 304, P(v40), 5, 2);
         break;
       case 2:
@@ -1002,7 +1002,7 @@ s32 disp_d_battle(u8* a1) {
   else
   {
     print_font(184, 304, P((gc<u8>(0x8026F454))), 0, 2);
-    v9 = mem<u32>(a1 + 52);
+    v9 = at<u32>(a1, 52);
     if ( v9 >= 0 )
     {
       v10 = 0;
@@ -1043,23 +1043,23 @@ s32 disp_d_battle(u8* a1) {
     }
     print_font(272, 208, P((gc<u8>(0x8026F470))), 5, 2);
     print_font(40, 232, P((gc<u8>(0x8026F48C))), 0, 2);
-    v16 = P((char*)make_str("%2d", P(mem<u32>(a1 + 32))));
+    v16 = P((char*)make_str("%2d", at<u32>(a1, 32)));
     print_number_font(272, 232, P(v16), 5, 2);
     print_font(40, 256, P((gc<u8>(0x8026F4A0))), 0, 2);
-    v17 = (s32)mem<u32>(gc<u8>(0x8034A774) + 4 * (mem<u32>(a1 + 32)));
-    if ( mem<s32>(a1 + 52) < 0 )
+    v17 = (s32)mem<u32>(gc<u8>(0x8034A774) + 4 * (at<u32>(a1, 32)));
+    if ( at<s32>(a1, 52) < 0 )
     {
       print_font(272, 256, P((gc<u8>(0x8026F434))), 5, 2);
     }
     else
     {
-      print_font(272, 256, P(mem<u32>(v17 + 16 * mem<u32>(a1 + 48) + 4)), 5, 2);
-      v18 = P(mem<u32>(v17 + 16 * mem<u32>(a1 + 48) + 8));
+      print_font(272, 256, P(mem<u32>(v17 + 16 * at<u32>(a1, 48) + 4)), 5, 2);
+      v18 = P(mem<u32>(v17 + 16 * at<u32>(a1, 48) + 8));
       if ( v18 )
         print_font(40, 282, P(v18), 3, 2);
     }
   }
-  print_font(8, 24 * mem<u16>(a1 + 60) + 16, P((gc<u8>(0x805B3378))), 0, 2);
+  print_font(8, 24 * at<u16>(a1, 60) + 16, P((gc<u8>(0x805B3378))), 0, 2);
   { disp_panel(0, 0, 639, 447, 0x202040FFu, 17, -1); return 0; }
 }
 
@@ -1436,7 +1436,7 @@ s32 disp_d_battle2(u8* a1) {
 
   print_font(272, 208, P((gc<u8>(0x8026F584))), 5, 2);
   print_font(40, 232, P((gc<u8>(0x8026F59C))), 0, 2);
-  b_asc_to_sjis(P(v25), P((char*)mem<s32>(gc<u8>(0x80348FF4) + 4 * (2 * mem<u32>(a1 + 80) + 1))));
+  b_asc_to_sjis(P(v25), P((char*)mem<s32>(gc<u8>(0x80348FF4) + 4 * (2 * at<u32>(a1, 80) + 1))));
   print_font(272, 232, P((char*)v25), 5, 2);
   print_font(40, 256, P((gc<u8>(0x8026F424))), 0, 2);
   print_font(296, 256, P((gc<u8>(0x8026F454))), 0, 2);
@@ -1759,8 +1759,8 @@ s32 d_b_cursor(u8* a1) {
     s32 v14 = 0;
     s32 result = 0;
 
-  v2 = mem<u32>(a1 + 56);
-  v3 = mem<u32>(a1 + 60);
+  v2 = at<u32>(a1, 56);
+  v3 = at<u32>(a1, 60);
   if ( (g_pad[0].repeat & 1) != 0 )
   {
     if ( v3 > 8 )
@@ -1772,20 +1772,20 @@ s32 d_b_cursor(u8* a1) {
           case 1:
             if ( v3 == 11 )
             {
-              --mem<u32>(a1 + 40);
+              --at<u32>(a1, 40);
             }
             else if ( v3 >= 11 )
             {
               if ( v3 < 13 )
-                --mem<u32>(a1 + 44);
+                --at<u32>(a1, 44);
             }
             else if ( v3 == 9 )
             {
-              --mem<u32>(a1 + 36);
+              --at<u32>(a1, 36);
             }
             else
             {
-              --mem<u32>(a1 + 68);
+              --at<u32>(a1, 68);
             }
             break;
           case 2:
@@ -1800,7 +1800,7 @@ s32 d_b_cursor(u8* a1) {
             }
             else
             {
-              --mem<u32>(a1 + 80);
+              --at<u32>(a1, 80);
             }
             break;
           case 3:
@@ -1836,16 +1836,16 @@ s32 d_b_cursor(u8* a1) {
       }
       else if ( v3 == 10 )
       {
-        --mem<u32>(a1 + 48);
+        --at<u32>(a1, 48);
       }
       else if ( v3 < 10 )
       {
-        --mem<u32>(a1 + 32);
+        --at<u32>(a1, 32);
       }
     }
     else if ( v3 == 8 )
     {
-      mem<u32>(a1 + 56) = P(v2 - 1);
+      at<u32>(a1, 56) = P(v2 - 1);
     }
     else if ( v3 )
     {
@@ -1854,7 +1854,7 @@ s32 d_b_cursor(u8* a1) {
     }
     else
     {
-      --mem<u32>(a1 + 76);
+      --at<u32>(a1, 76);
     }
   }
   else if ( (g_pad[0].repeat & 2) != 0 )
@@ -1868,20 +1868,20 @@ s32 d_b_cursor(u8* a1) {
           case 1:
             if ( v3 == 11 )
             {
-              ++mem<u32>(a1 + 40);
+              ++at<u32>(a1, 40);
             }
             else if ( v3 >= 11 )
             {
               if ( v3 < 13 )
-                ++mem<u32>(a1 + 44);
+                ++at<u32>(a1, 44);
             }
             else if ( v3 == 9 )
             {
-              ++mem<u32>(a1 + 36);
+              ++at<u32>(a1, 36);
             }
             else
             {
-              ++mem<u32>(a1 + 68);
+              ++at<u32>(a1, 68);
             }
             break;
           case 2:
@@ -1896,7 +1896,7 @@ s32 d_b_cursor(u8* a1) {
             }
             else
             {
-              ++mem<u32>(a1 + 80);
+              ++at<u32>(a1, 80);
             }
             break;
           case 3:
@@ -1932,16 +1932,16 @@ s32 d_b_cursor(u8* a1) {
       }
       else if ( v3 == 10 )
       {
-        ++mem<u32>(a1 + 48);
+        ++at<u32>(a1, 48);
       }
       else if ( v3 < 10 )
       {
-        ++mem<u32>(a1 + 32);
+        ++at<u32>(a1, 32);
       }
     }
     else if ( v3 == 8 )
     {
-      mem<u32>(a1 + 56) = P(v2 + 1);
+      at<u32>(a1, 56) = P(v2 + 1);
     }
     else if ( v3 )
     {
@@ -1950,23 +1950,23 @@ s32 d_b_cursor(u8* a1) {
     }
     else
     {
-      ++mem<u32>(a1 + 76);
+      ++at<u32>(a1, 76);
     }
   }
-  if ( mem<u32>(a1 + 56) == 3 )
+  if ( at<u32>(a1, 56) == 3 )
     d_b_cursor3(P(a1));
   d_b_cursor_common_check(P(a1));
-  v4 = mem<u32>(a1 + 56);
+  v4 = at<u32>(a1, 56);
   if ( v4 )
   {
     switch ( v4 )
     {
       case 1:
-        if ( mem<u32>(a1 + 36) >= get_enc_cnt() )
-          mem<u32>(a1 + 36) = 0;
-        if ( mem<s32>(a1 + 36) < 0 )
-          mem<u32>(a1 + 36) = P(get_enc_cnt() - 1);
-        if ( get_enc_info(P(mem<u32>(a1 + 36)), P(v16)) )
+        if ( at<u32>(a1, 36) >= get_enc_cnt() )
+          at<u32>(a1, 36) = 0;
+        if ( at<s32>(a1, 36) < 0 )
+          at<u32>(a1, 36) = P(get_enc_cnt() - 1);
+        if ( get_enc_info(at<u32>(a1, 36), P(v16)) )
         {
           v6 = P(v17);
           v7 = 1;
@@ -1980,23 +1980,23 @@ s32 d_b_cursor(u8* a1) {
         {
           v7 = 0;
         }
-        if ( mem<u32>(a1 + 68) >= v7 )
-          mem<u32>(a1 + 68) = 0;
-        if ( mem<s32>(a1 + 68) < 0 )
-          mem<u32>(a1 + 68) = P(v7 - 1);
-        if ( mem<s32>(a1 + 68) < 0 )
-          mem<u32>(a1 + 68) = 0;
-        if ( mem<s32>(a1 + 40) >= 10 )
-          mem<u32>(a1 + 40) = 0;
-        if ( mem<s32>(a1 + 40) < 0 )
-          mem<u32>(a1 + 40) = 9;
-        if ( mem<s32>(a1 + 44) >= 32 )
-          mem<u32>(a1 + 44) = 0;
-        if ( mem<s32>(a1 + 44) < 0 )
-          mem<u32>(a1 + 44) = 31;
+        if ( at<u32>(a1, 68) >= v7 )
+          at<u32>(a1, 68) = 0;
+        if ( at<s32>(a1, 68) < 0 )
+          at<u32>(a1, 68) = P(v7 - 1);
+        if ( at<s32>(a1, 68) < 0 )
+          at<u32>(a1, 68) = 0;
+        if ( at<s32>(a1, 40) >= 10 )
+          at<u32>(a1, 40) = 0;
+        if ( at<s32>(a1, 40) < 0 )
+          at<u32>(a1, 40) = 9;
+        if ( at<s32>(a1, 44) >= 32 )
+          at<u32>(a1, 44) = 0;
+        if ( at<s32>(a1, 44) < 0 )
+          at<u32>(a1, 44) = 31;
         break;
       case 2:
-        v8 = mem<u32>(a1 + 60);
+        v8 = at<u32>(a1, 60);
         if ( v8 >= 11 && v8 <= 14 )
         {
           if ( (g_pad[0].trig & 0x400) != 0 )
@@ -2028,24 +2028,24 @@ s32 d_b_cursor(u8* a1) {
           mem<s32>(gc<u8>(0x80348FEC)) = P(set_loword(P(mem<s32>(gc<u8>(0x80348FEC))), 109));
         if ( (s16)mem<s32>(gc<u8>(0x80348FEC)) >= 110 )
           mem<s32>(gc<u8>(0x80348FEC)) = P(set_loword(P(mem<s32>(gc<u8>(0x80348FEC))), -1));
-        v9 = mem<u32>(a1 + 80);
+        v9 = at<u32>(a1, 80);
         if ( v9 >= 0 )
         {
           if ( (s32)mem<s32>(gc<u8>(0x80348FF4) + 4 * (2 * v9)) < 0 )
-            mem<u32>(a1 + 80) = 0;
+            at<u32>(a1, 80) = 0;
         }
         else
         {
           v10 = 0;
           for ( i = P((gc<u8>(0x80348FF4))); mem<s32>(i) >= 0; i += 2 )
             ++v10;
-          mem<u32>(a1 + 80) = P(v10 - 1);
+          at<u32>(a1, 80) = P(v10 - 1);
         }
         break;
       case 3:
         if ( (g_pad[0].trig & 0x400) != 0 )
         {
-          v12 = mem<u32>(a1 + 60);
+          v12 = at<u32>(a1, 60);
           if ( v12 == 11 )
           {
             mem<f32>(gc<u8>(0x805AB8A8)) = 0.0f;
@@ -2083,21 +2083,21 @@ s32 d_b_cursor(u8* a1) {
   }
   else
   {
-    v5 = P((s32*)mem<u32>(gc<u8>(0x8034A774) + 4 * (mem<u32>(a1 + 32))));
+    v5 = P((s32*)mem<u32>(gc<u8>(0x8034A774) + 4 * (at<u32>(a1, 32))));
     if ( mem<s32>(v5) <= 0 )
     {
-      mem<u32>(a1 + 52) = -1;
+      at<u32>(a1, 52) = -1;
     }
     else
     {
-      if ( mem<s32>(a1 + 48) < 0 )
-        mem<u32>(a1 + 48) = P(mem<s32>(v5) - 1);
-      if ( mem<u32>(a1 + 48) >= mem<s32>(v5) )
-        mem<u32>(a1 + 48) = 0;
-      mem<u32>(a1 + 52) = P(mem<s32>(v5 + (4 * mem<u32>(a1 + 48) + 4)));
+      if ( at<s32>(a1, 48) < 0 )
+        at<u32>(a1, 48) = P(mem<s32>(v5) - 1);
+      if ( at<u32>(a1, 48) >= mem<s32>(v5) )
+        at<u32>(a1, 48) = 0;
+      at<u32>(a1, 52) = P(mem<s32>(v5 + (4 * at<u32>(a1, 48) + 4)));
     }
   }
-  v13 = mem<u32>(a1 + 56);
+  v13 = at<u32>(a1, 56);
   if ( v13 )
   {
     if ( v13 == 1 )
@@ -2112,19 +2112,19 @@ s32 d_b_cursor(u8* a1) {
   result = (u16)g_pad[0].repeat;
   if ( (g_pad[0].repeat & 4) != 0 )
   {
-    result = mem<u32>(a1 + 60);
-    mem<u32>(a1 + 60) = P(result + 1);
+    result = at<u32>(a1, 60);
+    at<u32>(a1, 60) = P(result + 1);
     if ( result + 1 >= v14 )
-      mem<u32>(a1 + 60) = 0;
+      at<u32>(a1, 60) = 0;
   }
   else if ( (g_pad[0].repeat & 8) != 0 )
   {
-    result = mem<u32>(a1 + 60);
-    mem<u32>(a1 + 60) = P(result - 1);
+    result = at<u32>(a1, 60);
+    at<u32>(a1, 60) = P(result - 1);
     if ( result - 1 < 0 )
-      mem<u32>(a1 + 60) = P(v14 - 1);
+      at<u32>(a1, 60) = P(v14 - 1);
   }
-  if ( mem<u32>(a1 + 60) != v3 && mem<u32>(a1 + 56) == v2 )
+  if ( at<u32>(a1, 60) != v3 && at<u32>(a1, 56) == v2 )
     { Se_On(0, 0, 0); return 0; }
   return result;
 }
@@ -2133,86 +2133,86 @@ s32 d_b_cursor(u8* a1) {
 s32 d_b_cursor_common_check(u8* a1) {
     s32 v1 = 0;
 
-  if ( mem<s32>(a1 + 56) < 0 )
-    mem<u32>(a1 + 56) = 3;
-  if ( mem<s32>(a1 + 56) > 3 )
-    mem<u32>(a1 + 56) = 0;
-  if ( mem<s32>(a1 + 32) < 0 )
-    mem<u32>(a1 + 32) = 11;
-  if ( mem<s32>(a1 + 32) >= 12 )
-    mem<u32>(a1 + 32) = 0;
+  if ( at<s32>(a1, 56) < 0 )
+    at<u32>(a1, 56) = 3;
+  if ( at<s32>(a1, 56) > 3 )
+    at<u32>(a1, 56) = 0;
+  if ( at<s32>(a1, 32) < 0 )
+    at<u32>(a1, 32) = 11;
+  if ( at<s32>(a1, 32) >= 12 )
+    at<u32>(a1, 32) = 0;
   if ( sbyte1(mem<s32>(gc<u8>(0x80348FE4))) <= 0 )
     mem<s32>(gc<u8>(0x80348FE4)) = P(set_byte1(P(mem<s32>(gc<u8>(0x80348FE4))), 4));
   if ( sbyte1(mem<s32>(gc<u8>(0x80348FE4))) > 4 )
     mem<s32>(gc<u8>(0x80348FE4)) = P(set_byte1(P(mem<s32>(gc<u8>(0x80348FE4))), 1));
-  if ( !mem<u32>(a1 + 60) )
+  if ( !at<u32>(a1, 60) )
   {
     if ( (g_pad[0].trig & 0x800) != 0 )
-      mem<u32>(a1 + 76) += 10;
+      at<u32>(a1, 76) += 10;
     if ( (g_pad[0].trig & 0x200) != 0 )
-      mem<u32>(a1 + 76) -= 10;
-    if ( mem<s32>(a1 + 76) <= 0 )
-      mem<u32>(a1 + 76) = 1;
-    if ( mem<s32>(a1 + 76) > 99 )
-      mem<u32>(a1 + 76) = 99;
+      at<u32>(a1, 76) -= 10;
+    if ( at<s32>(a1, 76) <= 0 )
+      at<u32>(a1, 76) = 1;
+    if ( at<s32>(a1, 76) > 99 )
+      at<u32>(a1, 76) = 99;
   }
-  v1 = mem<u32>(a1 + 60);
+  v1 = at<u32>(a1, 60);
   if ( v1 >= 1 && v1 <= 7 )
   {
     if ( (g_pad[0].trig & 0x400) != 0 )
       mem<u16>(&a1[2 * v1 + 92]) = -1;
     if ( (g_pad[0].trig & 0x800) != 0 )
-      ++mem<u32>(a1 + 84);
+      ++at<u32>(a1, 84);
     if ( (g_pad[0].trig & 0x200) != 0 )
-      --mem<u32>(a1 + 84);
-    if ( mem<s32>(a1 + 84) < 0 )
-      mem<u32>(a1 + 84) = 1;
-    if ( mem<s32>(a1 + 84) > 1 )
-      mem<u32>(a1 + 84) = 0;
+      --at<u32>(a1, 84);
+    if ( at<s32>(a1, 84) < 0 )
+      at<u32>(a1, 84) = 1;
+    if ( at<s32>(a1, 84) > 1 )
+      at<u32>(a1, 84) = 0;
   }
-  if ( mem<s16>(a1 + 94) == -2 )
-    mem<u16>(a1 + 94) = 6;
-  if ( mem<s16>(a1 + 94) >= 7 )
-    mem<u16>(a1 + 94) = -1;
-  if ( mem<s16>(a1 + 96) == -2 )
-    mem<u16>(a1 + 96) = 6;
-  if ( mem<s16>(a1 + 96) >= 7 )
-    mem<u16>(a1 + 96) = -1;
-  if ( mem<s16>(a1 + 98) == -2 )
-    mem<u16>(a1 + 98) = 6;
-  if ( mem<s16>(a1 + 98) >= 7 )
-    mem<u16>(a1 + 98) = -1;
-  if ( mem<s16>(a1 + 100) == -2 )
-    mem<u16>(a1 + 100) = 6;
-  if ( mem<s16>(a1 + 100) >= 7 )
-    mem<u16>(a1 + 100) = -1;
-  if ( mem<s16>(a1 + 102) == -2 )
-    mem<u16>(a1 + 102) = 6;
-  if ( mem<s16>(a1 + 102) >= 7 )
-    mem<u16>(a1 + 102) = -1;
-  if ( mem<s16>(a1 + 104) == -2 )
-    mem<u16>(a1 + 104) = 6;
-  if ( mem<s16>(a1 + 104) >= 7 )
-    mem<u16>(a1 + 104) = -1;
-  if ( mem<s16>(a1 + 106) == -2 )
-    mem<u16>(a1 + 106) = 6;
-  if ( mem<s16>(a1 + 106) >= 7 )
-    mem<u16>(a1 + 106) = -1;
-  mem<u16>(a1 + 92) = 0;
-  if ( mem<s16>(a1 + 94) != -1 )
-    ++mem<u16>(a1 + 92);
-  if ( mem<s16>(a1 + 96) != -1 )
-    ++mem<u16>(a1 + 92);
-  if ( mem<s16>(a1 + 98) != -1 )
-    ++mem<u16>(a1 + 92);
-  if ( mem<s16>(a1 + 100) != -1 )
-    ++mem<u16>(a1 + 92);
-  if ( mem<s16>(a1 + 102) != -1 )
-    ++mem<u16>(a1 + 92);
-  if ( mem<s16>(a1 + 104) != -1 )
-    ++mem<u16>(a1 + 92);
-  if ( mem<s16>(a1 + 106) != -1 )
-    ++mem<u16>(a1 + 92);
+  if ( at<s16>(a1, 94) == -2 )
+    at<u16>(a1, 94) = 6;
+  if ( at<s16>(a1, 94) >= 7 )
+    at<u16>(a1, 94) = -1;
+  if ( at<s16>(a1, 96) == -2 )
+    at<u16>(a1, 96) = 6;
+  if ( at<s16>(a1, 96) >= 7 )
+    at<u16>(a1, 96) = -1;
+  if ( at<s16>(a1, 98) == -2 )
+    at<u16>(a1, 98) = 6;
+  if ( at<s16>(a1, 98) >= 7 )
+    at<u16>(a1, 98) = -1;
+  if ( at<s16>(a1, 100) == -2 )
+    at<u16>(a1, 100) = 6;
+  if ( at<s16>(a1, 100) >= 7 )
+    at<u16>(a1, 100) = -1;
+  if ( at<s16>(a1, 102) == -2 )
+    at<u16>(a1, 102) = 6;
+  if ( at<s16>(a1, 102) >= 7 )
+    at<u16>(a1, 102) = -1;
+  if ( at<s16>(a1, 104) == -2 )
+    at<u16>(a1, 104) = 6;
+  if ( at<s16>(a1, 104) >= 7 )
+    at<u16>(a1, 104) = -1;
+  if ( at<s16>(a1, 106) == -2 )
+    at<u16>(a1, 106) = 6;
+  if ( at<s16>(a1, 106) >= 7 )
+    at<u16>(a1, 106) = -1;
+  at<u16>(a1, 92) = 0;
+  if ( at<s16>(a1, 94) != -1 )
+    ++at<u16>(a1, 92);
+  if ( at<s16>(a1, 96) != -1 )
+    ++at<u16>(a1, 92);
+  if ( at<s16>(a1, 98) != -1 )
+    ++at<u16>(a1, 92);
+  if ( at<s16>(a1, 100) != -1 )
+    ++at<u16>(a1, 92);
+  if ( at<s16>(a1, 102) != -1 )
+    ++at<u16>(a1, 92);
+  if ( at<s16>(a1, 104) != -1 )
+    ++at<u16>(a1, 92);
+  if ( at<s16>(a1, 106) != -1 )
+    ++at<u16>(a1, 92);
   return (s32)a1;
 }
 
@@ -2230,7 +2230,7 @@ f32 d_b_cursor3(u8* a1) {
     f64 v10 = 0;
 
   if ( (g_pad[0].trig & 0x200) != 0 )
-    mem<u32>(a1 + 56) = 2;
+    at<u32>(a1, 56) = 2;
   if ( (g_pad[0].held & 0x800) != 0 )
   {
     v1 = 15;
@@ -2241,7 +2241,7 @@ f32 d_b_cursor3(u8* a1) {
     v1 = 30;
     v2 = 91;
   }
-  v3 = mem<u32>(a1 + 60);
+  v3 = at<u32>(a1, 60);
   if ( v3 == 11 )
   {
     if ( (g_pad[0].held & 0x40) != 0 )

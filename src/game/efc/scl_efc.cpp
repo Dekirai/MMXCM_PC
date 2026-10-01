@@ -1060,11 +1060,11 @@ void conveyor_se(task_st* t) {
     f32& v11 = *reinterpret_cast<f32*>(frame_ + 32);
     f32& v12 = *reinterpret_cast<f32*>(frame_ + 36);
     f32& v13 = *reinterpret_cast<f32*>(frame_ + 40);
-    s32 result = 0;
+    u8* result = nullptr;
     s32 j = 0;
     s32 i = 0;
 
-  result = (s32)&g_frameCount;
+  result = P((s32)&g_frameCount);
   if ( g_pauseCount )
   {
     v7 = 500000.0f;
@@ -1079,7 +1079,7 @@ void conveyor_se(task_st* t) {
   }
   else
   {
-    result = (s32)&g_plMode;
+    result = P((s32)&g_plMode);
     v7 = g_plZ;
     v6 = g_eyeY;
     v9 = g_eyeY;
@@ -1093,7 +1093,7 @@ void conveyor_se(task_st* t) {
   if ( t->at<u8>(24) == 1 )
   {
     for ( i = 0; i < 3; ++i )
-      result = Se_PanChange(0, (s16)(i + 122), P(&v5));
+      result = P((u8*)Se_PanChange(0, (s16)(i + 122), P(&v5)));
   }
   else if ( !t->at<u8>(24) )
   {
@@ -3162,7 +3162,7 @@ void moyamoya(task_st* t) {
     f64 v28 = 0;
     u32 v29 = 0;
     u32 v30 = 0;
-    s32 result = 0;
+    u8* result = nullptr;
     f64 v38 = 0;
     f64 v39 = 0;
     f64 v40 = 0;
@@ -3287,9 +3287,9 @@ void moyamoya(task_st* t) {
     ++*v7;
   }
   if ( g_pauseCount )
-    result = Se_Change(0, 502, 0, 64, 64);
+    result = P((u8*)Se_Change(0, 502, 0, 64, 64));
   else
-    result = Se_Change(0, 502, (s32)(3.4375 * at<f32>(v7, 356)), 64, 64);
+    result = P((u8*)Se_Change(0, 502, (s32)(3.4375 * at<f32>(v7, 356)), 64, 64));
   return;
 }
 
@@ -3454,7 +3454,7 @@ void custom_fog2(task_st* t) {
   v8 = t->at<u8>(24);
   result = (s32)(gc<u8>(0x802C2EB4));
   v9 = P((f32*)((gc<u8>(0x802C2EB4) + 4 * (4 * v6))));
-  v10 = P(*(float **)v9);
+  v10 = P(mem<u32>(v9));
   if ( !v8 )
   {
     t->at<u32>(60) = -1;
@@ -5000,7 +5000,7 @@ void s10m04(task_st* t) {
 }
 
 // 80047E8C sub_80047E8C
-s32 sub_80047E8C(f32* result) {
+f32* sub_80047E8C(f32* result) {
   if ( g_dispMode != 3 )
   {
     G<f32>(0x804A4158) = mem<f32>(result + (11));
@@ -5008,7 +5008,7 @@ s32 sub_80047E8C(f32* result) {
     G<f32>(0x804A4160) = mem<f32>(result + (13));
     g_toonLightWorld = 1;
   }
-  return P(result);
+  return result;
 }
 
 // 80047ECC s09m11_13__FP7task_st
@@ -5964,7 +5964,7 @@ void custom_fog(task_st* t) {
   v7 = t->at<u8>(24);
   v8 = P((f32*)((gc<u8>(0x802C2EB4) + 4 * (4 * t->at<s16>(42)))));
   result = (s32)(gc<u8>(0x802C2EB4));
-  v9 = P(*(float **)v8);
+  v9 = P(mem<u32>(v8));
   if ( !v7 )
   {
     t->at<u8>(28) = -1;
@@ -7505,21 +7505,21 @@ void gadget(task_st* t) {
 }
 
 // 8004C878 make_gadget__FP11GADGET_INFOP7task_st
-void make_gadget(u8* a1, task_st* t) {
+s32 make_gadget(u8* a1, task_st* t) {
     u8* result = nullptr;
 
   result = P((u8*)make_task(gadget, P(t), 0x24280000u));
   mem<u16>(result + 40) = P(mem<u16>(a1));
-  mem<u16>(result + 42) = P(mem<u16>(a1 + 2));
-  mem<f32>(result + 44) = mem<f32>(a1 + 4);
-  mem<f32>(result + 48) = mem<f32>(a1 + 8);
-  mem<f32>(result + 52) = mem<f32>(a1 + 12);
+  mem<u16>(result + 42) = P(at<u16>(a1, 2));
+  mem<f32>(result + 44) = at<f32>(a1, 4);
+  mem<f32>(result + 48) = at<f32>(a1, 8);
+  mem<f32>(result + 52) = at<f32>(a1, 12);
   mem<u8>(result + 24) = 0;
-  return;
+  return P(result);
 }
 
 // 8004CCD0 get_ta_offset__FsPs
-void get_ta_offset(s16 a1, s16* a2) {
+s32 get_ta_offset(s16 a1, s16* a2) {
     s32 v2 = 0;
     s32 result = 0;
 
@@ -7676,11 +7676,11 @@ void get_ta_offset(s16 a1, s16* a2) {
       mem<s16>(a2) = 0;
       break;
   }
-  return;
+  return result;
 }
 
 // 8004D524 get_ts_offset__FsPfPf
-void get_ts_offset(s16 a1, f32* a2, f32* a3) {
+f32 get_ts_offset(s16 a1, f32* a2, f32* a3) {
     f64 v5 = 0;
     f64 v6 = 0;
     f64 v8 = 0;
@@ -7963,5 +7963,5 @@ void get_ts_offset(s16 a1, f32* a2, f32* a3) {
       mem<f32>(a2) = v66;
       break;
   }
-  return;
+  return reinterpret_cast<f32*>(&v5)[1];
 }

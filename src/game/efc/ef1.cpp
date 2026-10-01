@@ -2362,7 +2362,7 @@ void effect119_move(task_st* t) {
     f64 v63 = 0;
 
   v6 = P(&v76);
-  v7 = P((s32*)(gc<u8>(0x802700D1) + 3));
+  v7 = P((s32*)(gc<u8>(0x802700D1) + (3)));
   v8 = t->at<u32>(200);
   v9 = 12;
   do
@@ -3442,7 +3442,7 @@ void effect125_move(task_st* t) {
       result = t->at<s16>(270);
       if ( result == 2597 )
       {
-        make_particle( 2597, t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
+        result = make_particle( 2597, t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 1.0f, P(&t->at<u8>(88)), nullptr, nullptr, P(t));
         t->at<u16>(270) = -1;
       }
       else if ( (result & 0x8000u) == 0 )

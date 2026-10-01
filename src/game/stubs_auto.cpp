@@ -6,4 +6,3 @@ void stub_log(const char* name);
 void stub_complete(task_st* parent);
 
 void lockon(task_st* a1) { stub_log("lockon"); }
-u32 sub_800054F4(u32 result, u32 a2, s32 a3) { stub_log("sub_800054F4"); return {}; }

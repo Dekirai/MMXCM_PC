@@ -67,10 +67,10 @@ s32 dv_get_item_data_on(s32 a1, u8* a2, s32 a3) {
               flag_on(mem<u16>(v14 + 16));
               if ( mem<u32>(v14 + 12) == 262158 )
               {
-                mem<f32>(a2 + 4) = mem<f32>(a2 + 4) + 1.0f;
+                at<f32>(a2, 4) = at<f32>(a2, 4) + 1.0f;
                 if ( check_flag(mem<u16>(v14 + 16)) == 1 )
                 {
-                  mem<f32>(a2 + 12) = mem<f32>(a2 + 12) + 1.0f;
+                  at<f32>(a2, 12) = at<f32>(a2, 12) + 1.0f;
                 }
                 else if ( a3 == 1 && mem<u32>(v14 + 12) == 262158 )
                 {
@@ -82,7 +82,7 @@ s32 dv_get_item_data_on(s32 a1, u8* a2, s32 a3) {
                 mem<f32>(a2) = mem<f32>(a2) + 1.0f;
                 if ( check_flag(mem<u16>(v14 + 16)) == 1 )
                 {
-                  mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + 1.0f;
+                  at<f32>(a2, 8) = at<f32>(a2, 8) + 1.0f;
                   if ( a3 == 2 )
                     ++v8;
                   ++v9;
@@ -106,7 +106,7 @@ s32 dv_get_item_data_on(s32 a1, u8* a2, s32 a3) {
       {
         flag_on(v16 + 1468);
         if ( check_flag(v16 + 1468) )
-          mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + (f32)v17;
+          at<f32>(a2, 8) = at<f32>(a2, 8) + (f32)v17;
         ++v16;
         ++v9;
         ++v8;
@@ -115,19 +115,19 @@ s32 dv_get_item_data_on(s32 a1, u8* a2, s32 a3) {
       while ( v16 < 35 );
       flag_on(1531);
       if ( check_flag(1531) )
-        mem<f32>(a2 + 12) = mem<f32>(a2 + 12) + 1.0f;
-      mem<f32>(a2 + 4) = mem<f32>(a2 + 4) + 1.0f;
+        at<f32>(a2, 12) = at<f32>(a2, 12) + 1.0f;
+      at<f32>(a2, 4) = at<f32>(a2, 4) + 1.0f;
       flag_on(1532);
       if ( check_flag(1532) )
-        mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + 1.0f;
+        at<f32>(a2, 8) = at<f32>(a2, 8) + 1.0f;
       mem<f32>(a2) = mem<f32>(a2) + 1.0f;
       flag_on(1533);
       if ( check_flag(1533) )
-        mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + 1.0f;
+        at<f32>(a2, 8) = at<f32>(a2, 8) + 1.0f;
       mem<f32>(a2) = mem<f32>(a2) + 1.0f;
       flag_on(1534);
       if ( check_flag(1534) )
-        mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + 1.0f;
+        at<f32>(a2, 8) = at<f32>(a2, 8) + 1.0f;
       v9 += 3;
       v8 += 4;
       mem<f32>(a2) = mem<f32>(a2) + 1.0f;
@@ -140,7 +140,7 @@ s32 dv_get_item_data_on(s32 a1, u8* a2, s32 a3) {
         flag_on(v18);
         mem<f32>(a2) = mem<f32>(a2) + (f32)v19;
         if ( check_flag(v18) )
-          mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + (f32)v19;
+          at<f32>(a2, 8) = at<f32>(a2, 8) + (f32)v19;
         ++v18;
         ++v8;
         ++v9;
@@ -155,7 +155,7 @@ s32 dv_get_item_data_on(s32 a1, u8* a2, s32 a3) {
         flag_on(v20);
         mem<f32>(a2) = mem<f32>(a2) + (f32)v21;
         if ( check_flag(v20) )
-          mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + (f32)v21;
+          at<f32>(a2, 8) = at<f32>(a2, 8) + (f32)v21;
         ++v20;
         ++v8;
         ++v9;
@@ -227,12 +227,12 @@ s32 dv_check_flag(u32* a1, s16 a2, s16 a3) {
 }
 
 // 800B6A6C dv_flag_on__FPUlss
-void dv_flag_on(u32* a1, s16 a2, s16 a3) {
+s32 dv_flag_on(u32* a1, s16 a2, s16 a3) {
     s32 v3 = 0;
 
   v3 = (s16)(a2 + a3);
   mem<u32>(a1 + (v3 / 32)) |= 1 << (rol32((v3 << 27) - ((u32)v3 >> 31), 5) + (v3 < 0));
-  return;
+  return (s32)a1;
 }
 
 // 800B6AAC open_target_data__Fi
@@ -387,7 +387,7 @@ s32 open_target_data(s32 a1) {
 }
 
 // 800B6D9C check_target_data__Fi
-void check_target_data(s32 a1) {
+s32 check_target_data(s32 a1) {
     alignas(8) u8 frame_[80] = {};  // original stack layout
     f32 (&v39)[2] = *reinterpret_cast<f32 (*)[2]>(frame_ + 8);
     f32& v40 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -444,7 +444,7 @@ void check_target_data(s32 a1) {
   v41[7] = mem<s32>(gc<u8>(0x8026B4DC));
   v42 = mem<s16>(gc<u8>(0x8026B4E0));
   if ( v4 )
-    return;
+    return 2;
   gc_memset(P((s32)v39), 0, 16);
   switch ( a1 )
   {
@@ -786,7 +786,7 @@ LABEL_109:
       result = 0;
       break;
   }
-  return;
+  return result;
 }
 
 // 800B79B4 vender_flag_check__FPUlii
@@ -836,10 +836,10 @@ s32 dv_get_item_data(s32 a1, u8* a2, s32 a3) {
             {
               if ( mem<u32>(v14 + 12) == 262158 )
               {
-                mem<f32>(a2 + 4) = mem<f32>(a2 + 4) + 1.0f;
+                at<f32>(a2, 4) = at<f32>(a2, 4) + 1.0f;
                 if ( check_flag(mem<u16>(v14 + 16)) == 1 )
                 {
-                  mem<f32>(a2 + 12) = mem<f32>(a2 + 12) + 1.0f;
+                  at<f32>(a2, 12) = at<f32>(a2, 12) + 1.0f;
                 }
                 else if ( a3 == 1 && mem<u32>(v14 + 12) == 262158 )
                 {
@@ -851,7 +851,7 @@ s32 dv_get_item_data(s32 a1, u8* a2, s32 a3) {
                 mem<f32>(a2) = mem<f32>(a2) + 1.0f;
                 if ( check_flag(mem<u16>(v14 + 16)) == 1 )
                 {
-                  mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + 1.0f;
+                  at<f32>(a2, 8) = at<f32>(a2, 8) + 1.0f;
                   if ( a3 == 2 )
                     ++v8;
                   ++v9;
@@ -874,7 +874,7 @@ s32 dv_get_item_data(s32 a1, u8* a2, s32 a3) {
       do
       {
         if ( check_flag(v16 + 1468) )
-          mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + (f32)v17;
+          at<f32>(a2, 8) = at<f32>(a2, 8) + (f32)v17;
         ++v16;
         ++v9;
         ++v8;
@@ -882,16 +882,16 @@ s32 dv_get_item_data(s32 a1, u8* a2, s32 a3) {
       }
       while ( v16 < 35 );
       if ( check_flag(1531) )
-        mem<f32>(a2 + 12) = mem<f32>(a2 + 12) + 1.0f;
-      mem<f32>(a2 + 4) = mem<f32>(a2 + 4) + 1.0f;
+        at<f32>(a2, 12) = at<f32>(a2, 12) + 1.0f;
+      at<f32>(a2, 4) = at<f32>(a2, 4) + 1.0f;
       if ( check_flag(1532) )
-        mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + 1.0f;
+        at<f32>(a2, 8) = at<f32>(a2, 8) + 1.0f;
       mem<f32>(a2) = mem<f32>(a2) + 1.0f;
       if ( check_flag(1533) )
-        mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + 1.0f;
+        at<f32>(a2, 8) = at<f32>(a2, 8) + 1.0f;
       mem<f32>(a2) = mem<f32>(a2) + 1.0f;
       if ( check_flag(1534) )
-        mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + 1.0f;
+        at<f32>(a2, 8) = at<f32>(a2, 8) + 1.0f;
       v9 += 3;
       v8 += 4;
       mem<f32>(a2) = mem<f32>(a2) + 1.0f;
@@ -903,7 +903,7 @@ s32 dv_get_item_data(s32 a1, u8* a2, s32 a3) {
       {
         mem<f32>(a2) = mem<f32>(a2) + (f32)v19;
         if ( check_flag(v18) )
-          mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + (f32)v19;
+          at<f32>(a2, 8) = at<f32>(a2, 8) + (f32)v19;
         ++v18;
         ++v8;
         ++v9;
@@ -917,7 +917,7 @@ s32 dv_get_item_data(s32 a1, u8* a2, s32 a3) {
       {
         mem<f32>(a2) = mem<f32>(a2) + (f32)v21;
         if ( check_flag(v20) )
-          mem<f32>(a2 + 8) = mem<f32>(a2 + 8) + (f32)v21;
+          at<f32>(a2, 8) = at<f32>(a2, 8) + (f32)v21;
         ++v20;
         ++v8;
         ++v9;
@@ -3125,11 +3125,11 @@ void vender_sys(task_st* t) {
     sw_disp_spkazu_demoview(P(G<s32>(0x804A2C9C)), 75, 29, 3, -100);
     sw_disp_spkazu_demoview(P(G<s32>(0x804A2CA0)), 159, 29, 3, -100);
   }
-  return check_target_data(24);
+  { check_target_data(24); return; }
 }
 
 // 800BB528 make_vender_sys__FiP7task_st13VENDER_REMAIN
-void make_vender_sys(s32 a1, task_st* t, s32 a3) {
+s32 make_vender_sys(s32 a1, task_st* t, s32 a3) {
     s16* v3 = nullptr;
     s16 v4 = 0;
     u8* result = nullptr;
@@ -3164,7 +3164,7 @@ void make_vender_sys(s32 a1, task_st* t, s32 a3) {
   mem<u8>(result + 25) = 0;
   mem<u8>(result + 26) = 0;
   mem<u8>(result + 27) = 0;
-  return;
+  return P(result);
 }
 
 // 800BB5CC rackfile_sys__FP7task_st
@@ -7428,7 +7428,7 @@ void make_terminal(task_st* t) {
       if ( v2 == v36 )
         ++result;
       if ( !result )
-        check_target_data(v2);
+        result = check_target_data(v2);
       ++v2;
     }
     while ( v2 < 36 );
@@ -8505,7 +8505,7 @@ LABEL_75:
           t->at<u16>(42) = P(t->at<u16>(44));
         }
       }
-      Stream_Start(mem<s16>(gc<u8>(0x80316CF8) + 2 * (t->at<s16>(44) - 1)));
+      result = (s32)Stream_Start(mem<s16>(gc<u8>(0x80316CF8) + 2 * (t->at<s16>(44) - 1)));
 LABEL_104:
       v34 = t->at<s16>(56);
       if ( v34 != -1 )
@@ -9044,10 +9044,10 @@ void disp_demoview(task_st* t) {
           v217 = ((v88 - v126) ^ 0x80000000);
           v161 = (f32)((f32)v156 / (f32)((f64)(s32)(v88)));
           v162 = v217;
-          *(v124 - 5) = (f32)((f32)((f64)(s32)((v88 - v126))) * (f32)v151) + (f32)v146;
-          *(v124 - 4) = (f32)((f32)v158 * (f32)v157) + (f32)v149;
-          *(v124 - 3) = (f32)((f32)((f32)v159 - (f32)v147) * (f32)v161) + (f32)v152;
-          *(v124 - 2) = (f32)((f32)((f32)v162 - (f32)v147) * (f32)((f32)((f32)v155 - (f32)v154) / (f32)v160)) + (f32)v154;
+          mem<f32>(v124 - (5)) = (f32)((f32)((f64)(s32)((v88 - v126))) * (f32)v151) + (f32)v146;
+          mem<f32>(v124 - (4)) = (f32)((f32)v158 * (f32)v157) + (f32)v149;
+          mem<f32>(v124 - (3)) = (f32)((f32)((f32)v159 - (f32)v147) * (f32)v161) + (f32)v152;
+          mem<f32>(v124 - (2)) = (f32)((f32)((f32)v162 - (f32)v147) * (f32)((f32)((f32)v155 - (f32)v154) / (f32)v160)) + (f32)v154;
           mem<u32>((u32)(v124) - 4 * (1)) = v121;
         }
         else
@@ -9120,7 +9120,7 @@ void disp_demoview(task_st* t) {
         v176 = name2id("dff");
       }
       v178 = mem<f32>(v171);
-      v176 = v177;
+      v176 = set_lodword(v176, P(v177));
       v179 = at<f32>(v171, 4);
       mem<f32>(v163) = mem<f32>(v171);
       v180 = at<f32>(v171, 8);
@@ -9173,7 +9173,7 @@ void disp_demoview(task_st* t) {
     v94 = 2.0f;
     for ( i = 1; i < 8; ++i )
     {
-      v96 = *(v91 - 1);
+      v96 = mem<u32>(v91 - (1));
       v97 = t->at<s16>(40) + v96 - 4;
       if ( v97 < 1 )
         v97 += 57;
@@ -9192,8 +9192,8 @@ void disp_demoview(task_st* t) {
       {
         v102 = name2id("dff");
       }
-      v102 = v103;
-      v104 = 20 * *(v91 - 1);
+      v102 = set_lodword(v102, P(v103));
+      v104 = 20 * mem<u32>(v91 - (1));
       v105 = mem<f32>(&v213[v104 + 4]);
       mem<f32>(v93) = mem<f32>(&v213[v104 + 4]);
       v106 = mem<f32>(&v213[v104 + 8]);
@@ -9223,7 +9223,7 @@ void disp_demoview(task_st* t) {
       mem<f32>(v93 + (21)) = NAN;
       mem<f32>(v93 + (15)) = NAN;
       disp_free_sprite(P((u8*)v93), 1, v102, 18, v100);
-      v109 = *(v91 - 1);
+      v109 = mem<u32>(v91 - (1));
       if ( v109 != 4 )
       {
         v110 = P((f32*)&v213[20 * v109 + 4]);
@@ -9236,7 +9236,7 @@ void disp_demoview(task_st* t) {
         v219 = v113;
         disp_panel((s16)(v216), v111, v112, v113, 0x969696FF, 18, v100);
       }
-      v114 = P((f32*)&v213[20 * *(v91 - 1) + 4]);
+      v114 = P((f32*)&v213[20 * mem<u32>(v91 - (1)) + 4]);
       v115 = (s32)(f32)(mem<f32>(v114 + (1)) - (f32)v94);
       v116 = (s32)(f32)((f32)v94 + mem<f32>(v114 + (2)));
       v117 = (s32)(f32)((f32)v94 + mem<f32>(v114 + (3)));
@@ -9388,7 +9388,7 @@ void demoview(task_st* t) {
         result = arc_sync(0);
         if ( !result )
         {
-          Stream_Start(65);
+          result = (s32)Stream_Start(65);
           t->at<u8>(24) = 0;
         }
       }
@@ -9642,7 +9642,7 @@ LABEL_103:
 }
 
 // 800C7CE4 heya_status_init__Fv
-void heya_status_init() {
+s32 heya_status_init() {
     alignas(8) u8 frame_[112] = {};  // original stack layout
     char& saved_lr = *reinterpret_cast<char*>(frame_ + 4);
     char& v29 = *reinterpret_cast<char*>(frame_ + 8);
@@ -9767,7 +9767,7 @@ void heya_status_init() {
   G<s32>(0x804A2C04) |= 0x100u;
   G<s32>(0x804A2BF0) |= 0x40000u;
   G<s32>(0x804A2BF8) |= 0x20u;
-  return;
+  return result;
 }
 
 // 800C803C make_demoview__FP7task_st

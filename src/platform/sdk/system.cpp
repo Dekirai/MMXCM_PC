@@ -34,6 +34,90 @@ s64 local_seconds_since_2000() {
 void OSInit() {}
 void OSInitAlarm() {}
 
+// ---------------------------------------------------------------- alarms
+
+void* gc_function(u32 address);  // func_table.cpp
+
+namespace {
+struct Timer {
+    u32 alarm = 0;           // OSAlarm address (0 for native timers)
+    void (*native)() = nullptr;
+    u32 handler = 0;         // alarm handler
+    u64 fire = 0;            // emulated time of the next call
+    u64 period = 0;          // 0: one shot
+};
+std::vector<Timer> g_timers;
+u64 g_emuTime = 0;
+bool g_inTimers = false;
+
+void call_handler(const Timer& t) {
+    if (t.native) {
+        t.native();
+        return;
+    }
+    void* fn = (t.handler >= 0x80003100u && t.handler < 0x802430A0u)
+                   ? gc_function(t.handler)
+                   : reinterpret_cast<void*>(static_cast<std::uintptr_t>(t.handler));
+    if (fn) reinterpret_cast<void (*)(u32, u32)>(fn)(t.alarm, 0);
+}
+
+u32 addr_of_alarm(void* alarm) { return static_cast<u32>(reinterpret_cast<std::uintptr_t>(alarm)); }
+
+void add_timer(const Timer& t) {
+    if (t.alarm) OSCancelAlarm(reinterpret_cast<void*>(static_cast<std::uintptr_t>(t.alarm)));
+    g_timers.push_back(t);
+}
+
+// Fires everything due up to `until`, earliest first.
+void run_timers(u64 until) {
+    g_inTimers = true;
+    for (;;) {
+        size_t next = g_timers.size();
+        for (size_t i = 0; i < g_timers.size(); ++i)
+            if (g_timers[i].fire <= until && (next == g_timers.size() || g_timers[i].fire < g_timers[next].fire))
+                next = i;
+        if (next == g_timers.size()) break;
+        Timer t = g_timers[next];
+        g_emuTime = t.fire;
+        if (t.period) {
+            g_timers[next].fire += t.period;
+        } else {
+            g_timers.erase(g_timers.begin() + static_cast<std::ptrdiff_t>(next));
+        }
+        call_handler(t);
+    }
+    g_emuTime = until;
+    g_inTimers = false;
+}
+}  // namespace
+
+void OSCreateAlarm(void* alarm) { OSCancelAlarm(alarm); }
+
+void OSSetAlarm(void* alarm, OSTime tick, u32 handler) {
+    add_timer({addr_of_alarm(alarm), nullptr, handler, g_emuTime + static_cast<u64>(tick < 1 ? 1 : tick), 0});
+}
+
+void OSSetPeriodicAlarm(void* alarm, OSTime, OSTime period, u32 handler) {
+    const u64 p = period < 1 ? 1 : static_cast<u64>(period);
+    add_timer({addr_of_alarm(alarm), nullptr, handler, g_emuTime + p, p});
+}
+
+void OSCancelAlarm(void* alarm) {
+    const u32 a = addr_of_alarm(alarm);
+    for (size_t i = 0; i < g_timers.size(); ++i)
+        if (g_timers[i].alarm == a) g_timers.erase(g_timers.begin() + static_cast<std::ptrdiff_t>(i--));
+}
+
+void os_add_timer_callback(void (*fn)(), OSTime period) {
+    os_remove_timer_callback(fn);
+    g_timers.push_back({0, fn, 0, g_emuTime + static_cast<u64>(period), static_cast<u64>(period)});
+}
+
+void os_remove_timer_callback(void (*fn)()) {
+    for (size_t i = 0; i < g_timers.size(); ++i)
+        if (g_timers[i].native == fn) g_timers.erase(g_timers.begin() + static_cast<std::ptrdiff_t>(i--));
+}
+
 OSTime OSGetTime() {
     using namespace std::chrono;
     static const s64 base = local_seconds_since_2000();
@@ -81,6 +165,7 @@ void OSPanic(const char* file, int line, const char* fmt, ...) {
 }
 
 int OSDisableInterrupts() { return 1; }
+int OSEnableInterrupts() { return 1; }
 int OSRestoreInterrupts(int level) { return level; }
 u32 OSGetSoundMode() { return g_soundMode; }
 void OSSetSoundMode(u32 mode) { g_soundMode = mode; }
@@ -98,6 +183,11 @@ void* OSAllocFromHeap(int, u32 size) {
 }
 void OSFreeToHeap(int, void* ptr) { _aligned_free(ptr); }
 void DCFlushRange(void*, u32) {}
+void DCFlushRangeNoSync(void*, u32) {}
+void DCStoreRangeNoSync(void*, u32) {}
+void PPCSync() {}
+void AIReset() {}
+void AIInit(u8*) {}
 void DCStoreRange(void*, u32) {}
 void DCInvalidateRange(void*, u32) {}
 
@@ -109,6 +199,8 @@ u32 g_retraceCount = 0;
 
 void VIInit() {}
 void VIWaitForRetrace() {
+    // one field of emulated time (59.94 Hz)
+    if (!g_inTimers) run_timers(g_emuTime + static_cast<u64>(OS_TIMER_CLOCK) * 1001 / 60000);
     dvd_process();
     card_process();
     host_frame();
@@ -210,8 +302,19 @@ u32 ARAlloc(u32 length) {
     return at;
 }
 u32 ARGetSize() { return 16 * 1024 * 1024; }
+u32 ARGetBaseAddress() { return 0x4000; }
+u32 ARFree(u32* length) {
+    if (length) *length = 0;
+    return g_aramTop;
+}
+void ARReset() {}
+void ARQReset() {}
+u32 ARQGetChunkSize() { return 4096; }
 void ARQInit() {}
-void ARQPostRequest(ARQRequest* task, u32, u32 type, u32, u32 source, u32 dest, u32 length, ARQCallback callback) {
+void ARQPostRequest(ARQRequest* task, u32, u32 type, u32, u32 source, u32 dest, u32 length, const void* cb) {
+    const u32 a = static_cast<u32>(reinterpret_cast<std::uintptr_t>(cb));
+    auto callback = reinterpret_cast<ARQCallback>((a >= 0x80003100u && a < 0x802430A0u) ? gc_function(a)
+                                                                                       : const_cast<void*>(cb));
     u8* aram = aram_base();
     if (type == 0) {  // main RAM -> ARAM
         if (dest + length <= ARGetSize()) std::memcpy(aram + dest, ptr<u8>(source), length);
