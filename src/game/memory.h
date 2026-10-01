@@ -230,13 +230,82 @@ inline AnyPtr P(const MemRef<T>& r) {
         return AnyPtr{static_cast<std::uintptr_t>(r.get())};
 }
 
-// Byte/half-word extraction in big-endian numbering (byte 0 = top byte).
-inline u8 hibyte(u32 v) { return static_cast<u8>(v >> 24); }
-inline u8 byte1(u32 v) { return static_cast<u8>(v >> 16); }
-inline u8 byte2(u32 v) { return static_cast<u8>(v >> 8); }
-inline u8 lobyte(u32 v) { return static_cast<u8>(v); }
-inline u16 hiword(u32 v) { return static_cast<u16>(v >> 16); }
-inline u16 loword(u32 v) { return static_cast<u16>(v); }
+// Parts of a value the way IDA's HIBYTE/BYTE1/HIWORD... macros take them:
+// sized by the operand (a 16-bit value's high byte is bits 8..15), bytes
+// numbered in memory order (big-endian: byte 0 = top byte). Floats give
+// their raw bits (IDA types some packed table words as float).
+struct PartView {
+    u64 bits;
+    int size;
+};
+template <typename T>
+inline PartView part_view(const T& x) {
+    if constexpr (std::is_same_v<T, f32>) {
+        u32 b;
+        std::memcpy(&b, &x, 4);
+        return {b, 4};
+    } else if constexpr (std::is_same_v<T, f64>) {
+        u64 b;
+        std::memcpy(&b, &x, 8);
+        return {b, 8};
+    } else if constexpr (std::is_same_v<T, bool>) {
+        return {x ? 1u : 0u, 1};
+    } else if constexpr (std::is_pointer_v<T>) {
+        return {static_cast<u32>(reinterpret_cast<std::uintptr_t>(x)), 4};
+    } else if constexpr (std::is_enum_v<T>) {
+        return part_view(static_cast<std::underlying_type_t<T>>(x));
+    } else if constexpr (std::is_integral_v<T>) {
+        return {static_cast<u64>(static_cast<std::make_unsigned_t<T>>(x)), static_cast<int>(sizeof(T))};
+    } else if constexpr (std::is_same_v<T, AnyPtr>) {
+        return {static_cast<u32>(x.v), 4};
+    } else {
+        return part_view(x.get());  // MemRef<T>
+    }
+}
+template <typename T>
+inline u8 hibyte(const T& x) {
+    PartView p = part_view(x);
+    return static_cast<u8>(p.bits >> (8 * p.size - 8));
+}
+template <typename T>
+inline u8 byte1(const T& x) {
+    PartView p = part_view(x);
+    return p.size >= 2 ? static_cast<u8>(p.bits >> (8 * p.size - 16)) : 0;
+}
+template <typename T>
+inline u8 byte2(const T& x) {
+    PartView p = part_view(x);
+    return p.size >= 3 ? static_cast<u8>(p.bits >> (8 * p.size - 24)) : 0;
+}
+template <typename T>
+inline u8 lobyte(const T& x) {
+    return static_cast<u8>(part_view(x).bits);
+}
+template <typename T>
+inline u16 hiword(const T& x) {
+    PartView p = part_view(x);
+    return static_cast<u16>(p.size >= 2 ? p.bits >> (8 * p.size - 16) : p.bits);
+}
+template <typename T>
+inline u16 loword(const T& x) {
+    return static_cast<u16>(part_view(x).bits);
+}
+template <typename T>
+inline s16 shiword(const T& x) {
+    return static_cast<s16>(hiword(x));
+}
+template <typename T>
+inline s8 shibyte(const T& x) {
+    return static_cast<s8>(hibyte(x));
+}
+template <typename T>
+inline s8 sbyte1(const T& x) {
+    return static_cast<s8>(byte1(x));
+}
+template <typename T>
+inline s8 sbyte2(const T& x) {
+    return static_cast<s8>(byte2(x));
+}
 // Replace one part of a 32-bit word (IDA LOWORD(x) = v and friends).
 inline u32 set_loword(u32 w, u32 v) { return (w & 0xFFFF0000u) | (v & 0xFFFFu); }
 inline u32 set_hiword(u32 w, u32 v) { return (w & 0xFFFFu) | ((v & 0xFFFFu) << 16); }
@@ -259,9 +328,6 @@ inline s8 rds8(u32 address) { return *reinterpret_cast<const s8*>(static_cast<st
 inline void wr32(u32 address, u32 v) { wr32(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
 inline void wr16(u32 address, u16 v) { wr16(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
 inline void wrf32(u32 address, f32 v) { wrf32(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
-inline s16 shiword(u32 v) { return static_cast<s16>(v >> 16); }
-inline s8 sbyte1(u32 v) { return static_cast<s8>(v >> 16); }
-inline s8 sbyte2(u32 v) { return static_cast<s8>(v >> 8); }  // IDA byte numbers count in memory order (big-endian)
 inline s32 abs32(s32 v) { return v < 0 ? -v : v; }
 // PowerPC reciprocal square root estimate.
 inline f64 __frsqrte(f64 x) { return 1.0 / std::sqrt(x); }
@@ -271,27 +337,6 @@ inline u32 bits_of(f32 f) {
     std::memcpy(&v, &f, 4);
     return v;
 }
-inline s8 shibyte(u32 v) { return static_cast<s8>(v >> 24); }
-inline s8 shibyte(s32 v) { return static_cast<s8>(static_cast<u32>(v) >> 24); }
-inline s8 shibyte(f32 f) { return static_cast<s8>(bits_of(f) >> 24); }
-template <typename T>
-inline s8 shibyte(const MemRef<T>& r) {
-    if constexpr (std::is_floating_point_v<T>)
-        return shibyte(static_cast<f32>(static_cast<T>(r)));
-    else
-        return shibyte(static_cast<u32>(static_cast<T>(r)));
-}
-// IDA types some packed table words as float and takes bytes or halves of
-// them: those read the raw bits, not the converted value.
-#define MMX_WORD_PART(R, name)                                                        template <typename F, std::enable_if_t<std::is_same_v<F, f32>, int> = 0>          inline R name(F f) {                                                                  return name(bits_of(f));                                                      }                                                                                 template <typename T>                                                             inline R name(const MemRef<T>& r) {                                                   if constexpr (std::is_floating_point_v<T>)                                            return name(bits_of(static_cast<f32>(static_cast<T>(r))));                    else                                                                                  return name(static_cast<u32>(static_cast<T>(r)));                         }
-MMX_WORD_PART(u8, hibyte)
-MMX_WORD_PART(u8, byte1)
-MMX_WORD_PART(u8, byte2)
-MMX_WORD_PART(u8, lobyte)
-MMX_WORD_PART(u16, hiword)
-MMX_WORD_PART(u16, loword)
-MMX_WORD_PART(s16, shiword)
-#undef MMX_WORD_PART
 inline s32 shidword(u64 v) { return static_cast<s32>(v >> 32); }
 inline s32 shidword(s64 v) { return static_cast<s32>(static_cast<u64>(v) >> 32); }
 inline u32 lodword(u64 v) { return static_cast<u32>(v); }
