@@ -49,7 +49,8 @@ inline bool be_region(std::uintptr_t a) {
            (a - reinterpret_cast<std::uintptr_t>(g_beStack) < kBeStackSize) ||
            (a >= 0x8057A068u && a < 0x805A6100u) ||  // sound library BSS (MusyX, slib)
            (a >= 0x805AC288u && a < 0x805AC4E8u) || (a >= 0x805AC4F4u && a < 0x805AC500u) ||
-           (a - 0x80563578u < 16u);  // debug battle enemy layout (d_battle)
+           (a - 0x80563578u < 16u) ||  // debug battle enemy layout (d_battle)
+           (a - 0x8055B4C0u < 0x4000u);  // memory card file header: CRC over bytes and words
 }
 
 template <typename T>
