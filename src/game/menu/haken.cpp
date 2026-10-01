@@ -4996,7 +4996,8 @@ LABEL_257:
 }
 
 // 80092B8C haken_ctrl_scroll__FsP10HAKEN_WORK
-s32 haken_ctrl_scroll(s16 a1, u8* a2) {
+s32 haken_ctrl_scroll(s16 a1_in, u8* a2) {
+    s32 a1 = a1_in;  // the register is reused as a word
     s32 v2 = 0;
     s16 v3 = 0;
     s16 v4 = 0;

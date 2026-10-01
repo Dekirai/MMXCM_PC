@@ -2542,7 +2542,8 @@ f32 make_hahen(s32 a1, u8* a2, f64 a3, f64 a4, f64 a5, f64 a6, u32 a7, task_st* 
 }
 
 // 80161DC4 make_lparts__FsP11LPARTS_INFOP7task_st
-s32 make_lparts(s16 a1, u8* a2, task_st* t) {
+s32 make_lparts(s16 a1_in, u8* a2, task_st* t) {
+    s32 a1 = a1_in;  // the register is reused as a word
     u8* task__FPFP7task_st_vP7task_stUl = nullptr;
     s32 v5 = 0;
     f64 v6 = 0;

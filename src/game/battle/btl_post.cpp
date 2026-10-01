@@ -38,7 +38,8 @@ void make_battle_post(task_st* t) {
 }
 
 // 8011DB60 b_post_entry__Fss
-s32 b_post_entry(s16 a1, s16 a2) {
+s32 b_post_entry(s16 a1_in, s16 a2) {
+    s32 a1 = a1_in;  // the register is reused as a word
     s32 v2 = 0;
     s32 v3 = 0;
     s32 v4 = 0;
