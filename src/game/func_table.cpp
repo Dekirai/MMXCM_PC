@@ -363,6 +363,7 @@ s32 help_battle_fmh(u8* a1);
 s32 help_battle_bmenu(u8* a1);
 s32 help_battle_rotation(u8* a1);
 s32 help_battle_final(u8* a1);
+s32 help_battle_trigger(u8*);
 s32 sub_800CCCC8(u8* a1);
 s32 help_battle_attack(u8* a1);
 s32 help_battle_screen(u8* a1);
@@ -3018,6 +3019,7 @@ const FuncEntry kFuncs[] = {
     {0x800CC284u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&help_battle_bmenu))},
     {0x800CC474u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&help_battle_rotation))},
     {0x800CC614u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&help_battle_final))},
+    {0x800CCBE0u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&help_battle_trigger))},
     {0x800CCCC8u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&sub_800CCCC8))},
     {0x800CCCCCu, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&help_battle_attack))},
     {0x800CCFE4u, reinterpret_cast<void*>(static_cast<s32 (*)(u8*)>(&help_battle_screen))},

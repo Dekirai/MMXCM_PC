@@ -1409,8 +1409,6 @@ LABEL_44:
   { disp_sprite(0, 0, 539, 0xFFFFFFFF, 17, 6, nullptr); return 0; }
 }
 
-// 800CCBE0 help_battle_trigger__FP9HELP_WORK: translation failed ('NoneType' object has no attribute 'group')
-
 // 800CCCC8 sub_800CCCC8
 s32 sub_800CCCC8(u8* a1) {
   return help_battle_attack(P(a1));

@@ -2,6 +2,7 @@
 // the addresses listed here.
 #include "game/menu/menu.h"
 
+#include "game/mdlware.h"
 #include "game/memory.h"
 #include "platform/sdk/dolphin.h"
 
@@ -58,3 +59,16 @@ void init_gbaradar() {
 // 800977C0 load_gba_image__FPSc
 // Loaded the GBA program sent over the link cable; nothing to load here.
 void load_gba_image(char* state) { *state = 2; }
+
+// ---------------------------------------------------------- subwinhelp.o
+
+// 800CCBE0 help_battle_trigger__FP9HELP_WORK
+// Help page "Action Trigger": title, caption and the page frame.
+s32 help_battle_trigger(u8*) {
+    print_font2(24, 60, gc<char>(0x8026C030), 0, 255, 4);
+    disp_mes(528, 20, name2id("subgamen"), 360, 0, 255, 4);
+    print_mes2(24, 20, 24, -1, -1, name2id("subgamen"), 378, 4);
+    disp_sprite(0, 0, 540, 0xFFFFFFFFu, 18, 6, nullptr);
+    disp_sprite(0, 0, 539, 0xFFFFFFFFu, 17, 6, nullptr);
+    return 0;
+}
