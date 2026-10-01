@@ -586,7 +586,7 @@ LABEL_76:
             mem<u32>(result + 4 * (s16)(mem<u16>(result + 124))++ + 84) = P(v51);
           }
           ++v55;
-          v77 = set_loword(P(v77), v77 + mem<s16>(gc<u8>(0x802B8734) + 2 * (0)));
+          v77 = set_loword(v77, v77 + mem<s16>(gc<u8>(0x802B8734) + 2 * (0)));
           --v78;
         }
         while ( v78 );

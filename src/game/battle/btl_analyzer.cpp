@@ -282,9 +282,9 @@ s32 b_ana_resut_win_disp(u8* a1) {
   if ( v6 >= v5 )
   {
     v8 = v4 <= v3;
-    v3 = set_loword(P(v3), v4 + v5);
+    v3 = set_loword(v3, v4 + v5);
     if ( !v8 )
-      v3 = set_loword(P(v3), v4 - v5);
+      v3 = set_loword(v3, v4 - v5);
   }
   at<u16>(a1, 42) = P(v3);
   v9 = at<s16>(a1, 42);

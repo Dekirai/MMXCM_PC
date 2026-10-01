@@ -1203,7 +1203,7 @@ void eparts288_move(task_st* t) {
     v8 = t->at<s16>(248);
     v9 = -v8;
     if ( (v8 & 0x8000u) == 0 )
-      v9 = set_loword(P(v9), t->at<u16>(248));
+      v9 = set_loword(v9, t->at<u16>(248));
     v10 = name2id("C_ONSA03");
     return disp_eob_extra( P(&t->at<u8>(136)), P((u8*)(t->at<u32>(216) + 3864)), v10, v9 | 0xFFFFFF00, 18, 12, P(&t->at<u8>(220)));
   }
@@ -1296,7 +1296,7 @@ void eparts287_move(task_st* t) {
     v15 = at<s16>(v2, 224);
     v16 = -v15;
     if ( (v15 & 0x8000u) == 0 )
-      v16 = set_loword(P(v16), at<u16>(v2, 224));
+      v16 = set_loword(v16, at<u16>(v2, 224));
     v17 = name2id("C_ONSA03");
     return disp_eob_extra( P(v2 + 64), P((u8*)(at<u32>(v2, 192) + 3864)), v17, v16 | 0xFFFFFF00, 18, 12, P(v2 + 196));
   }

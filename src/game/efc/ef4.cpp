@@ -1220,16 +1220,16 @@ void effect417_move(task_st* t) {
       v2 = mem<s16>(a1 + 40);
       if ( v2 == 418 )
       {
-        a1 = P(set_loword(P(a1), 2322));
+        a1 = P(set_loword(a1, 2322));
       }
       else if ( v2 >= 418 )
       {
         if ( v2 < 420 )
-          a1 = P(set_loword(P(a1), 2323));
+          a1 = P(set_loword(a1, 2323));
       }
       else if ( v2 >= 417 )
       {
-        a1 = P(set_loword(P(a1), 2321));
+        a1 = P(set_loword(a1, 2321));
       }
       v3 = t->at<u32>(32);
       t->at<u32>(32) = P(v3 + 1);
@@ -3023,7 +3023,7 @@ void eparts005_move(task_st* t) {
       v8 = (s32)((u64)(2290649225LL * (v6 - 2850)) >> 32) >> 5;
       v9 = (s16)(v8 + (v8 >> 31));
       if ( v9 > 3 )
-        v9 = set_loword(P(v9), 3);
+        v9 = set_loword(v9, 3);
       v10 = set_rgba(0x60606060u, 0);
       return disp_sprite3d2( t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), 0, 0, t->at<u16>(496) + 91, v9, 1.0f, 1.0f, v10);
     }

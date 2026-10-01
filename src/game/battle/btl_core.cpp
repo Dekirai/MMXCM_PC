@@ -465,7 +465,7 @@ s32 b_fukkatu(u8* a1, s32 a2) {
         *((u16*)&(&g_frameCount)[v11 + 834] + v8) = -1;
         v13 = b_search_fm(75);
         if ( v13 != -1 )
-          (&g_frameCount)[v13 + 1202] = set_lobyte(P((&g_frameCount)[v13 + 1202]), lobyte(P((&g_frameCount)[v13 + 1202])) - 1);
+          (&g_frameCount)[v13 + 1202] = set_lobyte((&g_frameCount)[v13 + 1202], lobyte((&g_frameCount)[v13 + 1202]) - 1);
         mem<s16>(v6 + (v12 + 258)) = -1;
       }
       else
@@ -4665,7 +4665,7 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
           if ( v7 == 33 )
           {
             if ( at<s32>(a2, 42824) >= 75 )
-              v7 = set_loword(P(v7), 38);
+              v7 = set_loword(v7, 38);
           }
           else if ( v7 >= 33 )
           {
@@ -4676,17 +4676,17 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
             }
             else if ( v7 < 35 && at<s32>(a2, 42824) >= 75 )
             {
-              v7 = set_loword(P(v7), 39);
+              v7 = set_loword(v7, 39);
             }
           }
           else if ( v7 == 31 )
           {
             if ( at<s32>(a2, 42824) >= 75 )
-              v7 = set_loword(P(v7), 36);
+              v7 = set_loword(v7, 36);
           }
           else if ( v7 >= 31 && at<s32>(a2, 42824) >= 75 )
           {
-            v7 = set_loword(P(v7), 37);
+            v7 = set_loword(v7, 37);
           }
         }
         at<u16>(a2, 8) = P(v7);
@@ -7544,7 +7544,7 @@ LABEL_109:
             if ( v66 == 33 )
             {
               if ( at<s32>(a2, 42824) >= 75 )
-                v66 = set_loword(P(v66), 38);
+                v66 = set_loword(v66, 38);
             }
             else if ( v66 >= 33 )
             {
@@ -7555,17 +7555,17 @@ LABEL_109:
               }
               else if ( v66 < 35 && at<s32>(a2, 42824) >= 75 )
               {
-                v66 = set_loword(P(v66), 39);
+                v66 = set_loword(v66, 39);
               }
             }
             else if ( v66 == 31 )
             {
               if ( at<s32>(a2, 42824) >= 75 )
-                v66 = set_loword(P(v66), 36);
+                v66 = set_loword(v66, 36);
             }
             else if ( v66 >= 31 && at<s32>(a2, 42824) >= 75 )
             {
-              v66 = set_loword(P(v66), 37);
+              v66 = set_loword(v66, 37);
             }
           }
           at<u16>(a2, 8) = P(v66);
@@ -7585,7 +7585,7 @@ LABEL_109:
             if ( v68 == 33 )
             {
               if ( at<s32>(a2, 42824) >= 75 )
-                v68 = set_loword(P(v68), 38);
+                v68 = set_loword(v68, 38);
             }
             else if ( v68 >= 33 )
             {
@@ -7596,17 +7596,17 @@ LABEL_109:
               }
               else if ( v68 < 35 && at<s32>(a2, 42824) >= 75 )
               {
-                v68 = set_loword(P(v68), 39);
+                v68 = set_loword(v68, 39);
               }
             }
             else if ( v68 == 31 )
             {
               if ( at<s32>(a2, 42824) >= 75 )
-                v68 = set_loword(P(v68), 36);
+                v68 = set_loword(v68, 36);
             }
             else if ( v68 >= 31 && at<s32>(a2, 42824) >= 75 )
             {
-              v68 = set_loword(P(v68), 37);
+              v68 = set_loword(v68, 37);
             }
           }
           at<u16>(a2, 8) = P(v68);

@@ -317,7 +317,7 @@ s32 disp_fs(u8* a1) {
       {
         v7 = 100 * mem<u32>(G<s32>(0x805ABDF8) + v5 + 336) / mem<u32>(G<s32>(0x805ABDF8) + v3 + 1937772);
         if ( v7 > 100 )
-          v7 = set_loword(P(v7), 100);
+          v7 = set_loword(v7, 100);
         at<u16>(v2, 318) = P(v7);
         a1 = P((u8*)b_get2d_adr( (f32)(mem<f32>(G<s32>(0x805ABDF8) + v5 + 72) + mem<f32>(G<s32>(0x805ABDF8) + v5 + 84)), (f32)(mem<f32>(G<s32>(0x805ABDF8) + v5 + 76) + mem<f32>(G<s32>(0x805ABDF8) + v5 + 88)), (f32)(mem<f32>(G<s32>(0x805ABDF8) + v5 + 80) + mem<f32>(G<s32>(0x805ABDF8) + v5 + 92)), P(&v14), P(&v13)));
         if ( a1 )
@@ -334,7 +334,7 @@ s32 disp_fs(u8* a1) {
             {
               v11 = 80 * v8 / 100;
               if ( v11 <= 1 )
-                v11 = set_loword(P(v11), 2);
+                v11 = set_loword(v11, 2);
               if ( (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )
                 disp_panel(v17 + 2, v19 + 2, v17 + v11 + 2, v19 + 6, 0xFFAB12FF, 17, 5);
             }
@@ -579,11 +579,11 @@ LABEL_9:
               if ( !(v10 / 15) )
               {
                 if ( v10 <= 0 )
-                  v9 = set_loword(P(v9), -1);
+                  v9 = set_loword(v9, -1);
                 else
-                  v9 = set_loword(P(v9), 1);
+                  v9 = set_loword(v9, 1);
               }
-              v9 = set_loword(P(v9), v7 + v9);
+              v9 = set_loword(v9, v7 + v9);
             }
             at<u16>(a1, 114) = P(v9);
             at<u16>(a1, 110) = P((s16)(60 * (100 - at<u16>(a1, 114))) / 100 + 345);

@@ -3281,7 +3281,7 @@ void rackfile_sys(task_st* t) {
     v9 = 500;
     v10 = 2 * (t->at<s16>(40) + t->at<s16>(44));
     v11 = mem<s16>((char*)v57 + v10);
-    v12 = set_loword(P(v12), mem<u16>((char*)v57 + v10));
+    v12 = set_loword(v12, mem<u16>((char*)v57 + v10));
     v13 = mem<s16>((char*)v57 + v10 + 2) - v11 - 1;
     if ( v11 == 557 )
       v13 = mem<s16>((char*)v57 + v10 + 2) - v11 - 2;
@@ -8494,7 +8494,7 @@ LABEL_75:
               v1 = 1;
               t->at<u16>(42) = P(t->at<u16>(44));
             }
-            v32 = set_loword(P(v32), v32 + 1);
+            v32 = set_loword(v32, v32 + 1);
             --v33;
           }
           while ( v33 );

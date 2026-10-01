@@ -2657,7 +2657,7 @@ s32 make_lparts(s16 a1, u8* a2, task_st* t) {
     mem<u16>(v5 + 26) = P(a1);
     mem<u16>(v5 + 28) = 0;
   }
-  result = set_loword(P(result), a1);
+  result = set_loword(result, a1);
   return result;
 }
 
@@ -3810,7 +3810,7 @@ void lparts001(task_st* t) {
       v15 = (s16)v5 ^ 0x80000000;
       if ( (f32)((f64)(s32)((s16)v5)) > (f64)100.0f || (f32)((f64)(s32)((s16)v5)) < (f64)0.0f )
       {
-        v5 = set_loword(P(v5), 100);
+        v5 = set_loword(v5, 100);
       }
       v6 = P(v2);
       v7 = 0;
@@ -5696,7 +5696,7 @@ void ray02(task_st* t) {
     if ( v13 == 2 )
     {
       if ( t->at<s16>(130) >= 0 )
-        v15 = set_loword(P(v15), t->at<u16>(168));
+        v15 = set_loword(v15, t->at<u16>(168));
       else
         v15 = -t->at<s16>(168);
       t->at<u16>(130) = P(v15);

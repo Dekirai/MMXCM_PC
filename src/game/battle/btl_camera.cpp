@@ -38,7 +38,7 @@ s32 b_set_camera_vibration(s16 a1, s16 a2, s16 a3) {
   if ( !a3 )
     a3 = 1;
   G<s16>(0x805ABDF2) = a3;
-  result = set_loword(P(result), a1);
+  result = set_loword(result, a1);
   return result;
 }
 

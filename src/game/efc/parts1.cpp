@@ -58,13 +58,13 @@ s32 move_110(u8* a1, u8* a2) {
     if ( v4 > 30 )
     {
       v6 = (s32)((u64)(229064922500LL * (30 - (60 - v4))) >> 32) >> 4;
-      a2 = P(set_loword(P(a2), v6 + (v6 >> 31)));
+      a2 = P(set_loword(a2, v6 + (v6 >> 31)));
     }
   }
   else
   {
     v5 = (s32)((u64)(229064922500LL * (30 - v4)) >> 32) >> 4;
-    a2 = P(set_loword(P(a2), v5 + (v5 >> 31)));
+    a2 = P(set_loword(a2, v5 + (v5 >> 31)));
   }
   at<u32>(v2, 36) = P(set_rgba(at<u32>(a1, 96), (s16)a2));
   result = at<s16>(v2, 48);

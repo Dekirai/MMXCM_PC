@@ -306,13 +306,56 @@ template <typename T>
 inline s8 sbyte2(const T& x) {
     return static_cast<s8>(byte2(x));
 }
-// Replace one part of a 32-bit word (IDA LOWORD(x) = v and friends).
-inline u32 set_loword(u32 w, u32 v) { return (w & 0xFFFF0000u) | (v & 0xFFFFu); }
-inline u32 set_hiword(u32 w, u32 v) { return (w & 0xFFFFu) | ((v & 0xFFFFu) << 16); }
-inline u32 set_hibyte(u32 w, u32 v) { return (w & 0x00FFFFFFu) | ((v & 0xFFu) << 24); }
-inline u32 set_byte1(u32 w, u32 v) { return (w & 0xFF00FFFFu) | ((v & 0xFFu) << 16); }
-inline u32 set_byte2(u32 w, u32 v) { return (w & 0xFFFF00FFu) | ((v & 0xFFu) << 8); }
-inline u32 set_lobyte(u32 w, u32 v) { return (w & 0xFFFFFF00u) | (v & 0xFFu); }
+// Replace one part of a value (IDA LOWORD(x) = v and friends): the result
+// has the operand's value type, parts are placed by the operand's size.
+template <typename T>
+inline auto part_make(u64 bits) {
+    if constexpr (std::is_same_v<T, f32>) {
+        u32 b = static_cast<u32>(bits);
+        f32 f;
+        std::memcpy(&f, &b, 4);
+        return f;
+    } else if constexpr (std::is_same_v<T, f64>) {
+        f64 f;
+        std::memcpy(&f, &bits, 8);
+        return f;
+    } else if constexpr (std::is_pointer_v<T>) {
+        return reinterpret_cast<T>(static_cast<std::uintptr_t>(bits));
+    } else if constexpr (std::is_integral_v<T> || std::is_enum_v<T>) {
+        return static_cast<T>(bits);
+    } else if constexpr (std::is_same_v<T, AnyPtr>) {
+        return static_cast<u32>(bits);
+    } else {
+        return part_make<typename T::V>(bits);  // MemRef<T>
+    }
+}
+template <typename T, typename V>
+inline auto set_part(const T& w, V v, int shiftFromTop, u64 mask) {
+    PartView p = part_view(w);
+    const int shift = 8 * p.size - shiftFromTop;
+    if (shift < 0) return part_make<T>(p.bits);
+    const u64 m = mask << shift;
+    return part_make<T>((p.bits & ~m) | ((part_view(v).bits & mask) << shift));
+}
+template <typename T, typename V>
+inline auto set_hibyte(const T& w, V v) { return set_part(w, v, 8, 0xFF); }
+template <typename T, typename V>
+inline auto set_byte1(const T& w, V v) { return set_part(w, v, 16, 0xFF); }
+template <typename T, typename V>
+inline auto set_byte2(const T& w, V v) { return set_part(w, v, 24, 0xFF); }
+template <typename T, typename V>
+inline auto set_lobyte(const T& w, V v) {
+    return part_make<T>((part_view(w).bits & ~u64{0xFF}) | (part_view(v).bits & 0xFF));
+}
+template <typename T, typename V>
+inline auto set_hiword(const T& w, V v) {
+    if (part_view(w).size < 4) return part_make<T>(part_view(v).bits & 0xFFFF);
+    return set_part(w, v, 16, 0xFFFF);
+}
+template <typename T, typename V>
+inline auto set_loword(const T& w, V v) {
+    return part_make<T>((part_view(w).bits & ~u64{0xFFFF}) | (part_view(v).bits & 0xFFFF));
+}
 inline u32 rol32(u32 v, s32 n) { return (v << (n & 31)) | (v >> ((32 - n) & 31)); }
 
 // Big-endian readers by GC address.

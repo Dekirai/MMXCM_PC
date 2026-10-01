@@ -279,13 +279,13 @@ s32 disp_at_ready_go(s32* a1, char* a2, task_st* t) {
     v11 = (s16)(192 - v9);
     if ( v10 >= 896 )
     {
-      v10 = set_loword(P(v10), 896);
+      v10 = set_loword(v10, 896);
       mem<s32>(v4) = 0;
       ++*a2;
       Se_On(0, 192, 0);
     }
     if ( v11 <= -256 )
-      v11 = set_loword(P(v11), -256);
+      v11 = set_loword(v11, -256);
     disp_sprite(v10, 144, 447, 0xFFFFFFFF, 18, 2, nullptr);
     disp_sprite(v11, 152, 448, 0xFFFFFFFF, 18, 2, nullptr);
     disp_sprite(v10, 160, 449, 0xFFFFFFFF, 18, 2, nullptr);
@@ -334,12 +334,12 @@ s32 disp_at_ready_go(s32* a1, char* a2, task_st* t) {
     v8 = (s16)(640 - v6);
     if ( v7 >= 192 )
     {
-      v7 = set_loword(P(v7), 192);
+      v7 = set_loword(v7, 192);
       mem<s32>(v4) = 0;
       ++*a2;
     }
     if ( v8 <= 192 )
-      v8 = set_loword(P(v8), 192);
+      v8 = set_loword(v8, 192);
     disp_sprite(v7, 144, 447, 0xFFFFFFFF, 18, 2, nullptr);
     disp_sprite(v8, 152, 448, 0xFFFFFFFF, 18, 2, nullptr);
     disp_sprite(v7, 160, 449, 0xFFFFFFFF, 18, 2, nullptr);
@@ -1335,7 +1335,7 @@ LABEL_69:
                   v210 = (s32)v37;
                   v39 = v209;
                   mem<u16>(v38 + (2)) = 4;
-                  v36 = set_loword(P(v36), loword(v210));
+                  v36 = set_loword(v36, loword(v210));
                   mem<u16>(v38 + (3)) = P(v39);
                   mem<u16>(v38 + (4)) = P(v36);
                   mem<u16>(v38 + (5)) = 0;
@@ -2218,7 +2218,7 @@ LABEL_5:
         mem<u16>(v17 + 116) = 100;
         mem<u16>(v17 + 118) = 18;
         mem<u16>(v17 + 120) = 4;
-        v17 = P(set_loword(P(v17), at<u32>(v2, 140) % 10 + 257));
+        v17 = P(set_loword(v17, at<u32>(v2, 140) % 10 + 257));
         v15 = P((u8*)make_task(at_sprite, P(t), P(t->at<u32>(20) + 1)) + 24);
         gc_memset(P(v15), 0, 124);
         mem<u32>(v15 + 112) = P(v2 + 184);
@@ -3804,7 +3804,7 @@ s32 pl04_act_trg_disp(u8* a1) {
           mem<u16>(&a1[2 * at<s16>(a1, 448) + 430]) = 0;
           v44 = P(&a1[2 * at<s16>(a1, 448)]);
           at<u16>(v44, 424) = P(at<u16>(v44, 442) << 12);
-          v44 = P(set_loword(P(v44), at<u16>(a1, 448) + 1));
+          v44 = P(set_loword(v44, at<u16>(a1, 448) + 1));
           at<u16>(a1, 448) = P((u16)v44);
           if ( (s16)v44 > 3 )
             at<u16>(a1, 448) = 3;
@@ -3816,7 +3816,7 @@ s32 pl04_act_trg_disp(u8* a1) {
         mem<u16>(&a1[2 * at<s16>(a1, 448) + 430]) = 0;
         v43 = P(&a1[2 * at<s16>(a1, 448)]);
         at<u16>(v43, 424) = P(at<u16>(v43, 442) << 12);
-        v43 = P(set_loword(P(v43), at<u16>(a1, 448) + 1));
+        v43 = P(set_loword(v43, at<u16>(a1, 448) + 1));
         at<u16>(a1, 448) = P((u16)v43);
         if ( (s16)v43 > 3 )
           at<u16>(a1, 448) = 3;
@@ -5538,13 +5538,13 @@ LABEL_21:
         if ( v3 == 4 )
         {
           if ( v19 == 65660 )
-            v3 = set_loword(P(v3), 9);
+            v3 = set_loword(v3, 9);
           else
-            v3 = set_loword(P(v3), 8);
+            v3 = set_loword(v3, 8);
         }
         else
         {
-          v3 = set_loword(P(v3), 5);
+          v3 = set_loword(v3, 5);
         }
       }
     }
@@ -6701,7 +6701,7 @@ void pl01_act_trg(task_st* t) {
             v24 = v22 + at<s16>(v2, 138);
             ++v22;
             mem<u16>(&v2[2 * v24 + 144]) = at<u16>(i, 342);
-            v24 = set_loword(P(v24), at<u16>(i, 342));
+            v24 = set_loword(v24, at<u16>(i, 342));
             at<u16>(v2, 376) |= v24;
             at<u32>(v2, 12) = 0;
           }

@@ -1687,7 +1687,7 @@ LABEL_76:
       at<f32>(v8, 40) = at<f32>(v8, 28);
       if ( g_stage == 4 && g_area == 7 )
       {
-        v10 = set_loword(P(v10), v12);
+        v10 = set_loword(v10, v12);
         if ( v12 )
         {
           if ( v12 >= 20 )
@@ -1883,7 +1883,7 @@ void make_blockmap(task_st* t) {
       v13 = 4;
       do
       {
-        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(P(mem<s32>(v11 + (16 * g_stage + 92))), hiword(P(mem<s32>(v11 + (16 * g_stage + 92)))) | (1 << v12)));
+        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(mem<s32>(v11 + (16 * g_stage + 92)), hiword(mem<s32>(v11 + (16 * g_stage + 92))) | (1 << v12)));
         v14 = 1 << (v12 + 1);
         v15 = 1 << (v12 + 2);
         v16 = 1 << (v12 + 3);
@@ -1892,13 +1892,13 @@ void make_blockmap(task_st* t) {
         v19 = 1 << (v12 + 6);
         v20 = 1 << (v12 + 7);
         v12 += 8;
-        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(P(mem<s32>(v11 + (16 * g_stage + 92))), hiword(P(mem<s32>(v11 + (16 * g_stage + 92)))) | (v14)));
-        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(P(mem<s32>(v11 + (16 * g_stage + 92))), hiword(P(mem<s32>(v11 + (16 * g_stage + 92)))) | (v15)));
-        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(P(mem<s32>(v11 + (16 * g_stage + 92))), hiword(P(mem<s32>(v11 + (16 * g_stage + 92)))) | (v16)));
-        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(P(mem<s32>(v11 + (16 * g_stage + 92))), hiword(P(mem<s32>(v11 + (16 * g_stage + 92)))) | (v17)));
-        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(P(mem<s32>(v11 + (16 * g_stage + 92))), hiword(P(mem<s32>(v11 + (16 * g_stage + 92)))) | (v18)));
-        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(P(mem<s32>(v11 + (16 * g_stage + 92))), hiword(P(mem<s32>(v11 + (16 * g_stage + 92)))) | (v19)));
-        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(P(mem<s32>(v11 + (16 * g_stage + 92))), hiword(P(mem<s32>(v11 + (16 * g_stage + 92)))) | (v20)));
+        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(mem<s32>(v11 + (16 * g_stage + 92)), hiword(mem<s32>(v11 + (16 * g_stage + 92))) | (v14)));
+        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(mem<s32>(v11 + (16 * g_stage + 92)), hiword(mem<s32>(v11 + (16 * g_stage + 92))) | (v15)));
+        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(mem<s32>(v11 + (16 * g_stage + 92)), hiword(mem<s32>(v11 + (16 * g_stage + 92))) | (v16)));
+        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(mem<s32>(v11 + (16 * g_stage + 92)), hiword(mem<s32>(v11 + (16 * g_stage + 92))) | (v17)));
+        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(mem<s32>(v11 + (16 * g_stage + 92)), hiword(mem<s32>(v11 + (16 * g_stage + 92))) | (v18)));
+        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(mem<s32>(v11 + (16 * g_stage + 92)), hiword(mem<s32>(v11 + (16 * g_stage + 92))) | (v19)));
+        mem<s32>(v11 + (16 * g_stage + 92)) = P(set_hiword(mem<s32>(v11 + (16 * g_stage + 92)), hiword(mem<s32>(v11 + (16 * g_stage + 92))) | (v20)));
         --v13;
       }
       while ( v13 );

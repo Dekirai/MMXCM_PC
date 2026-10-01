@@ -3260,13 +3260,13 @@ s32 haken_data_set(u8* a1) {
     v28 = (s16)(v18 + 2 * at<u16>(a1, 260));
     if ( v26 == 3 )
     {
-      v28 = set_loword(P(v28), 2 * v28);
+      v28 = set_loword(v28, 2 * v28);
     }
     else if ( v26 == 2 )
     {
       v96 = v28 ^ 0x80000000;
       v95 = (s32)(((f64)(s32)(v28)) * 1.5);
-      v28 = set_loword(P(v28), loword(v95));
+      v28 = set_loword(v28, loword(v95));
     }
     if ( (s16)v28 >= 5 )
     {
@@ -5042,7 +5042,7 @@ s32 haken_ctrl_scroll(s16 a1, u8* a2) {
     }
     while ( v2 < 3 );
   }
-  result = set_loword(P(result), a1);
+  result = set_loword(result, a1);
   return result;
 }
 
@@ -5862,7 +5862,7 @@ void haken(task_st* t) {
               v39 = P(&g_frameCount);
               v40 = P(&g_frameCount);
               v41 = P((s16*)&g_frameCount);
-              (&g_frameCount)[28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375] = set_hiword(P((&g_frameCount)[28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375]), 0);
+              (&g_frameCount)[28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375] = set_hiword((&g_frameCount)[28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375], 0);
               v42 = 8;
               do
               {

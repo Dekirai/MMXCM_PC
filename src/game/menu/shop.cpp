@@ -1878,7 +1878,7 @@ s32 shop_trade_menu(u8* a1) {
           {
             v76 = 120;
             --mem<u8>(reinterpret_cast<u8*>(v78) + 5211);
-            (&g_frameCount)[53 * *v77 + 832] = set_hiword(P((&g_frameCount)[53 * *v77 + 832]), mem<s32>(v13 + ((s8)a1[46] + at<s16>(a1, 32))));
+            (&g_frameCount)[53 * *v77 + 832] = set_hiword((&g_frameCount)[53 * *v77 + 832], mem<s32>(v13 + ((s8)a1[46] + at<s16>(a1, 32))));
           }
           ++v76;
         }

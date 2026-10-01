@@ -265,9 +265,9 @@ LABEL_69:
         if ( v29 >= v28 )
         {
           v30 = v27 <= v26;
-          v26 = set_loword(P(v26), v27 + v28);
+          v26 = set_loword(v26, v27 + v28);
           if ( !v30 )
-            v26 = set_loword(P(v26), v27 - v28);
+            v26 = set_loword(v26, v27 - v28);
         }
         at<u16>(v2, 66) = P(v26);
         v31 = at<s16>(v2, 68);
@@ -299,9 +299,9 @@ LABEL_69:
           if ( v38 >= v37 )
           {
             v30 = v36 <= v35;
-            v35 = set_loword(P(v35), v36 + v37);
+            v35 = set_loword(v35, v36 + v37);
             if ( !v30 )
-              v35 = set_loword(P(v35), v36 - v37);
+              v35 = set_loword(v35, v36 - v37);
           }
           v39 = 0;
           at<u16>(v2, 60) = P(v35);
@@ -889,9 +889,9 @@ s32 disp_item_menu(u8* a1, u8* a2, task_st* t) {
   if ( v9 >= v8 )
   {
     v10 = v7 <= v6;
-    v6 = set_loword(P(v6), v7 + v8);
+    v6 = set_loword(v6, v7 + v8);
     if ( !v10 )
-      v6 = set_loword(P(v6), v7 - v8);
+      v6 = set_loword(v6, v7 - v8);
   }
   at<u16>(a1, 60) = P(v6);
   v11 = at<s16>(a1, 28);
@@ -1529,9 +1529,9 @@ LABEL_54:
     if ( v27 >= v26 )
     {
       v28 = v25 <= v24;
-      v24 = set_loword(P(v24), v25 + v26);
+      v24 = set_loword(v24, v25 + v26);
       if ( !v28 )
-        v24 = set_loword(P(v24), v25 - v26);
+        v24 = set_loword(v24, v25 - v26);
     }
     v29 = 0;
     at<u16>(v1, 60) = P(v24);
@@ -1607,9 +1607,9 @@ s32 disp_main_menu(u8* a1, u8* a2, task_st* t, u8* a4) {
   if ( v12 >= v11 )
   {
     v13 = v10 <= v9;
-    v9 = set_loword(P(v9), v10 + v11);
+    v9 = set_loword(v9, v10 + v11);
     if ( !v13 )
-      v9 = set_loword(P(v9), v10 - v11);
+      v9 = set_loword(v9, v10 - v11);
   }
   at<u16>(a1, 60) = P(v9);
   v14 = P((s16*)(gc<u8>(0x80327AD4)));
@@ -2002,9 +2002,9 @@ void b_menu_task(task_st* t) {
     if ( v11 >= v10 )
     {
       v12 = v9 <= v8;
-      v8 = set_loword(P(v8), v9 + v10);
+      v8 = set_loword(v8, v9 + v10);
       if ( !v12 )
-        v8 = set_loword(P(v8), v9 - v10);
+        v8 = set_loword(v8, v9 - v10);
     }
     at<u16>(v2, 66) = P(v8);
     v13 = at<s16>(v2, 68);

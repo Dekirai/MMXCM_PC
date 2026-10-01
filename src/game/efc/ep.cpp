@@ -1059,18 +1059,18 @@ void eparts760_move(task_st* t) {
             if ( v61 > 5000.0f )
             {
               if ( v61 > 10000.0f )
-                v62 = set_loword(P(v62), t->at<u16>(236));
+                v62 = set_loword(v62, t->at<u16>(236));
               else
                 v62 = (s32)(f32)((f32)(10.0f * (f32)((f32)(10000.0f - (f32)v61) / 5000.0f)) + 90.0f);
             }
             else
             {
-              v62 = set_loword(P(v62), 100);
+              v62 = set_loword(v62, 100);
             }
           }
           else
           {
-            v62 = set_loword(P(v62), t->at<u16>(236));
+            v62 = set_loword(v62, t->at<u16>(236));
           }
           v63 = at<f32>(v59, 252);
           if ( at<s16>(v59, 256) <= 100 )

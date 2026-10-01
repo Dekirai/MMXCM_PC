@@ -64,7 +64,7 @@ s32 b_post_entry(s16 a1, s16 a2) {
     mem<u32>(&a1) = G<s32>(0x805ABDF8) + 589824;
     mem<u16>(G<s32>(0x805ABDF8) + 615002) = P(a2);
   }
-  result = set_loword(P(result), a1);
+  result = set_loword(result, a1);
   return result;
 }
 

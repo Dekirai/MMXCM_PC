@@ -123,7 +123,7 @@ s32 make_effect(s16 a1, f64 a2, f64 a3, f64 a4, f64 a5, u8* a6, s32* a7, u8* a8,
     s32 result = 0;
 
   G<s32>(0x805ABE3C) = 0;
-  result = set_loword(P(result), a1);
+  result = set_loword(result, a1);
   return result;
 }
 

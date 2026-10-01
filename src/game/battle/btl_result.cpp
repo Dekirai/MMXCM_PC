@@ -191,12 +191,12 @@ s32 disp_result_window(u8* a1) {
 LABEL_42:
       v7 = 24;
       v8 = 328;
-      v9 = set_loword(P(v9), 328);
+      v9 = set_loword(v9, 328);
       goto LABEL_43;
     }
     v7 = 24;
     v8 = 328;
-    v9 = set_loword(P(v9), 328);
+    v9 = set_loword(v9, 328);
     if ( G<s32>(0x804A3838) )
       at<u16>(a1, 338) = 365;
     else
@@ -208,7 +208,7 @@ LABEL_42:
     v80 = v10 ^ 0x80000000;
     v8 = 660;
     v11 = 32.4f;
-    v9 = set_loword(P(v9), 660);
+    v9 = set_loword(v9, 660);
     v12 = (f32)((f64)(s32)(v10));
     v13 = -300.0f;
     at<u32>(a1, 8) = P(v10 + 1);
@@ -245,7 +245,7 @@ LABEL_42:
       {
         v7 = -300;
         v8 = 660;
-        v9 = set_loword(P(v9), 660);
+        v9 = set_loword(v9, 660);
         set_string_num(13, G<s32>(0x804A3838));
         set_string_num(22, G<s32>(0x804A3834));
         set_string_num(23, G<s32>(0x804A383C));
@@ -256,7 +256,7 @@ LABEL_42:
     }
     v7 = 24;
     v8 = 660;
-    v9 = set_loword(P(v9), 660);
+    v9 = set_loword(v9, 660);
     if ( G<s32>(0x804A383C) || G<s32>(0x804A3834) || G<s32>(0x804A3880) )
     {
       if ( G<s32>(0x804A383C) || G<s32>(0x804A3834) || !G<s32>(0x804A3880) )
@@ -542,7 +542,7 @@ LABEL_99:
       v73 = (s32)(f32)((f32)((f32)((f32)v49 * (f32)(1.0f / (f32)((f64)(s32)((v72) ^ 0x80000000)))) * (f32)((f32)((f64)(s32)(at<u32>(a1, 240))) / (f32)((f64)(s32)(v69)))) + (f32)((f64)(s32)((s16)v73)));
     }
     if ( (s16)v73 > 160 )
-      v73 = set_loword(P(v73), 160);
+      v73 = set_loword(v73, 160);
     disp_panel(v8 + 117, v55, v8 + 117 + v73, v54, 0xFFFF00FF, 18, 4);
     v74 = at<u32>(v59, 272);
     if ( v74 != -1 )

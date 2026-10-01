@@ -211,9 +211,9 @@ LABEL_15:
       if ( v9 >= v8 )
       {
         v10 = v7 <= v6;
-        v6 = set_loword(P(v6), v7 + v8);
+        v6 = set_loword(v6, v7 + v8);
         if ( !v10 )
-          v6 = set_loword(P(v6), v7 - v8);
+          v6 = set_loword(v6, v7 - v8);
       }
       at<u16>(v1, 24) = P(v6);
       result = disp_player_chg(P(v1));

@@ -2607,19 +2607,19 @@ void effect344_move(task_st* t) {
     v34 = t->at<s16>(296);
     v35 = -v34;
     if ( (v34 & 0x8000u) == 0 )
-      v35 = set_loword(P(v35), t->at<u16>(296));
+      v35 = set_loword(v35, t->at<u16>(296));
     v36 = name2id("C_KNRN00");
     disp_eob_extra( P(&t->at<u8>(88)), P((u8*)(t->at<u32>(288) + 3864)), v36, v35 | 0xFFFFFF00, 18, 12, P(&t->at<u8>(292)));
     v37 = t->at<s16>(296);
     v38 = -v37;
     if ( (v37 & 0x8000u) == 0 )
-      v38 = set_loword(P(v38), t->at<u16>(296));
+      v38 = set_loword(v38, t->at<u16>(296));
     v39 = name2id("C_KNRN00");
     disp_eob_extra( P(&t->at<u8>(136)), P((u8*)(t->at<u32>(288) + 3864)), v39, v38 | 0xFFFFFF00, 18, 12, P(&t->at<u8>(292)));
     v40 = t->at<s16>(296);
     v41 = -v40;
     if ( (v40 & 0x8000u) == 0 )
-      v41 = set_loword(P(v41), t->at<u16>(296));
+      v41 = set_loword(v41, t->at<u16>(296));
     v42 = name2id("C_KNRN00");
     return disp_eob_extra( P(&t->at<u8>(240)), P((u8*)(t->at<u32>(288) + 3864)), v42, v41 | 0xFFFFFF00, 18, 12, P(&t->at<u8>(292)));
   }
@@ -2686,7 +2686,7 @@ void eparts1671_move(task_st* t) {
     v8 = t->at<s16>(248);
     v9 = -v8;
     if ( (v8 & 0x8000u) == 0 )
-      v9 = set_loword(P(v9), t->at<u16>(248));
+      v9 = set_loword(v9, t->at<u16>(248));
     v10 = name2id("C_BRER01");
     return disp_eob_extra( P(t->at<u32>(184)), P((u8*)(t->at<u32>(240) + 3864)), v10, v9 | 0xFFFFFF00, 18, 12, P(&t->at<u8>(244)));
   }

@@ -1513,7 +1513,7 @@ LABEL_94:
 LABEL_107:
             if ( v50 < 0 )
             {
-              mem<s32>(gc<u8>(0x8057B468) + 4 * (1570 * (v50 & 0x7FFFFFFF) + 958)) = P(set_byte2(P(mem<s32>(gc<u8>(0x8057B468) + 4 * (1570 * (v50 & 0x7FFFFFFF) + 958))), byte2(P(mem<s32>(gc<u8>(0x8057B468) + 4 * (1570 * (v50 & 0x7FFFFFFF) + 958)))) & (~8u)));
+              mem<s32>(gc<u8>(0x8057B468) + 4 * (1570 * (v50 & 0x7FFFFFFF) + 958)) = P(set_byte2(mem<s32>(gc<u8>(0x8057B468) + 4 * (1570 * (v50 & 0x7FFFFFFF) + 958)), byte2(mem<s32>(gc<u8>(0x8057B468) + 4 * (1570 * (v50 & 0x7FFFFFFF) + 958))) & (~8u)));
             }
             else
             {
@@ -2168,12 +2168,12 @@ s32 HandleEvent(s32 a1, u16 a2, u32* a3, s32 a4, u16 a5) {
           if ( v55 <= 127 )
             v56 = v55 & ~(v55 >> 31);
           else
-            v56 = set_lobyte(P(v56), 127);
+            v56 = set_lobyte(v56, 127);
           v57 = v39 + mem<s8>(v54 + 11);
           if ( v57 <= 127 )
             v58 = v57 & ~(v57 >> 31);
           else
-            v58 = set_lobyte(P(v58), 127);
+            v58 = set_lobyte(v58, 127);
           v59 = mem<s32>(gc<u8>(0x805AC294));
           v60 = mem<u32>(a1 + 8) + mem<u16>(v36 + 4);
           if ( mem<s32>(gc<u8>(0x805AC294)) )
@@ -3358,7 +3358,7 @@ s32 StartLayer(s32 a1, s16 a2, s32 a3, s32 a4, char a5, u8 a6, u8 a7, s32 a8, s3
         if ( v29 <= 127 )
           v30 = v29 & ~(v29 >> 31);
         else
-          v30 = set_lobyte(P(v30), 127);
+          v30 = set_lobyte(v30, 127);
         if ( (v28 & 0xC000) == 0 )
         {
           if ( (u16)inpGetMidiCtrl(0x41u, a8, a9) <= 0x1F80u )
@@ -3400,7 +3400,7 @@ s32 StartLayer(s32 a1, s16 a2, s32 a3, s32 a4, char a5, u8 a6, u8 a7, s32 a8, s3
         if ( v35 <= 255 )
           v37 = v35 & ~(v35 >> 31);
         else
-          v37 = set_loword(P(v37), 255);
+          v37 = set_loword(v37, 255);
         v38 = mem<u16>(Macro);
         a2 = v37;
         if ( (v38 & 0xC000) == 0x4000 )
@@ -3500,12 +3500,12 @@ s32 StartKeymap(s32 a1, s16 a2, s32 a3, s32 a4, s32 a5, s32 a6, u8 a7, s32 a8, s
     if ( v30 <= 127 )
       v31 = v30 & ~(v30 >> 31);
     else
-      v31 = set_lobyte(P(v31), 127);
+      v31 = set_lobyte(v31, 127);
     v32 = a2 + mem<u16>(v23 + v24 + 4);
     if ( v32 <= 255 )
       v33 = v32 & ~(v32 >> 31);
     else
-      v33 = set_loword(P(v33), 255);
+      v33 = set_loword(v33, 255);
     v34 = v33;
     if ( (v27 & 0xC000) != 0 )
     {
@@ -3604,12 +3604,12 @@ s32 synthStartSound(s32 a1, char a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32
       if ( v32 <= 127 )
         v33 = v32 & ~(v32 >> 31);
       else
-        v33 = set_lobyte(P(v33), 127);
+        v33 = set_lobyte(v33, 127);
       v34 = v22 + mem<u16>(v25 + v26 + 4);
       if ( v34 <= 255 )
         v35 = v34 & ~(v34 >> 31);
       else
-        v35 = set_loword(P(v35), 255);
+        v35 = set_loword(v35, 255);
       v36 = v35;
       if ( (v29 & 0xC000) != 0 )
       {
@@ -3863,7 +3863,7 @@ LABEL_38:
   }
   if ( mem<u8>(v2 + 289) != 255 )
   {
-    v17 = set_loword(P(v17), inpGetPitchBend(v2));
+    v17 = set_loword(v17, inpGetPitchBend(v2));
     mem<u16>(v2 + 476) = P(v17);
     v17 = (u16)v17;
     goto LABEL_38;
@@ -10998,10 +10998,10 @@ u8* mcmdSetADSR(s32 a1, u32* a2) {
     }
     else
     {
-      v12 = set_hiword(P(v12), (mem<u16>(result) << 8) | (u8)hibyte(mem<u16>(result)));
-      v12 = set_loword(P(v12), (at<u16>(result, 2) << 8) | (u8)hibyte(at<u16>(result, 2)));
-      v13 = set_hiword(P(v13), (at<u16>(result, 4) << 8) | (u8)hibyte(at<u16>(result, 4)));
-      v13 = set_loword(P(v13), (at<u16>(result, 6) << 8) | (u8)hibyte(at<u16>(result, 6)));
+      v12 = set_hiword(v12, (mem<u16>(result) << 8) | (u8)hibyte(mem<u16>(result)));
+      v12 = set_loword(v12, (at<u16>(result, 2) << 8) | (u8)hibyte(at<u16>(result, 2)));
+      v13 = set_hiword(v13, (at<u16>(result, 4) << 8) | (u8)hibyte(at<u16>(result, 4)));
+      v13 = set_loword(v13, (at<u16>(result, 6) << 8) | (u8)hibyte(at<u16>(result, 6)));
       result = P((u8*)hwSetADSR((u8)mem<u32>(a1 + 244), P((u16*)(frame_ + 8)), 0));
     }
     mem<u32>(a1 + 280) |= 0x100u;
@@ -11297,7 +11297,7 @@ s32 mcmdRandomKey(s32 a1, s32* a2) {
     {
       v10 = 0;
     }
-    v5 = set_lobyte(P(v5), v10);
+    v5 = set_lobyte(v5, v10);
     if ( v9 >= 0 )
     {
       v11 = 127;
@@ -11308,7 +11308,7 @@ s32 mcmdRandomKey(s32 a1, s32* a2) {
     {
       v11 = 0;
     }
-    v6 = set_lobyte(P(v6), v11);
+    v6 = set_lobyte(v6, v11);
   }
   else
   {
@@ -11316,7 +11316,7 @@ s32 mcmdRandomKey(s32 a1, s32* a2) {
     v6 = hibyte(mem<s32>(a2));
     if ( v5 > v6 )
     {
-      v6 = set_lobyte(P(v6), byte2(mem<s32>(a2)));
+      v6 = set_lobyte(v6, byte2(mem<s32>(a2)));
       v5 = hibyte(mem<s32>(a2));
     }
   }
@@ -11981,7 +11981,7 @@ s32 varGet(s32 a1, s32 a2, char a3) {
 
   if ( a2 )
   {
-    v3 = set_loword(P(v3), inpGetExCtrl(a1, a3));
+    v3 = set_loword(v3, inpGetExCtrl(a1, a3));
   }
   else
   {
@@ -12025,7 +12025,7 @@ char* mcmdVarCalculation(s32 a1, u32* a2, u8 a3) {
   }
   else
   {
-    v9 = set_loword(P(v9), inpGetExCtrl(a1, v7));
+    v9 = set_loword(v9, inpGetExCtrl(a1, v7));
   }
   v11 = (s16)v9;
   if ( a3 == 4 )
@@ -12037,7 +12037,7 @@ char* mcmdVarCalculation(s32 a1, u32* a2, u8 a3) {
     v13 = byte1(mem<u32>(a2 + (1)));
     if ( byte2(mem<u32>(a2 + (1))) )
     {
-      v14 = set_loword(P(v14), inpGetExCtrl(a1, v13));
+      v14 = set_loword(v14, inpGetExCtrl(a1, v13));
     }
     else
     {
@@ -12181,11 +12181,11 @@ s32 mcmdIfVarCompare(s32 a1, s32* a2, char a3) {
   }
   else if ( !a3 )
   {
-    v3 = set_lobyte(P(v3), v11 == v8);
+    v3 = set_lobyte(v3, v11 == v8);
   }
   v13 = mem<s32>(a2 + (1));
   if ( byte2(v13) )
-    v3 = set_lobyte(P(v3), (u8)v3 == 0);
+    v3 = set_lobyte(v3, (u8)v3 == 0);
   if ( (u8)v3 )
   {
     result = mem<u32>(a1 + 52);
@@ -12588,7 +12588,7 @@ s32 macHandleActive(s32 a1) {
         v18 = v20;
         continue;
       case 7:
-        mem<s32>(gc<u8>(0x805AC354)) = P(set_byte2(P(mem<s32>(gc<u8>(0x805AC354))), 1));
+        mem<s32>(gc<u8>(0x805AC354)) = P(set_byte2(mem<s32>(gc<u8>(0x805AC354)), 1));
         result = mcmdWait(P((u32*)a1), P(P(gc<u8>(0x805AC350))));
         v18 = result;
         continue;
@@ -16560,7 +16560,7 @@ s32 sal_setup_dspvol(u16* a1, u16* a2, s16 a3) {
 
   v3 = (s32)((u64)(1717986919LL * (a3 - (s16)mem<u16>(a2))) >> 32) >> 6;
   mem<u16>(a1) = P(v3 + (v3 >> 31));
-  v3 = set_loword(P(v3), mem<u16>(a1));
+  v3 = set_loword(v3, mem<u16>(a1));
   result = mem<u16>(a2);
   mem<u16>(a2) = P(result + 160 * v3);
   return result;
@@ -20102,7 +20102,7 @@ s32 inpSetRPNInc(s32 a1, u8 a2) {
     v3 = P(P(gc<u8>(0x8059D0F0) + 1 * (144 * (u8)a1)));
     v4 = (u8)v3[9 * a2];
     if ( v4 < 0x18 )
-      v4 = set_lobyte(P(v4), v4 + 1);
+      v4 = set_lobyte(v4, v4 + 1);
     v3[9 * a2] = v4;
     v5 = (u8)a1;
     v6 = 0;
@@ -21814,7 +21814,7 @@ s32 hwSetADSR(s32 a1, u16* a2, u8 a3) {
     mem<u32>(mem<s32>(gc<u8>(0x805AC3D0)) + 248 * a1 + 188) = P(mem<u16>(a2 + (1)));
     v6 = 8 * mem<u16>(a2 + (2));
     if ( v6 > 0x7FFF )
-      v6 = set_loword(P(v6), 0x7FFF);
+      v6 = set_loword(v6, 0x7FFF);
     mem<u16>(mem<s32>(gc<u8>(0x805AC3D0)) + v5 + 192) = P(v6);
     mem<u32>(mem<s32>(gc<u8>(0x805AC3D0)) + v5 + 196) = P(mem<u16>(a2 + (3)));
   }

@@ -5686,7 +5686,7 @@ void pl06_waza156(task_st* t) {
     mem<u32>(v4 + 43324) = P(rand() % 24);
     while ( v13 < mem<u32>(v4 + 43328) )
     {
-      mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(v4 + 8) + 6)) = P(set_hiword(P(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(v4 + 8) + 6))), mem<s16>(gc<u8>(0x805AB950) + 2 * (mem<u8>(gc<u8>(0x80354ED0) + 1 * (4 * mem<u32>(v4 + 43324) + v13))))));
+      mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(v4 + 8) + 6)) = P(set_hiword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(v4 + 8) + 6)), mem<s16>(gc<u8>(0x805AB950) + 2 * (mem<u8>(gc<u8>(0x80354ED0) + 1 * (4 * mem<u32>(v4 + 43324) + v13))))));
       b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(v12 + 43332)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(40)), 100);
       v12 += 4;
       ++v13;

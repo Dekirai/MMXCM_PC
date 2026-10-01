@@ -105,7 +105,7 @@ f32 do_seq2_custom(u8* a1) {
   }
   while ( v6 );
   v9 = P(v3);
-  v10 = set_loword(P(v10), -1);
+  v10 = set_loword(v10, -1);
   v11 = -1;
   v12 = 0;
   v13 = 256;
@@ -133,7 +133,7 @@ f32 do_seq2_custom(u8* a1) {
   if ( v11 >= 0 )
   {
     v15 = P(v3);
-    v16 = set_loword(P(v16), 10000);
+    v16 = set_loword(v16, 10000);
     v17 = -1;
     v18 = 0;
     v19 = 256;

@@ -1723,9 +1723,9 @@ s32 make_npc0(u8* a1, task_st* t) {
     v8 = mem<u32>(task__FPFP7task_st_vP7task_stUl + 144);
     if ( mem<u32>(task__FPFP7task_st_vP7task_stUl + 40) == 7 )
     {
-      v9 = set_loword(P(v9), 10 * hibyte(v8));
-      v10 = set_loword(P(v10), 10 * byte1(v8));
-      v11 = set_loword(P(v11), 10 * byte2(v8));
+      v9 = set_loword(v9, 10 * hibyte(v8));
+      v10 = set_loword(v10, 10 * byte1(v8));
+      v11 = set_loword(v11, 10 * byte2(v8));
     }
     else
     {
@@ -1742,13 +1742,13 @@ s32 make_npc0(u8* a1, task_st* t) {
     v14 = (s16)v11 / 10;
     v15 = (s16)v11 / 10;
     if ( v12 > 255 )
-      v12 = set_loword(P(v12), 255);
+      v12 = set_loword(v12, 255);
     if ( v13 > 255 )
       v13 = 255;
     if ( v14 > 255 )
       v15 = 255;
     if ( (v12 & 0x8000u) != 0 )
-      v12 = set_loword(P(v12), 0);
+      v12 = set_loword(v12, 0);
     if ( (v13 & 0x8000u) != 0 )
       v13 = 0;
     if ( v15 < 0 )

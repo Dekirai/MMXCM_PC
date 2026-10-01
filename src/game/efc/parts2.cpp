@@ -614,18 +614,18 @@ s32 move_260(u8* a1, u8* a2) {
       if ( v6 <= 12500.0 )
       {
         if ( v6 <= 10000.0 )
-          v7 = set_loword(P(v7), 0);
+          v7 = set_loword(v7, 0);
         else
           v7 = (s32)((v6 - 10000.0) * 0.5);
       }
       else
       {
-        v7 = set_loword(P(v7), (s32)((v6 - 12500.0) * 0.5 + 50.0));
+        v7 = set_loword(v7, (s32)((v6 - 12500.0) * 0.5 + 50.0));
       }
     }
     else
     {
-      v7 = set_loword(P(v7), 100);
+      v7 = set_loword(v7, 100);
     }
     v8 = P(mem<u32>(a1 + 92));
     if ( v8 )

@@ -697,7 +697,7 @@ s32 b_set_arc_tbl(s32 a1) {
     {
       v23 = (s16)v2;
       v24 = mem<u32>(G<s32>(0x805ABDF8) + 614676);
-      v2 = set_loword(P(v2), v2 + 1);
+      v2 = set_loword(v2, v2 + 1);
       v25 = P(mem<u32>(gc<u8>(0x803353A4) + 4 * (mem<s16>(G<s32>(0x805ABDF8) + v22 + 1921662))));
       ++mem<u32>(G<s32>(0x805ABDF8) + 614676);
       if ( v25 )
@@ -930,7 +930,7 @@ s32 pl_lvup(s32 a1, s32 a2) {
   if ( !v23 )
     b_pl04_act_trg_lv_check(a2);
   result = (s32)&(&g_frameCount)[v5];
-  (&g_frameCount)[v5 + 838] = set_hiword(P((&g_frameCount)[v5 + 838]), (&g_frameCount)[v5 + 838]);
+  (&g_frameCount)[v5 + 838] = set_hiword((&g_frameCount)[v5 + 838], (&g_frameCount)[v5 + 838]);
   if ( mem<s32>(v16) > 999 )
     mem<s32>(v16) = 999;
   if ( mem<s32>(v17) > 999 )
@@ -1311,7 +1311,7 @@ s32 b_add_judgment_list2(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, s32 a6) {
             do
             {
               if ( mem<s16>(v45) != -1 || v47 )
-                v51 = set_loword(P(v51), mem<u16>(reinterpret_cast<u8*>(v43) + 74));
+                v51 = set_loword(v51, mem<u16>(reinterpret_cast<u8*>(v43) + 74));
               else
                 v51 = mem<u32>(v11 + 4 * mem<s16>(v46) + 43136);
               ++v47;
@@ -2912,7 +2912,7 @@ s32 b_enemy_add(task_st* t, s32 a2, s32 a3) {
   }
   else if ( v56 < 3 || v56 >= 5 )
   {
-    v57 = set_loword(P(v57), a2 - 3);
+    v57 = set_loword(v57, a2 - 3);
   }
   else
   {
@@ -2923,9 +2923,9 @@ s32 b_enemy_add(task_st* t, s32 a2, s32 a3) {
   if ( v58 == -1 )
   {
     if ( (mem<u32>(G<s32>(0x805ABDF8) + 614544) & 0x10000000) != 0 )
-      v58 = set_loword(P(v58), v57 + 155);
+      v58 = set_loword(v58, v57 + 155);
     else
-      v58 = set_loword(P(v58), v57 + 159);
+      v58 = set_loword(v58, v57 + 159);
   }
   mem<u16>(v7 + 318) = P(v58);
   mem<u32>(v7 + 320) = 1;
@@ -3579,7 +3579,7 @@ void b_player_entry(task_st* t) {
     if ( mem<u16>(v9 + 522) == 76 )
       v31 += mem<u8>(gc<u8>(0x80325E0C));
     if ( v31 > 100 )
-      v31 = set_loword(P(v31), 100);
+      v31 = set_loword(v31, 100);
     result = v9 + 0x10000;
     v6 = P((s32*)((char*)v6 + 1));
     mem<u16>(v9 + 42934) = P(v31);

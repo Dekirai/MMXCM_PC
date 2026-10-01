@@ -1168,7 +1168,7 @@ s32 CpSqStart(u32* a1) {
     v22[2] = at<u32>(v8, 8);
     v22[3] = v10;
     TransrateSEPackToSEREQ(P((u8*)v22), (s32)v23);
-    v11 = set_loword(P(v11), v23[0]);
+    v11 = set_loword(v11, v23[0]);
     v12 = v23[1];
   }
   v13 = mem<s32>((char*)(gc<u8>(0x805A2B74)) + v3);
@@ -5226,7 +5226,7 @@ u8* GetSdtInfo(u8* a1, s32 a2, u32* a3, s32* a4) {
           }
           else if ( *i )
           {
-            v23 = set_hibyte(P(v23), i[1]);
+            v23 = set_hibyte(v23, i[1]);
             v11 = i[2];
             v26 = v11 & 0x7F;
             v22 |= (v11 >> 7) & 1;
@@ -5272,7 +5272,7 @@ u8* GetSdtInfo(u8* a1, s32 a2, u32* a3, s32* a4) {
         }
         else if ( *a1 )
         {
-          v23 = set_hibyte(P(v23), a1[1]);
+          v23 = set_hibyte(v23, a1[1]);
           v18 = a1[2];
           v26 = v18 & 0x7F;
           v22 |= (v18 >> 7) & 1;

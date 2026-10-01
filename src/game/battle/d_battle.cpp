@@ -746,13 +746,13 @@ void d_b_menu_battle(task_st* t) {
     mem<s32>(0x80563580) = P(mem<s32>(gc<u8>(0x80348FEC)));
     mem<s32>(0x80563584) = P(mem<s32>(gc<u8>(0x80348FF0)));
     if ( shiword(mem<s32>(gc<u8>(0x80348FE8))) != -1 )
-      mem<s32>(0x8056357C) = P(set_hiword(P(mem<s32>(0x8056357C)), mem<s16>(gc<u8>(0x80348F08) + 2 * (shiword(mem<s32>(gc<u8>(0x80348FE8)))))));
+      mem<s32>(0x8056357C) = P(set_hiword(mem<s32>(0x8056357C), mem<s16>(gc<u8>(0x80348F08) + 2 * (shiword(mem<s32>(gc<u8>(0x80348FE8)))))));
     if ( (s16)mem<s32>(0x8056357C) != -1 )
-      mem<s32>(0x8056357C) = P(set_loword(P(mem<s32>(0x8056357C)), mem<s16>(gc<u8>(0x80348F08) + 2 * ((s16)mem<s32>(0x8056357C)))));
+      mem<s32>(0x8056357C) = P(set_loword(mem<s32>(0x8056357C), mem<s16>(gc<u8>(0x80348F08) + 2 * ((s16)mem<s32>(0x8056357C)))));
     if ( (s16)((u32)(mem<s32>(0x80563580)) >> 16) != -1 )
-      mem<s32>(0x80563580) = P(set_hiword(P(mem<s32>(0x80563580)), mem<s16>(gc<u8>(0x80348F08) + 2 * ((s16)((u32)(mem<s32>(0x80563580)) >> 16)))));
+      mem<s32>(0x80563580) = P(set_hiword(mem<s32>(0x80563580), mem<s16>(gc<u8>(0x80348F08) + 2 * ((s16)((u32)(mem<s32>(0x80563580)) >> 16)))));
     if ( (s16)mem<s32>(0x80563580) != -1 )
-      mem<s32>(0x80563580) = P(set_loword(P(mem<s32>(0x80563580)), mem<s16>(gc<u8>(0x80348F08) + 2 * ((s16)mem<s32>(0x80563580)))));
+      mem<s32>(0x80563580) = P(set_loword(mem<s32>(0x80563580), mem<s16>(gc<u8>(0x80348F08) + 2 * ((s16)mem<s32>(0x80563580)))));
     battle_back__FUx = mem<s32>(gc<u8>(0x80348FF4) + 4 * (2 * at<u32>(v4, 80)));
     v1 = P((u8*)0x80563578u);
   }
@@ -1791,7 +1791,7 @@ s32 d_b_cursor(u8* a1) {
           case 2:
             if ( v3 == 10 )
             {
-              mem<s32>(gc<u8>(0x80348FE4)) = P(set_byte1(P(mem<s32>(gc<u8>(0x80348FE4))), byte1(P(mem<s32>(gc<u8>(0x80348FE4)))) - 1));
+              mem<s32>(gc<u8>(0x80348FE4)) = P(set_byte1(mem<s32>(gc<u8>(0x80348FE4)), byte1(mem<s32>(gc<u8>(0x80348FE4))) - 1));
             }
             else if ( v3 >= 10 )
             {
@@ -1887,7 +1887,7 @@ s32 d_b_cursor(u8* a1) {
           case 2:
             if ( v3 == 10 )
             {
-              mem<s32>(gc<u8>(0x80348FE4)) = P(set_byte1(P(mem<s32>(gc<u8>(0x80348FE4))), byte1(P(mem<s32>(gc<u8>(0x80348FE4)))) + 1));
+              mem<s32>(gc<u8>(0x80348FE4)) = P(set_byte1(mem<s32>(gc<u8>(0x80348FE4)), byte1(mem<s32>(gc<u8>(0x80348FE4))) + 1));
             }
             else if ( v3 >= 10 )
             {
@@ -2013,21 +2013,21 @@ s32 d_b_cursor(u8* a1) {
           }
         }
         if ( shiword(mem<s32>(gc<u8>(0x80348FE8))) < -1 )
-          mem<s32>(gc<u8>(0x80348FE8)) = P(set_hiword(P(mem<s32>(gc<u8>(0x80348FE8))), 109));
+          mem<s32>(gc<u8>(0x80348FE8)) = P(set_hiword(mem<s32>(gc<u8>(0x80348FE8)), 109));
         if ( shiword(mem<s32>(gc<u8>(0x80348FE8))) >= 110 )
-          mem<s32>(gc<u8>(0x80348FE8)) = P(set_hiword(P(mem<s32>(gc<u8>(0x80348FE8))), -1));
+          mem<s32>(gc<u8>(0x80348FE8)) = P(set_hiword(mem<s32>(gc<u8>(0x80348FE8)), -1));
         if ( (s16)mem<s32>(gc<u8>(0x80348FE8)) < -1 )
-          mem<s32>(gc<u8>(0x80348FE8)) = P(set_loword(P(mem<s32>(gc<u8>(0x80348FE8))), 109));
+          mem<s32>(gc<u8>(0x80348FE8)) = P(set_loword(mem<s32>(gc<u8>(0x80348FE8)), 109));
         if ( (s16)mem<s32>(gc<u8>(0x80348FE8)) >= 110 )
-          mem<s32>(gc<u8>(0x80348FE8)) = P(set_loword(P(mem<s32>(gc<u8>(0x80348FE8))), -1));
+          mem<s32>(gc<u8>(0x80348FE8)) = P(set_loword(mem<s32>(gc<u8>(0x80348FE8)), -1));
         if ( shiword(mem<s32>(gc<u8>(0x80348FEC))) < -1 )
-          mem<s32>(gc<u8>(0x80348FEC)) = P(set_hiword(P(mem<s32>(gc<u8>(0x80348FEC))), 109));
+          mem<s32>(gc<u8>(0x80348FEC)) = P(set_hiword(mem<s32>(gc<u8>(0x80348FEC)), 109));
         if ( shiword(mem<s32>(gc<u8>(0x80348FEC))) >= 110 )
-          mem<s32>(gc<u8>(0x80348FEC)) = P(set_hiword(P(mem<s32>(gc<u8>(0x80348FEC))), -1));
+          mem<s32>(gc<u8>(0x80348FEC)) = P(set_hiword(mem<s32>(gc<u8>(0x80348FEC)), -1));
         if ( (s16)mem<s32>(gc<u8>(0x80348FEC)) < -1 )
-          mem<s32>(gc<u8>(0x80348FEC)) = P(set_loword(P(mem<s32>(gc<u8>(0x80348FEC))), 109));
+          mem<s32>(gc<u8>(0x80348FEC)) = P(set_loword(mem<s32>(gc<u8>(0x80348FEC)), 109));
         if ( (s16)mem<s32>(gc<u8>(0x80348FEC)) >= 110 )
-          mem<s32>(gc<u8>(0x80348FEC)) = P(set_loword(P(mem<s32>(gc<u8>(0x80348FEC))), -1));
+          mem<s32>(gc<u8>(0x80348FEC)) = P(set_loword(mem<s32>(gc<u8>(0x80348FEC)), -1));
         v9 = at<u32>(a1, 80);
         if ( v9 >= 0 )
         {
@@ -2142,9 +2142,9 @@ s32 d_b_cursor_common_check(u8* a1) {
   if ( at<s32>(a1, 32) >= 12 )
     at<u32>(a1, 32) = 0;
   if ( sbyte1(mem<s32>(gc<u8>(0x80348FE4))) <= 0 )
-    mem<s32>(gc<u8>(0x80348FE4)) = P(set_byte1(P(mem<s32>(gc<u8>(0x80348FE4))), 4));
+    mem<s32>(gc<u8>(0x80348FE4)) = P(set_byte1(mem<s32>(gc<u8>(0x80348FE4)), 4));
   if ( sbyte1(mem<s32>(gc<u8>(0x80348FE4))) > 4 )
-    mem<s32>(gc<u8>(0x80348FE4)) = P(set_byte1(P(mem<s32>(gc<u8>(0x80348FE4))), 1));
+    mem<s32>(gc<u8>(0x80348FE4)) = P(set_byte1(mem<s32>(gc<u8>(0x80348FE4)), 1));
   if ( !at<u32>(a1, 60) )
   {
     if ( (g_pad[0].trig & 0x800) != 0 )
