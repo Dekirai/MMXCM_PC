@@ -281,6 +281,17 @@ inline s8 shibyte(const MemRef<T>& r) {
     else
         return shibyte(static_cast<u32>(static_cast<T>(r)));
 }
+// IDA types some packed table words as float and takes bytes or halves of
+// them: those read the raw bits, not the converted value.
+#define MMX_WORD_PART(R, name)                                                        template <typename F, std::enable_if_t<std::is_same_v<F, f32>, int> = 0>          inline R name(F f) {                                                                  return name(bits_of(f));                                                      }                                                                                 template <typename T>                                                             inline R name(const MemRef<T>& r) {                                                   if constexpr (std::is_floating_point_v<T>)                                            return name(bits_of(static_cast<f32>(static_cast<T>(r))));                    else                                                                                  return name(static_cast<u32>(static_cast<T>(r)));                         }
+MMX_WORD_PART(u8, hibyte)
+MMX_WORD_PART(u8, byte1)
+MMX_WORD_PART(u8, byte2)
+MMX_WORD_PART(u8, lobyte)
+MMX_WORD_PART(u16, hiword)
+MMX_WORD_PART(u16, loword)
+MMX_WORD_PART(s16, shiword)
+#undef MMX_WORD_PART
 inline s32 shidword(u64 v) { return static_cast<s32>(v >> 32); }
 inline s32 shidword(s64 v) { return static_cast<s32>(static_cast<u64>(v) >> 32); }
 inline u32 lodword(u64 v) { return static_cast<u32>(v); }
