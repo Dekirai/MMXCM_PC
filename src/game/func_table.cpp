@@ -1073,6 +1073,7 @@ void em2b_skill087(task_st* t);
 void em2b_skill086(task_st* t);
 void em2b_chg_req(task_st* t);
 void em2b_disp_task(task_st* t);
+void sub_80136BC8(task_st* t);
 s32 sub_80136BD4(s32 a1);
 void em_skill041(task_st* t);
 void em2f_skill089(task_st* t);
@@ -1109,7 +1110,9 @@ void em37_skill139(task_st* t);
 void em37_disp_task(task_st* t);
 s32 sub_801393CC(s32 a1);
 void em39_skill140(task_st* t);
+void sub_801397F0(task_st* t);
 s32 sub_80139870(s32 a1);
+void sub_801399C8(task_st* t);
 s32 sub_80139A34(s32 a1);
 s32 sub_80139A6C(s32 a1);
 void em_skill062(task_st* t);
@@ -3729,6 +3732,7 @@ const FuncEntry kFuncs[] = {
     {0x801368ECu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em2b_skill086))},
     {0x80136A4Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em2b_chg_req))},
     {0x80136B04u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em2b_disp_task))},
+    {0x80136BC8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&sub_80136BC8))},
     {0x80136BD4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80136BD4))},
     {0x80136C0Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em_skill041))},
     {0x8013716Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em2f_skill089))},
@@ -3765,7 +3769,9 @@ const FuncEntry kFuncs[] = {
     {0x80139320u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em37_disp_task))},
     {0x801393CCu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_801393CC))},
     {0x8013940Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em39_skill140))},
+    {0x801397F0u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&sub_801397F0))},
     {0x80139870u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80139870))},
+    {0x801399C8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&sub_801399C8))},
     {0x80139A34u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80139A34))},
     {0x80139A6Cu, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&sub_80139A6C))},
     {0x80139A90u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&em_skill062))},

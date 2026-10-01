@@ -144,6 +144,7 @@ LONG WINAPI on_divide(EXCEPTION_POINTERS* ep) {
         logged = true;
         log_warn("integer division by zero at %p continued with PowerPC semantics",
                  ep->ExceptionRecord->ExceptionAddress);
+        log_stack(GetCurrentThread(), *ep->ContextRecord);
     }
     return EXCEPTION_CONTINUE_EXECUTION;
 }

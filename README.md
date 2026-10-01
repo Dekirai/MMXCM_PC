@@ -82,7 +82,8 @@ fast-forwards.
 | --- | --- |
 | `--data DIR` | extracted game folder |
 | `--fullscreen`, `--scale N`, `--language N` | as in `settings.ini` |
-| `--frames N` | quit after N frames |
+| `--frames N` | quit after N frames (such runs keep the window hidden and the sound off) |
+| `--show`, `--hidden` | show the window of a `--frames` run / hide any run |
 | `--turbo` | run without frame pacing |
 | `--input FILE` | play a recorded input script (`FRAME BUTTON DURATION` per line) |
 | `--shot-every N`, `--screenshot FILE` | write screenshots (to `shots/`) |

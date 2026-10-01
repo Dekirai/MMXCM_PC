@@ -118,3 +118,42 @@ void damage_mess_disp(task_st* t) {
         disp_sprite(sx, sy, at<s16>(w, 44 + 2 * i), at<u32>(w, 84 + 4 * i), 17, kind, nullptr);
     }
 }
+
+// ------------------------------------------------- enemy request callbacks
+// Three small handlers enemy skills store in the fighter work (IDA left
+// them undefined: they are only reached through those pointers).
+
+// 80136BC8 sub_80136BC8
+void sub_80136BC8(task_st* t) {
+    t->at<u32>(168) = 2;
+}
+
+// 801397F0 sub_801397F0
+void sub_801397F0(task_st* t) {
+    const u32 f = G<s32>(0x805ABDF8) + 43896 * t->at<u32>(156);
+    const s32 state = mem<s16>(f + 8);
+    if (state == 214 || state == 216 || state == 215) {
+        mem<u32>(f + 496) = 0;
+        mem<u32>(f + 400) = 0;
+        mem<u32>(f + 408) = 0;
+        mem<u32>(f + 572) &= ~8u;
+        mem<u32>(f + 568) &= ~2u;
+        t->at<u32>(168) = 2;
+    }
+    ++t->at<u8>(25);
+    t->at<u8>(26) = 0;
+    t->at<u8>(27) = 0;
+}
+
+// 801399C8 sub_801399C8
+void sub_801399C8(task_st* t) {
+    const u32 f = G<s32>(0x805ABDF8) + 43896 * t->at<u32>(156);
+    if (t->at<u8>(26)) return;
+    if (mem<u8>(f + 43713)) {
+        mem<u8>(f + 43713) = 0;
+        mem<u32>(f + 496) = 0;
+        t->at<u32>(168) = 2;
+        t->at<u8>(26) = 0;
+    }
+    ++t->at<u8>(25);
+}
