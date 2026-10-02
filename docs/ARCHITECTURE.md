@@ -140,3 +140,13 @@ writes screenshots and `--dump-audio` the sound. `--boot 1` starts in the
 debug stage select and `--boot 4` in the debug battle menu. Comparing
 screenshots and audio of fixed scripts before and after a change is the
 regression test.
+
+The original game running in Dolphin serves as the reference: the same
+input scripts are replayed there as input movies (the debug boot targets set
+by an Action Replay code), and the port's screenshots are matched against
+Dolphin's frame dumps, allowing for different load times. Cut scenes, menus,
+field areas and battles were compared this way. `--force-seed N` resets the
+game's random state every frame, like an Action Replay code that writes the
+seed in Dolphin, so both runs make the same random decisions. Note that
+Dolphin skips CPU access to the EFB by default (Z peeks return 0, which hides
+the lens flare); reference runs enable it.
