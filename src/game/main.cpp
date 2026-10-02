@@ -200,5 +200,8 @@ int game_main() {
         disp_section();
         exec_cmd(g_dispMode < 2 ? 1 : 2);
         vsync();
+        // test aid: the same random numbers every frame, like an AR code
+        // writing the seed in Dolphin, so runs with different load times match
+        if (host_config().forceSeed >= 0) game_srand(static_cast<u32>(host_config().forceSeed));
     }
 }
