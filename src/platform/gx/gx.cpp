@@ -614,11 +614,24 @@ void GXSetAlphaUpdate(int enable) { g.alphaUpdate = static_cast<u8>(enable); }
 void GXSetDstAlpha(int, u8) {}
 void GXSetCullMode(int mode) { g.cullMode = static_cast<u8>(mode); }
 void GXSetFog(int type, f32 startz, f32 endz, f32 nearz, f32 farz, GXColor color) {
+    // The hardware evaluates fog from the screen depth z of each pixel:
+    // ze = A / (B - z) - C (perspective) or A * z - C (orthographic), with
+    // the parameters the SDK derives here. Equal start/end or near/far mean
+    // no fog (A = 0), as on the console.
     g.fogType = static_cast<u8>(type);
-    g.fogStart = startz;
-    g.fogEnd = endz;
-    g.fogNear = nearz;
-    g.fogFar = farz;
+    if (farz == nearz || endz == startz) {
+        g.fogA = 0.0f;
+        g.fogB = 0.5f;
+        g.fogC = 0.0f;
+    } else if (type & 8) {
+        g.fogA = (farz - nearz) / (endz - startz);
+        g.fogB = 0.0f;
+        g.fogC = (startz - nearz) / (endz - startz);
+    } else {
+        g.fogA = (farz * nearz) / ((farz - nearz) * (endz - startz));
+        g.fogB = farz / (farz - nearz);
+        g.fogC = startz / (endz - startz);
+    }
     color_to_float(color, g.fogColor);
 }
 void GXSetLineWidth(u8 width, int texOffsets) {

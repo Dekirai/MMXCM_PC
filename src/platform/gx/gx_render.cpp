@@ -157,7 +157,7 @@ void upload_uniforms(const ShaderProgram& p) {
     gl.Uniform4fv(p.uLightCos, 8, &cs[0][0]);
     gl.Uniform4fv(p.uLightDist, 8, &ds[0][0]);
     gl.Uniform4f(p.uAlphaRef, static_cast<f32>(g.alphaRef0), static_cast<f32>(g.alphaRef1), 0, 0);
-    gl.Uniform4f(p.uFog, g.fogStart, g.fogEnd, g.fogNear, g.fogFar);
+    gl.Uniform4f(p.uFog, g.fogA, g.fogB, g.fogC, 0.0f);
     gl.Uniform4fv(p.uFogColor, 1, g.fogColor);
 }
 

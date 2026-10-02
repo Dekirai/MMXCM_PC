@@ -111,7 +111,7 @@ struct State {
     u8 colorUpdate = 1, alphaUpdate = 1;
     u8 cullMode = GX_CULL_BACK;
     u8 fogType = 0;
-    f32 fogStart = 0, fogEnd = 0, fogNear = 0, fogFar = 0;
+    f32 fogA = 0, fogB = 0.5f, fogC = 0;  // the SDK's fog parameters (GXSetFog)
     f32 fogColor[4] = {};
     u8 lineWidth = 6, pointSize = 6;
     u8 lineTexOff = 0, pointTexOff = 0;        // GXTexOffset of GXSetLineWidth/GXSetPointSize

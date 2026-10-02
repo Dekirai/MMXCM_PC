@@ -88,7 +88,6 @@ uniform vec4 uLightDist[8];
 out vec4 vClr0;
 out vec4 vClr1;
 out vec3 vTex[8];
-out float vViewZ;
 vec3 xform(vec4 r0, vec4 r1, vec4 r2, vec4 v) { return vec3(dot(r0, v), dot(r1, v), dot(r2, v)); }
 void main() {
     int m = int(aMtx + 0.5) * 3;
@@ -101,7 +100,6 @@ void main() {
     vec4 clip = vec4(dot(uProj[0], vp4), dot(uProj[1], vp4), dot(uProj[2], vp4), dot(uProj[3], vp4));
     clip.z = clip.z * 2.0 + clip.w;
     gl_Position = clip;
-    vViewZ = -vp.z;
     vec4 lit;
     vec3 ldir;
     float dist;
@@ -207,7 +205,6 @@ const char* kFragmentHeader = R"(#version 330 core
 in vec4 vClr0;
 in vec4 vClr1;
 in vec3 vTex[8];
-in float vViewZ;
 uniform sampler2D uSampler[8];
 uniform vec4 uTevColor[4];
 uniform vec4 uKColor[4];
@@ -424,7 +421,12 @@ std::string build_fragment() {
     }
     if (g.fogType != 0) {
         int type = g.fogType & 7;
-        s += "    { float f = clamp((vViewZ - uFog.x) / max(uFog.y - uFog.x, 1e-6), 0.0, 1.0);\n";
+        // hardware fog from the screen depth (GXSetFog's A, B, C in uFog)
+        if (g.fogType & 8)
+            s += "    { float ze = uFog.x * gl_FragCoord.z - uFog.z;\n";
+        else
+            s += "    { float ze = uFog.x == 0.0 ? -uFog.z : uFog.x / (uFog.y - gl_FragCoord.z) - uFog.z;\n";
+        s += "      float f = clamp(ze, 0.0, 1.0);\n";
         if (type == 4)
             s += "      f = 1.0 - exp2(-8.0 * f);\n";
         else if (type == 5)
