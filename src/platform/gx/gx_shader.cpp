@@ -55,6 +55,8 @@ std::string make_key() {
     put(g.alphaOp);
     put(g.alphaComp1);
     put(g.fogType);
+    put(g.drawingPoints ? g.pointTexEnable : static_cast<u8>(0));
+    put(g.drawingPoints ? g.pointTexOff : static_cast<u8>(0));
     return key;
 }
 
@@ -348,7 +350,14 @@ std::string build_fragment() {
         s += "    // stage " + std::to_string(i) + "\n";
         if (hasTex) {
             std::string C = std::to_string(coord);
-            s += "    tex = texture(uSampler[" + std::to_string(t.texMap & 7) + "], vTex[" + C + "].xy / (vTex[" + C +
+            std::string st = "vTex[" + C + "].xy";
+            // Point sprites: with GXEnableTexOffsets(point) the coordinate runs from the vertex value at
+            // the top-left corner to value + 1/N at the bottom-right (N from GXSetPointSize's GXTexOffset).
+            static const int kTexOffsetDiv[8] = {0, 16, 8, 4, 2, 1, 1, 1};
+            const int div = kTexOffsetDiv[g.pointTexOff & 7];
+            if (g.drawingPoints && ((g.pointTexEnable >> coord) & 1) && div)
+                st = "(" + st + " + gl_PointCoord * " + std::to_string(1.0 / div) + ")";
+            s += "    tex = texture(uSampler[" + std::to_string(t.texMap & 7) + "], " + st + " / (vTex[" + C +
                  "].z == 0.0 ? 1.0 : vTex[" + C + "].z))" + swizzle(t.texSwap & 3) + ";\n";
         } else {
             s += "    tex = vec4(1.0);\n";

@@ -86,30 +86,63 @@ int DVDClose(DVDFileInfo* info) {
     return 1;
 }
 
+namespace {
+// Command blocks whose last read was cancelled: DVDGetCommandBlockStatus
+// reports DVD_STATE_CANCELED (10) for them until their next read.
+std::vector<const void*> g_canceled;
+
+void forget_cancel(const void* block) {
+    for (size_t i = 0; i < g_canceled.size(); ++i)
+        if (g_canceled[i] == block) g_canceled.erase(g_canceled.begin() + static_cast<std::ptrdiff_t>(i--));
+}
+
+// DVDCancelAsync on a waiting block: state CANCELED, then the read's callback
+// runs with DVD_RESULT_CANCELED (-3).
+void cancel_request(const Request& r) {
+    forget_cancel(r.info);
+    g_canceled.push_back(r.info);
+    if (r.callback) r.callback(-3, r.info);
+}
+}  // namespace
+
 int DVDReadAsyncPrio(DVDFileInfo* info, void* addr, s32 length, s32 offset, DVDCallback callback, s32) {
+    forget_cancel(info);
     g_queue.push_back(Request{info, addr, length, offset, callback});
     return 1;
 }
 
 int DVDReadPrio(DVDFileInfo* info, void* addr, s32 length, s32 offset, s32) {
+    forget_cancel(info);
     return do_read(info, addr, length, offset);
 }
 
 int DVDGetDriveStatus() { return 0; }
 // The command block is the first member of DVDFileInfo.
 int DVDCancel(void* block) {
-    for (size_t i = 0; i < g_queue.size(); ++i)
-        if (static_cast<void*>(g_queue[i].info) == block) g_queue.erase(g_queue.begin() + static_cast<std::ptrdiff_t>(i--));
+    for (size_t i = 0; i < g_queue.size(); ++i) {
+        if (static_cast<void*>(g_queue[i].info) != block) continue;
+        const Request r = g_queue[i];
+        g_queue.erase(g_queue.begin() + static_cast<std::ptrdiff_t>(i));
+        cancel_request(r);
+        break;
+    }
     return 0;
 }
 int DVDGetCommandBlockStatus(const void* block) {
     for (const Request& r : g_queue)
         if (static_cast<const void*>(r.info) == block) return 1;  // busy
+    for (const void* b : g_canceled)
+        if (b == block) return 10;  // DVD_STATE_CANCELED
     return 0;
 }
 int DVDCancelAll() {
-    g_queue.clear();
-    return 1;
+    // Reads queued by the callbacks are cancelled too, as on the console.
+    while (!g_queue.empty()) {
+        const Request r = g_queue.front();
+        g_queue.pop_front();
+        cancel_request(r);
+    }
+    return 0;
 }
 int DVDCheckDisk() { return 1; }
 

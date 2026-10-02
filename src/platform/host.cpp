@@ -273,7 +273,9 @@ void host_read_pad(int chan, PADStatus* s) {
 }
 
 void host_rumble(int chan, bool on) {
-    if (chan >= 0 && chan < 4 && g_pads[chan]) SDL_RumbleGamepad(g_pads[chan], on ? 0x8000 : 0, on ? 0x8000 : 0, on ? 200 : 0);
+    // PAD_MOTOR_RUMBLE runs until PADControlMotor stops it; SDL ends a rumble after
+    // its duration, so request the longest one (SDL caps it at 0xFFFF ms).
+    if (chan >= 0 && chan < 4 && g_pads[chan]) SDL_RumbleGamepad(g_pads[chan], on ? 0x8000 : 0, on ? 0x8000 : 0, on ? 0xFFFFu : 0);
 }
 
 void host_frame() {

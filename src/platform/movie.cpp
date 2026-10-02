@@ -190,7 +190,16 @@ s32 movie_kick(s32 offset, s32 loop, s32 audioTrack, s32 volume) {
     }
     g_movie.drawnFrames = 0;
     g_movie.startFrame = g_movie.haveFrame ? g_movie.frameIndex + 1 : 0;
-    if (g_movie.hasAudio) audio::queue_start(g_movie.audioRate, static_cast<float>(volume) / 127.0f);
+    if (g_movie.hasAudio) {
+        // The original plays the sound as two MusyX streams (sndStreamMixParameterEx with
+        // volume & 0xFF, pan 0 and 127); hwSetVolume/salCalcVolume map the volume through
+        // MusyX's curve, a big-endian f32 table in the DOL data at 0x803D1698.
+        const u32 v = (static_cast<u32>(volume) & 0xFF) > 127 ? 127u : (static_cast<u32>(volume) & 0xFF);
+        const u32 bits = be32(reinterpret_cast<const u8*>(static_cast<std::uintptr_t>(0x803D1698u + 4u * v)));
+        f32 gain = 0.0f;
+        std::memcpy(&gain, &bits, sizeof(gain));
+        audio::queue_start(g_movie.audioRate, gain);
+    }
     g_movie.state = MOVIE_PLAY;
     return 1;
 }

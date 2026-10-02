@@ -91,7 +91,9 @@ void apply_pixel_state() {
         glDisable(GL_DEPTH_TEST);
         glDepthMask(GL_FALSE);
     }
-    glColorMask(g.colorUpdate, g.colorUpdate, g.colorUpdate, g.alphaUpdate);
+    // The game keeps GXInit's GX_PF_RGB8_Z24 EFB: it has no alpha channel, so alpha writes are
+    // dropped and EFB copies / destination alpha read 0xFF (the clear alpha of 255 stays in the GL EFB).
+    glColorMask(g.colorUpdate, g.colorUpdate, g.colorUpdate, GL_FALSE);
 
     glDisable(GL_COLOR_LOGIC_OP);
     switch (g.blendType) {
@@ -237,6 +239,18 @@ void render_draw(int primitive, const Vertex* v, int count) {
     default: mode = GL_POINTS; break;
     }
     efb_bind();
+    // GX point sizes and line widths are given in 1/6 EFB pixels (GXSetPointSize/GXSetLineWidth).
+    g.drawingPoints = static_cast<u8>(mode == GL_POINTS);
+    // a size or width of 0 covers no pixels
+    if ((mode == GL_POINTS && g.pointSize == 0) || ((mode == GL_LINES || mode == GL_LINE_STRIP) && g.lineWidth == 0))
+        return;
+    if (mode == GL_POINTS) {
+        f32 size = static_cast<f32>(g.pointSize) * static_cast<f32>(g_scale) / 6.0f;
+        glPointSize(size < 1.0f ? 1.0f : size);
+    } else if (mode == GL_LINES || mode == GL_LINE_STRIP) {
+        f32 width = static_cast<f32>(g.lineWidth) * static_cast<f32>(g_scale) / 6.0f;
+        glLineWidth(width < 1.0f ? 1.0f : width);
+    }
     const ShaderProgram& p = shader_for_state();
     gl.UseProgram(p.program);
     upload_uniforms(p);
@@ -265,10 +279,11 @@ void GXCopyDisp(void*, int clear) {
     g_xfbValid = true;
     efb_bind();
     if (clear) {
-        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-        glDepthMask(GL_TRUE);
-        glClearColor(g.clearColor.r / 255.0f, g.clearColor.g / 255.0f, g.clearColor.b / 255.0f,
-                     g.clearColor.a / 255.0f);
+        // Same update enables as GXCopyTex's clear (vsync() sets alpha and Z
+        // update right before this copy for that reason); EFB alpha stays 1.
+        glColorMask(g.colorUpdate, g.colorUpdate, g.colorUpdate, GL_TRUE);
+        glDepthMask(g.zUpdate ? GL_TRUE : GL_FALSE);
+        glClearColor(g.clearColor.r / 255.0f, g.clearColor.g / 255.0f, g.clearColor.b / 255.0f, 1.0f);
         glClearDepth(static_cast<f64>(g.clearZ) / 16777215.0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }

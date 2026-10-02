@@ -41,9 +41,13 @@ void mix(float* out, int frames) {
     if (g_queue.active) {
         const double step = static_cast<double>(g_queue.rate) / kRate;
         const float vol = g_queue.volume;
-        for (int i = 0; i < frames && g_queue.pcm.size() >= 2; ++i) {
-            out[2 * i] += g_queue.pcm[0] / 32768.0f * vol;
-            out[2 * i + 1] += g_queue.pcm[1] / 32768.0f * vol;
+        for (int i = 0; i < frames && g_queue.pcm.size() >= 4; ++i) {
+            // interpolate between the two front frames: the original fed the
+            // sound to MusyX streams, i.e. through the DSP's sample rate
+            // converter, instead of picking every 1.5th sample
+            const float f = static_cast<float>(g_queue.pos);
+            out[2 * i] += (g_queue.pcm[0] + (g_queue.pcm[2] - g_queue.pcm[0]) * f) / 32768.0f * vol;
+            out[2 * i + 1] += (g_queue.pcm[1] + (g_queue.pcm[3] - g_queue.pcm[1]) * f) / 32768.0f * vol;
             g_queue.pos += step;
             while (g_queue.pos >= 1.0 && g_queue.pcm.size() >= 2) {
                 g_queue.pcm.pop_front();

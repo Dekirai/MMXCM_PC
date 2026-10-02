@@ -336,13 +336,9 @@ void GXLoadNrmMtxImm(const Mtx m, u32 id) {
 void GXLoadTexMtxImm(const Mtx m, u32 id, int type) {
     if (id < GX_TEXMTX0 || id >= GX_IDENTITY) return;  // post-transform matrices are not used
     u32 i = (id - GX_TEXMTX0) / 3;
+    // A 2x4 load writes only rows 0-1 (8 words); row 2 of that matrix memory
+    // keeps what an earlier 3x4 load put there.
     std::memcpy(g.texMtx[i], m, sizeof(f32) * (type == GX_MTX2x4 ? 8 : 12));
-    if (type == GX_MTX2x4) {
-        g.texMtx[i][8] = 0;
-        g.texMtx[i][9] = 0;
-        g.texMtx[i][10] = 0;
-        g.texMtx[i][11] = 1;
-    }
 }
 void GXSetCurrentMtx(u32 id) { g.currentMtx = id / 3; }
 void GXSetViewport(f32 x, f32 y, f32 w, f32 h, f32 nearz, f32 farz) {
@@ -625,11 +621,32 @@ void GXSetFog(int type, f32 startz, f32 endz, f32 nearz, f32 farz, GXColor color
     g.fogFar = farz;
     color_to_float(color, g.fogColor);
 }
-void GXSetLineWidth(u8 width, int) { g.lineWidth = width; }
-void GXSetPointSize(u8 size, int) { g.pointSize = size; }
-void GXEnableTexOffsets(int, int, int) {}
-void GXPeekZ(u16, u16, u32* z) {
-    if (z) *z = 0xFFFFFF;
+void GXSetLineWidth(u8 width, int texOffsets) {
+    g.lineWidth = width;
+    g.lineTexOff = static_cast<u8>(texOffsets & 7);
+}
+void GXSetPointSize(u8 size, int texOffsets) {
+    g.pointSize = size;
+    g.pointTexOff = static_cast<u8>(texOffsets & 7);
+}
+void GXEnableTexOffsets(int coord, int lineEnable, int pointEnable) {
+    if (coord < 0 || coord >= kMaxTexGens) return;
+    const u8 bit = static_cast<u8>(1u << coord);
+    g.lineTexEnable = static_cast<u8>(lineEnable ? (g.lineTexEnable | bit) : (g.lineTexEnable & ~bit));
+    g.pointTexEnable = static_cast<u8>(pointEnable ? (g.pointTexEnable | bit) : (g.pointTexEnable & ~bit));
+}
+void GXPeekZ(u16 x, u16 y, u32* z) {
+    if (!z) return;
+    *z = 0xFFFFFF;
+    if (x >= 640 || y >= 448) return;
+    // 24-bit Z of the EFB pixel (0xFFFFFF = far plane) like the hardware's
+    // Z peek. The EFB is stored bottom-up at efb_scale() times the size.
+    const int s = efb_scale();
+    GLfloat depth = 1.0f;
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, efb_framebuffer());
+    glReadPixels(x * s + s / 2, (447 - y) * s + s / 2, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
+    efb_bind();
+    *z = static_cast<u32>(depth * 16777215.0f + 0.5f);
 }
 
 // ---------------------------------------------------------------- textures
@@ -713,12 +730,14 @@ void GXCopyTex(void* dest, int clear) {
     texture_copy_efb(dest, g.texCopySrc[0], g.texCopySrc[1], g.texCopySrc[2], g.texCopySrc[3], g.texCopyDst[0],
                      g.texCopyDst[1]);
     if (clear) {
+        // The copy clear goes through the current color and Z update enables
+        // (pixel engine; Dolphin BPStructs.cpp PE_copy.clear). The EFB has no
+        // alpha (GX_PF_RGB8_Z24), so its alpha stays 1.
         efb_bind();
         glDisable(GL_SCISSOR_TEST);
-        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-        glDepthMask(GL_TRUE);
-        glClearColor(g.clearColor.r / 255.0f, g.clearColor.g / 255.0f, g.clearColor.b / 255.0f,
-                     g.clearColor.a / 255.0f);
+        glColorMask(g.colorUpdate, g.colorUpdate, g.colorUpdate, GL_TRUE);
+        glDepthMask(g.zUpdate ? GL_TRUE : GL_FALSE);
+        glClearColor(g.clearColor.r / 255.0f, g.clearColor.g / 255.0f, g.clearColor.b / 255.0f, 1.0f);
         glClearDepth(static_cast<f64>(g.clearZ) / 16777215.0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }

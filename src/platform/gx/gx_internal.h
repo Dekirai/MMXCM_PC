@@ -114,6 +114,9 @@ struct State {
     f32 fogStart = 0, fogEnd = 0, fogNear = 0, fogFar = 0;
     f32 fogColor[4] = {};
     u8 lineWidth = 6, pointSize = 6;
+    u8 lineTexOff = 0, pointTexOff = 0;        // GXTexOffset of GXSetLineWidth/GXSetPointSize
+    u8 lineTexEnable = 0, pointTexEnable = 0;  // per-texcoord bits of GXEnableTexOffsets
+    u8 drawingPoints = 0;                      // render_draw: current primitive is GX_POINTS
     // textures
     TexObjData texMaps[8] = {};
     bool texMapValid[8] = {};

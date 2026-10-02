@@ -123,7 +123,7 @@ OSTime OSGetTime() {
     static const s64 base = local_seconds_since_2000();
     static const auto start = steady_clock::now();
     s64 us = duration_cast<microseconds>(steady_clock::now() - start).count();
-    return base * static_cast<s64>(OS_TIMER_CLOCK) + us * (OS_TIMER_CLOCK / 1000000);
+    return base * static_cast<s64>(OS_TIMER_CLOCK) + us * (OS_TIMER_CLOCK / 1000) / 1000;
 }
 
 OSTick OSGetTick() { return static_cast<OSTick>(OSGetTime()); }
@@ -167,8 +167,36 @@ void OSPanic(const char* file, int line, const char* fmt, ...) {
 int OSDisableInterrupts() { return 1; }
 int OSEnableInterrupts() { return 1; }
 int OSRestoreInterrupts(int level) { return level; }
-u32 OSGetSoundMode() { return g_soundMode; }
-void OSSetSoundMode(u32 mode) { g_soundMode = mode; }
+namespace {
+// The console keeps the sound mode in SRAM, so a change survives power-off;
+// the port keeps it in save/sram_soundmode.
+std::filesystem::path sound_mode_file() { return host_save_dir() / "sram_soundmode"; }
+bool g_soundModeLoaded = false;
+}  // namespace
+
+u32 OSGetSoundMode() {
+    if (!g_soundModeLoaded) {
+        g_soundModeLoaded = true;
+        FILE* f = nullptr;
+        _wfopen_s(&f, sound_mode_file().wstring().c_str(), L"rb");
+        if (f) {
+            const int c = std::fgetc(f);
+            if (c == 0 || c == 1) g_soundMode = static_cast<u32>(c);
+            std::fclose(f);
+        }
+    }
+    return g_soundMode;
+}
+void OSSetSoundMode(u32 mode) {
+    OSGetSoundMode();        // load first so the stored value cannot overwrite this one
+    g_soundMode = mode & 1;  // SRAM flag: 0 mono, 1 stereo
+    FILE* f = nullptr;
+    _wfopen_s(&f, sound_mode_file().wstring().c_str(), L"wb");
+    if (f) {
+        std::fputc(static_cast<int>(g_soundMode), f);
+        std::fclose(f);
+    }
+}
 u32 OSGetLanguage() { return static_cast<u32>(host_config().language); }
 u32 OSGetEuRgb60Mode() { return g_euRgb60; }
 void OSSetEuRgb60Mode(u32 on) { g_euRgb60 = on; }
@@ -270,8 +298,9 @@ void clamp_trigger(u8& t) {
 void PADClamp(PADStatus* status) {
     for (int i = 0; i < 4; ++i) {
         if (status[i].err != 0) continue;
-        clamp_stick(status[i].stickX, status[i].stickY, 56, 44, 15);
-        clamp_stick(status[i].substickX, status[i].substickY, 44, 31, 15);
+        // ClampRegion at 0x80273790: triggers 30..180, stick 15/72/40, substick 15/59/31
+        clamp_stick(status[i].stickX, status[i].stickY, 72, 40, 15);
+        clamp_stick(status[i].substickX, status[i].substickY, 59, 31, 15);
         clamp_trigger(status[i].triggerL);
         clamp_trigger(status[i].triggerR);
     }

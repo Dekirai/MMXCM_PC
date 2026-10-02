@@ -115,10 +115,14 @@ s16 next_sample(u16* pb) {
     if (cur == hilo(pb, PB_END_HI)) {
         if (pb[PB_LOOPING]) {
             cur = hilo(pb, PB_LOOP_HI);
-            if (format == 0 && !pb[PB_IS_STREAM]) {
+            if (format == 0) {
+                // the loop's predictor/scale always applies (loop addresses lie
+                // behind a frame header); only a stream keeps its history
                 pb[PB_PRED_SCALE] = pb[PB_LOOP_PRED_SCALE];
-                pb[PB_YN1] = pb[PB_LOOP_YN1];
-                pb[PB_YN2] = pb[PB_LOOP_YN2];
+                if (!pb[PB_IS_STREAM]) {
+                    pb[PB_YN1] = pb[PB_LOOP_YN1];
+                    pb[PB_YN2] = pb[PB_LOOP_YN2];
+                }
             }
             ++pb[PB_LOOP_COUNT];
         } else {
@@ -181,11 +185,16 @@ void process_ms(u16* pb, int offset) {
         s32 v = pb[m.volWord];
         const s32 d = (ctrl & m.ramp) ? static_cast<s16>(pb[m.volWord + 1]) : 0;
         s32* dst = &g_buf[m.buffer][offset];
+        s32 last = 0;
         for (int i = 0; i < kPerMs; ++i) {
-            dst[i] += (out[i] * (v & 0xFFFF)) >> 15;
+            last = std::clamp((out[i] * (v & 0xFFFF)) >> 15, -32768, 32767);
+            dst[i] += last;
             v += d;
         }
         pb[m.volWord] = static_cast<u16>(v);
+        // depop: the last sample mixed to this bus; PB order main/auxA/auxB
+        // for L, then R, then S (MusyX's HandleDepopVoice fades it out)
+        pb[PB_DPOP + (m.buffer % 3) * 3 + m.buffer / 3] = static_cast<u16>(last);
     }
 }
 

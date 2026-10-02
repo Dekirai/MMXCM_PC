@@ -178,15 +178,18 @@ void decode(const u8* src, int fmt, int w, int h, const u8* lut, int lutFmt, std
                     pal[0] = decode_rgb565(c0);
                     pal[1] = decode_rgb565(c1);
                     auto ch = [](u32 c, int s) { return (c >> s) & 0xFF; };
+                    // GameCube CMPR (Dolphin DecodeDXTBlock): the two interpolated
+                    // entries are 5/8:3/8 blends, and the transparent entry of a
+                    // 3-colour block keeps the average colour instead of black.
+                    auto mix = [&](int s, u32 w0) { return (ch(pal[0], s) * w0 + ch(pal[1], s) * (8 - w0)) >> 3; };
                     if (c0 > c1) {
-                        pal[2] = rgba((2 * ch(pal[0], 0) + ch(pal[1], 0)) / 3, (2 * ch(pal[0], 8) + ch(pal[1], 8)) / 3,
-                                      (2 * ch(pal[0], 16) + ch(pal[1], 16)) / 3, 255);
-                        pal[3] = rgba((ch(pal[0], 0) + 2 * ch(pal[1], 0)) / 3, (ch(pal[0], 8) + 2 * ch(pal[1], 8)) / 3,
-                                      (ch(pal[0], 16) + 2 * ch(pal[1], 16)) / 3, 255);
+                        pal[2] = rgba(mix(0, 5), mix(8, 5), mix(16, 5), 255);
+                        pal[3] = rgba(mix(0, 3), mix(8, 3), mix(16, 3), 255);
                     } else {
-                        pal[2] = rgba((ch(pal[0], 0) + ch(pal[1], 0)) / 2, (ch(pal[0], 8) + ch(pal[1], 8)) / 2,
-                                      (ch(pal[0], 16) + ch(pal[1], 16)) / 2, 255);
-                        pal[3] = rgba(0, 0, 0, 0);
+                        u32 r = (ch(pal[0], 0) + ch(pal[1], 0)) / 2, gr = (ch(pal[0], 8) + ch(pal[1], 8)) / 2,
+                            bl = (ch(pal[0], 16) + ch(pal[1], 16)) / 2;
+                        pal[2] = rgba(r, gr, bl, 255);
+                        pal[3] = rgba(r, gr, bl, 0);
                     }
                     for (int y = 0; y < 4; ++y) {
                         u8 bits = p[4 + y];
@@ -251,11 +254,26 @@ GLuint texture_get(int map) {
             e.tlutHash = tl && tl->lut ? fnv(tl->lut, tl->entries * 2u, 4) : 0;
             e.frameChecked = g_frame;
             std::vector<u32> pixels;
-            decode(t.image, t.format, t.width, t.height, tl ? tl->lut : nullptr, tl ? tl->format : 0, pixels);
             glBindTexture(GL_TEXTURE_2D, e.texture);
             glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, t.width, t.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-            if (mip) gl.GenerateMipmap(GL_TEXTURE_2D);
+            // GX samples the mip levels stored after the base image (TPL data)
+            // up to the object's max LOD; they are not regenerated from level 0.
+            int maxLevel = 0;
+            if (mip) {
+                int full = 0;
+                while ((t.width >> (full + 1)) > 0 || (t.height >> (full + 1)) > 0) ++full;
+                maxLevel = std::min(static_cast<int>(t.maxLod), full);
+            }
+            const u8* level = t.image;
+            int lw = t.width, lh = t.height;
+            for (int l = 0; l <= maxLevel; ++l) {
+                decode(level, t.format, lw, lh, tl ? tl->lut : nullptr, tl ? tl->format : 0, pixels);
+                glTexImage2D(GL_TEXTURE_2D, l, GL_RGBA8, lw, lh, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+                level += texture_size(t.format, lw, lh);
+                lw = std::max(lw >> 1, 1);
+                lh = std::max(lh >> 1, 1);
+            }
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, maxLevel);
         }
     }
     glBindTexture(GL_TEXTURE_2D, e.texture);
