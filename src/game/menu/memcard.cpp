@@ -201,7 +201,7 @@ LABEL_37:
     if ( !g_discError )
     {
       disp_sprite2(0, 0, P((gc<u8>(0x80312298))), 0xFFFFFFFF, 18, 5);
-      disp_sprite(42, 32 * static_cast<u16>(t->at<u32>(188) >> 16) + 65, 979, v3 | 0xFF000000, 18, 4, nullptr);
+      disp_sprite(42, 32 * static_cast<u16>(t->at<u32>(188)) + 65, 979, v3 | 0xFF000000, 18, 4, nullptr);
       v9 = v8;
       v10 = 0;
       v11 = 74;
@@ -399,7 +399,7 @@ LABEL_37:
         }
         else
         {
-          sprintf(P(v86), P(mem<u32>(gc<u8>(0x80312524) + 4 * (0))), (mem<u32>(v8 + 40 * t->at<u32>(188) + 9824) - 216000 * v45) / 0xE10);
+          sprintf(P(v86), P(mem<u32>(gc<u8>(0x80312524) + 4 * (0))), ((s32)(mem<u32>(v8 + 40 * t->at<u32>(188) + 9824) - 216000 * v45)) / 0xE10);
           v58 = strlen(P(v86));
           v59 = P(v86);
           v60 = 0;
@@ -632,7 +632,8 @@ s32 _as__11MASTER_WORKFRC11MASTER_WORK(u8* a1, u8* a2) {
     v11 = mem<u32>(v8);
     at<u32>(v7, 4) = P(v10);
     v7 += 8;
-    mem<u32>(v7) = v11;
+    mem<u16>(v7) = mem<u16>(v8);
+    mem<u16>(v7 + 2) = mem<u16>(v8 + 2);
     --v9;
   }
   while ( v9 );

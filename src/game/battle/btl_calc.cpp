@@ -3281,7 +3281,7 @@ s32 b_speed_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       }
       else
       {
-        result = (result - mem<u32>(v9 + 324)) / 2;
+        result = ((s32)(result - mem<u32>(v9 + 324))) / 2;
         if ( result >= -25 )
         {
           if ( result > 25 )
@@ -3420,7 +3420,7 @@ s32 b_shield_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       }
       else
       {
-        result = (result - mem<u32>(v9 + 324)) / 2;
+        result = ((s32)(result - mem<u32>(v9 + 324))) / 2;
         if ( result >= -25 )
         {
           if ( result > 25 )
@@ -3558,7 +3558,7 @@ s32 b_armor_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       }
       else
       {
-        result = (result - mem<u32>(v9 + 324)) / 2;
+        result = ((s32)(result - mem<u32>(v9 + 324))) / 2;
         if ( result >= -25 )
         {
           if ( result > 25 )
@@ -3700,7 +3700,7 @@ LABEL_17:
       }
       else
       {
-        result = (result - mem<u32>(v9 + 324)) / 2;
+        result = ((s32)(result - mem<u32>(v9 + 324))) / 2;
         if ( result >= -25 )
         {
           if ( result > 25 )
@@ -3801,7 +3801,7 @@ s32 b_we_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       }
       else
       {
-        result = (result - mem<u32>(v9 + (81))) / 2;
+        result = ((s32)(result - mem<u32>(v9 + (81)))) / 2;
         if ( result >= -25 )
         {
           if ( result > 25 )
@@ -3883,7 +3883,7 @@ s32 b_le_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
       }
       else
       {
-        result = (result - mem<u32>(v8 + 324)) / 2;
+        result = ((s32)(result - mem<u32>(v8 + 324))) / 2;
         if ( result >= -25 )
         {
           if ( result > 25 )
@@ -4034,7 +4034,7 @@ LABEL_27:
     }
     else
     {
-      result = (result - mem<u32>(v9 + 324)) / 2;
+      result = ((s32)(result - mem<u32>(v9 + 324))) / 2;
       if ( result >= -25 )
       {
         if ( result > 25 )
@@ -4195,7 +4195,7 @@ LABEL_27:
     }
     else
     {
-      result = (result - mem<u32>(v9 + 324)) / 2;
+      result = ((s32)(result - mem<u32>(v9 + 324))) / 2;
       if ( result >= -25 )
       {
         if ( result > 25 )
@@ -4356,7 +4356,7 @@ LABEL_27:
     }
     else
     {
-      result = (result - mem<u32>(v9 + 324)) / 2;
+      result = ((s32)(result - mem<u32>(v9 + 324))) / 2;
       if ( result >= -25 )
       {
         if ( result > 25 )
@@ -4517,7 +4517,7 @@ LABEL_27:
     }
     else
     {
-      result = (result - mem<u32>(v9 + 324)) / 2;
+      result = ((s32)(result - mem<u32>(v9 + 324))) / 2;
       if ( result >= -25 )
       {
         if ( result > 25 )
@@ -4678,7 +4678,7 @@ LABEL_27:
     }
     else
     {
-      result = (result - mem<u32>(v9 + 324)) / 2;
+      result = ((s32)(result - mem<u32>(v9 + 324))) / 2;
       if ( result >= -25 )
       {
         if ( result > 25 )
@@ -5949,9 +5949,9 @@ s32 b_main_damage_calc(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, u8* a6) {
   v66 = v14 ^ 0x80000000;
   v67 = v14 ^ 0x80000000;
   v19 = 0.8f;
-  if ( (f32)(1.0f - (f32)((f32)((f64)(s32)(v14)) / 1000.0f)) >= (f64)0.8f )
-    v19 = (f32)(1.0f - (f32)((f32)((f64)(s32)(v14)) / 5000.0f));
-  v20 = (s32)(f32)((f32)((f64)(s32)(v14)) * (f32)v19);
+  if ( (f32)(1.0f - (f32)((f32)((f64)(s32)(((u32)(s64)(v66)) ^ 0x80000000)) / 1000.0f)) >= (f64)0.8f )
+    v19 = (f32)(1.0f - (f32)((f32)((f64)(s32)(((u32)(s64)(v66)) ^ 0x80000000)) / 5000.0f));
+  v20 = (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v67)) ^ 0x80000000)) * (f32)v19);
   v21 = rand();
   v22 = v20 * mem<s16>(gc<u8>(0x8031B268) + 2 * (rol32((v21 << 29) - (v21 >> 31), 3) + (v21 >> 31))) / 100;
   v23 = rand();
@@ -6536,7 +6536,7 @@ s32 b_sub_damage_calc(s32 a1, s32 a2, s32 a3, u8* a4, u8* a5) {
   power__FP11BTL_FIGHTERP17_BTL_JUDGMENT_REQ = b_get_power(P(v11), P(a5));
   v62 = power__FP11BTL_FIGHTERP17_BTL_JUDGMENT_REQ ^ 0x80000000;
   v61 = v8 ^ 0x80000000;
-  v15 = (s32)(f32)((f32)((f64)(s32)(v8)) * (f32)(1.0f + (f32)((f32)((f64)(s32)(power__FP11BTL_FIGHTERP17_BTL_JUDGMENT_REQ)) / 100.0f)));
+  v15 = (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v61)) ^ 0x80000000)) * (f32)(1.0f + (f32)((f32)((f64)(s32)(((u32)(s64)(v62)) ^ 0x80000000)) / 100.0f)));
   if ( (at<u16>(a4, 16) & 0x40) != 0 )
   {
     em_def__FP11BTL_FIGHTERP14BTL_SKILL_DATA = 0;
@@ -6557,7 +6557,7 @@ s32 b_sub_damage_calc(s32 a1, s32 a2, s32 a3, u8* a4, u8* a5) {
   v19 = at<u16>(a4, 22);
   v20 = rol32((v18 << 29) - (v18 >> 31), 3) + (v18 >> 31);
   v21 = v19 & 0xF0;
-  v22 = (s32)(f32)((f32)((f64)(s32)(v15)) * (f32)v17) * mem<s16>(gc<u8>(0x8031B258) + 2 * (v20)) / 100;
+  v22 = (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v63)) ^ 0x80000000)) * (f32)v17) * mem<s16>(gc<u8>(0x8031B258) + 2 * (v20)) / 100;
   if ( v21 == 64 )
   {
     v23 = mem<u32>(v12 + 424);

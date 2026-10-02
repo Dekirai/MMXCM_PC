@@ -2050,15 +2050,16 @@ s32 b_get_status_wep_change(u8* a1, s32 a2, s32 a3) {
 
 // 800D5764 b_get_status_fm_change__FP17B_SUB_GAME_STATUSiii
 s32 b_get_status_fm_change(u8* a1, s32 a2, s32 a3, s32 a4) {
+    alignas(8) u8 frame_[32] = {};  // original stack layout
+    s32& v10 = *reinterpret_cast<s32*>(frame_ + 8);
+    s32& v11 = *reinterpret_cast<s32*>(frame_ + 12);
+    s32& v12 = *reinterpret_cast<s32*>(frame_ + 16);
+    s32& v13 = *reinterpret_cast<s32*>(frame_ + 20);
     s16* v4 = nullptr;
     s32 v5 = 0;
     s32 v6 = 0;
     s32 v7 = 0;
     s32 v8 = 0;
-    s32 v10 = 0;
-    s32 v11 = 0;
-    s32 v12 = 0;
-    s32 v13 = 0;
 
   v4 = P((s16*)&(&g_frameCount)[53 * a2]);
   v5 = mem<s16>(v4 + (1669));

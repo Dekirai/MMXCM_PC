@@ -870,7 +870,7 @@ void b_player_view_task(task_st* t) {
     v7 = mem<u32>((u32)((gc<u8>(0x80345508))) + 4 * (11 * shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v6 + 832))) + 1));
     if ( !v6 && t->at<u32>(56) == 2 )
       v7 = 46;
-    b_make_arc_tbl(1, t->at<u16>(48) + 1, P(mem<u32>(gc<u8>(0x803355B4) + 4 * (v7))));
+    b_make_arc_tbl(1, static_cast<u16>(t->at<u32>(48)) + 1, P(mem<u32>(gc<u8>(0x803355B4) + 4 * (v7))));
     b_make_arc_tbl(2, 99, nullptr);
     load_arc(0);
     ++t->at<u8>(24);

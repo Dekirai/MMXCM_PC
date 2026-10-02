@@ -210,6 +210,6 @@ LABEL_45:
 
 // 8008A220 make_face_viewer__FP7task_st
 void make_face_viewer(task_st* t) {
-  mem<u8>(make_task(face_viewer, P(t), 0x50000000u) + 24) = 0;
+  mem<u8>(reinterpret_cast<u8*>(make_task(face_viewer, P(t), 0x50000000u)) + 24) = 0;
   return set_fade_in();
 }

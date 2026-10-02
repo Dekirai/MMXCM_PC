@@ -342,7 +342,8 @@ s32 enemy_attack(task_st* t, u8* a2, u8* a3) {
             break;
           if ( mem<u16>(a1 + 2) == 49 )
           {
-            ++t->at<u8>(26);
+            a1 = P((u32)t->at<u8>(26));
+            t->at<u8>(26) = P((u8)a1 + 1);
             return (s32)a1;
           }
         }
@@ -797,6 +798,7 @@ void enemy_chg_req(task_st* t) {
     s32 v3 = 0;
     u8* v4 = nullptr;
     s32 v5 = 0;
+    s32 result = 0;
 
   v2 = t->at<u32>(156);
   v3 = G<s32>(0x805ABDF8) + 43896 * v2;
@@ -814,7 +816,8 @@ void enemy_chg_req(task_st* t) {
     if ( mem<s16>(v3 + 234) != v5 )
       mem<u16>(v3 + 234) = P(v5);
   }
-  ++t->at<u8>(25);
+  result = t->at<u8>(25);
+  t->at<u8>(25) = P(result + 1);
   return;
 }
 
@@ -1368,7 +1371,7 @@ void em00_efc_init_task(task_st* t) {
   t->at<u32>(156) = P(mem<u32>(v6 + 156));
   t->at<u32>(152) = 1;
   v12 = mem<u32>(v6 + 156) ^ 0x80000000;
-  make_eparts( 578, (f32)((f64)(s32)(mem<u32>(v6 + 156))), v1, v3, v5, P(&t->at<u8>(168)), P(&t->at<u8>(152)), nullptr, P(t));
+  make_eparts( 578, (f32)((f64)(s32)(((u32)(s64)(v12)) ^ 0x80000000)), v1, v3, v5, P(&t->at<u8>(168)), P(&t->at<u8>(152)), nullptr, P(t));
   v7 = t->at<u32>(12);
   v8 = G<s32>(0x805ABDF8) + 43896 * t->at<u32>(156);
   if ( mem<u16>(v8) )
@@ -1462,10 +1465,10 @@ void em01_efc_task(task_st* t) {
               v14 = (f32)(mem<f32>(v9 + (19)) + mem<f32>(v9 + (22)));
               v15 = (f32)(mem<f32>(v9 + (20)) + mem<f32>(v9 + (23)));
               unit_matrix(P(v25));
-              v29 = (rand() % 501) ^ 0x80000000 | 0x4330000000000000LL;
-              v16 = (f32)((f64)(s32)((rand() % 501)));
-              v30 = ((rand() % 360) << 16) ^ 0x80000000 | 0x4330000000000000LL;
-              v31 = (s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0);
+              v29 = (u32)((rand() % 501) ^ 0x80000000);
+              v16 = (f32)((f64)(s32)(((u32)(s64)(v29)) ^ 0x80000000));
+              v30 = (u32)(((rand() % 360) << 16) ^ 0x80000000);
+              v31 = (s32)(((f64)(s32)(((u32)(s64)(v30)) ^ 0x80000000)) / 360.0);
               rot_x_matrix(v31, P(v25));
               result = make_efc( 0, P(v9 + 39), P(&t->at<u8>(152)), 0, P(t), v13, (f32)((f32)(v27 * (f32)v16) + (f32)v14), (f32)((f32)(v28 * (f32)v16) + (f32)v15), 0.5f);
             }
@@ -1473,10 +1476,10 @@ void em01_efc_task(task_st* t) {
             {
               v17 = 0.0f;
               unit_matrix(P(v25));
-              v31 = (rand() % 1001) ^ 0x80000000 | 0x4330000000000000LL;
-              v18 = (f32)((f64)(s32)((rand() % 1001)));
-              v30 = ((rand() % 360) << 16) ^ 0x80000000 | 0x4330000000000000LL;
-              v29 = (s32)(((f64)(s32)(((rand() % 360) << 16))) / 360.0);
+              v31 = (u32)((rand() % 1001) ^ 0x80000000);
+              v18 = (f32)((f64)(s32)(((u32)(s64)(v31)) ^ 0x80000000));
+              v30 = (u32)(((rand() % 360) << 16) ^ 0x80000000);
+              v29 = (s32)(((f64)(s32)(((u32)(s64)(v30)) ^ 0x80000000)) / 360.0);
               rot_y_matrix(v29, P(v25));
               v19 = (f32)((f32)(v26 * (f32)v18) + (f32)v17);
               v20 = (f32)((f32)(v28 * (f32)v18) + (f32)v17);
@@ -1968,7 +1971,7 @@ void em0a_chg_req(task_st* t) {
     if ( v6 < 60 )
     {
       v9 = v6 ^ 0x80000000;
-      mem<f32>(v4 + 212) = (f32)(mem<f32>(v4 + 43716) * (f32)(1.0f - (f32)((f32)(60.0f - (f32)((f64)(s32)(v6))) / 60.0f))) + (f32)(mem<f32>(v4 + 43720) * (f32)(1.0f - (f32)(1.0f - (f32)((f32)(60.0f - (f32)((f64)(s32)(v6))) / 60.0f))));
+      mem<f32>(v4 + 212) = (f32)(mem<f32>(v4 + 43716) * (f32)(1.0f - (f32)((f32)(60.0f - (f32)((f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000))) / 60.0f))) + (f32)(mem<f32>(v4 + 43720) * (f32)(1.0f - (f32)(1.0f - (f32)((f32)(60.0f - (f32)((f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000))) / 60.0f))));
       return;
     }
     else
@@ -2073,7 +2076,8 @@ void em0c_skill115(task_st* t) {
       }
       else if ( v12 == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
     }
@@ -2583,7 +2587,8 @@ void em10_skill120(task_st* t) {
       v7 = mem<s16>(result + 2);
       if ( v7 == 49 )
       {
-        ++v2[2];
+        result = v2[2];
+        v2[2] = result + 1;
         return;
       }
       if ( v7 == 71 )
@@ -2827,7 +2832,8 @@ void em75_skill144(task_st* t) {
       if ( mem<u16>(result + 2) == 49 )
       {
         mem<u32>(v5 + 336) = 0;
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
     }
@@ -3201,7 +3207,8 @@ void em15_die_task(task_st* t) {
       v4 = mem<s16>(a1 + 2);
       if ( v4 == 49 )
       {
-        ++t->at<u8>(25);
+        a1 = P((u32)t->at<u8>(25));
+        t->at<u8>(25) = P((u8)a1 + 1);
         return;
       }
       if ( v4 == 71 )
@@ -3276,7 +3283,8 @@ void em16_skill146(task_st* t) {
         break;
       if ( mem<u16>(result + 2) == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
     }
@@ -3436,7 +3444,8 @@ s32 sub_8012DF08(s32 result) {
         case 1:
           mem<u32>(result + 40) = P("e16_3");
           mem<u32>(result + 44) = P("e16_wak5");
-          mem<u32>(result + 288) = 2;
+          mem<u16>(result + 288) = 0;
+          mem<u16>(result + 290) = 2;
           break;
         case 2:
           mem<u16>(result + 290) = 3;
@@ -3445,7 +3454,7 @@ s32 sub_8012DF08(s32 result) {
           mem<u16>(result + 288) = 1;
           break;
         case 4:
-          mem<u32>(result + 288) = 2;
+          { mem<u16>(result + 288) = 0; mem<u16>(result + 290) = 2; }
           break;
       }
     }
@@ -3509,7 +3518,8 @@ void em16_die_task(task_st* t) {
       v5 = mem<s16>(a1 + 2);
       if ( v5 == 49 )
       {
-        ++t->at<u8>(25);
+        a1 = P((u32)t->at<u8>(25));
+        t->at<u8>(25) = P((u8)a1 + 1);
         return;
       }
       if ( v5 == 71 )
@@ -3581,7 +3591,8 @@ void em16_extra_open(task_st* t) {
     v6 = name2id(P(mem<u32>(reinterpret_cast<u8*>(v3) + 212)));
     at<u32>(v3, 196) = P(alloc_chr_info(v6));
     mem<u16>(at<u32>(v3, 196) + 8) = 0;
-    mem<u32>(at<u32>(v3, 196) + 12) = 1;
+    mem<u16>(at<u32>(v3, 196) + 12) = 0;
+    mem<u16>(at<u32>(v3, 196) + 14) = 1;
     set_chr_anim(P(mem<u32>(reinterpret_cast<u8*>(v3) + 196)));
     ++v2;
     v3 += 4;
@@ -3733,7 +3744,8 @@ void em17_skill150(task_st* t) {
       if ( mem<u16>(result + 2) == 49 )
       {
         b_mess_entry(mem<s16>(v4 + 12), 0, 76, 1);
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
     }
@@ -3779,7 +3791,8 @@ void em17_die_task(task_st* t) {
       v5 = mem<s16>(a1 + 2);
       if ( v5 == 49 )
       {
-        ++t->at<u8>(25);
+        a1 = P((u32)t->at<u8>(25));
+        t->at<u8>(25) = P((u8)a1 + 1);
         return;
       }
       if ( v5 == 71 )
@@ -4143,7 +4156,8 @@ s32 em18_skill156_entry(u8* a1, u8* a2, s32 a3, task_st* t) {
     mem<u32>(judgment_buf__FP11BTL_FIGHTER + 4) = P(at<u32>(a1, 120) + v21 + 30);
     mem<u16>(judgment_buf__FP11BTL_FIGHTER + 48) = P(at<u32>(a1, 132));
     mem<u16>(judgment_buf__FP11BTL_FIGHTER + 50) = P(a3);
-    mem<u32>(judgment_buf__FP11BTL_FIGHTER + 52) = 3;
+    mem<u16>(judgment_buf__FP11BTL_FIGHTER + 52) = 0;
+    mem<u16>(judgment_buf__FP11BTL_FIGHTER + 54) = 3;
     mem<u16>(judgment_buf__FP11BTL_FIGHTER + 56) = 156;
     mem<u16>(judgment_buf__FP11BTL_FIGHTER + 58) = 1;
     mem<u16>(judgment_buf__FP11BTL_FIGHTER + 60) = 1;
@@ -4162,7 +4176,8 @@ s32 em18_skill156_entry(u8* a1, u8* a2, s32 a3, task_st* t) {
     mem<u16>(judgment_buf__FP11BTL_FIGHTER + 40) = P(v16);
     mem<u16>(judgment_buf__FP11BTL_FIGHTER + 42) = P(v17);
     mem<u16>(judgment_buf__FP11BTL_FIGHTER + 72) = 3;
-    mem<u32>(judgment_buf__FP11BTL_FIGHTER + 74) = 0xFFFF;
+    mem<u16>(judgment_buf__FP11BTL_FIGHTER + 74) = 0;
+    mem<u16>(judgment_buf__FP11BTL_FIGHTER + 76) = 65535;
     mem<u32>(judgment_buf__FP11BTL_FIGHTER + 44) = P(mem<u32>(gc<u8>(0x8033D788) + 2 * (8392)));
     mem<u32>(judgment_buf__FP11BTL_FIGHTER + 64) = 156;
     mem<u16>(judgment_buf__FP11BTL_FIGHTER + 30) = 0;
@@ -4202,7 +4217,8 @@ void em18_skill155(task_st* t) {
       v3 = mem<s16>(result + 2);
       if ( v3 == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
       if ( v3 == 71 )
@@ -4267,7 +4283,8 @@ void em18_skill153(task_st* t) {
       v13 = mem<s16>(result + 2);
       if ( v13 == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
       if ( v13 == 71 )
@@ -4592,6 +4609,10 @@ void em18_extra_open(task_st* t) {
 
 // 8012FAE4 em19_atk_pre_task__FP7task_st
 void em19_atk_pre_task(task_st* t) {
+    alignas(8) u8 frame_[64] = {};  // original stack layout
+    s32& v23 = *reinterpret_cast<s32*>(frame_ + 8);
+    s32& v24 = *reinterpret_cast<s32*>(frame_ + 12);
+    s32& v25 = *reinterpret_cast<s32*>(frame_ + 16);
     s32 v2 = 0;
     s32 v3 = 0;
     s32 v4 = 0;
@@ -4613,9 +4634,6 @@ void em19_atk_pre_task(task_st* t) {
     s32 v20 = 0;
     s32 v21 = 0;
     s32 result = 0;
-    s32 v23 = 0;
-    s32 v24 = 0;
-    s32 v25 = 0;
 
   v2 = G<s32>(0x805ABDF8) + 43896 * t->at<u32>(156);
   v3 = rand() % 100;
@@ -4774,7 +4792,8 @@ void em19_skill158(task_st* t) {
       v10 = mem<s16>(result + 2);
       if ( v10 == 49 )
       {
-        ++v2[2];
+        result = v2[2];
+        v2[2] = result + 1;
         return;
       }
       if ( v10 == 71 )
@@ -5187,7 +5206,8 @@ void em19_die_task(task_st* t) {
       v5 = mem<s16>(a1 + 2);
       if ( v5 == 49 )
       {
-        ++t->at<u8>(25);
+        a1 = P((u32)t->at<u8>(25));
+        t->at<u8>(25) = P((u8)a1 + 1);
         return;
       }
       if ( v5 == 71 )
@@ -5461,7 +5481,8 @@ void em1a_chg_req(task_st* t) {
         v6 = mem<s16>(result + 2);
         if ( v6 == 49 )
         {
-          ++t->at<u8>(25);
+          result = t->at<u8>(25);
+          t->at<u8>(25) = P(result + 1);
           return;
         }
       }
@@ -5559,7 +5580,8 @@ void em1a_die_task(task_st* t) {
       v5 = mem<s16>(a1 + 2);
       if ( v5 == 49 )
       {
-        ++t->at<u8>(25);
+        a1 = P((u32)t->at<u8>(25));
+        t->at<u8>(25) = P((u8)a1 + 1);
         return;
       }
       if ( v5 == 71 )
@@ -5828,7 +5850,8 @@ void em1b_die_task(task_st* t) {
           v5 = mem<s16>(result + 2);
           if ( v5 == 49 )
           {
-            ++t->at<u8>(25);
+            result = t->at<u8>(25);
+            t->at<u8>(25) = P(result + 1);
             return;
           }
           if ( v5 == 71 )
@@ -5873,7 +5896,8 @@ void em1b_skill164(task_st* t) {
       v5 = mem<s16>(result + 2);
       if ( v5 == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
       if ( v5 == 71 )
@@ -5927,7 +5951,8 @@ void em1b_skill163(task_st* t) {
         break;
       if ( mem<u16>(result + 2) == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
     }
@@ -6019,7 +6044,8 @@ void em1c_skill211(task_st* t) {
       v8 = mem<s16>(result + 2);
       if ( v8 == 49 )
       {
-        ++v2[2];
+        result = v2[2];
+        v2[2] = result + 1;
         return;
       }
       if ( v8 == 71 )
@@ -6110,7 +6136,8 @@ void em1c_skill168(task_st* t) {
       v8 = mem<s16>(result + 2);
       if ( v8 == 49 )
       {
-        ++v2[2];
+        result = v2[2];
+        v2[2] = result + 1;
         return;
       }
       if ( v8 == 71 )
@@ -6308,7 +6335,7 @@ void em1c_chg_req(task_st* t) {
       v21 = v9 ^ 0x80000000;
       v10 = t->at<u16>(210);
       v20 = (s16)(t->at<u16>(208) - v10) ^ 0x80000000;
-      t->at<u16>(206) = P(v10 + (s32)(f32)((f32)((f64)(s32)((s16)(t->at<u16>(208) - v10))) * (f32)(1.0f - (f32)((f32)(110.0f - (f32)((f64)(s32)(v9))) / 110.0f))));
+      t->at<u16>(206) = P(v10 + (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v20)) ^ 0x80000000)) * (f32)(1.0f - (f32)((f32)(110.0f - (f32)((f64)(s32)(((u32)(s64)(v21)) ^ 0x80000000))) / 110.0f))));
     }
     else
     {
@@ -6356,19 +6383,18 @@ void em1c_chg_req(task_st* t) {
       ++v4[2];
       mem<u16>(v6 + 44) = 2;
       mem<u16>(v6 + 46) = 255;
-      at<u16>(v4, 148) = 0;
-      at<u16>(v4, 150) = 1;
+      at<u32>(v4, 148) = 1;
       at<u16>(v4, 152) = 1;
       mem<u8>(v6 + 48) = 16;
     }
   }
-  result = at<s16>(v4, 148);
-  at<u16>(v4, 148) = P(result + 8);
-  if ( at<s16>(v4, 148) > 255 )
-    at<u16>(v4, 148) = 255;
-  if ( at<u16>(v4, 150) )
+  result = static_cast<s16>(at<u32>(v4, 148) >> 16);
+  at<u32>(v4, 148) = static_cast<u32>((at<u32>(v4, 148) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(P(result + 8))) & 0xFFFFu) << 16));
+  if ( static_cast<s16>(at<u32>(v4, 148) >> 16) > 255 )
+    at<u32>(v4, 148) = static_cast<u32>((at<u32>(v4, 148) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(255)) & 0xFFFFu) << 16));
+  if ( static_cast<u16>(at<u32>(v4, 148) >> 0) )
   {
-    v12 = at<s16>(v4, 148) | mem<u32>(v6 + 32) & 0xFFFFFF00;
+    v12 = static_cast<s16>(at<u32>(v4, 148) >> 16) | mem<u32>(v6 + 32) & 0xFFFFFF00;
     color__FUlUl = b_get_color(P(mem<u32>(G<s32>(0x805ABDF8) + 614648)), 0x707070FFu);
     v14 = mem<s16>(v6 + 234);
     v15 = color__FUlUl;
@@ -6436,7 +6462,8 @@ void em1c_die_task(task_st* t) {
       v5 = mem<s16>(a1 + 2);
       if ( v5 == 49 )
       {
-        ++t->at<u8>(25);
+        a1 = P((u32)t->at<u8>(25));
+        t->at<u8>(25) = P((u8)a1 + 1);
         return;
       }
       if ( v5 == 71 )
@@ -6664,7 +6691,8 @@ void em1f_skill171(task_st* t) {
       v3 = mem<s16>(result + 2);
       if ( v3 == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
       if ( v3 == 71 )
@@ -6876,7 +6904,8 @@ void em1f_die_task(task_st* t) {
           v5 = mem<s16>(result + 2);
           if ( v5 == 49 )
           {
-            ++t->at<u8>(25);
+            result = t->at<u8>(25);
+            t->at<u8>(25) = P(result + 1);
             return;
           }
           if ( v5 == 71 )
@@ -7013,7 +7042,8 @@ void em20_skill177(task_st* t) {
         break;
       if ( mem<u16>(result + 2) == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
     }
@@ -7467,7 +7497,8 @@ void em20_die_task(task_st* t) {
           v5 = mem<s16>(result + 2);
           if ( v5 == 49 )
           {
-            ++t->at<u8>(25);
+            result = t->at<u8>(25);
+            t->at<u8>(25) = P(result + 1);
             return;
           }
           if ( v5 == 71 )
@@ -7718,7 +7749,8 @@ void em21_die_task(task_st* t) {
           v5 = mem<s16>(result + 2);
           if ( v5 == 49 )
           {
-            ++t->at<u8>(25);
+            result = t->at<u8>(25);
+            t->at<u8>(25) = P(result + 1);
             return;
           }
           if ( v5 == 71 )
@@ -7829,7 +7861,7 @@ void em22_skill184(task_st* t) {
           mem<u16>(v6 + 150) = P(get_atan2( (f32)(mem<f32>(v4 + 72) - mem<f32>(v6 + 72)), (f32)(mem<f32>(v4 + 80) - mem<f32>(v6 + 80))));
           t->at<f32>(184) = (f32)(mem<f32>(v4 + 132) - mem<f32>(v6 + 72)) / (f32)((f64)(s32)(mem<s16>(v11 + 6)));
           v12 = mem<s16>(v11 + 6) ^ 0x80000000;
-          t->at<f32>(188) = (f32)(mem<f32>(v4 + 140) - mem<f32>(v6 + 80)) / (f32)((f64)(s32)(mem<s16>(v11 + 6)));
+          t->at<f32>(188) = (f32)(mem<f32>(v4 + 140) - mem<f32>(v6 + 80)) / (f32)((f64)(s32)(((u32)(s64)(v12)) ^ 0x80000000));
           t->at<u32>(180) = 1;
         }
       }
@@ -7969,7 +8001,8 @@ void em22_die_task(task_st* t) {
       v4 = mem<s16>(a1 + 2);
       if ( v4 == 49 )
       {
-        ++t->at<u8>(25);
+        a1 = P((u32)t->at<u8>(25));
+        t->at<u8>(25) = P((u8)a1 + 1);
         return;
       }
       if ( v4 == 71 )
@@ -8199,7 +8232,8 @@ void em23_die_task(task_st* t) {
           v5 = mem<s16>(result + 2);
           if ( v5 == 49 )
           {
-            ++t->at<u8>(25);
+            result = t->at<u8>(25);
+            t->at<u8>(25) = P(result + 1);
             return;
           }
           if ( v5 == 71 )
@@ -8291,7 +8325,8 @@ void em24_skill185(task_st* t) {
         break;
       if ( mem<u16>(result + 2) == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
     }
@@ -8723,7 +8758,8 @@ void em26_die_task(task_st* t) {
           v5 = mem<s16>(result + 2);
           if ( v5 == 49 )
           {
-            ++t->at<u8>(25);
+            result = t->at<u8>(25);
+            t->at<u8>(25) = P(result + 1);
             return;
           }
           if ( v5 == 71 )
@@ -8794,7 +8830,8 @@ void em_skill061(task_st* t) {
         break;
       if ( mem<u16>(result + 2) == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
     }
@@ -8941,7 +8978,8 @@ void em2b_skill087(task_st* t) {
       v7 = mem<s16>(result + 2);
       if ( v7 == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
       if ( v7 == 71 )
@@ -9003,7 +9041,8 @@ void em2b_skill086(task_st* t) {
       v5 = mem<s16>(result + 2);
       if ( v5 == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
       if ( v5 == 71 )
@@ -9403,7 +9442,8 @@ void em2f_skill089(task_st* t) {
           break;
         if ( mem<u16>(result + 2) == 49 )
         {
-          ++t->at<u8>(26);
+          result = t->at<u8>(26);
+          t->at<u8>(26) = P(result + 1);
           return;
         }
       }
@@ -9777,7 +9817,8 @@ void em32_skill093(task_st* t) {
         break;
       if ( mem<u16>(result + 2) == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
     }
@@ -9832,7 +9873,8 @@ void em32_skill092(task_st* t) {
         break;
       if ( mem<u16>(result + 2) == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
     }
@@ -9921,7 +9963,8 @@ void em33_skill090(task_st* t) {
           break;
         if ( mem<u16>(result + 2) == 49 )
         {
-          ++t->at<u8>(26);
+          result = t->at<u8>(26);
+          t->at<u8>(26) = P(result + 1);
           return;
         }
       }
@@ -10878,7 +10921,8 @@ LABEL_17:
           break;
         if ( mem<u16>(result + 2) == 49 )
         {
-          ++t->at<u8>(26);
+          result = t->at<u8>(26);
+          t->at<u8>(26) = P(result + 1);
           return;
         }
       }
@@ -11251,7 +11295,8 @@ void em77_skill130(task_st* t) {
         if ( mem<u16>(result + 2) == 49 )
         {
           mem<u32>(v4 + 336) = 0;
-          ++t->at<u8>(26);
+          result = t->at<u8>(26);
+          t->at<u8>(26) = P(result + 1);
           return;
         }
       }
@@ -11294,7 +11339,8 @@ void em77_skill129(task_st* t) {
       v5 = mem<s16>(result + 2);
       if ( v5 == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
       if ( v5 == 71 )
@@ -11341,7 +11387,8 @@ void em77_skill128(task_st* t) {
       v5 = mem<s16>(result + 2);
       if ( v5 == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
       if ( v5 == 71 )
@@ -11388,7 +11435,8 @@ void em77_skill127(task_st* t) {
       v5 = mem<s16>(result + 2);
       if ( v5 == 49 )
       {
-        ++t->at<u8>(26);
+        result = t->at<u8>(26);
+        t->at<u8>(26) = P(result + 1);
         return;
       }
       if ( v5 == 71 )

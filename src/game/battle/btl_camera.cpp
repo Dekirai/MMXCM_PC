@@ -103,7 +103,7 @@ void battle_eye(task_st* t) {
   rot_y_matrix(at<u16>(v1, 18), P(v1 + 36));
   trans_matrix(at<f32>(v1, 24), at<f32>(v1, 28), at<f32>(v1, 32), P(v1 + 36));
   v10 = ((at<u32>(v1, 20) / 2) << 16) ^ 0x80000000;
-  v6 = get_tan((s32)(((f64)(s32)(((at<u32>(v1, 20) / 2) << 16))) / 360.0));
+  v6 = get_tan((s32)(((f64)(s32)(((u32)(s64)(v10)) ^ 0x80000000)) / 360.0));
   set_camera(P(v1 + 36), (f32)(448.0f / (f32)(2.0f * (f32)v6)));
   if ( (g_pad[1].trig & 0x800) != 0 )
   {
@@ -118,9 +118,9 @@ void battle_eye(task_st* t) {
     print_dfont(32, 268, "FREE CAMERA MODE", 0xFFFFFFFF, 17, 0);
   else
     print_dfont(32, 268, "FIX  CAMERA MODE", 0xFFFFFFFF, 17, 0);
-  str__FPce = P((char*)make_str( "%7d %7d %7d", (s32)at<f32>(v1, 24)));
+  str__FPce = P((char*)make_str( "%7d %7d %7d", (s32)at<f32>(v1, 24), (s32)at<f32>(v1, 28), (s32)at<f32>(v1, 32)));
   print_dfont(32, 284, P(str__FPce), 0xFFFFFFFF, 17, 0);
-  v8 = P((char*)make_str("%7d %7d %7d", at<s16>(v1, 16)));
+  v8 = P((char*)make_str("%7d %7d %7d", at<s16>(v1, 16), at<s16>(v1, 18), at<u32>(v1, 20)));
   return print_dfont(32, 300, P(v8), 0xFFFFFFFF, 17, 0);
 }
 
@@ -131,17 +131,9 @@ s32 free_camera(u8* a1) {
     f32& v3 = *reinterpret_cast<f32*>(frame_ + 16);
     f32 (&v4)[2] = *reinterpret_cast<f32 (*)[2]>(frame_ + 20);
     f32& v5 = *reinterpret_cast<f32*>(frame_ + 28);
-    u32 (&v6)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 32);
-    u32 (&v7)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 44);
     MATRIX (&v8)[52] = *reinterpret_cast<MATRIX (*)[52]>(frame_ + 56);
     s32 result = 0;
 
-  v7[0] = mem<s32>(gc<u8>(0x8026DA90));
-  v7[1] = mem<s32>(gc<u8>(0x8026DA94));
-  v7[2] = mem<s32>(gc<u8>(0x8026DA98));
-  v6[0] = mem<s32>(gc<u8>(0x8026DA9C));
-  v6[1] = mem<s32>(gc<u8>(0x8026DAA0));
-  v6[2] = mem<s32>(gc<u8>(0x8026DAA4));
   if ( g_pad[1].cstickLevel )
   {
     if ( g_pad[1].cstickAngle < -8192 || g_pad[1].cstickAngle > 0x2000 )
@@ -171,8 +163,8 @@ s32 free_camera(u8* a1) {
     mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) + 30.0f;
   if ( (g_pad[1].held & 0x20) != 0 )
     mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) - 30.0f;
-  rot_trans_vect(P((u8*)v6), P((u8*)v2), P(v8));
-  rot_trans_vect(P((u8*)v7), P((u8*)v4), P(v8));
+  rot_trans_vect(P((u8*)gc<u8>(0x8026DA9C)), P((u8*)v2), P(v8));
+  rot_trans_vect(P((u8*)gc<u8>(0x8026DA90)), P((u8*)v4), P(v8));
   result = (u16)g_pad[1].held;
   if ( (g_pad[1].held & 0x100) != 0 )
   {
@@ -235,7 +227,7 @@ void make_battle_eye(task_st* t) {
   rot_y_matrix(mem<u16>(v1 + 18), P((u8*)(v1 + 36)));
   trans_matrix(mem<f32>(v1 + 24), mem<f32>(v1 + 28), mem<f32>(v1 + 32), P((u8*)(v1 + 36)));
   v4 = ((mem<u32>(v1 + 20) / 2) << 16) ^ 0x80000000;
-  v2 = get_tan((s32)(((f64)(s32)(((mem<u32>(v1 + 20) / 2) << 16))) / 360.0));
+  v2 = get_tan((s32)(((f64)(s32)(((u32)(s64)(v4)) ^ 0x80000000)) / 360.0));
   set_camera(P((u8*)(v1 + 36)), (f32)(448.0f / (f32)(2.0f * (f32)v2)));
   G<u8>(0x805ABDEC) = 0;
   mem<u8>(v1) = 0;

@@ -12,6 +12,7 @@ void script05(task_st* t);
 // 801CC7E8 script05__FP7task_st
 void script05(task_st* t) {
     f32* v1 = nullptr;
+    f32 cam_[6] = {};
     s32 v3 = 0;
     u64 v4 = 0;
     s32 v5 = 0;
@@ -642,36 +643,27 @@ LABEL_20:
     case 0x176:
     case 0x177:
     case 0x178:
-      v25 = &v88;
-      v26 = (s32*)(gc<u8>(0x802736A4));
-      v27 = 12;
-      do
-      {
-        v28 = v26[1];
-        v26 += 2;
-        v29 = *v26;
-        mem<u32>(reinterpret_cast<u8*>(v25) + 4) = v28;
-        v25 += 8;
-        *(u32*)v25 = v29;
-        --v27;
-      }
-      while ( v27 );
-      v30 = t->at<s16>(40);
-      switch ( v30 )
+      // the camera records (six floats each) of the big-endian table at 0x802736A8
+      switch ( t->at<s16>(40) )
       {
         case 365:
-          v1 = (f32*)&v89;
+          for ( s32 k = 0; k < 6; ++k )
+            cam_[k] = rdf32(gc<u8>(0x802736A8) + 4 * k);
           break;
         case 374:
-          v1 = (f32*)&v90;
+          for ( s32 k = 0; k < 6; ++k )
+            cam_[k] = rdf32(gc<u8>(0x802736C0) + 4 * k);
           break;
         case 375:
-          v1 = (f32*)&v91;
+          for ( s32 k = 0; k < 6; ++k )
+            cam_[k] = rdf32(gc<u8>(0x802736D8) + 4 * k);
           break;
         case 376:
-          v1 = (f32*)&v92;
+          for ( s32 k = 0; k < 6; ++k )
+            cam_[k] = rdf32(gc<u8>(0x802736F0) + 4 * k);
           break;
       }
+      v1 = cam_;
       a1 = (u32)t->at<u8>(24);
       if ( (s8)a1 == 2 )
       {
@@ -736,39 +728,31 @@ LABEL_20:
     case 0x17A:
     case 0x17B:
     case 0x17C:
-      p_saved_lr = &saved_lr;
-      v34 = (s32*)gc<u8>(0x80273704);
-      v35 = 15;
-      do
-      {
-        v36 = v34[1];
-        v34 += 2;
-        v37 = *v34;
-        mem<u32>(reinterpret_cast<u8*>(p_saved_lr) + 4) = v36;
-        p_saved_lr += 8;
-        *(u32*)p_saved_lr = v37;
-        --v35;
-      }
-      while ( v35 );
-      v38 = t->at<s16>(40);
-      switch ( v38 )
+      // the camera records (six floats each) of the big-endian table at 0x80273708
+      switch ( t->at<s16>(40) )
       {
         case 366:
-          v1 = (f32*)&v83;
+          for ( s32 k = 0; k < 6; ++k )
+            cam_[k] = rdf32(gc<u8>(0x80273708) + 4 * k);
           break;
         case 377:
-          v1 = (f32*)&v84;
+          for ( s32 k = 0; k < 6; ++k )
+            cam_[k] = rdf32(gc<u8>(0x80273720) + 4 * k);
           break;
         case 378:
-          v1 = (f32*)&v85;
+          for ( s32 k = 0; k < 6; ++k )
+            cam_[k] = rdf32(gc<u8>(0x80273738) + 4 * k);
           break;
         case 379:
-          v1 = (f32*)&v86;
+          for ( s32 k = 0; k < 6; ++k )
+            cam_[k] = rdf32(gc<u8>(0x80273750) + 4 * k);
           break;
         case 380:
-          v1 = (f32*)&v87;
+          for ( s32 k = 0; k < 6; ++k )
+            cam_[k] = rdf32(gc<u8>(0x80273768) + 4 * k);
           break;
       }
+      v1 = cam_;
       a1 = (u32)t->at<u8>(24);
       if ( (s8)a1 == 2 )
       {

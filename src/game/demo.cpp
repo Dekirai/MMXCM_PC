@@ -729,7 +729,7 @@ LABEL_8:
     v2 += 6;
   }
   while ( v1 < 10 );
-  return reinterpret_cast<f32*>(&v13)[1];
+  return (f32)v13;
 }
 
 // 80050120 hokan_bgm_key__FP9DEMO_WORK
@@ -939,7 +939,7 @@ LABEL_6:
       }
     }
   }
-  return reinterpret_cast<f32*>(&v8)[1];
+  return (f32)v8;
 }
 
 // 800504F0 hokan_fcs_key__FP9DEMO_WORK
@@ -2189,7 +2189,7 @@ f32 hokan_chr_key(u8* a1) {
         {
           mem<u16>(v15 + 8) = v16;
           mem<u16>(mem<u32>(reinterpret_cast<u8*>(v2) + 104) + 12) = -9 * (1 - (mem<s32>(reinterpret_cast<u8*>(v2) + 96) >> 1));
-          mem<u16>(mem<u32>(reinterpret_cast<u8*>(v2) + 104) + 14) = static_cast<s16>(mem<u32>(reinterpret_cast<u8*>(v2) + 96) >> 16) & 1;
+          mem<u16>(mem<u32>(reinterpret_cast<u8*>(v2) + 104) + 14) = mem<u32>(reinterpret_cast<u8*>(v2) + 96) & 1;
           set_chr_anim(P(mem<u32>(reinterpret_cast<u8*>(v2) + 104)));
         }
       }
@@ -2197,7 +2197,7 @@ f32 hokan_chr_key(u8* a1) {
       {
         mem<u16>(mem<u32>(reinterpret_cast<u8*>(v2) + 104) + 8) = v2[40];
         mem<u16>(mem<u32>(reinterpret_cast<u8*>(v2) + 104) + 12) = 0;
-        mem<u16>(mem<u32>(reinterpret_cast<u8*>(v2) + 104) + 14) = static_cast<s16>(mem<u32>(reinterpret_cast<u8*>(v2) + 96) >> 16) & 1;
+        mem<u16>(mem<u32>(reinterpret_cast<u8*>(v2) + 104) + 14) = mem<u32>(reinterpret_cast<u8*>(v2) + 96) & 1;
         set_chr_anim(P(mem<u32>(reinterpret_cast<u8*>(v2) + 104)));
       }
       v17 = v2[41];
@@ -2340,7 +2340,7 @@ LABEL_17:
     }
     v2 += 56;
   }
-  return reinterpret_cast<f32*>(&v1)[1];
+  return (f32)v1;
 }
 
 // 80052310 hokan_obj_key__FP9DEMO_WORK
@@ -2533,7 +2533,7 @@ LABEL_8:
     v3 += 20;
     ++v2;
   }
-  return reinterpret_cast<f32*>(&v1)[1];
+  return (f32)v1;
 }
 
 // 80052774 hokan_mdl_key__FP9DEMO_WORK
@@ -2751,7 +2751,7 @@ LABEL_8:
     v3 += 24;
     ++v2;
   }
-  return reinterpret_cast<f32*>(&v1)[1];
+  return (f32)v1;
 }
 
 // 80052C20 do_cel__FP9DEMO_WORK
@@ -3735,7 +3735,7 @@ void demo(task_st* t) {
         mem<u16>(reinterpret_cast<u8*>(v26) + 100) = 0;
         mem<u16>(mem<u32>(reinterpret_cast<u8*>(v26) + 104) + 8) = mem<u16>(reinterpret_cast<u8*>(v26) + 80);
         mem<u16>(mem<u32>(reinterpret_cast<u8*>(v26) + 104) + 12) = 0;
-        mem<u16>(mem<u32>(reinterpret_cast<u8*>(v26) + 104) + 14) = static_cast<u16>(mem<u32>(reinterpret_cast<u8*>(v26) + 96) >> 16) & 1;
+        mem<u16>(mem<u32>(reinterpret_cast<u8*>(v26) + 104) + 14) = mem<u32>(reinterpret_cast<u8*>(v26) + 96) & 1;
         set_chr_anim(P(mem<u32>(reinterpret_cast<u8*>(v26) + 104)));
         v26 += 112;
         ++v27;

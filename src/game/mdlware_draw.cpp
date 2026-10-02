@@ -898,7 +898,18 @@ static void draw_sprite(cmd_st* c) {
     set_render_state(12);
     set_render_state(c->at<s32>(20));
     const SpritePattern& p = sprite_pattern(c->at<s16>(12));
-    const RECT* clip = c->at<RECT*>(24);
+    // the clip rectangle is task work (native) or a table in the DOL
+    // (big-endian, e.g. the cockpit's turn-order rects)
+    const RECT* clipp = c->at<RECT*>(24);
+    RECT clipv{};
+    if (clipp) {
+        const auto a = reinterpret_cast<std::uintptr_t>(clipp);
+        clipv.x0 = mem<s16>(a);
+        clipv.y0 = mem<s16>(a + 2);
+        clipv.x1 = mem<s16>(a + 4);
+        clipv.y1 = mem<s16>(a + 6);
+    }
+    const RECT* clip = clipp ? &clipv : nullptr;
     f32 x = c->at<s16>(8), y = c->at<s16>(10);
     f32 texW = p.texW, texH = p.texH;
     s32 u = p.u, v = p.v;
@@ -1108,8 +1119,10 @@ void set_focus(s16 a1, f32 v) {
 void set_battle_shadow(VECTOR3D* eye, VECTOR3D* target) {
     Vec e, t;
     if (eye) {
-        e = Vec{eye->x, eye->y, eye->z};
-        t = Vec{target->x, target->y, target->z};
+        // pointers into the battle table in the DOL (big-endian)
+        const auto ea = reinterpret_cast<std::uintptr_t>(eye), ta = reinterpret_cast<std::uintptr_t>(target);
+        e = Vec{mem<f32>(ea), mem<f32>(ea + 4), mem<f32>(ea + 8)};
+        t = Vec{mem<f32>(ta), mem<f32>(ta + 4), mem<f32>(ta + 8)};
     } else {
         e = Vec{0.0f, -12000.0f, 6000.0f};
         t = Vec{0.0f, 0.0f, 0.0f};

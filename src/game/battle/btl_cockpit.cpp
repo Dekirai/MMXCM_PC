@@ -130,8 +130,8 @@ s32 disp_fs_navi(u8* a1) {
                   v13 = mem<u32>(G<s32>(0x805ABDF8) + 614600);
                   v30 = (mem<s16>(gc<u8>(0x802B8E6C)) / 2) ^ 0x80000000;
                   v33 = (mem<s16>(gc<u8>(0x802B8E6E)) / 2) ^ 0x80000000;
-                  v32 = (s32)(f32)(v25 - (f32)((f64)(s32)((mem<s16>(gc<u8>(0x802B8E6C)) / 2))));
-                  v35 = (s32)(f32)(v24 - (f32)((f64)(s32)((mem<s16>(gc<u8>(0x802B8E6E)) / 2))));
+                  v32 = (s32)(f32)(v25 - (f32)((f64)(s32)(((u32)(s64)(v30)) ^ 0x80000000)));
+                  v35 = (s32)(f32)(v24 - (f32)((f64)(s32)(((u32)(s64)(v33)) ^ 0x80000000)));
                   if ( (v13 & 4) != 0 )
                     disp_sprite(v32, v35, 188, 0xFFFFFFFF, 18, 5, nullptr);
                 }
@@ -326,7 +326,7 @@ s32 disp_fs(u8* a1) {
           v15 = (mem<s16>(gc<u8>(0x802B8E54)) / 2) ^ 0x80000000;
           v19 = (s32)(f32)(20.0f + v13);
           v9 = v19;
-          v17 = (s32)(f32)(v14 - (f32)((f64)(s32)((mem<s16>(gc<u8>(0x802B8E54)) / 2))));
+          v17 = (s32)(f32)(v14 - (f32)((f64)(s32)(((u32)(s64)(v15)) ^ 0x80000000)));
           v10 = v17;
           if ( v8 <= 25 )
           {
@@ -363,6 +363,10 @@ s32 disp_fs(u8* a1) {
 
 // 800F84F8 disp_navi__FP19BATTLE_COCKPIT_WORK
 s32 disp_navi(u8* a1) {
+    alignas(8) u8 frame_[64] = {};  // original stack layout
+    s32& v16 = *reinterpret_cast<s32*>(frame_ + 16);
+    s32& v17 = *reinterpret_cast<s32*>(frame_ + 20);
+    s32& v18 = *reinterpret_cast<s32*>(frame_ + 24);
     s32 v1 = 0;
     u16* v2 = nullptr;
     s32 v3 = 0;
@@ -378,9 +382,6 @@ s32 disp_navi(u8* a1) {
     u32 v13 = 0;
     s16 v14 = 0;
     s32 result = 0;
-    s32 v16 = 0;
-    s32 v17 = 0;
-    s32 v18 = 0;
 
   v1 = 0;
   v2 = P((gc<u8>(0x805AB878)));
@@ -1574,7 +1575,7 @@ s32 disp_data(u8* a1) {
     v44 = at<u32>(v7, 32);
     if ( v44 != 100 && (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )
     {
-      v45 = 160 * (at<u32>(v7, 36) - v44) / 100;
+      v45 = 160 * ((s32)(at<u32>(v7, 36) - v44)) / 100;
       disp_panel(v43 + 98 + v45 - 2, v41, v43 + 98 + v45 + 2, v8 + 22, 0xFF0000FF, 17, 4);
     }
     if ( (mem<u32>(G<s32>(0x805ABDF8) + 1921544) == v6 || mem<u16>(G<s32>(0x805ABDF8) + 2 * at<u32>(v7, 20) + 616964)) && (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )

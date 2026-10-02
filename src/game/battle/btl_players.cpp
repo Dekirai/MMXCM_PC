@@ -1808,7 +1808,7 @@ f32 b_get_atk_pos(u8* a1, u8* a2, f64 a3, s16 a4) {
   at<f32>(a1, 4) = v11;
   v12 = at<f32>(a2, 8);
   at<f32>(a1, 8) = at<f32>(a2, 8) + v15[0].z;
-  return reinterpret_cast<f32*>(&v12)[1];
+  return (f32)v12;
 }
 
 // 8013E51C b_pl01_act_trg_lv_check__Fi
@@ -2995,18 +2995,12 @@ void pl02_final_strike(task_st* t) {
 // 80140890 p02_motion_adjust__FP11BTL_FIGHTER
 s32 p02_motion_adjust(u8* a1) {
     alignas(8) u8 frame_[448] = {};  // original stack layout
-    u32 (&v28)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 8);
-    u32 (&v29)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 20);
     f32& v30 = *reinterpret_cast<f32*>(frame_ + 32);
     f32& v31 = *reinterpret_cast<f32*>(frame_ + 36);
     f32& v32 = *reinterpret_cast<f32*>(frame_ + 40);
-    u32 (&v33)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 44);
-    u32 (&v34)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 56);
     f32& v35 = *reinterpret_cast<f32*>(frame_ + 68);
     f32& v36 = *reinterpret_cast<f32*>(frame_ + 72);
     f32& v37 = *reinterpret_cast<f32*>(frame_ + 76);
-    u32 (&v38)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 80);
-    u32 (&v39)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 92);
     f32& v40 = *reinterpret_cast<f32*>(frame_ + 104);
     f32& v41 = *reinterpret_cast<f32*>(frame_ + 108);
     f32& v42 = *reinterpret_cast<f32*>(frame_ + 112);
@@ -3081,12 +3075,6 @@ s32 p02_motion_adjust(u8* a1) {
       mul_matrix(P(a1 + 156), P((u8*)(at<u32>(a1, 252) + 48 * mem<u32>(v6) + 792)), P((u8*)&v51));
       rot_trans_vect(P((gc<u8>(0x80354C4C))), P(v44), P((u8*)&v51));
       mul_matrix(P(a1 + 156), P((u8*)(at<u32>(a1, 252) + 48 * mem<u32>(v6) + 792)), P((u8*)&v51));
-      v38[0] = mem<s32>(gc<u8>(0x8026FB88));
-      v38[1] = mem<s32>(gc<u8>(0x8026FB8C));
-      v38[2] = mem<s32>(gc<u8>(0x8026FB90));
-      v39[0] = mem<s32>(gc<u8>(0x8026FB94));
-      v39[1] = mem<s32>(gc<u8>(0x8026FB98));
-      v39[2] = mem<s32>(gc<u8>(0x8026FB9C));
       v50[0] = v51;
       v50[1] = v52;
       v50[2] = v53;
@@ -3099,14 +3087,14 @@ s32 p02_motion_adjust(u8* a1) {
       v50[9] = v60;
       v50[10] = v61;
       v50[11] = v62;
-      rot_vect(P((u8*)v38), P((u8*)&v40), P((u8*)v50));
+      rot_vect(P((u8*)gc<u8>(0x8026FB88)), P((u8*)&v40), P((u8*)v50));
       v9 = get_sqrt((f32)((f32)(v40 * v40) + (f32)(v42 * v42)));
       atan2__Fff = get_atan2(-v41, v9);
       v11 = get_atan2(v40, v42);
       rot_y_matrix(-v11, P((u8*)v50));
       v12 = atan2__Fff;
       rot_x_matrix(-atan2__Fff, P((u8*)v50));
-      rot_vect(P((u8*)v39), P((u8*)&v40), P((u8*)v50));
+      rot_vect(P((u8*)gc<u8>(0x8026FB94)), P((u8*)&v40), P((u8*)v50));
       get_atan2(v41, v40);
       v13 = v45;
       v14 = get_cos(atan2__Fff);
@@ -3115,12 +3103,6 @@ s32 p02_motion_adjust(u8* a1) {
       rot_z_matrix(mem<u16>(v5 + 12 * mem<u32>(v6) + 4), P((u8*)&v51));
       rot_y_matrix(mem<u16>(v5 + 12 * mem<u32>(v6) + 2), P((u8*)&v51));
       rot_x_matrix(mem<u16>(v5 + 12 * mem<u32>(v6)), P((u8*)&v51));
-      v33[0] = mem<s32>(gc<u8>(0x8026FB88));
-      v33[1] = mem<s32>(gc<u8>(0x8026FB8C));
-      v33[2] = mem<s32>(gc<u8>(0x8026FB90));
-      v34[0] = mem<s32>(gc<u8>(0x8026FB94));
-      v34[1] = mem<s32>(gc<u8>(0x8026FB98));
-      v34[2] = mem<s32>(gc<u8>(0x8026FB9C));
       v49[0] = v51;
       v49[1] = v52;
       v49[2] = v53;
@@ -3133,26 +3115,20 @@ s32 p02_motion_adjust(u8* a1) {
       v49[9] = v60;
       v49[10] = v61;
       v49[11] = v62;
-      rot_vect(P((u8*)v33), P((u8*)&v35), P((u8*)v49));
+      rot_vect(P((u8*)gc<u8>(0x8026FB88)), P((u8*)&v35), P((u8*)v49));
       v16 = get_sqrt((f32)((f32)(v35 * v35) + (f32)(v37 * v37)));
       v17 = get_atan2(-v36, v16);
       v18 = get_atan2(v35, v37);
       rot_y_matrix(-v18, P((u8*)v49));
       v19 = v17;
       rot_x_matrix(-v17, P((u8*)v49));
-      rot_vect(P((u8*)v34), P((u8*)&v35), P((u8*)v49));
+      rot_vect(P((u8*)gc<u8>(0x8026FB94)), P((u8*)&v35), P((u8*)v49));
       v20 = get_atan2(v36, v35);
       unit_matrix(P((u8*)&v51));
       rot_z_matrix(v20, P((u8*)&v51));
       v64 = (s32)(f32)((f32)(32768.0f * (f32)v15) / 3.1415927f);
       rot_x_matrix(v19 + v64 - v12, P((u8*)&v51));
       rot_y_matrix(v18, P((u8*)&v51));
-      v28[0] = mem<s32>(gc<u8>(0x8026FBA0));
-      v28[1] = mem<s32>(gc<u8>(0x8026FBA4));
-      v28[2] = mem<s32>(gc<u8>(0x8026FBA8));
-      v29[0] = mem<s32>(gc<u8>(0x8026FBAC));
-      v29[1] = mem<s32>(gc<u8>(0x8026FBB0));
-      v29[2] = mem<s32>(gc<u8>(0x8026FBB4));
       v48[0] = v51;
       v48[1] = v52;
       v48[2] = v53;
@@ -3165,14 +3141,14 @@ s32 p02_motion_adjust(u8* a1) {
       v48[9] = v60;
       v48[10] = v61;
       v48[11] = v62;
-      rot_vect(P((u8*)v28), P((u8*)&v30), P((u8*)v48));
+      rot_vect(P((u8*)gc<u8>(0x8026FBA0)), P((u8*)&v30), P((u8*)v48));
       v21 = get_sqrt((f32)((f32)(v31 * v31) + (f32)(v32 * v32)));
       v22 = v21;
       v23 = get_atan2(-v31, v32);
       v24 = get_atan2(v30, v22);
       rot_x_matrix(-v23, P((u8*)v48));
       rot_y_matrix(-v24, P((u8*)v48));
-      rot_vect(P((u8*)v29), P((u8*)&v30), P((u8*)v48));
+      rot_vect(P((u8*)gc<u8>(0x8026FBAC)), P((u8*)&v30), P((u8*)v48));
       v25 = get_atan2(v31, v30);
       mem<u16>(v5 + 12 * mem<u32>(v6)) = P(v23);
       mem<u16>(v5 + 12 * mem<u32>(v6) + 2) = P(v24);
@@ -3971,7 +3947,7 @@ void p04_bun_task(task_st* t) {
     else
     {
       v19 = mem<s16>(a1 + 264) ^ 0x80000000;
-      v7 = (f32)(mem<f32>(v4 + 184) * (f32)((f64)(s32)(mem<s16>(a1 + 264))));
+      v7 = (f32)(mem<f32>(v4 + 184) * (f32)((f64)(s32)(((u32)(s64)(v19)) ^ 0x80000000)));
       unit_matrix(P(a1 + 268));
       scale_matrix( (f32)(mem<f32>(v6 + 216) * (f32)(mem<f32>(v6 + 208) * mem<f32>(v6 + 212))), (f32)(mem<f32>(v6 + 220) * (f32)(mem<f32>(v6 + 208) * mem<f32>(v6 + 212))), (f32)(mem<f32>(v6 + 224) * (f32)(mem<f32>(v6 + 208) * mem<f32>(v6 + 212))), P(v2 + 244));
       rot_y_matrix(0x8000, P(v2 + 244));
@@ -4056,7 +4032,7 @@ void pl04_waza150(task_st* t) {
         {
           t->at<u16>(178) = 0;
           v16 = mem<s16>(v13 + (3)) ^ 0x80000000;
-          t->at<f32>(184) = (f64)(s32)(mem<s16>(v13 + (3)));
+          t->at<f32>(184) = (f64)(s32)(((u32)(s64)(v16)) ^ 0x80000000);
         }
         else if ( v12 >= 1 )
         {
@@ -4067,7 +4043,7 @@ void pl04_waza150(task_st* t) {
         {
           t->at<u16>(178) = 1;
           v15 = mem<s16>(v13 + (3)) ^ 0x80000000;
-          t->at<f32>(188) = (f32)((f64)(s32)(mem<s16>(v13 + (3)))) / (f32)((f64)(s32)(mem<s16>(v13 + (4))));
+          t->at<f32>(188) = (f32)((f64)(s32)(((u32)(s64)(v15)) ^ 0x80000000)) / (f32)((f64)(s32)(mem<s16>(v13 + (4))));
         }
       }
     }

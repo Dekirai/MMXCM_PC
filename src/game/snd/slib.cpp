@@ -2396,7 +2396,7 @@ s32 CpInitSoundDriver(u32* a1) {
   mem<s32>(gc<u8>(0x805AC4B4)) = 0;
   OSCreateAlarm(P(P(gc<u8>(0x805A47F8))));
   v24 = OS_BUS_CLOCK / 0xFA0u;
-  v14 = _cvt_dbl_usll(0.5 * ((f64)(u32)(OS_BUS_CLOCK / 0xFA0u)));
+  v14 = _cvt_dbl_usll(0.5 * ((f64)(u32)((u32)(s64)(v24))));
   v15 = OSGetTick();
   OSSetPeriodicAlarm(P(P(gc<u8>(0x805A47F8))), v15, v14, reinterpret_cast<u32>(&my500microsecTimerHandler));
   OSCreateAlarm(P(P(gc<u8>(0x805A47D0))));
@@ -4874,7 +4874,7 @@ s32 smgrAllocateStereo(s32 a1, s32 a2, char a3, char a4, s32 a5, char a6, s32 a7
       {
         v54 = mem<u16>(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v52))) + 16) + 128);
         v55 = a7 ^ 0x80000000;
-        v49 = (u32)(8.0 * (((f64)(u32)(mem<u16>(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v52))) + 16) + 128))) / 1000.0 * ((f64)(s32)(a7)) / 14.0)) & 0xFFFFFFE0;
+        v49 = (u32)(8.0 * (((f64)(u32)((u32)(s64)(v54))) / 1000.0 * ((f64)(s32)(((u32)(s64)(v55)) ^ 0x80000000)) / 14.0)) & 0xFFFFFFE0;
       }
       if ( mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v52))) + 296) )
       {
@@ -5057,7 +5057,7 @@ s32 smgrAllocateMonoral(s32 a1, char a2, char a3, char a4, s32 a5, char a6, s32 
     {
       v34 = mem<u16>(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v33))) + 16) + 128);
       v35 = a7 ^ 0x80000000;
-      v30 = (u32)(8.0 * (((f64)(u32)(mem<u16>(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v33))) + 16) + 128))) / 1000.0 * ((f64)(s32)(a7)) / 14.0)) & 0xFFFFFFE0;
+      v30 = (u32)(8.0 * (((f64)(u32)((u32)(s64)(v34))) / 1000.0 * ((f64)(s32)(((u32)(s64)(v35)) ^ 0x80000000)) / 14.0)) & 0xFFFFFFE0;
     }
     if ( mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v33))) + 296) )
     {
@@ -5488,7 +5488,8 @@ s32 ClearSlotStatus(s32 a1) {
   mem<u16>(a1) = -1;
   mem<u32>(a1 + 4) = -1;
   mem<u32>(a1 + 8) = 0;
-  mem<u16>(a1 + 16) = 1;
+  mem<u8>(a1 + 16) = 0;
+  mem<u8>(a1 + 17) = 1;
   mem<u8>(a1 + 18) = 0;
   mem<u8>(a1 + 19) = 0;
   mem<u8>(a1 + 20) = 0;
@@ -5618,7 +5619,7 @@ s32* Stream_Vol_All(s16 a1) {
 
   v2 = a1 ^ 0x80000000;
   mem<s32>(gc<u8>(0x805A2B9C)) = 2;
-  mem<s32>(gc<u8>(0x805A2BA0)) = P(((s16)(s32)(f32)(0.8f * (f32)((f64)(s32)(a1))) << 8) | 0xFF00FF);
+  mem<s32>(gc<u8>(0x805A2BA0)) = P(((s16)(s32)(f32)(0.8f * (f32)((f64)(s32)(((u32)(s64)(v2)) ^ 0x80000000))) << 8) | 0xFF00FF);
   return CpCall_SndDriver(2686976, (s32)(gc<u8>(0x805A2B94)));
 }
 
@@ -5902,7 +5903,7 @@ s32* Stream_Load_Start_Stereo(s16 a1) {
   if ( g_gameMode == 4 )
   {
     v4 = g_bgmVolume ^ 0x80000000;
-    v2 = ((s16)(s32)(f32)(0.75f * (f32)((f64)(s32)(g_bgmVolume))) << 8) | (sbyte1(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1))) << 16) | shibyte(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1)));
+    v2 = ((s16)(s32)(f32)(0.75f * (f32)((f64)(s32)(((u32)(s64)(v4)) ^ 0x80000000))) << 8) | (sbyte1(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1))) << 16) | shibyte(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1)));
   }
   else
   {

@@ -80,7 +80,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA564), 1382);
       do
       {
-        if ( *(u32*)v3 != 10 )
+        if ( rds32(v3) != 10 )
           make_itembox(P(v3), P(t));
         ++v4;
         v3 += 20;
@@ -98,7 +98,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA564), 1382);
       do
       {
-        if ( *(u32*)v5 != 10 )
+        if ( rds32(v5) != 10 )
           make_itembox(P(v5), P(t));
         ++v6;
         v5 += 20;
@@ -119,7 +119,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA578), 1383);
       do
       {
-        if ( *(u32*)v7 != 10 )
+        if ( rds32(v7) != 10 )
           make_itembox(P(v7), P(t));
         ++v8;
         v7 += 20;
@@ -137,7 +137,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA564), 1382);
       do
       {
-        if ( *(u32*)v9 != 10 )
+        if ( rds32(v9) != 10 )
           make_itembox(P(v9), P(t));
         ++v10;
         v9 += 20;
@@ -155,7 +155,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA564), 1382);
       do
       {
-        if ( *(u32*)v11 != 10 )
+        if ( rds32(v11) != 10 )
           make_itembox(P(v11), P(t));
         ++v12;
         v11 += 20;
@@ -176,7 +176,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA578), 1384);
       do
       {
-        if ( *(u32*)v14 != 10 )
+        if ( rds32(v14) != 10 )
           make_itembox(P(v14), P(t));
         ++v13;
         v14 += 20;
@@ -197,7 +197,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA578), 1385);
       do
       {
-        if ( *(u32*)v16 != 10 )
+        if ( rds32(v16) != 10 )
           make_itembox(P(v16), P(t));
         ++v15;
         v16 += 20;
@@ -218,7 +218,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA578), 1386);
       do
       {
-        if ( *(u32*)v18 != 10 )
+        if ( rds32(v18) != 10 )
           make_itembox(P(v18), P(t));
         ++v17;
         v18 += 20;
@@ -239,7 +239,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA578), 1387);
       do
       {
-        if ( *(u32*)v20 != 10 )
+        if ( rds32(v20) != 10 )
           make_itembox(P(v20), P(t));
         ++v19;
         v20 += 20;
@@ -260,7 +260,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA578), 1388);
       do
       {
-        if ( *(u32*)v22 != 10 )
+        if ( rds32(v22) != 10 )
           make_itembox(P(v22), P(t));
         ++v21;
         v22 += 20;
@@ -281,7 +281,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA578), 1389);
       do
       {
-        if ( *(u32*)v24 != 10 )
+        if ( rds32(v24) != 10 )
           make_itembox(P(v24), P(t));
         ++v23;
         v24 += 20;
@@ -305,7 +305,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA58C), 1391);
       do
       {
-        if ( *(u32*)v26 != 10 )
+        if ( rds32(v26) != 10 )
           make_itembox(P(v26), P(t));
         ++v25;
         v26 += 20;
@@ -329,7 +329,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA58C), 1393);
       do
       {
-        if ( *(u32*)v28 != 10 )
+        if ( rds32(v28) != 10 )
           make_itembox(P(v28), P(t));
         ++v27;
         v28 += 20;
@@ -356,7 +356,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA5A0), 1396);
       do
       {
-        if ( *(u32*)v30 != 10 )
+        if ( rds32(v30) != 10 )
           make_itembox(P(v30), P(t));
         ++v29;
         v30 += 20;
@@ -383,7 +383,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA5A0), 1399);
       do
       {
-        if ( *(u32*)v32 != 10 )
+        if ( rds32(v32) != 10 )
           make_itembox(P(v32), P(t));
         ++v31;
         v32 += 20;
@@ -410,7 +410,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA5A0), 1402);
       do
       {
-        if ( *(u32*)v34 != 10 )
+        if ( rds32(v34) != 10 )
           make_itembox(P(v34), P(t));
         ++v33;
         v34 += 20;
@@ -437,7 +437,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA5A0), 1405);
       do
       {
-        if ( *(u32*)v36 != 10 )
+        if ( rds32(v36) != 10 )
           make_itembox(P(v36), P(t));
         ++v35;
         v36 += 20;
@@ -464,7 +464,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA5A0), 1408);
       do
       {
-        if ( *(u32*)v38 != 10 )
+        if ( rds32(v38) != 10 )
           make_itembox(P(v38), P(t));
         ++v37;
         v38 += 20;
@@ -491,7 +491,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA5A0), 1411);
       do
       {
-        if ( *(u32*)v40 != 10 )
+        if ( rds32(v40) != 10 )
           make_itembox(P(v40), P(t));
         ++v39;
         v40 += 20;
@@ -518,7 +518,7 @@ void set_houmotu(task_st* t) {
       wr16(gc<u8>(0x802FA5A0), 1414);
       do
       {
-        if ( *(u32*)v42 != 10 )
+        if ( rds32(v42) != 10 )
           make_itembox(P(v42), P(t));
         ++v41;
         v42 += 20;
@@ -611,19 +611,14 @@ void script04(task_st* t) {
     u64 v94 = 0;
     s16 v95 = 0;
     u64 v96 = 0;
-    u32 v97[2] = {};
-    u32 v98[2] = {};
-    u32 v99[3] = {};
+    u32 v99[4] = {};
     f64 v104 = 0;
   v13 = t->at<s16>(40) - 309;
   result = rds32(gc<u8>(0x80251CF4));
-  v98[0] = rd8(gc<u8>(0x805B02D8));
-  v98[1] = rd8(gc<u8>(0x805B02DC));
-  v97[0] = rd8(gc<u8>(0x805B02E0));
-  v97[1] = rd8(gc<u8>(0x805B02E4));
   v99[0] = rds32(gc<u8>(0x80251CE8));
   v99[1] = rds32(gc<u8>(0x80251CEC));
   v99[2] = rds32(gc<u8>(0x80251CF0));
+  v99[3] = rds32(gc<u8>(0x80251CF4));  // v100[0] follows v99[] on the stack
   wr32(gc<u8>(0x80251C84) + 4 * (0), rds32(gc<u8>(0x80251CF4)));
   switch ( v13 )
   {
@@ -1141,7 +1136,7 @@ LABEL_41:
           result = (s32)(gc<u8>(0x803E0000));
           if ( g_plMode == 2 )
           {
-            v53 = *((u16*)v98 + v1);
+            v53 = rd16(gc<u8>(0x805B02D8) + 2 * v1);
             g_plMode = 5;
             g_plTargetYaw = v53 << 14;
             g_plStep = 0;
@@ -1153,8 +1148,8 @@ LABEL_41:
       {
         flag_on(918);
         v50 = 6 * v1;
-        v51 = rdf32(gc<u8>(0x80251C84) + v50 + 3);
-        g_plTargetX = rdf32(gc<u8>(0x80251C84) + v50 + 1);
+        v51 = rdf32(gc<u8>(0x80251C84) + 4 * (v50 + 3));
+        g_plTargetX = rdf32(gc<u8>(0x80251C84) + 4 * (v50 + 1));
         g_plTargetZ = v51;
         g_plMode = 3;
         g_plStep = 0;
@@ -1197,8 +1192,8 @@ LABEL_41:
         t->at<u8>(25) = v61;
         if ( v61 > 10 )
         {
-          v62 = rdf32(gc<u8>(0x80251C84) + v60 / 4 + 6);
-          g_plTargetX = rdf32(gc<u8>(0x80251C84) + v60 / 4 + 4);
+          v62 = rdf32(gc<u8>(0x80251C84) + 4 * (v60 / 4 + 6));
+          g_plTargetX = rdf32(gc<u8>(0x80251C84) + 4 * (v60 / 4 + 4));
           g_plTargetZ = v62;
           g_plMode = 3;
           g_plStep = 0;
@@ -1224,7 +1219,7 @@ LABEL_41:
           else
           {
             v63 = t->at<u8>(25) + 1;
-            v64 = *((s16*)v97 + v1);
+            v64 = rds16(gc<u8>(0x805B02E0) + 2 * v1);
             t->at<u8>(25) = v63;
             if ( v63 > v64 )
               flag_off(918);

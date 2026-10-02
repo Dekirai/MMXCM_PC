@@ -519,7 +519,7 @@ LABEL_144:
   v70 = Stream_Check(2);
   v71 = Stream_Check(1);
   v72 = Stream_Check(0);
-  v73 = P((char*)make_str("%d %d %d", v72));
+  v73 = P((char*)make_str("%d %d %d", v72, v71, v70));
   print_dfont(144, 148, P(v73), 0xFFFFFFFF, 17, 2);
   print_font(48, 280, P((gc<u8>(0x80268634))), 6, 2);
   print_font(48, 328, P((gc<u8>(0x80268648))), 6, 2);

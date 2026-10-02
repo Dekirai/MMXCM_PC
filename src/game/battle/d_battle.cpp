@@ -1059,7 +1059,7 @@ s32 disp_d_battle(u8* a1) {
         print_font(40, 282, P(v18), 3, 2);
     }
   }
-  print_font(8, 24 * at<u16>(a1, 60) + 16, P((gc<u8>(0x805B3378))), 0, 2);
+  print_font(8, 24 * static_cast<u16>(at<u32>(a1, 60)) + 16, P((gc<u8>(0x805B3378))), 0, 2);
   { disp_panel(0, 0, 639, 447, 0x202040FFu, 17, -1); return 0; }
 }
 
@@ -2248,12 +2248,12 @@ f32 d_b_cursor3(u8* a1) {
     {
       v9 = v1 ^ 0x80000000;
       result = 0.0f;
-      mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) - (f32)((f64)(s32)(v1));
+      mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) - (f32)((f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000));
     }
     if ( (g_pad[0].held & 0x20) != 0 )
     {
       v10 = v1 ^ 0x80000000;
-      mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) + (f32)((f64)(s32)(v1));
+      mem<f32>(gc<u8>(0x805AB8A8)) = mem<f32>(gc<u8>(0x805AB8A8)) + (f32)((f64)(s32)(((u32)(s64)(v10)) ^ 0x80000000));
       return 0.0f;
     }
   }
@@ -2280,12 +2280,12 @@ f32 d_b_cursor3(u8* a1) {
     {
       v5 = v1 ^ 0x80000000;
       result = 0.0f;
-      mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) - (f32)((f64)(s32)(v1));
+      mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) - (f32)((f64)(s32)(((u32)(s64)(v5)) ^ 0x80000000));
     }
     if ( (g_pad[0].held & 0x20) != 0 )
     {
       v6 = v1 ^ 0x80000000;
-      mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) + (f32)((f64)(s32)(v1));
+      mem<f32>(gc<u8>(0x805AB8A0)) = mem<f32>(gc<u8>(0x805AB8A0)) + (f32)((f64)(s32)(((u32)(s64)(v6)) ^ 0x80000000));
       return 0.0f;
     }
   }
@@ -2295,12 +2295,12 @@ f32 d_b_cursor3(u8* a1) {
     {
       v7 = v1 ^ 0x80000000;
       result = 0.0f;
-      mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) - (f32)((f64)(s32)(v1));
+      mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) - (f32)((f64)(s32)(((u32)(s64)(v7)) ^ 0x80000000));
     }
     if ( (g_pad[0].held & 0x20) != 0 )
     {
       v8 = v1 ^ 0x80000000;
-      mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) + (f32)((f64)(s32)(v1));
+      mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) + (f32)((f64)(s32)(((u32)(s64)(v8)) ^ 0x80000000));
       return 0.0f;
     }
   }

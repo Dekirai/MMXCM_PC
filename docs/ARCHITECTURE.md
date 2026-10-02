@@ -41,8 +41,9 @@ port is a 32-bit process that keeps the GameCube address layout:
 Code that walks memory by address uses `mem<T>(addr)` and `at<T>(ptr, off)`
 from `src/game/memory.h`. They return `MemRef<T>` proxies that pick the byte
 order from the address (`be_region`): big-endian for the DOL data, archive
-memory, the sound heap, the sound libraries' BSS and their stack frames,
-native everywhere else. 64-bit values keep the original word order in any
+memory, the sound heap, the sound libraries' BSS and their stack frames, the
+player/item status block (`0x804A2C94`, saved to the memory card as is) and
+the memory card header, native everywhere else. 64-bit values keep the original word order in any
 memory, because the game also writes them as two 32-bit halves. `gc<T>(addr)`
 turns an original address into a pointer. File structures that are only read
 use the `be<T>` wrappers from `src/common/types.h`.
@@ -73,7 +74,11 @@ Large parts of `battle/`, `efc/`, `menu/` and `snd/` are generated: local
 tooling (not part of the repository) translates decompiler output of the
 original functions into C++ that uses the memory accessors above. Corrections
 go into the translator so that regenerated code stays correct; hand-written
-code lives in `*_manual.cpp`. Functions that are not reconstructed yet are
+code lives in `*_manual.cpp`. Where the decompiler output is ambiguous, the
+translator checks the original PowerPC code of the function: it tells merged
+narrow stores (one wide store in the pseudocode, two `sth` on the console)
+from real word stores, truncated word loads from real narrow loads, and the
+width of untyped data items. Functions that are not reconstructed yet are
 placeholders in `stubs_auto.cpp` that log their first use.
 
 ## Timing

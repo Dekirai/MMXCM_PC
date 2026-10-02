@@ -462,7 +462,7 @@ s32 b_fukkatu(u8* a1, s32 a2) {
             goto LABEL_18;
         }
         v12 = v8;
-        *((u16*)&(&g_frameCount)[v11 + 834] + v8) = -1;
+        mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (v11 + 834) + 2 * (v8)) = -1;
         v13 = b_search_fm(75);
         if ( v13 != -1 )
           mem<s32>(gc<u8>(0x804A2060) + 4 * (v13 + 1202)) = P(set_lobyte(mem<s32>(gc<u8>(0x804A2060) + 4 * (v13 + 1202)), lobyte(mem<s32>(gc<u8>(0x804A2060) + 4 * (v13 + 1202))) - 1));
@@ -3354,11 +3354,11 @@ s32 b_set_navi_cockpit(u8* a1, u8* a2) {
     at<u16>(a2, 42884) = P(at<u16>(a2, 42844));
   }
   if ( at<u32>(a1, 208) )
-    at<u16>(a2, 42872) = P(at<u32>(a2, 42824) >= at<s16>(a2, 42868));
+    at<u16>(a2, 42872) = P((s32)at<u32>(a2, 42824) >= at<s16>(a2, 42868));
   else
     at<u16>(a2, 42872) = 0;
   if ( at<u32>(a1, 212) )
-    at<u16>(a2, 42874) = P(at<u32>(a2, 42824) >= at<s16>(a2, 42870));
+    at<u16>(a2, 42874) = P((s32)at<u32>(a2, 42824) >= at<s16>(a2, 42870));
   else
     at<u16>(a2, 42874) = 0;
   if ( at<u32>(a1, 224) )
@@ -4231,7 +4231,7 @@ f32 b_get_fighter_target_cur_pos(f32* a1, f32* a2, f32* a3, s32 a4) {
   mem<f32>(a1) = v11.x;
   mem<f32>(a2) = v11.y;
   mem<f32>(a3) = v11.z;
-  return reinterpret_cast<f32*>(&z)[1];
+  return (f32)z;
 }
 
 // 80100970 b_make_target_list__Fii
@@ -5149,7 +5149,7 @@ s32 b_atk_post(u8* a1, u8* a2, task_st* t) {
             v29 = (s32)(f32)(20.0f + v24);
             v27 = v26 ^ 0x80000000;
             v30 = v29 ^ 0x80000000;
-            make_efc( 465, 0, 0, 0, 0, (f32)((f64)(s32)(v26)), (f32)((f64)(s32)(v29)), 0.0f, 1.0f);
+            make_efc( 465, 0, 0, 0, 0, (f32)((f64)(s32)(((u32)(s64)(v27)) ^ 0x80000000)), (f32)((f64)(s32)(((u32)(s64)(v30)) ^ 0x80000000)), 0.0f, 1.0f);
           }
           v12 += 4;
           ++v11;
@@ -9675,7 +9675,7 @@ LABEL_98:
     v90 = G<s32>(0x805ABDF8) + 43896 * (mem<s16>((u32)(v87) - 2 * (3)) + 3);
     if ( mem<u16>(v90) )
     {
-      str__FPce = P((char*)make_str("E%1d LE %6d/%6d", v88 - 2));
+      str__FPce = P((char*)make_str("E%1d LE %6d/%6d", v88 - 2, P(mem<u32>(v90 + 336)), P(mem<u32>(v90 + 344))));
       print_dfont(32, v89, P(str__FPce), 0xFFFFFFFF, 17, 0);
       v89 += 16;
     }
@@ -9697,7 +9697,7 @@ LABEL_98:
   print_dfont(32, 316, P(v94), 0xFFFFFFFF, 17, 0);
   v95 = 14221312 - get_arc_size(P(mem<u32>(G<s32>(0x805ABDF8) + 614676)));
   arc_size__Fs = get_arc_size(P(mem<u32>(G<s32>(0x805ABDF8) + 614676)));
-  v97 = P((char*)make_str("NOW ARC_SIZE = %8X,%8X"));
+  v97 = P((char*)make_str("NOW ARC_SIZE = %8X,%8X", arc_size__Fs, v95));
   return print_dfont(32, 332, P(v97), 0xFFFFFFFF, 17, 0);
 }
 

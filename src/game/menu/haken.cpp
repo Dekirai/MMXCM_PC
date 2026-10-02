@@ -249,9 +249,12 @@ s32 haken_status_init() {
   G<u8>(0x804A2496) = 0;
   G<u8>(0x804A2497) = 0;
   G<s16>(0x804A24E8) = 1;
-  G<s32>(0x804A24EA) = P(mem<s32>(gc<u8>(0x802FDFB4)));
-  G<s32>(0x804A24EE) = P(mem<s32>(gc<u8>(0x802FDFB8)));
-  G<s32>(0x804A24F2) = P(mem<s32>(gc<u8>(0x802FDFBC)));
+  G<s16>(0x804A24EA) = mem<s16>(gc<u8>(0x802FDFB4));
+  G<s16>(0x804A24EC) = mem<s16>(gc<u8>(0x802FDFB4) + 2);
+  G<s16>(0x804A24EE) = mem<s16>(gc<u8>(0x802FDFB8));
+  G<s16>(0x804A24F0) = mem<s16>(gc<u8>(0x802FDFB8) + 2);
+  G<s16>(0x804A24F2) = mem<s16>(gc<u8>(0x802FDFBC));
+  G<s16>(0x804A24F4) = mem<s16>(gc<u8>(0x802FDFBC) + 2);
   v4 = 3;
   do
   {
@@ -484,7 +487,7 @@ LABEL_50:
         }
         else
         {
-          v12 = mem<s32>(gc<u8>(0x802FD5F0) + 4 * (53 * at<s16>(a1, 30) - 1 + *((s16*)&(&g_frameCount)[270] + 5 * at<s16>(a1, 30))));
+          v12 = mem<s32>(gc<u8>(0x802FD5F0) + 4 * (53 * at<s16>(a1, 30) - 1 + mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (270) + 2 * (5 * at<s16>(a1, 30)))));
           v9 = (u16)v12;
           v1 = v12 & 0xF0000;
         }
@@ -651,22 +654,13 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
     u32 v34 = 0;
     u8* v35 = nullptr;
     s32 v36 = 0;
-    u32 v38[2] = {};
     s16 v39 = 0;
-    u32 v40[7] = {};
 
   v4 = a2;
   v7 = 12 * a2;
   v8 = P((char*)&G<u8>(0x804A2638) + 112 * at<s16>(a3, 30));
   v9 = mem<s16>(&v8[v7 + 80]);
-  v38[0] = mem<s32>(gc<u8>(0x80252988));
-  v38[1] = mem<s32>(gc<u8>(0x8025298C));
   v39 = mem<s16>(gc<u8>(0x80252990));
-  v40[0] = mem<s32>(gc<u8>(0x80252994));
-  v40[1] = mem<s32>(gc<u8>(0x80252998));
-  v40[2] = mem<s32>(gc<u8>(0x8025299C));
-  v40[3] = mem<s32>(gc<u8>(0x802529A0));
-  v40[4] = mem<s32>(gc<u8>(0x802529A4));
   if ( v9 <= 0 )
   {
     v11 = P(&v8[v7]);
@@ -700,14 +694,14 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
     {
       if ( (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 0x3Cu) < 0x1E )
       {
-        disp_sprite(mem<u16>((u32)(v38) + 2 * (a1)) + 20, 228, v10 + 1, 0xFFFFFFFF, 18, 5, nullptr);
+        disp_sprite(mem<u16>(gc<u8>(0x80252988) + 2 * (a1)) + 20, 228, v10 + 1, 0xFFFFFFFF, 18, 5, nullptr);
         v13 = a3[1];
         if ( v13 == a2 + 1 && v13 < 4 )
         {
           v14 = mem<u16>(&v8[v7 + 78]);
           if ( v14 )
           {
-            v15 = *((s16*)&(&g_frameCount)[291] + 7 * v8[v12 + 71]);
+            v15 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * v8[v12 + 71]));
             if ( v15 < 100 )
             {
               v16 = 0;
@@ -716,7 +710,7 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
               v19 = v18 + (v18 >> 31);
               while ( v16 < v19 )
               {
-                disp_sprite( v17 + 8 * (*((s16*)&(&g_frameCount)[291] + 7 * v8[v12 + 71]) / 10), 99, 504, 0xFFFFFFFF, 17, 3, nullptr);
+                disp_sprite( v17 + 8 * (mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * v8[v12 + 71])) / 10), 99, 504, 0xFFFFFFFF, 17, 3, nullptr);
                 v17 += 8;
                 ++v16;
               }
@@ -729,7 +723,7 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
             v22 = 472;
             while ( v21 < v20 )
             {
-              disp_sprite( v22 + 8 * *((u16*)&(&g_frameCount)[291] + 7 * v8[v12 + 71] + 1), 130, 504, 0xFFFFFFFF, 17, 3, nullptr);
+              disp_sprite( v22 + 8 * mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * v8[v12 + 71] + 1)), 130, 504, 0xFFFFFFFF, 17, 3, nullptr);
               v22 += 8;
               ++v21;
             }
@@ -741,7 +735,7 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
             v25 = 472;
             while ( v24 < v23 )
             {
-              disp_sprite( v25 + 8 * *((u16*)&(&g_frameCount)[292] + 7 * v8[v12 + 71]), 161, 504, 0xFFFFFFFF, 17, 3, nullptr);
+              disp_sprite( v25 + 8 * mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * v8[v12 + 71])), 161, 504, 0xFFFFFFFF, 17, 3, nullptr);
               v25 += 8;
               ++v24;
             }
@@ -753,7 +747,7 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
             v28 = 472;
             while ( v27 < v26 )
             {
-              disp_sprite( v28 + 8 * *((u16*)&(&g_frameCount)[292] + 7 * v8[v12 + 71] + 1), 192, 504, 0xFFFFFFFF, 17, 3, nullptr);
+              disp_sprite( v28 + 8 * mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * v8[v12 + 71] + 1)), 192, 504, 0xFFFFFFFF, 17, 3, nullptr);
               v28 += 8;
               ++v27;
             }
@@ -765,7 +759,7 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
             v31 = 472;
             while ( v30 < v29 )
             {
-              disp_sprite( v31 + 8 * *((u16*)&(&g_frameCount)[293] + 7 * v8[v12 + 71]), 223, 504, 0xFFFFFFFF, 17, 3, nullptr);
+              disp_sprite( v31 + 8 * mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (293) + 2 * (7 * v8[v12 + 71])), 223, 504, 0xFFFFFFFF, 17, 3, nullptr);
               v31 += 8;
               ++v30;
             }
@@ -774,7 +768,7 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
       }
       else
       {
-        disp_sprite(mem<u16>((u32)(v38) + 2 * (a1)) + 20, 228, v10, 0xFFFFFFFF, 18, 5, nullptr);
+        disp_sprite(mem<u16>(gc<u8>(0x80252988) + 2 * (a1)) + 20, 228, v10, 0xFFFFFFFF, 18, 5, nullptr);
       }
     }
   }
@@ -802,9 +796,9 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
     if ( !g_pauseCount )
       do_chr_anim(P(mem<u32>(&a3[4 * v4 + 236])));
   }
-  trans_matrix((f32)(-4800.0f + mem<f32>(&v40[a1])), 1200.0f, 47000.0f, P(&a3[48 * v4 + 44]));
+  trans_matrix((f32)(-4800.0f + mem<f32>(gc<u8>(0x80252994) + 4 * (a1))), 1200.0f, 47000.0f, P(&a3[48 * v4 + 44]));
   disp_selecteob( P(&a3[48 * v4 + 44]), P((u8*)(mem<u32>(&a3[4 * v4 + 236]) + 792)), P((u8*)(mem<u32>(&a3[4 * v4 + 236]) + 3864)), *(u64*)mem<u32>(&a3[4 * v4 + 236]), v34, -19, 13);
-  v36 = mem<s16>((u32)(v38) + 2 * (a1));
+  v36 = mem<s16>(gc<u8>(0x80252988) + 2 * (a1));
   disp_sprite(v36 + 15, 281, 492, 0xFFFFFFFF, 18, 6, nullptr);
   if ( mem<s16>((u32)(&G<s32>(0x804A24EA)) + 2 * (7 * *v32)) < 10 )
   {
@@ -831,7 +825,6 @@ s32 disp_kekka(s16 a1, s16 a2, u8* a3) {
 // 8008B77C disp_haken_check__FP10HAKEN_WORK
 s32 disp_haken_check(u8* a1) {
     alignas(8) u8 frame_[112] = {};  // original stack layout
-    u32 (&v26)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 16);
     u32& v27 = *reinterpret_cast<u32*>(frame_ + 28);
     u8 (&v28)[2] = *reinterpret_cast<u8 (*)[2]>(frame_ + 32);
     s16& v29 = *reinterpret_cast<s16*>(frame_ + 34);
@@ -864,9 +857,6 @@ s32 disp_haken_check(u8* a1) {
     s32 n = 0;
     s32 ii = 0;
 
-  v26[0] = mem<s32>(gc<u8>(0x80252978));
-  v26[1] = mem<s32>(gc<u8>(0x8025297C));
-  v26[2] = mem<s32>(gc<u8>(0x80252980));
   v27 = mem<s32>(gc<u8>(0x80252984));
   v2 = name2id("haken");
   print_mes2(93, 22, 24, -1, -1, v2, at<u16>(a1, 30), 4);
@@ -892,7 +882,7 @@ s32 disp_haken_check(u8* a1) {
   v7 = P(a1);
   v8 = P(a1);
   v9 = P(a1);
-  v10 = P(v26);
+  v10 = P(gc<u8>(0x80252978));
   v11 = 0;
   v12 = 22;
   v13 = 23;
@@ -904,10 +894,10 @@ s32 disp_haken_check(u8* a1) {
     if ( (result & 0x80u) != 0 )
       goto LABEL_57;
     disp_dic(356, v12, 12, mem<s16>((u32)((gc<u8>(0x802FDFB0))) + 2 * (12 * (s8)result)), 0, 255, 6);
-    if ( *((s16*)&(&g_frameCount)[290] + 7 * (s8)v7[249] + 1) < 10 )
+    if ( mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * (s8)v7[249] + 1)) < 10 )
     {
       disp_sprite(576, v14, 549, 0xFFFFFFFF, 18, 6, nullptr);
-      str__FPce = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[290] + 7 * (s8)v7[249] + 1)));
+      str__FPce = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * (s8)v7[249] + 1))));
       print_number_font(580, v13, P(str__FPce), 0, 6);
     }
     else
@@ -970,22 +960,22 @@ LABEL_20:
     }
 LABEL_32:
     disp_selecteob( P(v8 + 44), P((u8*)(at<u32>(v9, 236) + 792)), P((u8*)(at<u32>(v9, 236) + 3864)), *(u64*)at<u32>(v9, 236), 0xFFFFFFFF, -19, 13);
-    for ( i = 0; i < *((s16*)&(&g_frameCount)[291] + 7 * (s8)v7[249]) / 10; ++i )
+    for ( i = 0; i < mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * (s8)v7[249])) / 10; ++i )
     {
       if ( v29 < 18 )
         disp_sprite(8 * v29++ + 122, 140, 504, P(mem<u32>(v10)), 17, 5, nullptr);
     }
-    for ( j = 0; j < *((s16*)&(&g_frameCount)[291] + 7 * (s8)v7[249] + 1); ++j )
+    for ( j = 0; j < mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * (s8)v7[249] + 1)); ++j )
     {
       if ( v30 < 18 )
         disp_sprite(8 * v30++ + 122, 171, 504, P(mem<u32>(v10)), 17, 5, nullptr);
     }
-    for ( k = 0; k < *((s16*)&(&g_frameCount)[292] + 7 * (s8)v7[249]); ++k )
+    for ( k = 0; k < mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v7[249])); ++k )
     {
       if ( v31 < 18 )
         disp_sprite(8 * v31++ + 122, 202, 504, P(mem<u32>(v10)), 17, 5, nullptr);
     }
-    for ( m = 0; m < *((s16*)&(&g_frameCount)[292] + 7 * (s8)v7[249] + 1); ++m )
+    for ( m = 0; m < mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v7[249] + 1)); ++m )
     {
       if ( v32 < 18 )
         disp_sprite(8 * v32++ + 122, 233, 504, P(mem<u32>(v10)), 17, 5, nullptr);
@@ -1065,7 +1055,7 @@ s32 disp_member(u8* a1) {
   do
   {
     v8 = at<s16>(a1, 314) + v2;
-    if ( *((u16*)&(&g_frameCount)[290] + 7 * v8) )
+    if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v8)) )
     {
       if ( (s8)a1[249] == (s16)v8 )
         v9 = 1;
@@ -1074,10 +1064,10 @@ s32 disp_member(u8* a1) {
       if ( v9 )
         disp_sprite(304, v3 - 2, 529, 0xFFFFu, 18, 4, nullptr);
       disp_dic(337, v3, 12, mem<s16>((u32)((gc<u8>(0x802FDFB0))) + 2 * (12 * at<s16>(a1, 314) + 12 * v2)), 0, 255, 6);
-      if ( *((s16*)&(&g_frameCount)[290] + 7 * at<s16>(a1, 314) + 7 * v2 + 1) < 10 )
+      if ( mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * at<s16>(a1, 314) + 7 * v2 + 1)) < 10 )
       {
         disp_sprite(557, v5, 549, 0xFFFFFFFF, 18, 6, nullptr);
-        str__FPce = P((char*)make_str( "%2d", *((s16*)&(&g_frameCount)[290] + 7 * at<s16>(a1, 314) + 7 * v2 + 1)));
+        str__FPce = P((char*)make_str( "%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * at<s16>(a1, 314) + 7 * v2 + 1))));
         print_number_font(565, v3, P(str__FPce), 0, 6);
       }
       else
@@ -1085,7 +1075,7 @@ s32 disp_member(u8* a1) {
         disp_sprite(562, v4, 496, 0xFFFFFFFF, 18, 6, nullptr);
         disp_sprite(546, v4 - 2, ((mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x14u) >> 2) + 521, 0xFFFFFFFF, 18, 5, nullptr);
       }
-      if ( *((u16*)&(&g_frameCount)[290] + 7 * at<s16>(a1, 314) + 7 * v2) == 2 )
+      if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * at<s16>(a1, 314) + 7 * v2)) == 2 )
       {
         disp_sprite(408, v6, 499, 0xFFFFFFFF, 18, 3, nullptr);
         if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x78u < 4 )
@@ -1681,7 +1671,7 @@ s32 disp_hosi_list(s16 a1, s16 a2, u8* a3) {
     print_mes2(v16, a2 + 103, 24, -1, -1, v21, 30, 4);
     v16 += 24;
   }
-  v22 = *((u16*)&(&g_frameCount)[270] + 5 * at<s16>(a3, 30) + 1);
+  v22 = mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (270) + 2 * (5 * at<s16>(a3, 30) + 1));
   if ( v22 > 0xF )
   {
     if ( v22 > 0x1E )
@@ -1714,7 +1704,7 @@ s32 disp_hosi_list(s16 a1, s16 a2, u8* a3) {
     print_mes2(v24, v9, 24, -1, -1, v26, 28, 3);
     v24 += 24;
   }
-  v27 = *((s16*)&(&g_frameCount)[271] + 5 * at<s16>(a3, 30));
+  v27 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (271) + 2 * (5 * at<s16>(a3, 30)));
   if ( (u16)v27 )
   {
     if ( v27 > 2000 )
@@ -1756,7 +1746,7 @@ s32 disp_hosi_list(s16 a1, s16 a2, u8* a3) {
   }
   v32 = 0;
   v33 = 0;
-  v34 = *((s16*)&(&g_frameCount)[271] + 5 * at<s16>(a3, 30) + 1);
+  v34 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (271) + 2 * (5 * at<s16>(a3, 30) + 1));
   v35 = 2;
   do
   {
@@ -1956,7 +1946,7 @@ s32 disp_hosi_list(s16 a1, s16 a2, u8* a3) {
   }
   v87 = 0;
   v88 = 0;
-  v89 = *((s16*)&(&g_frameCount)[272] + 5 * at<s16>(a3, 30));
+  v89 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (272) + 2 * (5 * at<s16>(a3, 30)));
   v90 = 2;
   do
   {
@@ -2351,7 +2341,7 @@ s32 disp_haken_debug(u8* a1) {
     print_number_font(512, 216, P(v22), 0, 5);
     v23 = 0;
     v24 = 24;
-    v25 = *((s16*)&(&g_frameCount)[271] + 5 * at<s16>(a1, 30) + 1);
+    v25 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (271) + 2 * (5 * at<s16>(a1, 30) + 1));
     do
     {
       v26 = P((char*)make_str("%d", (v25 >> (15 - v23)) & 1));
@@ -2379,7 +2369,7 @@ s32 disp_haken_debug(u8* a1) {
     print_number_font(512, 288, P(v32), 0, 5);
     v33 = 0;
     v34 = 24;
-    v35 = *((s16*)&(&g_frameCount)[272] + 5 * at<s16>(a1, 30));
+    v35 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (272) + 2 * (5 * at<s16>(a1, 30)));
     do
     {
       v36 = P((char*)make_str("%d", (v35 >> (15 - v33)) & 1));
@@ -2429,39 +2419,39 @@ s32 disp_haken_debug(u8* a1) {
         disp_dic(96, v49, 12, mem<s16>((u32)((gc<u8>(0x802FDFB0))) + 2 * (12 * (s8)v46[249])), 0, 255, 5);
         print_font2(24, v50, P((gc<u8>(0x80252A74))), 2, 255, 5);
         v52 = ((-mem<s16>(v47 + (38)) | mem<s16>(v47 + (38))) >> 31) & 3;
-        v53 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[290] + 7 * (s8)v46[249] + 1)));
+        v53 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * (s8)v46[249] + 1))));
         print_number_font(96, v50, P(v53), 0, 5);
-        v54 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[290] + 7 * (s8)v46[249] + 1) + mem<s16>(v47 + (38))));
+        v54 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * (s8)v46[249] + 1)) + mem<s16>(v47 + (38))));
         print_number_font(168, v50, P(v54), v52, 5);
         print_font2(24, v51, P((gc<u8>(0x80252A84))), 2, 255, 5);
         v55 = ((-mem<s16>(v47 + (39)) | mem<s16>(v47 + (39))) >> 31) & 3;
-        v56 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[291] + 7 * (s8)v46[249])));
+        v56 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * (s8)v46[249]))));
         print_number_font(96, v51, P(v56), 0, 5);
-        v57 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[291] + 7 * (s8)v46[249]) + mem<s16>(v47 + (39))));
+        v57 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * (s8)v46[249])) + mem<s16>(v47 + (39))));
         print_number_font(168, v51, P(v57), v55, 5);
         print_font2(216, v50, P((gc<u8>(0x80252A94))), 2, 255, 5);
         v58 = ((-mem<s16>(v47 + (40)) | mem<s16>(v47 + (40))) >> 31) & 3;
-        v59 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[291] + 7 * (s8)v46[249] + 1)));
+        v59 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * (s8)v46[249] + 1))));
         print_number_font(288, v50, P(v59), 0, 5);
-        v60 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[291] + 7 * (s8)v46[249] + 1) + mem<s16>(v47 + (40))));
+        v60 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * (s8)v46[249] + 1)) + mem<s16>(v47 + (40))));
         print_number_font(360, v50, P(v60), v58, 5);
         print_font2(216, v51, P((gc<u8>(0x80252AA4))), 2, 255, 5);
         v61 = ((-mem<s16>(v47 + (41)) | mem<s16>(v47 + (41))) >> 31) & 3;
-        v62 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[292] + 7 * (s8)v46[249])));
+        v62 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v46[249]))));
         print_number_font(288, v51, P(v62), 0, 5);
-        v63 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[292] + 7 * (s8)v46[249]) + mem<s16>(v47 + (41))));
+        v63 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v46[249])) + mem<s16>(v47 + (41))));
         print_number_font(360, v51, P(v63), v61, 5);
         print_font2(408, v50, P((gc<u8>(0x80252AB4))), 2, 255, 5);
         v64 = ((-mem<s16>(v47 + (42)) | mem<s16>(v47 + (42))) >> 31) & 3;
-        v65 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[292] + 7 * (s8)v46[249] + 1)));
+        v65 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v46[249] + 1))));
         print_number_font(480, v50, P(v65), 0, 5);
-        v66 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[292] + 7 * (s8)v46[249] + 1) + mem<s16>(v47 + (42))));
+        v66 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v46[249] + 1)) + mem<s16>(v47 + (42))));
         print_number_font(552, v50, P(v66), v64, 5);
         print_font2(408, v51, P((gc<u8>(0x80252AC4))), 2, 255, 5);
         v67 = ((-mem<s16>(v47 + (43)) | mem<s16>(v47 + (43))) >> 31) & 3;
-        v68 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[293] + 7 * (s8)v46[249])));
+        v68 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (293) + 2 * (7 * (s8)v46[249]))));
         print_number_font(480, v51, P(v68), 0, 5);
-        v69 = P((char*)make_str("%2d", *((s16*)&(&g_frameCount)[293] + 7 * (s8)v46[249]) + mem<s16>(v47 + (43))));
+        v69 = P((char*)make_str("%2d", mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (293) + 2 * (7 * (s8)v46[249])) + mem<s16>(v47 + (43))));
         print_number_font(552, v51, P(v69), v67, 5);
       }
       ++v48;
@@ -2530,7 +2520,7 @@ s32 haken_result_add_metto(s32 a1) {
   v2 = P(&(&g_frameCount)[28 * a1]);
   v3 = P((s16*)(v2 + 374));
   if ( mem<u16>(reinterpret_cast<u8*>(v2) + 1564) )
-    item_add(mem<s32>(gc<u8>(0x802FD5F0) + 4 * (53 * a1 - 1 + *((s16*)&(&g_frameCount)[270] + 5 * a1))));
+    item_add(mem<s32>(gc<u8>(0x802FD5F0) + 4 * (53 * a1 - 1 + mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (270) + 2 * (5 * a1)))));
   v4 = P(v3);
   for ( i = 0; i < mem<s16>(v3 + (3)); ++i )
   {
@@ -2636,7 +2626,7 @@ s32 haken_result_add_metto(s32 a1) {
     goto LABEL_61;
   v34 = 0;
   v35 = 0;
-  v36 = *((s16*)&(&g_frameCount)[272] + 5 * a1);
+  v36 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (272) + 2 * (5 * a1));
   v37 = 2;
   do
   {
@@ -2948,32 +2938,32 @@ s32 metto_lv_set(u8* a1) {
       {
         a1[v27] = v15[48 * (s8)a1[v27] - 48 + v10];
       }
-      if ( *((s16*)&(&g_frameCount)[290] + 7 * (s8)v14[249] + 1) + (s8)a1[v27] > 10 )
-        a1[v27] = 10 - *((u16*)&(&g_frameCount)[290] + 7 * (s8)v14[249] + 1);
+      if ( mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * (s8)v14[249] + 1)) + (s8)a1[v27] > 10 )
+        a1[v27] = 10 - mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * (s8)v14[249] + 1));
       v29 = at<s16>(a1, 30);
       switch ( v29 )
       {
         case 1:
         case 6:
-          if ( *((s16*)&(&g_frameCount)[292] + 7 * (s8)v14[249]) + (s8)a1[v27] > 10 )
-            a1[v27] = 10 - *((u16*)&(&g_frameCount)[292] + 7 * (s8)v14[249]);
+          if ( mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v14[249])) + (s8)a1[v27] > 10 )
+            a1[v27] = 10 - mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v14[249]));
           mem<u16>(reinterpret_cast<u8*>(v19) + 6) = P((s8)a1[v27]);
           break;
         case 2:
         case 5:
-          if ( *((s16*)&(&g_frameCount)[292] + 7 * (s8)v14[249] + 1) + (s8)a1[v27] > 10 )
-            a1[v27] = 10 - *((u16*)&(&g_frameCount)[292] + 7 * (s8)v14[249] + 1);
+          if ( mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v14[249] + 1)) + (s8)a1[v27] > 10 )
+            a1[v27] = 10 - mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v14[249] + 1));
           mem<u16>(reinterpret_cast<u8*>(v19) + 8) = P((s8)a1[v27]);
           break;
         case 3:
         case 7:
-          if ( *((s16*)&(&g_frameCount)[291] + 7 * (s8)v14[249] + 1) + (s8)a1[v27] > 10 )
-            a1[v27] = 10 - *((u16*)&(&g_frameCount)[291] + 7 * (s8)v14[249] + 1);
+          if ( mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * (s8)v14[249] + 1)) + (s8)a1[v27] > 10 )
+            a1[v27] = 10 - mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * (s8)v14[249] + 1));
           mem<u16>(reinterpret_cast<u8*>(v19) + 4) = P((s8)a1[v27]);
           break;
         default:
-          if ( *((s16*)&(&g_frameCount)[293] + 7 * (s8)v14[249]) + (s8)a1[v27] > 10 )
-            a1[v27] = 10 - *((u16*)&(&g_frameCount)[293] + 7 * (s8)v14[249]);
+          if ( mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (293) + 2 * (7 * (s8)v14[249])) + (s8)a1[v27] > 10 )
+            a1[v27] = 10 - mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (293) + 2 * (7 * (s8)v14[249]));
           mem<u16>(reinterpret_cast<u8*>(v19) + 10) = P((s8)a1[v27]);
           break;
       }
@@ -3197,7 +3187,7 @@ s32 haken_data_set(u8* a1) {
     v13 = v12[249];
     v12 += 2;
     ++v11;
-    v14 = *((s16*)&(&g_frameCount)[293] + 7 * v13);
+    v14 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (293) + 2 * (7 * v13));
     v9 -= v14;
     G<s32>(0x805ABD50) += v14;
   }
@@ -3219,7 +3209,7 @@ s32 haken_data_set(u8* a1) {
     do
     {
       if ( !v17[248] )
-        v18 += *((u16*)&(&g_frameCount)[292] + 7 * (s8)v17[249]);
+        v18 += mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v17[249]));
       v17 += 2;
       --v20;
     }
@@ -3233,7 +3223,7 @@ s32 haken_data_set(u8* a1) {
     do
     {
       if ( !v21[248] )
-        v22 += *((u16*)&(&g_frameCount)[292] + 7 * (s8)v21[249]);
+        v22 += mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v21[249]));
       v21 += 2;
       --v23;
     }
@@ -3247,8 +3237,8 @@ s32 haken_data_set(u8* a1) {
   else if ( v24 == 2 )
   {
     v95 = v22 ^ 0x80000000;
-    v96 = (s32)(((f64)(s32)(v22)) * 1.5);
-    v22 = loword(v96);
+    v96 = (s32)(((f64)(s32)(((u32)(s64)(v95)) ^ 0x80000000)) * 1.5);
+    v22 = (u16)(s64)(v96);
   }
   v25 = v22 + at<u16>(a1, 260);
   if ( v24 )
@@ -3265,8 +3255,8 @@ s32 haken_data_set(u8* a1) {
     else if ( v26 == 2 )
     {
       v96 = v28 ^ 0x80000000;
-      v95 = (s32)(((f64)(s32)(v28)) * 1.5);
-      v28 = set_loword(v28, loword(v95));
+      v95 = (s32)(((f64)(s32)(((u32)(s64)(v96)) ^ 0x80000000)) * 1.5);
+      v28 = set_loword(v28, (u16)(s64)(v95));
     }
     if ( (s16)v28 >= 5 )
     {
@@ -3402,7 +3392,8 @@ s32 haken_data_set(u8* a1) {
       at<u16>(a1, 36) = P(v41);
     }
     gc_memset(P((s32)v94), 0, 32);
-    gc_memmove((u32)v93, (u32)(gc<u8>(0x802FD5B0)), 32);
+    for ( s32 k = 0; k < 16; ++k )
+      v93[k] = mem<u16>(gc<u8>(0x802FD5B0) + 2 * k);
     v51 = P((s16*)v94);
     v52 = 0;
     v53 = P(v94);
@@ -3491,7 +3482,7 @@ LABEL_137:
       do
       {
         if ( !v66[248] )
-          v67 += *((u16*)&(&g_frameCount)[292] + 7 * (s8)v66[249] + 1);
+          v67 += mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v66[249] + 1));
         v66 += 2;
         --v68;
       }
@@ -3505,7 +3496,7 @@ LABEL_137:
       do
       {
         if ( !v69[248] )
-          v70 += *((u16*)&(&g_frameCount)[292] + 7 * (s8)v69[249] + 1);
+          v70 += mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (292) + 2 * (7 * (s8)v69[249] + 1));
         v69 += 2;
         --v71;
       }
@@ -3519,8 +3510,8 @@ LABEL_137:
     else if ( v72 == 2 )
     {
       v96 = v70 ^ 0x80000000;
-      v95 = (s32)(((f64)(s32)(v70)) * 1.5);
-      v70 = loword(v95);
+      v95 = (s32)(((f64)(s32)(((u32)(s64)(v96)) ^ 0x80000000)) * 1.5);
+      v70 = (u16)(s64)(v95);
     }
     v73 = v70 + at<u16>(a1, 260);
     G<s32>(0x805ABD44) = P(v73);
@@ -3588,12 +3579,12 @@ LABEL_137:
     at<u16>(a1, 38) = P(v75);
     v76 = 0;
     mem<u16>(reinterpret_cast<u8*>(v2) + 42) = 0;
-    mem<u16>(reinterpret_cast<u8*>(v2) + 64) = P(*((u16*)&(&g_frameCount)[272] + 5 * at<s16>(a1, 30)));
+    mem<u16>(reinterpret_cast<u8*>(v2) + 64) = P(mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (272) + 2 * (5 * at<s16>(a1, 30))));
     while ( v76 < (s16)v75 && v76 != 16 )
     {
       v77 = at<s16>(a1, 30);
       v78 = mem<s16>(v51);
-      if ( ((*((s16*)&(&g_frameCount)[272] + 5 * v77) >> v78) & 1) != 0 )
+      if ( ((mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (272) + 2 * (5 * v77)) >> v78) & 1) != 0 )
       {
         v79 = P((gc<u8>(0x802FD5F0) + 4 * (53 * v77)));
         if ( mem<u32>(v79 + (15 - v78 + 37)) == -1 )
@@ -3625,7 +3616,7 @@ LABEL_137:
       do
       {
         if ( !v80[248] )
-          v81 += *((u16*)&(&g_frameCount)[291] + 7 * (s8)v80[249] + 1);
+          v81 += mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * (s8)v80[249] + 1));
         v80 += 2;
         --v82;
       }
@@ -3641,8 +3632,8 @@ LABEL_137:
     else if ( v83 == 2 )
     {
       v96 = v84 ^ 0x80000000;
-      v95 = (s32)(((f64)(s32)(v84)) * 1.5);
-      v85 = loword(v95);
+      v95 = (s32)(((f64)(s32)(((u32)(s64)(v96)) ^ 0x80000000)) * 1.5);
+      v85 = (u16)(s64)(v95);
     }
     G<s32>(0x805ABD48) = P(v85);
     if ( v85 >= 5 )
@@ -3825,9 +3816,9 @@ LABEL_137:
     {
       v90 -= 7;
     }
-    result = *((s16*)&(&g_frameCount)[271] + 5 * at<s16>(a1, 30));
+    result = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (271) + 2 * (5 * at<s16>(a1, 30)));
     if ( result < v90 )
-      v90 = *((u16*)&(&g_frameCount)[271] + 5 * at<s16>(a1, 30));
+      v90 = mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (271) + 2 * (5 * at<s16>(a1, 30)));
     mem<u16>(reinterpret_cast<u8*>(v2) + 66) = P(v90);
     at<u16>(a1, 34) = P(v90);
   }
@@ -4379,7 +4370,7 @@ LABEL_325:
               mem<u16>(at<u32>(v32, 236) + 12) = 0;
               mem<u16>(at<u32>(v32, 236) + 14) = 1;
               set_chr_anim(P(mem<u32>(reinterpret_cast<u8*>(v32) + 236)));
-              if ( v31[70] != 1 && *((s16*)&(&g_frameCount)[270] + 5 * at<s16>(v2, 30)) <= 3 )
+              if ( v31[70] != 1 && mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (270) + 2 * (5 * at<s16>(v2, 30))) <= 3 )
                 mem<u16>(reinterpret_cast<u8*>(v5) + 68) = 1;
             }
             v32 += 4;
@@ -4470,7 +4461,7 @@ LABEL_325:
             at<u16>(v2, 28) = 112;
             break;
           case 2:
-            v22 = *((s16*)&(&g_frameCount)[270] + 5 * v20);
+            v22 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (270) + 2 * (5 * v20));
             if ( v22 >= 3 )
             {
               at<u16>(v2, 28) = 213;
@@ -4591,7 +4582,7 @@ LABEL_325:
         if ( !check_fade() )
         {
           v40 = at<s16>(v2, 312);
-          v41 = *((s16*)&(&g_frameCount)[290] + 7 * v40 + 1);
+          v41 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v40 + 1));
           if ( v41 < 10 )
           {
             if ( v41 < 8 )
@@ -4655,7 +4646,7 @@ LABEL_325:
         }
         else if ( (g_pad[0].trig & 0x100) != 0 )
         {
-          if ( *((u16*)&(&g_frameCount)[290] + 7 * at<s16>(v2, 312)) )
+          if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * at<s16>(v2, 312))) )
           {
             Se_On(0, 1, 0);
             set_fade_out2();
@@ -5013,7 +5004,7 @@ s32 haken_ctrl_scroll(s16 a1_in, u8* a2) {
     if ( a1 == 1 )
     {
       v10 = at<s16>(a2, 314) ^ 0x80000000;
-      disp_panel( 611, (s32)(f32)((f32)((f32)((f64)(s32)(((at<s16>(a2, 314) ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(11.75f * (f32)((f64)(s32)(at<s16>(a2, 314)))) + 53.0f)), 618, (s32)(f32)(94.0f + (f32)((f32)((f32)((f64)(s32)(((at<s16>(a2, 314) ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(11.75f * (f32)((f64)(s32)(at<s16>(a2, 314)))) + 53.0f))), 0xC1C1C1FF, 18, 3);
+      disp_panel( 611, (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v10)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(11.75f * (f32)((f64)(s32)(((u32)(s64)(v10)) ^ 0x80000000))) + 53.0f)), 618, (s32)(f32)(94.0f + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v10)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(11.75f * (f32)((f64)(s32)(((u32)(s64)(v10)) ^ 0x80000000))) + 53.0f))), 0xC1C1C1FF, 18, 3);
       v5 = 0;
       v6 = 147;
       v7 = 53;
@@ -5030,7 +5021,7 @@ s32 haken_ctrl_scroll(s16 a1_in, u8* a2) {
   else
   {
     v9 = at<s16>(a2, 314) ^ 0x80000000;
-    disp_panel( 607, (s32)(f32)((f32)((f32)((f64)(s32)(((at<s16>(a2, 314) ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(at<s16>(a2, 314)))) + 53.0f)), 614, (s32)(f32)(62.0f + (f32)((f32)((f32)((f64)(s32)(((at<s16>(a2, 314) ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(at<s16>(a2, 314)))) + 53.0f))), 0xC1C1C1FF, 18, 3);
+    disp_panel( 607, (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000))) + 53.0f)), 614, (s32)(f32)(62.0f + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000))) + 53.0f))), 0xC1C1C1FF, 18, 3);
     v2 = 0;
     v3 = 115;
     v4 = 53;
@@ -5626,13 +5617,13 @@ void haken(task_st* t) {
           check_target_data(17);
         v145 = v2[249];
         if ( v145 >= 0 )
-          *((u16*)&(&g_frameCount)[290] + 7 * v145) = 2;
+          mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v145)) = 2;
         v146 = v2[251];
         if ( v146 >= 0 )
-          *((u16*)&(&g_frameCount)[290] + 7 * v146) = 2;
+          mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v146)) = 2;
         v147 = v2[253];
         if ( v147 >= 0 )
-          *((u16*)&(&g_frameCount)[290] + 7 * v147) = 2;
+          mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v147)) = 2;
         *((u8*)&(&g_frameCount)[268] + mem<s16>(reinterpret_cast<u8*>(v2) + 30)) = 3;
         haken_data_set(P((u8*)v2));
         metto_lv_set(P((u8*)v2));
@@ -5668,7 +5659,7 @@ void haken(task_st* t) {
       mem<u32>(v99 + (1)) = 0;
       mem<u32>(v99) = 0;
       v100 = mem<s16>(reinterpret_cast<u8*>(v2) + 312);
-      v101 = *((s16*)&(&g_frameCount)[290] + 7 * v100 + 1);
+      v101 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v100 + 1));
       if ( v101 < 10 )
       {
         if ( v101 < 8 )
@@ -5797,7 +5788,7 @@ void haken(task_st* t) {
               v24 = -1;
               if ( mem<u8>(reinterpret_cast<u8*>(v20) + 1072) )
                 v24 = -12517377;
-              str__FPce = P((char*)make_str( "%2d %3d %3d %3d", v19));
+              str__FPce = P((char*)make_str( "%2d %3d %3d %3d", v19, mem<s16>(reinterpret_cast<u8*>(v23) + 1080), mem<u16>(reinterpret_cast<u8*>(v23) + 1082), mem<s16>(reinterpret_cast<u8*>(v23) + 1084)));
               print_dfont(48, v21, P(str__FPce), v24, 17, 2);
               v26 = mem<s16>(reinterpret_cast<u8*>(v23) + 1086);
               v27 = 0;
@@ -6050,24 +6041,24 @@ void haken(task_st* t) {
             if ( (s16)--mem<u16>(reinterpret_cast<u8*>(v2) + 312) < 0 )
               mem<u16>(reinterpret_cast<u8*>(v2) + 312) = P(mem<u16>(reinterpret_cast<u8*>(v2) + 316) - 1);
             v90 = mem<s16>(reinterpret_cast<u8*>(v2) + 312);
-            if ( *((u16*)&(&g_frameCount)[290] + 7 * v90) )
+            if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v90)) )
               break;
             mem<u16>(reinterpret_cast<u8*>(v2) + 312) = P(v90 - 1);
             if ( mem<s16>(reinterpret_cast<u8*>(v2) + 312) < 0 )
               mem<u16>(reinterpret_cast<u8*>(v2) + 312) = P(mem<u16>(reinterpret_cast<u8*>(v2) + 316) - 1);
             v91 = mem<s16>(reinterpret_cast<u8*>(v2) + 312);
-            if ( *((u16*)&(&g_frameCount)[290] + 7 * v91) )
+            if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v91)) )
               break;
             mem<u16>(reinterpret_cast<u8*>(v2) + 312) = P(v91 - 1);
             if ( mem<s16>(reinterpret_cast<u8*>(v2) + 312) < 0 )
               mem<u16>(reinterpret_cast<u8*>(v2) + 312) = P(mem<u16>(reinterpret_cast<u8*>(v2) + 316) - 1);
             v92 = mem<s16>(reinterpret_cast<u8*>(v2) + 312);
-            if ( *((u16*)&(&g_frameCount)[290] + 7 * v92) )
+            if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v92)) )
               break;
             mem<u16>(reinterpret_cast<u8*>(v2) + 312) = P(v92 - 1);
             if ( mem<s16>(reinterpret_cast<u8*>(v2) + 312) < 0 )
               mem<u16>(reinterpret_cast<u8*>(v2) + 312) = P(mem<u16>(reinterpret_cast<u8*>(v2) + 316) - 1);
-            if ( *((u16*)&(&g_frameCount)[290] + 7 * mem<s16>(reinterpret_cast<u8*>(v2) + 312)) )
+            if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * mem<s16>(reinterpret_cast<u8*>(v2) + 312))) )
               break;
             v88 += 3;
             --v89;
@@ -6084,24 +6075,24 @@ void haken(task_st* t) {
             if ( ++mem<u16>(reinterpret_cast<u8*>(v2) + 312) >= mem<u16>(reinterpret_cast<u8*>(v2) + 316) )
               mem<u16>(reinterpret_cast<u8*>(v2) + 312) = 0;
             v95 = mem<s16>(reinterpret_cast<u8*>(v2) + 312);
-            if ( *((u16*)&(&g_frameCount)[290] + 7 * v95) )
+            if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v95)) )
               break;
             mem<u16>(reinterpret_cast<u8*>(v2) + 312) = P(v95 + 1);
             if ( mem<s16>(reinterpret_cast<u8*>(v2) + 312) >= mem<s16>(reinterpret_cast<u8*>(v2) + 316) )
               mem<u16>(reinterpret_cast<u8*>(v2) + 312) = 0;
             v96 = mem<s16>(reinterpret_cast<u8*>(v2) + 312);
-            if ( *((u16*)&(&g_frameCount)[290] + 7 * v96) )
+            if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v96)) )
               break;
             mem<u16>(reinterpret_cast<u8*>(v2) + 312) = P(v96 + 1);
             if ( mem<s16>(reinterpret_cast<u8*>(v2) + 312) >= mem<s16>(reinterpret_cast<u8*>(v2) + 316) )
               mem<u16>(reinterpret_cast<u8*>(v2) + 312) = 0;
             v97 = mem<s16>(reinterpret_cast<u8*>(v2) + 312);
-            if ( *((u16*)&(&g_frameCount)[290] + 7 * v97) )
+            if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * v97)) )
               break;
             mem<u16>(reinterpret_cast<u8*>(v2) + 312) = P(v97 + 1);
             if ( mem<s16>(reinterpret_cast<u8*>(v2) + 312) >= mem<s16>(reinterpret_cast<u8*>(v2) + 316) )
               mem<u16>(reinterpret_cast<u8*>(v2) + 312) = 0;
-            if ( *((u16*)&(&g_frameCount)[290] + 7 * mem<s16>(reinterpret_cast<u8*>(v2) + 312)) )
+            if ( mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (290) + 2 * (7 * mem<s16>(reinterpret_cast<u8*>(v2) + 312))) )
               break;
             v93 += 3;
             --v94;
@@ -6150,7 +6141,7 @@ void haken(task_st* t) {
   if ( v3 == 9 )
   {
     v183 = t->at<s16>(338) ^ 0x80000000;
-    disp_panel( 607, (s32)(f32)((f32)((f32)((f64)(s32)(((t->at<s16>(338) ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(t->at<s16>(338)))) + 53.0f)), 614, (s32)(f32)(62.0f + (f32)((f32)((f32)((f64)(s32)(((t->at<s16>(338) ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(t->at<s16>(338)))) + 53.0f))), 0xC1C1C1FF, 18, 3);
+    disp_panel( 607, (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v183)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(((u32)(s64)(v183)) ^ 0x80000000))) + 53.0f)), 614, (s32)(f32)(62.0f + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v183)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(((u32)(s64)(v183)) ^ 0x80000000))) + 53.0f))), 0xC1C1C1FF, 18, 3);
     v105 = 0;
     v106 = 115;
     v107 = 53;
@@ -6265,7 +6256,7 @@ void haken(task_st* t) {
         {
           v136 = v133[249];
           if ( v136 >= 0 )
-            mem<u32>(reinterpret_cast<u8*>(v134) + 300) = P(*((s16*)&(&g_frameCount)[291] + 7 * v136) + *((s16*)&(&g_frameCount)[291] + 7 * v136 + 1) + mem<s16>(reinterpret_cast<u8*>(v2) + 260) - (s16)(mem<s32>(gc<u8>(0x802FD5F0) + 4 * (53 * mem<s16>(reinterpret_cast<u8*>(v2) + 30) + 3))));
+            mem<u32>(reinterpret_cast<u8*>(v134) + 300) = P(mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * v136)) + mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * v136 + 1)) + mem<s16>(reinterpret_cast<u8*>(v2) + 260) - (s16)(mem<s32>(gc<u8>(0x802FD5F0) + 4 * (53 * mem<s16>(reinterpret_cast<u8*>(v2) + 30) + 3))));
           v133 += 2;
           v134 += 4;
           ++v135;
@@ -6325,7 +6316,7 @@ void haken(task_st* t) {
     else
     {
       v184 = t->at<s16>(338) ^ 0x80000000;
-      disp_panel( 607, (s32)(f32)((f32)((f32)((f64)(s32)(((t->at<s16>(338) ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(t->at<s16>(338)))) + 53.0f)), 614, (s32)(f32)(62.0f + (f32)((f32)((f32)((f64)(s32)(((t->at<s16>(338) ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(t->at<s16>(338)))) + 53.0f))), 0xC1C1C1FF, 18, 3);
+      disp_panel( 607, (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v184)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(((u32)(s64)(v184)) ^ 0x80000000))) + 53.0f)), 614, (s32)(f32)(62.0f + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v184)) ^ 0x80000000)) * 0.25f) + (f32)((f32)(7.75f * (f32)((f64)(s32)(((u32)(s64)(v184)) ^ 0x80000000))) + 53.0f))), 0xC1C1C1FF, 18, 3);
       v112 = 0;
       v113 = 115;
       v114 = 53;
@@ -6418,15 +6409,15 @@ LABEL_309:
   }
 LABEL_328:
   v182 = mem<s16>(reinterpret_cast<u8*>(v2) + 294) ^ 0x80000000;
-  v176 = P((char*)make_str( "%d %d %d %d", (s32)mem<f32>(reinterpret_cast<u8*>(v2) + 268)));
+  v176 = P((char*)make_str( "%d %d %d %d", (s32)mem<f32>(reinterpret_cast<u8*>(v2) + 268), (s32)mem<f32>(reinterpret_cast<u8*>(v2) + 272), (s32)(f32)(100.0f * mem<f32>(reinterpret_cast<u8*>(v2) + 276)), (s32)(f32)(360.0 * ((f64)(s32)(((u32)(s64)(v182)) ^ 0x80000000)) / 65536.0)));
   print_dfont(128, 200, P(v176), 0xFFFFFFFF, 17, 0);
-  v177 = P((char*)make_str("%d %03d %d", mem<s16>(reinterpret_cast<u8*>(v2) + 26)));
+  v177 = P((char*)make_str("%d %03d %d", mem<s16>(reinterpret_cast<u8*>(v2) + 26), mem<s16>(reinterpret_cast<u8*>(v2) + 312), mem<s16>(reinterpret_cast<u8*>(v2) + 24)));
   print_dfont(128, 280, P(v177), 0xFFFFFFFF, 17, 0);
-  v178 = P((char*)make_str("%03d %03d %03d", *v2));
+  v178 = P((char*)make_str("%03d %03d %03d", *v2, v2[1], mem<s16>(reinterpret_cast<u8*>(v2) + 26)));
   print_dfont(128, 296, P(v178), 0xFFFFFFFF, 17, 0);
-  v179 = P((char*)make_str("%03d %03d %03d %03d", v2[249]));
+  v179 = P((char*)make_str("%03d %03d %03d %03d", v2[249], v2[251], v2[253], v2[255]));
   print_dfont(128, 312, P(v179), 0xFFFFFFFF, 17, 0);
-  v180 = P((char*)make_str( "%03d %03d %03d", mem<s16>(reinterpret_cast<u8*>(v2) + 312)));
+  v180 = P((char*)make_str( "%03d %03d %03d", mem<s16>(reinterpret_cast<u8*>(v2) + 312), mem<s16>(reinterpret_cast<u8*>(v2) + 314), mem<s16>(reinterpret_cast<u8*>(v2) + 312) - mem<s16>(reinterpret_cast<u8*>(v2) + 314)));
   print_dfont(128, 328, P(v180), 0xFFFFFFFF, 17, 0);
   v181 = P((char*)make_str("%d", 324));
   return print_dfont(168, 400, P(v181), 0xFFFFFFFF, 17, 0);

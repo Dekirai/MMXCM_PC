@@ -30,7 +30,6 @@
 // 8009C908 sw_debug_cont__FP12COCKPIT_WORK
 s32 sw_debug_cont(u8* a1) {
     alignas(8) u8 frame_[1136] = {};  // original stack layout
-    u32 (&v134)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 8);
     s32& v135 = *reinterpret_cast<s32*>(frame_ + 24);
     char& v136 = *reinterpret_cast<char*>(frame_ + 28);
     char& v137 = *reinterpret_cast<char*>(frame_ + 264);
@@ -88,7 +87,7 @@ s32 sw_debug_cont(u8* a1) {
     s32 v50 = 0;
     s32* v51 = nullptr;
     s32 v52 = 0;
-    s32* v53 = nullptr;
+    u8* v53 = nullptr;
     s32* v54 = nullptr;
     s32 v55 = 0;
     s32 v56 = 0;
@@ -109,7 +108,7 @@ s32 sw_debug_cont(u8* a1) {
     s32 v71 = 0;
     s32* v72 = nullptr;
     s32 v73 = 0;
-    s32* v74 = nullptr;
+    u8* v74 = nullptr;
     s32 v75 = 0;
     s32 v76 = 0;
     s32 v77 = 0;
@@ -129,7 +128,7 @@ s32 sw_debug_cont(u8* a1) {
     s32 v91 = 0;
     s32* v92 = nullptr;
     s32 v93 = 0;
-    s32* v94 = nullptr;
+    u8* v94 = nullptr;
     s32 v95 = 0;
     u16* v96 = nullptr;
     s32 v97 = 0;
@@ -204,10 +203,6 @@ s32 sw_debug_cont(u8* a1) {
     v12 = P((s32*)&v139);
     v13 = P((gc<u8>(0x80269AF0)));
     v14 = 0;
-    v134[0] = mem<s32>(gc<u8>(0x80269AE0));
-    v134[1] = mem<s32>(gc<u8>(0x80269AE4));
-    v134[2] = mem<s32>(gc<u8>(0x80269AE8));
-    v134[3] = mem<s32>(gc<u8>(0x80269AEC));
     v135 = mem<s32>(gc<u8>(0x80269AF0));
     v15 = 46;
     do
@@ -268,23 +263,23 @@ LABEL_45:
                           v125 = G<s32>(0x805ABD7C) + 1;
                           G<s32>(0x805ABD7C) = P(v125);
                           v126 = (s8)a1[382];
-                          if ( v125 <= v134[v126] )
+                          if ( v125 <= mem<u32>(gc<u8>(0x80269AE0) + 4 * (v126)) )
                           {
                             v124 = sw_item_operation(P(a1), v126, mem<u32>(&v1[4 * v125]), 0);
                           }
                           else
                           {
-                            G<s32>(0x805ABD7C) = P(v134[v126]);
+                            G<s32>(0x805ABD7C) = P(mem<u32>(gc<u8>(0x80269AE0) + 4 * (v126)));
                             v124 = -1;
                           }
                         }
                         v127 = a1[382];
                         v128 = G<s32>(0x805ABD7C);
-                        v129 = v134[v127];
+                        v129 = mem<u32>(gc<u8>(0x80269AE0) + 4 * (v127));
                         v130 = (G<s32>(0x805ABD7C) ^ v129) >> 1;
                         v131 = (v130 - ((G<s32>(0x805ABD7C) ^ v129) & (u32)G<s32>(0x805ABD7C))) >> 31;
                         if ( v130 - ((G<s32>(0x805ABD7C) ^ v129) & G<s32>(0x805ABD7C)) < 0 )
-                          G<s32>(0x805ABD7C) = P(v134[v127]);
+                          G<s32>(0x805ABD7C) = P(mem<u32>(gc<u8>(0x80269AE0) + 4 * (v127)));
                         if ( !v131 )
                           v124 = sw_item_operation(P(a1), v127, mem<u32>(&v1[4 * v128]), 0);
                         if ( v124 == -1 )
@@ -433,13 +428,13 @@ LABEL_45:
               v105 = G<s32>(0x805ABD7C) + 1;
               G<s32>(0x805ABD7C) = P(v105);
               v106 = (s8)a1[382];
-              if ( v105 <= v134[v106] )
+              if ( v105 <= mem<u32>(gc<u8>(0x80269AE0) + 4 * (v106)) )
               {
                 v102 = sw_item_operation(P(a1), v106, mem<u32>(&v1[4 * v105]), 0);
               }
               else
               {
-                G<s32>(0x805ABD7C) = P(v134[v106]);
+                G<s32>(0x805ABD7C) = P(mem<u32>(gc<u8>(0x80269AE0) + 4 * (v106)));
                 v102 = -1;
               }
             }
@@ -463,24 +458,24 @@ LABEL_45:
               v103 = G<s32>(0x805ABD7C) + 1;
               G<s32>(0x805ABD7C) = P(v103);
               v104 = (s8)a1[382];
-              if ( v103 <= v134[v104] )
+              if ( v103 <= mem<u32>(gc<u8>(0x80269AE0) + 4 * (v104)) )
               {
                 v102 = sw_item_operation(P(a1), v104, mem<u32>(&v1[4 * v103]), 0);
               }
               else
               {
-                G<s32>(0x805ABD7C) = P(v134[v104]);
+                G<s32>(0x805ABD7C) = P(mem<u32>(gc<u8>(0x80269AE0) + 4 * (v104)));
                 v102 = -1;
               }
             }
           }
           v107 = a1[382];
           v108 = G<s32>(0x805ABD7C);
-          v109 = v134[v107];
+          v109 = mem<u32>(gc<u8>(0x80269AE0) + 4 * (v107));
           v110 = (G<s32>(0x805ABD7C) ^ v109) >> 1;
           v111 = (v110 - ((G<s32>(0x805ABD7C) ^ v109) & (u32)G<s32>(0x805ABD7C))) >> 31;
           if ( v110 - ((G<s32>(0x805ABD7C) ^ v109) & G<s32>(0x805ABD7C)) < 0 )
-            G<s32>(0x805ABD7C) = P(v134[v107]);
+            G<s32>(0x805ABD7C) = P(mem<u32>(gc<u8>(0x80269AE0) + 4 * (v107)));
           if ( !v111 )
             v102 = sw_item_operation(P(a1), v107, mem<u32>(&v1[4 * v108]), 0);
           if ( v102 == -1 )
@@ -555,7 +550,7 @@ LABEL_45:
           v52 = mem<u8>(reinterpret_cast<u8*>(v51) + 4814);
           v53 = P((s32)(v51 + 1));
           if ( v52 )
-            mem<u8>(v53 + 4810) = P(v52 - 1);
+            at<u8>(v53, 4810) = P(v52 - 1);
           v34 = P((s32*)(v53 + 4));
           v33 += 9;
           --v35;
@@ -603,7 +598,7 @@ LABEL_45:
           v73 = mem<u8>(reinterpret_cast<u8*>(v72) + 5214);
           v74 = P((s32)(v72 + 1));
           if ( v73 )
-            mem<u8>(v74 + 5210) = P(v73 - 1);
+            at<u8>(v74, 5210) = P(v73 - 1);
           v54 = P((s32*)(v74 + 4));
           v55 += 9;
           --v56;
@@ -650,7 +645,7 @@ LABEL_45:
           v93 = mem<u8>(reinterpret_cast<u8*>(v92) + 5694);
           v94 = P((s32)(v92 + 1));
           if ( v93 )
-            mem<u8>(v94 + 5690) = P(v93 - 1);
+            at<u8>(v94, 5690) = P(v93 - 1);
           v32 = P((s32*)(v94 + 4));
           v75 += 9;
           --v76;
@@ -739,7 +734,6 @@ s32 recipe_open() {
     alignas(8) u8 frame_[64] = {};  // original stack layout
     s32 (&v78)[8] = *reinterpret_cast<s32 (*)[8]>(frame_ + 8);
     f32& v79 = *reinterpret_cast<f32*>(frame_ + 16);
-    u32 (&v80)[6] = *reinterpret_cast<u32 (*)[6]>(frame_ + 24);
     s32 v0 = 0;
     s32 v1 = 0;
     s16* v2 = nullptr;
@@ -824,11 +818,11 @@ s32 recipe_open() {
     flag_on(1252);
   if ( mem<s32>(gc<u8>(0x804A3760)) >= 500 )
     flag_on(1253);
-  if ( (u32)&g_skipFrames >= 0x20F580 )
+  if ( (u32)g_skipFrames >= 0x20F580 )
     flag_on(1256);
-  if ( (u32)&g_skipFrames >= 0x317040 )
+  if ( (u32)g_skipFrames >= 0x317040 )
     flag_on(1257);
-  if ( (u32)&g_skipFrames >= 0x41EB00 )
+  if ( (u32)g_skipFrames >= 0x41EB00 )
     flag_on(1258);
   v1 = 0;
   v2 = P((s16*)&g_frameCount);
@@ -925,14 +919,8 @@ s32 recipe_open() {
   if ( mem<s32>(gc<u8>(0x804A3828)) >= 200000 )
     flag_on(1282);
   v35 = 0;
-  v36 = P(v80);
+  v36 = P(gc<u8>(0x802699D8));
   v37 = 0;
-  v80[0] = mem<s32>(gc<u8>(0x802699D8));
-  v80[1] = mem<s32>(gc<u8>(0x802699DC));
-  v80[2] = mem<s32>(gc<u8>(0x802699E0));
-  v80[3] = mem<s32>(gc<u8>(0x802699E4));
-  v80[4] = mem<s32>(gc<u8>(0x802699E8));
-  v80[5] = mem<s32>(gc<u8>(0x802699EC));
   do
   {
     if ( check_flag(P(mem<u32>(v36))) )
@@ -1234,7 +1222,8 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
         a1[57] = 1;
         result = 0;
         a1[381] = 3;
-        mem<u16>(a1 + 71) = 255;
+        mem<u8>(a1 + 71) = 0;
+        mem<u8>(a1 + 72) = 255;
       }
       else
       {
@@ -2178,19 +2167,19 @@ s32 sw_set_config(u8* a1, s32 a2) {
     if ( a2 == 1 )
     {
       v7 = g_textSpeed ^ 0x80000000;
-      at<f32>(a1, 128) = (f64)(s32)(g_textSpeed);
+      at<f32>(a1, 128) = (f64)(s32)(((u32)(s64)(v7)) ^ 0x80000000);
       v8 = g_vibrationOff ^ 0x80000000;
-      at<f32>(a1, 132) = (f64)(s32)(g_vibrationOff);
+      at<f32>(a1, 132) = (f64)(s32)(((u32)(s64)(v8)) ^ 0x80000000);
       v9 = g_soundMode ^ 0x80000000;
-      at<f32>(a1, 136) = (f64)(s32)(g_soundMode);
+      at<f32>(a1, 136) = (f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000);
       v10 = g_seVolume ^ 0x80000000;
-      at<f32>(a1, 140) = (f64)(s32)(g_seVolume);
+      at<f32>(a1, 140) = (f64)(s32)(((u32)(s64)(v10)) ^ 0x80000000);
       v11 = g_bgmVolume ^ 0x80000000;
-      at<f32>(a1, 144) = (f64)(s32)(g_bgmVolume);
+      at<f32>(a1, 144) = (f64)(s32)(((u32)(s64)(v11)) ^ 0x80000000);
       v12 = g_option21C6 ^ 0x80000000;
-      at<f32>(a1, 148) = (f64)(s32)(g_option21C6);
+      at<f32>(a1, 148) = (f64)(s32)(((u32)(s64)(v12)) ^ 0x80000000);
       v13 = g_option21C5 ^ 0x80000000;
-      at<f32>(a1, 152) = (f64)(s32)(g_option21C5);
+      at<f32>(a1, 152) = (f64)(s32)(((u32)(s64)(v13)) ^ 0x80000000);
       Se_Master_Vol((s32)at<f32>(a1, 140));
       return P(Stream_Vol_All((s32)mem<f32>(v2 + (36))));
     }
@@ -2200,7 +2189,7 @@ s32 sw_set_config(u8* a1, s32 a2) {
       g_textSpeed = (u32)(s32)at<f32>(a1, 128) >> 24;
       v4 = at<f32>(a1, 132);
       g_vibrationOff = (s32)v4;
-      if ( (f32)((f64)(s32)(g_vibrationOff)) != v4 )
+      if ( (f32)((f64)(s32)(((u32)(s64)(v14)) ^ 0x80000000)) != v4 )
         vibration_set_mode((s8)(s32)v4);
       g_soundMode = (s32)mem<f32>(v2 + (34));
       v5 = (s32)mem<f32>(v2 + (35));
@@ -2229,8 +2218,6 @@ s32 sw_set_config(u8* a1, s32 a2) {
 // 8009FA78 sw_disp_caption__FP12COCKPIT_WORK
 s32 sw_disp_caption(u8* a1) {
     alignas(8) u8 frame_[640] = {};  // original stack layout
-    u32 (&v94)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 16);
-    u32 (&v95)[6] = *reinterpret_cast<u32 (*)[6]>(frame_ + 44);
     u32 (&v96)[11] = *reinterpret_cast<u32 (*)[11]>(frame_ + 68);
     u8 (&v97)[480] = *reinterpret_cast<u8 (*)[480]>(frame_ + 112);
     s32 v1 = 0;
@@ -2333,19 +2320,6 @@ s32 sw_disp_caption(u8* a1) {
   v8 = 0;
   v9 = 0;
   result = mem<s32>(gc<u8>(0x802699C0));
-  v95[0] = mem<s32>(gc<u8>(0x80269994));
-  v95[1] = mem<s32>(gc<u8>(0x80269998));
-  v95[2] = mem<s32>(gc<u8>(0x8026999C));
-  v95[3] = mem<s32>(gc<u8>(0x802699A0));
-  v95[4] = mem<s32>(gc<u8>(0x802699A4));
-  v95[5] = mem<s32>(gc<u8>(0x802699A8));
-  v94[0] = mem<s32>(gc<u8>(0x802699AC));
-  v94[1] = mem<s32>(gc<u8>(0x802699B0));
-  v94[2] = mem<s32>(gc<u8>(0x802699B4));
-  v94[3] = mem<s32>(gc<u8>(0x802699B8));
-  v94[4] = mem<s32>(gc<u8>(0x802699BC));
-  v94[5] = mem<s32>(gc<u8>(0x802699C0));
-  v94[6] = mem<s32>(gc<u8>(0x802699C4));
   do
   {
     v11 = 0;
@@ -2383,7 +2357,7 @@ s32 sw_disp_caption(u8* a1) {
         else
           v8 = 533;
       }
-      else if ( mem<s16>(gc<u8>(0x804A329E)) - v95[(s8)a1[376]] >= 0 )
+      else if ( (s32)(mem<s16>(gc<u8>(0x804A329E)) - mem<u32>(gc<u8>(0x80269994) + 4 * ((s8)a1[376]))) >= 0 )
       {
         v8 = 61;
       }
@@ -2572,7 +2546,7 @@ s32 sw_disp_caption(u8* a1) {
         }
         else
         {
-          v48 = *((s16*)&(&g_frameCount)[53 * *((char*)&(&g_frameCount)[1165] + (s8)a1[58] + 1) + 832] + v30);
+          v48 = mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (53 * *((char*)&(&g_frameCount)[1165] + (s8)a1[58] + 1) + 832) + 2 * (v30));
           b_set_sub_wep_caption_string(v48);
           v49 = b_get_sub_wep_caption(v48);
           v50 = v49;
@@ -2835,8 +2809,8 @@ LABEL_185:
         return result;
       v87 = (s8)result;
       v88 = (s8)result == 1;
-      v8 = v94[(s8)a1[379]];
-      result = (s32)v94;
+      v8 = mem<u32>(gc<u8>(0x802699AC) + 4 * ((s8)a1[379]));
+      result = (s32)gc<u8>(0x802699AC);
       if ( v88 || v87 == 10 )
       {
         v89 = name2id("subgamen");
@@ -2889,13 +2863,8 @@ LABEL_170:
 // 800A0F28 sw_disp_cursor__FP12COCKPIT_WORKiiii
 s32 sw_disp_cursor(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     alignas(8) u8 frame_[416] = {};  // original stack layout
-    u32 (&v44)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 8);
-    u32 (&v45)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 36);
-    u32 (&v46)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 64);
     u32 (&v47)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 92);
     u32 (&v48)[8] = *reinterpret_cast<u32 (*)[8]>(frame_ + 120);
-    u32 (&v49)[8] = *reinterpret_cast<u32 (*)[8]>(frame_ + 152);
-    u32 (&v50)[8] = *reinterpret_cast<u32 (*)[8]>(frame_ + 184);
     f64& v51 = *reinterpret_cast<f64*>(frame_ + 216);
     f64& v52 = *reinterpret_cast<f64*>(frame_ + 224);
     s32& v54 = *reinterpret_cast<s32*>(frame_ + 236);
@@ -3016,58 +2985,23 @@ s32 sw_disp_cursor(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
       v61 = mem<s32>(gc<u8>(0x80269938));
       v47[6] = mem<s32>(gc<u8>(0x80269930));
       v62 = mem<s32>(gc<u8>(0x8026993C));
-      v46[0] = mem<s32>(gc<u8>(0x80269934));
       v63 = mem<s32>(gc<u8>(0x80269940));
-      v46[1] = mem<s32>(gc<u8>(0x80269938));
       v64 = mem<s32>(gc<u8>(0x80269944));
-      v46[2] = mem<s32>(gc<u8>(0x8026993C));
       v65 = mem<s32>(gc<u8>(0x80269948));
-      v46[3] = mem<s32>(gc<u8>(0x80269940));
       v66 = mem<s32>(gc<u8>(0x8026994C));
-      v46[4] = mem<s32>(gc<u8>(0x80269944));
       v67 = mem<s32>(gc<u8>(0x80269950));
-      v46[5] = mem<s32>(gc<u8>(0x80269948));
       v68 = mem<s32>(gc<u8>(0x80269954));
-      v46[6] = mem<s32>(gc<u8>(0x8026994C));
       v69 = mem<s32>(gc<u8>(0x80269958));
-      v45[0] = mem<s32>(gc<u8>(0x80269950));
       v70 = mem<s32>(gc<u8>(0x8026995C));
-      v45[1] = mem<s32>(gc<u8>(0x80269954));
       v71 = mem<s32>(gc<u8>(0x80269960));
-      v45[2] = mem<s32>(gc<u8>(0x80269958));
       v72 = mem<s32>(gc<u8>(0x80269964));
-      v45[3] = mem<s32>(gc<u8>(0x8026995C));
       v73 = mem<s32>(gc<u8>(0x80269968));
-      v45[4] = mem<s32>(gc<u8>(0x80269960));
       v74 = mem<s32>(gc<u8>(0x8026996C));
-      v45[5] = mem<s32>(gc<u8>(0x80269964));
       v75 = mem<s32>(gc<u8>(0x80269970));
-      v45[6] = mem<s32>(gc<u8>(0x80269968));
       v76 = mem<s32>(gc<u8>(0x80269974));
-      v44[0] = mem<s32>(gc<u8>(0x8026996C));
       v77 = mem<s32>(gc<u8>(0x80269978));
-      v44[1] = mem<s32>(gc<u8>(0x80269970));
       v78 = mem<s32>(gc<u8>(0x8026997C));
-      v44[2] = mem<s32>(gc<u8>(0x80269974));
       v79 = mem<s32>(gc<u8>(0x80269980));
-      v44[3] = mem<s32>(gc<u8>(0x80269978));
-      v50[0] = mem<s32>(gc<u8>(0x802698B8));
-      v44[4] = mem<s32>(gc<u8>(0x8026997C));
-      v50[1] = mem<s32>(gc<u8>(0x802698BC));
-      v50[2] = mem<s32>(gc<u8>(0x802698C0));
-      v50[3] = mem<s32>(gc<u8>(0x802698C4));
-      v50[4] = mem<s32>(gc<u8>(0x802698C8));
-      v50[5] = mem<s32>(gc<u8>(0x802698CC));
-      v50[6] = mem<s32>(gc<u8>(0x802698D0));
-      v50[7] = mem<s32>(gc<u8>(0x802698D4));
-      v49[0] = mem<s32>(gc<u8>(0x802698D8));
-      v49[1] = mem<s32>(gc<u8>(0x802698DC));
-      v49[2] = mem<s32>(gc<u8>(0x802698E0));
-      v49[3] = mem<s32>(gc<u8>(0x802698E4));
-      v49[4] = mem<s32>(gc<u8>(0x802698E8));
-      v49[5] = mem<s32>(gc<u8>(0x802698EC));
-      v49[6] = mem<s32>(gc<u8>(0x802698F0));
-      v49[7] = mem<s32>(gc<u8>(0x802698F4));
       v48[0] = mem<s32>(gc<u8>(0x802698F8));
       v48[1] = mem<s32>(gc<u8>(0x802698FC));
       v48[2] = mem<s32>(gc<u8>(0x80269900));
@@ -3076,8 +3010,6 @@ s32 sw_disp_cursor(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
       v48[5] = mem<s32>(gc<u8>(0x8026990C));
       v48[6] = mem<s32>(gc<u8>(0x80269910));
       v47[0] = mem<s32>(gc<u8>(0x80269918));
-      v44[5] = mem<s32>(gc<u8>(0x80269980));
-      v44[6] = mem<s32>(gc<u8>(0x80269984));
       v23 = 0;
       v24 = 0;
       v25 = (s8)a1[379];
@@ -3106,32 +3038,32 @@ s32 sw_disp_cursor(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
       {
         if ( g_language == 1 )
         {
-          v23 = v49[v25];
-          v24 = v46[v25];
+          v23 = mem<u32>(gc<u8>(0x802698D8) + 4 * (v25));
+          v24 = mem<u32>(gc<u8>(0x80269934) + 4 * (v25));
         }
         else if ( g_language == 2 )
         {
           v23 = v48[v25];
-          v24 = v45[v25];
+          v24 = mem<u32>(gc<u8>(0x80269950) + 4 * (v25));
         }
       }
       else
       {
-        v23 = v50[v25];
+        v23 = mem<u32>(gc<u8>(0x802698B8) + 4 * (v25));
         v24 = v47[v25];
       }
       if ( a1[7] == 3 )
-        disp_sprite2(v24 + loword(v51) * v23 + 24, v44[v25] + 3, P(v26), 0xFFFFu, 18, 4);
+        disp_sprite2(v24 + (u16)(s64)(v51) * v23 + 24, P(mem<u32>(gc<u8>(0x8026996C) + 4 * (v25)) + 3), P(v26), 0xFFFFu, 18, 4);
       else
-        disp_sprite2( v24 + loword(v51) * v23 + 24, v44[v25] + 3, P(v26), at<s16>(a1, 36) | 0xFF000000, 18, 4);
+        disp_sprite2( v24 + (u16)(s64)(v51) * v23 + 24, P(mem<u32>(gc<u8>(0x8026996C) + 4 * (v25)) + 3), P(v26), at<s16>(a1, 36) | 0xFF000000, 18, 4);
       v27 = P(a1);
-      v28 = P(v50);
+      v28 = P(gc<u8>(0x802698B8));
       v29 = P(v47);
-      v30 = P(v49);
-      v31 = P(v46);
+      v30 = P(gc<u8>(0x802698D8));
+      v31 = P(gc<u8>(0x80269934));
       v32 = P(v48);
-      v33 = P(v45);
-      v34 = P(v44);
+      v33 = P(gc<u8>(0x80269950));
+      v34 = P(gc<u8>(0x8026996C));
       v35 = 0;
       do
       {
@@ -3185,7 +3117,7 @@ s32 sw_disp_cursor(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
           v37 = mem<u32>(v34) + 3;
           v52 = (v24 + 24) ^ 0x80000000;
           v38 = at<f32>(v27, 128);
-          v54 = (s32)(f32)((f32)((f32)v38 * (f32)((f64)(s32)(v23))) + (f32)((f64)(s32)((v24 + 24))));
+          v54 = (s32)(f32)((f32)((f32)v38 * (f32)((f64)(s32)(((u32)(s64)(v51)) ^ 0x80000000))) + (f32)((f64)(s32)(((u32)(s64)(v52)) ^ 0x80000000)));
           disp_sprite2(v54, v37, P(v36), 0xFFFFu, 18, 4);
         }
         ++v35;
@@ -3221,7 +3153,7 @@ s32 sw_disp_cursor(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
     if ( !(u8)v20 )
     {
       if ( a4 == 12 && a1[54] == 99 )
-        disp_sprite(mem<u8>(gc<u8>(0x80311F60)), mem<u8>(gc<u8>(0x80311F62)) + v39 * v6, v9, 0xFFFFu, 18, 4, nullptr);
+        disp_sprite(mem<s16>(gc<u8>(0x80311F60)), mem<s16>(gc<u8>(0x80311F62)) + v39 * v6, v9, 0xFFFFu, 18, 4, nullptr);
       else
         disp_sprite( mem<s16>(gc<u8>(0x80311EE8) + 2 * (5 * a4)), mem<s16>(gc<u8>(0x80311EE8) + 2 * (5 * a4 + 1)) + v39 * v6, v9, at<s16>(a1, 36) | 0xFF000000, 18, 4, nullptr);
       goto LABEL_124;
@@ -3436,9 +3368,9 @@ s32 disp_sw_keyitem(u8* a1) {
   v19 = at<u16>(a1, 28);
   v20 = (s8)a1[379];
   v37 = v20 ^ 0x80000000;
-  v36 = v20 ^ 0x80000000 | 0x4330000000000000LL;
-  v39 = (s32)(f32)((f32)((f32)((f64)(s32)(v20)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)(v20)) * 6.125f) + 121.0f));
-  v41 = (s32)(f32)(49.0f + (f32)((f32)((f32)((f64)(s32)(v20)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)(v20)) * 6.125f) + 121.0f)));
+  v36 = (u32)(v20 ^ 0x80000000);
+  v39 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v36)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v37)) ^ 0x80000000)) * 6.125f) + 121.0f));
+  v41 = (s32)(f32)(49.0f + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v36)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v37)) ^ 0x80000000)) * 6.125f) + 121.0f)));
   disp_panel(v19 + 283, v39, v19 + 290, v41, 0xC1C1C1FF, 18, 3);
   v22 = 0;
   v23 = 170;
@@ -3659,10 +3591,6 @@ s32 sw_leftwin_move(u8* a1, s32 a2, s32 a3, s32 a4) {
 
 // 800A2398 sw_sortwin_move__FP12COCKPIT_WORKi
 s32 sw_sortwin_move(u8* a1, s32 a2) {
-    alignas(8) u8 frame_[80] = {};  // original stack layout
-    u32 (&v29)[2] = *reinterpret_cast<u32 (*)[2]>(frame_ + 16);
-    u32 (&v30)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 24);
-    u32 (&v31)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 36);
     s32 v4 = 0;
     s32 v5 = 0;
     s32 result = 0;
@@ -3695,7 +3623,8 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
     if ( v4 == 1 )
     {
       at<u16>(a1, 42) = -1;
-      mem<u16>(a1 + 71) = 255;
+      mem<u8>(a1 + 71) = 0;
+      mem<u8>(a1 + 72) = 255;
       at<u16>(a1, 32) -= 30;
       if ( at<s16>(a1, 32) < 450 )
       {
@@ -3719,7 +3648,8 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
     if ( v5 == 1 )
     {
       at<u16>(a1, 42) = -1;
-      mem<u16>(a1 + 71) = 255;
+      mem<u8>(a1 + 71) = 0;
+      mem<u8>(a1 + 72) = 255;
       at<u16>(a1, 32) += 30;
       if ( at<s16>(a1, 32) > 24 )
       {
@@ -3739,19 +3669,11 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
   }
   disp_sprite(at<u16>(a1, 32), 64, 619, 0xFFFFFFFF, 18, 3, nullptr);
   result = mem<s32>(gc<u8>(0x80269754));
-  v29[0] = mem<u8>(gc<u8>(0x805B0FCC));
-  v29[1] = mem<u8>(gc<u8>(0x805B0FD0));
-  v31[0] = mem<s32>(gc<u8>(0x80269744));
-  v31[1] = mem<s32>(gc<u8>(0x80269748));
-  v31[2] = mem<s32>(gc<u8>(0x8026974C));
-  v30[0] = mem<s32>(gc<u8>(0x80269750));
-  v30[1] = mem<s32>(gc<u8>(0x80269754));
-  v30[2] = mem<s32>(gc<u8>(0x80269758));
   if ( a2 == 2 )
   {
     if ( a1[376] )
     {
-      v21 = P((s16*)v31);
+      v21 = P((s16*)gc<u8>(0x80269744));
       v22 = 0;
       v23 = 78;
       do
@@ -3769,7 +3691,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
   {
     if ( a2 < 4 )
     {
-      v25 = P((s16*)v30);
+      v25 = P((s16*)gc<u8>(0x80269750));
       v26 = 0;
       v27 = 78;
       do
@@ -3797,7 +3719,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
             disp_dic(at<u16>(a1, 32) + 13, 28 * (i + 1) + 78, 0, i, 0, 255, 2);
           break;
         case 2:
-          v13 = P((s16*)v31);
+          v13 = P((s16*)gc<u8>(0x80269744));
           v14 = 0;
           v15 = 78;
           do
@@ -3811,7 +3733,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
           while ( v14 < 6 );
           break;
         case 3:
-          v17 = P((s16*)v30);
+          v17 = P((s16*)gc<u8>(0x80269750));
           v18 = 0;
           v19 = 78;
           do
@@ -3828,7 +3750,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
     }
     else
     {
-      v7 = P((s16*)v29);
+      v7 = P((s16*)gc<u8>(0x805B0FCC));
       v8 = 0;
       v9 = 78;
       do
@@ -3848,7 +3770,6 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
 // 800A2810 disp_basic_status__FP12COCKPIT_WORKii
 s32 disp_basic_status(u8* a1, s32 a2, s32 a3) {
     alignas(8) u8 frame_[784] = {};  // original stack layout
-    u32 (&v49)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 16);
     s32& v50 = *reinterpret_cast<s32*>(frame_ + 32);
     s32& v51 = *reinterpret_cast<s32*>(frame_ + 36);
     s32& v52 = *reinterpret_cast<s32*>(frame_ + 40);
@@ -4171,12 +4092,12 @@ LABEL_52:
     v3 = (s8)a1[58] + 100;
   }
   v27 = 0.0f;
-  v28 = (u32)v71 | 0x4330000000000000LL;
+  v28 = (u32)((u32)v71);
   while ( 0.0f == v27 )
   {
     v91 = v28 ^ 0x80000000LL;
     v92 = (s32)(f32)((f32)((f32)(s32)(v28)) / 10.0f);
-    v28 = ((s32)(f32)((f32)((f32)(s32)(v28)) / 10.0f));
+    v28 = (u32)(s64)(v92);
     v93 = v28 ^ 0x80000000LL;
     if ( (f32)((f32)(s32)(v28)) < (f64)1.0f )
       v27 = 1.0f;
@@ -4212,17 +4133,17 @@ LABEL_52:
   {
     ++v30;
     v93 = v31 ^ 0x80000000;
-    v92 = (s32)(f32)((f32)((f64)(s32)(v31)) / 10.0f);
-    v31 = ((s32)(f32)((f32)((f64)(s32)(v31)) / 10.0f));
-    v91 = ((s32)(f32)((f32)((f64)(s32)(v31)) / 10.0f)) ^ 0x80000000;
-    if ( (f32)((f64)(s32)(((s32)(f32)((f32)((f64)(s32)(v31)) / 10.0f)))) < (f64)1.0f )
+    v92 = (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v93)) ^ 0x80000000)) / 10.0f);
+    v31 = (u32)(s64)(v92);
+    v91 = (u32)(s64)(v92) ^ 0x80000000;
+    if ( (f32)((f64)(s32)(((u32)(s64)(v91)) ^ 0x80000000)) < (f64)1.0f )
       v29 = 1.0f;
   }
   v32 = at<s16>(a1, 28) + 202;
   v92 = v32 ^ 0x80000000;
   v91 = (-13 * (4 - v30)) ^ 0x80000000;
   v93 = a2 ^ 0x80000000;
-  v95 = (s32)(f32)((f32)((f64)(s32)(a2)) + (f32)((f32)((f64)(s32)(v32)) + (f32)((f64)(s32)((-13 * (4 - v30))))));
+  v95 = (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v93)) ^ 0x80000000)) + (f32)((f32)((f64)(s32)(((u32)(s64)(v92)) ^ 0x80000000)) + (f32)((f64)(s32)(((u32)(s64)(v91)) ^ 0x80000000))));
   sw_disp_spkazu(P(a1), v52, v95, a3 + 96, 4, v3);
   v33 = 0;
   v34 = P(&(&g_frameCount)[53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58]))]);
@@ -4234,13 +4155,9 @@ LABEL_52:
   if ( v35 < 10 )
     v33 = -6;
   sw_disp_spkazu(P(a1), v35, at<s16>(a1, 28) + a2 + v33 + 207, a3 + 71, 4, v36);
-  v37 = P(v49);
+  v37 = P(gc<u8>(0x80269724));
   v38 = P((s16*)(gc<u8>(0x803120E8)));
   v39 = 0;
-  v49[0] = mem<s32>(gc<u8>(0x80269724));
-  v49[1] = mem<s32>(gc<u8>(0x80269728));
-  v49[2] = mem<s32>(gc<u8>(0x8026972C));
-  v49[3] = mem<s32>(gc<u8>(0x80269730));
   do
   {
     v40 = name2id("subgamen");
@@ -4345,15 +4262,8 @@ void subwin_help_menu(task_st* t) {
     s32& v57 = *reinterpret_cast<s32*>(frame_ + 8);
     s32& v58 = *reinterpret_cast<s32*>(frame_ + 12);
     u16& v59 = *reinterpret_cast<u16*>(frame_ + 16);
-    u32 (&v60)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 20);
-    u32 (&v61)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 36);
     s16& v62 = *reinterpret_cast<s16*>(frame_ + 56);
-    u32 (&v63)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 60);
-    u32 (&v64)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 80);
-    u32 (&v65)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 100);
     u32 (&v66)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 120);
-    u32 (&v67)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 140);
-    u32 (&v68)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 160);
     u32 (&v69)[9] = *reinterpret_cast<u32 (*)[9]>(frame_ + 180);
     u8 (&v70)[76] = *reinterpret_cast<u8 (*)[76]>(frame_ + 216);
     s32& v71 = *reinterpret_cast<s32*>(frame_ + 292);
@@ -4465,63 +4375,29 @@ void subwin_help_menu(task_st* t) {
   v74 = mem<s32>(gc<u8>(0x802696D4));
   v66[4] = mem<s32>(gc<u8>(0x802696CC));
   v75 = mem<s32>(gc<u8>(0x802696D8));
-  v65[0] = mem<s32>(gc<u8>(0x802696D0));
   v76 = mem<s32>(gc<u8>(0x802696DC));
-  v65[1] = mem<s32>(gc<u8>(0x802696D4));
   v77 = mem<s32>(gc<u8>(0x802696E0));
-  v65[2] = mem<s32>(gc<u8>(0x802696D8));
   v78 = mem<s32>(gc<u8>(0x802696E4));
-  v65[3] = mem<s32>(gc<u8>(0x802696DC));
   v79 = mem<s32>(gc<u8>(0x802696E8));
-  v65[4] = mem<s32>(gc<u8>(0x802696E0));
   v80 = mem<s32>(gc<u8>(0x802696EC));
-  v64[0] = mem<s32>(gc<u8>(0x802696E4));
   v81 = mem<s32>(gc<u8>(0x802696F0));
-  v64[1] = mem<s32>(gc<u8>(0x802696E8));
   v82 = mem<s32>(gc<u8>(0x802696F4));
-  v64[2] = mem<s32>(gc<u8>(0x802696EC));
   v83 = mem<s32>(gc<u8>(0x802696F8));
-  v64[3] = mem<s32>(gc<u8>(0x802696F0));
   v84 = mem<s32>(gc<u8>(0x802696FC));
-  v64[4] = mem<s32>(gc<u8>(0x802696F4));
   v85 = mem<s32>(gc<u8>(0x80269700));
-  v63[0] = mem<s32>(gc<u8>(0x802696F8));
   v86 = mem<s32>(gc<u8>(0x80269704));
-  v63[1] = mem<s32>(gc<u8>(0x802696FC));
   v87 = mem<s32>(gc<u8>(0x80269708));
-  v63[2] = mem<s32>(gc<u8>(0x80269700));
   v88 = mem<s32>(gc<u8>(0x8026970C));
-  v63[3] = mem<s32>(gc<u8>(0x80269704));
   v89 = mem<s32>(gc<u8>(0x80269710));
-  v63[4] = mem<s32>(gc<u8>(0x80269708));
   v90 = mem<s32>(gc<u8>(0x80269714));
-  v61[0] = mem<s32>(gc<u8>(0x8026970C));
   v91 = mem<s32>(gc<u8>(0x80269718));
-  v61[1] = mem<s32>(gc<u8>(0x80269710));
   v92 = mem<s32>(gc<u8>(0x8026971C));
-  v61[2] = mem<s32>(gc<u8>(0x80269714));
   v93 = (u16)mem<s16>(gc<u8>(0x80269720));
-  v61[3] = mem<s32>(gc<u8>(0x80269718));
-  v61[4] = mem<s32>(gc<u8>(0x8026971C));
-  v94 = mem<u8>(gc<u8>(0x805B0FC4));
+  v94 = mem<s32>(gc<u8>(0x805B0FC4));
   v62 = mem<s16>(gc<u8>(0x80269720));
-  v58 = mem<u8>(gc<u8>(0x805B0FC4));
+  v58 = mem<s32>(gc<u8>(0x805B0FC4));
   v95 = mem<s16>(gc<u8>(0x805B0FC8) + 2 * (0));
-  v57 = mem<u8>(gc<u8>(0x805B0FC0));
-  v68[0] = mem<s32>(gc<u8>(0x80269684));
-  v68[1] = mem<s32>(gc<u8>(0x80269688));
-  v68[2] = mem<s32>(gc<u8>(0x8026968C));
-  v68[3] = mem<s32>(gc<u8>(0x80269690));
-  v68[4] = mem<s32>(gc<u8>(0x80269694));
-  v67[0] = mem<s32>(gc<u8>(0x80269698));
-  v67[1] = mem<s32>(gc<u8>(0x8026969C));
-  v67[2] = mem<s32>(gc<u8>(0x802696A0));
-  v67[3] = mem<s32>(gc<u8>(0x802696A4));
-  v67[4] = mem<s32>(gc<u8>(0x802696A8));
-  v60[0] = mem<s32>(gc<u8>(0x802696AC));
-  v60[1] = mem<s32>(gc<u8>(0x802696B0));
-  v60[2] = mem<s32>(gc<u8>(0x802696B4));
-  v60[3] = mem<s32>(gc<u8>(0x802696B8));
+  v57 = mem<s32>(gc<u8>(0x805B0FC0));
   v66[1] = mem<s32>(gc<u8>(0x802696C0));
   v59 = mem<s16>(gc<u8>(0x805B0FC8) + 2 * (0));
   disp_sprite(0, 0, 540, 0xFFFFFFFF, 18, -1, nullptr);
@@ -4583,7 +4459,7 @@ LABEL_15:
       }
       for ( i = 0; i < 11; ++i )
       {
-        if ( one_check_help_flag(mem<u16>((u32)(v61) + 2 * (i))) )
+        if ( one_check_help_flag(mem<u16>(gc<u8>(0x8026970C) + 2 * (i))) )
         {
           disp_sprite(20, 60, 587, 0xFFFFFFFF, 18, 4, nullptr);
           i = 20;
@@ -4665,7 +4541,7 @@ LABEL_15:
         if ( v28 >= v3 )
         {
           v33 = name2id("subgamen");
-          disp_mes(24, 20, v33, mem<u16>((u32)(v65) + 2 * (v69[(s8)v4[376]])), 0, 255, 4);
+          disp_mes(24, 20, v33, mem<u16>(gc<u8>(0x802696D0) + 2 * (v69[(s8)v4[376]])), 0, 255, 4);
           if ( !v4[1] )
           {
             if ( (g_pad[0].trig & 0x800) != 0 )
@@ -4716,8 +4592,8 @@ LABEL_15:
           goto LABEL_153;
         }
         v30 = name2id("subgamen");
-        disp_mes(48, v29, v30, mem<u16>((u32)(v68) + 2 * (mem<u32>(v27))), 0, 255, 4);
-        v31 = mem<s16>((u32)(v68) + 2 * (mem<u32>(v27)));
+        disp_mes(48, v29, v30, mem<u16>(gc<u8>(0x80269684) + 2 * (mem<u32>(v27))), 0, 255, 4);
+        v31 = mem<s16>(gc<u8>(0x80269684) + 2 * (mem<u32>(v27)));
         if ( v31 == 370 )
         {
           if ( one_check_help_flag(1) )
@@ -4762,8 +4638,8 @@ LABEL_70:
         if ( v38 < v3 )
         {
           v40 = name2id("subgamen");
-          disp_mes(48, v39, v40, mem<u16>((u32)(v67) + 2 * (mem<u32>(v37))), 0, 255, 4);
-          v41 = mem<s16>((u32)(v67) + 2 * (mem<u32>(v37)));
+          disp_mes(48, v39, v40, mem<u16>(gc<u8>(0x80269698) + 2 * (mem<u32>(v37))), 0, 255, 4);
+          v41 = mem<s16>(gc<u8>(0x80269698) + 2 * (mem<u32>(v37)));
           if ( v41 != 393 )
           {
             if ( v41 >= 393 )
@@ -4791,7 +4667,7 @@ LABEL_104:
         break;
       }
       v42 = name2id("subgamen");
-      disp_mes(24, 20, v42, mem<u16>((u32)(v64) + 2 * (v69[(s8)v4[376]])), 0, 255, 4);
+      disp_mes(24, 20, v42, mem<u16>(gc<u8>(0x802696E4) + 2 * (v69[(s8)v4[376]])), 0, 255, 4);
       if ( !v4[1] )
       {
         if ( (g_pad[0].trig & 0x800) != 0 )
@@ -4851,14 +4727,14 @@ LABEL_153:
           }
           else
           {
-            dic2__Fss = get_dic2(0, mem<u16>((u32)(v60) + 2 * (v48)));
-            disp_dic(48, v47, 0, mem<s16>((u32)(v60) + 2 * (mem<s32>(v45))), 0, 255, 4);
+            dic2__Fss = get_dic2(0, mem<u16>(gc<u8>(0x802696AC) + 2 * (v48)));
+            disp_dic(48, v47, 0, mem<s16>(gc<u8>(0x802696AC) + 2 * (mem<s32>(v45))), 0, 255, 4);
             if ( one_check_help_flag(v46 + 5) )
               disp_sprite(20, v47, 587, 0xFFFFFFFF, 18, 4, nullptr);
             v50 = name2id("subgamen");
             disp_mes(dic2__Fss + 53, v47, v50, 405, 0, 255, 4);
             v51 = name2id("subgamen");
-            disp_mes(24, 20, v51, mem<u16>((u32)(v63) + 2 * (v69[(s8)v4[376]])), 0, 255, 4);
+            disp_mes(24, 20, v51, mem<u16>(gc<u8>(0x802696F8) + 2 * (v69[(s8)v4[376]])), 0, 255, 4);
             v52 = dic2__Fss + 22;
           }
           disp_dic(v52 + 48, v47, 6, mem<s16>((u32)(v66) + 2 * (mem<s32>(v45))), 0, 255, 4);
@@ -4872,7 +4748,7 @@ LABEL_153:
         ++v46;
       }
       v53 = name2id("subgamen");
-      disp_mes(24, 20, v53, mem<u16>((u32)(v63) + 2 * (v69[(s8)v4[376]])), 0, 255, 4);
+      disp_mes(24, 20, v53, mem<u16>(gc<u8>(0x802696F8) + 2 * (v69[(s8)v4[376]])), 0, 255, 4);
       if ( !v4[1] )
       {
         if ( (g_pad[0].trig & 0x800) != 0 )
@@ -4932,12 +4808,6 @@ LABEL_153:
 // 800A4544 subwin_config_menu__FP7task_st
 void subwin_config_menu(task_st* t) {
     alignas(8) u8 frame_[320] = {};  // original stack layout
-    u32 (&v135)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 8);
-    u32 (&v136)[6] = *reinterpret_cast<u32 (*)[6]>(frame_ + 20);
-    u32 (&v137)[6] = *reinterpret_cast<u32 (*)[6]>(frame_ + 44);
-    u32 (&v138)[6] = *reinterpret_cast<u32 (*)[6]>(frame_ + 68);
-    u32 (&v139)[6] = *reinterpret_cast<u32 (*)[6]>(frame_ + 92);
-    u32 (&v140)[6] = *reinterpret_cast<u32 (*)[6]>(frame_ + 116);
     s32& v141 = *reinterpret_cast<s32*>(frame_ + 140);
     u32 (&v142)[18] = *reinterpret_cast<u32 (*)[18]>(frame_ + 144);
     s64& v143 = *reinterpret_cast<s64*>(frame_ + 216);
@@ -5073,12 +4943,6 @@ void subwin_config_menu(task_st* t) {
   v4 = P(&v141);
   v5 = P((gc<u8>(0x80269514)));
   v6 = 0;
-  v140[0] = mem<s32>(gc<u8>(0x802694FC));
-  v140[1] = mem<s32>(gc<u8>(0x80269500));
-  v140[2] = mem<s32>(gc<u8>(0x80269504));
-  v140[3] = mem<s32>(gc<u8>(0x80269508));
-  v140[4] = mem<s32>(gc<u8>(0x8026950C));
-  v140[5] = mem<s32>(gc<u8>(0x80269510));
   v141 = mem<s32>(gc<u8>(0x80269514));
   v7 = 8;
   do
@@ -5232,22 +5096,22 @@ LABEL_26:
       if ( v35 <= 1 || (v36 = (s8)v35, (s8)v35 == 5) )
       {
         v37 = (s8)v35;
-        v38 = v140[v37];
+        v38 = mem<u32>(gc<u8>(0x802694FC) + 4 * (v37));
         v39 = P(&v3[v37 * 4]);
         v40 = v38 ^ 0x80000000;
-        v143 = v40 | 0x4330000000000000LL;
-        if ( at<f32>(v39, 128) > (f64)(f32)((f64)(s32)((v40) ^ 0x80000000)) )
+        v143 = (u32)(v40);
+        if ( at<f32>(v39, 128) > (f64)(f32)((f64)(s32)(((u32)(s64)(v143)) ^ 0x80000000)) )
         {
-          v143 = v40 | 0x4330000000000000LL;
-          at<f32>(v39, 128) = (f64)(s32)((v40) ^ 0x80000000);
+          v143 = (u32)(v40);
+          at<f32>(v39, 128) = (f64)(s32)(((u32)(s64)(v143)) ^ 0x80000000);
         }
       }
       else
       {
-        v41 = v140[(s8)v35];
+        v41 = mem<u32>(gc<u8>(0x802694FC) + 4 * ((s8)v35));
         v42 = P(&v3[4 * v36]);
         v143 = v41 ^ 0x80000000;
-        if ( at<f32>(v42, 128) > (f64)(f32)((f64)(s32)(v41)) )
+        if ( at<f32>(v42, 128) > (f64)(f32)((f64)(s32)(((u32)(s64)(v143)) ^ 0x80000000)) )
           at<f32>(v42, 128) = 0.0f;
       }
       if ( v3[379] != 2 )
@@ -5298,12 +5162,12 @@ LABEL_71:
         v48 = (s8)v3[379];
         v143 = mem<u32>(v47) ^ 0x80000000;
         v49 = 4 * v48 + 128;
-        if ( mem<f32>(&v3[v49]) == (f32)((f64)(s32)(mem<u32>(v47))) )
+        if ( mem<f32>(&v3[v49]) == (f32)((f64)(s32)(((u32)(s64)(v143)) ^ 0x80000000)) )
         {
           v50 = mem<u32>(v47 + (1));
           i = 20;
           v143 = v50 ^ 0x80000000;
-          mem<f32>(&v3[v49]) = (f64)(s32)(v50);
+          mem<f32>(&v3[v49]) = (f64)(s32)(((u32)(s64)(v143)) ^ 0x80000000);
         }
       }
     }
@@ -5344,12 +5208,12 @@ LABEL_77:
         v31 = (s8)v3[379];
         v143 = mem<u32>(v30) ^ 0x80000000;
         v32 = 4 * v31 + 128;
-        if ( mem<f32>(&v3[v32]) == (f32)((f64)(s32)(mem<u32>(v30))) )
+        if ( mem<f32>(&v3[v32]) == (f32)((f64)(s32)(((u32)(s64)(v143)) ^ 0x80000000)) )
         {
           v33 = mem<u32>(v30 - (1));
           j = 20;
           v143 = v33 ^ 0x80000000;
-          mem<f32>(&v3[v32]) = (f64)(s32)(v33);
+          mem<f32>(&v3[v32]) = (f64)(s32)(((u32)(s64)(v143)) ^ 0x80000000);
         }
       }
     }
@@ -5371,9 +5235,9 @@ LABEL_77:
     v23 = P(&v3[4 * v21]);
     if ( at<f32>(v23, 128) < (f64)0.0f )
     {
-      v24 = v140[v21];
+      v24 = mem<u32>(gc<u8>(0x802694FC) + 4 * (v21));
       v143 = v24 ^ 0x80000000;
-      at<f32>(v23, 128) = (f64)(s32)(v24);
+      at<f32>(v23, 128) = (f64)(s32)(((u32)(s64)(v143)) ^ 0x80000000);
     }
   }
   v25 = v3[379];
@@ -5585,69 +5449,42 @@ LABEL_124:
   }
   disp_sprite(241 - v117, 147, 626, 0xFFFFFFFF, 18, 5, nullptr);
   disp_sprite(v117 + 553, 147, 627, 0xFFFFFFFF, 18, 5, nullptr);
-  v135[0] = mem<s32>(gc<u8>(0x8026955C));
-  v135[1] = mem<s32>(gc<u8>(0x80269560));
-  v135[2] = mem<s32>(gc<u8>(0x80269564));
   v118 = name2id("subgamen");
   v119 = (f32)(37.0f + at<f32>(v3, 136));
   v143 = (s32)at<f32>(v3, 136);
   v144 = (s32)v119;
-  disp_mes(hiword(v135[(s16)v143]) + 283, 144, v118, (s32)v119, 0, 255, 4);
+  disp_mes(hiword(mem<u32>(gc<u8>(0x8026955C) + 4 * ((s16)v143))) + 283, 144, v118, (s32)v119, 0, 255, 4);
   disp_sprite(241 - v116, 290, 626, 0xFFFFFFFF, 18, 5, nullptr);
   disp_sprite(v116 + 553, 290, 627, 0xFFFFFFFF, 18, 5, nullptr);
   v120 = set_loword(v120, 0);
-  v139[0] = mem<s32>(gc<u8>(0x80269568));
-  v139[1] = mem<s32>(gc<u8>(0x8026956C));
-  v139[2] = mem<s32>(gc<u8>(0x80269570));
-  v139[3] = mem<s32>(gc<u8>(0x80269574));
-  v139[4] = mem<s32>(gc<u8>(0x80269578));
-  v139[5] = mem<s32>(gc<u8>(0x8026957C));
-  v138[0] = mem<s32>(gc<u8>(0x80269580));
-  v138[1] = mem<s32>(gc<u8>(0x80269584));
-  v138[2] = mem<s32>(gc<u8>(0x80269588));
-  v138[3] = mem<s32>(gc<u8>(0x8026958C));
-  v138[4] = mem<s32>(gc<u8>(0x80269590));
-  v138[5] = mem<s32>(gc<u8>(0x80269594));
-  v137[0] = mem<s32>(gc<u8>(0x80269598));
-  v137[1] = mem<s32>(gc<u8>(0x8026959C));
-  v137[2] = mem<s32>(gc<u8>(0x802695A0));
-  v137[3] = mem<s32>(gc<u8>(0x802695A4));
-  v137[4] = mem<s32>(gc<u8>(0x802695A8));
-  v137[5] = mem<s32>(gc<u8>(0x802695AC));
-  v136[0] = mem<s32>(gc<u8>(0x802695B0));
-  v136[1] = mem<s32>(gc<u8>(0x802695B4));
-  v136[2] = mem<s32>(gc<u8>(0x802695B8));
-  v136[3] = mem<s32>(gc<u8>(0x802695BC));
-  v136[4] = mem<s32>(gc<u8>(0x802695C0));
-  v136[5] = mem<s32>(gc<u8>(0x802695C4));
   if ( g_language )
   {
     if ( g_language == 1 )
     {
       v144 = (s32)at<f32>(v3, 152);
-      v120 = v138[(s16)v144];
+      v120 = mem<u32>(gc<u8>(0x80269580) + 4 * ((s16)v144));
     }
     else if ( g_language == 2 )
     {
       v144 = (s32)at<f32>(v3, 152);
-      v120 = v137[(s16)v144];
+      v120 = mem<u32>(gc<u8>(0x80269598) + 4 * ((s16)v144));
     }
   }
   else
   {
     v144 = (s32)at<f32>(v3, 152);
-    v120 = v139[(s16)v144];
+    v120 = mem<u32>(gc<u8>(0x80269568) + 4 * ((s16)v144));
   }
   v121 = name2id("subgamen");
   v144 = (s32)at<f32>(v3, 152);
-  disp_mes(v120 + 283, 285, v121, v136[(s16)v144], 0, 255, 4);
+  disp_mes(v120 + 283, 285, v121, P(mem<u32>(gc<u8>(0x802695B0) + 4 * ((s16)v144))), 0, 255, 4);
   v123 = 0;
   v124 = 362;
   do
   {
     v125 = at<f32>(v3, 140);
     v144 = (8 * (v123 + 1) - 1) ^ 0x80000000;
-    if ( v125 < (f32)((f64)(s32)((8 * (v123 + 1) - 1))) )
+    if ( v125 < (f32)((f64)(s32)(((u32)(s64)(v144)) ^ 0x80000000)) )
       v126 = 625;
     else
       v126 = 624;
@@ -5662,8 +5499,8 @@ LABEL_124:
   do
   {
     v131 = at<f32>(v3, 144);
-    v144 = mem<u32>(v128 + (1)) ^ 0x80000000 | 0x4330000000000000LL;
-    if ( v131 < (f32)((f64)(s32)(mem<u32>(v128 + (1)))) )
+    v144 = (u32)(mem<u32>(v128 + (1)) ^ 0x80000000);
+    if ( v131 < (f32)((f64)(s32)(((u32)(s64)(v144)) ^ 0x80000000)) )
       v132 = 625;
     else
       v132 = 624;
@@ -5685,11 +5522,8 @@ LABEL_124:
 // 800A6038 subwin_status2_menu__FP12COCKPIT_WORK
 s32 subwin_status2_menu(u8* a1) {
     alignas(8) u8 frame_[528] = {};  // original stack layout
-    u32 (&v41)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 16);
     s16& v42 = *reinterpret_cast<s16*>(frame_ + 28);
     u32 (&v43)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 32);
-    u32 (&v44)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 60);
-    u32 (&v45)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 88);
     u16 (&v46)[78] = *reinterpret_cast<u16 (*)[78]>(frame_ + 108);
     u8 (&v47)[160] = *reinterpret_cast<u8 (*)[160]>(frame_ + 264);
     f64& v48 = *reinterpret_cast<f64*>(frame_ + 424);
@@ -5745,15 +5579,7 @@ s32 subwin_status2_menu(u8* a1) {
     disp_sprite(0, 368, 541, 0xFFFFFFFF, 18, 6, nullptr);
   v4 = P(v47);
   v5 = P((gc<u8>(0x80269334)));
-  v45[0] = mem<s32>(gc<u8>(0x80269310));
-  v45[1] = mem<s32>(gc<u8>(0x80269314));
-  v45[2] = mem<s32>(gc<u8>(0x80269318));
-  v45[3] = mem<s32>(gc<u8>(0x8026931C));
-  v45[4] = mem<s32>(gc<u8>(0x80269320));
   v46[0] = mem<s16>(gc<u8>(0x80269324));
-  v41[0] = mem<s32>(gc<u8>(0x80269328));
-  v41[1] = mem<s32>(gc<u8>(0x8026932C));
-  v41[2] = mem<s32>(gc<u8>(0x80269330));
   v42 = mem<s16>(gc<u8>(0x80269334));
   v6 = 19;
   do
@@ -5784,7 +5610,7 @@ s32 subwin_status2_menu(u8* a1) {
   }
   while ( v12 );
   mem<u16>(reinterpret_cast<u8*>(v10) + 4) = P(mem<u16>(reinterpret_cast<u8*>(v11) + 4));
-  v15 = P(v45);
+  v15 = P(gc<u8>(0x80269310));
   v16 = 1;
   v17 = 0;
   v18 = 0;
@@ -5794,16 +5620,9 @@ s32 subwin_status2_menu(u8* a1) {
   v21 = P((gc<u8>(0x804A3274) + 2 * (v20)));
   v22 = P((s16*)&v47[22 * v20 + 4]);
   v43[4] = mem<s32>(gc<u8>(0x802694F0));
-  v44[0] = mem<s32>(gc<u8>(0x80269470));
   v23 = at<u16>(a1, 28);
-  v24 = mem<s16>((u32)(v41) + 2 * (v20));
-  v44[1] = mem<s32>(gc<u8>(0x80269474));
+  v24 = mem<s16>(gc<u8>(0x80269328) + 2 * (v20));
   v25 = v23 + 10;
-  v44[2] = mem<s32>(gc<u8>(0x80269478));
-  v44[3] = mem<s32>(gc<u8>(0x8026947C));
-  v44[4] = mem<s32>(gc<u8>(0x80269480));
-  v44[5] = mem<s32>(gc<u8>(0x80269484));
-  v44[6] = mem<s32>(gc<u8>(0x80269488));
   v43[0] = mem<s32>(gc<u8>(0x802694E0));
   v43[1] = mem<s32>(gc<u8>(0x802694E4));
   v43[2] = mem<s32>(gc<u8>(0x802694E8));
@@ -5854,9 +5673,9 @@ s32 subwin_status2_menu(u8* a1) {
   disp_sprite(at<u16>(a1, 28) + 20, 60, 586, 0xFFFFFFFF, 18, 5, nullptr);
   disp_sprite(at<u16>(a1, 28), 71, 620, 0xFFFFFFFF, 18, 5, nullptr);
   sw_disp_cursor(P(a1), 27, 0, 11, 630);
-  b_set_waza_caption_string(mem<s16>(&v47[22 * v20 + 4 + 2 * mem<s16>((u32)(v45) + 2 * ((s8)a1[376]))]));
+  b_set_waza_caption_string(mem<s16>(&v47[22 * v20 + 4 + 2 * mem<s16>(gc<u8>(0x80269310) + 2 * ((s8)a1[376]))]));
   v26 = name2id("caption");
-  print_mes2(24, 384, 24, -1, -1, v26, v46[11 * v20 + 2 + mem<s16>((u32)(v45) + 2 * ((s8)a1[376]))], 4);
+  print_mes2(24, 384, 24, -1, -1, v26, v46[11 * v20 + 2 + mem<s16>(gc<u8>(0x80269310) + 2 * ((s8)a1[376]))], 4);
   v27 = name2id("subgamen");
   disp_mes(375, 344, v27, 531, 0, 255, 4);
   v29 = mem<u32>((u32)((gc<u8>(0x804A2CAC))) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58]))));
@@ -6029,14 +5848,14 @@ LABEL_96:
       {
         G<s32>(0x805ABD88) = 360;
       }
-      v39 = mem<f32>(&v44[mem<u32>((u32)((gc<u8>(0x804A2CAC))) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58]))))]);
+      v39 = mem<f32>(gc<u8>(0x80269470) + 4 * (mem<u32>((u32)((gc<u8>(0x804A2CAC))) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58]))))));
       unit_matrix(P(a1 + 168));
       scale_matrix(v39, v39, v39, P(a1 + 168));
       trans_matrix(0.0f, 1500.0f, 0.0f, P(a1 + 168));
       rot_y_matrix(at<u16>(a1, 18), P(a1 + 168));
       trans_matrix(0.0f, -1500.0f, 0.0f, P(a1 + 168));
       v48 = (G<s32>(0x805ABD88) + 1000) ^ 0x80000000;
-      trans_matrix( 1500.0f, (f32)((f64)(s32)((G<s32>(0x805ABD88) + 1000))), 5000.0f, P(a1 + 168));
+      trans_matrix( 1500.0f, (f32)((f64)(s32)(((u32)(s64)(v48)) ^ 0x80000000)), 5000.0f, P(a1 + 168));
       goto LABEL_115;
     }
     if ( v31 == 100 )
@@ -6436,7 +6255,6 @@ void subwin_fmg_menu(task_st* t) {
     alignas(8) u8 frame_[256] = {};  // original stack layout
     s16& v88 = *reinterpret_cast<s16*>(frame_ + 32);
     s32& v89 = *reinterpret_cast<s32*>(frame_ + 36);
-    u32 (&v90)[10] = *reinterpret_cast<u32 (*)[10]>(frame_ + 40);
     s32& v91 = *reinterpret_cast<s32*>(frame_ + 80);
     s32& v92 = *reinterpret_cast<s32*>(frame_ + 84);
     s32& v93 = *reinterpret_cast<s32*>(frame_ + 88);
@@ -6536,16 +6354,6 @@ void subwin_fmg_menu(task_st* t) {
   v89 = 0;
   v4 = t->at<u8>(400);
   v5 = t->at<u8>(403);
-  v90[0] = mem<s32>(gc<u8>(0x802692DC));
-  v90[1] = mem<s32>(gc<u8>(0x802692E0));
-  v90[2] = mem<s32>(gc<u8>(0x802692E4));
-  v90[3] = mem<s32>(gc<u8>(0x802692E8));
-  v90[4] = mem<s32>(gc<u8>(0x802692EC));
-  v90[5] = mem<s32>(gc<u8>(0x802692F0));
-  v90[6] = mem<s32>(gc<u8>(0x802692F4));
-  v90[7] = mem<s32>(gc<u8>(0x802692F8));
-  v90[8] = mem<s32>(gc<u8>(0x802692FC));
-  v90[9] = mem<s32>(gc<u8>(0x80269300));
   v91 = mem<s32>(gc<u8>(0x80269304));
   v92 = mem<s32>(gc<u8>(0x80269308));
   v93 = mem<s32>(gc<u8>(0x8026930C));
@@ -7007,7 +6815,7 @@ LABEL_139:
             }
             else
             {
-              disp_dic(at<u16>(v3, 28) + 120 * m + 8, k, 10, v90[v88], v72, 255, 4);
+              disp_dic(at<u16>(v3, 28) + 120 * m + 8, k, 10, P(mem<u32>(gc<u8>(0x802692DC) + 4 * (v88))), v72, 255, 4);
               m = 10;
             }
           }
@@ -7045,8 +6853,8 @@ LABEL_139:
   v97 = v74 ^ 0x80000000;
   v75 = at<u16>(v3, 28);
   v98 = v74 ^ 0x80000000;
-  v100 = (s32)(f32)((f32)((f32)((f64)(s32)(v74)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(v74)) * 2.27f) + 80.0f));
-  v102 = (s32)(f32)(22.7f + (f32)((f32)((f32)((f64)(s32)(v74)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(v74)) * 2.27f) + 80.0f)));
+  v100 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v97)) ^ 0x80000000)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v98)) ^ 0x80000000)) * 2.27f) + 80.0f));
+  v102 = (s32)(f32)(22.7f + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v97)) ^ 0x80000000)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v98)) ^ 0x80000000)) * 2.27f) + 80.0f)));
   disp_panel(v75 + 280, v100, v75 + 287, v102, 0xC1C1C1FF, 18, 3);
   v76 = 1.0f;
   v77 = (s8)v3[7];
@@ -7510,8 +7318,8 @@ LABEL_88:
   v90 = v26 ^ 0x80000000;
   v27 = at<u16>(a1, 26);
   v91 = v26 ^ 0x80000000;
-  v93 = (s32)(f32)((f32)((f32)((f64)(s32)(v26)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(v26)) * 2.27f) + 80.0f));
-  v94 = (s32)(f32)(22.7f + (f32)((f32)((f32)((f64)(s32)(v26)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(v26)) * 2.27f) + 80.0f)));
+  v93 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v90)) ^ 0x80000000)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v91)) ^ 0x80000000)) * 2.27f) + 80.0f));
+  v94 = (s32)(f32)(22.7f + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v90)) ^ 0x80000000)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v91)) ^ 0x80000000)) * 2.27f) + 80.0f)));
   disp_panel(v27 + 280, v93, v27 + 287, (s16)(v94), 0xC1C1C1FF, 18, 3);
   v28 = 0;
   v29 = 8;
@@ -7542,8 +7350,8 @@ LABEL_116:
     {
       v94 = v28 ^ 0x80000000;
       v36 = at<u16>(a1, 26);
-      v93 = (s32)(f32)((f32)((f32)((f64)(s32)(v28)) * 24.7f) + 80.0f);
-      v91 = (s32)(f32)(22.7f + (f32)((f32)((f32)((f64)(s32)(v28)) * 24.7f) + 80.0f));
+      v93 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v94)) ^ 0x80000000)) * 24.7f) + 80.0f);
+      v91 = (s32)(f32)(22.7f + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v94)) ^ 0x80000000)) * 24.7f) + 80.0f));
       disp_panel(v36 + 280, v93, v36 + 287, (s16)(v91), 0xC94A00FF, 18, 4);
     }
     ++v28;
@@ -8124,9 +7932,9 @@ s32 subwin_weapon_menu(u8* a1) {
   }
   v45 = at<u16>(a1, 26);
   v66 = v43 ^ 0x80000000;
-  v67 = (v43 ^ 0x80000000);
-  v69 = (s32)(f32)((f32)((f32)((f64)(s32)(v43)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(((v43 ^ 0x80000000)) ^ 0x80000000)) * (f32)((f32)v44 / 10.0f)) + 81.0f));
-  v70 = (s32)(f32)((f32)v44 + (f32)((f32)((f32)((f64)(s32)(v43)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(((v43 ^ 0x80000000)) ^ 0x80000000)) * (f32)((f32)v44 / 10.0f)) + 81.0f)));
+  v67 = (u32)(s64)(v66);
+  v69 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v66)) ^ 0x80000000)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v67)) ^ 0x80000000)) * (f32)((f32)v44 / 10.0f)) + 81.0f));
+  v70 = (s32)(f32)((f32)v44 + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v66)) ^ 0x80000000)) / 5.0f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v67)) ^ 0x80000000)) * (f32)((f32)v44 / 10.0f)) + 81.0f)));
   disp_panel(v45 + 280, v69, v45 + 287, (s16)(v70), 0xC1C1C1FF, 18, 3);
   if ( a1[376] )
   {
@@ -8160,8 +7968,8 @@ LABEL_149:
       {
         v70 = v50 ^ 0x80000000;
         v59 = at<u16>(a1, 26);
-        v69 = (s32)(f32)((f32)((f32)((f64)(s32)(v50)) * (f32)v53) + 81.0f);
-        v67 = (s32)(f32)((f32)v44 + (f32)((f32)((f32)((f64)(s32)(v50)) * (f32)v53) + 81.0f));
+        v69 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v70)) ^ 0x80000000)) * (f32)v53) + 81.0f);
+        v67 = (s32)(f32)((f32)v44 + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v70)) ^ 0x80000000)) * (f32)v53) + 81.0f));
         disp_panel(v59 + 280, v69, v59 + 287, (s16)(v67), 0xC94A00FF, 18, 4);
       }
       ++v50;
@@ -8182,8 +7990,8 @@ LABEL_149:
       {
         v70 = v46 ^ 0x80000000;
         v49 = at<u16>(a1, 26);
-        v69 = (s32)(f32)((f32)((f32)((f64)(s32)(v46)) * (f32)v48) + 81.0f);
-        v67 = (s32)(f32)((f32)v44 + (f32)((f32)((f32)((f64)(s32)(v46)) * (f32)v48) + 81.0f));
+        v69 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v70)) ^ 0x80000000)) * (f32)v48) + 81.0f);
+        v67 = (s32)(f32)((f32)v44 + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v70)) ^ 0x80000000)) * (f32)v48) + 81.0f));
         disp_panel(v49 + 280, v69, v49 + 287, (s16)(v67), 0xC94A00FF, 18, 4);
       }
       ++v46;
@@ -8206,7 +8014,6 @@ LABEL_149:
 // 800AB3D0 subwin_subtank_menu__FP12COCKPIT_WORK
 s32 subwin_subtank_menu(u8* a1) {
     alignas(8) u8 frame_[176] = {};  // original stack layout
-    u32 (&v48)[6] = *reinterpret_cast<u32 (*)[6]>(frame_ + 8);
     s64& v49 = *reinterpret_cast<s64*>(frame_ + 32);
     s32& v51 = *reinterpret_cast<s32*>(frame_ + 44);
     s64& v52 = *reinterpret_cast<s64*>(frame_ + 48);
@@ -8250,12 +8057,6 @@ s32 subwin_subtank_menu(u8* a1) {
   v7 = (s8)a1[58];
   v8 = a1[376];
   v9 = a1[377];
-  v48[0] = mem<s32>(gc<u8>(0x802692C4));
-  v48[1] = mem<s32>(gc<u8>(0x802692C8));
-  v48[2] = mem<s32>(gc<u8>(0x802692CC));
-  v48[3] = mem<s32>(gc<u8>(0x802692D0));
-  v48[4] = mem<s32>(gc<u8>(0x802692D4));
-  v48[5] = mem<s32>(gc<u8>(0x802692D8));
   disp_sprite(0, 0, 540, 0xFFFFFFFF, 18, -1, nullptr);
   v10 = (s8)a1[52];
   if ( v10 == 5 || v10 == 9 )
@@ -8319,7 +8120,7 @@ s32 subwin_subtank_menu(u8* a1) {
   v18 = at<u16>(a1, 28);
   v19 = -32513;
   v52 = v17 ^ 0x80000000;
-  v20 = (f32)((f64)(s32)(v17));
+  v20 = (f32)((f64)(s32)(((u32)(s64)(v52)) ^ 0x80000000));
   if ( (u16)v17 )
   {
     v21 = v17 / 100;
@@ -8440,9 +8241,9 @@ s32 subwin_subtank_menu(u8* a1) {
       }
       else
       {
-        result = (s32)v48;
+        result = (s32)gc<u8>(0x802692C4);
         v40 = (s8)a1[376];
-        if ( mem<s16>(gc<u8>(0x804A329E)) < v48[v40] )
+        if ( mem<s16>(gc<u8>(0x804A329E)) < (s32)mem<u32>(gc<u8>(0x802692C4) + 4 * (v40)) )
         {
           at<u16>(a1, 40) = 3;
         }
@@ -8980,7 +8781,7 @@ LABEL_127:
   if ( v27 != 4 )
   {
     v62 = (s8)a1[379] ^ 0x80000000;
-    disp_panel( at<u16>(a1, 28) + 283, (s32)(f32)((f32)((f32)((f64)(s32)((((s8)a1[379] ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)((s8)a1[379])) * (f32)((f32)v28 * 0.125f)) + 121.0f)), at<u16>(a1, 28) + 290, (s32)(f32)((f32)v28 + (f32)((f32)((f32)((f64)(s32)((((s8)a1[379] ^ 0x80000000)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)((s8)a1[379])) * (f32)((f32)v28 * 0.125f)) + 121.0f))), 0xC1C1C1FF, 18, 3);
+    disp_panel( at<u16>(a1, 28) + 283, (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v62)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v62)) ^ 0x80000000)) * (f32)((f32)v28 * 0.125f)) + 121.0f)), at<u16>(a1, 28) + 290, (s32)(f32)((f32)v28 + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v62)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v62)) ^ 0x80000000)) * (f32)((f32)v28 * 0.125f)) + 121.0f))), 0xC1C1C1FF, 18, 3);
     v29 = 0;
     v31 = 0;
     v32 = (f32)(2.0f + (f32)v28);
@@ -8988,7 +8789,7 @@ LABEL_127:
     for ( i = 8; ; i += 8 )
     {
       v64 = v33 ^ 0x80000000;
-      if ( (f32)((f64)(s32)(v33)) >= FP30 )
+      if ( (f32)((f64)(s32)(((u32)(s64)(v64)) ^ 0x80000000)) >= FP30 )
         break;
       v35 = v29;
       v36 = P((v4 + (v31)));
@@ -9012,7 +8813,7 @@ LABEL_157:
       if ( v38 == 1 )
       {
         v63 = v33 ^ 0x80000000;
-        disp_panel( at<u16>(a1, 28) + 283, (s32)(f32)((f32)((f32)((f64)(s32)(v33)) * (f32)v32) + 121.0f), at<u16>(a1, 28) + 290, (s32)(f32)((f32)v28 + (f32)((f32)((f32)((f64)(s32)(v33)) * (f32)v32) + 121.0f)), 0xC94A00FF, 18, 4);
+        disp_panel( at<u16>(a1, 28) + 283, (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v63)) ^ 0x80000000)) * (f32)v32) + 121.0f), at<u16>(a1, 28) + 290, (s32)(f32)((f32)v28 + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v63)) ^ 0x80000000)) * (f32)v32) + 121.0f)), 0xC94A00FF, 18, 4);
       }
       v29 += 8;
       v31 += 16;
@@ -9616,10 +9417,10 @@ LABEL_189:
     while ( 0.0f == v38 )
     {
       v56 = v40 ^ 0x80000000;
-      v58 = (s32)(f32)((f32)((f64)(s32)(v40)) / 10.0f);
+      v58 = (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v56)) ^ 0x80000000)) / 10.0f);
       v40 = v58;
       v59 = v58 ^ 0x80000000;
-      if ( (f32)((f64)(s32)(v58)) < (f64)1.0f )
+      if ( (f32)((f64)(s32)(((u32)(s64)(v59)) ^ 0x80000000)) < (f64)1.0f )
         v38 = 1.0f;
     }
     sw_disp_spkazu(P(a1), v39, at<s16>(a1, 28) + 70, 277, 7, -100);
@@ -9898,10 +9699,10 @@ s32 subwin_char_data(u8* a1) {
     {
       ++v34;
       v77 = v35 ^ 0x80000000;
-      v79 = (s32)(f32)((f32)((f64)(s32)(v35)) / (f32)v23);
+      v79 = (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v77)) ^ 0x80000000)) / (f32)v23);
       v35 = v79;
       v80 = v79 ^ 0x80000000;
-      if ( (f32)((f64)(s32)(v79)) < v19 )
+      if ( (f32)((f64)(s32)(((u32)(s64)(v80)) ^ 0x80000000)) < v19 )
         v33 = v19;
     }
     v36 = v20;
@@ -9910,10 +9711,10 @@ s32 subwin_char_data(u8* a1) {
     while ( v20 == v36 )
     {
       v80 = v37 ^ 0x80000000;
-      v79 = (s32)(f32)((f32)((f64)(s32)(v37)) / (f32)v23);
+      v79 = (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v80)) ^ 0x80000000)) / (f32)v23);
       v37 = v79;
       v77 = v79 ^ 0x80000000;
-      if ( (f32)((f64)(s32)(v79)) < v19 )
+      if ( (f32)((f64)(s32)(((u32)(s64)(v77)) ^ 0x80000000)) < v19 )
         v36 = v19;
     }
     sw_disp_spkazu( P(a1), mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 789)), at<s16>(a1, 26) + 122, v25 + v14 + 60, 4, v24 + 100);
@@ -10484,7 +10285,8 @@ void make_cockpit(task_st* t) {
   mem<u16>(v2 + 42) = -1;
   mem<u16>(v2 + 44) = -1;
   mem<u8>(v2 + 57) = 0;
-  mem<u16>(v2 + 71) = 255;
+  mem<u8>(v2 + 71) = 0;
+  mem<u8>(v2 + 72) = 255;
   mem<u8>(v2 + 55) = 1;
   mem<u8>(v2 + 56) = 1;
   mem<u8>(v2 + 58) = 0;

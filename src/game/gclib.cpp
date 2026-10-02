@@ -335,23 +335,43 @@ void init_control() {
 
 // ================================================================= math
 
+// Vectors can come from big-endian data (offset tables in the DOL, model
+// data) or from native work memory: load and store them through mem<f32>,
+// which picks the byte order by address.
+static Vec load_vec(const void* p) {
+    const auto a = reinterpret_cast<std::uintptr_t>(p);
+    return Vec{mem<f32>(a), mem<f32>(a + 4), mem<f32>(a + 8)};
+}
+static void store_vec(void* p, const Vec& v) {
+    const auto a = reinterpret_cast<std::uintptr_t>(p);
+    mem<f32>(a) = v.x;
+    mem<f32>(a + 4) = v.y;
+    mem<f32>(a + 8) = v.z;
+}
+
 void rot_vects(VECTOR3D* src, VECTOR3D* dst, MATRIX* m, s16 count) {
-    if (count == 1)
-        PSMTXMultVecSR(m->m, reinterpret_cast<Vec*>(src), reinterpret_cast<Vec*>(dst));
-    else
-        PSMTXMultVecArraySR(m->m, reinterpret_cast<Vec*>(src), reinterpret_cast<Vec*>(dst), static_cast<u16>(count));
+    for (s32 i = 0; i < static_cast<u16>(count); ++i) {
+        Vec v = load_vec(reinterpret_cast<u8*>(src) + 12 * i);
+        PSMTXMultVecSR(m->m, &v, &v);
+        store_vec(reinterpret_cast<u8*>(dst) + 12 * i, v);
+    }
 }
 void rot_vect(VECTOR3D* src, VECTOR3D* dst, MATRIX* m) {
-    PSMTXMultVecSR(m->m, reinterpret_cast<Vec*>(src), reinterpret_cast<Vec*>(dst));
+    Vec v = load_vec(src);
+    PSMTXMultVecSR(m->m, &v, &v);
+    store_vec(dst, v);
 }
 void rot_trans_vects(VECTOR3D* src, VECTOR3D* dst, MATRIX* m, s16 count) {
-    if (count == 1)
-        PSMTXMultVec(m->m, reinterpret_cast<Vec*>(src), reinterpret_cast<Vec*>(dst));
-    else
-        PSMTXMultVecArray(m->m, reinterpret_cast<Vec*>(src), reinterpret_cast<Vec*>(dst), static_cast<u16>(count));
+    for (s32 i = 0; i < static_cast<u16>(count); ++i) {
+        Vec v = load_vec(reinterpret_cast<u8*>(src) + 12 * i);
+        PSMTXMultVec(m->m, &v, &v);
+        store_vec(reinterpret_cast<u8*>(dst) + 12 * i, v);
+    }
 }
 void rot_trans_vect(VECTOR3D* src, VECTOR3D* dst, MATRIX* m) {
-    PSMTXMultVec(m->m, reinterpret_cast<Vec*>(src), reinterpret_cast<Vec*>(dst));
+    Vec v = load_vec(src);
+    PSMTXMultVec(m->m, &v, &v);
+    store_vec(dst, v);
 }
 void make_view_matrix(MATRIX* src, MATRIX* dst) {
     PSMTXInverse(src->m, dst->m);

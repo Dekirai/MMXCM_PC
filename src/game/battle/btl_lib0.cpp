@@ -41,7 +41,7 @@ s32 b_stream_start(s32 a1) {
   if ( mem<u32>(G<s32>(0x805ABDF8) + 1940940) != a1 )
     goto LABEL_5;
   v1 = mem<u32>(G<s32>(0x805ABDF8) + 1940944) - mem<u32>(G<s32>(0x805ABDF8) + 1940976);
-  if ( mem<u32>(G<s32>(0x805ABDF8) + 1940976) - mem<u32>(G<s32>(0x805ABDF8) + 1940944) >= 0 )
+  if ( (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1940976) - mem<u32>(G<s32>(0x805ABDF8) + 1940944)) >= 0 )
     v1 = mem<u32>(G<s32>(0x805ABDF8) + 1940976) - mem<u32>(G<s32>(0x805ABDF8) + 1940944);
   if ( v1 >= 30 )
   {
@@ -3571,13 +3571,13 @@ void b_player_entry(task_st* t) {
     mem<u16>(v9 + 318) = P(mem<u16>(v9 + 2) + 147);
     mem<u32>(v9 + 320) = 1;
     if ( mem<u16>(v9 + 516) == 76 )
-      v31 = mem<u8>(gc<u8>(0x80325E0C));
+      v31 = mem<s32>(gc<u8>(0x80325E0C));
     if ( mem<u16>(v9 + 518) == 76 )
-      v31 += mem<u8>(gc<u8>(0x80325E0C));
+      v31 += mem<s32>(gc<u8>(0x80325E0C));
     if ( mem<u16>(v9 + 520) == 76 )
-      v31 += mem<u8>(gc<u8>(0x80325E0C));
+      v31 += mem<s32>(gc<u8>(0x80325E0C));
     if ( mem<u16>(v9 + 522) == 76 )
-      v31 += mem<u8>(gc<u8>(0x80325E0C));
+      v31 += mem<s32>(gc<u8>(0x80325E0C));
     if ( v31 > 100 )
       v31 = set_loword(v31, 100);
     result = v9 + 0x10000;

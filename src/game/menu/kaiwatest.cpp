@@ -29,8 +29,6 @@
 
 // 8007EFC0 kaiwatest__FP7task_st
 void kaiwatest(task_st* t) {
-    u32* v1 = nullptr;
-    s32* v2 = nullptr;
     s32 v7 = 0;
     s16 v8 = 0;
     s16 v9 = 0;
@@ -55,7 +53,6 @@ void kaiwatest(task_st* t) {
     u64 v28 = 0;
     u64 v29 = 0;
     char* v30 = nullptr;
-  mem<u32>(v1 + (1)) = P(mem<s32>(v2 + (1)));
   if ( t->at<u8>(24) != 3 && g_resetRequest )
   {
     set_fade_out();
@@ -79,7 +76,7 @@ void kaiwatest(task_st* t) {
     {
       if ( v7 == 6 )
       {
-        v29 = name2id(P(mem<u32>((gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4)))));
+        v29 = name2id(P(mem<u32>(gc<u8>(0x80251EA0) + 1 * (4 * t->at<s16>(48) + 4))));
         disp_caption(v29, t->at<u16>(50));
         if ( (g_pad[0].trig & 0x100) != 0 || (g_pad[0].trig & 0x200) != 0 )
           t->at<u8>(24) = 0;
@@ -113,7 +110,7 @@ void kaiwatest(task_st* t) {
         }
         else
         {
-          v24 = name2id(P(mem<u32>((gc<u8>(0x80251EA0) + 4 * (4 * v20 + 4)))));
+          v24 = name2id(P(mem<u32>(gc<u8>(0x80251EA0) + 1 * (4 * v20 + 4))));
           result = P(get_mes_info(v24, t->at<u16>(50)));
           if ( !result )
           {
@@ -149,14 +146,14 @@ void kaiwatest(task_st* t) {
       {
         t->child_done = 0;
         v27 = v26 - 100;
-        v28 = name2id(P(mem<u32>((gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4)))));
+        v28 = name2id(P(mem<u32>(gc<u8>(0x80251EA0) + 1 * (4 * t->at<s16>(48) + 4))));
         make_kaiwawin(v28, v27, P(t));
       }
     }
     else
     {
       t->child_done = 0;
-      v25 = name2id(P(mem<u32>((gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4)))));
+      v25 = name2id(P(mem<u32>(gc<u8>(0x80251EA0) + 1 * (4 * t->at<s16>(48) + 4))));
       make_kaiwawin(v25, t->at<u16>(50), P(t));
       ++t->at<u8>(24);
     }
@@ -457,7 +454,7 @@ LABEL_130:
             else
             {
               strcpy(P(&G<u8>(0x80530F50)), "data/demo/");
-              strcat(P(&G<u8>(0x80530F50)), P(*(const char **)(gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4))));
+              strcat(P(&G<u8>(0x80530F50)), P(mem<u32>(gc<u8>(0x80251EA0) + 1 * (4 * t->at<s16>(48) + 4))));
               strcat(P(&G<u8>(0x80530F50)), ".arc");
               make_arc_tbl(0, 1, P(&G<u8>(0x80530F50)));
               make_arc_tbl(1, 99, nullptr);
@@ -482,7 +479,7 @@ LABEL_130:
     }
 LABEL_136:
     print_dfont(208, 32 * t->at<u16>(40) + 96, "*", 0xFFFFFFFF, 17, 2);
-    str__FPce = P((char*)make_str( "NO     %3d %s", t->at<s16>(48)));
+    str__FPce = P((char*)make_str( "NO     %3d %s", t->at<s16>(48), P(mem<u32>(gc<u8>(0x80251EA0) + 1 * (4 * t->at<s16>(48) + 4)))));
     print_dfont(224, 96, P(str__FPce), 0xFFFFFFFF, 17, 2);
     print_dfont(368 - 16 * t->at<u16>(44), 100, "_", 0xFF4040FF, 17, 2);
     print_dfont(368 - 16 * t->at<u16>(42), 132, "_", 0xFF4040FF, 17, 2);
@@ -494,7 +491,7 @@ LABEL_136:
     print_dfont(164, 208, "PAD DOWN > -", 0x8080FFFF, 17, 2);
   }
 LABEL_162:
-  v30 = P((char*)make_str( "*** %s NO %3d", *(const char **)(gc<u8>(0x80251EA0) + 4 * (4 * t->at<s16>(48) + 4))));
+  v30 = P((char*)make_str( "*** %s NO %3d", P(mem<u32>(gc<u8>(0x80251EA0) + 1 * (4 * t->at<s16>(48) + 4))), t->at<s16>(50)));
   print_dfont(0, 16, P(v30), 0xFFFFFFFF, 17, 2);
   return print_dfont(348, 16, "    KAIWA TEST ***", 0xFFFFFFFF, 17, 2);
 }
