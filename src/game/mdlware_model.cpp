@@ -4,6 +4,11 @@
 
 #include "game/game.h"
 
+#include "common/log.h"
+#include "platform/host.h"
+
+#include <string>
+
 
 void apply_material(const u8* m, s16 texIndexOverride);
 void draw_tris_batched(u8* polys, u32 first, u32 count);
@@ -38,6 +43,28 @@ s16 find_mdl(u64 id) {
     s16 i = 0;
     while (g_mdl[i].id != id && i != 159) ++i;
     return i;
+}
+
+// Debug aid (--trace-draw N): the models requested in frame N, with their
+// position and whether they are loaded.
+void trace_draw(const char* kind, u64 id, bool loaded, const MATRIX* m, s32 blend) {
+    if (host_config().traceDraw != static_cast<int>(host_frame_count())) return;
+    char name[9] = {};
+    for (s32 i = 0; i < 8; ++i) name[i] = static_cast<char>(id >> (8 * i));
+    log_info("draw %s %-8s %s blend %d at %.0f %.0f %.0f", kind, name, loaded ? "" : "(not loaded)", blend,
+             m ? m->m[0][3] : 0.0f, m ? m->m[1][3] : 0.0f, m ? m->m[2][3] : 0.0f);
+    static u32 listed = ~0u;
+    if (!loaded && listed != host_frame_count()) {
+        listed = host_frame_count();
+        std::string all;
+        for (s32 i = 0; i < 160; ++i) {
+            if (!g_mdl[i].id) continue;
+            char n[9] = {};
+            for (s32 k = 0; k < 8; ++k) n[k] = static_cast<char>(g_mdl[i].id >> (8 * k));
+            all += " " + std::to_string(i) + ":" + n;
+        }
+        log_info("loaded mdl:%s", all.c_str());
+    }
 }
 
 VECTOR3D load_vec(const u8* p) { return VECTOR3D{rdf32(p), rdf32(p + 4), rdf32(p + 8)}; }
@@ -632,6 +659,7 @@ void reset_toon_texture() {
 }
 
 void disp_eob_extra(MATRIX* world, MATRIX* bones, u64 id, u32 color, s32 blend, s32 mode, u8* extra) {
+    trace_draw("eob", id, find_eob(id)->id == id, world, blend);
     s16 i;
     EobEntry* e = find_eob(id, &i);
     if (i == 95 || e->vtxCount != fds16(e->header, 0)) return;
@@ -706,6 +734,7 @@ void disp_eob_extra(MATRIX* world, MATRIX* bones, u64 id, u32 color, s32 blend, 
 }
 
 void disp_eob(MATRIX* world, MATRIX* bones, u64 id, u32 color, s32 blend, s32 mode) {
+    trace_draw("eob", id, find_eob(id)->id == id, world, blend);
     s16 i;
     EobEntry* e = find_eob(id, &i);
     if (i == 95 || e->vtxCount != fds16(e->header, 0)) return;
@@ -846,6 +875,7 @@ void draw_obj(cmd_st* c) {
 
 void disp_obj2(MATRIX* m, u64 id, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8, f32 t1, f32 t2, u32 color,
                s32 blend, s32 mode) {
+    trace_draw("obj2", id, g_obj[find_obj(id)].id == id, m, blend);
     cmd_st* c = alloc_cmd();
     c->func = draw_obj2;
     c->at<u64>(8) = id;
@@ -868,6 +898,7 @@ void disp_obj2(MATRIX* m, u64 id, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8
 }
 
 void disp_obj(MATRIX* m, u64 id, u32 color, s32 blend, s32 mode) {
+    trace_draw("obj", id, g_obj[find_obj(id)].id == id, m, blend);
     cmd_st* c = alloc_cmd();
     c->func = draw_obj;
     c->at<u64>(8) = id;
@@ -1077,6 +1108,7 @@ void draw_mdl2(cmd_st* c);
 void draw_mdl2_billboard(cmd_st* c);
 
 void disp_mdl3(MATRIX* m, u64 id, u32 color, s32 blend, s32 a5, s32 a6, s32 a7) {
+    trace_draw("mdl3", id, find_mdl(id) != 159, m, blend);
     cmd_st* c = alloc_cmd();
     c->func = blend == 14 ? draw_mdl : draw_mdl3;
     c->at<u64>(8) = id;
@@ -1095,6 +1127,7 @@ void disp_mdl3(MATRIX* m, u64 id, u32 color, s32 blend, s32 a5, s32 a6, s32 a7) 
 }
 
 void disp_mdl2_billboard(MATRIX* m, u64 id, u32 color, s32 a4, s32 blend, s32 a6, f32 a7, f32 a8, s16 a9) {
+    trace_draw("mdl2b", id, find_mdl(id) != 159, m, blend);
     cmd_st* c = alloc_cmd();
     c->func = draw_mdl2_billboard;
     c->at<u64>(8) = id;
@@ -1121,6 +1154,7 @@ void trans_matrix2(f32 x, f32 y, f32 z, MATRIX* m) {
 }
 
 void disp_mdl2(MATRIX* m, u64 id, u32 color, s32 a4, s32 blend, s32 a6, f32 a7, f32 a8, s16 a9) {
+    trace_draw("mdl2", id, find_mdl(id) != 159, m, blend);
     cmd_st* c = alloc_cmd();
     c->func = draw_mdl2;
     c->at<u64>(8) = id;
@@ -1156,6 +1190,7 @@ void disp_mdl_gyogan(MATRIX* m, u64 id) {
 }
 
 void disp_mdl(MATRIX* m, u64 id, s32 mode, s32 shadow, s32 prio) {
+    trace_draw("mdl", id, find_mdl(id) != 159, m, prio);
     cmd_st* c = alloc_cmd();
     c->func = draw_mdl;
     c->at<u64>(8) = id;

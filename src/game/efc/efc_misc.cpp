@@ -6308,7 +6308,7 @@ void swep_task(task_st* t) {
   }
   result = (s32)&g_frameCount;
   if ( !g_pauseCount )
-    return;
+    { call_fn<s32>(mem<u32>(gc<u8>(0x80375D7C) + 4 * (2 * t->at<s16>(204) + 1)), t); return; }
   return;
 }
 

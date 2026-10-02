@@ -7454,7 +7454,7 @@ void rotor(task_st* t) {
 
 // 8004C840 gadget__FP7task_st
 void gadget(task_st* t) {
-  return;
+  { call_fn<s32>(mem<u32>(gc<u8>(0x802C2834) + 4 * (t->at<s16>(40))), t); return; }
 }
 
 // 8004C878 make_gadget__FP11GADGET_INFOP7task_st

@@ -20,6 +20,7 @@ struct HostConfig {
     std::string inputScript;   // scripted input file for automated runs
     int shotEvery = 0;         // write shots/frame_N.png every N frames
     int traceTasks = 0;        // log the task list every N frames (debugging)
+    int traceDraw = -1;        // log the models requested in frame N (debugging)
     std::string dumpAudio;     // write the mixed sound output to this WAV file (debugging)
     int bootTarget = 0;        // 0 = normal boot, 1 = debug stage select
     bool debugText = false;    // show the developer debug prints

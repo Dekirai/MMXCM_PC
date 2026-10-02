@@ -3396,7 +3396,7 @@ s32 StartLayer(s32 a1, s16 a2, s32 a3, s32 a4, char a5, u8 a6, u8 a7, s32 a8, s3
           }
         }
         v35 = a2 + mem<u16>(Macro + (3));
-        v36 = (u8)((s8)(v45 * mem<u8>(reinterpret_cast<u8*>(Macro) + 5)) / 127);
+        v36 = (u8)((s32)((u8)(v45) * (mem<u8>(reinterpret_cast<u8*>(Macro) + 5))) / 127);
         if ( v35 <= 255 )
           v37 = v35 & ~(v35 >> 31);
         else
