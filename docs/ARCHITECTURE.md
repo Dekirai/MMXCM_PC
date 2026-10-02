@@ -98,7 +98,11 @@ vertex formats and immediate vertex submission, transforms and lighting, TEV
 stages (generated shaders), texture formats and TLUTs, EFB copies and
 render-to-texture, fog and the final presentation (`gx_present`, scaled to
 the window, 4:3 unless `stretch` is set). Internal resolution is a multiple
-of the original (`scale`).
+of the original (`scale`). Hardware details the game relies on follow the
+console: the EFB has no alpha channel (GX_PF_RGB8_Z24), point sizes and line
+widths are sixths of a pixel with texture offsets across point sprites,
+CMPR uses the console's colour blends, mipmaps come from the stored levels,
+and `GXPeekZ` reads the depth buffer.
 
 ## Sound
 
