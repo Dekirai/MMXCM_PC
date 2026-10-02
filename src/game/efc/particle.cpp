@@ -226,8 +226,7 @@ void particle(task_st* t) {
           mem<u32>(v14 + 24) += 16 * v11;
           v12 = P(mem<u32>(v14 + 24));
           mem<u16>(v14 + 34) = P(mem<u16>(v12 + (2)));
-          mem<u16>(v14 + 36) = P(mem<u16>(v12 + (3)));
-          mem<u16>(v14 + 38) = P(mem<u16>(v12 + (4)));
+          mem<u32>(v14 + 36) = (static_cast<u32>(mem<u16>(v12 + (3))) << 16) | mem<u16>(v12 + (4));
         }
         else
         {

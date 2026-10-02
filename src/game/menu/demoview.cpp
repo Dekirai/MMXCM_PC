@@ -3332,7 +3332,7 @@ void rackfile_sys(task_st* t) {
     if ( t->at<u8>(25) == 1 )
     {
       v24 = name2id("heya");
-      disp_mes(328, 76, v24, v12 + static_cast<u16>(t->at<u32>(46) >> 16), 0, 255, 4);
+      disp_mes(328, 76, v24, v12 + t->at<u16>(46), 0, 255, 4);
     }
     else
     {
@@ -3363,9 +3363,9 @@ void rackfile_sys(task_st* t) {
       v35 = (f32)(300.0f / (f32)((f64)(s32)((v13 + 1))));
       if ( v34 == 1 )
       {
-        v61 = static_cast<s16>(t->at<u32>(46) >> 16) ^ 0x80000000 | 0x4330000000000000LL;
-        v60 = (s32)(f32)((f32)((f32)((f64)(s32)(static_cast<s16>(t->at<u32>(46) >> 16))) * (f32)v35) + 77.0f);
-        v59 = (s32)(f32)((f32)v35 + (f32)((f32)((f32)((f64)(s32)(static_cast<s16>(t->at<u32>(46) >> 16))) * (f32)v35) + 77.0f));
+        v61 = t->at<s16>(46) ^ 0x80000000 | 0x4330000000000000LL;
+        v60 = (s32)(f32)((f32)((f32)((f64)(s32)(t->at<s16>(46))) * (f32)v35) + 77.0f);
+        v59 = (s32)(f32)((f32)v35 + (f32)((f32)((f32)((f64)(s32)(t->at<s16>(46))) * (f32)v35) + 77.0f));
         disp_panel(621, (s16)(v60), 627, v59, 0xB6C5BAFF, 18, 5);
       }
     }
@@ -3400,12 +3400,12 @@ void rackfile_sys(task_st* t) {
     {
       if ( t->at<u8>(25) )
       {
-        v43 = static_cast<u16>(t->at<u32>(46) >> 16) - 1;
-        t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(P(v43))) & 0xFFFFu) << 16));
+        v43 = t->at<u16>(46) - 1;
+        t->at<u16>(46) = P(v43);
         if ( v43 >= 0 )
-          t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 0));
+          t->at<u16>(48) = 0;
         else
-          t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 16));
+          t->at<u16>(46) = 0;
       }
       else
       {
@@ -3442,19 +3442,19 @@ void rackfile_sys(task_st* t) {
             }
           }
         }
-        t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 0));
+        t->at<u16>(48) = 0;
       }
     }
     else if ( (g_pad[0].repeat & 4) != 0 )
     {
       if ( t->at<u8>(25) )
       {
-        v48 = static_cast<u16>(t->at<u32>(46) >> 16) + 1;
-        t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(P(v48))) & 0xFFFFu) << 16));
+        v48 = t->at<u16>(46) + 1;
+        t->at<u16>(46) = P(v48);
         if ( v48 <= v13 )
-          t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 0));
+          t->at<u16>(48) = 0;
         else
-          t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(P(v13))) & 0xFFFFu) << 16));
+          t->at<u16>(46) = P(v13);
       }
       else
       {
@@ -3491,7 +3491,7 @@ void rackfile_sys(task_st* t) {
             }
           }
         }
-        t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 0));
+        t->at<u16>(48) = 0;
       }
     }
     else if ( (g_pad[0].repeat & 1) != 0 || (g_pad[0].repeat & 0x40) != 0 )
@@ -3504,7 +3504,7 @@ void rackfile_sys(task_st* t) {
         {
           t->at<u16>(40) = 0;
           t->at<u16>(44) = 0;
-          t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 0));
+          t->at<u16>(48) = 0;
         }
         else
         {
@@ -3522,7 +3522,7 @@ void rackfile_sys(task_st* t) {
         {
           t->at<u16>(40) = 0;
           t->at<u16>(44) = 0;
-          t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(0)) & 0xFFFFu) << 0));
+          t->at<u16>(48) = 0;
         }
         else
         {
@@ -3532,7 +3532,7 @@ void rackfile_sys(task_st* t) {
     }
     else if ( (g_pad[0].trig & 0x100) != 0 )
     {
-      t->at<u32>(46) = static_cast<u32>((t->at<u32>(46) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(3)) & 0xFFFFu) << 0));
+      t->at<u16>(48) = 3;
       if ( t->at<u16>(42) )
         v51 = (s16)(t->at<u16>(44) + t->at<u16>(40) + v26);
       else
@@ -3543,13 +3543,15 @@ void rackfile_sys(task_st* t) {
           t->at<u8>(25) = 0;
         else
           t->at<u8>(25) = 1;
-        t->at<u32>(46) = 1;
+        t->at<u16>(46) = 0;
+        t->at<u16>(48) = 1;
       }
     }
     else if ( (g_pad[0].trig & 0x200) != 0 && t->at<u8>(25) == 1 )
     {
       t->at<u8>(25) = 0;
-      t->at<u32>(46) = 2;
+      t->at<u16>(46) = 0;
+      t->at<u16>(48) = 2;
     }
     if ( (&G<s16>(0x8047858C))[0] && !t->at<u8>(25) && !t->at<u32>(32) )
     {

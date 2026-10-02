@@ -27,14 +27,18 @@ LONG WINAPI on_crash(EXCEPTION_POINTERS* ep) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-void log_stack(HANDLE thread, CONTEXT ctx) {
-    HANDLE process = GetCurrentProcess();
+void init_symbols(HANDLE process) {
     static bool symInit = false;
     if (!symInit) {
         SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES);
         SymInitialize(process, nullptr, TRUE);
         symInit = true;
     }
+}
+
+void log_stack(HANDLE thread, CONTEXT ctx) {
+    HANDLE process = GetCurrentProcess();
+    init_symbols(process);
     STACKFRAME64 frame{};
     frame.AddrPC.Offset = ctx.Eip;
     frame.AddrPC.Mode = AddrModeFlat;
@@ -149,6 +153,26 @@ LONG WINAPI on_divide(EXCEPTION_POINTERS* ep) {
     return EXCEPTION_CONTINUE_EXECUTION;
 }
 }  // namespace
+
+// Logs a message with the function and source line of a code address.
+void log_code_address(const char* what, void* pc) {
+    HANDLE process = GetCurrentProcess();
+    init_symbols(process);
+    char buf[sizeof(SYMBOL_INFO) + 256] = {};
+    auto* sym = reinterpret_cast<SYMBOL_INFO*>(buf);
+    sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+    sym->MaxNameLen = 255;
+    DWORD64 disp = 0;
+    IMAGEHLP_LINE64 line{};
+    line.SizeOfStruct = sizeof(line);
+    DWORD ldisp = 0;
+    const DWORD64 a = reinterpret_cast<DWORD64>(pc);
+    const char* name = SymFromAddr(process, a, &disp, sym) ? sym->Name : "?";
+    if (SymGetLineFromAddr64(process, a, &ldisp, &line))
+        log_warn("%s in %s (%s:%lu)", what, name, line.FileName, line.LineNumber);
+    else
+        log_warn("%s in %s", what, name);
+}
 
 void install_crash_handler() {
     AddVectoredExceptionHandler(1, on_divide);

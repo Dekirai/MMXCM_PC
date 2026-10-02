@@ -648,7 +648,7 @@ s32 act_camera_lock(u8* a1, u8* a2, task_st* t, s32 a4) {
     at<u16>(a1, 12) = P(at<u16>(a2, 4));
     at<u16>(a1, 14) = P(at<u16>(a2, 6));
     at<u16>(a1, 8) = P(at<u32>(a1, 92));
-    at<u16>(a1, 10) = P(at<u16>(a1, 92) + at<u16>(a2, 8));
+    at<u16>(a1, 10) = P(static_cast<u16>(at<u32>(a1, 92) >> 16) + at<u16>(a2, 8));
   }
   else
   {
@@ -884,7 +884,7 @@ s32 act_dir_move(u8* a1, u8* a2, task_st* t, s32 a4) {
     }
     at<u16>(a1, 82) += at<u16>(a2, 8);
     at<u16>(a1, 84) = P(at<u32>(a1, 92));
-    at<u16>(a1, 86) = P(at<u16>(a1, 92) + at<u16>(a2, 6) - 1);
+    at<u16>(a1, 86) = P(static_cast<u16>(at<u32>(a1, 92) >> 16) + at<u16>(a2, 6) - 1);
     at<u16>(a1, 88) = P((s16)(at<u16>(a1, 82) - v10) / at<s16>(a2, 6));
   }
   return (s32)a2;

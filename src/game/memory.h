@@ -54,12 +54,26 @@ inline bool be_region(std::uintptr_t a) {
            (a - 0x804A2C94u < 0xC64u);     // player and item status: word copies, half-word fields
 }
 
+#ifdef MMXCM_WIDTH_CHECK
+void width_note_store(std::uintptr_t a, int n);
+void width_note_load(std::uintptr_t a, int n);
+void width_note_forget(std::uintptr_t a, int n);
+#define MMX_WIDTH_STORE(a, n) width_note_store(a, n)
+#define MMX_WIDTH_LOAD(a, n) width_note_load(a, n)
+#define MMX_WIDTH_FORGET(a, n) width_note_forget(a, n)
+#else
+#define MMX_WIDTH_STORE(a, n) ((void)0)
+#define MMX_WIDTH_LOAD(a, n) ((void)0)
+#define MMX_WIDTH_FORGET(a, n) ((void)0)
+#endif
+
 template <typename T>
 struct MemRef {
     std::uintptr_t a;
     using V = std::conditional_t<std::is_pointer_v<T>, u32, T>;
     static V load(std::uintptr_t addr) {
         if constexpr (sizeof(V) == 1) {
+            if (!be_region(addr)) MMX_WIDTH_LOAD(addr, 1);
             return *reinterpret_cast<const V*>(addr);
         } else if constexpr (sizeof(V) == 8 && std::is_integral_v<V>) {
             // 64-bit values (text ids) keep the original word order in any
@@ -67,11 +81,13 @@ struct MemRef {
             return static_cast<V>((static_cast<u64>(MemRef<u32>::load(addr)) << 32) | MemRef<u32>::load(addr + 4));
         } else {
             if (be_region(addr)) return be<V>::load(reinterpret_cast<const unsigned char*>(addr));
+            MMX_WIDTH_LOAD(addr, static_cast<int>(sizeof(V)));
             return *reinterpret_cast<const V*>(addr);
         }
     }
     static void store(std::uintptr_t addr, V v) {
         if constexpr (sizeof(V) == 1) {
+            if (!be_region(addr)) MMX_WIDTH_STORE(addr, 1);
             *reinterpret_cast<V*>(addr) = v;
         } else if constexpr (sizeof(V) == 8 && std::is_integral_v<V>) {
             MemRef<u32>::store(addr, static_cast<u32>(static_cast<u64>(v) >> 32));
@@ -79,6 +95,7 @@ struct MemRef {
         } else if (be_region(addr)) {
             be<V>::store(reinterpret_cast<unsigned char*>(addr), v);
         } else {
+            MMX_WIDTH_STORE(addr, static_cast<int>(sizeof(V)));
             *reinterpret_cast<V*>(addr) = v;
         }
     }
@@ -290,6 +307,17 @@ inline u16 hiword(const T& x) {
 template <typename T>
 inline u16 loword(const T& x) {
     return static_cast<u16>(part_view(x).bits);
+}
+// ++/-- on a big-endian piece of a word (a narrower field the original code
+// laid over a wider one): updates the word, returns the new piece.
+template <typename P, typename W>
+inline P be_part_add(W&& word, int shift, int delta) {
+    using U = std::make_unsigned_t<P>;
+    const u32 w = static_cast<u32>(word);
+    const u32 mask = static_cast<u32>(static_cast<U>(~U{0})) << shift;
+    const U piece = static_cast<U>(static_cast<U>(w >> shift) + delta);
+    word = (w & ~mask) | (static_cast<u32>(piece) << shift);
+    return static_cast<P>(piece);
 }
 template <typename T>
 inline s16 shiword(const T& x) {

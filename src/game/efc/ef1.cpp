@@ -1137,7 +1137,7 @@ LABEL_38:
     trans_matrix(at<f32>(v2, 20), at<f32>(v2, 24), at<f32>(v2, 28), P(v2 + 64));
     mul_matrix(P(v2 + 112), P(v2 + 64), P(v2 + 64));
     v23 = set_rgba2(mem<u32>((u32)((gc<u8>(0x80357F68))) + 4 * (5 * at<s16>(v2, 472) + 1)), at<u16>(v2, 254));
-    { disp_mdl2_custom( P(v2 + 64), at<u16>(v2, 308) + mem<u16>((u32)((gc<u8>(0x80357F68))) + 2 * (10 * at<s16>(v2, 472) + 1)), 0, v23, 3, at<f32>(v2, 40), at<f32>(v2, 44), 0); return; }
+    { disp_mdl2_custom( P(v2 + 64), static_cast<u16>(at<u32>(v2, 308) >> 16) + mem<u16>((u32)((gc<u8>(0x80357F68))) + 2 * (10 * at<s16>(v2, 472) + 1)), 0, v23, 3, at<f32>(v2, 40), at<f32>(v2, 44), 0); return; }
   }
   return;
 }
@@ -5763,7 +5763,8 @@ void effect168_move(task_st* t) {
       t->at<u16>(496) = P(get_set_no(P((u8*)(gc<u8>(0x80366D70))), t->at<u16>(40)));
       t->at<u32>(32) = 0;
       t->at<u32>(36) = P(rand() % 60 + 30);
-      t->at<u32>(332) = 0;
+      t->at<u16>(332) = 0;
+      t->at<u16>(334) = 0;
       ++t->at<u8>(24);
     }
     v3 = t->at<u16>(204);
@@ -5781,7 +5782,8 @@ void effect168_move(task_st* t) {
         {
           result = rand() % 60 + 30;
           t->at<u32>(36) = P(result);
-          t->at<u32>(332) = 0;
+          t->at<u16>(332) = 0;
+          t->at<u16>(334) = 0;
         }
       }
     }
@@ -5792,14 +5794,15 @@ void effect168_move(task_st* t) {
       {
         result = -(rand() % 20 + 10);
         t->at<u32>(36) = P(result);
-        t->at<u32>(332) = 3;
+        t->at<u16>(332) = 0;
+        t->at<u16>(334) = 3;
       }
     }
   }
   if ( t->at<u8>(24) )
   {
     a9 = set_rgba(mem<u32>((u32)((gc<u8>(0x80366D70))) + 4 * (5 * t->at<s16>(496) + 1)), 0);
-    { disp_sprite_custom2( P(&t->at<u8>(396)), 0, 34, 640, 372, 0, P(t->at<u32>(32) % 3 + mem<u16>((u32)((gc<u8>(0x80366D70))) + 2 * (10 * t->at<s16>(496) + 1)) + static_cast<u16>(t->at<u32>(332) >> 16)), 0, a9, 6); return; }
+    { disp_sprite_custom2( P(&t->at<u8>(396)), 0, 34, 640, 372, 0, P(t->at<u32>(32) % 3 + mem<u16>((u32)((gc<u8>(0x80366D70))) + 2 * (10 * t->at<s16>(496) + 1)) + t->at<u16>(332)), 0, a9, 6); return; }
   }
   return;
 }

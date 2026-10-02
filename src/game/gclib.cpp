@@ -113,6 +113,7 @@ task_st* make_task(TaskFunc func, task_st* parent, u32 prio) {
     if (g_taskAlloc == g_taskRelease) return nullptr;
     task_st* t = g_taskFree[g_taskAlloc];
     g_taskAlloc = static_cast<u8>(g_taskAlloc + 1);
+    MMX_WIDTH_FORGET(reinterpret_cast<std::uintptr_t>(t), static_cast<int>(sizeof(task_st)));
     t->func = func;
     t->parent = parent;
     t->child_done = 0;

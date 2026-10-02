@@ -646,8 +646,8 @@ s32 move_160(u8* a1, u8* a2) {
     if ( at<s16>(a2, 44) < 5 )
       at<u16>(a2, 30) = 1;
   }
-  if ( (s16)--at<u16>(a2, 52) < 0 )
-    at<u16>(a2, 52) = 1;
+  if ( (s16)be_part_add<u16>(at<u32>(a2, 52), 16, -1) < 0 )
+    at<u32>(a2, 52) = static_cast<u32>((at<u32>(a2, 52) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
   if ( at<s16>(a2, 48) <= 3 )
   {
     at<u32>(a2, 36) = P(at<u32>(a1, 96));

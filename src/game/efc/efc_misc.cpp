@@ -3494,7 +3494,6 @@ void exec_lparts001(task_st* t) {
     f32* v35 = nullptr;
     f32* v36 = nullptr;
     s32 v37 = 0;
-    f64 v38 = 0;
     f32* v39 = nullptr;
     f32* v40 = nullptr;
     s32 v41 = 0;
@@ -3552,11 +3551,11 @@ void exec_lparts001(task_st* t) {
     while ( v41 < t->at<s16>(32) )
     {
       v72 = rnd((s32)(f32)((f32)((f64)(s32)(t->at<s16>(108))) * (f32)v11)) ^ 0x80000000;
-      mem<f32>(v40) = mem<f32>(v39) + (f32)((f64)(s32)(rnd((s32)(f32)((f32)((f32)(f64)(s32)(t->at<s16>(108))) * (f32)v11))));
+      mem<f32>(v40) = mem<f32>(v39) + (f32)((f64)(s32)(rnd((s32)(f32)((f32)((f64)(s32)(t->at<s16>(108))) * (f32)v11))));
       v70 = t->at<s16>(108) ^ 0x80000000;
       v68 = rnd((s32)(f32)((f32)((f64)(s32)(t->at<s16>(108))) * (f32)v11)) ^ 0x80000000;
       ++v41;
-      mem<f32>(v40 + (1)) = mem<f32>(v39 + (1)) + (f32)((f64)(s32)(rnd((s32)(f32)((f32)((f32)v70 - (f32)v38) * (f32)v11))));
+      mem<f32>(v40 + (1)) = mem<f32>(v39 + (1)) + (f32)((f64)(s32)(rnd((s32)(f32)((f32)((f64)(s32)(t->at<s16>(108))) * (f32)v11))));
       v39 += 4;
       v40 += 4;
     }
@@ -3567,7 +3566,7 @@ void exec_lparts001(task_st* t) {
     {
       v65 = rnd((s32)(f32)((f32)((f64)(s32)(t->at<s16>(108))) * (f32)v11)) ^ 0x80000000;
       v15 = P((v6 + (12 * i + 12)));
-      mem<f32>(v15) = (f64)(s32)(rnd((s32)(f32)((f32)((f32)(f64)(s32)(t->at<s16>(108))) * (f32)v11)));
+      mem<f32>(v15) = (f64)(s32)(rnd((s32)(f32)((f32)((f64)(s32)(t->at<s16>(108))) * (f32)v11)));
       v63 = t->at<s16>(108) ^ 0x80000000;
       v16 = rnd((s32)(f32)((f32)((f64)(s32)(t->at<s16>(108))) * (f32)v11));
       v17 = 600 * (i + 1);
@@ -5961,7 +5960,8 @@ void calc_swep_03(task_st* t) {
     t->at<u32>(220) = P(v14);
     t->at<u32>(216) = P(v13);
     t->at<u32>(248) = -1;
-    t->at<u32>(252) = 16;
+    t->at<u16>(252) = 0;
+    t->at<u16>(254) = 16;
     t->at<u16>(256) = 0;
     mem<u32>(v11 + 332) += sub_80169EA4(P(&t->at<u8>(216)), P(t));
     t->at<u32>(308) = P(mem<u32>(v12 + 180) + mem<u32>(v11 + 336));
@@ -5969,7 +5969,8 @@ void calc_swep_03(task_st* t) {
     t->at<u32>(268) = P(v16);
     t->at<u32>(264) = P(v15);
     t->at<u32>(296) = -1;
-    t->at<u32>(300) = 16;
+    t->at<u16>(300) = 0;
+    t->at<u16>(302) = 16;
     t->at<u16>(304) = 0;
     mem<u32>(v11 + 336) += sub_80169EA4(P(&t->at<u8>(264)), P(t));
     ++t->at<u8>(24);
@@ -6051,8 +6052,8 @@ LABEL_5:
   t->at<u32>(32) = P(result + 1);
   if ( result + 1 >= 60 )
   {
-    t->at<u32>(252) = static_cast<u32>((t->at<u32>(252) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
-    t->at<u32>(300) = static_cast<u32>((t->at<u32>(300) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
+    t->at<u16>(252) = 1;
+    t->at<u16>(300) = 1;
     kill_task(P(t));
   }
   return;
@@ -6119,7 +6120,8 @@ void calc_swep_02(task_st* t) {
     t->at<u32>(220) = P(v12);
     t->at<u32>(216) = P(v11);
     t->at<u32>(248) = -1;
-    t->at<u32>(252) = 16;
+    t->at<u16>(252) = 0;
+    t->at<u16>(254) = 16;
     t->at<u16>(256) = 0;
     v13 = sub_80169EA4(P(&t->at<u8>(216)), P(t));
     v14 = v10 + 4 * t->at<s16>(208);
@@ -6129,7 +6131,8 @@ void calc_swep_02(task_st* t) {
     t->at<u32>(268) = P(v16);
     t->at<u32>(264) = P(v15);
     t->at<u32>(296) = -1;
-    t->at<u32>(300) = 16;
+    t->at<u16>(300) = 0;
+    t->at<u16>(302) = 16;
     t->at<u16>(304) = 0;
     v17 = sub_80169EA4(P(&t->at<u8>(264)), P(t));
     v18 = v10 + 4 * t->at<s16>(208);
@@ -6210,8 +6213,8 @@ LABEL_5:
   t->at<u32>(32) = P(result + 1);
   if ( result + 1 >= 60 )
   {
-    t->at<u32>(252) = static_cast<u32>((t->at<u32>(252) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
-    t->at<u32>(300) = static_cast<u32>((t->at<u32>(300) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(1)) & 0xFFFFu) << 16));
+    t->at<u16>(252) = 1;
+    t->at<u16>(300) = 1;
     kill_task(P(t));
   }
   return;
