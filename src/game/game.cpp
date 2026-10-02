@@ -526,14 +526,14 @@ void play(task_st* t) {
             pos = 0;
         }
     }
-    print_dfont(208, static_cast<s16>(32 * row + 96), ">", 0xFFFFFFFFu, 17, 2);
+    print_dfont(208, static_cast<s16>(32 * row + 96), "*", 0xFFFFFFFFu, 17, 2);
     print_dfont(224, 96, make_str("STAGE     %3d", stage), areaColor, 17, 2);
     print_dfont(224, 128, make_str("AREA      %3d", area), areaColor, 17, 2);
     print_dfont(224, 160, make_str("START POS   %c", pos + 65), posColor, 17, 2);
     u32 scenColor = 0x8080FFFFu;
     if (area) scenColor = (g_scenario == 8 || g_scenario >= 10) ? 0xFFFFFFFFu : kValid;
     print_dfont(224, 192, make_str("SCENARIO  %3d", g_scenario), scenColor, 17, 2);
-    print_dfont(224, 224, g_word21A0 ? "BATTLE ON" : "BATTLE OFF", 0xFFFFFFFFu, 17, 2);
+    print_dfont(224, 224, g_word21A0 ? "BATTLE     ON" : "BATTLE    OFF", 0xFFFFFFFFu, 17, 2);
     disp_stage_name(192.0f, 288.0f, 0.0f, 48.0f, 255);
 }
 }  // namespace

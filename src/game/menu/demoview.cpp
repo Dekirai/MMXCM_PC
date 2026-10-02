@@ -9010,10 +9010,10 @@ void disp_demoview(task_st* t) {
       mem<f32>(v163 + (14)) = v164;
       mem<f32>(v163 + (8)) = v164;
       mem<f32>(v163 + (2)) = v164;
-      mem<f32>(v163 + (9)) = NAN;
-      mem<f32>(v163 + (3)) = NAN;
-      mem<f32>(v163 + (21)) = NAN;
-      mem<f32>(v163 + (15)) = NAN;
+      mem<f32>(v163 + (9)) = bits_f32(0xFFFFFFFFu);
+      mem<f32>(v163 + (3)) = bits_f32(0xFFFFFFFFu);
+      mem<f32>(v163 + (21)) = bits_f32(0xFFFFFFFFu);
+      mem<f32>(v163 + (15)) = bits_f32(0xFFFFFFFFu);
       disp_free_sprite(P((u8*)v163), 1, v176, 18, 5);
       v182 = (s32)(f32)(at<f32>(v171, 4) - (f32)v166);
       v183 = (s32)(f32)((f32)v166 + at<f32>(v171, 8));
@@ -9084,10 +9084,10 @@ void disp_demoview(task_st* t) {
       mem<f32>(v93 + (14)) = v90;
       mem<f32>(v93 + (8)) = v90;
       mem<f32>(v93 + (2)) = v90;
-      mem<f32>(v93 + (9)) = NAN;
-      mem<f32>(v93 + (3)) = NAN;
-      mem<f32>(v93 + (21)) = NAN;
-      mem<f32>(v93 + (15)) = NAN;
+      mem<f32>(v93 + (9)) = bits_f32(0xFFFFFFFFu);
+      mem<f32>(v93 + (3)) = bits_f32(0xFFFFFFFFu);
+      mem<f32>(v93 + (21)) = bits_f32(0xFFFFFFFFu);
+      mem<f32>(v93 + (15)) = bits_f32(0xFFFFFFFFu);
       disp_free_sprite(P((u8*)v93), 1, v102, 18, v100);
       v109 = mem<u32>(v91 - (1));
       if ( v109 != 4 )

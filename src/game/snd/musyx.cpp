@@ -4740,7 +4740,7 @@ f32* synthVolume(u8 a1, u16 a2, u8 a3, char a4, s32 a5) {
         {
           v14 = v59;
           mem<u8>(reinterpret_cast<u8*>(v11) + 44) = P(a4);
-          mem<f32>(v11 + (10)) = NAN;
+          mem<f32>(v11 + (10)) = bits_f32(0xFFFFFFFFu);
           if ( v14 )
           {
             v15 = mem<f32>(v11);
@@ -4798,7 +4798,7 @@ LABEL_48:
       {
         v37 = v59;
         mem<u8>(reinterpret_cast<u8*>(v33) + 44) = P(a4);
-        mem<f32>(v33 + (10)) = NAN;
+        mem<f32>(v33 + (10)) = bits_f32(0xFFFFFFFFu);
         if ( v37 )
         {
           v38 = mem<f32>(v33);
@@ -4916,7 +4916,7 @@ LABEL_48:
     {
       v25 = v59;
       mem<u8>(reinterpret_cast<u8*>(v21) + 44) = P(a4);
-      mem<f32>(v21 + (10)) = NAN;
+      mem<f32>(v21 + (10)) = bits_f32(0xFFFFFFFFu);
       if ( v25 )
       {
         v26 = mem<f32>(v21);

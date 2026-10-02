@@ -526,6 +526,14 @@ inline u32 gc_memmove(u32 dst, u32 src, s32 n) {  // memmove (bytes as they are)
 }
 inline u64 _cvt_dbl_usll(f64 v) { return v <= 0.0 ? 0 : static_cast<u64>(v); }
 
+// A float with the given bits: integer words the original stores into
+// float-typed arrays (Hex-Rays shows 0xFFFFFFFF there as NAN).
+inline f32 bits_f32(u32 bits) {
+    f32 f;
+    std::memcpy(&f, &bits, sizeof(f));
+    return f;
+}
+
 // MSL rand/srand of the original: the game's random sequence (its state is
 // the .sdata word 0x805ABAC8) is the console's, not the host C library's.
 inline void game_srand(u32 seed) { mem<u32>(0x805ABAC8u) = seed; }
