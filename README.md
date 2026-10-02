@@ -89,6 +89,7 @@ fast-forwards.
 | `--shot-every N`, `--screenshot FILE` | write screenshots (to `shots/`) |
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |
+| `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |
 | `--debug-text`, `--trace-tasks N` | development diagnostics |
 
 Saves go to `save/cardA/` next to the executable; the log is written to
