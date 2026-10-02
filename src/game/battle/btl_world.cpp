@@ -692,7 +692,7 @@ void battle_world(task_st* t) {
     t->at<u32>(40) = P((gc<u8>(0x80348228) + 4 * (21 * mem<s16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 2))));
     v6 = mem<u32>(G<s32>(0x805ABDF8) + 614608);
     v7 = mem<u32>(G<s32>(0x805ABDF8) + 614612);
-    while ( v4 < mem<u32>(at<u32>(v2, 16) + 48) )
+    while ( v4 < (s32)(mem<u32>(at<u32>(v2, 16) + 48)) )
     {
       unit_matrix(P(v3 + 20));
       v8 = at<u32>(v2, 16) + v5;
@@ -712,7 +712,7 @@ void battle_world(task_st* t) {
     while ( 1 )
     {
       v15 = at<u32>(v2, 16);
-      if ( v11 >= mem<u32>(v15 + 36) )
+      if ( v11 >= (s32)(mem<u32>(v15 + 36)) )
         break;
       v13 = 0;
       v14 = mem<u32>(v15 + 40) + v12;

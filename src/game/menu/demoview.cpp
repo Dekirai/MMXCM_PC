@@ -3419,7 +3419,7 @@ void rackfile_sys(task_st* t) {
           else
           {
             v47 = t->at<s16>(44);
-            if ( v47 >= mem<u32>(gc<u8>(0x805B11B0) + 4 * (v45)) - 10 )
+            if ( v47 >= (s32)(mem<u32>(gc<u8>(0x805B11B0) + 4 * (v45)) - 10) )
             {
               t->at<u16>(44) = 0;
               t->at<u16>(40) = 0;

@@ -821,7 +821,7 @@ void battle_result(task_st* t) {
           at<u32>(v20, 152) = P(mem<s32>(v19 + (789)));
           at<u32>(v20, 180) = P(mem<s32>(v19 + (791)));
           at<u32>(v20, 96) = 0;
-          while ( v17 < at<u32>(v20, 124) + 1 )
+          while ( v17 < (s32)(at<u32>(v20, 124) + 1) )
           {
             ++v17;
             v22 = at<u32>(v20, 96) + mem<u32>(v21);
@@ -993,7 +993,7 @@ void battle_result(task_st* t) {
       {
         v58 = t->at<u32>(260) + 1;
         at<u32>(v5, 236) = P(v58);
-        if ( v58 >= at<u32>(v5, 224) )
+        if ( v58 >= (s32)(at<u32>(v5, 224)) )
         {
           at<u32>(v5, 236) = 0;
           v59 = at<u32>(v5, 64) + at<u32>(v5, 212);
@@ -1013,7 +1013,7 @@ void battle_result(task_st* t) {
         }
         v62 = at<u32>(v5, 232) + 1;
         at<u32>(v5, 232) = P(v62);
-        if ( v62 >= at<u32>(v5, 220) )
+        if ( v62 >= (s32)(at<u32>(v5, 220)) )
         {
           at<u32>(v5, 232) = 0;
           v63 = at<u32>(v5, 60) + at<u32>(v5, 208);
@@ -1147,7 +1147,7 @@ void battle_result(task_st* t) {
             v82 = P(v78);
             at<u32>(v76, 152) = P(at<u32>(v76, 180));
             at<u32>(v76, 96) = 0;
-            while ( v81 < at<u32>(v76, 124) + 1 )
+            while ( v81 < (s32)(at<u32>(v76, 124) + 1) )
             {
               ++v81;
               v83 = at<u32>(v76, 96) + mem<u32>(v82);

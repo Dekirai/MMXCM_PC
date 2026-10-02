@@ -2485,7 +2485,7 @@ f32 make_hahen(s32 a1, u8* a2, f64 a3, f64 a4, f64 a5, f64 a6, u32 a7, task_st* 
     f64 v38 = 0;
 
   v14 = a3;
-  for ( i = 0; i < mem<u32>(a2); ++i )
+  for ( i = 0; i < (s32)(mem<u32>(a2)); ++i )
   {
     if ( i == 5 * (i / 5) )
     {
@@ -4999,7 +4999,7 @@ void lightning00_disp(task_st* t) {
     v8 = 0;
     v9 = t->at<u32>(192);
     v10 = v9 + 204800;
-    while ( v7 < mem<u32>(v2) )
+    while ( v7 < (s32)(mem<u32>(v2)) )
     {
       if ( mem<u16>(t->at<u32>(196) + v8 + 2) )
       {
@@ -5039,7 +5039,7 @@ void lightning00_disp(task_st* t) {
     disp_free_polyline(P(v13 + 204800), 9 * v4, P(&t->at<u8>(204)), 10, 7, 20);
     v14 = 0;
     v15 = 0;
-    while ( v14 < mem<u32>(v2) )
+    while ( v14 < (s32)(mem<u32>(v2)) )
     {
       v16 = t->at<u32>(196) + v15;
       if ( mem<u16>(v16 + 2) == 1 )
@@ -5095,7 +5095,7 @@ void set_beam_pos_efc_lightning(task_st* t) {
   v20 = 0;
   v21 = mem<u32>(a1 + 200);
   v22 = 0;
-  while ( v20 < mem<u32>(v21) )
+  while ( v20 < (s32)(mem<u32>(v21)) )
   {
     v23 = t->at<u32>(196) + v22;
     if ( mem<u16>(v23 + 2) )
@@ -5193,7 +5193,7 @@ s32 make_lightning00(u8* a1, task_st* t) {
   while ( 1 )
   {
     v23 = mem<u32>(task__FPFP7task_st_vP7task_stUl + (50));
-    if ( v9 >= mem<u32>(v23) )
+    if ( v9 >= (s32)(mem<u32>(v23)) )
       break;
     v14 = mem<u32>(task__FPFP7task_st_vP7task_stUl + (49)) + v11;
     mem<u16>(v14) = 0;

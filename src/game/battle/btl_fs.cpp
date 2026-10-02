@@ -48,7 +48,7 @@ s32 get_bonus_fme() {
   v2 = 0;
   v3 = 0;
   v4 = 0;
-  while ( v3 < mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+  while ( v3 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
   {
     v5 = mem<u32>(G<s32>(0x805ABDF8) + v4 + 1937808) + 3;
     if ( !b_life_check(v5) || b_boss_die_check(v5) )
@@ -83,7 +83,7 @@ s32 get_bonus_fme() {
   v6 = 0;
   v7 = 0.0f;
   v8 = 0;
-  while ( v6 < mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+  while ( v6 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
   {
     v9 = mem<u32>(G<s32>(0x805ABDF8) + v8 + 1937808) + 3;
     if ( !b_life_check(v9) )
@@ -102,7 +102,7 @@ s32 get_bonus_fme() {
   for ( i = 0; ; i += 4 )
   {
     result = G<s32>(0x805ABDF8) + 1966080;
-    if ( v10 >= mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+    if ( v10 >= (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
       break;
     v12 = mem<u32>(G<s32>(0x805ABDF8) + i + 1937808) + 3;
     if ( !b_life_check(v12) || b_boss_die_check(v12) )
@@ -252,7 +252,7 @@ void b_final_strike(task_st* t) {
       at<u32>(v2, 24) = 1;
       at<u32>(v2, 16) = 0;
       at<u32>(v2, 20) = 0;
-      while ( v10 < mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+      while ( v10 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
       {
         if ( !b_life_check(P(mem<u32>(G<s32>(0x805ABDF8) + v11 + 1937808) + 3)) )
         {
@@ -355,7 +355,7 @@ LABEL_113:
       {
         v26 = 0;
         v27 = 0;
-        while ( v26 < mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+        while ( v26 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
         {
           b_life_check(P(mem<u32>(G<s32>(0x805ABDF8) + v27 + 1937808) + 3));
           v27 += 4;
@@ -366,7 +366,7 @@ LABEL_113:
         for ( i = 0; ; i += 4 )
         {
           a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
-          if ( v28 >= mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+          if ( v28 >= (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
             break;
           v31 = mem<u32>(G<s32>(0x805ABDF8) + i + 1937808) + 3;
           if ( !b_life_check(v31) )
@@ -407,7 +407,7 @@ LABEL_113:
         for ( j = 0; ; j += 4 )
         {
           a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
-          if ( v37 >= mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+          if ( v37 >= (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
             break;
           v39 = mem<u32>(G<s32>(0x805ABDF8) + j + 1937808) + 3;
           if ( !b_life_check(v39) )
@@ -424,7 +424,7 @@ LABEL_113:
       for ( k = 0; ; k += 4 )
       {
         a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
-        if ( v41 >= mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+        if ( v41 >= (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
           break;
         v40 += b_get_judgment_cnt2(P(mem<u32>(G<s32>(0x805ABDF8) + k + 1937808) + 3));
         ++v41;
@@ -439,7 +439,7 @@ LABEL_113:
         while ( 1 )
         {
           a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
-          if ( v43 >= mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+          if ( v43 >= (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
             break;
           btl_damage( P(mem<u32>(G<s32>(0x805ABDF8) + v44 + 1937808) + 3), P(mem<u32>(G<s32>(0x805ABDF8) + 4 * (mem<u32>(G<s32>(0x805ABDF8) + v44 + 1937808) + 3) + 1921728)), 0, 2);
           v44 += 4;
@@ -535,13 +535,13 @@ LABEL_113:
     if ( (g_pad[0].trig & 0x100) == 0 )
       goto LABEL_113;
   }
-  if ( mem<u32>(G<s32>(0x805ABDF8) + 1921724) > mem<s32>(gc<u8>(0x804A3824)) )
+  if ( (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1921724)) > mem<s32>(gc<u8>(0x804A3824)) )
     mem<s32>(gc<u8>(0x804A3824)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921724));
-  if ( mem<u32>(G<s32>(0x805ABDF8) + 1921756) > mem<s32>(gc<u8>(0x804A3828)) )
+  if ( (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1921756)) > mem<s32>(gc<u8>(0x804A3828)) )
     mem<s32>(gc<u8>(0x804A3828)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1921756));
   b_max_damage_check(-1, P(mem<u32>(G<s32>(0x805ABDF8) + 1921756)));
   b_max_hit_check(P(mem<u32>(G<s32>(0x805ABDF8) + 1921724)));
-  if ( mem<u32>(G<s32>(0x805ABDF8) + 1937836) > mem<s32>(gc<u8>(0x804A382C)) )
+  if ( (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937836)) > mem<s32>(gc<u8>(0x804A382C)) )
     mem<s32>(gc<u8>(0x804A382C)) = P(mem<u32>(G<s32>(0x805ABDF8) + 1937836));
   for ( m = 0; m < 4; ++m )
   {
@@ -657,7 +657,7 @@ void b_fs_check(task_st* t) {
       while ( v3 < 4 );
       v8 = 0;
       v9 = 0;
-      while ( v8 < mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+      while ( v8 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
       {
         ++v8;
         v10 = mem<u32>(G<s32>(0x805ABDF8) + v9 + 1937808);
@@ -697,9 +697,9 @@ void b_fs_check(task_st* t) {
         v17 = 1;
         v18 = 4;
         v19 = mem<u32>(G<s32>(0x805ABDF8) + 43896 * (mem<u32>(G<s32>(0x805ABDF8) + 1966080 + 4 * mem<u32>(G<s32>(0x805ABDF8) + 1937824) - 28272) + 3) + 336);
-        while ( v17 < mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+        while ( v17 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
         {
-          if ( v19 > mem<u32>(G<s32>(0x805ABDF8) + 43896 * (mem<u32>(G<s32>(0x805ABDF8) + v18 + 1937808) + 3) + 336) )
+          if ( v19 > (s32)(mem<u32>(G<s32>(0x805ABDF8) + 43896 * (mem<u32>(G<s32>(0x805ABDF8) + v18 + 1937808) + 3) + 336)) )
           {
             mem<u32>(G<s32>(0x805ABDF8) + 1937824) = P(v17);
             v19 = mem<u32>(G<s32>(0x805ABDF8) + 43896 * (mem<u32>(G<s32>(0x805ABDF8) + v18 + 1937808) + 3) + 336);
@@ -758,7 +758,7 @@ void b_fs_check(task_st* t) {
         at<u32>(v2, 28) = 3;
         at<u32>(v2, 32) = 3;
         mem<u32>(&v2[4 * mem<u32>(G<s32>(0x805ABDF8) + 1966080 + 4 * mem<u32>(G<s32>(0x805ABDF8) + 1937824) - 28272) + 20]) = 2;
-        while ( result < mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+        while ( result < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
         {
           ++result;
           v24 = mem<u32>(G<s32>(0x805ABDF8) + v23 + 1937808);
@@ -777,7 +777,7 @@ void b_fs_check(task_st* t) {
           at<u32>(v2, 24) = 3;
           at<u32>(v2, 28) = 3;
           at<u32>(v2, 32) = 3;
-          while ( v25 < mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+          while ( v25 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
           {
             ++v25;
             v27 = mem<u32>(G<s32>(0x805ABDF8) + v26 + 1937808);

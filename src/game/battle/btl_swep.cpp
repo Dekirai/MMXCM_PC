@@ -102,7 +102,7 @@ s32 b_pl_swep054(s32 a1, s32 a2, u8* a3, task_st* t) {
     }
     v16 = 0;
     v17 = 0;
-    while ( v16 < mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752) )
+    while ( v16 < (s32)(mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752)) )
     {
       b_add_judgment_list( at<s16>(a3, 12), P(mem<u32>(28 * a1 + G<s32>(0x805ABDF8) + v17 + 614760)), a2, a1 + 1, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
       v17 += 4;
@@ -176,7 +176,7 @@ s32 b_pl_swep053(s32 a1, s32 a2, u8* a3, task_st* t) {
     }
     v16 = 0;
     v17 = 0;
-    while ( v16 < mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752) )
+    while ( v16 < (s32)(mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752)) )
     {
       b_add_judgment_list( at<s16>(a3, 12), P(mem<u32>(28 * a1 + G<s32>(0x805ABDF8) + v17 + 614760)), a2, a1 + 1, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
       v17 += 4;
@@ -242,7 +242,7 @@ s32 b_pl_swep052(s32 a1, s32 a2, u8* a3, task_st* t) {
     }
     v13 = 0;
     v14 = 0;
-    while ( v13 < mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752) )
+    while ( v13 < (s32)(mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752)) )
     {
       b_add_judgment_list( at<s16>(a3, 12), P(mem<u32>(28 * a1 + G<s32>(0x805ABDF8) + v14 + 614760)), a2, a1 + 1, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
       v14 += 4;
@@ -313,7 +313,7 @@ s32 b_pl_swep051(s32 a1, s32 a2, u8* a3, task_st* t) {
     }
     v16 = 0;
     v17 = 0;
-    while ( v16 < mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752) )
+    while ( v16 < (s32)(mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752)) )
     {
       b_add_judgment_list( at<s16>(a3, 12), P(mem<u32>(28 * a1 + G<s32>(0x805ABDF8) + v17 + 614760)), a2, a1 + 1, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
       v17 += 4;
@@ -369,7 +369,7 @@ s32 b_pl_swep049(s32 a1, s32 a2, u8* a3, task_st* t) {
     v11 = 0;
     v12 = 0;
     v13 = 0;
-    while ( v11 < mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+    while ( v11 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
     {
       v14 = mem<u32>(G<s32>(0x805ABDF8) + v12 + 1937808);
       v15 = G<s32>(0x805ABDF8) + v10 + 614760;
@@ -409,7 +409,7 @@ s32 b_pl_swep049(s32 a1, s32 a2, u8* a3, task_st* t) {
   }
   v22 = 0;
   v23 = 0;
-  while ( v22 < mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752) )
+  while ( v22 < (s32)(mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752)) )
   {
     b_add_judgment_list( at<s16>(a3, 12), P(mem<u32>(28 * a1 + G<s32>(0x805ABDF8) + v23 + 614760)), a2, a1 + 1, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
     v23 += 4;
@@ -663,7 +663,7 @@ s32 b_pl_swep021_022_023(s32 a1, s32 a2, u8* a3, task_st* t) {
     }
     v16 = 0;
     v17 = 0;
-    while ( v16 < mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752) )
+    while ( v16 < (s32)(mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752)) )
     {
       b_add_judgment_list( at<s16>(a3, 12), P(mem<u32>(28 * a1 + G<s32>(0x805ABDF8) + v17 + 614760)), a2, a1 + 1, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
       v17 += 4;
@@ -753,7 +753,7 @@ s32 b_pl_base_swep_attack(s32 a1, s32 a2, u8* a3, task_st* t) {
     }
     v15 = 0;
     v16 = 0;
-    while ( v15 < mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752) )
+    while ( v15 < (s32)(mem<u32>(4 * a1 + G<s32>(0x805ABDF8) + 614752)) )
     {
       b_add_judgment_list( at<s16>(a3, 12), P(mem<u32>(28 * a1 + G<s32>(0x805ABDF8) + v16 + 614760)), a2, a1 + 1, P((u8*)(G<s32>(0x805ABDF8) + 1940976)), 100);
       v16 += 4;

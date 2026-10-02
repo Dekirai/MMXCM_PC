@@ -263,7 +263,7 @@ LABEL_45:
                           v125 = G<s32>(0x805ABD7C) + 1;
                           G<s32>(0x805ABD7C) = P(v125);
                           v126 = (s8)a1[382];
-                          if ( v125 <= mem<u32>(gc<u8>(0x80269AE0) + 4 * (v126)) )
+                          if ( v125 <= (s32)(mem<u32>(gc<u8>(0x80269AE0) + 4 * (v126))) )
                           {
                             v124 = sw_item_operation(P(a1), v126, mem<u32>(&v1[4 * v125]), 0);
                           }
@@ -428,7 +428,7 @@ LABEL_45:
               v105 = G<s32>(0x805ABD7C) + 1;
               G<s32>(0x805ABD7C) = P(v105);
               v106 = (s8)a1[382];
-              if ( v105 <= mem<u32>(gc<u8>(0x80269AE0) + 4 * (v106)) )
+              if ( v105 <= (s32)(mem<u32>(gc<u8>(0x80269AE0) + 4 * (v106))) )
               {
                 v102 = sw_item_operation(P(a1), v106, mem<u32>(&v1[4 * v105]), 0);
               }
@@ -458,7 +458,7 @@ LABEL_45:
               v103 = G<s32>(0x805ABD7C) + 1;
               G<s32>(0x805ABD7C) = P(v103);
               v104 = (s8)a1[382];
-              if ( v103 <= mem<u32>(gc<u8>(0x80269AE0) + 4 * (v104)) )
+              if ( v103 <= (s32)(mem<u32>(gc<u8>(0x80269AE0) + 4 * (v104))) )
               {
                 v102 = sw_item_operation(P(a1), v104, mem<u32>(&v1[4 * v103]), 0);
               }
@@ -1858,20 +1858,20 @@ s32 sw_recipe_cheak(u8* a1, s32 a2, s32* a3, s32 a4) {
     v10 = mem<u32>(v8 + (3));
     if ( v10 == 2 )
     {
-      if ( shop_search_num(P(mem<u32>(v8 + (4))), 3, 0) < mem<u32>(v8 + (5)) )
+      if ( shop_search_num(P(mem<u32>(v8 + (4))), 3, 0) < (s32)(mem<u32>(v8 + (5))) )
         ++v6;
     }
     else if ( v10 >= 2 )
     {
-      if ( v10 < 4 && shop_search_num(P(mem<u32>(v8 + (4))), 2, 0) < mem<u32>(v8 + (5)) )
+      if ( v10 < 4 && shop_search_num(P(mem<u32>(v8 + (4))), 2, 0) < (s32)(mem<u32>(v8 + (5))) )
         ++v6;
     }
     else if ( v10 )
     {
-      if ( v10 >= 0 && shop_search_num(P(mem<u32>(v8 + (4))), 1, 0) < mem<u32>(v8 + (5)) )
+      if ( v10 >= 0 && shop_search_num(P(mem<u32>(v8 + (4))), 1, 0) < (s32)(mem<u32>(v8 + (5))) )
         ++v6;
     }
-    else if ( shop_search_num(P(mem<u32>(v8 + (4))), 0, 0) < mem<u32>(v8 + (5)) )
+    else if ( shop_search_num(P(mem<u32>(v8 + (4))), 0, 0) < (s32)(mem<u32>(v8 + (5))) )
     {
       ++v6;
     }
@@ -7108,7 +7108,7 @@ LABEL_86:
           mem<u32>((u32)((gc<u8>(0x804A2CBC))) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58])))) = v10;
           v11 = 212 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58]));
           v12 = mem<u32>((char*)(gc<u8>(0x804A2CBC)) + v11);
-          if ( mem<u32>((char*)(gc<u8>(0x804A2CB4)) + v11) > v12 )
+          if ( (s32)(mem<u32>((char*)(gc<u8>(0x804A2CB4)) + v11)) > v12 )
             mem<u32>((u32)((gc<u8>(0x804A2CB4))) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58])))) = v12;
         }
         else if ( (g_pad[0].trig & 0x200) != 0 )
@@ -7221,7 +7221,7 @@ LABEL_86:
         mem<u32>((u32)((gc<u8>(0x804A2CBC))) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58])))) = v6;
         v7 = 212 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58]));
         v8 = mem<u32>((char*)(gc<u8>(0x804A2CBC)) + v7);
-        if ( mem<u32>((char*)(gc<u8>(0x804A2CB4)) + v7) > v8 )
+        if ( (s32)(mem<u32>((char*)(gc<u8>(0x804A2CB4)) + v7)) > v8 )
           mem<u32>((u32)((gc<u8>(0x804A2CB4))) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58])))) = v8;
       }
       else if ( (g_pad[0].repeat & 8) != 0 )
@@ -8251,7 +8251,7 @@ s32 subwin_subtank_menu(u8* a1) {
       {
         result = (s32)gc<u8>(0x802692C4);
         v40 = (s8)a1[376];
-        if ( mem<s16>(gc<u8>(0x804A329E)) < (s32)mem<u32>(gc<u8>(0x802692C4) + 4 * (v40)) )
+        if ( mem<s16>(gc<u8>(0x804A329E)) < (s32)(mem<u32>(gc<u8>(0x802692C4) + 4 * (v40))) )
         {
           at<u16>(a1, 40) = 3;
         }
@@ -9890,7 +9890,7 @@ void cockpit(task_st* t) {
     {
       at<u32>(v5, 88) = P(v7 + 9999);
       v8 = mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v6) + 4661) + 789));
-      if ( at<u32>(v5, 88) > v8 )
+      if ( (s32)(at<u32>(v5, 88)) > v8 )
         at<u32>(v5, 88) = P(v8);
     }
     v5 += 4;
@@ -9908,7 +9908,7 @@ void cockpit(task_st* t) {
   if ( mem<s32>(gc<u8>(0x804A2C98)) != v10 )
   {
     at<u32>(v4, 84) = P(v10 - at<s16>(v4, 22));
-    if ( at<u32>(v4, 84) < mem<s32>(gc<u8>(0x804A2C98)) )
+    if ( (s32)(at<u32>(v4, 84)) < mem<s32>(gc<u8>(0x804A2C98)) )
       at<u32>(v4, 84) = P(mem<s32>(gc<u8>(0x804A2C98)));
   }
   at<u16>(v4, 34) += 5;

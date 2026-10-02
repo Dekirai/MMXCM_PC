@@ -437,7 +437,7 @@ void b_at_line(task_st* t) {
       v13 = 0;
       for ( i = v3; mem<s16>(i) != -1; i += 16 )
         ++v13;
-      if ( (s32)t->at<u32>(32) >= mem<s16>(&v3[16 * v13 - 14]) )
+      if ( (s32)(t->at<u32>(32)) >= mem<s16>(&v3[16 * v13 - 14]) )
       {
         entry_line(P(t), P(v3));
         t->at<u32>(36) = 2;

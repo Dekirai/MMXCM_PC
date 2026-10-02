@@ -61,7 +61,7 @@ void b_mess(task_st* t) {
       v4 = 0;
       v5 = 0;
       --mem<u32>(G<s32>(0x805ABDF8) + 616740);
-      while ( v4 < mem<u32>(G<s32>(0x805ABDF8) + 616740) )
+      while ( v4 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 616740)) )
       {
         v6 = 10 * ++v4;
         v7 = P((u16*)(G<s32>(0x805ABDF8) + v5 + 616744));

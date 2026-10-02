@@ -62,7 +62,7 @@ void pl00_waza093(task_st* t) {
     {
       v5 = 0;
       v6 = 0;
-      while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+      while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
       {
         b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(40)), 100);
         v6 += 4;
@@ -723,7 +723,7 @@ s32 pl00_hyper_mode_status_set(u8* a1) {
   if ( at<s32>(a1, 344) > 9999 )
     at<u32>(a1, 344) = 9999;
   result = at<u32>(a1, 344);
-  if ( at<u32>(a1, 336) > result )
+  if ( (s32)(at<u32>(a1, 336)) > result )
     at<u32>(a1, 336) = P(result);
   return result;
 }
@@ -1330,7 +1330,7 @@ void pl01_absolute(task_st* t) {
     {
       v10 = 0;
       v11 = 0;
-      while ( v10 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+      while ( v10 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
       {
         v12 = mem<u32>(G<s32>(0x805ABDF8) + v11 + 614724);
         if ( v12 >= 3 && b_get_judgment_cnt2(v12) )
@@ -1340,7 +1340,7 @@ void pl01_absolute(task_st* t) {
       }
       v13 = 0;
       v14 = 0;
-      while ( v13 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+      while ( v13 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
       {
         v15 = mem<u32>(G<s32>(0x805ABDF8) + v14 + 614724);
         if ( v15 >= 3 )
@@ -1964,7 +1964,7 @@ s32 pl01_hyper_mode_status_set(u8* a1) {
   if ( at<s32>(a1, 344) > 9999 )
     at<u32>(a1, 344) = 9999;
   result = at<u32>(a1, 344);
-  if ( at<u32>(a1, 336) > result )
+  if ( (s32)(at<u32>(a1, 336)) > result )
     at<u32>(a1, 336) = P(result);
   return result;
 }
@@ -3243,7 +3243,7 @@ s32 pl02_hyper_mode_status_set(u8* a1) {
   if ( at<s32>(a1, 344) > 9999 )
     at<u32>(a1, 344) = 9999;
   result = at<u32>(a1, 344);
-  if ( at<u32>(a1, 336) > result )
+  if ( (s32)(at<u32>(a1, 336)) > result )
     at<u32>(a1, 336) = P(result);
   return result;
 }
@@ -3663,7 +3663,7 @@ s32 pl03_hyper_mode_status_set(u8* a1) {
   if ( at<s32>(a1, 344) > 9999 )
     at<u32>(a1, 344) = 9999;
   result = at<u32>(a1, 344);
-  if ( at<u32>(a1, 336) > result )
+  if ( (s32)(at<u32>(a1, 336)) > result )
     at<u32>(a1, 336) = P(result);
   return result;
 }
@@ -4081,7 +4081,7 @@ void pl04_waza150(task_st* t) {
   {
     v4 = 0;
     v5 = 0;
-    while ( v4 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v4 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(G<s32>(0x805ABDF8) + v5 + 614724)), mem<s16>(v2 + 8), mem<s16>(v2 + 10), P(&t->at<u8>(40)), 100);
       v5 += 4;
@@ -4316,7 +4316,7 @@ s32 pl04_hyper_mode_status_set(u8* a1) {
   if ( at<s32>(a1, 344) > 9999 )
     at<u32>(a1, 344) = 9999;
   result = at<u32>(a1, 344);
-  if ( at<u32>(a1, 336) > result )
+  if ( (s32)(at<u32>(a1, 336)) > result )
     at<u32>(a1, 336) = P(result);
   return result;
 }
@@ -4994,7 +4994,7 @@ s32 pl05_hyper_mode_status_set(u8* a1) {
   if ( at<s32>(a1, 344) > 9999 )
     at<u32>(a1, 344) = 9999;
   result = at<u32>(a1, 344);
-  if ( at<u32>(a1, 336) > result )
+  if ( (s32)(at<u32>(a1, 336)) > result )
     at<u32>(a1, 336) = P(result);
   return result;
 }
@@ -5484,7 +5484,7 @@ void pl06_waza158(task_st* t) {
           v9 = 0;
           v10 = 0;
           v11 = v4;
-          while ( v9 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+          while ( v9 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
           {
             v12 = 0.0f;
             v13 = mem<u32>(G<s32>(0x805ABDF8) + v10 + 614724);
@@ -5519,7 +5519,7 @@ void pl06_waza158(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(40)), 100);
       v6 += 4;
@@ -5636,7 +5636,7 @@ void pl06_waza156(task_st* t) {
         }
         v22 = v4;
         v23 = P(&v30);
-        for ( i = 0; i < mem<u32>(v4 + 43328); ++i )
+        for ( i = 0; i < (s32)(mem<u32>(v4 + 43328)); ++i )
         {
           v25 = 0.0f;
           v26 = 3 - mem<s32>(v23);
@@ -5684,7 +5684,7 @@ void pl06_waza156(task_st* t) {
     v12 = v4;
     v13 = 0;
     mem<u32>(v4 + 43324) = P(rand() % 24);
-    while ( v13 < mem<u32>(v4 + 43328) )
+    while ( v13 < (s32)(mem<u32>(v4 + 43328)) )
     {
       mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(v4 + 8) + 6)) = P(set_hiword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(v4 + 8) + 6)), mem<s16>(gc<u8>(0x805AB950) + 2 * (mem<u8>(gc<u8>(0x80354ED0) + 1 * (4 * mem<u32>(v4 + 43324) + v13))))));
       b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(v12 + 43332)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(40)), 100);
@@ -5795,7 +5795,7 @@ void pl06_waza155(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(40)), 100);
       v6 += 4;
@@ -5841,7 +5841,7 @@ void pl06_waza154(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(40)), 100);
       v6 += 4;
@@ -6164,7 +6164,7 @@ s32 pl06_hyper_mode_status_set(u8* a1) {
   if ( at<s32>(a1, 344) > 9999 )
     at<u32>(a1, 344) = 9999;
   result = at<u32>(a1, 344);
-  if ( at<u32>(a1, 336) > result )
+  if ( (s32)(at<u32>(a1, 336)) > result )
     at<u32>(a1, 336) = P(result);
   return result;
 }

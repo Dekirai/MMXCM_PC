@@ -902,7 +902,7 @@ void b_damage_mess(task_st* t) {
           while ( 1 )
           {
             result = G<s32>(0x805ABDF8) + 615028;
-            if ( v6 >= mem<u32>(v2 + G<s32>(0x805ABDF8) + 615028) )
+            if ( v6 >= (s32)(mem<u32>(v2 + G<s32>(0x805ABDF8) + 615028)) )
               break;
             v8 = 12 * ++v6 + 615056;
             v9 = P((u32*)(G<s32>(0x805ABDF8) + v3 + v7 + 615056));

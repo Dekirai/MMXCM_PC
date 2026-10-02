@@ -112,7 +112,7 @@ s32 btl_pl_le_reset(u8* a1) {
   at<u32>(a1, 344) = P(at<u32>(a1, 42836));
   at<u32>(a1, 336) = P(v3);
   v15 = at<u32>(a1, 344);
-  if ( at<u32>(a1, 336) > v15 )
+  if ( (s32)(at<u32>(a1, 336)) > v15 )
     at<u32>(a1, 336) = P(v15);
   if ( at<s32>(a1, 336) <= 0 )
     at<u32>(a1, 336) = 1;
@@ -520,7 +520,7 @@ void pl_item_waza(task_st* t) {
     v6 = 0;
     v7 = 0;
     t->at<u32>(132) = 0;
-    while ( v7 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v7 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(140)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(40)), 100);
       v6 += 4;
@@ -586,7 +586,7 @@ void pl_base_attack(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list2( P(t->at<u32>(140)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(40)), 100);
       v6 += 4;

@@ -518,7 +518,7 @@ LABEL_55:
                   if ( mem<s32>(result - 28320) >= 4 )
                   {
                     result = mem<u32>(v7 + 336);
-                    if ( result <= at<u32>(a2, 48) )
+                    if ( result <= (s32)(at<u32>(a2, 48)) )
                       at<u32>(a2, 48) = P(result - 1);
                   }
                 }
@@ -529,7 +529,7 @@ LABEL_55:
         }
 LABEL_47:
         result = at<u32>(a2, 48);
-        if ( result > 0 && mem<u32>(v7 + 336) <= result )
+        if ( result > 0 && (s32)(mem<u32>(v7 + 336)) <= result )
         {
           result = v7 + 0x10000;
           if ( mem<s16>(v7 + 43856) < 200 )
@@ -544,7 +544,7 @@ LABEL_47:
       }
     }
     result = at<u32>(a2, 48);
-    if ( result > 0 && mem<u32>(v7 + 336) <= result )
+    if ( result > 0 && (s32)(mem<u32>(v7 + 336)) <= result )
     {
       result = v7 + 0x10000;
       if ( mem<s16>(v7 + 43858) < 200 )
@@ -620,7 +620,7 @@ LABEL_34:
   if ( v8 == 7 )
   {
     result = mem<u32>(v7 + 336);
-    if ( result <= at<u32>(a2, 48) )
+    if ( result <= (s32)(at<u32>(a2, 48)) )
       at<u32>(a2, 48) = P(result - 1);
   }
   return result;
@@ -767,7 +767,7 @@ s32 pl_swep029_calc(u8* a1, u8* a2) {
     return b_mess_entry(mem<s16>(v3 + 12), 0, 29, 1);
   v5 = v2 + 8;
   v6 = 2;
-  while ( mem<s32>(v5 + 43024) <= 0 || rand() % 101 > mem<u32>(v5 + 43024) )
+  while ( mem<s32>(v5 + 43024) <= 0 || rand() % 101 > (s32)(mem<u32>(v5 + 43024)) )
   {
     ++v6;
     v5 += 4;
@@ -1232,7 +1232,7 @@ s32 b_get_hangeki(u8* a1, s32 a2) {
     v5 = 0;
     if ( (at<u32>(a1, 568) & 2) != 0 )
       v5 = 75;
-    if ( at<u32>(a1, 496) > v5 )
+    if ( (s32)(at<u32>(a1, 496)) > v5 )
       v5 = at<u32>(a1, 496);
     if ( at<u16>(a1, 516) == 34 )
       v5 += mem<s32>(gc<u8>(0x80325044));
@@ -1254,7 +1254,7 @@ s32 b_get_hangeki(u8* a1, s32 a2) {
     v3 = 0;
     if ( (at<u32>(a1, 568) & 1) != 0 )
       v3 = 75;
-    if ( at<u32>(a1, 492) > v3 )
+    if ( (s32)(at<u32>(a1, 492)) > v3 )
       v3 = at<u32>(a1, 492);
     if ( at<u16>(a1, 516) == 34 )
       v3 += mem<s32>(gc<u8>(0x80325044));
@@ -1408,11 +1408,11 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
       break;
     case '*':
       if ( a3 )
-        v5 = at<u32>(a1, 336) <= a3;
+        v5 = (s32)(at<u32>(a1, 336)) <= a3;
       break;
     case '+':
       if ( a3 )
-        v5 = at<u32>(a1, 336) >= a3;
+        v5 = (s32)(at<u32>(a1, 336)) >= a3;
       break;
     case ',':
       if ( a3 )
@@ -1428,7 +1428,7 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
       break;
     case '-':
       v8 = 0;
-      for ( j = 0; !b_life_check(v8) || mem<u32>(G<s32>(0x805ABDF8) + j + 42824) < a3; j += 43896 )
+      for ( j = 0; !b_life_check(v8) || (s32)(mem<u32>(G<s32>(0x805ABDF8) + j + 42824)) < a3; j += 43896 )
       {
         if ( ++v8 >= 3 )
           return v5;
@@ -1440,7 +1440,7 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
       v11 = 0;
       do
       {
-        if ( b_life_check(v10) && mem<u32>(G<s32>(0x805ABDF8) + v11 + 42824) > a3 )
+        if ( b_life_check(v10) && (s32)(mem<u32>(G<s32>(0x805ABDF8) + v11 + 42824)) > a3 )
           break;
         ++v10;
         v11 += 43896;
@@ -1454,7 +1454,7 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
       v13 = 0;
       do
       {
-        if ( b_life_check(v12) && mem<u32>(G<s32>(0x805ABDF8) + v13 + 42824) < a3 )
+        if ( b_life_check(v12) && (s32)(mem<u32>(G<s32>(0x805ABDF8) + v13 + 42824)) < a3 )
           break;
         ++v12;
         v13 += 43896;
@@ -1482,7 +1482,7 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
       v5 = mem<u32>(G<s32>(0x805ABDF8) + 614696) == 1;
       break;
     case '4':
-      v5 = mem<u32>(G<s32>(0x805ABDF8) + 614696) <= a3;
+      v5 = (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614696)) <= a3;
       break;
     case '5':
       v16 = 3;
@@ -1532,7 +1532,7 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
       v24 = 131688;
       do
       {
-        if ( b_life_check(v23) && mem<u32>(G<s32>(0x805ABDF8) + v24 + 368) < v22 )
+        if ( b_life_check(v23) && (s32)(mem<u32>(G<s32>(0x805ABDF8) + v24 + 368)) < v22 )
           v22 = mem<u32>(G<s32>(0x805ABDF8) + v24 + 368);
         ++v23;
         v24 += 43896;
@@ -1658,10 +1658,10 @@ s32 b_chg_b_hantei(u8* a1, s32 a2, s32 a3) {
         v5 = 1;
       break;
     case 'C':
-      v5 = mem<s32>(gc<u8>(0x804A2CA8) + 4 * (0)) + a3 <= at<u32>(a1, 324);
+      v5 = mem<s32>(gc<u8>(0x804A2CA8) + 4 * (0)) + a3 <= (s32)(at<u32>(a1, 324));
       break;
     case 'D':
-      v5 = mem<s32>(gc<u8>(0x804A2CA8) + 4 * (0)) >= at<u32>(a1, 324) + a3;
+      v5 = mem<s32>(gc<u8>(0x804A2CA8) + 4 * (0)) >= (s32)(at<u32>(a1, 324) + a3);
       break;
     case 'E':
       v5 = at<s16>(a1, 43778) >= a3;
@@ -1764,7 +1764,7 @@ s32 b_check_chg_a(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
   v12 = 0;
   v13 = 1 << (rol32((a2 << 29) - ((u32)a2 >> 31), 3) + (a2 < 0));
   v14 = a2 / 8 + 43756;
-  while ( v12 < at<u32>(a1, 21872) )
+  while ( v12 < (s32)(at<u32>(a1, 21872)) )
   {
     if ( b_chg_a_hantei(P(a1), P(v11 + 21876), a2, a3) )
     {
@@ -1772,7 +1772,7 @@ s32 b_check_chg_a(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5) {
       if ( a4 == -1 )
         return 1;
       v15 = P(a1);
-      for ( i = 0; i < at<u32>(a1, 21872); ++i )
+      for ( i = 0; i < (s32)(at<u32>(a1, 21872)); ++i )
       {
         if ( b_chg_a_hantei(P(a1), P(v15 + 21876), a4, a5) )
         {
@@ -1885,7 +1885,7 @@ s32 b_chg_a_hantei(u8* a1, u8* a2, s32 a3, s32 a4) {
       v4 = 0;
       break;
     case 26:
-      v4 = at<u32>(a1, 43704) <= a4;
+      v4 = (s32)(at<u32>(a1, 43704)) <= a4;
       break;
     case 27:
       v4 = (at<u32>(a1, 572) & 8) != 0;
@@ -8284,7 +8284,7 @@ s32 btl_damage(s32 a1, s32 a2, s32 a3, s32 a4) {
       if ( mem<s32>(v8 + 336) < 0 )
         mem<u32>(v8 + 336) = 0;
       v12 = mem<u32>(v8 + 344);
-      if ( mem<u32>(v8 + 336) > v12 )
+      if ( (s32)(mem<u32>(v8 + 336)) > v12 )
         mem<u32>(v8 + 336) = P(v12);
       if ( v5 > 0 )
       {

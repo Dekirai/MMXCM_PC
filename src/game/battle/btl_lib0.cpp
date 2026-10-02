@@ -2563,7 +2563,7 @@ s32 b_enemy_add2(task_st* t, s32 a2, s32 a3) {
   do
   {
     v7 = (mem<u16>(v5) & 1) != 0 && mem<u32>(v5 + 336) > 0;
-    if ( v7 && mem<u32>(v5 + 280) > v3 )
+    if ( v7 && (s32)(mem<u32>(v5 + 280)) > v3 )
       v3 = mem<u32>(v5 + 280);
     v5 += 43896;
     --v6;

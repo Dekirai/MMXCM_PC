@@ -1962,7 +1962,7 @@ s32 d_b_cursor(u8* a1) {
     switch ( v4 )
     {
       case 1:
-        if ( at<u32>(a1, 36) >= get_enc_cnt() )
+        if ( (s32)(at<u32>(a1, 36)) >= get_enc_cnt() )
           at<u32>(a1, 36) = 0;
         if ( at<s32>(a1, 36) < 0 )
           at<u32>(a1, 36) = P(get_enc_cnt() - 1);
@@ -1980,7 +1980,7 @@ s32 d_b_cursor(u8* a1) {
         {
           v7 = 0;
         }
-        if ( at<u32>(a1, 68) >= v7 )
+        if ( (s32)(at<u32>(a1, 68)) >= v7 )
           at<u32>(a1, 68) = 0;
         if ( at<s32>(a1, 68) < 0 )
           at<u32>(a1, 68) = P(v7 - 1);
@@ -2092,7 +2092,7 @@ s32 d_b_cursor(u8* a1) {
     {
       if ( at<s32>(a1, 48) < 0 )
         at<u32>(a1, 48) = P(mem<s32>(v5) - 1);
-      if ( at<u32>(a1, 48) >= mem<s32>(v5) )
+      if ( (s32)(at<u32>(a1, 48)) >= mem<s32>(v5) )
         at<u32>(a1, 48) = 0;
       at<u32>(a1, 52) = P(mem<s32>(v5 + (4 * at<u32>(a1, 48) + 4)));
     }

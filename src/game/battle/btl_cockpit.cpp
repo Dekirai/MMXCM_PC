@@ -117,7 +117,7 @@ s32 disp_fs_navi(u8* a1) {
           while ( v7 < 2 );
           v9 = 0;
           v10 = 0;
-          while ( v9 < mem<u32>(G<s32>(0x805ABDF8) + 1937804) )
+          while ( v9 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 1937804)) )
           {
             v11 = mem<u32>(G<s32>(0x805ABDF8) + v10 + 1937808);
             if ( mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 17) != v11 )
@@ -1375,7 +1375,7 @@ s32 disp_data(u8* a1) {
     v1 = P(a1);
     v2 = 0;
     v3 = 0;
-    while ( v2 < mem<u32>(G<s32>(0x805ABDF8) + 614704) )
+    while ( v2 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614704)) )
     {
       v4 = mem<u32>(G<s32>(0x805ABDF8) + v3 + 42828);
       if ( mem<u32>(G<s32>(0x805ABDF8) + v3 + 580) )
@@ -1399,7 +1399,7 @@ s32 disp_data(u8* a1) {
   for ( i = 0; ; i += 43896 )
   {
     result = G<s32>(0x805ABDF8) + 589824;
-    if ( v6 >= mem<u32>(G<s32>(0x805ABDF8) + 614704) )
+    if ( v6 >= (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614704)) )
       break;
     v10 = at<u32>(v7, 24);
     v11 = mem<u32>(G<s32>(0x805ABDF8) + i + 336);
@@ -1471,16 +1471,16 @@ s32 disp_data(u8* a1) {
     if ( at<u32>(v7, 32) == at<u32>(v7, 36) )
       at<u32>(v7, 36) = P(v27 + mem<u32>(G<s32>(0x805ABDF8) + i + 42824));
     v28 = v27 + mem<u32>(G<s32>(0x805ABDF8) + i + 42824);
-    if ( at<u32>(v7, 36) > v28 )
+    if ( (s32)(at<u32>(v7, 36)) > v28 )
       at<u32>(v7, 36) = P(v28);
     v29 = v27 + mem<u32>(G<s32>(0x805ABDF8) + i + 42824);
-    if ( at<u32>(v7, 36) < v29 )
+    if ( (s32)(at<u32>(v7, 36)) < v29 )
       at<u32>(v7, 36) = P(v29);
     if ( at<s32>(v7, 36) > 100 )
       at<u32>(v7, 36) = 100;
     at<u32>(v7, 20) = P(mem<s16>(G<s32>(0x805ABDF8) + i + 2));
     v30 = at<u32>(v7, 24);
-    if ( v30 < at<u32>(v7, 28) / 2 )
+    if ( v30 < (s32)(at<u32>(v7, 28) / 2) )
     {
       if ( v30 )
         v31 = -65281;

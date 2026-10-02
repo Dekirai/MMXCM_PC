@@ -2099,7 +2099,7 @@ s32 btl_get_status(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7) {
   if ( at<s32>(a1, 8) > 9999 )
     at<u32>(a1, 8) = 9999;
   v16 = at<u32>(a1, 8);
-  if ( at<u32>(a1, 4) > v16 )
+  if ( (s32)(at<u32>(a1, 4)) > v16 )
     at<u32>(a1, 4) = P(v16);
   at<u32>(a1, 12) = P(b_get_pl_we(a2, a3, a4, a5, a6));
   at<u32>(a1, 16) = P(b_get_pl_we_add(a2, a3, a4, a5, a6));
@@ -2547,7 +2547,7 @@ s32 b_waza_sub_gamen(s32 a1, s32 a2) {
           v16 = P((u32*)((char*)(gc<u8>(0x804A2CBC)) + 212 * mem<s8>(reinterpret_cast<u8*>(v12) + 4661)));
           v17 = P((u32*)((char*)(gc<u8>(0x804A2CB4)) + 212 * mem<s8>(reinterpret_cast<u8*>(v12) + 4661)));
           mem<s32>(v15 + (789)) += mem<s32>(v15 + (791)) * v13 / 100;
-          if ( mem<s32>(v15 + (789)) > mem<u32>(v16) )
+          if ( mem<s32>(v15 + (789)) > (s32)(mem<u32>(v16)) )
             mem<u32>(v17) = P(mem<u32>(v16));
           v12 = P((s32*)((char*)v12 + 1));
         }

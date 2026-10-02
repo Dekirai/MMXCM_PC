@@ -365,7 +365,7 @@ s32 enemy_attack(task_st* t, u8* a2, u8* a3) {
       {
         v18 = 0;
         v19 = 0;
-        while ( v18 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+        while ( v18 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
         {
           b_add_judgment_list2( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v19 + 614724)), at<s16>(v17, 8), at<s16>(v17, 10), P(&t->at<u8>(52)), 100);
           v19 += 4;
@@ -1105,7 +1105,7 @@ void enemy_main_task(task_st* t) {
                 {
                   v13 = 0;
                   v14 = 0;
-                  while ( v13 < mem<u32>(v11 + (10812)) )
+                  while ( v13 < (s32)(mem<u32>(v11 + (10812))) )
                   {
                     b_em_reaction( P((u8*)v9), P((u8*)(mem<u32>(v11 + (10813)) + v14)), v10);
                     v14 += 36;
@@ -1171,7 +1171,7 @@ LABEL_30:
               {
                 v20 = 0;
                 v21 = 0;
-                while ( v20 < mem<u32>(v18 + (10812)) )
+                while ( v20 < (s32)(mem<u32>(v18 + (10812))) )
                 {
                   b_em_reaction( P((u8*)v9), P((u8*)(mem<u32>(v18 + (10813)) + v21)), v17);
                   v21 += 36;
@@ -1606,7 +1606,7 @@ void em03_atk_c(task_st* t) {
   {
     v6 = 0;
     v7 = 0;
-    while ( v6 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v6 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v7 + 614724)), mem<s16>(v5 + 8), mem<s16>(v5 + 10), P(&t->at<u8>(52)), 100);
       v7 += 4;
@@ -1940,7 +1940,7 @@ void em0a_skill112(task_st* t) {
   {
     v4 = 0;
     v5 = 0;
-    while ( v4 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v4 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v5 + 614724)), mem<s16>(v3 + 8), mem<s16>(v3 + 10), P(&t->at<u8>(52)), 100);
       v5 += 4;
@@ -2118,7 +2118,7 @@ void em0c_skill115(task_st* t) {
     mem<f32>(v5 + 132) = mem<f32>(v11 + (18)) - (f32)(mem<f32>(v5 + 204) + mem<f32>(v11 + (51)));
     mem<f32>(v5 + 136) = mem<f32>(v5 + 76);
     mem<f32>(v5 + 140) = mem<f32>(v11 + (20));
-    while ( v9 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v9 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v10 + 614724)), mem<s16>(v5 + 8), mem<s16>(v5 + 10), P(&t->at<u8>(52)), 100);
       v10 += 4;
@@ -2851,7 +2851,7 @@ void em75_skill144(task_st* t) {
   {
     v7 = 0;
     v8 = 0;
-    while ( v7 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v7 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156) - 1), P(mem<u32>(G<s32>(0x805ABDF8) + v8 + 614724)), mem<s16>(v5 + 8), mem<s16>(v5 + 10), P(&t->at<u8>(52)), 100);
       v8 += 4;
@@ -3714,7 +3714,7 @@ void em17_skill151(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v6 += 4;
@@ -4017,7 +4017,7 @@ void em18_skill156(task_st* t) {
         }
         else if ( v8 >= 1 )
         {
-          if ( v8 < 11 && v8 - 1 <= at<u32>(v3, 144) )
+          if ( v8 < 11 && v8 - 1 <= (s32)(at<u32>(v3, 144)) )
           {
             v11 = 0;
             v12 = 0;
@@ -4327,7 +4327,7 @@ void em18_skill153(task_st* t) {
     }
     v8 = 0;
     v9 = 0;
-    while ( v8 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v8 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v9 + 614724)), mem<s16>(gc<u8>(0x8034E2E0) + 2 * (mem<u32>(v4 + 42596) - 1)), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v9 += 4;
@@ -4731,7 +4731,7 @@ void em19_atk_pre_task(task_st* t) {
     for ( j = (f32*)v2; ; j += 3 )
     {
       v21 = G<s32>(0x805ABDF8);
-      if ( v17 >= mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+      if ( v17 >= (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
         break;
       v20 = mem<u32>(G<s32>(0x805ABDF8) + v18 + 614724);
       v18 += 4;
@@ -4833,7 +4833,7 @@ void em19_skill158(task_st* t) {
         }
         v18 = P(v2);
         v19 = P(v26);
-        for ( i = 0; i < at<u32>(v2, 148); ++i )
+        for ( i = 0; i < (s32)(at<u32>(v2, 148)); ++i )
         {
           v21 = mem<s32>(v19);
           v22 = 0.0f;
@@ -4882,7 +4882,7 @@ void em19_skill158(task_st* t) {
     v8 = P(v2);
     v9 = 0;
     at<u32>(v2, 144) = P(rand() % 24);
-    while ( v9 < at<u32>(v2, 148) )
+    while ( v9 < (s32)(at<u32>(v2, 148)) )
     {
       mem<u16>((u32)((gc<u8>(0x8033B8B8))) + 2 * (18 * mem<s16>(v5 + 8) + 12)) = mem<s16>(gc<u8>(0x805AB8E8) + 2 * (mem<u8>(gc<u8>(0x8034E7C0) + 1 * (4 * at<u32>(v2, 144) + v9))));
       b_add_judgment_list( at<u32>(v2, 132), at<u32>(v8, 152), mem<s16>(v5 + 8), mem<s16>(v5 + 10), P(v2 + 28), 100);
@@ -5976,7 +5976,7 @@ void em1b_skill163(task_st* t) {
     v6 = 0;
     mem<u32>(v4 + 572) &= ~8u;
     mem<u32>(v4 + 552) &= ~0x40u;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list2( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v6 += 4;
@@ -6091,7 +6091,7 @@ void em1c_skill211(task_st* t) {
   {
     v6 = 0;
     v7 = 0;
-    while ( v6 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v6 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( at<u32>(v2, 132), P(mem<u32>(G<s32>(0x805ABDF8) + v7 + 614724)), mem<s16>(v5 + 8), mem<s16>(v5 + 10), P(v2 + 28), 100);
       v7 += 4;
@@ -6145,7 +6145,7 @@ void em1c_skill168(task_st* t) {
         v9 = 0;
         v10 = 0;
         v11 = P(v2);
-        while ( v9 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+        while ( v9 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
         {
           v12 = 0.0f;
           v13 = mem<u32>(G<s32>(0x805ABDF8) + v10 + 614724);
@@ -6183,7 +6183,7 @@ void em1c_skill168(task_st* t) {
   {
     v6 = 0;
     v7 = 0;
-    while ( v6 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v6 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( at<u32>(v2, 132), P(mem<u32>(G<s32>(0x805ABDF8) + v7 + 614724)), mem<s16>(v5 + 8), mem<s16>(v5 + 10), P(v2 + 28), 100);
       v7 += 4;
@@ -7065,7 +7065,7 @@ void em20_skill177(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list2( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v6 += 4;
@@ -8346,7 +8346,7 @@ void em24_skill185(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v6 += 4;
@@ -8608,7 +8608,7 @@ void em25_skill196(task_st* t) {
   {
     v6 = 0;
     v7 = 0;
-    while ( v6 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v6 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( at<u32>(v2, 132), P(mem<u32>(G<s32>(0x805ABDF8) + v7 + 614724)), mem<s16>(v5 + 8), mem<s16>(v5 + 10), P(v2 + 28), 100);
       v7 += 4;
@@ -8876,7 +8876,7 @@ void em_skill061(task_st* t) {
     v11 = 0;
     v12 = 0;
     mem<u32>(v4 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 614724));
-    while ( v11 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v11 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list2( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v12 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v12 += 4;
@@ -9003,7 +9003,7 @@ void em2b_skill087(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v6 += 4;
@@ -9375,7 +9375,7 @@ void em2f_skill089(task_st* t) {
   v4 = G<s32>(0x805ABDF8) + 43896 * v2;
   if ( (s8)result == 2 )
   {
-    if ( mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 16) > (s32)mem<u32>(G<s32>(0x805ABDF8) + 614696) )
+    if ( mem<s8>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 16) > (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614696)) )
     {
       t->at<u16>(174) = P(b_get_enemy_entry_pos());
       v7 = t->at<s16>(174);
@@ -9453,7 +9453,7 @@ void em2f_skill089(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v6 += 4;
@@ -9840,7 +9840,7 @@ void em32_skill093(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v6 += 4;
@@ -9974,7 +9974,7 @@ void em33_skill090(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v6 += 4;
@@ -10247,7 +10247,7 @@ void em_skill008(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + 8), mem<s16>(v4 + 10), P(&t->at<u8>(52)), 100);
       v6 += 4;
@@ -10932,7 +10932,7 @@ LABEL_17:
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       b_add_judgment_list( P(t->at<u32>(156)), P(mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724)), mem<s16>(v4 + (4)), mem<s16>(v4 + (5)), P(&t->at<u8>(52)), 100);
       v6 += 4;
@@ -11306,7 +11306,7 @@ void em77_skill130(task_st* t) {
   {
     v5 = 0;
     v6 = 0;
-    while ( v5 < mem<u32>(G<s32>(0x805ABDF8) + 614720) )
+    while ( v5 < (s32)(mem<u32>(G<s32>(0x805ABDF8) + 614720)) )
     {
       v7 = mem<u32>(G<s32>(0x805ABDF8) + v6 + 614724);
       if ( mem<s16>(v4 + 12) != v7 )
