@@ -922,7 +922,8 @@ LABEL_265:
         g_plMode = 2;
         g_plStep = 0;
         t->child_done = 0;
-        t->at<u16>(25) = 255;
+        t->at<u8>(25) = 0;
+        t->at<u8>(26) = 0xFF;
         v41 = name2id("f02");
         make_npc_face(0, v41, P((char*)&t->at<u8>(25)), P(t->at<u32>(20) + 1), P(t));
         t->at<u8>(28) = 1;

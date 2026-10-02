@@ -141,7 +141,10 @@ void make_part(u8* info, s16 count, task_st* parent) {
             clear_texscroll();
             each(20, make_texscroll);
             break;
-        case 24: each(12, make_part_effect); break;
+        case 24:
+            G<s32>(0x805ABE3C) = 0;  // 80175BF0 (misnamed make_effect): empties the part effect list
+            each(12, make_part_effect);
+            break;
         default: break;
         }
     }
@@ -361,44 +364,32 @@ LABEL_41:
         if ( t->at<u16>(40) )
         {
           v4 = name2id("gameov1");
-          v4 = v5;
-          get_gameover_poly(t->at<u16>(40));
-          disp_free_sprite(P(v6), 1, v4, 18, 6);
+          disp_free_sprite(get_gameover_poly(t->at<s16>(40)), 1, v4, 18, 6);
         }
         if ( t->at<u16>(44) )
         {
           v7 = name2id("gameov3");
-          v7 = v8;
-          get_gameover_poly(t->at<u16>(44));
-          disp_free_sprite(P(v9), 1, v7, 18, 5);
+          disp_free_sprite(get_gameover_poly(t->at<s16>(44)), 1, v7, 18, 5);
         }
         if ( t->at<u16>(42) )
         {
           v10 = name2id("gameov2");
-          v10 = v11;
-          get_gameover_poly(t->at<u16>(42));
-          disp_free_sprite(P(v12), 1, v10, 18, 4);
+          disp_free_sprite(get_gameover_poly(t->at<s16>(42)), 1, v10, 18, 4);
         }
         if ( t->at<u16>(46) )
         {
           v13 = name2id("gameover");
-          v13 = v14;
-          get_gameover_poly(t->at<u16>(46));
-          disp_free_sprite(P(v15), 1, v13, 18, 3);
+          disp_free_sprite(get_gameover_poly(t->at<s16>(46)), 1, v13, 18, 3);
         }
         if ( t->at<u16>(48) )
         {
           v16 = name2id("white");
-          v16 = v17;
-          get_gameover_poly(t->at<u16>(48));
-          disp_free_sprite(P(v18), 1, v16, 18, 2);
+          disp_free_sprite(get_gameover_poly(t->at<s16>(48)), 1, v16, 18, 2);
         }
         if ( t->at<u16>(48) )
         {
           v19 = name2id("gameov5");
-          v20 = v19;
-          get_gameover_poly(-t->at<u16>(48));
-          disp_free_sprite(P(v21), 1, v20, 20, 2);
+          disp_free_sprite(get_gameover_poly(static_cast<s16>(-t->at<s16>(48))), 1, v19, 20, 2);
         }
         break;
     }
@@ -481,24 +472,17 @@ LABEL_41:
       if ( t->at<u16>(40) )
       {
         v22 = name2id("gameov4");
-        v22 = v23;
-        get_gameover_poly(t->at<u16>(40));
-        disp_free_sprite(P(v24), 1, v22, 18, 4);
+        disp_free_sprite(get_gameover_poly(t->at<s16>(40)), 1, v22, 18, 4);
       }
       if ( t->at<u16>(42) )
       {
         v25 = name2id("gameove2");
-        v27 = v26;
-        get_gameover_poly(t->at<u16>(42));
-        disp_free_sprite(P(v28), 1, ((u64)(v25) << 32 | (u32)(v27)), 18, 3);
+        disp_free_sprite(get_gameover_poly(t->at<s16>(42)), 1, v25, 18, 3);
       }
       if ( t->at<u16>(44) )
       {
         v29 = name2id("white");
-        v30 = t->at<u16>(44);
-        v32 = v31;
-        get_gameover_poly(v30);
-        return disp_free_sprite(P(v33), 1, ((u64)(v29) << 32 | (u32)(v32)), 18, 2);
+        disp_free_sprite(get_gameover_poly(t->at<s16>(44)), 1, v29, 18, 2);
       }
     }
   }

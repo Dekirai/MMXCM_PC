@@ -619,7 +619,7 @@ void script04(task_st* t) {
   v99[1] = rds32(gc<u8>(0x80251CEC));
   v99[2] = rds32(gc<u8>(0x80251CF0));
   v99[3] = rds32(gc<u8>(0x80251CF4));  // v100[0] follows v99[] on the stack
-  wr32(gc<u8>(0x80251C84) + 4 * (0), rds32(gc<u8>(0x80251CF4)));
+  // v100[0] (sp+0x24) is v99[3]; v100 is read in place from index 1 on, and 0x80251C84 is the last float of the eventeye table
   switch ( v13 )
   {
     case 0:
@@ -724,7 +724,7 @@ void script04(task_st* t) {
         flag_on(1381);
         flag_on(875);
         flag_on(854);
-        v24 = 1437 - rd16(gc<u8>(0x80251CF4) + 8 * g_areaTimer + 8);
+        v24 = (s16)(1437 - rd32(gc<u8>(0x80251CF4) + 8 * g_areaTimer + 8));
         g_areaTimer = -rd32(gc<u8>(0x80251CF4) + 8 * g_areaTimer + 8);
         flag_on(v24);
         return kill_task(P(t));
@@ -763,7 +763,7 @@ LABEL_41:
         flag_on(1381);
         flag_on(875);
         flag_on(854);
-        v31 = 1437 - rd16(gc<u8>(0x80251D94) + 8 * g_areaTimer + 8);
+        v31 = (s16)(1437 - rd32(gc<u8>(0x80251D94) + 8 * g_areaTimer + 8));
         g_areaTimer = -rd32(gc<u8>(0x80251D94) + 8 * g_areaTimer + 8);
         flag_on(v31);
       }
@@ -1092,7 +1092,7 @@ LABEL_41:
           v56 = t->at<u8>(25);
           v104 = (20 * v56) ^ 0x80000000;
           v57 = 24 * v1;
-          eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 12), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 16), (f32)((f32)((f64)(s32)((20 * v59))) + rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 20)), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 24), 54);
+          eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 12), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 16), (f32)((f32)((f64)(s32)((20 * v56))) + rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 20)), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 24), 54);
           if ( v1 && v1 != 2 )
           {
             result = t->at<u8>(25) + 1;

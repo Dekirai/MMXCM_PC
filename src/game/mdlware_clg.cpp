@@ -321,11 +321,22 @@ void disp_selecteob(MATRIX* world, MATRIX* bones, MATRIX* bind, u64 id, u32 colo
 void facial_proc() {
     for (FacialEntry& e : g_facial) {
         if (!e.id) continue;
-        if (++e.frame > 2000) e.frame = 2000;
+        ++e.frame;  // the original writes 2000 back only when the counter equals 2000: no cap
     }
 }
 
 void entry_facial(u64 id, s16 pattern) {
+    // a slot registered for this id is reused (-1 releases it)
+    for (FacialEntry& e : g_facial) {
+        if (e.id != id) continue;
+        if (pattern == -1) {
+            e.id = 0;
+        } else {
+            e.pattern = pattern;
+            e.frame = 0;
+        }
+        return;
+    }
     if (pattern == -1) return;
     for (FacialEntry& e : g_facial) {
         if (e.id) continue;

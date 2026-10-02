@@ -561,7 +561,6 @@ void time_count(task_st* t) {
         if (g_areaTimer < 0) {
             g_areaTimer = 1 - g_areaTimer;
             alarm();
-            on = 0;
         }
         if (!on && !mode) {
             g_areaTimer = 0;

@@ -1457,7 +1457,7 @@ void kaijyo(task_st* t) {
     case 5: {
         place_obj(true);
         disp_mdl(&mt, name2id("k08"), 0, 0, 0);
-        s16 flag = static_cast<s16>((g_area == 4 ? 1 : 0) + 942);
+        s16 flag = static_cast<s16>(g_area == 4 ? 941 : 942);
         disp_mdl2(&mt, name2id("KSWIC_ad"), check_flag(flag) == 1 ? 0xFFFF00FFu : 0x00FF00FFu, 3, 20, 0, 0.0f, 0.0f,
                   0);
         break;
@@ -2992,17 +2992,17 @@ void elevator(task_st* t) {
                 }
                 break;
             case 1:
-                if (g_plMode == 2 && ++timer > 30) {
-                    g_plCollide = 0;
-                    ++t->mode;
-                }
-                break;
-            case 2:
                 if (g_plMode == 2) {
                     g_plTargetYaw = static_cast<s16>(rds16(cur + 24) << 14);
                     g_plMode = 5;
                     g_plStep = 0;
                     timer = 0;
+                    ++t->mode;
+                }
+                break;
+            case 2:
+                if (g_plMode == 2 && ++timer > 30) {
+                    g_plCollide = 0;
                     ++t->mode;
                 }
                 break;

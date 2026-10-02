@@ -168,7 +168,7 @@ u16 get_dic2(s16 dic, s16 entry) {
     for (s32 i = 0; i < count; ++i) {
         u16 code = fd16(codes, 2 * i);
         if (code == 0x8B00)
-            w += glyph_width(sjis_to_glyph(code_table(0)), 24) / 2;
+            w += glyph_width(sjis_to_glyph(code_table(0x8B00)), 24) / 2;  // table[0xB00], indexed by the masked code
         else
             w += code_width(code, 24);
     }
