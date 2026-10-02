@@ -3872,7 +3872,7 @@ void effect456_move(task_st* t) {
         {
           v11 = (v3 << 16) ^ 0x80000000;
           v12 = (s32)(((f64)(s32)(((u32)(s64)(v11)) ^ 0x80000000)) / 360.0);
-          rot_y_matrix((s16)(v12), P(&t->at<u8>(136)));
+          rot_y_matrix((s16)(u16)(s64)(v12), P(&t->at<u8>(136)));
         }
         trans_matrix(t->at<f32>(216), t->at<f32>(220), t->at<f32>(224), P(&t->at<u8>(136)));
       }

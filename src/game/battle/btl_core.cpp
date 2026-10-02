@@ -511,7 +511,7 @@ s32 b_fm_hz_check() {
   for ( i = 0; i < mem<u8>(gc<u8>(0x804A3294)); ++i )
   {
     v3 = mem<s8>(reinterpret_cast<u8*>(v1) + 4661);
-    pl_fm_sin__Fiiiii = b_get_pl_fm_sin( v3, shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 834))), (s16)(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 834))), shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 835))), (s16)(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 835))));
+    pl_fm_sin__Fiiiii = b_get_pl_fm_sin( v3, shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 834))), (s16)loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 834))), shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 835))), (s16)loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 835))));
     h_lv__Fii = b_get_h_lv(v3, pl_fm_sin__Fiiiii);
     v6 = rand();
     v7 = 0;

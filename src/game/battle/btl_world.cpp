@@ -304,7 +304,7 @@ void b_s10m05_task(task_st* t) {
 
   if ( t->at<u32>(40) != mem<s16>(mem<u32>(G<s32>(0x805ABDF8) + 614548) + 2) )
     return kill_task(P(t));
-  v3 = 1800 * mem<u32>(G<s32>(0x805ABDF8) + 614588) / 30000;
+  v3 = (s32)(1800 * mem<u32>(G<s32>(0x805ABDF8) + 614588)) / 30000;
   if ( t->at<f32>(48) <= (f64)0.0f )
   {
     v9 = (v3 << 16) ^ 0x80000000;

@@ -6256,7 +6256,7 @@ void haken(task_st* t) {
         {
           v136 = v133[249];
           if ( v136 >= 0 )
-            mem<u32>(reinterpret_cast<u8*>(v134) + 300) = P(mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * v136)) + mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * v136 + 1)) + mem<s16>(reinterpret_cast<u8*>(v2) + 260) - (s16)(mem<s32>(gc<u8>(0x802FD5F0) + 4 * (53 * mem<s16>(reinterpret_cast<u8*>(v2) + 30) + 3))));
+            mem<u32>(reinterpret_cast<u8*>(v134) + 300) = P(mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * v136)) + mem<s16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (291) + 2 * (7 * v136 + 1)) + mem<s16>(reinterpret_cast<u8*>(v2) + 260) - (s16)loword(mem<s32>(gc<u8>(0x802FD5F0) + 4 * (53 * mem<s16>(reinterpret_cast<u8*>(v2) + 30) + 3))));
           v133 += 2;
           v134 += 4;
           ++v135;

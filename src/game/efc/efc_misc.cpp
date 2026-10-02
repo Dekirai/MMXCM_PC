@@ -2355,7 +2355,7 @@ void hahen00(task_st* t) {
         v9 = at<s16>(v4, 66);
         v28 = (v9 << 16) ^ 0x80000000;
         v27 = (s32)(((f64)(s32)(((u32)(s64)(v28)) ^ 0x80000000)) / 360.0);
-        rot_y_matrix((s16)(v27), P(v26));
+        rot_y_matrix((s16)(u16)(s64)(v27), P(v26));
         rot_vect(P((u8*)&v23), P((u8*)&v23), P(v26));
         at<f32>(v4, 36) = at<f32>(v4, 36) + v23;
         at<f32>(v4, 40) = at<f32>(v4, 40) + at<f32>(v4, 48);
@@ -2404,7 +2404,7 @@ void hahen00(task_st* t) {
         v7 = at<s16>(v4, 66);
         v27 = (v7 << 16) ^ 0x80000000;
         v28 = (s32)(((f64)(s32)(((u32)(s64)(v27)) ^ 0x80000000)) / 360.0);
-        rot_y_matrix((s16)(v28), P(v26));
+        rot_y_matrix((s16)(u16)(s64)(v28), P(v26));
         rot_vect(P((u8*)&v23), P((u8*)&v23), P(v26));
         at<f32>(v4, 36) = at<f32>(v4, 36) + v23;
         at<f32>(v4, 40) = at<f32>(v4, 40) + at<f32>(v4, 48);
@@ -2428,7 +2428,7 @@ void hahen00(task_st* t) {
       v13 = at<s16>(v4, 54);
       v28 = (v13 << 16) ^ 0x80000000;
       v27 = (s32)(((f64)(s32)(((u32)(s64)(v28)) ^ 0x80000000)) / 360.0);
-      rot_x_matrix((s16)(v27), P(v4 + 68));
+      rot_x_matrix((s16)(u16)(s64)(v27), P(v4 + 68));
       v14 = at<s16>(v4, 56);
       v29 = (v14 << 16) ^ 0x80000000;
       v31 = (s32)(((f64)(s32)(((u32)(s64)(v29)) ^ 0x80000000)) / 360.0);
@@ -2651,7 +2651,7 @@ s32 make_lparts(s16 a1_in, u8* a2, task_st* t) {
     mem<u16>(task__FPFP7task_st_vP7task_stUl + 114) = P(at<u16>(a2, 18));
     mem<u32>(task__FPFP7task_st_vP7task_stUl + 116) = P(at<u32>(a2, 20));
     mem<u32>(task__FPFP7task_st_vP7task_stUl + 120) = P(at<u32>(a2, 24));
-    { const u32 mw_ = static_cast<u32>(P(at<u32>(a2, 28))); mem<u16>(task__FPFP7task_st_vP7task_stUl + 124) = static_cast<u16>(mw_ >> 16); mem<u16>(task__FPFP7task_st_vP7task_stUl + 126) = static_cast<u16>(mw_ >> 0); }
+    mem<u32>(task__FPFP7task_st_vP7task_stUl + 124) = P(at<u32>(a2, 28));
     mem<u16>(task__FPFP7task_st_vP7task_stUl + 24) = 0;
     v7 = rand();
     mem<u32>(&a1) = (v7 & 1 ^ (v7 >> 31)) - (v7 >> 31);

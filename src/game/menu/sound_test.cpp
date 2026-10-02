@@ -32,6 +32,7 @@ void sound_test(task_st* t) {
     alignas(8) u8 frame_[704] = {};  // original stack layout
     s32& v75 = *reinterpret_cast<s32*>(frame_ + 8);
     s32& v76 = *reinterpret_cast<s32*>(frame_ + 12);
+    u32 (&v77)[165] = *reinterpret_cast<u32 (*)[165]>(frame_ + 16);
     s8 v2 = 0;
     s8 v3 = 0;
     char v4 = 0;
@@ -83,6 +84,11 @@ void sound_test(task_st* t) {
     char* v50 = nullptr;
     char* v51 = nullptr;
     char* v52 = nullptr;
+    u32* v53 = nullptr;
+    s32* v54 = nullptr;
+    s32 v55 = 0;
+    s32 v56 = 0;
+    s32 v57 = 0;
     s32 v58 = 0;
     s32 v59 = 0;
     s32 v60 = 0;
@@ -466,7 +472,7 @@ LABEL_144:
   v45 = t->at<u8>(40);
   v75 = 7;
   v76 = 7;
-  mem<u32>(gc<u8>(0x802682F8) + 4 * (0)) = 7;
+  v77[0] = 7;
   *(&v75 + v45) = 6;
   print_font(48, 24, P((gc<u8>(0x8026857C))), v75, 2);
   str__FPce = P((char*)make_str("%d", t->at<s16>(46)));
@@ -492,6 +498,20 @@ LABEL_144:
     v50 = P((char*)make_str("%s", (const char *)(mem<u32>((u32)((gc<u8>(0x802FE240))) + 4 * (8 * t->at<s16>(48) + 2)) + 17)));
     print_dfont(200, 100, P(v50), 0xFFFFFFFF, 17, 2);
   }
+  v53 = P(v77);
+  v54 = P((s32*)(gc<u8>(0x802682F8)));
+  v55 = 80;
+  do
+  {
+    v56 = mem<s32>(v54 + (1));
+    v54 += 2;
+    v57 = mem<s32>(v54);
+    mem<u32>(v53 + (1)) = P(v56);
+    v53 += 2;
+    mem<u32>(v53) = P(v57);
+    --v55;
+  }
+  while ( v55 );
   v58 = Stream_Check(0);
   v59 = Stream_Check(1);
   v60 = Stream_Check(2);
@@ -501,11 +521,11 @@ LABEL_144:
     v59 = 2;
   if ( t->at<u8>(43) )
     v60 = 2;
-  v61 = P((char*)make_str(P((gc<u8>(0x802685EC))), P(mem<u32>(gc<u8>(0x802682F8) + 4 * (32 * v58 + 1)))));
+  v61 = P((char*)make_str(P((gc<u8>(0x802685EC))), v77[32 * v58 + 1]));
   print_font(48, 162, P(v61), 6, 2);
-  v62 = P((char*)make_str(P((gc<u8>(0x80268600))), P(mem<u32>(gc<u8>(0x802682F8) + 4 * (32 * v59 + 1)))));
+  v62 = P((char*)make_str(P((gc<u8>(0x80268600))), v77[32 * v59 + 1]));
   print_font(48, 186, P(v62), 6, 2);
-  v63 = P((char*)make_str(P((gc<u8>(0x80268614))), P(mem<u32>(gc<u8>(0x802682F8) + 4 * (32 * v60 + 1)))));
+  v63 = P((char*)make_str(P((gc<u8>(0x80268614))), v77[32 * v60 + 1]));
   print_font(48, 210, P(v63), 6, 2);
   v64 = Stream_Vol_Check(0);
   v65 = P((char*)make_str("%4d", v64));

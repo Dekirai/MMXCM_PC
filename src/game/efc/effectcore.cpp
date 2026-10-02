@@ -1426,7 +1426,7 @@ LABEL_48:
         v62 = t->at<s16>(300);
         v67 = v62 ^ 0x80000000;
         v66 = (s32)((f32)(65536.0f * (f32)((f32)((f64)(s32)(((u32)(s64)(v67)) ^ 0x80000000)) / 10.0f)) / 360.0);
-        rot_z_matrix((s16)(v66), P(&t->at<u8>(88)));
+        rot_z_matrix((s16)(u16)(s64)(v66), P(&t->at<u8>(88)));
         scale_matrix(t->at<f32>(56), t->at<f32>(56), t->at<f32>(56), P(&t->at<u8>(88)));
         trans_matrix(v63, v64, v65, P(&t->at<u8>(88)));
         return disp_mdl2_custom2( P(&t->at<u8>(88)), mem<u16>(&v4[20 * t->at<s16>(496) + 2]), t->at<u16>(318), v24, 3, t->at<f32>(64), t->at<f32>(68), t->at<u16>(212));
@@ -2026,7 +2026,7 @@ LABEL_44:
         v56 = t->at<s16>(300);
         v61 = v56 ^ 0x80000000;
         v60 = (s32)((f32)(65536.0f * (f32)((f32)((f64)(s32)(((u32)(s64)(v61)) ^ 0x80000000)) / 10.0f)) / 360.0);
-        rot_z_matrix((s16)(v60), P(&t->at<u8>(88)));
+        rot_z_matrix((s16)(u16)(s64)(v60), P(&t->at<u8>(88)));
         scale_matrix(t->at<f32>(56), t->at<f32>(56), t->at<f32>(56), P(&t->at<u8>(88)));
         trans_matrix(v57, v58, v59, P(&t->at<u8>(88)));
         return disp_mdl2_custom2( P(&t->at<u8>(88)), mem<u16>(&v4[20 * t->at<s16>(496) + 2]), 0, v20, 3, t->at<f32>(64), t->at<f32>(68), t->at<u16>(212));

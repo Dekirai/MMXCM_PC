@@ -279,7 +279,7 @@ LABEL_11:
         v66 = (u32)(((rand() % 360) << 16) ^ 0x80000000);
         v65 = (s32)(((f64)(s32)(((u32)(s64)(v66)) ^ 0x80000000)) / v25);
         v32 = (u16)(s64)(v65);
-        v33 = get_sin((s16)(v65));
+        v33 = get_sin((s16)(u16)(s64)(v65));
         v34 = t->at<s16>(272);
         v64 = (v34 / 2) ^ 0x80000000;
         mem<f32>(v26) = -(f32)((f32)((f64)(s32)(((u32)(s64)(v64)) ^ 0x80000000)) * (f32)v33);
@@ -368,7 +368,7 @@ LABEL_11:
       v62 = v14 ^ 0x80000000;
       v63 = (s32)((f32)((f32)v9 * (f32)((f32)v11 * (f32)((f64)(s32)(((u32)(s64)(v62)) ^ 0x80000000)))) / v13);
       v15 = (u16)(s64)(v63);
-      v16 = get_sin((s16)(v63));
+      v16 = get_sin((s16)(u16)(s64)(v63));
       v17 = v16;
       v18 = rand();
       v19 = t->at<s16>(278);
@@ -643,12 +643,17 @@ void effect102_move(task_st* t) {
 
 // 8014B984 effect103_move__FP7task_st
 void effect103_move(task_st* t) {
+    alignas(8) u8 frame_[48] = {};  // original stack layout
+    u32 (&v5)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 8);
     s32 v2 = 0;
     s32 result = 0;
     u32* v4 = nullptr;
 
   v2 = t->at<u32>(200);
   result = mem<s32>(gc<u8>(0x80270034));
+  v5[0] = mem<s32>(gc<u8>(0x80270030));
+  v5[1] = mem<s32>(gc<u8>(0x80270034));
+  v5[2] = mem<s32>(gc<u8>(0x80270038));
   if ( !g_pauseCount )
   {
     if ( t->at<u8>(24) != 1 )
@@ -660,7 +665,7 @@ void effect103_move(task_st* t) {
     }
     unit_matrix(P(&t->at<u8>(88)));
     mul_matrix(P(mem<u32>(v2 + 12)), P((u8*)(mem<u32>(v2 + 48) + 4680)), P(&t->at<u8>(88)));
-    rot_trans_vect(P((u8*)gc<u8>(0x80270030)), P(&t->at<u8>(216)), P(&t->at<u8>(88)));
+    rot_trans_vect(P((u8*)v5), P(&t->at<u8>(216)), P(&t->at<u8>(88)));
     t->at<f32>(216) = t->at<f32>(216) + 200.0f;
 LABEL_6:
     while ( !t->at<u16>(266) )
@@ -936,6 +941,7 @@ void effect106_move(task_st* t) {
 // 8014C2D8 eparts568_move__FP7task_st
 void eparts568_move(task_st* t) {
     alignas(8) u8 frame_[128] = {};  // original stack layout
+    u32 (&v24)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 8);
     f32& v25 = *reinterpret_cast<f32*>(frame_ + 20);
     f32& v26 = *reinterpret_cast<f32*>(frame_ + 24);
     f32& v27 = *reinterpret_cast<f32*>(frame_ + 28);
@@ -974,6 +980,9 @@ void eparts568_move(task_st* t) {
   v2 = P(&t->at<u8>(24));
   v3 = t->at<u32>(200);
   result = mem<s32>(gc<u8>(0x80270054));
+  v24[0] = mem<s32>(gc<u8>(0x80270050));
+  v24[1] = mem<s32>(gc<u8>(0x80270054));
+  v24[2] = mem<s32>(gc<u8>(0x80270058));
   if ( g_pauseCount )
     goto LABEL_38;
   if ( *v2 != 1 )
@@ -1093,7 +1102,7 @@ void eparts568_move(task_st* t) {
   else if ( v13 < 50 )
   {
     mul_matrix(P(mem<u32>(v3 + 12)), P((u8*)(mem<u32>(v3 + 48) + 4344)), P(v2 + 64));
-    rot_trans_vect(P((u8*)gc<u8>(0x80270050)), P((u8*)&v25), P(v2 + 64));
+    rot_trans_vect(P((u8*)v24), P((u8*)&v25), P(v2 + 64));
     unit_matrix(P(v2 + 112));
     trans_matrix(v25, v26, v27, P(v2 + 112));
     result = set_vector3d(P(v2 + 192), v25, v26, v27);
@@ -1409,7 +1418,7 @@ LABEL_20:
     v51 = (s32)((f32)(65536.0f * (f32)((f32)((f64)(s32)(((u32)(s64)(v49)) ^ 0x80000000)) / 10.0f)) / 360.0);
     rot_z_matrix(v51, P(&t->at<u8>(88)));
     rot_y_matrix(-16384, P(&t->at<u8>(88)));
-    v52 = (u32)((mem<s16>((u32)(&v20) + 2 * (t->at<u32>(332))) << 16) ^ 0x80000000);
+    v52 = (u32)((mem<s16>((u32)((gc<u8>(0x805B3BA0))) + 2 * (t->at<u32>(332))) << 16) ^ 0x80000000);
     v54 = (s32)(((f64)(s32)(((u32)(s64)(v52)) ^ 0x80000000)) / 360.0);
     rot_z_matrix(v54, P(&t->at<u8>(88)));
     trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), P(&t->at<u8>(88)));
@@ -2616,6 +2625,8 @@ void effect120_move(task_st* t) {
     f32& v19 = *reinterpret_cast<f32*>(frame_ + 8);
     f32& v20 = *reinterpret_cast<f32*>(frame_ + 12);
     f32& v21 = *reinterpret_cast<f32*>(frame_ + 16);
+    u32 (&v22)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 20);
+    u32 (&v23)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 32);
     s32 v2 = 0;
     s32 result = 0;
     u32* v4 = nullptr;
@@ -2636,6 +2647,12 @@ void effect120_move(task_st* t) {
 
   v2 = t->at<u32>(200);
   result = mem<s32>(gc<u8>(0x80270160));
+  v22[0] = mem<s32>(gc<u8>(0x80270150));
+  v22[1] = mem<s32>(gc<u8>(0x80270154));
+  v22[2] = mem<s32>(gc<u8>(0x80270158));
+  v23[0] = mem<s32>(gc<u8>(0x8027015C));
+  v23[1] = mem<s32>(gc<u8>(0x80270160));
+  v23[2] = mem<s32>(gc<u8>(0x80270164));
   if ( !g_pauseCount )
   {
     if ( !t->at<u8>(24) )
@@ -2653,7 +2670,7 @@ void effect120_move(task_st* t) {
         {
           if ( t->at<u16>(282) )
           {
-            rot_trans_vect(P((u8*)gc<u8>(0x8027015C)), P(&t->at<u8>(216)), P(mem<u32>(v2 + 12)));
+            rot_trans_vect(P((u8*)v23), P(&t->at<u8>(216)), P(mem<u32>(v2 + 12)));
             v12 = 400.0f;
             t->at<f32>(216) = t->at<f32>(216) - 100.0f;
             G<s32>(0x80563E64) = P(mem<u32>(v2 + 164) + t->at<u32>(332));
@@ -2677,7 +2694,7 @@ void effect120_move(task_st* t) {
           }
           else
           {
-            rot_trans_vect(P((u8*)gc<u8>(0x80270150)), P((u8*)&v19), P(mem<u32>(v2 + 12)));
+            rot_trans_vect(P((u8*)v22), P((u8*)&v19), P(mem<u32>(v2 + 12)));
             v5 = 400.0f;
             t->at<f32>(44) = v19 - 100.0f;
             t->at<f32>(48) = v20;
@@ -3723,6 +3740,9 @@ void effect127_move(task_st* t) {
 
 // 80151498 effect128_move__FP7task_st
 void effect128_move(task_st* t) {
+    alignas(8) u8 frame_[144] = {};  // original stack layout
+    u32 (&v16)[9] = *reinterpret_cast<u32 (*)[9]>(frame_ + 28);
+    u32 (&v17)[7] = *reinterpret_cast<u32 (*)[7]>(frame_ + 64);
     s32 v2 = 0;
     s32* v3 = nullptr;
     s32 v4 = 0;
@@ -3741,6 +3761,21 @@ void effect128_move(task_st* t) {
   v3 = P(&(&G<s32>(0x80563E68))[8 * t->at<s16>(40) - 1024]);
   v4 = t->at<u32>(200);
   result = mem<s32>(gc<u8>(0x802701B0));
+  v16[0] = mem<s32>(gc<u8>(0x8027017C));
+  v16[1] = mem<s32>(gc<u8>(0x80270180));
+  v16[2] = mem<s32>(gc<u8>(0x80270184));
+  v16[3] = mem<s32>(gc<u8>(0x80270188));
+  v16[4] = mem<s32>(gc<u8>(0x8027018C));
+  v16[5] = mem<s32>(gc<u8>(0x80270190));
+  v16[6] = mem<s32>(gc<u8>(0x80270194));
+  v16[7] = mem<s32>(gc<u8>(0x80270198));
+  v16[8] = mem<s32>(gc<u8>(0x8027019C));
+  v17[0] = mem<s32>(gc<u8>(0x802701A0));
+  v17[1] = mem<s32>(gc<u8>(0x802701A4));
+  v17[2] = mem<s32>(gc<u8>(0x802701A8));
+  v17[3] = mem<s32>(gc<u8>(0x802701AC));
+  v17[4] = mem<s32>(gc<u8>(0x802701B0));
+  v17[5] = mem<s32>(gc<u8>(0x802701B4));
   if ( !g_pauseCount )
   {
     if ( t->at<u8>(24) == 1 )
@@ -3749,9 +3784,9 @@ void effect128_move(task_st* t) {
       if ( v6 == 4 )
       {
         mul_matrix( P(mem<u32>(v4 + 12)), P((u8*)(mem<u32>(v4 + 48) + 48 * mem<s32>(gc<u8>(0x80270174)) + 3864)), P(&t->at<u8>(88)));
-        rot_trans_vect(P((u8*)gc<u8>(0x802701A0)), P(&t->at<u8>(44)), P(&t->at<u8>(88)));
+        rot_trans_vect(P((u8*)v17), P(&t->at<u8>(44)), P(&t->at<u8>(88)));
         mul_matrix( P(mem<u32>(v4 + 12)), P((u8*)(mem<u32>(v4 + 48) + 48 * v2 + 3864)), P(&t->at<u8>(88)));
-        rot_trans_vect(P((u8*)gc<u8>(0x8027017C)), P(&t->at<u8>(216)), P(&t->at<u8>(88)));
+        rot_trans_vect(P((u8*)v16), P(&t->at<u8>(216)), P(&t->at<u8>(88)));
         v7 = mem<f32>(v4);
         G<f32>(0x80563E74) = mem<f32>(v4);
         v8 = mem<f32>(v4 + 4);
@@ -3765,7 +3800,7 @@ void effect128_move(task_st* t) {
       else
       {
         mul_matrix( P(mem<u32>(v4 + 12)), P((u8*)(mem<u32>(v4 + 48) + 48 * mem<u32>(gc<u8>(0x80270168) + 4 * (v6)) + 3864)), P(&t->at<u8>(88)));
-        rot_trans_vect(P((u8*)(gc<u8>(0x8027017C) + 4 * (3 * (s8)t->at<u8>(28)))), P(&t->at<u8>(44)), P(&t->at<u8>(88)));
+        rot_trans_vect(P((u8*)&v16[3 * (s8)t->at<u8>(28)]), P(&t->at<u8>(44)), P(&t->at<u8>(88)));
         t->at<f32>(216) = mem<f32>(v4 + 12 * (s8)t->at<u8>(28) + 116) - t->at<f32>(44);
         t->at<f32>(220) = mem<f32>(v4 + 12 * (s8)t->at<u8>(28) + 120) - t->at<f32>(48);
         t->at<f32>(224) = mem<f32>(v4 + 12 * (s8)t->at<u8>(28) + 124) - t->at<f32>(52);
@@ -3974,11 +4009,11 @@ void effect135_move(task_st* t) {
         v5 = 100.0f;
         v6 = shiword(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * t->at<s16>(496) + 4))) ^ 0x80000000;
         t->at<f32>(216) = (f64)(s32)(((u32)(s64)(v6)) ^ 0x80000000);
-        v8 = (s16)(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * t->at<s16>(496) + 4))) ^ 0x80000000;
+        v8 = (s16)loword(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * t->at<s16>(496) + 4))) ^ 0x80000000;
         t->at<f32>(220) = (f64)(s32)(((u32)(s64)(v8)) ^ 0x80000000);
         v9 = shiword(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * t->at<s16>(496) + 5))) ^ 0x80000000;
         t->at<f32>(224) = (f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000);
-        v11 = (s16)(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * t->at<s16>(496) + 5))) ^ 0x80000000;
+        v11 = (s16)loword(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * t->at<s16>(496) + 5))) ^ 0x80000000;
         t->at<f32>(56) = (f32)((f64)(s32)(((u32)(s64)(v11)) ^ 0x80000000)) / (f32)v5;
       }
       unit_matrix(P(&t->at<u8>(88)));
@@ -4425,13 +4460,13 @@ void eparts738_move(task_st* t) {
     v13 = shiword(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * efc_setpos_no__Fs + 2))) ^ 0x80000000;
     t->at<f32>(216) = (f64)(s32)(((u32)(s64)(v13)) ^ 0x80000000);
     v4 = get_efc_setpos_no(mem<u16>(v2 + 184));
-    v14 = (s16)(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * v4 + 2))) ^ 0x80000000;
+    v14 = (s16)loword(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * v4 + 2))) ^ 0x80000000;
     t->at<f32>(220) = (f64)(s32)(((u32)(s64)(v14)) ^ 0x80000000);
     v5 = get_efc_setpos_no(mem<u16>(v2 + 184));
     v15 = shiword(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * v5 + 3))) ^ 0x80000000;
     t->at<f32>(224) = (f64)(s32)(((u32)(s64)(v15)) ^ 0x80000000);
     v6 = get_efc_setpos_no(mem<u16>(v2 + 184));
-    v16 = (s16)(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * v6 + 3))) ^ 0x80000000;
+    v16 = (s16)loword(mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * v6 + 3))) ^ 0x80000000;
     t->at<f32>(256) = (f64)(s32)(((u32)(s64)(v16)) ^ 0x80000000);
   }
   result = t->at<u32>(196);
@@ -4473,7 +4508,7 @@ void eparts738_move(task_st* t) {
   v10 = t->at<s16>(242);
   v16 = (v10 << 16) ^ 0x80000000;
   v15 = (s32)(((f64)(s32)(((u32)(s64)(v16)) ^ 0x80000000)) / 360.0);
-  rot_y_matrix((s16)(v15), P(&t->at<u8>(136)));
+  rot_y_matrix((s16)(u16)(s64)(v15), P(&t->at<u8>(136)));
   trans_matrix(v12[0], v12[1], v12[2], P(&t->at<u8>(136)));
   v11 = t->at<s16>(40);
   if ( v11 >= 1288 )
@@ -6892,7 +6927,7 @@ void eparts1072_move(task_st* t) {
       v15 = t->at<s16>(240);
       v27 = (v15 << 16) ^ 0x80000000;
       v28 = (s32)(((f64)(s32)(((u32)(s64)(v27)) ^ 0x80000000)) / 360.0);
-      rot_y_matrix((s16)(v28), P(&t->at<u8>(136)));
+      rot_y_matrix((s16)(u16)(s64)(v28), P(&t->at<u8>(136)));
       rot_trans_vect(P(&t->at<u8>(216)), P((u8*)&v21), P(&t->at<u8>(136)));
       if ( (t->at<u16>(206) & 0xF0) == 0 )
       {
@@ -6901,7 +6936,7 @@ void eparts1072_move(task_st* t) {
         t->at<u32>(32) = P(v17 % 360);
         v28 = (t->at<u32>(32) << 16) ^ 0x80000000;
         v27 = (s32)(((f64)(s32)(((u32)(s64)(v28)) ^ 0x80000000)) / v18);
-        v19 = get_sin((s16)(v27));
+        v19 = get_sin((s16)(u16)(s64)(v27));
         v22 = (f32)(300.0f * (f32)v19) + v22;
       }
       t->at<f32>(44) = t->at<f32>(228) + v21;

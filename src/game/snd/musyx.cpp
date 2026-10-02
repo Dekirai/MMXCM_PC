@@ -15323,7 +15323,7 @@ s32 adsrHandle(s32 a1, u16* a2, u16* a3) {
       mem<u32>(a1 + 8) = P(v9 + mem<u32>(a1 + 16));
     }
     mem<u16>(a2) = P(hiword(v9));
-    if ( mem<u32>(a1 + 8) - v9 < 0 )
+    if ( (s32)(mem<u32>(a1 + 8) - v9) < 0 )
       v11 = -((v9 - mem<u32>(a1 + 8)) >> 21);
     else
       v11 = (mem<u32>(a1 + 8) - v9) >> 21;

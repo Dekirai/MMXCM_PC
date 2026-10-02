@@ -278,7 +278,7 @@ s32 party_fm_equip_check(s32 a1) {
     else
       v4 = mem<s16>(reinterpret_cast<u8*>(v3) + 3338) == a1
         || shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 835))) == a1
-        || (s16)(mem<s32>(gc<u8>(0x804A2064) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 834))) == a1;
+        || (s16)loword(mem<s32>(gc<u8>(0x804A2064) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v1) + 4661) + 834))) == a1;
     if ( v4 )
       break;
     v1 = P((s32*)((char*)v1 + 1));
@@ -2045,7 +2045,7 @@ s32 b_get_item_caption(s32 a1) {
 
 // 800D5720 b_get_status_wep_change__FP17B_SUB_GAME_STATUSii
 s32 b_get_status_wep_change(u8* a1, s32 a2, s32 a3) {
-  return btl_get_status( P(a1), a2, shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 834))), (s16)(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 834))), shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 835))), (s16)(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 835))), a3);
+  return btl_get_status( P(a1), a2, shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 834))), (s16)loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 834))), shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 835))), (s16)loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a2 + 835))), a3);
 }
 
 // 800D5764 b_get_status_fm_change__FP17B_SUB_GAME_STATUSiii
@@ -2719,9 +2719,9 @@ LABEL_33:
   {
     set_string(16, nullptr);
   }
-  set_string_num(17, (s16)(mem<s32>(gc<u8>(0x80335918) + 4 * (v1 + 7))));
+  set_string_num(17, (s16)loword(mem<s32>(gc<u8>(0x80335918) + 4 * (v1 + 7))));
   set_string_num(18, shiword(mem<s32>(gc<u8>(0x80335918) + 4 * (v1 + 8))));
-  return set_string_num(19, (s16)(mem<s32>(gc<u8>(0x80335918) + 4 * (v1 + 8))));
+  return set_string_num(19, (s16)loword(mem<s32>(gc<u8>(0x80335918) + 4 * (v1 + 8))));
 }
 
 // 800D69EC b_get_waza_caption__Fi

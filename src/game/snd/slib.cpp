@@ -5907,7 +5907,7 @@ s32* Stream_Load_Start_Stereo(s16 a1) {
   }
   else
   {
-    v2 = shibyte(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1))) | (sbyte1(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1))) << 16) | ((s16)(s32)(f32)((f32)((f64)(s32)(g_bgmVolume)) * (f32)((f32)((f64)(s32)((s16)(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1))))) / 100.0f)) << 8);
+    v2 = shibyte(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1))) | (sbyte1(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1))) << 16) | ((s16)(s32)(f32)((f32)((f64)(s32)(g_bgmVolume)) * (f32)((f32)((f64)(s32)((s16)loword(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1))))) / 100.0f)) << 8);
   }
   mem<s32>(gc<u8>(0x805A2BA0)) = P(v2);
   mem<s32>(gc<u8>(0x805A2BA4)) = 0;
@@ -5925,7 +5925,7 @@ s32* Stream_Start_Task_Mono(s16 a1, s16 a2) {
 
   mem<s32>(gc<u8>(0x805A2BA4)) = 0;
   mem<s32>(gc<u8>(0x805A2B9C)) = 0;
-  v2 = shibyte(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1))) | (sbyte1(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1))) << 16) | ((s16)(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1))) << 8);
+  v2 = shibyte(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1))) | (sbyte1(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1 + 1))) << 16) | ((s16)loword(mem<s32>(gc<u8>(0x803D48F0) + 4 * (8 * a1))) << 8);
   mem<s32>(gc<u8>(0x805A2BAC)) = 0;
   mem<s32>(gc<u8>(0x805A2BB0)) = 0;
   mem<s32>(gc<u8>(0x805A2BB4)) = 0;

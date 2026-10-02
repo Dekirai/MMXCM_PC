@@ -1417,7 +1417,7 @@ s32 b_add_judgment_list2(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, s32 a6) {
       v14 = P((char*)(gc<u8>(0x80337100)) + 108 * a3);
       v15 = 9 * a3;
       v16 = 30 * a6 / 100;
-      v17 = (s16)(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * a3 + 8)));
+      v17 = (s16)loword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * a3 + 8)));
       v93 = mem<u32>(reinterpret_cast<u8*>(v14) + 72);
       v95 = mem<u32>(reinterpret_cast<u8*>(v14) + 80);
       v18 = P((u32*)((char*)(gc<u8>(0x8033712C)) + 108 * a3));
@@ -1477,7 +1477,7 @@ s32 b_add_judgment_list2(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, s32 a6) {
           }
         }
         v28 = P(&v14[2 * v13]);
-        v29 = (s16)(mem<s32>(gc<u8>(0x80335918) + 4 * (v15 + 8)));
+        v29 = (s16)loword(mem<s32>(gc<u8>(0x80335918) + 4 * (v15 + 8)));
         v30 = v29 - v13;
         if ( v13 < v29 )
         {
@@ -1493,7 +1493,7 @@ s32 b_add_judgment_list2(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, s32 a6) {
       b_add_judgment_list(a1, a2, a3, 0, P(a5), v16);
       if ( mem<u16>(v11 + 42800) == 2 )
       {
-        v31 = (s16)(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * a3 + 8)));
+        v31 = (s16)loword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * a3 + 8)));
         v32 = 0;
         if ( v31 > 0 )
         {
@@ -1522,7 +1522,7 @@ s32 b_add_judgment_list2(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, s32 a6) {
             }
           }
           v36 = P(&v14[2 * v32]);
-          v37 = (s16)(mem<s32>(gc<u8>(0x80335918) + 4 * (v15 + 8)));
+          v37 = (s16)loword(mem<s32>(gc<u8>(0x80335918) + 4 * (v15 + 8)));
           v38 = v37 - v32;
           if ( v32 < v37 )
           {

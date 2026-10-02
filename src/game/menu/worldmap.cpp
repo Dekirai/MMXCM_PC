@@ -358,8 +358,7 @@ void worldmap(task_st* t) {
         at<f32>(v2, 20) = v4;
         at<f32>(v2, 24) = v3;
         at<u16>(v2, 28) = -350;
-        at<u16>(v2, 32) = 0;
-        at<u16>(v2, 34) = 5;
+        at<u32>(v2, 32) = 5;
         at<u16>(v2, 48) = 0;
         at<u16>(v2, 42) = 12;
         at<u16>(v2, 44) = 112;
@@ -459,9 +458,9 @@ void worldmap(task_st* t) {
         at<u16>(v2, 28) = P(v12 + v43);
         v13 = get_sin(g_pad[0].stickAngle);
         v42 = v10 ^ 0x80000000;
-        v14 = at<u16>(v2, 34);
+        v14 = static_cast<u16>(at<u32>(v2, 32) >> 0);
         v41 = (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v42)) ^ 0x80000000)) * (f32)v13);
-        at<u16>(v2, 34) = P(v14 - (u16)(s64)(v41));
+        at<u32>(v2, 32) = static_cast<u32>((at<u32>(v2, 32) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(P(v14 - (u16)(s64)(v41)))) & 0xFFFFu) << 0));
       }
       if ( (g_pad[1].trig & 8) != 0 )
       {
@@ -509,17 +508,17 @@ void worldmap(task_st* t) {
         if ( g_pad[1].cstickAngle <= -8192 && g_pad[1].cstickAngle >= -24576 )
           at<u16>(v2, 38) += 182;
       }
-      v19 = at<s16>(v2, 34) ^ 0x80000000;
+      v19 = static_cast<s16>(at<u32>(v2, 32) >> 0) ^ 0x80000000;
       v44 = (u32)(v19);
       if ( (f64)(s32)(((u32)(s64)(v44)) ^ 0x80000000) <= 1000.0 )
       {
         v44 = (u32)(v19);
         if ( (f64)(s32)(((u32)(s64)(v44)) ^ 0x80000000) < -1000.0 )
-          at<u16>(v2, 34) = -1000;
+          at<u32>(v2, 32) = static_cast<u32>((at<u32>(v2, 32) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(-1000)) & 0xFFFFu) << 0));
       }
       else
       {
-        at<u16>(v2, 34) = 1000;
+        at<u32>(v2, 32) = static_cast<u32>((at<u32>(v2, 32) & ~(0xFFFFu << 0)) | ((static_cast<u32>(static_cast<u16>(1000)) & 0xFFFFu) << 0));
       }
       v20 = at<s16>(v2, 28) ^ 0x80000000;
       v44 = (u32)(v20);

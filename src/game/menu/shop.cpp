@@ -657,6 +657,7 @@ s32 disp_buy_win(u8* a1, s32 a2, s32 a3, s32 a4) {
 // 800CE558 disp_basic_win__FP9SHOP_WORKiii
 s32 disp_basic_win(u8* a1, s32 a2, s32 a3, s32 a4) {
     alignas(8) u8 frame_[448] = {};  // original stack layout
+    u32 (&v34)[25] = *reinterpret_cast<u32 (*)[25]>(frame_ + 104);
     u32 (&v35)[5] = *reinterpret_cast<u32 (*)[5]>(frame_ + 204);
     s32& v36 = *reinterpret_cast<s32*>(frame_ + 224);
     s32& v37 = *reinterpret_cast<s32*>(frame_ + 228);
@@ -694,6 +695,11 @@ s32 disp_basic_win(u8* a1, s32 a2, s32 a3, s32 a4) {
     s32 v4 = 0;
     s32 v5 = 0;
     s32 v6 = 0;
+    s32* v10 = nullptr;
+    s32* v11 = nullptr;
+    s32 v12 = 0;
+    s32 v13 = 0;
+    s32 v14 = 0;
     s8 v15 = 0;
     s32 v16 = 0;
     s32 v17 = 0;
@@ -709,6 +715,22 @@ s32 disp_basic_win(u8* a1, s32 a2, s32 a3, s32 a4) {
     s32 v27 = 0;
     s32 v28 = 0;
     u64 v29 = 0;
+
+  v10 = P(v34);
+  v11 = P((gc<u8>(0x8026D8E4)));
+  v12 = 12;
+  do
+  {
+    v13 = mem<s32>(v11 + (1));
+    v11 += 2;
+    v14 = mem<s32>(v11);
+    mem<s32>(v10 + (1)) = P(v13);
+    v10 += 2;
+    mem<s32>(v10) = P(v14);
+    --v12;
+  }
+  while ( v12 );
+  v34[0] = mem<s32>(gc<u8>(0x8026D974));
   if ( a2 == 1 || (v15 = a1[39], v15 == 3) )
   {
     disp_sprite(52, 104, (s8)a1[44] + 575, 0xFFFFFFFF, 18, 6, nullptr);
@@ -735,7 +757,7 @@ s32 disp_basic_win(u8* a1, s32 a2, s32 a3, s32 a4) {
   }
   disp_sprite(30, 60, 599, 0xFFFFFFFF, 18, 6, nullptr);
   v17 = mem<u32>(gc<u8>(0x8026D978) + 4 * (v16));
-  v18 = P((gc<u8>(0x8026D8E4) + 4 * (4 * v16 + 1)));
+  v18 = P(&v34[4 * v16 + 1]);
   v19 = 0;
   v20 = 78;
   while ( v19 < v17 )
@@ -1043,7 +1065,7 @@ s32 shop_sell_menu(u8* a1) {
   v79 = (u32)((u32)(s64)(v80));
   v82 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v79)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v80)) ^ 0x80000000)) * (f32)((f32)v15 * 0.125f)) + 130.0f));
   v83 = (s32)(f32)((f32)v15 + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v79)) ^ 0x80000000)) * 0.25f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v80)) ^ 0x80000000)) * (f32)((f32)v15 * 0.125f)) + 130.0f)));
-  disp_panel(396, v82, 403, (s16)(v83), 0xC1C1C1FF, 18, 5);
+  disp_panel(396, v82, 403, (s16)(u16)(s64)(v83), 0xC1C1C1FF, 18, 5);
   v17 = 0;
   v19 = 0;
   v20 = (f32)(2.0f + (f32)v15);
@@ -1077,7 +1099,7 @@ LABEL_49:
       v83 = v21 ^ 0x80000000;
       v82 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v83)) ^ 0x80000000)) * (f32)v20) + 130.0f);
       v80 = (s32)(f32)((f32)v15 + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v83)) ^ 0x80000000)) * (f32)v20) + 130.0f));
-      disp_panel(396, v82, 403, (s16)(v80), 0xC94A00FF, 18, 5);
+      disp_panel(396, v82, 403, (s16)(u16)(s64)(v80), 0xC94A00FF, 18, 5);
     }
     v17 += 8;
     v19 += 16;
@@ -1129,7 +1151,7 @@ LABEL_49:
               ++v33;
             if ( shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v36 + 835))) == v35 )
               ++v33;
-            if ( (s16)(mem<s32>(gc<u8>(0x804A2064) + 4 * (53 * v36 + 834))) == v35 )
+            if ( (s16)loword(mem<s32>(gc<u8>(0x804A2064) + 4 * (53 * v36 + 834))) == v35 )
               ++v33;
           }
         }
@@ -1675,7 +1697,7 @@ s32 shop_trade_menu(u8* a1) {
   v93 = (u32)(at<s16>(a1, 32) ^ 0x80000000);
   v96 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v93)) ^ 0x80000000)) * (f32)((f32)(202.0f - (f32)((f32)(204.0f / (f32)v41) - 2.0f)) / (f32)((f32)((f64)(s32)(((u32)(s64)(v94)) ^ 0x80000000)) - 8.0f))) + 130.0f);
   v97 = (s32)(f32)((f32)((f32)(204.0f / (f32)v41) - 2.0f) + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v93)) ^ 0x80000000)) * (f32)((f32)(202.0f - (f32)((f32)(204.0f / (f32)v41) - 2.0f)) / (f32)((f32)((f64)(s32)(((u32)(s64)(v94)) ^ 0x80000000)) - 8.0f))) + 130.0f));
-  disp_panel(396, v96, 403, (s16)(v97), 0xC1C1C1FF, 18, 6);
+  disp_panel(396, v96, 403, (s16)(u16)(s64)(v97), 0xC1C1C1FF, 18, 6);
   v43 = 0;
   v45 = (f32)(2.0f + (f32)v42);
   v46 = 130.0f;
@@ -1687,7 +1709,7 @@ s32 shop_trade_menu(u8* a1) {
     v97 = v43 ^ 0x80000000;
     v96 = (s32)(f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v97)) ^ 0x80000000)) * (f32)v45) + (f32)v46);
     v94 = (s32)(f32)((f32)v42 + (f32)((f32)((f32)((f64)(s32)(((u32)(s64)(v97)) ^ 0x80000000)) * (f32)v45) + (f32)v46));
-    disp_panel(396, v96, 403, (s16)(v94), 0xC94A00FF, 18, 6);
+    disp_panel(396, v96, 403, (s16)(u16)(s64)(v94), 0xC94A00FF, 18, 6);
     ++v43;
   }
   v47 = shop_search_num(mem<s32>(v13 + ((s8)a1[46] + at<s16>(a1, 32))), 1, 2);
@@ -1986,6 +2008,7 @@ LABEL_155:
 // 800D0BE4 shop_buy_menu__FP9SHOP_WORK
 s32 shop_buy_menu(u8* a1) {
     alignas(8) u8 frame_[992] = {};  // original stack layout
+    u32 (&v151)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 16);
     u32 (&v152)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 32);
     u32 (&v153)[4] = *reinterpret_cast<u32 (*)[4]>(frame_ + 48);
     s32 (&v155)[150] = *reinterpret_cast<s32 (*)[150]>(frame_ + 120);
@@ -2618,7 +2641,7 @@ s32 shop_buy_menu(u8* a1) {
     v162 = v88 ^ 0x80000000LL;
     v161 = (s32)(f32)((f32)((f32)((f32)(s32)(v88)) * (f32)v90) + (f32)v91);
     v159 = (s32)(f32)((f32)v87 + (f32)((f32)((f32)((f32)(s32)(v88)) * (f32)v90) + (f32)v91));
-    disp_panel(396, v161, 403, (s16)(v159), 0xC94A00FF, 18, 6);
+    disp_panel(396, v161, 403, (s16)(u16)(s64)(v159), 0xC94A00FF, 18, 6);
     v88 = v88 + 1;
   }
   v92 = shop_search_num(mem<s32>(v2 + ((s8)a1[46] + at<s16>(a1, 32))), v11, 2);
@@ -2689,7 +2712,7 @@ s32 shop_buy_menu(u8* a1) {
         v108 = P(v153);
         for ( i = 0; i < v100; ++i )
         {
-          disp_sprite(P(mem<u32>(v94) + mem<u32>(v108)), mem<u16>(reinterpret_cast<u8*>(v94) + 4) + mem<u16>(v107), 566, 0xFFFF00FF, 17, 5, nullptr);
+          disp_sprite(P(mem<u32>(v94) + mem<u32>(v108)), P(mem<u32>(reinterpret_cast<u8*>(v94) + 4) + mem<u32>(v107)), 566, 0xFFFF00FF, 17, 5, nullptr);
           v107 += 2;
           ++v108;
         }
@@ -2743,7 +2766,11 @@ s32 shop_buy_menu(u8* a1) {
   }
   while ( v110 < 8 );
   v118 = (s8)a1[46] + at<s16>(a1, 32);
+  v151[0] = mem<s32>(gc<u8>(0x8026D880));
   v119 = mem<s32>(v2 + (v118));
+  v151[1] = mem<s32>(gc<u8>(0x8026D884));
+  v151[2] = mem<s32>(gc<u8>(0x8026D888));
+  v151[3] = mem<s32>(gc<u8>(0x8026D88C));
   if ( shop_search_num(v119, v11, 2) < 9 )
   {
     v120 = mem<s32>(v2 + ((s8)a1[46] + at<s16>(a1, 32)));
@@ -2771,7 +2798,7 @@ s32 shop_buy_menu(u8* a1) {
     a7 = 561;
   }
   if ( !a7 )
-    a7 = mem<u32>(gc<u8>(0x8026D880) + 4 * (v11));
+    a7 = v151[v11];
   if ( a1[43] )
   {
     v122 = name2id("subgamen");
@@ -3160,7 +3187,7 @@ s32 shop_main_menu(u8* a1) {
       {
         v5 = a1[42] + 1;
         a1[42] = v5;
-        if ( v5 > mem<u32>(gc<u8>(0x8026D808) + 4 * ((s8)a1[39])) )
+        if ( v5 > (s32)mem<u32>(gc<u8>(0x8026D808) + 4 * ((s8)a1[39])) )
           a1[42] = 0;
         at<u16>(a1, 36) = 0;
       }

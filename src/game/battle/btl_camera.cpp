@@ -131,9 +131,17 @@ s32 free_camera(u8* a1) {
     f32& v3 = *reinterpret_cast<f32*>(frame_ + 16);
     f32 (&v4)[2] = *reinterpret_cast<f32 (*)[2]>(frame_ + 20);
     f32& v5 = *reinterpret_cast<f32*>(frame_ + 28);
+    u32 (&v6)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 32);
+    u32 (&v7)[3] = *reinterpret_cast<u32 (*)[3]>(frame_ + 44);
     MATRIX (&v8)[52] = *reinterpret_cast<MATRIX (*)[52]>(frame_ + 56);
     s32 result = 0;
 
+  v7[0] = mem<s32>(gc<u8>(0x8026DA90));
+  v7[1] = mem<s32>(gc<u8>(0x8026DA94));
+  v7[2] = mem<s32>(gc<u8>(0x8026DA98));
+  v6[0] = mem<s32>(gc<u8>(0x8026DA9C));
+  v6[1] = mem<s32>(gc<u8>(0x8026DAA0));
+  v6[2] = mem<s32>(gc<u8>(0x8026DAA4));
   if ( g_pad[1].cstickLevel )
   {
     if ( g_pad[1].cstickAngle < -8192 || g_pad[1].cstickAngle > 0x2000 )
@@ -163,8 +171,8 @@ s32 free_camera(u8* a1) {
     mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) + 30.0f;
   if ( (g_pad[1].held & 0x20) != 0 )
     mem<f32>(gc<u8>(0x805AB8A4)) = mem<f32>(gc<u8>(0x805AB8A4)) - 30.0f;
-  rot_trans_vect(P((u8*)gc<u8>(0x8026DA9C)), P((u8*)v2), P(v8));
-  rot_trans_vect(P((u8*)gc<u8>(0x8026DA90)), P((u8*)v4), P(v8));
+  rot_trans_vect(P((u8*)v6), P((u8*)v2), P(v8));
+  rot_trans_vect(P((u8*)v7), P((u8*)v4), P(v8));
   result = (u16)g_pad[1].held;
   if ( (g_pad[1].held & 0x100) != 0 )
   {
