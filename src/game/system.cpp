@@ -4,8 +4,11 @@
 #include "platform/host.h"
 
 #include "game/mdlware.h"
+#include "game/menu/menu.h"
 #include "game/sound.h"
 #include "game/subsystems.h"
+
+void make_demomenu(task_st* t);  // demo.cpp
 
 namespace {
 MMX_BSS(s32, g_zHeldAtBoot, 0x805ABCC8);   // Z held when the system starts
@@ -151,6 +154,12 @@ void system_task(task_st* t) {
             g_gameMode2 = -1;
             make_battle(t);
             break;
+        // the other debug menus (2 and 9, the test task, are empty or not
+        // in the port)
+        case 5: make_sound_test(t); break;
+        case 6: make_demomenu(t); break;
+        case 7: make_face_viewer(t); break;
+        case 8: make_kaiwatest(t); break;
         default: break;
         }
         ++t->mode;
