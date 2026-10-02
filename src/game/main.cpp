@@ -6,7 +6,19 @@
 #include "game/sound.h"
 #include "game/subsystems.h"
 
-
+namespace {
+// __init_cpp: the C++ static initializers listed in .ctors (0x802430A0,
+// zero-terminated). They fill effect model/texture id tables, ring points
+// and the battle world's random angles. On the console they run before
+// main(); here once the subsystems they call (name2id, get_cos) are set up.
+void run_static_initializers() {
+    for (u32 a = 0x802430A0u;; a += 4) {
+        const u32 fn = mem<u32>(a);
+        if (!fn) break;
+        if (void* p = resolve_fn(fn)) reinterpret_cast<void (*)()>(p)();
+    }
+}
+}  // namespace
 
 void init() {
     OSInit();
@@ -22,7 +34,7 @@ void init() {
     init_card();
     init_arc();
     init_sub();
-    efc_static_init();  // C++ static initializers of the effect modules
+    run_static_initializers();
     if (host_config().debugText) g_debugFont = 1;  // port: developer prints
     init_fade();
     init_flash();
