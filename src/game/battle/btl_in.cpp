@@ -92,7 +92,7 @@ void battle_in_init(task_st* t) {
     v6 = t->at<u32>(56);
     if ( (v6 & 0x10000000) == 0 )
     {
-      v7 = rand();
+      v7 = game_rand();
       v8 = v7 >> 31;
       v9 = (v7 << 24) - (v7 >> 31);
       v10 = (u8)v6;

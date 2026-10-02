@@ -473,7 +473,7 @@ s16* sub_80121054(s32 a1, s16* a2, s32 a3, u32 a4) {
       v7 = v6 != -v5;
     if ( v7 )
     {
-      v8 = rand();
+      v8 = game_rand();
       Se_On(mem<s16>(a2 + (3)), (s16)(mem<s16>(a2 + (4)) + v8 % mem<s16>(a2 + (5))), 0);
     }
   }
@@ -1952,7 +1952,7 @@ s32 act_se_off(u8* a1, u8* a2, task_st* t, s32 a4) {
 s32 act_se_on(u8* a1, u8* a2, task_st* t, s32 a4) {
     s32 v5 = 0;
 
-  v5 = rand();
+  v5 = game_rand();
   Se_On(at<s16>(a2, 4), (s16)(at<u16>(a2, 6) + v5 % at<s16>(a2, 8)), 0);
   return (s32)a2;
 }

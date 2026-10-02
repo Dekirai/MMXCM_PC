@@ -937,7 +937,7 @@ s32 disp_d_battle(u8* a1) {
               v53 = v29 + 55;
             v54 = 0;
             b_asc_to_sjis(P(v59), P(&v51));
-            v59[3] = -32442;
+            wr16(&v59[3], 0x8146);
             v59[4] = 0;
             print_font(168, v28, P((char*)v59), 5, 2);
             disp_dic(264, v28, 1, v27, 5, 255, 2);
@@ -1028,7 +1028,7 @@ s32 disp_d_battle(u8* a1) {
             v57 = v15 + 55;
           v58 = 0;
           b_asc_to_sjis(P(v60), P(&v55));
-          v60[3] = -32442;
+          wr16(&v60[3], 0x8146);
           v60[4] = 0;
           print_font(168, v14, P((char*)v60), 5, 2);
           disp_dic(264, v14, 1, v13, 5, 255, 2);
@@ -1486,7 +1486,7 @@ s32 disp_d_battle2(u8* a1) {
         v28 = v14 + 55;
       v29 = 0;
       b_asc_to_sjis(P(v30), P(&v26));
-      v30[3] = -32442;
+      wr16(&v30[3], 0x8146);
       v30[4] = 0;
       print_font(272, v5, P((char*)v30), v9, 2);
       disp_dic(368, v5, 1, v12, v9, 255, 2);
@@ -1736,7 +1736,7 @@ LABEL_32:
   }
 LABEL_35:
   disp_d_battle(P(v2));
-  { rand(); return; }
+  { game_rand(); return; }
 }
 
 // 80129388 d_b_cursor__FP18BATTLE_D_MENU_WORK

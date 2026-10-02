@@ -629,7 +629,7 @@ void do_anten() {
     layer(mode == 3 ? 0xFFFFFF23u : 0xFFFFFF90u, scroll, "gnoise");
     scroll += 0.005f;
     if (scroll >= 1.0f) scroll = 0.0f;
-    const u32 flicker = mode == 3 ? 4 * (std::rand() % 4) + 8 : 20 * (std::rand() % 4) + 64;
+    const u32 flicker = mode == 3 ? 4 * (game_rand() % 4) + 8 : 20 * (game_rand() % 4) + 64;
     layer(flicker | 0xFFFFFF00u, scroll2, "gnoise2");
     scroll2 += 0.3f;
     if (scroll2 >= 2.0f) scroll2 = 0.0f;

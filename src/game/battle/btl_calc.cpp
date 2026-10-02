@@ -56,7 +56,7 @@ s32 skill073_calc(u8* a1, u8* a2) {
     v6 = 25;
     if ( mem<u32>(result + 324) >= mem<u32>(v5 + (81)) )
       v6 = 50;
-    result = rand();
+    result = game_rand();
     if ( v6 > result % 101 )
     {
       at<u16>(a2, 46) = 2;
@@ -672,7 +672,7 @@ s32 pl_waza045_calc(u8* a1, u8* a2) {
     {
       v10 = 50;
     }
-    result = rand();
+    result = game_rand();
     if ( v10 > result % 101 )
     {
       at<u16>(a2, 46) = 2;
@@ -767,7 +767,7 @@ s32 pl_swep029_calc(u8* a1, u8* a2) {
     return b_mess_entry(mem<s16>(v3 + 12), 0, 29, 1);
   v5 = v2 + 8;
   v6 = 2;
-  while ( mem<s32>(v5 + 43024) <= 0 || rand() % 101 > (s32)(mem<u32>(v5 + 43024)) )
+  while ( mem<s32>(v5 + 43024) <= 0 || game_rand() % 101 > (s32)(mem<u32>(v5 + 43024)) )
   {
     ++v6;
     v5 += 4;
@@ -3195,7 +3195,7 @@ LABEL_42:
   {
     if ( !at<u16>(a3, 22) && at<u16>(a3, 24) == 149 )
       v20 *= 2;
-    result = rand();
+    result = game_rand();
     if ( v20 >= result % 101 || (at<u16>(a4, 28) & 0x2000) != 0 )
     {
       if ( a2 < 3 )
@@ -3295,7 +3295,7 @@ s32 b_speed_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         v17 = false;
         if ( v18 > 0 )
         {
-          result = rand();
+          result = game_rand();
           if ( v18 >= result % 101 )
             v17 = true;
         }
@@ -3434,7 +3434,7 @@ s32 b_shield_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         v17 = false;
         if ( v18 > 0 )
         {
-          result = rand();
+          result = game_rand();
           if ( v18 >= result % 101 )
             v17 = true;
         }
@@ -3572,7 +3572,7 @@ s32 b_armor_down_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         v17 = false;
         if ( v18 > 0 )
         {
-          result = rand();
+          result = game_rand();
           if ( v18 >= result % 101 )
             v17 = true;
         }
@@ -3714,7 +3714,7 @@ LABEL_17:
         v17 = false;
         if ( v18 > 0 )
         {
-          result = rand();
+          result = game_rand();
           if ( v18 >= result % 101 )
             v17 = true;
         }
@@ -3815,7 +3815,7 @@ s32 b_we_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         v12 = false;
         if ( v13 > 0 )
         {
-          result = rand();
+          result = game_rand();
           if ( v13 >= result % 101 )
             v12 = true;
         }
@@ -3897,7 +3897,7 @@ s32 b_le_drain_check(s32 a1, s32 a2, u8* a3, u8* a4) {
         v11 = false;
         if ( v12 > 0 )
         {
-          result = rand();
+          result = game_rand();
           if ( v12 >= result % 101 )
             v11 = true;
         }
@@ -4048,7 +4048,7 @@ LABEL_27:
       v20 = false;
       if ( v21 > 0 )
       {
-        result = rand();
+        result = game_rand();
         if ( v21 >= result % 101 )
           v20 = true;
       }
@@ -4209,7 +4209,7 @@ LABEL_27:
       v20 = false;
       if ( v21 > 0 )
       {
-        result = rand();
+        result = game_rand();
         if ( v21 >= result % 101 )
           v20 = true;
       }
@@ -4370,7 +4370,7 @@ LABEL_27:
       v20 = false;
       if ( v21 > 0 )
       {
-        result = rand();
+        result = game_rand();
         if ( v21 >= result % 101 )
           v20 = true;
       }
@@ -4531,7 +4531,7 @@ LABEL_27:
       v20 = false;
       if ( v21 > 0 )
       {
-        result = rand();
+        result = game_rand();
         if ( v21 >= result % 101 )
           v20 = true;
       }
@@ -4692,7 +4692,7 @@ LABEL_27:
       v20 = false;
       if ( v21 > 0 )
       {
-        result = rand();
+        result = game_rand();
         if ( v21 >= result % 101 )
           v20 = true;
       }
@@ -4802,7 +4802,7 @@ s32 b_barrier_check(u8* a1, u8* a2) {
     v4 += mem<s32>(gc<u8>(0x80325C68));
   if ( !v4 )
     return 0;
-  v6 = rand();
+  v6 = game_rand();
   return ((u32)(v6 % 100 + 1) >> 31) + (v4 >= (u32)(v6 % 100 + 1)) + (v4 >> 31);
 }
 
@@ -5344,7 +5344,7 @@ LABEL_112:
     v49 = v16 - v46;
     if ( (mem<u32>(v7 + 552) & 0xC) != 0 )
       v49 += 50;
-    if ( v49 >= rand() % 101 )
+    if ( v49 >= game_rand() % 101 )
       return 1;
     return v9;
   }
@@ -5429,7 +5429,7 @@ s32 b_critical_check(u8* a1) {
   }
   if ( !v8 )
     return 0;
-  v13 = rand();
+  v13 = game_rand();
   return (((v8 ^ (v13 % 101)) >> 1) - ((v8 ^ (v13 % 101)) & (u32)v8)) >> 31;
 }
 
@@ -5888,7 +5888,7 @@ s32 b_main_damage_calc(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, u8* a6) {
     v14 = 0;
   if ( a2 >= 3 )
   {
-    v15 = rand();
+    v15 = game_rand();
     v16 = rol32((v15 << 29) - (v15 >> 31), 3) + (v15 >> 31);
     v17 = mem<u32>(v10 + 324) - mem<u32>(v11 + 324);
     if ( v17 < -5 )
@@ -5952,9 +5952,9 @@ s32 b_main_damage_calc(s32 a1, s32 a2, s32 a3, s32 a4, u8* a5, u8* a6) {
   if ( (f32)(1.0f - (f32)((f32)((f64)(s32)(((u32)(s64)(v66)) ^ 0x80000000)) / 1000.0f)) >= (f64)0.8f )
     v19 = (f32)(1.0f - (f32)((f32)((f64)(s32)(((u32)(s64)(v66)) ^ 0x80000000)) / 5000.0f));
   v20 = (s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v67)) ^ 0x80000000)) * (f32)v19);
-  v21 = rand();
+  v21 = game_rand();
   v22 = v20 * mem<s16>(gc<u8>(0x8031B268) + 2 * (rol32((v21 << 29) - (v21 >> 31), 3) + (v21 >> 31))) / 100;
-  v23 = rand();
+  v23 = game_rand();
   v24 = at<u16>(a5, 22);
   v25 = v24 & 0xF0;
   v26 = v22 + (v23 & 1 ^ (v23 >> 31)) - (v23 >> 31);
@@ -6530,7 +6530,7 @@ s32 b_sub_damage_calc(s32 a1, s32 a2, s32 a3, u8* a4, u8* a5) {
   v8 = at<u32>(a4, 4);
   v11 = P((u8*)(G<s32>(0x805ABDF8) + 43896 * a2));
   v12 = G<s32>(0x805ABDF8) + 43896 * a3;
-  v13 = rand();
+  v13 = game_rand();
   if ( (((v13 & 1 ^ (v13 < 0)) - (v13 < 0)) & 1) != 0 )
     v8 += 5 * v8 / 100;
   power__FP11BTL_FIGHTERP17_BTL_JUDGMENT_REQ = b_get_power(P(v11), P(a5));
@@ -6552,7 +6552,7 @@ s32 b_sub_damage_calc(s32 a1, s32 a2, s32 a3, u8* a4, u8* a5) {
   v17 = (f32)(1.0f - (f32)((f32)((f64)(s32)(em_def__FP11BTL_FIGHTERP14BTL_SKILL_DATA)) / 500.0f));
   if ( v17 < 0.25f )
     v17 = 0.25f;
-  v18 = rand();
+  v18 = game_rand();
   v63 = v15 ^ 0x80000000;
   v19 = at<u16>(a4, 22);
   v20 = rol32((v18 << 29) - (v18 >> 31), 3) + (v18 >> 31);
@@ -7111,12 +7111,12 @@ s32 btl_main_calc(u8* a1, u8* a2) {
     else if ( v8 >= 109 )
     {
       if ( v8 == 147 )
-        v5 = rand() % 101 + 100;
+        v5 = game_rand() % 101 + 100;
     }
     else if ( v8 == 3 )
     {
 LABEL_6:
-      v5 = rand() % 151 + 50;
+      v5 = game_rand() % 151 + 50;
     }
   }
   else if ( v6 < 3 && !at<u16>(a1, 54) && at<u16>(a1, 56) == 125 )
@@ -8738,7 +8738,7 @@ s32 btl_calc(u8* a1, u8* a2) {
     if ( mem<u16>(v5 + 522) == 71 )
       v8 += mem<s32>(gc<u8>(0x80325C68));
     if ( v8 )
-      v6 = v8 >= rand() % 100 + 1;
+      v6 = v8 >= game_rand() % 100 + 1;
     else
       v6 = 0;
   }

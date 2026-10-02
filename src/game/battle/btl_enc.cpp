@@ -358,7 +358,7 @@ void make_conline(task_st* t) {
   mem<u16>(task__FPFP7task_st_vP7task_stUl + 54) = 0;
   mem<u32>(task__FPFP7task_st_vP7task_stUl + 32) = 0;
   mem<u32>(task__FPFP7task_st_vP7task_stUl + 36) = 0;
-  v5 = rand();
+  v5 = game_rand();
   result = rol32((v5 << 30) - (v5 >> 31), 2) + (v5 >> 31);
   mem<u8>(task__FPFP7task_st_vP7task_stUl + 26) = P(result);
   mem<u8>(task__FPFP7task_st_vP7task_stUl + 24) = 0;

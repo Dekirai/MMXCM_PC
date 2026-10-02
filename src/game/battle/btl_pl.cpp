@@ -718,7 +718,7 @@ void player_task_appear(task_st* t) {
         mem<u32>(t) = reinterpret_cast<u32>(&player_task_appear_fin);
         goto LABEL_9;
       case 'G':
-        v7 = rand();
+        v7 = game_rand();
         b_stream_start(mem<s16>(gc<u8>(0x80327BA0) + 2 * (2 * mem<s16>(v4 + 2) + (v7 & 1 ^ (v7 >> 31)) - (v7 >> 31))));
         break;
     }

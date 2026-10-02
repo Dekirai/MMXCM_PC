@@ -2230,7 +2230,7 @@ void make_alarm(u8* info, task_st* parent) {
     t->at<s16>(222) = t->at<s16>(220);
     t->at<s16>(224) = 0;
     t->mode = 0;
-    t->at<f32>(228) = static_cast<f32>(std::rand() % 101) / 100.0f;
+    t->at<f32>(228) = static_cast<f32>(game_rand() % 101) / 100.0f;
     t->at<f32>(232) = 0.03f;
     t->at<s16>(208) = 0;
     // Started inside the beam: stay quiet for a while.

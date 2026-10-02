@@ -181,17 +181,17 @@ s32 b_make_b1000_rotor(task_st* t, const char* a2) {
     mem<u16>(task__FPFP7task_st_vP7task_stUl + 112) = P(mem<u16>(a2 + 4));
   if ( (mem<u32>(a2) & 0x10) != 0 )
   {
-    v6 = ((rand() % 360) << 16) ^ 0x80000000;
+    v6 = ((game_rand() % 360) << 16) ^ 0x80000000;
     mem<u16>(v4 + (54)) += (s32)(((f64)(s32)(((u32)(s64)(v6)) ^ 0x80000000)) / 360.0);
   }
   if ( (mem<u32>(a2) & 0x20) != 0 )
   {
-    v7 = ((rand() % 360) << 16) ^ 0x80000000;
+    v7 = ((game_rand() % 360) << 16) ^ 0x80000000;
     mem<u16>(v4 + (55)) += (s32)(((f64)(s32)(((u32)(s64)(v7)) ^ 0x80000000)) / 360.0);
   }
   if ( (mem<u32>(a2) & 0x40) != 0 )
   {
-    v8 = ((rand() % 360) << 16) ^ 0x80000000;
+    v8 = ((game_rand() % 360) << 16) ^ 0x80000000;
     mem<u16>(v4 + (56)) += (s32)(((f64)(s32)(((u32)(s64)(v8)) ^ 0x80000000)) / 360.0);
   }
   if ( (mem<u32>(a2) & 0x100) != 0 )
@@ -283,7 +283,7 @@ s32 b_make_s10m06(task_st* t, const char* a2) {
   mem<f32>(task__FPFP7task_st_vP7task_stUl + 44) = mem<f32>(a2);
   mem<f32>(task__FPFP7task_st_vP7task_stUl + 48) = mem<f32>(a2 + 4);
   mem<f32>(task__FPFP7task_st_vP7task_stUl + 52) = mem<f32>(a2 + 8);
-  v5 = ((rand() % 360) << 16) ^ 0x80000000;
+  v5 = ((game_rand() % 360) << 16) ^ 0x80000000;
   result = (s32)(((f64)(s32)(((u32)(s64)(v5)) ^ 0x80000000)) / 360.0);
   mem<u16>(task__FPFP7task_st_vP7task_stUl + 152) = P(result);
   mem<u16>(task__FPFP7task_st_vP7task_stUl + 154) = 546;
@@ -579,19 +579,19 @@ s32 b_make_rotor2(task_st* t, const char* a2) {
     mem<u16>(v4 + 112) = P(mem<u16>(a2 + 4));
   if ( (mem<u32>(a2) & 0x10) != 0 )
   {
-    v6 = ((rand() % 360) << 16) ^ 0x80000000;
+    v6 = ((game_rand() % 360) << 16) ^ 0x80000000;
     result = (s32)(((f64)(s32)(((u32)(s64)(v6)) ^ 0x80000000)) / 360.0);
     mem<u16>(v4 + 108) += result;
   }
   if ( (mem<u32>(a2) & 0x20) != 0 )
   {
-    v7 = ((rand() % 360) << 16) ^ 0x80000000;
+    v7 = ((game_rand() % 360) << 16) ^ 0x80000000;
     result = (s32)(((f64)(s32)(((u32)(s64)(v7)) ^ 0x80000000)) / 360.0);
     mem<u16>(v4 + 110) += result;
   }
   if ( (mem<u32>(a2) & 0x40) != 0 )
   {
-    v8 = ((rand() % 360) << 16) ^ 0x80000000;
+    v8 = ((game_rand() % 360) << 16) ^ 0x80000000;
     result = (s32)(((f64)(s32)(((u32)(s64)(v8)) ^ 0x80000000)) / 360.0);
     mem<u16>(v4 + 112) += result;
   }
@@ -629,19 +629,19 @@ s32 b_make_rotor(task_st* t, const char* a2) {
     mem<u16>(v4 + 112) = P(mem<u16>(a2 + 4));
   if ( (mem<u32>(a2) & 0x10) != 0 )
   {
-    v6 = ((rand() % 360) << 16) ^ 0x80000000;
+    v6 = ((game_rand() % 360) << 16) ^ 0x80000000;
     result = (s32)(((f64)(s32)(((u32)(s64)(v6)) ^ 0x80000000)) / 360.0);
     mem<u16>(v4 + 108) += result;
   }
   if ( (mem<u32>(a2) & 0x20) != 0 )
   {
-    v7 = ((rand() % 360) << 16) ^ 0x80000000;
+    v7 = ((game_rand() % 360) << 16) ^ 0x80000000;
     result = (s32)(((f64)(s32)(((u32)(s64)(v7)) ^ 0x80000000)) / 360.0);
     mem<u16>(v4 + 110) += result;
   }
   if ( (mem<u32>(a2) & 0x40) != 0 )
   {
-    v8 = ((rand() % 360) << 16) ^ 0x80000000;
+    v8 = ((game_rand() % 360) << 16) ^ 0x80000000;
     result = (s32)(((f64)(s32)(((u32)(s64)(v8)) ^ 0x80000000)) / 360.0);
     mem<u16>(v4 + 112) += result;
   }

@@ -80,8 +80,8 @@ void battle_eye(task_st* t) {
   {
     if ( G<s16>(0x805ABDF0) )
     {
-      v2 = rand() % G<s16>(0x805ABDF0);
-      if ( (rand() & 1) != 0 )
+      v2 = game_rand() % G<s16>(0x805ABDF0);
+      if ( (game_rand() & 1) != 0 )
         v3 = at<u16>(v1, 16) - v2;
       else
         v3 = at<u16>(v1, 16) + v2;
@@ -89,8 +89,8 @@ void battle_eye(task_st* t) {
     }
     if ( G<s16>(0x805ABDF2) )
     {
-      v4 = rand() % G<s16>(0x805ABDF2);
-      if ( (rand() & 1) != 0 )
+      v4 = game_rand() % G<s16>(0x805ABDF2);
+      if ( (game_rand() & 1) != 0 )
         v5 = at<u16>(v1, 18) - v4;
       else
         v5 = at<u16>(v1, 18) + v4;
@@ -317,7 +317,7 @@ s32 b_set_camera3(s32 a1, s32 a2, s32 a3, s32 a4) {
     f64 v46 = 0;
     f64 v47 = 0;
 
-  v13 = a1 + rand() % a2;
+  v13 = a1 + game_rand() % a2;
   b_battle_req();
   v14 = P((f32*)((char*)(gc<u8>(0x8031B4F0)) + 20 * v13));
   mem<f32>(G<s32>(0x805ABDE8) + 88) = mem<f32>(v14);
@@ -467,7 +467,7 @@ s32 b_set_camera4(s32 a1, s32 a2, s32 a3, s32 a4) {
     f64 v47 = 0;
     f64 v48 = 0;
 
-  v13 = a1 + rand() % a2;
+  v13 = a1 + game_rand() % a2;
   b_battle_req();
   v14 = P((f32*)((char*)(gc<u8>(0x8031B4F0)) + 20 * v13));
   mem<f32>(G<s32>(0x805ABDE8) + 88) = mem<f32>(v14);

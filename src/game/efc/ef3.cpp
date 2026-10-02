@@ -50,7 +50,7 @@ void eparts1446_move(task_st* t) {
     }
     else
     {
-      v4 = rand();
+      v4 = game_rand();
       t->at<u8>(28) = P(rol32((v4 << 30) - ((u32)v4 >> 31), 2) + (v4 < 0));
     }
     t->at<u32>(32) = 0;
@@ -2079,8 +2079,8 @@ void eparts245_move(task_st* t) {
     if ( !t->at<u8>(24) )
     {
       t->at<u16>(496) = P(get_set_no(P((u8*)(gc<u8>(0x80388DC8))), t->at<u16>(40)));
-      t->at<u16>(244) = P(rand() % 360);
-      v11 = (rand() % 40) ^ 0x80000000;
+      t->at<u16>(244) = P(game_rand() % 360);
+      v11 = (game_rand() % 40) ^ 0x80000000;
       t->at<u16>(250) = P((s32)(f32)(0.8f + (f32)((f32)((f64)(s32)(((u32)(s64)(v11)) ^ 0x80000000)) / 100.0f)));
       t->at<u32>(332) = P(mem<u32>(t->at<u32>(200)));
       if ( t->at<u32>(332) )
@@ -2094,7 +2094,7 @@ void eparts245_move(task_st* t) {
         t->at<f32>(228) = 25.0f;
       }
       t->at<f32>(232) = v4;
-      if ( (rand() & 1) != 0 )
+      if ( (game_rand() & 1) != 0 )
       {
         v12 = t->at<s16>(250) ^ 0x80000000;
         t->at<u16>(250) = P((s32)(f32)((f32)((f64)(s32)(((u32)(s64)(v12)) ^ 0x80000000)) * -1.0f));
@@ -2462,7 +2462,7 @@ void effect344_move(task_st* t) {
   {
     if ( t->at<u8>(24) == 1 )
     {
-      v4 = rand();
+      v4 = game_rand();
       v6 = 360.0;
       t->at<u32>(32) += v4 % 3 + 3;
       v43 = ((t->at<u32>(32) % 360) << 16) ^ 0x80000000;
@@ -2848,7 +2848,7 @@ void effect346_move(task_st* t) {
     {
       v12 = mem<u32>(a1 + 228);
       v13 = 0;
-      v14 = rand();
+      v14 = game_rand();
       v15 = 0.3f;
       v16 = 0.7f;
       v18 = 0.5;
@@ -2875,7 +2875,7 @@ void effect346_move(task_st* t) {
         { u64 id_ = name2id("ZAZO_00E"); v24 = (u32)(id_ >> 32); v25 = (u32)id_; }
         mem<u32>(v12 + 60) = P(v25);
         mem<u32>(v12 + 56) = P(v24);
-        mem<u32>(v12 + 64) = P(mem<s32>(gc<u8>(0x80389A78) + 4 * (rand() % 3)));
+        mem<u32>(v12 + 64) = P(mem<s32>(gc<u8>(0x80389A78) + 4 * (game_rand() % 3)));
         mem<u32>(v12 + 68) = P(t->at<u32>(232) + v13);
         ++v19;
         v13 += make_beam00(P((u8*)v12), P(t));
@@ -2992,7 +2992,7 @@ void eparts1672_move(task_st* t) {
   {
     if ( v4 >= 0 )
     {
-      rand();
+      game_rand();
       v32 = (rnd(15) + 90) ^ 0x80000000;
       v5 = 0.0f;
       v6 = 500.0f;
@@ -3005,7 +3005,7 @@ void eparts1672_move(task_st* t) {
       v34 = (s32)((f32)((f32)v7 * t->at<f32>(256)) / v8);
       v9 = get_cos(v34);
       v10 = v9;
-      v11 = rand();
+      v11 = game_rand();
       v12 = 65536.0f;
       v13 = 360.0;
       v35 = (u32)((v11 % 5 + 50) ^ 0x80000000);
@@ -3013,7 +3013,7 @@ void eparts1672_move(task_st* t) {
       v36 = (s32)((f32)((f32)v12 * t->at<f32>(256)) / v13);
       v14 = get_sin((s16)(u16)(s64)(v36));
       v15 = v14;
-      v37 = (rand() % 5 + 30) ^ 0x80000000;
+      v37 = (game_rand() % 5 + 30) ^ 0x80000000;
       t->at<f32>(224) = (f32)((f64)(s32)(((u32)(s64)(v37)) ^ 0x80000000)) * (f32)v15;
       t->at<u32>(32) = 0;
       ++t->at<u8>(24);

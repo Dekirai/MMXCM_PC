@@ -513,7 +513,7 @@ s32 b_fm_hz_check() {
     v3 = mem<s8>(reinterpret_cast<u8*>(v1) + 4661);
     pl_fm_sin__Fiiiii = b_get_pl_fm_sin( v3, shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 834))), (s16)loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 834))), shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 835))), (s16)loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 835))));
     h_lv__Fii = b_get_h_lv(v3, pl_fm_sin__Fiiiii);
-    v6 = rand();
+    v6 = game_rand();
     v7 = 0;
     v8 = P((s16*)((char*)(gc<u8>(0x8031CBB0)) + 20 * h_lv__Fii));
     v9 = v6 % 101 - mem<s16>(v8);
@@ -856,7 +856,7 @@ LABEL_39:
         }
         if ( v31 )
         {
-          v34 = rand();
+          v34 = game_rand();
           v33 = 1;
           mem<u32>(G<s32>(0x805ABDF8) + 614724) = P(mem<u32>(G<s32>(0x805ABDF8) + 589824 + 4 * (v34 % v31) + 24900));
           result = G<s32>(0x805ABDF8) + 589824;
@@ -1109,7 +1109,7 @@ LABEL_72:
     else
     {
       v66 = G<s32>(0x805ABDF8);
-      mem<u32>(v66 + 614724) = P(mem<u32>(v66 + 589824 + 4 * (rand() % mem<u32>(v66 + 614720)) + 24900));
+      mem<u32>(v66 + 614724) = P(mem<u32>(v66 + 589824 + 4 * (game_rand() % mem<u32>(v66 + 614720)) + 24900));
       result = G<s32>(0x805ABDF8) + 589824;
       mem<u32>(G<s32>(0x805ABDF8) + 614720) = 1;
     }
@@ -1239,7 +1239,7 @@ s32 b_point_b_add2(s32* a1, s32* a2) {
       mem<s32>(a2 + (v55)) += 16;
       mem<s32>(a2 + (v45)) += 16;
       mem<s32>(a2 + (v46)) += 16;
-      v47 = rand();
+      v47 = game_rand();
       if ( v47 % 3 == 1 )
       {
         v49 = v57;
@@ -1363,7 +1363,7 @@ LABEL_51:
   mem<s32>(a2 + (v18)) += 12;
   mem<s32>(a2 + (v20)) += 12;
   mem<s32>(a2 + (v19)) += 12;
-  v21 = rand();
+  v21 = game_rand();
   v22 = rol32((v21 << 30) - (v21 >> 31), 2) + (v21 >> 31);
   if ( v22 == 2 )
   {
@@ -1472,7 +1472,7 @@ s32 b_point_b_add(s32* a1, s32* a2, s32 a3) {
       mem<s32>(a2) += 3 * a3;
       mem<s32>(a2 + (1)) += 3 * a3;
       mem<s32>(a2 + (2)) += 3 * a3;
-      result = 4 * (rand() % 3);
+      result = 4 * (game_rand() % 3);
       mem<s32>((char*)a2 + result) += a3;
     }
     else if ( v17 == v18 )
@@ -1783,7 +1783,7 @@ s32 b_make_em_target_list_normal(s32 a1, s32 a2) {
       while ( v52 );
     }
   }
-  v53 = rand();
+  v53 = game_rand();
   v54 = P(v59);
   v55 = 0;
   result = v53 % v45;
@@ -1899,7 +1899,7 @@ s32 b_make_em_target_list_kaifuku() {
       while ( v20 );
     }
   }
-  v21 = rand();
+  v21 = game_rand();
   v22 = P(v27);
   v23 = 0;
   result = v21 % v13;
@@ -4671,7 +4671,7 @@ s32 b_player_hangeki(u8* a1, u8* a2, task_st* t) {
           {
             if ( v7 == 35 )
             {
-              v8 = rand();
+              v8 = game_rand();
               v7 = rol32((v8 << 30) - (v8 >> 31), 2) + (v8 >> 31) + 36;
             }
             else if ( v7 < 35 && at<s32>(a2, 42824) >= 75 )
@@ -6648,7 +6648,7 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
         v12 += 43896;
       }
       v15 = v10 - v13 / v11 + 2 * at<u32>(a2, 372) + 10 * mem<s16>(G<s32>(0x805ABDF8) + 1921702);
-      v16 = v15 >= rand() % 100 + 1;
+      v16 = v15 >= game_rand() % 100 + 1;
       v17 = 0;
       v18 = 0;
       do
@@ -7353,7 +7353,7 @@ LABEL_109:
           {
             if ( v38 == 35 )
             {
-              v39 = rand();
+              v39 = game_rand();
               v38 = rol32((v39 << 30) - (v39 >> 31), 2) + (v39 >> 31) + 36;
             }
             else if ( v38 < 35 && at<s32>(a2, 42824) >= 75 )
@@ -7550,7 +7550,7 @@ LABEL_109:
             {
               if ( v66 == 35 )
               {
-                v67 = rand();
+                v67 = game_rand();
                 v66 = rol32((v67 << 30) - (v67 >> 31), 2) + (v67 >> 31) + 36;
               }
               else if ( v66 < 35 && at<s32>(a2, 42824) >= 75 )
@@ -7577,7 +7577,7 @@ LABEL_109:
       }
       else
       {
-        if ( rand() % 100 < 50 )
+        if ( game_rand() % 100 < 50 )
         {
           v68 = at<s16>(a2, 42840);
           if ( at<u16>(a2, 2) == 2 )
@@ -7591,7 +7591,7 @@ LABEL_109:
             {
               if ( v68 == 35 )
               {
-                v69 = rand();
+                v69 = game_rand();
                 v68 = rol32((v69 << 30) - (v69 >> 31), 2) + (v69 >> 31) + 36;
               }
               else if ( v68 < 35 && at<s32>(a2, 42824) >= 75 )
@@ -7617,7 +7617,7 @@ LABEL_109:
           b_make_target_list( loword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(a2, 42848) + 6))), P(mem<u32>(G<s32>(0x805ABDF8) + 614712)));
           at<u16>(a2, 8) = P(at<u16>(a2, 42848));
         }
-        v70 = rand();
+        v70 = game_rand();
         v71 = 0;
         v72 = mem<s8>(G<s32>(0x805ABDF8) + 614825);
         mem<u32>(G<s32>(0x805ABDF8) + 614720) = 0;
@@ -7699,7 +7699,7 @@ LABEL_109:
       b_atk_post(P(a1), P(a2), P(t));
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x1Fu:
-      if ( (mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(a2, 8) + 7)) & 0x4000000) == 0 || (v81 = at<u32>(a2, 144), v82 = G<s32>(0x805ABDF8) + 43896 * v81, !b_life_check(v81)) || (mem<u32>(v82 + 552) & 4) != 0 || b_boss_die_check(at<u32>(a2, 144)) || (hangeki__FP11BTL_FIGHTERi = b_get_hangeki(P((u8*)v82), at<s16>(a2, 524)), rand() % 100 >= hangeki__FP11BTL_FIGHTERi) )
+      if ( (mem<s32>(gc<u8>(0x80335918) + 4 * (9 * at<s16>(a2, 8) + 7)) & 0x4000000) == 0 || (v81 = at<u32>(a2, 144), v82 = G<s32>(0x805ABDF8) + 43896 * v81, !b_life_check(v81)) || (mem<u32>(v82 + 552) & 4) != 0 || b_boss_die_check(at<u32>(a2, 144)) || (hangeki__FP11BTL_FIGHTERi = b_get_hangeki(P((u8*)v82), at<s16>(a2, 524)), game_rand() % 100 >= hangeki__FP11BTL_FIGHTERi) )
       {
         a1[1] = 40;
       }
@@ -8282,7 +8282,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
         }
         else if ( (at<u32>(a2, 552) & 0x10) != 0 )
         {
-          if ( rand() % 100 < 50 )
+          if ( game_rand() % 100 < 50 )
           {
             mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
             at<u16>(a2, 8) = 71;
@@ -8388,7 +8388,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
       v9 = at<u32>(a2, 344);
       if ( (s32)(at<u32>(a2, 336)) > v9 )
         at<u32>(a2, 336) = P(v9);
-      v10 = rand();
+      v10 = game_rand();
       v11 = mem<u32>(&a2[4 * rol32((v10 << 30) - (v10 >> 31), 2) + 43056 + 4 * (v10 >> 31)]);
       if ( v11 == 2 )
       {
@@ -8417,7 +8417,7 @@ s32 b_enemy_turn(u8* a1, u8* a2, task_st* t) {
         {
           mem<u32>(G<s32>(0x805ABDF8) + 614876) = 20;
           mem<u32>(G<s32>(0x805ABDF8) + 1921540) |= 2u;
-          v12 = rand();
+          v12 = game_rand();
           at<u16>(a2, 8) = P(mem<u32>(&a2[4 * rol32((v12 << 29) - (v12 >> 31), 3) + 43076 + 4 * (v12 >> 31)]));
           at<u16>(a2, 10) = 3;
           a1 = P((u8*)(v3[1] + 1));
@@ -8469,7 +8469,7 @@ LABEL_52:
           a1 = P((u8*)v3[1]);
           v3[1] = (u8)a1 + 1;
         }
-        else if ( (at<u16>(a1, 28) & 0x400) != 0 && (v15 = at<u32>(a2, 144), v16 = G<s32>(0x805ABDF8) + 43896 * v15, (a1 = (u8*)b_life_check(v15)) != nullptr) && (mem<u32>(v16 + 552) & 4) == 0 && (hangeki__FP11BTL_FIGHTERi = b_get_hangeki( P((u8*)v16), at<s16>(a2, 524)), a1 = (u8*)rand(), (s32)a1 % 100 < hangeki__FP11BTL_FIGHTERi) )
+        else if ( (at<u16>(a1, 28) & 0x400) != 0 && (v15 = at<u32>(a2, 144), v16 = G<s32>(0x805ABDF8) + 43896 * v15, (a1 = (u8*)b_life_check(v15)) != nullptr) && (mem<u32>(v16 + 552) & 4) == 0 && (hangeki__FP11BTL_FIGHTERi = b_get_hangeki( P((u8*)v16), at<s16>(a2, 524)), a1 = (u8*)game_rand(), (s32)a1 % 100 < hangeki__FP11BTL_FIGHTERi) )
         {
           mem<u32>(v16 + 144) = P(at<s16>(a2, 12));
           v3[1] = 40;
@@ -9711,7 +9711,7 @@ void battle_sensei(task_st* t) {
   if ( v2 == 1 )
   {
     b_mess_entry(-1, 0, 63, 0);
-    v3 = rand();
+    v3 = game_rand();
     b_stream_start(mem<s16>(gc<u8>(0x8031CB44) + 2 * (mem<s16>(G<s32>(0x805ABDF8) + 43896 * (v3 % mem<u32>(G<s32>(0x805ABDF8) + 614704)) + 2))));
     t->at<u8>(24) = 2;
   }

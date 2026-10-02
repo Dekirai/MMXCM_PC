@@ -409,7 +409,7 @@ s32 b_asc_to_sjis(s16* a1, char* a2) {
       {
         v5 -= 87;
       }
-      mem<s16>(v2) = P(mem<u16>(mem<u32>(gc<u8>(0x805AB890)) + 2 * (v5)));
+      wr16(v2, mem<u16>(mem<u32>(gc<u8>(0x805AB890)) + 2 * (v5)));
     }
     else
     {
@@ -441,7 +441,7 @@ s32 b_asc_to_sjis(s16* a1, char* a2) {
       {
         v6 -= 87;
       }
-      mem<s16>(v2 + (1)) = P(mem<u16>(mem<u32>(gc<u8>(0x805AB890)) + 2 * (v6)));
+      wr16(v2 + 1, mem<u16>(mem<u32>(gc<u8>(0x805AB890)) + 2 * (v6)));
     }
     else
     {
@@ -2896,7 +2896,7 @@ s32 b_enemy_add(task_st* t, s32 a2, s32 a3) {
     v53 *= 2;
   mem<u32>(v7 + 312) = P(v53);
   v54 = mem<u32>(v7 + 312);
-  v55 = rand();
+  v55 = game_rand();
   mem<u32>(v7 + 280) = P(20 * v54 * mem<s32>(gc<u8>(0x80327A6C) + 4 * (rol32((v55 << 29) - (v55 >> 31), 3) + (v55 >> 31))) / 100 + 7);
   mem<u32>(v7 + 284) = P(mem<u32>(v7 + 280) + 20 * mem<u32>(v7 + 312));
   mem<u32>(v7 + 288) = P(mem<u32>(v7 + 284) + 20 * mem<u32>(v7 + 312));
@@ -3557,7 +3557,7 @@ void b_player_entry(task_st* t) {
       v28 *= 2;
     mem<u32>(v9 + 312) = P(v28);
     v29 = mem<u32>(v9 + 312);
-    v30 = rand();
+    v30 = game_rand();
     v31 = 0;
     mem<u32>(v9 + 280) = P(20 * v29 * mem<s32>(gc<u8>(0x80327A6C) + 4 * (rol32((v30 << 29) - (v30 >> 31), 3) + (v30 >> 31))) / 100 + 7);
     mem<u32>(v9 + 284) = P(mem<u32>(v9 + 280) + 20 * mem<u32>(v9 + 312));

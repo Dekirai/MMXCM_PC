@@ -93,7 +93,7 @@ void init() {
     g_option21C5 = 2;
     g_option21C6 = 0;
     g_option21C7 = 0;
-    srand(951752974);
+    game_srand(951752974);
     init_gbaradar();
     make_system();
     // Built-in textures of main.dol (system font sprites).
@@ -182,7 +182,7 @@ int game_main() {
         for (;;) {
             soft_reset_check(1);
             if (g_discError <= 1) {
-                rand();
+                game_rand();
                 task_loop();
                 fade_proc();
                 flash_proc();

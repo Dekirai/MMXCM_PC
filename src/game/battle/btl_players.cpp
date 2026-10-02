@@ -5592,7 +5592,7 @@ void pl06_waza156(task_st* t) {
         if ( v15 == 3 )
         {
           v19 = 0;
-          v20 = rand();
+          v20 = game_rand();
           v21 = rol32((v20 << 30) - (v20 >> 31), 2) + (v20 >> 31);
           if ( v21 )
           {
@@ -5624,12 +5624,12 @@ void pl06_waza156(task_st* t) {
         }
         else if ( v15 == 1 )
         {
-          v16 = rand();
+          v16 = game_rand();
           v30 = rol32((v16 << 30) - (v16 >> 31), 2) + (v16 >> 31);
         }
         else if ( v15 >= 1 )
         {
-          v17 = P((char*)(gc<u8>(0x80354F30)) + 2 * (rand() % 6));
+          v17 = P((char*)(gc<u8>(0x80354F30)) + 2 * (game_rand() % 6));
           v18 = v17[1];
           v30 = *v17;
           v31 = v18;
@@ -5683,7 +5683,7 @@ void pl06_waza156(task_st* t) {
     while ( v7 );
     v12 = v4;
     v13 = 0;
-    mem<u32>(v4 + 43324) = P(rand() % 24);
+    mem<u32>(v4 + 43324) = P(game_rand() % 24);
     while ( v13 < (s32)(mem<u32>(v4 + 43328)) )
     {
       mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(v4 + 8) + 6)) = P(set_hiword(mem<s32>(gc<u8>(0x80335918) + 4 * (9 * mem<s16>(v4 + 8) + 6)), mem<s16>(gc<u8>(0x805AB950) + 2 * (mem<u8>(gc<u8>(0x80354ED0) + 1 * (4 * mem<u32>(v4 + 43324) + v13))))));

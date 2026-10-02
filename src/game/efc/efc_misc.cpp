@@ -639,10 +639,10 @@ s32 beam00_move03(task_st* t, s32 a2) {
         {
           FP31 = 1.0f;
         }
-        v57 = rand();
+        v57 = game_rand();
         if ( (v57 & 1 ^ (v57 >> 31)) != v57 >> 31 )
         {
-          v113 = (rand() % 500) ^ 0x80000000;
+          v113 = (game_rand() % 500) ^ 0x80000000;
           make_eparts( 1848, (f32)(mem<f32>(v4 + (4)) / (f32)FP31), (f32)((f32)(mem<f32>(v4 + (5)) / (f32)FP31) + (f32)((f64)(s32)(((u32)(s64)(v113)) ^ 0x80000000))), (f32)(mem<f32>(v4 + (6)) / (f32)FP31), FP31, nullptr, nullptr, nullptr, P(t));
         }
         result = mem<s16>(v6);
@@ -708,7 +708,7 @@ s32 beam00_move03(task_st* t, s32 a2) {
   }
   else
   {
-    v87 = (rand() % 30) ^ 0x80000000;
+    v87 = (game_rand() % 30) ^ 0x80000000;
     mem<f32>(v6 + (2)) = (f64)(s32)(((u32)(s64)(v87)) ^ 0x80000000);
     result = mem<s16>(v6);
     mem<u16>(v6) = result + 1;
@@ -1070,7 +1070,7 @@ s32 beam00_move02(task_st* t, s32 a2) {
   }
   else
   {
-    v80 = (rand() % 15) ^ 0x80000000;
+    v80 = (game_rand() % 15) ^ 0x80000000;
     mem<f32>(v3 + (2)) = (f64)(s32)(((u32)(s64)(v80)) ^ 0x80000000);
     a1 = P((u32)mem<s16>(v3));
     mem<u16>(v3) = (u16)a1 + 1;
@@ -1726,7 +1726,7 @@ s32 beam00_move00(task_st* t, s32 a2) {
     v5 = 0.0f;
     mem<u16>(reinterpret_cast<u8*>(v3) + 2) = 1;
     mem<f32>(v3 + (2)) = v5;
-    v6 = rand();
+    v6 = game_rand();
     v7 = 25.0f;
     v8 = 0.3f;
     mem<f32>(v3 + (3)) = (f64)(s32)((v6 % 30));
@@ -2523,7 +2523,7 @@ f32 make_hahen(s32 a1, u8* a2, f64 a3, f64 a4, f64 a5, f64 a6, u32 a7, task_st* 
     }
     else
     {
-      if ( (rand() & 1) != 0 )
+      if ( (game_rand() & 1) != 0 )
       {
         v37 = rnd(10) ^ 0x80000000;
         mem<u16>(v25 + 60) = P((s32)((f32)(65536.0f * (f32)((f32)((f64)(s32)(((u32)(s64)(v37)) ^ 0x80000000)) / 100.0f)) / 360.0));
@@ -2653,7 +2653,7 @@ s32 make_lparts(s16 a1_in, u8* a2, task_st* t) {
     mem<u32>(task__FPFP7task_st_vP7task_stUl + 120) = P(at<u32>(a2, 24));
     mem<u32>(task__FPFP7task_st_vP7task_stUl + 124) = P(at<u32>(a2, 28));
     mem<u16>(task__FPFP7task_st_vP7task_stUl + 24) = 0;
-    v7 = rand();
+    v7 = game_rand();
     mem<u32>(&a1) = (v7 & 1 ^ (v7 >> 31)) - (v7 >> 31);
     mem<u16>(v5 + 26) = P(a1);
     mem<u16>(v5 + 28) = 0;
@@ -2818,7 +2818,7 @@ LABEL_17:
     {
       v36 = (100 - v22) ^ 0x80000000;
       v23 = (f32)((f32)((f32)v8 * (f32)((f64)(s32)(((u32)(s64)(v36)) ^ 0x80000000))) / (f32)v18);
-      v24 = rand();
+      v24 = game_rand();
       v40 = v20 ^ 0x80000000;
       v25 = t->at<f32>(216);
       v26 = t->at<f32>(220);
@@ -2887,7 +2887,7 @@ void eparts503_move(task_st* t) {
     }
     if ( t->at<u16>(270) )
     {
-      v5 = rand();
+      v5 = game_rand();
       v9 = t->at<u32>(336) ^ 0x80000000;
       v10 = (v5 % 50) ^ 0x80000000;
       t->at<f32>(60) = (f32)((f32)((f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000)) / 100.0f) * (f32)(0.5f + (f32)((f32)((f64)(s32)(((u32)(s64)(v10)) ^ 0x80000000)) / 100.0f));
@@ -2966,11 +2966,11 @@ void exec_lparts003(task_st* t) {
   {
     v57 = v18 ^ 0x80000000;
     v29 = get_sin((s32)((f32)((f32)v20 * (f32)((f32)v21 * (f32)((f64)(s32)(((u32)(s64)(v57)) ^ 0x80000000)))) / v22));
-    v30 = (f32)((f32)v23 * (f32)((f32)((f64)(s32)((t->at<s16>(98) - rand() % 50))) * (f32)v29));
+    v30 = (f32)((f32)v23 * (f32)((f32)((f64)(s32)((t->at<s16>(98) - game_rand() % 50))) * (f32)v29));
     v31 = get_cos((s32)((f32)((f32)v20 * (f32)((f32)v21 * (f32)((f64)(s32)(((u32)(s64)(v57)) ^ 0x80000000)))) / v22));
-    v32 = (f32)((f32)v23 * (f32)((f32)((f64)(s32)((t->at<s16>(98) - rand() % 50))) * (f32)v31));
-    v33 = (f32)((f32)v23 * (f32)((f64)(s32)((t->at<s16>(96) - rand() % 50))));
-    v34 = (s32)(((f64)(s32)(((rand() % 360) << 16))) / v22);
+    v32 = (f32)((f32)v23 * (f32)((f32)((f64)(s32)((t->at<s16>(98) - game_rand() % 50))) * (f32)v31));
+    v33 = (f32)((f32)v23 * (f32)((f64)(s32)((t->at<s16>(96) - game_rand() % 50))));
+    v34 = (s32)(((f64)(s32)(((game_rand() % 360) << 16))) / v22);
     v35 = get_sin((s16)((u32)(v34) >> 16));
     v58 = (t->at<s16>(92) / 2) ^ 0x80000000;
     v36 = (f32)((f32)v23 * (f32)((f32)((f64)(s32)(((u32)(s64)(v58)) ^ 0x80000000)) * (f32)v35));
@@ -2984,7 +2984,7 @@ void exec_lparts003(task_st* t) {
     }
     else if ( v38 == 2552 )
     {
-      v60 = -(rand() % 100 + 100) ^ 0x80000000;
+      v60 = -(game_rand() % 100 + 100) ^ 0x80000000;
       v33 = (f32)((f64)(s32)(((u32)(s64)(v60)) ^ 0x80000000));
     }
     mem<f32>(v19) = -v36;
@@ -3067,7 +3067,7 @@ void lparts003(task_st* t) {
       v5 += 4;
       ++v6;
     }
-    if ( mem<s32>(gc<u8>(0x80374BB0) + 4 * (4 * v6 + 3)) && !(rand() % 3) )
+    if ( mem<s32>(gc<u8>(0x80374BB0) + 4 * (4 * v6 + 3)) && !(game_rand() % 3) )
       make_particle( 2591, 0.0f, 0.0f, 0.0f, 1.0f, P(t->at<u32>(116)), nullptr, nullptr, P(t));
     goto LABEL_28;
   }
@@ -3182,7 +3182,7 @@ void exec_lparts002(task_st* t) {
   }
   else
   {
-    v16 = rand();
+    v16 = game_rand();
     v18 = 360.0;
     mem<u16>(v11 + 14) += v16 % 21 + 10;
     v72 = (mem<s16>(v11 + 14) << 16) ^ 0x80000000;
@@ -3205,7 +3205,7 @@ void exec_lparts002(task_st* t) {
       if ( v25 >= v32 + 1 )
         break;
       v29 = (f32)((f64)(s32)((t->at<s16>(152) + v27)));
-      mem<u16>(v23 + 14) = P(mem<u16>(v23 - 2) + (s16)rand() % 21 + 10);
+      mem<u16>(v23 + 14) = P(mem<u16>(v23 - 2) + (s16)game_rand() % 21 + 10);
       v71 = (mem<s16>(v23 + 14) << 16) ^ 0x80000000;
       v30 = get_sin((s32)(((f64)(s32)(((u32)(s64)(v71)) ^ 0x80000000)) / v26));
       mem<f32>(v23) = (f32)v29 * (f32)v30;
@@ -3645,7 +3645,7 @@ void exec_lparts001(task_st* t) {
     t->at<u16>(30) = P(v42);
     if ( v42 < 0 )
     {
-      t->at<u16>(30) = P(rand() % 3 + 2);
+      t->at<u16>(30) = P(game_rand() % 3 + 2);
       t->at<u16>(26) = 0;
     }
     v43 = set_rgba(mem<s32>(gc<u8>(0x8037C460) + 4 * (t->at<u32>(116))), 0);
@@ -3656,7 +3656,7 @@ void exec_lparts001(task_st* t) {
     t->at<u16>(30) = P(v44);
     if ( v44 < 0 )
     {
-      t->at<u16>(30) = P(rand() % 3 + 2);
+      t->at<u16>(30) = P(game_rand() % 3 + 2);
       t->at<u16>(26) = 1;
     }
     v43 = set_rgba(mem<s32>(gc<u8>(0x8037C460) + 4 * (t->at<u32>(116))), 90);
@@ -4929,7 +4929,7 @@ void lightning00(task_st* t) {
       v7 = P((u16*)(t->at<u32>(196) + v6));
       if ( !mem<u16>(v7) )
       {
-        if ( rand() % 3 )
+        if ( game_rand() % 3 )
           mem<u16>(v7 + (1)) = 1;
         else
           mem<u16>(v7 + (1)) = 0;
@@ -5045,7 +5045,7 @@ void lightning00_disp(task_st* t) {
       if ( mem<u16>(v16 + 2) == 1 )
       {
         v17 = mem<f32>(v2 + 40);
-        v18 = rand();
+        v18 = game_rand();
         disp_sprite3d2( mem<f32>(v16 + 220), mem<f32>(v16 + 224), mem<f32>(v16 + 228), 2, 0, 6, rol32((v18 << 30) - (v18 >> 31), 2) + (v18 >> 31) + 32, v17, v17, P(mem<u32>(v2 + 32)));
       }
       v15 += 236;
@@ -5201,7 +5201,7 @@ s32 make_lightning00(u8* a1, task_st* t) {
     mem<u16>(v14 + 6) = 0;
     mem<u16>(v14 + 2) = 0;
     v15 = mem<u32>(v23 + 20);
-    v16 = rand();
+    v16 = game_rand();
     mem<f32>(v14 + 12) = mem<f32>(v23 + 8);
     mem<f32>(v14 + 16) = mem<f32>(v23 + 12);
     mem<f32>(v14 + 20) = mem<f32>(v23 + 16);
@@ -5225,9 +5225,9 @@ s32 make_lightning00(u8* a1, task_st* t) {
       {
         v36 = v21 ^ 0x80000000;
         mem<f32>(v14 + 36) = (f32)((f32)((f64)(s32)(((u32)(s64)(v36)) ^ 0x80000000)) / 9.0f) + (f32)v22;
-        v32 = ((rand() % 360) << 16) ^ 0x80000000;
+        v32 = ((game_rand() % 360) << 16) ^ 0x80000000;
         mem<u16>(v14 + 54) = P((s32)(((f64)(s32)(((u32)(s64)(v32)) ^ 0x80000000)) / 360.0));
-        mem<u16>(v14 + 52) = P(rand() % (mem<u32>(v23 + 24) * v21 / 9));
+        mem<u16>(v14 + 52) = P(game_rand() % (mem<u32>(v23 + 24) * v21 / 9));
       }
       else
       {
@@ -5883,7 +5883,7 @@ s32 make_ray02(u8* a1, task_st* t) {
       mem<u16>(v19 + 16) += rnd(5);
       mem<u16>(v19 + 16) += mem<s16>(v20 + (21));
       ++v21;
-      mem<u16>(v19 + 12) = P((s16)rand() % 45);
+      mem<u16>(v19 + 12) = P((s16)game_rand() % 45);
       v23 = (mem<s16>(v19 + 14) << 16) ^ 0x80000000;
       mem<u16>(v19 + 14) = P((s32)(((f64)(s32)(((u32)(s64)(v23)) ^ 0x80000000)) / v17));
       v24 = (mem<s16>(v19 + 16) << 16) ^ 0x80000000;

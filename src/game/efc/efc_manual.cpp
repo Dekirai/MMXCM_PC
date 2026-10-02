@@ -88,7 +88,7 @@ void eparts282_move(task_st* t) {
             }
         } else if (w[0] == 0) {
             at<s16>(w, 336) = get_set_no(const_cast<u8*>(table), at<s16>(w, 16));
-            at<s16>(w, 328) = static_cast<s16>(static_cast<s32>(0.8f + static_cast<f32>(std::rand() % 40) / 100.0f));
+            at<s16>(w, 328) = static_cast<s16>(static_cast<s32>(0.8f + static_cast<f32>(game_rand() % 40) / 100.0f));
             fl(38) = 2.0f;
             for (s32 i = 0; i < 10; ++i) {
                 fl(8 + i) = fl(5);
@@ -99,7 +99,7 @@ void eparts282_move(task_st* t) {
                 fl(46 + i) = 100.0f * fl(38) * get_cos(angle);
                 fl(66 + i) = 100.0f * fl(38) * get_sin(angle);
             }
-            if (std::rand() & 1) at<s16>(w, 328) = static_cast<s16>(static_cast<s32>(static_cast<f32>(at<s16>(w, 328)) * -1.0f));
+            if (game_rand() & 1) at<s16>(w, 328) = static_cast<s16>(static_cast<s32>(static_cast<f32>(at<s16>(w, 328)) * -1.0f));
             set_seq2(mem<u32>(table + 20 * at<s16>(w, 336) + 8), reinterpret_cast<SEQ_INFO*>(w + 340));
             ++w[0];
         }

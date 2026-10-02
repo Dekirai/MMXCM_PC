@@ -6879,7 +6879,7 @@ LABEL_139:
     {
       if ( v78 >= 0.0f )
       {
-        if ( !(rand() % 60) )
+        if ( !(game_rand() % 60) )
           at<f32>(v3, 164) = 12.0f;
       }
       else

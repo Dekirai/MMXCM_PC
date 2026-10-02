@@ -276,7 +276,7 @@ LABEL_11:
       v31 = 0;
       do
       {
-        v66 = (u32)(((rand() % 360) << 16) ^ 0x80000000);
+        v66 = (u32)(((game_rand() % 360) << 16) ^ 0x80000000);
         v65 = (s32)(((f64)(s32)(((u32)(s64)(v66)) ^ 0x80000000)) / v25);
         v32 = (u16)(s64)(v65);
         v33 = get_sin((s16)(u16)(s64)(v65));
@@ -370,18 +370,18 @@ LABEL_11:
       v15 = (u16)(s64)(v63);
       v16 = get_sin((s16)(u16)(s64)(v63));
       v17 = v16;
-      v18 = rand();
+      v18 = game_rand();
       v19 = t->at<s16>(278);
       v64 = (v19 + v18 % 150 - 75) ^ 0x80000000;
       mem<f32>(v10) = (f32)((f64)(s32)(((u32)(s64)(v64)) ^ 0x80000000)) * (f32)v17;
       v20 = get_cos(v15);
       v21 = v20;
-      v22 = rand();
+      v22 = game_rand();
       v23 = t->at<s16>(278);
       v65 = (v23 + v22 % 150 - 75) ^ 0x80000000;
       mem<f32>(v10 + (1)) = (f32)((f64)(s32)(((u32)(s64)(v65)) ^ 0x80000000)) * (f32)v21;
       ++v14;
-      v66 = (u32)((t->at<s16>(276) - rand() % 200) ^ 0x80000000);
+      v66 = (u32)((t->at<s16>(276) - game_rand() % 200) ^ 0x80000000);
       mem<f32>(v10 + (2)) = (f64)(s32)(((u32)(s64)(v66)) ^ 0x80000000);
       v10 += 3;
     }
@@ -995,7 +995,7 @@ void eparts568_move(task_st* t) {
     switch ( mem<u32>(mem<u32>(reinterpret_cast<u8*>(v2) + 172)) )
     {
       case 0:
-        at<u32>(v2, 308) = P(rand() % 10);
+        at<u32>(v2, 308) = P(game_rand() % 10);
         break;
       case 1:
         at<u32>(v2, 308) = 4;
@@ -1004,7 +1004,7 @@ void eparts568_move(task_st* t) {
         at<u32>(v2, 308) = 6;
         break;
       case 3:
-        v5 = rand();
+        v5 = game_rand();
         at<u32>(v2, 308) = P((v5 & 1 ^ (v5 >> 31)) - (v5 >> 31) + 8);
         break;
       case 4:
@@ -2459,7 +2459,7 @@ LABEL_13:
             t->at<u32>(332) += make_laser(589, P((u8*)&G<s32>(0x80563C68)), P(t));
             break;
           case 119:
-            rand();
+            game_rand();
             v28 = t->at<s16>(282);
             if ( (u16)v28 )
             {
@@ -3124,7 +3124,7 @@ void effect123_move(task_st* t) {
       if ( !v8 )
       {
         make_eparts( 1236, 0.0f, 0.0f, 0.0f, 1.0f, P(&t->at<u8>(136)), nullptr, nullptr, P(t));
-        v9 = rand();
+        v9 = game_rand();
         t->at<u32>(36) = P(rol32((v9 << 30) - (v9 >> 31), 2) + (v9 >> 31) + 3);
       }
       if ( t->at<u16>(268) == 127 )
@@ -5320,8 +5320,8 @@ void effect151_move(task_st* t) {
     {
       set_seq3(P((gc<u8>(0x80361748))), P(v4 + 236));
       at<f32>(v4, 32) = 1.0f;
-      at<u16>(v4, 220) = P(rand() % 360);
-      at<u16>(v4, 218) = P(rand() % 360);
+      at<u16>(v4, 220) = P(game_rand() % 360);
+      at<u16>(v4, 218) = P(game_rand() % 360);
       unit_vector3d(P(v4 + 192));
       rot_trans_vect(P(v4 + 192), P(v4 + 192), P(v4 + 112));
       at<f32>(v4, 20) = at<f32>(v4, 192);
@@ -5352,11 +5352,11 @@ void effect151_move(task_st* t) {
           rot_z_matrix(v21, P(v4 + 112));
           at<u16>(v4, 218) += rnd(15) + 60;
           at<u16>(v4, 220) += rnd(30) + 120;
-          v7 = rand();
+          v7 = game_rand();
           v8 = at<f32>(v4, 32);
           v22 = (v7 % 150 + 300) ^ 0x80000000;
           v9 = (f32)((f32)v8 * (f32)((f64)(s32)(((u32)(s64)(v22)) ^ 0x80000000)));
-          v10 = rand();
+          v10 = game_rand();
           v11 = at<f32>(v4, 32);
           v23 = (u32)((v10 % 150 + 300) ^ 0x80000000);
           set_vector3d( P(v15), v9, 0.0f, (f32)((f32)v11 * (f32)((f64)(s32)(((u32)(s64)(v23)) ^ 0x80000000))));
@@ -5753,7 +5753,7 @@ void effect168_move(task_st* t) {
     {
       t->at<u16>(496) = P(get_set_no(P((u8*)(gc<u8>(0x80366D70))), t->at<u16>(40)));
       t->at<u32>(32) = 0;
-      t->at<u32>(36) = P(rand() % 60 + 30);
+      t->at<u32>(36) = P(game_rand() % 60 + 30);
       t->at<u32>(332) = 0;
       ++t->at<u8>(24);
     }
@@ -5770,7 +5770,7 @@ void effect168_move(task_st* t) {
         t->at<u32>(36) = P(result + 1);
         if ( result == -1 )
         {
-          result = rand() % 60 + 30;
+          result = game_rand() % 60 + 30;
           t->at<u32>(36) = P(result);
           t->at<u32>(332) = 0;
         }
@@ -5781,7 +5781,7 @@ void effect168_move(task_st* t) {
       t->at<u32>(36) = P(result - 1);
       if ( result == 1 )
       {
-        result = -(rand() % 20 + 10);
+        result = -(game_rand() % 20 + 10);
         t->at<u32>(36) = P(result);
         t->at<u32>(332) = 3;
       }
@@ -5830,10 +5830,10 @@ void effect163_move(task_st* t) {
     v7 = (rnd(8) - 8) ^ 0x80000000;
     t->at<f32>(44) = (f64)(s32)(((u32)(s64)(v7)) ^ 0x80000000);
     t->at<f32>(48) = (f64)(s32)((rnd(8) + 26));
-    v4 = rand();
+    v4 = game_rand();
     v8 = (rol32((v4 << 28) - (v4 >> 31), 4) + (v4 >> 31) + 656) ^ 0x80000000;
     t->at<f32>(228) = (f64)(s32)(((u32)(s64)(v8)) ^ 0x80000000);
-    v5 = rand();
+    v5 = game_rand();
     v9 = (rol32((v5 << 28) - (v5 >> 31), 4) + (v5 >> 31) + 388) ^ 0x80000000;
     t->at<f32>(232) = (f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000);
     a9 = set_rgba(mem<s32>(gc<u8>(0x8037C430) + 4 * (t->at<s16>(206))), 0);
@@ -6034,13 +6034,13 @@ void effect167_move(task_st* t) {
       t->at<u32>(32) = P(v4 - 1);
       if ( !v4 )
       {
-        v5 = rand();
+        v5 = game_rand();
         t->at<u32>(32) = P((v5 & 1 ^ (v5 >> 31)) - (v5 >> 31) + 2);
         v6 = t->at<s16>(206);
         if ( v6 == 2 )
         {
           t->at<f32>(44) = 767.0f;
-          v14 = (rand() % 372 + 34) ^ 0x80000000;
+          v14 = (game_rand() % 372 + 34) ^ 0x80000000;
           t->at<f32>(48) = (f64)(s32)(((u32)(s64)(v14)) ^ 0x80000000);
         }
         else if ( v6 >= 2 )
@@ -6048,7 +6048,7 @@ void effect167_move(task_st* t) {
           if ( v6 < 4 )
           {
             t->at<f32>(44) = -128.0f;
-            v15 = (rand() % 372 + 34) ^ 0x80000000;
+            v15 = (game_rand() % 372 + 34) ^ 0x80000000;
             t->at<f32>(48) = (f64)(s32)(((u32)(s64)(v15)) ^ 0x80000000);
           }
         }
@@ -6056,7 +6056,7 @@ void effect167_move(task_st* t) {
         {
           if ( v6 >= 0 )
           {
-            v9 = rand();
+            v9 = game_rand();
             v10 = -128.0f;
             t->at<f32>(44) = (f64)(s32)((v9 % 640));
             t->at<f32>(48) = v10;
@@ -6064,7 +6064,7 @@ void effect167_move(task_st* t) {
         }
         else
         {
-          v7 = rand();
+          v7 = game_rand();
           v8 = 533.0f;
           t->at<f32>(44) = (f64)(s32)((v7 % 640));
           t->at<f32>(48) = v8;
@@ -6087,7 +6087,7 @@ void effect167_move(task_st* t) {
       mem<u16>(a1 + 496) = P(get_set_no(P((u8*)(gc<u8>(0x80366EA0))), mem<u16>(a1 + 40)));
       mem<u16>(v2) = t->at<u16>(206);
       at<u32>(v2, 4) = P(mem<u32>((u32)((gc<u8>(0x80366EA0))) + 4 * (5 * t->at<s16>(496) + 1)));
-      t->at<u32>(32) = P(rand() % 10 + 5);
+      t->at<u32>(32) = P(game_rand() % 10 + 5);
       ++t->at<u8>(24);
     }
     v12 = t->at<s16>(204);
@@ -6959,13 +6959,13 @@ void eparts1072_move(task_st* t) {
       set_seq2(P(mem<u32>(reinterpret_cast<u8*>(v2) + 12)), P(&t->at<u8>(284)));
       t->at<u16>(42) |= 0x10u;
       set_seq(P(mem<u32>(reinterpret_cast<u8*>(v2) + 16)), P(&t->at<u8>(308)));
-      t->at<u16>(318) = P(rand() % 5);
-      if ( (rand() & 1) != 0 )
+      t->at<u16>(318) = P(game_rand() % 5);
+      if ( (game_rand() & 1) != 0 )
         at<u32>(v2, 4) = -1761607681;
       else
         at<u32>(v2, 4) = -10158081;
-      t->at<u16>(300) = P(rand() % 600);
-      if ( (rand() & 1) != 0 )
+      t->at<u16>(300) = P(game_rand() % 600);
+      if ( (game_rand() & 1) != 0 )
         t->at<u16>(300) = P(-t->at<u16>(300));
       t->at<f32>(228) = t->at<f32>(44);
       t->at<f32>(232) = t->at<f32>(48);
@@ -6979,9 +6979,9 @@ void eparts1072_move(task_st* t) {
         t->at<f32>(488) = v9;
         v11 = frnd(v10, 1000);
         t->at<f32>(476) = 0.4f + (f32)v11;
-        v12 = rand();
+        v12 = game_rand();
         t->at<u16>(244) = P(90 * (v12 / 90) - v12);
-        t->at<u16>(240) = P(rand() % 20 + 5);
+        t->at<u16>(240) = P(game_rand() % 20 + 5);
       }
       else
       {
@@ -6991,9 +6991,9 @@ void eparts1072_move(task_st* t) {
         t->at<f32>(488) = v5;
         v7 = frnd(v6, 1000);
         t->at<f32>(476) = 0.2f + (f32)v7;
-        t->at<u32>(32) = P(rand() % 360);
+        t->at<u32>(32) = P(game_rand() % 360);
         t->at<u16>(244) = P(rnd(10) - 35);
-        t->at<u16>(240) = P(rand() % 40 + 5);
+        t->at<u16>(240) = P(game_rand() % 40 + 5);
       }
       if ( (t->at<u16>(206) & 0xF) == 1 )
       {
@@ -7306,7 +7306,7 @@ void effect172_move(task_st* t) {
         t->at<u32>(32) = P(v6 + 1);
         if ( v6 == 16 )
         {
-          v7 = rand();
+          v7 = game_rand();
           t->at<u32>(32) = P(rol32((v7 << 29) - (v7 >> 31), 3) + (v7 >> 31));
           v8 = t->at<u32>(36);
           if ( v8 >= 110 && v8 < 200 )
@@ -7725,11 +7725,11 @@ LABEL_10:
       t->at<u8>(25) = 0;
       t->at<f32>(228) = v3;
       t->at<f32>(60) = v4;
-      rand();
+      game_rand();
       t->at<u32>(32) = 13;
-      v5 = (rand() % 255) << 16;
-      v6 = ((rand() % 255) << 24) | v5;
-      a1 = P((u32)rand());
+      v5 = (game_rand() % 255) << 16;
+      v6 = ((game_rand() % 255) << 24) | v5;
+      a1 = P((u32)game_rand());
       t->at<u32>(340) = P((((s32)a1 % 255) << 8) | v6 | 0xFF);
     }
     goto LABEL_10;
@@ -7826,7 +7826,7 @@ void effect180_move(task_st* t) {
       if ( (t->at<u16>(42) & 0x40) == 0 && v9 )
         t->at<f32>(56) = t->at<f32>(56) * mem<f32>(gc<u8>(0x8037C4D4) + 4 * (7 * (s16)get_efc_setpos_no(mem<u16>(v9 + 184)) + 6));
       ++t->at<u8>(24);
-      t->at<u16>(242) = P((s16)rand() % 360);
+      t->at<u16>(242) = P((s16)game_rand() % 360);
       t->at<u32>(32) = 0;
       t->at<u32>(36) = 0;
     }
@@ -7845,12 +7845,12 @@ void effect180_move(task_st* t) {
         v17 = 100.0f;
         do
         {
-          v18 = rand();
+          v18 = game_rand();
           v19 = v18 % 400;
           if ( v15 == 1 )
             v19 = 400 * (v18 / 400) - v18;
           t->at<u32>(32) = 0;
-          t->at<u16>(248) += rand() % 15 + 100;
+          t->at<u16>(248) += game_rand() % 15 + 100;
           t->at<u16>(242) += rnd(10) + 30;
           v29 = (t->at<s16>(242) << 16) ^ 0x80000000;
           v20 = get_sin((s32)(((f64)(s32)(((u32)(s64)(v29)) ^ 0x80000000)) / v13));
@@ -7982,7 +7982,7 @@ void eparts870_move(task_st* t) {
   {
     if ( !t->at<u8>(24) )
     {
-      v9 = ((rand() % 360) << 16) ^ 0x80000000;
+      v9 = ((game_rand() % 360) << 16) ^ 0x80000000;
       t->at<u16>(242) = P((s32)(((f64)(s32)(((u32)(s64)(v9)) ^ 0x80000000)) / 360.0));
       t->at<u16>(496) = P(get_set_no(P((u8*)(gc<u8>(0x8036C6C0))), t->at<u16>(40)));
       set_seq2(P(mem<u32>((u32)((gc<u8>(0x8036C6C0))) + 4 * (5 * t->at<s16>(496) + 2))), P(&t->at<u8>(260)));

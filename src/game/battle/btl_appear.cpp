@@ -66,7 +66,7 @@ s32 sensei_check() {
       v2 = 50;
     v4 = 100 - (v2 + v3);
     v5 = v4 + v2;
-    v6 = rand() % 100;
+    v6 = game_rand() % 100;
     if ( v4 <= v6 )
     {
       if ( v5 <= v6 )

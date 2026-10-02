@@ -525,3 +525,12 @@ inline u32 gc_memmove(u32 dst, u32 src, s32 n) {  // memmove (bytes as they are)
     return dst;
 }
 inline u64 _cvt_dbl_usll(f64 v) { return v <= 0.0 ? 0 : static_cast<u64>(v); }
+
+// MSL rand/srand of the original: the game's random sequence (its state is
+// the .sdata word 0x805ABAC8) is the console's, not the host C library's.
+inline void game_srand(u32 seed) { mem<u32>(0x805ABAC8u) = seed; }
+inline s32 game_rand() {
+    const u32 x = mem<u32>(0x805ABAC8u) * 1103515245u + 12345u;
+    mem<u32>(0x805ABAC8u) = x;
+    return static_cast<s32>((x >> 16) & 0x7FFF);
+}

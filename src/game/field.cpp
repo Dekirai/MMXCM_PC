@@ -882,7 +882,7 @@ void check_encount(task_st* t, s32 force) {
         if (!rate) g_encRate = -1;
         g_encRate += rate;
         g_encWalk2 = 0.0f;
-        if (g_encRate >= std::rand() % 100) {
+        if (g_encRate >= game_rand() % 100) {
             g_encWalk = 0.0f;
             g_encWalk2 = 0.0f;
             g_encRate = 0;

@@ -106,7 +106,7 @@ s32 b_enemy_bonus(u8* a1) {
         }
         v7 += v8;
       }
-      result = rand();
+      result = game_rand();
       if ( v7 >= result % 101 )
       {
         result = (s32)(v4 + 0x10000);
@@ -1459,15 +1459,15 @@ void em01_efc_task(task_st* t) {
           if ( !(rol32(v12 - result, 2) + result) )
           {
             Se_On(0, 35, 0);
-            if ( (rand() & 1) != 0 )
+            if ( (game_rand() & 1) != 0 )
             {
               v13 = (f32)(mem<f32>(v9 + (18)) + mem<f32>(v9 + (21)));
               v14 = (f32)(mem<f32>(v9 + (19)) + mem<f32>(v9 + (22)));
               v15 = (f32)(mem<f32>(v9 + (20)) + mem<f32>(v9 + (23)));
               unit_matrix(P(v25));
-              v29 = (u32)((rand() % 501) ^ 0x80000000);
+              v29 = (u32)((game_rand() % 501) ^ 0x80000000);
               v16 = (f32)((f64)(s32)(((u32)(s64)(v29)) ^ 0x80000000));
-              v30 = (u32)(((rand() % 360) << 16) ^ 0x80000000);
+              v30 = (u32)(((game_rand() % 360) << 16) ^ 0x80000000);
               v31 = (s32)(((f64)(s32)(((u32)(s64)(v30)) ^ 0x80000000)) / 360.0);
               rot_x_matrix(v31, P(v25));
               result = make_efc( 0, P(v9 + 39), P(&t->at<u8>(152)), 0, P(t), v13, (f32)((f32)(v27 * (f32)v16) + (f32)v14), (f32)((f32)(v28 * (f32)v16) + (f32)v15), 0.5f);
@@ -1476,9 +1476,9 @@ void em01_efc_task(task_st* t) {
             {
               v17 = 0.0f;
               unit_matrix(P(v25));
-              v31 = (u32)((rand() % 1001) ^ 0x80000000);
+              v31 = (u32)((game_rand() % 1001) ^ 0x80000000);
               v18 = (f32)((f64)(s32)(((u32)(s64)(v31)) ^ 0x80000000));
-              v30 = (u32)(((rand() % 360) << 16) ^ 0x80000000);
+              v30 = (u32)(((game_rand() % 360) << 16) ^ 0x80000000);
               v29 = (s32)(((f64)(s32)(((u32)(s64)(v30)) ^ 0x80000000)) / 360.0);
               rot_y_matrix(v29, P(v25));
               v19 = (f32)((f32)(v26 * (f32)v18) + (f32)v17);
@@ -2109,7 +2109,7 @@ void em0c_skill115(task_st* t) {
         ++v6;
       }
       while ( v6 < 7 );
-      mem<u32>(G<s32>(0x805ABDF8) + 614724) = P(v13[rand() % v7]);
+      mem<u32>(G<s32>(0x805ABDF8) + 614724) = P(v13[game_rand() % v7]);
     }
     v9 = 0;
     v10 = 0;
@@ -4034,7 +4034,7 @@ void em18_skill156(task_st* t) {
             }
             while ( v11 < 3 );
             v19[v13] = at<u32>(v3, 132);
-            v14 = rand();
+            v14 = game_rand();
             em18_skill156_entry(P(v3), P(v6), v19[v14 % (v13 + 1)], P(t));
           }
         }
@@ -4127,7 +4127,7 @@ s32 em18_skill156_entry(u8* a1, u8* a2, s32 a3, task_st* t) {
   v15 = mem<s16>(gc<u8>(0x8033CEC6));
   v16 = mem<s16>(gc<u8>(0x8033CEC8));
   v17 = mem<s16>(gc<u8>(0x8033CECA));
-  v18 = rand();
+  v18 = game_rand();
   if ( (v18 & 1 ^ (v18 >> 31)) == v18 >> 31 )
   {
     v19 = 53;
@@ -4147,7 +4147,7 @@ s32 em18_skill156_entry(u8* a1, u8* a2, s32 a3, task_st* t) {
   task__FPFP7task_st_vP7task_stUl = b_make_task( em11_disp_task, P(t), 0x24270201u);
   mem<u32>(task__FPFP7task_st_vP7task_stUl + 156) = P(a3);
   mem<u32>(task__FPFP7task_st_vP7task_stUl + 180) = P(v21);
-  v25 = rand();
+  v25 = game_rand();
   v26 = v12 & 0xFFF | mem<s16>(gc<u8>(0x805AB8E0) + 2 * (rol32((v25 << 30) - (v25 >> 31), 2) + (v25 >> 31)));
   judgment_buf__FP11BTL_FIGHTER = get_judgment_buf(P(v7));
   if ( judgment_buf__FP11BTL_FIGHTER )
@@ -4306,7 +4306,7 @@ void em18_skill153(task_st* t) {
   }
   else if ( v2 >= 0 )
   {
-    mem<u32>(v4 + 42596) = P(rand() % 6 + 1);
+    mem<u32>(v4 + 42596) = P(game_rand() % 6 + 1);
     if ( mem<u32>(v4 + 42596) == 1 )
     {
       b_seq_init(P(&t->at<u8>(52)), P((gc<u8>(0x8034E170))), P(t->at<u32>(164)));
@@ -4636,7 +4636,7 @@ void em19_atk_pre_task(task_st* t) {
     s32 result = 0;
 
   v2 = G<s32>(0x805ABDF8) + 43896 * t->at<u32>(156);
-  v3 = rand() % 100;
+  v3 = game_rand() % 100;
   if ( mem<u16>(v2 + 8) == 159 )
   {
     v4 = 0;
@@ -4801,7 +4801,7 @@ void em19_skill158(task_st* t) {
         v11 = at<u32>(v2, 148);
         if ( v11 == 2 )
         {
-          v13 = P((char*)(gc<u8>(0x8034E820)) + 2 * (rand() % 6));
+          v13 = P((char*)(gc<u8>(0x8034E820)) + 2 * (game_rand() % 6));
           v14 = v13[1];
           v26[0] = *v13;
           v26[1] = v14;
@@ -4811,7 +4811,7 @@ void em19_skill158(task_st* t) {
           if ( v11 < 4 )
           {
             v15 = 0;
-            v16 = rand();
+            v16 = game_rand();
             v17 = rol32((v16 << 30) - (v16 >> 31), 2) + (v16 >> 31);
             if ( v17 )
             {
@@ -4828,7 +4828,7 @@ void em19_skill158(task_st* t) {
         }
         else if ( v11 >= 1 )
         {
-          v12 = rand();
+          v12 = game_rand();
           v26[0] = rol32((v12 << 30) - (v12 >> 31), 2) + (v12 >> 31);
         }
         v18 = P(v2);
@@ -4881,7 +4881,7 @@ void em19_skill158(task_st* t) {
     while ( v6 < 3 );
     v8 = P(v2);
     v9 = 0;
-    at<u32>(v2, 144) = P(rand() % 24);
+    at<u32>(v2, 144) = P(game_rand() % 24);
     while ( v9 < (s32)(at<u32>(v2, 148)) )
     {
       mem<u16>((u32)((gc<u8>(0x8033B8B8))) + 2 * (18 * mem<s16>(v5 + 8) + 12)) = mem<s16>(gc<u8>(0x805AB8E8) + 2 * (mem<u8>(gc<u8>(0x8034E7C0) + 1 * (4 * at<u32>(v2, 144) + v9))));
@@ -5370,9 +5370,9 @@ void em1a_skill160(task_st* t) {
         {
           if ( mem<u32>(G<s32>(0x805ABDF8) + 614696) == 1 )
           {
-            v6 = rand();
+            v6 = game_rand();
             b_enemy_add2(P(t), P(t->at<u32>(156) - 1), mem<s16>(gc<u8>(0x805AB8F0) + 2 * (v6 % 3)));
-            v7 = rand();
+            v7 = game_rand();
             b_enemy_add2(P(t), P(t->at<u32>(156) + 1), mem<s16>(gc<u8>(0x805AB8F0) + 2 * (v7 % 3)));
           }
           else
@@ -5381,7 +5381,7 @@ void em1a_skill160(task_st* t) {
             v9 = v8 + 1;
             if ( !mem<u16>(G<s32>(0x805ABDF8) + 43896 * (v8 - 1)) )
               v9 = v8 - 1;
-            v10 = rand();
+            v10 = game_rand();
             b_enemy_add2(P(t), v9, mem<s16>(gc<u8>(0x805AB8F0) + 2 * (v10 % 3)));
           }
         }
@@ -8160,9 +8160,9 @@ void em23_skill191(task_st* t) {
         {
           if ( mem<u32>(G<s32>(0x805ABDF8) + 614696) == 1 )
           {
-            rand();
+            game_rand();
             b_enemy_add2(P(t), P(t->at<u32>(156) - 1), mem<s16>(gc<u8>(0x805AB918)));
-            rand();
+            game_rand();
             b_enemy_add2(P(t), P(t->at<u32>(156) + 1), mem<s16>(gc<u8>(0x805AB918)));
           }
           else
@@ -8171,7 +8171,7 @@ void em23_skill191(task_st* t) {
             v7 = v6 + 1;
             if ( !mem<u16>(G<s32>(0x805ABDF8) + 43896 * (v6 - 1)) )
               v7 = v6 - 1;
-            rand();
+            game_rand();
             b_enemy_add2(P(t), v7, mem<s16>(gc<u8>(0x805AB918)));
           }
         }
@@ -10580,9 +10580,9 @@ void em37_skill139(task_st* t) {
         {
           if ( mem<u32>(G<s32>(0x805ABDF8) + 614696) == 1 )
           {
-            rand();
+            game_rand();
             b_enemy_add2(P(t), P(t->at<u32>(156) - 1), mem<s16>(gc<u8>(0x805AB928)));
-            rand();
+            game_rand();
             b_enemy_add2(P(t), P(t->at<u32>(156) + 1), mem<s16>(gc<u8>(0x805AB928)));
           }
           else
@@ -10591,7 +10591,7 @@ void em37_skill139(task_st* t) {
             v7 = v6 + 1;
             if ( !mem<u16>(G<s32>(0x805ABDF8) + 43896 * (v6 - 1)) )
               v7 = v6 - 1;
-            rand();
+            game_rand();
             b_enemy_add2(P(t), v7, mem<s16>(gc<u8>(0x805AB928)));
           }
         }
@@ -10726,9 +10726,9 @@ void em39_skill140(task_st* t) {
         {
           if ( mem<u32>(G<s32>(0x805ABDF8) + 614696) == 1 )
           {
-            v6 = rand();
+            v6 = game_rand();
             b_enemy_add2( P(t), P(t->at<u32>(156) - 1), mem<s16>(gc<u8>(0x805AB930) + 2 * (rol32((v6 << 30) - (v6 >> 31), 2) + (v6 >> 31))));
-            v7 = rand();
+            v7 = game_rand();
             b_enemy_add2( P(t), P(t->at<u32>(156) + 1), mem<s16>(gc<u8>(0x805AB930) + 2 * (rol32((v7 << 30) - (v7 >> 31), 2) + (v7 >> 31))));
           }
           else
@@ -10737,7 +10737,7 @@ void em39_skill140(task_st* t) {
             v9 = v8 + 1;
             if ( !mem<u16>(G<s32>(0x805ABDF8) + 43896 * (v8 - 1)) )
               v9 = v8 - 1;
-            v10 = rand();
+            v10 = game_rand();
             b_enemy_add2(P(t), v9, mem<s16>(gc<u8>(0x805AB930) + 2 * (rol32((v10 << 30) - (v10 >> 31), 2) + (v10 >> 31))));
           }
         }
