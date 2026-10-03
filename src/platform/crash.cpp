@@ -209,6 +209,8 @@ void on_invalid_parameter(const wchar_t*, const wchar_t*, const wchar_t*, unsign
 }  // namespace
 
 void install_crash_handler() {
+    // sanitizer runs report crashes themselves (and need DbgHelp to themselves)
+    if (std::getenv("MMXCM_NO_CRASH_HANDLER")) return;
     std::set_terminate(on_terminate);
     _set_invalid_parameter_handler(on_invalid_parameter);
     AddVectoredExceptionHandler(1, on_divide);
