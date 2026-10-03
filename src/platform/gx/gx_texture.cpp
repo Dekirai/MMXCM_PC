@@ -4,6 +4,7 @@
 #include "common/log.h"
 
 #include <algorithm>
+#include <cmath>
 #include <unordered_map>
 #include <vector>
 
@@ -281,10 +282,15 @@ GLuint texture_get(int map) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap_mode(t.wrapT));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, min_filter(t.minFilter, mip && !e.efbCopy));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, t.magFilter == 0 ? GL_NEAREST : GL_LINEAR);
+    // GX derives the mip LOD from texel steps per 640x448 EFB pixel; this EFB is
+    // efb_scale() times larger, so GL's LOD comes out log2(scale) lower. Bias it
+    // back (plus the texture object's own bias) so the same mip levels are used.
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS,
+                    (mip && !e.efbCopy) ? t.lodBias + std::log2(static_cast<f32>(efb_scale())) : 0.0f);
     return e.texture;
 }
 
-void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int dstW, int dstH) {
+void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int dstW, int dstH, int fmt) {
     Entry& e = g_cache[static_cast<const u8*>(dest)];
     int scale = efb_scale();
     int texW = dstW * scale, texH = dstH * scale;
@@ -298,8 +304,14 @@ void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int ds
     e.height = static_cast<u16>(dstH);
     static GLuint fbo = 0;
     if (!fbo) gl.GenFramebuffers(1, &fbo);
-    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo);
-    gl.FramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, e.texture, 0);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, fbo);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, e.texture, 0);
+    if (dstW == srcW && dstH == srcH) {
+        // 1:1 (the game's only copy, 640x448 RGB5A3): the hardware's copy
+        // filter and format encoding, top row at t = 0
+        efb_copy_pass(fbo, srcX, srcY, srcW, srcH, true, fmt, true);
+        return;
+    }
     gl.BindFramebuffer(GL_READ_FRAMEBUFFER, efb_framebuffer());
     glDisable(GL_SCISSOR_TEST);
     int efbH = 448 * scale;

@@ -101,8 +101,13 @@ the window, 4:3 unless `stretch` is set). Internal resolution is a multiple
 of the original (`scale`). Hardware details the game relies on follow the
 console: the EFB has no alpha channel (GX_PF_RGB8_Z24), point sizes and line
 widths are sixths of a pixel with texture offsets across point sprites,
-CMPR uses the console's colour blends, mipmaps come from the stored levels,
-and `GXPeekZ` reads the depth buffer.
+CMPR uses the console's colour blends, mipmaps come from the stored levels
+(with a LOD bias so the higher internal resolution picks the same levels),
+`GXPeekZ` reads the depth buffer, fog is evaluated from the screen depth with
+the SDK's parameters, lighting is computed in 8-bit integer steps, points and
+lines are clipped against a guard band instead of the viewport, and texture
+copies go through the copy filter (vertical 16:32:16) and their format
+(RGB5A3). The display copy's deflicker filter is optional (`deflicker`).
 
 ## Sound
 

@@ -741,7 +741,7 @@ void GXSetTexCopyDst(u16 width, u16 height, int format, int) {
 }
 void GXCopyTex(void* dest, int clear) {
     texture_copy_efb(dest, g.texCopySrc[0], g.texCopySrc[1], g.texCopySrc[2], g.texCopySrc[3], g.texCopyDst[0],
-                     g.texCopyDst[1]);
+                     g.texCopyDst[1], g.texCopyFmt);
     if (clear) {
         // The copy clear goes through the current color and Z update enables
         // (pixel engine; Dolphin BPStructs.cpp PE_copy.clear). The EFB has no

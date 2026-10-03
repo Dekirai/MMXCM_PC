@@ -85,6 +85,7 @@ uniform vec4 uLightDir[8];
 uniform vec4 uLightColor[8];
 uniform vec4 uLightCos[8];
 uniform vec4 uLightDist[8];
+uniform vec4 uGuard;
 out vec4 vClr0;
 out vec4 vClr1;
 out vec3 vTex[8];
@@ -99,8 +100,9 @@ void main() {
     vec4 vp4 = vec4(vp, 1.0);
     vec4 clip = vec4(dot(uProj[0], vp4), dot(uProj[1], vp4), dot(uProj[2], vp4), dot(uProj[3], vp4));
     clip.z = clip.z * 2.0 + clip.w;
+    clip.xy *= uGuard.xy;  // guard band: the GL viewport is wider than the GX viewport
     gl_Position = clip;
-    vec4 lit;
+    ivec4 lacc;
     vec3 ldir;
     float dist;
     float diff;
@@ -120,7 +122,10 @@ std::string light_code(int chanIndex, bool alpha) {
         return out;
     }
     std::string amb = c.ambSrc ? vtx : "uAmb[" + std::to_string(chanIndex) + "]";
-    out += "    lit = " + amb + ";\n";
+    // XF lighting is integer: 8-bit ambient and light colours, each light term
+    // rounded, the sum clamped to 0..255, then (mat * (lacc + (lacc >> 7))) >> 8
+    // (Dolphin LightingShaderGen).
+    out += "    lacc = ivec4(round(" + amb + " * 255.0));\n";
     for (int l = 0; l < 8; ++l) {
         if (!(c.lightMask & (1 << l))) continue;
         std::string L = std::to_string(l);
@@ -138,9 +143,11 @@ std::string light_code(int chanIndex, bool alpha) {
         } else {
             out += "    att = 1.0;\n";
         }
-        out += "    lit += diff * att * uLightColor[" + L + "];\n";
+        out += "    lacc += ivec4(round(diff * att * round(uLightColor[" + L + "] * 255.0)));\n";
     }
-    out += "    " + target + " = ((" + mat + ") * clamp(lit, 0.0, 1.0))" + sw + ";\n";
+    out += "    lacc = clamp(lacc, 0, 255);\n";
+    out += "    { ivec4 mi = ivec4(round((" + mat + ") * 255.0)); " + target +
+           " = (vec4((mi * (lacc + (lacc >> 7))) >> 8) / 255.0)" + sw + "; }\n";
     return out;
 }
 
@@ -493,6 +500,7 @@ ShaderProgram build_program() {
     p.uAlphaRef = loc("uAlphaRef");
     p.uFog = loc("uFog");
     p.uFogColor = loc("uFogColor");
+    p.uGuard = loc("uGuard");
     for (int i = 0; i < 8; ++i) {
         char name[32];
         std::snprintf(name, sizeof(name), "uSampler[%d]", i);

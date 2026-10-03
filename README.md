@@ -55,8 +55,9 @@ or on the command line with `--data <folder>`.
 
 Other `settings.ini` keys: `scale` (internal resolution factor),
 `fullscreen`, `stretch` (fill the window instead of keeping 4:3),
-`language` (console system language: 0 English, 1 German, 2 French) and
-`width` / `height` (window size).
+`deflicker` (the console's vertical filter on the picture, softer like on a
+TV; off by default), `language` (console system language: 0 English,
+1 German, 2 French) and `width` / `height` (window size).
 
 ### Controls
 

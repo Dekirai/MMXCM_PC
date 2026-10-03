@@ -7,6 +7,8 @@
 
 // Creates GL resources. `scale` is the internal resolution factor.
 void gx_init(int scale);
+// Applies the console's vertical deflicker filter to the display copy.
+void gx_set_display_filter(bool on);
 // Draws the last display copy into the window's default framebuffer.
 void gx_present(int windowW, int windowH, bool stretch);
 // Reads the last display copy (bottom-up rows, RGBA8).

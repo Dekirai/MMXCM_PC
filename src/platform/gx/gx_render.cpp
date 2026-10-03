@@ -13,12 +13,19 @@ namespace {
 
 constexpr int kEfbW = 640;
 constexpr int kEfbH = 448;
+// GX clips points and lines only against a guard band, not the viewport: a
+// point whose centre leaves the viewport is still drawn where it reaches into
+// the scissor box. The GL viewport is widened by this many EFB pixels on each
+// side (more than the largest point/line half size, 255/12) and clip x/y are
+// scaled down to match, so window coordinates stay the same.
+constexpr f32 kGuardBand = 64.0f;
 
 GLuint g_efbFbo = 0, g_efbColor = 0, g_efbDepth = 0;
 GLuint g_xfbFbo = 0, g_xfbColor = 0;
 GLuint g_vao = 0, g_vbo = 0;
 int g_scale = 2;
 bool g_xfbValid = false;
+bool g_displayFilter = false;
 std::vector<Vertex> g_triangles;
 
 void create_targets() {
@@ -77,8 +84,9 @@ GLenum logic_op(int op) {
 void apply_pixel_state() {
     int s = g_scale;
     const f32* vp = g.viewport;
-    glViewport(static_cast<GLint>(vp[0] * s), static_cast<GLint>((kEfbH - (vp[1] + vp[3])) * s),
-               static_cast<GLsizei>(vp[2] * s), static_cast<GLsizei>(vp[3] * s));
+    glViewport(static_cast<GLint>((vp[0] - kGuardBand) * s),
+               static_cast<GLint>((kEfbH - (vp[1] + vp[3]) - kGuardBand) * s),
+               static_cast<GLsizei>((vp[2] + 2.0f * kGuardBand) * s), static_cast<GLsizei>((vp[3] + 2.0f * kGuardBand) * s));
     glDepthRange(vp[4], vp[5]);
     glEnable(GL_SCISSOR_TEST);
     glScissor(g.scissor[0] * s, (kEfbH - (g.scissor[1] + g.scissor[3])) * s, g.scissor[2] * s, g.scissor[3] * s);
@@ -159,6 +167,62 @@ void upload_uniforms(const ShaderProgram& p) {
     gl.Uniform4f(p.uAlphaRef, static_cast<f32>(g.alphaRef0), static_cast<f32>(g.alphaRef1), 0, 0);
     gl.Uniform4f(p.uFog, g.fogA, g.fogB, g.fogC, 0.0f);
     gl.Uniform4fv(p.uFogColor, 1, g.fogColor);
+    gl.Uniform4f(p.uGuard, g.viewport[2] / (g.viewport[2] + 2.0f * kGuardBand),
+                 g.viewport[3] / (g.viewport[3] + 2.0f * kGuardBand), 0.0f, 0.0f);
+}
+
+// GXInit loads the render mode's copy filter (GXSetCopyFilter with vfilter
+// 8,8,10,12,10,8,8 in every mode of this game) and GXSetCopyClamp(top |
+// bottom); the game never changes them. An EFB copy mixes the line above, the
+// line and the line below 16:32:16 >> 6 (Dolphin TextureConverterShaderGen,
+// "verified on hardware"), with the rows clamped to the copy rectangle, and
+// then encodes the copy format.
+const char* kCopyVs = R"(#version 330 core
+void main() {
+    vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+)";
+const char* kCopyFs = R"(#version 330 core
+uniform sampler2D uEfb;
+uniform vec4 uRect;   // copy rectangle in EFB texels, GL rows (bottom-up): x, y, w, h
+uniform int uLine;    // texels per EFB line (render scale)
+uniform int uFlip;    // 1: output row 0 = top row of the rectangle (texture copies)
+uniform int uFmt;     // GXTexFmt of a texture copy, -1 = display copy
+uniform int uFilter;  // apply the vertical copy filter
+out vec4 o;
+vec3 row(ivec4 r, int x, int y) {
+    y = clamp(y, r.y, r.y + r.w - 1);
+    return floor(texelFetch(uEfb, ivec2(x, y), 0).rgb * 255.0 + 0.5);
+}
+void main() {
+    ivec4 r = ivec4(uRect);
+    ivec2 d = ivec2(gl_FragCoord.xy);
+    int x = r.x + d.x;
+    int y = uFlip != 0 ? r.y + r.w - 1 - d.y : r.y + d.y;
+    vec3 c = row(r, x, y);
+    if (uFilter != 0)
+        c = floor((row(r, x, y + uLine) * 16.0 + c * 32.0 + row(r, x, y - uLine) * 16.0) / 64.0);
+    if (uFmt == 5) {  // GX_TF_RGB5A3 from the RGB8 EFB: alpha 255 -> RGB555, sampled as (v << 3) | (v >> 2)
+        vec3 v = floor(c / 8.0);
+        c = v * 8.0 + floor(v / 4.0);
+    }
+    o = vec4(c / 255.0, 1.0);
+}
+)";
+
+GLuint copy_shader(GLenum type, const char* src) {
+    GLuint sh = gl.CreateShader(type);
+    gl.ShaderSource(sh, 1, &src, nullptr);
+    gl.CompileShader(sh);
+    GLint ok = 0;
+    gl.GetShaderiv(sh, GL_COMPILE_STATUS, &ok);
+    if (!ok) {
+        char buf[2048];
+        gl.GetShaderInfoLog(sh, sizeof(buf), nullptr, buf);
+        log_error("EFB copy shader compile failed: %s", buf);
+    }
+    return sh;
 }
 
 }  // namespace
@@ -210,6 +274,55 @@ void render_init() {
 GLuint efb_framebuffer() { return g_efbFbo; }
 int efb_scale() { return g_scale; }
 void efb_bind() { gl.BindFramebuffer(GL_FRAMEBUFFER, g_efbFbo); }
+
+void efb_copy_pass(GLuint dstFbo, int x, int y, int w, int h, bool flip, int fmt, bool filter) {
+    static GLuint prog = 0, vao = 0;
+    static GLint uRect = -1, uLine = -1, uFlip = -1, uFmt = -1, uFilter = -1;
+    if (!prog) {
+        GLuint vs = copy_shader(GL_VERTEX_SHADER, kCopyVs), fs = copy_shader(GL_FRAGMENT_SHADER, kCopyFs);
+        prog = gl.CreateProgram();
+        gl.AttachShader(prog, vs);
+        gl.AttachShader(prog, fs);
+        gl.BindFragDataLocation(prog, 0, "o");
+        gl.LinkProgram(prog);
+        GLint ok = 0;
+        gl.GetProgramiv(prog, GL_LINK_STATUS, &ok);
+        if (!ok) log_error("EFB copy program link failed");
+        gl.DeleteShader(vs);
+        gl.DeleteShader(fs);
+        uRect = gl.GetUniformLocation(prog, "uRect");
+        uLine = gl.GetUniformLocation(prog, "uLine");
+        uFlip = gl.GetUniformLocation(prog, "uFlip");
+        uFmt = gl.GetUniformLocation(prog, "uFmt");
+        uFilter = gl.GetUniformLocation(prog, "uFilter");
+        gl.UseProgram(prog);
+        gl.Uniform1i(gl.GetUniformLocation(prog, "uEfb"), 0);
+        gl.GenVertexArrays(1, &vao);
+    }
+    // Draw state is restored by apply_pixel_state() before the next GX draw.
+    const int s = g_scale;
+    gl.BindFramebuffer(GL_FRAMEBUFFER, dstFbo);
+    glViewport(0, 0, w * s, h * s);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_COLOR_LOGIC_OP);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    gl.UseProgram(prog);
+    gl.Uniform4f(uRect, static_cast<f32>(x * s), static_cast<f32>((kEfbH - (y + h)) * s), static_cast<f32>(w * s),
+                 static_cast<f32>(h * s));
+    gl.Uniform1i(uLine, s);
+    gl.Uniform1i(uFlip, flip ? 1 : 0);
+    gl.Uniform1i(uFmt, fmt);
+    gl.Uniform1i(uFilter, filter ? 1 : 0);
+    gl.ActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, g_efbColor);
+    gl.BindVertexArray(vao);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindTexture(GL_TEXTURE_2D, 0);  // the EFB is drawn into next
+    efb_bind();
+}
 
 void render_draw(int primitive, const Vertex* v, int count) {
     if (count <= 0) return;
@@ -271,11 +384,16 @@ void render_draw(int primitive, const Vertex* v, int count) {
 }  // namespace gxi
 
 void GXCopyDisp(void*, int clear) {
-    int w = kEfbW * g_scale, h = kEfbH * g_scale;
-    glDisable(GL_SCISSOR_TEST);
-    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
-    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_xfbFbo);
-    gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    if (g_displayFilter) {
+        // the console's display copy with its deflicker filter (setting)
+        efb_copy_pass(g_xfbFbo, 0, 0, kEfbW, kEfbH, false, -1, true);
+    } else {
+        int w = kEfbW * g_scale, h = kEfbH * g_scale;
+        glDisable(GL_SCISSOR_TEST);
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
+        gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_xfbFbo);
+        gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    }
     g_xfbValid = true;
     efb_bind();
     if (clear) {
@@ -294,6 +412,8 @@ void gx_init(int scale) {
     g_scale = scale < 1 ? 1 : scale;
     render_init();
 }
+
+void gx_set_display_filter(bool on) { g_displayFilter = on; }
 
 void gx_present(int windowW, int windowH, bool stretch) {
     gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);

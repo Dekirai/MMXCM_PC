@@ -147,6 +147,10 @@ void render_draw(int primitive, const Vertex* vertices, int count);
 GLuint efb_framebuffer();
 int efb_scale();
 void efb_bind();
+// Copies the EFB rectangle (x, y, w, h; 640x448 coordinates) into dstFbo through the
+// hardware's copy path: optional vertical copy filter and the copy format's quantisation
+// (fmt = GXTexFmt, -1 for the display copy); flip puts the top row at texture row 0.
+void efb_copy_pass(GLuint dstFbo, int x, int y, int w, int h, bool flip, int fmt, bool filter);
 
 // gx_shader.cpp
 struct ShaderProgram {
@@ -154,14 +158,14 @@ struct ShaderProgram {
     GLint uPosMtx = -1, uNrmMtx = -1, uTexMtx = -1, uProj = -1;
     GLint uTevColor = -1, uKColor = -1, uAmb = -1, uMat = -1;
     GLint uLightPos = -1, uLightDir = -1, uLightColor = -1, uLightCos = -1, uLightDist = -1;
-    GLint uAlphaRef = -1, uFog = -1, uFogColor = -1, uTexMtxIdx = -1;
+    GLint uAlphaRef = -1, uFog = -1, uFogColor = -1, uTexMtxIdx = -1, uGuard = -1;
     GLint uSampler[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
 };
 const ShaderProgram& shader_for_state();
 
 // gx_texture.cpp
 GLuint texture_get(int map);
-void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int dstW, int dstH);
+void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int dstW, int dstH, int fmt);
 void texture_invalidate(const void* start, u32 size);
 void texture_new_frame();
 

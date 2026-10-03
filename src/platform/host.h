@@ -11,6 +11,7 @@ struct HostConfig {
     int renderScale = 2;
     bool fullscreen = false;
     bool stretch = false;
+    bool deflicker = false;    // the console's vertical filter on the display copy
     int language = 0;          // OSGetLanguage value: 0 English, 1 German, 2 French
     int windowWidth = 1280;
     int windowHeight = 960;

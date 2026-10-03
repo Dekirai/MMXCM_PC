@@ -59,6 +59,7 @@ void load_settings() {
         else if (key == "scale") g_config.renderScale = std::atoi(value.c_str());
         else if (key == "fullscreen") g_config.fullscreen = value == "1" || value == "true";
         else if (key == "stretch") g_config.stretch = value == "1" || value == "true";
+        else if (key == "deflicker") g_config.deflicker = value == "1" || value == "true";
         else if (key == "language") g_config.language = std::atoi(value.c_str());
         else if (key == "width") g_config.windowWidth = std::atoi(value.c_str());
         else if (key == "height") g_config.windowHeight = std::atoi(value.c_str());
@@ -384,6 +385,7 @@ int main(int argc, char** argv) {
     SDL_GL_SetSwapInterval(0);
     if (!gl_load()) host_fatal("OpenGL 3.3 is required");
     gx_init(g_config.renderScale);
+    gx_set_display_filter(g_config.deflicker);
     if (!g_config.hidden) audio::init();
     log_info("starting game (data: %s)", g_config.gameRoot.string().c_str());
     game_main();
