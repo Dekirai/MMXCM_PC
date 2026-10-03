@@ -18,6 +18,24 @@ void thankyou(task_st* t);
 void s_result(task_st* t);
 void draw_movie(cmd_st* c);
 void disp_movie(u32 renderMode, s32 x, s32 y, s32 w, s32 h, s32* frameOut);
+s32 flag_set_dummy();
+s32 flag_set_s0219s0223();
+s32 flag_set_s0221();
+s32 flag_set_s0220();
+s32 flag_set_s0218();
+s32 flag_set_s0217();
+s32 flag_set_s0216();
+s32 flag_set_s0215();
+s32 flag_set_s0212();
+s32 flag_set_s0211();
+s32 flag_set_s0210();
+s32 flag_set_s0208();
+s32 flag_set_s0207();
+s32 flag_set_s0206();
+s32 flag_set_s0204();
+s32 flag_set_s0203();
+s32 flag_set_s0202();
+s32 flag_set_s0201();
 void kankyou_oto(task_st* t);
 void s0306_d62(task_st* t);
 void s1010_panel(task_st* t);
@@ -2677,6 +2695,24 @@ const FuncEntry kFuncs[] = {
     {0x8001017Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s_result))},
     {0x800240A8u, reinterpret_cast<void*>(static_cast<void (*)(cmd_st*)>(&draw_movie))},
     {0x80024158u, reinterpret_cast<void*>(static_cast<void (*)(u32, s32, s32, s32, s32, s32*)>(&disp_movie))},
+    {0x80038594u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_dummy))},
+    {0x80038618u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0219s0223))},
+    {0x800386E8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0221))},
+    {0x80038A04u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0220))},
+    {0x80038AA0u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0218))},
+    {0x80038F10u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0217))},
+    {0x800392D8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0216))},
+    {0x8003994Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0215))},
+    {0x80039BE8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0212))},
+    {0x8003A1F8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0211))},
+    {0x8003A620u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0210))},
+    {0x8003AA0Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0208))},
+    {0x8003B234u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0207))},
+    {0x8003BA68u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0206))},
+    {0x8003C3D4u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0204))},
+    {0x8003CBF0u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0203))},
+    {0x8003CD6Cu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0202))},
+    {0x8003D1ECu, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0201))},
     {0x8003E398u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&kankyou_oto))},
     {0x8003E458u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s0306_d62))},
     {0x8003EC40u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s1010_panel))},

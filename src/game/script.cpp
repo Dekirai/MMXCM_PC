@@ -6,7 +6,6 @@
 #include "game/memory.h"
 #include "game/subsystems.h"
 
-namespace {
 // 80038594 flag_set_dummy__Fv
 s32 flag_set_dummy() {
   if ( g_scenario != 2 && (u32)(g_scenario - 3) > 1 )
@@ -2068,22 +2067,14 @@ s32 flag_set_s0201() {
   }
   return (s16)v0;
 }
-}  // namespace
 
 // Stage 2 areas load their NPC archives from here; stage 5 resets the
 // alarm flags and the stage 10 final area picks the boss archives.
 s16 set_flag_npc() {
-    using SetupFn = s32 (*)();
-    static const SetupFn stage2[25] = {
-        flag_set_dummy, flag_set_s0201, flag_set_s0202, flag_set_s0203, flag_set_s0204,
-        flag_set_dummy, flag_set_s0206, flag_set_s0207, flag_set_s0208, flag_set_dummy,
-        flag_set_s0210, flag_set_s0211, flag_set_s0212, flag_set_dummy, flag_set_dummy,
-        flag_set_s0215, flag_set_s0216, flag_set_s0217, flag_set_s0218, flag_set_s0219s0223,
-        flag_set_s0220, flag_set_s0221, flag_set_dummy, flag_set_s0219s0223, flag_set_dummy,
-    };
     s32 n = 0;
     if (g_stage == 2) {
-        n = static_cast<s16>(stage2[g_area]());
+        // the area's setup function from the DOL table (32 entries, flag_set_s02xx)
+        n = static_cast<s16>(call_fn<s32>(mem<u32>(gc<u8>(0x802C1D9Cu) + 4 * g_area)));
     } else if (g_stage == 5) {
         for (s16 i = 0; i < 6; ++i) flag_off(static_cast<s16>(i + 944));
     } else if (g_stage == 10 && g_area == 19) {

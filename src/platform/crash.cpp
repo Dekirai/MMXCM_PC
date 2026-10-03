@@ -10,6 +10,9 @@
 #include <dbghelp.h>
 
 #include <cstdio>
+#include <cstdlib>
+#include <exception>
+#include <stdexcept>
 
 #pragma comment(lib, "dbghelp.lib")
 
@@ -174,7 +177,40 @@ void log_code_address(const char* what, void* pc) {
         log_warn("%s in %s", what, name);
 }
 
+namespace {
+// Failures that end in __fastfail (0xC0000409) and bypass the exception
+// filter: an uncaught C++ exception (std::terminate -> abort) and invalid
+// CRT parameters. Log where they happened before the process ends.
+void log_here(const char* what) {
+    log_error("%s", what);
+    CONTEXT ctx{};
+    RtlCaptureContext(&ctx);
+    log_stack(GetCurrentThread(), ctx);
+    std::fflush(nullptr);
+}
+
+void on_terminate() {
+    const char* what = "unknown exception";
+    try {
+        if (auto e = std::current_exception()) std::rethrow_exception(e);
+    } catch (const std::exception& ex) {
+        what = ex.what();
+    } catch (...) {
+    }
+    log_error("crash: uncaught C++ exception: %s", what);
+    log_here("crash: terminate called from:");
+    std::_Exit(3);
+}
+
+void on_invalid_parameter(const wchar_t*, const wchar_t*, const wchar_t*, unsigned, uintptr_t) {
+    log_here("crash: invalid parameter passed to a C runtime function:");
+    std::_Exit(3);
+}
+}  // namespace
+
 void install_crash_handler() {
+    std::set_terminate(on_terminate);
+    _set_invalid_parameter_handler(on_invalid_parameter);
     AddVectoredExceptionHandler(1, on_divide);
     SetUnhandledExceptionFilter(on_crash);
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_mainThread, 0, FALSE,
