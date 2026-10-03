@@ -359,6 +359,7 @@ int main(int argc, char** argv) {
         else if (a == "--show") show = true;
     }
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
+    if (g_config.hidden) crash_quiet_errors();
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO)) {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return 1;

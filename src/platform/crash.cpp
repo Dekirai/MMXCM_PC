@@ -183,7 +183,9 @@ void install_crash_handler() {
 }
 
 void crash_note_frame() { InterlockedIncrement(&g_frameTick); }
+void crash_quiet_errors() { SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX); }
 #else
 void install_crash_handler() {}
+void crash_quiet_errors() {}
 void crash_note_frame() {}
 #endif
