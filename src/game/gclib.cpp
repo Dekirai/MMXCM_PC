@@ -1223,7 +1223,7 @@ s32 load_sync(s32 wait) {
 s32 load_file(const char* name, void* dest) {
     if (g_loadBusy) return 0;
     g_loadDest = static_cast<u8*>(dest);
-    if (!DVDOpen(name, &g_loadFile)) host_fatal("missing game file: %s", name);
+    DVDOpen(name, &g_loadFile);  // a missing file reads the last one again, as on the console
     s32 size = static_cast<s32>(g_loadFile.length);
     g_loadTotal = (size + 31) & ~31;
     s32 n = g_loadTotal > 0x6000 ? 0x6000 : g_loadTotal;

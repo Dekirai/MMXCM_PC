@@ -190,7 +190,7 @@ void host_fatal(const char* fmt, ...) {
     std::vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
     log_error("%s", buf);
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MMXCM_PC", buf, g_window);
+    if (!g_config.hidden) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MMXCM_PC", buf, g_window);
     shutdown();
     std::exit(1);
 }

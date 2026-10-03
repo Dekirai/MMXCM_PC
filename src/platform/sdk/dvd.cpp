@@ -19,6 +19,8 @@ struct OpenFile {
     std::string name;
 };
 std::vector<OpenFile> g_files(1);
+// The disc file a DVDFileInfo block was last opened on.
+std::vector<std::pair<const DVDFileInfo*, std::string>> g_lastOpened;
 
 struct Request {
     DVDFileInfo* info;
@@ -50,15 +52,13 @@ s32 do_read(DVDFileInfo* info, void* addr, s32 length, s32 offset) {
 
 void DVDInit() {}
 
-int DVDOpen(const char* fileName, DVDFileInfo* info) {
-    std::memset(info, 0, sizeof(*info));
-    auto path = host_disc_path(fileName);
+namespace {
+bool open_into(const std::string& fileName, DVDFileInfo* info) {
+    auto path = host_disc_path(fileName.c_str());
     FILE* f = nullptr;
     _wfopen_s(&f, path.wstring().c_str(), L"rb");
-    if (!f) {
-        log_warn("DVDOpen: cannot open %s", path.string().c_str());
-        return 0;
-    }
+    if (!f) return false;
+    std::memset(info, 0, sizeof(*info));
     std::fseek(f, 0, SEEK_END);
     long size = std::ftell(f);
     std::fseek(f, 0, SEEK_SET);
@@ -73,7 +73,28 @@ int DVDOpen(const char* fileName, DVDFileInfo* info) {
     g_files[index].name = fileName;
     mem<u32>(&info->cb.data[0]) = index;
     mem<u32>(&info->length) = static_cast<u32>(size);
-    return 1;
+    return true;
+}
+}  // namespace
+
+int DVDOpen(const char* fileName, DVDFileInfo* info) {
+    if (open_into(fileName, info)) {
+        bool known = false;
+        for (auto& e : g_lastOpened)
+            if (e.first == info) {
+                e.second = fileName;
+                known = true;
+            }
+        if (!known) g_lastOpened.emplace_back(info, fileName);
+        return 1;
+    }
+    log_warn("DVDOpen: %s is not on the disc", fileName);
+    // The SDK leaves the file info as it was: a caller that ignores the
+    // result (load_file) reads the file the block was last opened on, whose
+    // position and length are still in it.
+    for (const auto& e : g_lastOpened)
+        if (e.first == info && !file_of(info)) open_into(e.second, info);
+    return 0;
 }
 
 int DVDClose(DVDFileInfo* info) {
