@@ -18,6 +18,7 @@
 
 namespace {
 void log_stack(HANDLE thread, CONTEXT ctx);
+bool g_noSymbols = false;  // MMXCM_NO_CRASH_HANDLER: leave DbgHelp to the sanitizer
 
 LONG WINAPI on_crash(EXCEPTION_POINTERS* ep) {
     const EXCEPTION_RECORD* er = ep->ExceptionRecord;
@@ -151,7 +152,7 @@ LONG WINAPI on_divide(EXCEPTION_POINTERS* ep) {
         logged = true;
         log_warn("integer division by zero at %p continued with PowerPC semantics",
                  ep->ExceptionRecord->ExceptionAddress);
-        log_stack(GetCurrentThread(), *ep->ContextRecord);
+        if (!g_noSymbols) log_stack(GetCurrentThread(), *ep->ContextRecord);
     }
     return EXCEPTION_CONTINUE_EXECUTION;
 }
@@ -209,11 +210,15 @@ void on_invalid_parameter(const wchar_t*, const wchar_t*, const wchar_t*, unsign
 }  // namespace
 
 void install_crash_handler() {
-    // sanitizer runs report crashes themselves (and need DbgHelp to themselves)
-    if (std::getenv("MMXCM_NO_CRASH_HANDLER")) return;
+    // The PowerPC division semantics are part of the game, also in sanitizer
+    // runs; those report crashes themselves and need DbgHelp to themselves.
+    AddVectoredExceptionHandler(1, on_divide);
+    if (std::getenv("MMXCM_NO_CRASH_HANDLER")) {
+        g_noSymbols = true;
+        return;
+    }
     std::set_terminate(on_terminate);
     _set_invalid_parameter_handler(on_invalid_parameter);
-    AddVectoredExceptionHandler(1, on_divide);
     SetUnhandledExceptionFilter(on_crash);
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_mainThread, 0, FALSE,
                     DUPLICATE_SAME_ACCESS);
