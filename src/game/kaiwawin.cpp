@@ -47,12 +47,12 @@ void frame_line_color(task_st* t, f32 percent) {
         return static_cast<u32>(static_cast<s32>(static_cast<f32>((c >> shift) & 0xFF) * percent / 100.0f)) & 0xFF;
     };
     u32 col = ch(0) | (ch(8) << 8) | (ch(24) << 24) | (ch(16) << 16);
-    u32* v = reinterpret_cast<u32*>(t->at<LINE*>(40));
+    u32* v = reinterpret_cast<u32*>(t->ref<LINE*>(40));
     for (s32 i = 0; i < 8; ++i) v[4 * i + 3] = col;
 }
 
 void frame_fade(task_st* t) {
-    f32& fade = t->at<f32>(92);
+    f32& fade = t->ref<f32>(92);
     frame_line_color(t, 100.0f - fade);
     u32 g = static_cast<u32>(static_cast<s32>(255.0f * (100.0f - fade) / 100.0f)) & 0xFF;
     t->at<u32>(88) = g | (g << 8) | (g << 24) | (g << 16);
@@ -72,8 +72,8 @@ void frame_draw(task_st* t, s32 blend) {
 }
 
 void framewin(task_st* t) {
-    s16& state = t->at<s16>(100);
-    s32& n = t->at<s32>(32);
+    s16& state = t->ref<s16>(100);
+    s32& n = t->ref<s32>(32);
     u8& shared = *t->at<u8*>(108);
     switch (state) {
     case 0:  // init
@@ -179,22 +179,22 @@ void framewin(task_st* t) {
 // +110 frame state.
 struct Kaiwa {
     task_st* t;
-    u8& type() { return t->at<u8>(28); }
+    u8& type() { return t->ref<u8>(28); }
     s8 variant() { return t->at<s8>(29); }
     u64 id() { return t->at<u64>(40); }
     s16 index() { return t->at<s16>(48); }
     const u8* info() { return ptr<u8>(t->at<u32>(52)); }
     PRINT_INFO& print() { return t->at<PRINT_INFO>(56); }
-    s16& winX() { return t->at<s16>(80); }
-    s16& winY() { return t->at<s16>(82); }
-    s16& winW() { return t->at<s16>(84); }
-    s16& winH() { return t->at<s16>(86); }
-    s16& margin() { return t->at<s16>(88); }
-    s16& shine() { return t->at<s16>(90); }
-    s16& cursor() { return t->at<s16>(94); }
-    s16& last() { return t->at<s16>(96); }
+    s16& winX() { return t->ref<s16>(80); }
+    s16& winY() { return t->ref<s16>(82); }
+    s16& winW() { return t->ref<s16>(84); }
+    s16& winH() { return t->ref<s16>(86); }
+    s16& margin() { return t->ref<s16>(88); }
+    s16& shine() { return t->ref<s16>(90); }
+    s16& cursor() { return t->ref<s16>(94); }
+    s16& last() { return t->ref<s16>(96); }
     s16 prio() { return t->at<s16>(106); }
-    u8& frame() { return t->at<u8>(110); }
+    u8& frame() { return t->ref<u8>(110); }
 };
 
 void message_panel(Kaiwa& k) {
@@ -252,7 +252,7 @@ void select_panel(Kaiwa& k) {
 }
 
 void select_cursor(Kaiwa& k) {
-    s16& blink = k.t->at<s16>(108);
+    s16& blink = k.t->ref<s16>(108);
     blink = static_cast<s16>(blink + 5);
     if (blink > 155) blink = -155;
     s32 b = blink < 0 ? -blink : blink;
@@ -271,7 +271,7 @@ void select_cursor(Kaiwa& k) {
 void kaiwawin(task_st* t) {
     Kaiwa k{t};
     if (g_dispMode != 3) g_dispMode = 0;
-    u8& sub = t->at<u8>(25);
+    u8& sub = t->ref<u8>(25);
     const u8* info = k.info();
     switch (t->mode) {
     case 0:

@@ -61,9 +61,9 @@ void draw_door_panels(s32 kind, f32 open, s16 yaw, f32 x, f32 y, f32 z, MATRIX* 
 // +248.. model names, +260/+262 scl sections, +264 lock flag, +268 message,
 // +272 message index, +284 MINIMAP_TBL, +348 visible, +352 pulse.
 void door(task_st* t) {
-    f32& x = t->at<f32>(44);
-    f32& z = t->at<f32>(52);
-    f32& open = t->at<f32>(56);
+    f32& x = t->ref<f32>(44);
+    f32& z = t->ref<f32>(52);
+    f32& open = t->ref<f32>(56);
     if (!g_pauseCount) {
         switch (static_cast<u8>(t->mode)) {
         case 0:
@@ -150,12 +150,12 @@ void door(task_st* t) {
                          });
     }
     u32 glow = flag_or_none(t->at<s32>(264)) ? t->at<u32>(72) : t->at<u32>(68);
-    MATRIX& gm = t->at<MATRIX>(176);
+    MATRIX& gm = t->ref<MATRIX>(176);
     unit_matrix(&gm);
     rot_y_matrix(t->at<s16>(76), &gm);
     trans_matrix(x, t->at<f32>(48), z, &gm);
     if (t->at<u32>(256)) {
-        s16 p = pulse120(t->at<s16>(352));
+        s16 p = pulse120(t->ref<s16>(352));
         disp_mdl2(&gm, name2id(ptr<char>(t->at<u32>(256))), set_rgba(glow, p), 4, 20, 0, 0.0f, 0.0f, 0);
     }
     s32 flag = t->at<s32>(264);
@@ -164,7 +164,7 @@ void door(task_st* t) {
 
 // Decorative double door (always closed).
 void door2(task_st* t) {
-    MATRIX& m = t->at<MATRIX>(60);
+    MATRIX& m = t->ref<MATRIX>(60);
     unit_matrix(&m);
     rot_y_matrix(static_cast<s16>((t->at<s16>(56) << 14) + 0x8000), &m);
     trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), &m);
@@ -179,8 +179,8 @@ void door2(task_st* t) {
 // +280 MINIMAP_TBL, +352 visible, +356 pulse, +358 door type.
 void portal(task_st* t) {
     f32 x = t->at<f32>(44), z = t->at<f32>(52);
-    f32& open = t->at<f32>(56);
-    CLG_RECT& rect = t->at<CLG_RECT>(228);
+    f32& open = t->ref<f32>(56);
+    CLG_RECT& rect = t->ref<CLG_RECT>(228);
     if (!g_pauseCount) {
         switch (static_cast<u8>(t->mode)) {
         case 0:
@@ -266,12 +266,12 @@ void portal(task_st* t) {
     }
     s16 lock = t->at<s16>(268);
     u32 glow = (lock < 0 || check_flag(lock)) ? t->at<u32>(76) : t->at<u32>(72);
-    MATRIX& gm = t->at<MATRIX>(180);
+    MATRIX& gm = t->ref<MATRIX>(180);
     unit_matrix(&gm);
     rot_y_matrix(t->at<s16>(82), &gm);
     trans_matrix(x, t->at<f32>(48), z, &gm);
     if (t->at<u32>(260)) {
-        s16 p = pulse120(t->at<s16>(356));
+        s16 p = pulse120(t->ref<s16>(356));
         disp_mdl2(&gm, name2id(ptr<char>(t->at<u32>(260))), set_rgba(glow, p), 4, 20, 0, 0.0f, 0.0f, 0);
     }
     // Exit camera: side view of the door while the player walks through.
@@ -372,7 +372,7 @@ void make_door(u8* info, task_st* parent) {
     t->at<f32>(48) = t->at<f32>(48) + 50.0f;
     s16 yaw = rds16(info + 12);
     t->at<s16>(76) = yaw;
-    CLG_RECT& r = t->at<CLG_RECT>(224);
+    CLG_RECT& r = t->ref<CLG_RECT>(224);
     r.disabled = 2;
     r.hit = 0;
     if (yaw == 0) {
@@ -458,7 +458,7 @@ void make_portal(u8* info, task_st* parent) {
     t->at<f32>(48) = t->at<f32>(48) + 50.0f;
     f32 depth = t->at<s16>(40) == 3 ? 2000.0f : 1000.0f;
     f32 ox = 500.0f * get_sin(a), oz = 500.0f * get_cos(a);
-    CLG_RECT& r = t->at<CLG_RECT>(228);
+    CLG_RECT& r = t->ref<CLG_RECT>(228);
     r.disabled = 2;
     r.hit = 0;
     if (dir == 0 || dir == 2) {
@@ -521,7 +521,7 @@ void make_walltrg(u8* info, task_st* parent) {
 namespace {
 void stopper(task_st* t) {
     s32 kind = t->at<s32>(40);
-    CLG_RECT& rect = t->at<CLG_RECT>(52);
+    CLG_RECT& rect = t->ref<CLG_RECT>(52);
     f32 x = t->at<f32>(44), z = t->at<f32>(48);
     if (!g_pauseCount) {
         s16 flag = t->at<s16>(78);
@@ -551,7 +551,7 @@ void stopper(task_st* t) {
     } else if (kind < 4) {
         return;
     }
-    MATRIX& m = t->at<MATRIX>(84);
+    MATRIX& m = t->ref<MATRIX>(84);
     f32 y;
     switch (kind) {
     case 4: {
@@ -830,7 +830,7 @@ void gba_itembox(task_st* t) {
     if (!t->mode) {
         f32 x = t->at<f32>(44), z = t->at<f32>(52);
         entry_gba_item(x, z);
-        f32& fade = t->at<f32>(104);
+        f32& fade = t->ref<f32>(104);
         if (get_distance(x, z) >= 10000.0f) {
             fade = fade - 0.1f;
             if (fade < 0.0f) fade = 0.0f;
@@ -846,8 +846,8 @@ void gba_itembox(task_st* t) {
 // +92 y, +96 speed, +100 direction, +104 model, +108/+156 matrices,
 // +204 CLG_RECT, +228 riding, +232 camera override.
 void lift_bounce(task_st* t, f32 rest) {
-    s32& i = t->at<s32>(32);
-    f32& y = t->at<f32>(92);
+    s32& i = t->ref<s32>(32);
+    f32& y = t->ref<f32>(92);
     const u8* tbl = gc<u8>(0x8028CA70);
     if (i) y = y + static_cast<f32>(-rds16(tbl + 2 * (i - 1)));
     y = y + static_cast<f32>(rds16(tbl + 2 * i));
@@ -862,15 +862,15 @@ void lift_bounce(task_st* t, f32 rest) {
 
 void lift(task_st* t) {
     f32 cx = t->at<f32>(60), cz = t->at<f32>(64);
-    f32& y = t->at<f32>(92);
-    f32& speed = t->at<f32>(96);
+    f32& y = t->ref<f32>(92);
+    f32& speed = t->ref<f32>(96);
     s16 dir = t->at<s16>(100);
-    MATRIX& m = t->at<MATRIX>(108);
+    MATRIX& m = t->ref<MATRIX>(108);
     unit_matrix(&m);
     rot_y_matrix(static_cast<s16>(dir << 14), &m);
     trans_matrix(cx, y, cz, &m);
     disp_mdl(&m, name2id(ptr<char>(t->at<u32>(104))), 0, 0, 0);
-    MATRIX& sm = t->at<MATRIX>(156);
+    MATRIX& sm = t->ref<MATRIX>(156);
     unit_matrix(&sm);
     trans_matrix(cx, y, cz, &sm);
     switch (g_stage) {
@@ -912,9 +912,9 @@ void lift(task_st* t) {
         }
     }
     if (g_pauseCount) return;
-    u8& sub = t->at<u8>(25);
-    s32& timer = t->at<s32>(32);
-    CLG_RECT& rect = t->at<CLG_RECT>(204);
+    u8& sub = t->ref<u8>(25);
+    s32& timer = t->ref<s32>(32);
+    CLG_RECT& rect = t->ref<CLG_RECT>(204);
     // Boarding (mode 0 at the top, mode 2 at the bottom).
     auto board = [&](s32 facing) {
         switch (sub) {
@@ -1024,7 +1024,7 @@ void make_stopper(u8* info, task_st* parent) {
     f32 x0 = rdf32(info + 4), z0 = rdf32(info + 8), x1 = rdf32(info + 12), z1 = rdf32(info + 16);
     t->at<f32>(44) = (x0 + x1) * 0.5f;
     t->at<f32>(48) = (z0 + z1) * 0.5f;
-    CLG_RECT& r = t->at<CLG_RECT>(52);
+    CLG_RECT& r = t->ref<CLG_RECT>(52);
     r.disabled = kind;
     r.hit = 0;
     r.x0 = x0;
@@ -1078,7 +1078,7 @@ void make_itembox(u8* info, task_st* parent) {
     t->at<s32>(220) = rds32(info + 12);
     t->at<s16>(150) = flag;
     clg_floor_check(x, z, &t->at<f32>(64), nullptr, nullptr);
-    MATRIX& m = t->at<MATRIX>(72);
+    MATRIX& m = t->ref<MATRIX>(72);
     unit_matrix(&m);
     trans_matrix(x, t->at<f32>(64), z, &m);
     t->at<s32>(216) = 0;
@@ -1087,7 +1087,7 @@ void make_itembox(u8* info, task_st* parent) {
     } else {
         t->at<s32>(216) = 1;
         make_efc(43, nullptr, &t->at<s32>(216), P(kind), t, x, t->at<f32>(64), z, 1.0f);
-        CLG_RECT& r = t->at<CLG_RECT>(124);
+        CLG_RECT& r = t->ref<CLG_RECT>(124);
         r.disabled = 0;
         r.hit = 0;
         r.x0 = x - 500.0f;
@@ -1164,7 +1164,7 @@ void make_lift(u8* info, task_st* parent) {
     default: break;
     }
     t->at<u32>(104) = rd32(info + 32);
-    CLG_RECT& r = t->at<CLG_RECT>(204);
+    CLG_RECT& r = t->ref<CLG_RECT>(204);
     r.disabled = 0;
     r.hit = 0;
     r.x0 = x0;
@@ -1193,7 +1193,7 @@ namespace {
 // +236 CLG_RECT, +260 lock-on state, +264 scale, +268 chr, +272/+276 uv.
 void recover(task_st* t) {
     f32 x = t->at<f32>(44), z = t->at<f32>(48);
-    chr_info*& chr = t->at<chr_info*>(268);
+    chr_info*& chr = t->ref<chr_info*>(268);
     auto set_anim = [&](s16 anim) {
         chr->anim = anim;
         chr->frame = 0;
@@ -1344,19 +1344,19 @@ void recover(task_st* t) {
     }
     f32 y = t->at<f32>(208);
     s16 yaw = t->at<s16>(204);
-    MATRIX& m0 = t->at<MATRIX>(60);
+    MATRIX& m0 = t->ref<MATRIX>(60);
     unit_matrix(&m0);
     scale_matrix(1.8f, 1.8f, 1.8f, &m0);
     rot_y_matrix(yaw, &m0);
     trans_matrix(x, y, z, &m0);
     disp_mdl2(&m0, name2id("S_SBLT00"), 0xFFFFFFFFu, 3, 20, 0, 0.0f, t->at<f32>(272), 0);
-    MATRIX& m1 = t->at<MATRIX>(108);
+    MATRIX& m1 = t->ref<MATRIX>(108);
     unit_matrix(&m1);
     scale_matrix(1.8f, 1.8f, 1.8f, &m1);
     scale_matrix(0.9f, 1.0f, 0.9f, &m1);
     rot_y_matrix(static_cast<s16>(yaw + 0x8000), &m1);
     trans_matrix(x, y, z, &m1);
-    MATRIX& m2 = t->at<MATRIX>(156);
+    MATRIX& m2 = t->ref<MATRIX>(156);
     unit_matrix(&m2);
     scale_matrix(1.8f, 1.8f, 1.8f, &m2);
     rot_y_matrix(t->at<s16>(206), &m2);
@@ -1429,7 +1429,7 @@ void kaijyo(task_st* t) {
         default: break;
         }
     }
-    MATRIX& mt = t->at<MATRIX>(56);
+    MATRIX& mt = t->ref<MATRIX>(56);
     f32 y = t->at<f32>(108);
     auto place_obj = [&](bool rotate) {
         unit_matrix(&mt);
@@ -1475,10 +1475,10 @@ void kaijyo(task_st* t) {
 void guard_roid(task_st* t) {
     chr_info* chr = t->at<chr_info*>(48);
     const u8* way = ptr<u8>(t->at<u32>(56));
-    f32& x = t->at<f32>(68);
-    f32& y = t->at<f32>(72);
-    f32& z = t->at<f32>(76);
-    s16& yaw = t->at<s16>(92);
+    f32& x = t->ref<f32>(68);
+    f32& y = t->ref<f32>(72);
+    f32& z = t->ref<f32>(76);
+    s16& yaw = t->ref<s16>(92);
     s16 flag = t->at<s16>(66);
     if ((flag == -1 || !check_flag(flag)) && !g_pauseCount) {
         do_chr_anim(chr);
@@ -1510,8 +1510,8 @@ void guard_roid(task_st* t) {
             }
             return d == 0;
         };
-        s16& cur = t->at<s16>(62);
-        s16& next = t->at<s16>(64);
+        s16& cur = t->ref<s16>(62);
+        s16& next = t->ref<s16>(64);
         switch (static_cast<u8>(t->mode)) {
         case 0:
             if (t->at<s16>(60) > 1 && t->at<s32>(32) == rds16(way + 12 * cur + 8)) {
@@ -1528,8 +1528,8 @@ void guard_roid(task_st* t) {
             if (t->at<CLG_CIRCLE>(212).hit) {
                 set_anim(0);
             } else {
-                f32& vx = t->at<f32>(84);
-                f32& vz = t->at<f32>(88);
+                f32& vx = t->ref<f32>(84);
+                f32& vz = t->ref<f32>(88);
                 if (vx > 0.0f) {
                     x = x + vx;
                     if (static_cast<s32>(x) >= static_cast<s32>(tx)) {
@@ -1595,7 +1595,7 @@ void guard_roid(task_st* t) {
         }
         case 4: {
             s32 n = ++t->at<s32>(36);
-            s16& flash = t->at<s16>(198);
+            s16& flash = t->ref<s16>(198);
             if (n < 5 || (n >= 10 && n < 15))
                 flash = static_cast<s16>(flash + 51);
             else if (n < 20)
@@ -1635,7 +1635,7 @@ void guard_roid(task_st* t) {
         ++t->at<s32>(32);
         if (t->at<f32>(204) > 0.0f) clg_floor_check(x, z, &y, nullptr, &t->at<u32>(192));
         t->at<f32>(80) = y - 1000.0f;
-        CLG_CIRCLE& c = t->at<CLG_CIRCLE>(212);
+        CLG_CIRCLE& c = t->ref<CLG_CIRCLE>(212);
         c.hit = 0;
         c.x = x;
         c.z = z;
@@ -1646,7 +1646,7 @@ void guard_roid(task_st* t) {
         if (g_pauseCount) pos = {500000.0f, 500000.0f, 500000.0f};
         if (!(static_cast<u32>(g_frameCount) % static_cast<u32>(se + 10))) Se_PanChange(nullptr, static_cast<s16>(se + 62), reinterpret_cast<f32*>(&pos));
     }
-    MATRIX& m = t->at<MATRIX>(96);
+    MATRIX& m = t->ref<MATRIX>(96);
     unit_matrix(&m);
     rot_y_matrix(static_cast<s16>(yaw + 0x8000), &m);
     trans_matrix(x, y - 8.0f, z, &m);
@@ -1666,7 +1666,7 @@ void conveyor(task_st* t) {
     bool rev = check_flag(static_cast<s16>(t->at<s32>(64))) != 0;
     s16 kind = t->at<s16>(40);
     f32 x0 = t->at<f32>(44), z0 = t->at<f32>(48), x1 = t->at<f32>(52), z1 = t->at<f32>(56);
-    u8& blocked = t->at<u8>(29);
+    u8& blocked = t->ref<u8>(29);
     CLG_RECT* rect = &t->at<CLG_RECT>(72);
     auto block = [&] {
         entry_clg_rect(rect);
@@ -1732,7 +1732,7 @@ void make_recover(u8* info, task_st* parent) {
     t->at<f32>(48) = z;
     t->at<s32>(52) = rds32(info + 12);
     t->at<s16>(56) = rds16(info + 16);
-    CLG_RECT& r = t->at<CLG_RECT>(236);
+    CLG_RECT& r = t->ref<CLG_RECT>(236);
     r.disabled = 0;
     r.hit = 0;
     r.x0 = x - 500.0f;
@@ -1805,7 +1805,7 @@ void make_kaijyo(u8* info, task_st* parent) {
         break;
     default: break;
     }
-    CLG_RECT& r = t->at<CLG_RECT>(136);
+    CLG_RECT& r = t->ref<CLG_RECT>(136);
     r.disabled = 0;
     r.hit = 0;
     f32 half = kind == 5 ? 700.0f : 500.0f;
@@ -1848,9 +1848,9 @@ void make_guard_roid(u8* info, task_st* parent) {
     chr->frame = 0;
     chr->loop = 1;
     set_chr_anim(chr);
-    s16& cur = t->at<s16>(62);
+    s16& cur = t->ref<s16>(62);
     if (++cur == t->at<s16>(60)) cur = 0;
-    CLG_CIRCLE& c = t->at<CLG_CIRCLE>(212);
+    CLG_CIRCLE& c = t->ref<CLG_CIRCLE>(212);
     c.w0 = 0;
     c.hit = 0;
     c.x = t->at<f32>(68);
@@ -1883,7 +1883,7 @@ void make_conveyor(u8* info, task_st* parent) {
     t->at<s32>(64) = rds32(info + 24);
     t->at<u8>(28) = 0;
     t->at<u8>(29) = 0;
-    CLG_RECT& r = t->at<CLG_RECT>(72);
+    CLG_RECT& r = t->ref<CLG_RECT>(72);
     r.disabled = 0;
     r.hit = 0;
     if (kind == 0 || kind == 1) {
@@ -1913,9 +1913,9 @@ namespace {
 void foot_panel(task_st* t) {
     s16 id = t->at<s16>(40), count = t->at<s16>(42);
     const u8* pos = ptr<u8>(t->at<u32>(44));
-    u8& mask = t->at<u8>(436);
+    u8& mask = t->ref<u8>(436);
     u8* order = &t->at<u8>(437);
-    s16& raised = t->at<s16>(442);
+    s16& raised = t->ref<s16>(442);
     auto on_panel = [&](s32 i) {
         f32 x = rdf32(pos + 8 * i), z = rdf32(pos + 8 * i + 4);
         return g_plX >= x - 500.0f && g_plZ >= z - 500.0f && g_plX <= 500.0f + x && g_plZ <= 500.0f + z;
@@ -2011,8 +2011,8 @@ void foot_panel(task_st* t) {
     const u8* colors = gc<u8>(0x8024C128);
     for (s32 i = 0; i < count; ++i) {
         f32 x = rdf32(pos + 8 * i), z = rdf32(pos + 8 * i + 4), y;
-        MATRIX& m = t->at<MATRIX>(48 + 48 * i);
-        MATRIX& g = t->at<MATRIX>(240 + 48 * i);
+        MATRIX& m = t->ref<MATRIX>(48 + 48 * i);
+        MATRIX& g = t->ref<MATRIX>(240 + 48 * i);
         unit_matrix(&m);
         clg_floor_check(x, z, &y, nullptr, nullptr);
         trans_matrix(x, y, z, &m);
@@ -2046,11 +2046,11 @@ bool sensor_hit(f32 x, f32 z, f32 w, f32 d, s16 rx, s16 rz) {
 void alarm(task_st* t) {
     s16 scl = t->at<s16>(54);
     if (g_sclCur != scl && g_sclNext != scl) return;
-    f32& x = t->at<f32>(64);
-    f32& y = t->at<f32>(68);
-    f32& z = t->at<f32>(72);
+    f32& x = t->ref<f32>(64);
+    f32& y = t->ref<f32>(68);
+    f32& z = t->ref<f32>(72);
     const u8* way = ptr<u8>(t->at<u32>(44));
-    s16& fade = t->at<s16>(208);
+    s16& fade = t->ref<s16>(208);
     if (!g_pauseCount) {
         if (!t->at<s32>(60)) {
             if (t->at<s32>(40) == 3 && t->mode < 3 && !--t->at<s16>(222)) {
@@ -2058,8 +2058,8 @@ void alarm(task_st* t) {
                 t->at<s16>(222) = t->at<s16>(220);
             }
             s8 m = t->mode;
-            s16& cur = t->at<s16>(50);
-            s16& next = t->at<s16>(52);
+            s16& cur = t->ref<s16>(50);
+            s16& next = t->ref<s16>(52);
             if (m == 3) {
                 g_plAnim = 8;
                 g_plMode = 7;
@@ -2100,9 +2100,9 @@ void alarm(task_st* t) {
                         }
                     }
                 };
-                step(x, t->at<f32>(80), tx);
-                step(y, t->at<f32>(84), ty);
-                step(z, t->at<f32>(88), tz);
+                step(x, t->ref<f32>(80), tx);
+                step(y, t->ref<f32>(84), ty);
+                step(z, t->ref<f32>(88), tz);
                 if (t->at<f32>(80) == 0.0f && t->at<f32>(84) == 0.0f && t->at<f32>(88) == 0.0f) {
                     cur = next;
                     if (++next == t->at<s16>(48)) next = 0;
@@ -2137,7 +2137,7 @@ void alarm(task_st* t) {
                 }
             }
         }
-        s16& timer = t->at<s16>(224);
+        s16& timer = t->ref<s16>(224);
         switch (t->at<s32>(60)) {
         case 1:
             if (!--timer) {
@@ -2169,7 +2169,7 @@ void alarm(task_st* t) {
         }
         t->at<f32>(228) = t->at<f32>(228) + t->at<f32>(232);
     }
-    MATRIX& mt = t->at<MATRIX>(108);
+    MATRIX& mt = t->ref<MATRIX>(108);
     unit_matrix(&mt);
     rot_x_matrix(t->at<s16>(92), &mt);
     rot_y_matrix(t->at<s16>(94), &mt);
@@ -2204,8 +2204,8 @@ void make_alarm(u8* info, task_st* parent) {
     t->at<u32>(44) = rd32(info + 4);
     s16 count = rds16(info + 8);
     t->at<s16>(48) = count;
-    s16& cur = t->at<s16>(50);
-    s16& next = t->at<s16>(52);
+    s16& cur = t->ref<s16>(50);
+    s16& next = t->ref<s16>(52);
     cur = 0;
     next = count == 1 ? 0 : 1;
     const u8* w = way;
@@ -2290,8 +2290,8 @@ void et_parts(task_st* t) {
     u32 floorColor;
     clg_floor_check(rdf32(info), rdf32(info + 4), &floorY, nullptr, &floorColor);
     const u8* ownerInfo = ptr<u8>(owner->at<u32>(44));
-    s16& state = t->at<s16>(40);
-    s32& timer = t->at<s32>(32);
+    s16& state = t->ref<s16>(40);
+    s32& timer = t->ref<s32>(32);
     if (!g_pauseCount) {
         switch (t->mode) {
         case 0:
@@ -2333,7 +2333,7 @@ void et_parts(task_st* t) {
         }
         case 3:
             if (++timer >= 20) {
-                MATRIX& m = t->at<MATRIX>(108);
+                MATRIX& m = t->ref<MATRIX>(108);
                 unit_matrix(&m);
                 trans_matrix(rdf32(info), floorY, rdf32(info + 4), &m);
                 make_efc(136, &m, 0, 0, t, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -2352,13 +2352,13 @@ void et_parts(task_st* t) {
             break;
         default: break;
         }
-        f32& beam = t->at<f32>(48);
-        u32& color = t->at<u32>(256);
+        f32& beam = t->ref<f32>(48);
+        u32& color = t->ref<u32>(256);
         switch (state) {
         case 0: {
             beam = beam + 0.02f;
             if (beam > 1.0f) beam = 1.0f;
-            s16& fade = t->at<s16>(44);
+            s16& fade = t->ref<s16>(44);
             fade = static_cast<s16>(fade + 5);
             if (fade > 255) fade = 255;
             color = static_cast<u32>(fade) | 0xFF0A0000u;
@@ -2384,15 +2384,15 @@ void et_parts(task_st* t) {
     }
     if (!(static_cast<u32>(g_frameCount) % 10u)) pad_se(info, &sePos, false);
     f32 x = rdf32(info), z = rdf32(info + 4);
-    MATRIX& base = t->at<MATRIX>(60);
+    MATRIX& base = t->ref<MATRIX>(60);
     unit_matrix(&base);
     rot_y_matrix(t->at<s16>(46), &base);
     trans_matrix(x, floorY, z, &base);
-    MATRIX& beamM = t->at<MATRIX>(156);
+    MATRIX& beamM = t->ref<MATRIX>(156);
     unit_matrix(&beamM);
     scale_matrix(1.0f, t->at<f32>(48), 1.0f, &beamM);
     trans_matrix(x, floorY - 3550.0f, z, &beamM);
-    MATRIX& ring = t->at<MATRIX>(204);
+    MATRIX& ring = t->ref<MATRIX>(204);
     unit_matrix(&ring);
     trans_matrix(x, floorY, z, &ring);
     u32 color = t->at<u32>(256);
@@ -2451,8 +2451,8 @@ void emtrans(task_st* t) {
 void gplate_parts(task_st* t) {
     const u8* info = ptr<u8>(t->at<u32>(40));
     f32 x = t->at<f32>(44), y = t->at<f32>(48), z = t->at<f32>(52);
-    s16& yaw = t->at<s16>(76);
-    MATRIX& m0 = t->at<MATRIX>(92);
+    s16& yaw = t->ref<s16>(76);
+    MATRIX& m0 = t->ref<MATRIX>(92);
     auto in_rect = [&] { return check_on(t->at<f32>(60), t->at<f32>(68), t->at<f32>(64), t->at<f32>(72)); };
     if (rds16(info) & 1) {
         unit_matrix(&m0);
@@ -2460,7 +2460,7 @@ void gplate_parts(task_st* t) {
         trans_matrix(x, y, z, &m0);
         disp_mdl(&m0, name2id("k22"), 0, 0, -1);
     } else {
-        u8& timer = t->at<u8>(25);
+        u8& timer = t->ref<u8>(25);
         switch (static_cast<u8>(t->mode)) {
         case 0:
             if (in_rect()) {
@@ -2545,7 +2545,7 @@ void gplate_parts(task_st* t) {
         unit_matrix(&m0);
         rot_y_matrix(static_cast<s16>(yaw - 0x2000), &m0);
         trans_matrix(x, y, z, &m0);
-        MATRIX& m1 = t->at<MATRIX>(140);
+        MATRIX& m1 = t->ref<MATRIX>(140);
         unit_matrix(&m1);
         rot_y_matrix(t->at<s16>(80), &m1);
         trans_matrix(x, y, z, &m1);
@@ -2562,7 +2562,7 @@ void gplate_parts(task_st* t) {
     s16 a = get_atan2(dx, dz);
     f32 seg = len * 0.25f;
     for (s32 i = 0; i < 4; ++i) {
-        MATRIX& b = t->at<MATRIX>(284 + 48 * i);
+        MATRIX& b = t->ref<MATRIX>(284 + 48 * i);
         unit_matrix(&b);
         scale_matrix(jitter, jitter, len / 4000.0f, &b);
         trans_matrix(0.0f, 0.0f, -(seg * static_cast<f32>(i)), &b);
@@ -2574,7 +2574,7 @@ void gplate_parts(task_st* t) {
     bool emitA = (flags & 0x10) && !check_flag(rds16(info + 32));
     bool emitB = !emitA && (flags & 0x20) && check_flag(rds16(info + 32));
     if ((emitA || emitB) && !(static_cast<u32>(g_frameCount) % 30u)) {
-        MATRIX& o = t->at<MATRIX>(236);
+        MATRIX& o = t->ref<MATRIX>(236);
         unit_matrix(&o);
         rot_y_matrix(a, &o);
         trans_matrix(rdf32(info + (emitA ? 12 : 20)), y - 2000.0f, rdf32(info + (emitA ? 16 : 24)), &o);
@@ -2598,7 +2598,7 @@ void make_gplate_parts(const u8* info, task_st* parent) {
         t->at<s16>(76) = a;
         t->at<s16>(78) = static_cast<s16>((b - a) / 60);
     }
-    CLG_RECT& r = t->at<CLG_RECT>(476);
+    CLG_RECT& r = t->ref<CLG_RECT>(476);
     r.disabled = 2;
     r.hit = 0;
     r.x0 = x - 700.0f;
@@ -2609,7 +2609,7 @@ void make_gplate_parts(const u8* info, task_st* parent) {
     s16 flag = rds16(info + 32);
     t->at<s16>(80) = flag == 1073 ? -16384 : (flag == 1071 ? static_cast<s16>(0x8000) : b);
     VECTOR3D v{0.0f, 0.0f, -1000.0f};
-    MATRIX& m = t->at<MATRIX>(92);
+    MATRIX& m = t->ref<MATRIX>(92);
     unit_matrix(&m);
     rot_y_matrix(t->at<s16>(80), &m);
     rot_trans_vect(&v, &v, &m);
@@ -2702,7 +2702,7 @@ void gplate(task_st* t) {
                    (type == 6 && (g_sclCur == 1 || g_sclNext == 1)) || (type == 3 && (!g_sclCur || !g_sclNext));
     if (!visible) return;
     f32 x = t->at<f32>(48), y = t->at<f32>(52), z = t->at<f32>(56);
-    MATRIX& m = t->at<MATRIX>(60);
+    MATRIX& m = t->ref<MATRIX>(60);
     unit_matrix(&m);
     trans_matrix(x, y, z, &m);
     if (t->at<s32>(44) != 1) return;
@@ -2711,7 +2711,7 @@ void gplate(task_st* t) {
     f32 len = get_sqrt(dx * dx + dz * dz);
     s16 a = get_atan2(dx, dz);
     for (s32 i = 0; i < 4; ++i) {
-        MATRIX& b = t->at<MATRIX>(204 + 48 * i);
+        MATRIX& b = t->ref<MATRIX>(204 + 48 * i);
         unit_matrix(&b);
         scale_matrix(jitter, jitter, len / 4000.0f, &b);
         trans_matrix(0.0f, 0.0f, -(len * 0.25f * static_cast<f32>(i)), &b);
@@ -2720,7 +2720,7 @@ void gplate(task_st* t) {
         disp_mdl2(&b, name2id("PRIZM_01"), 0xFFFFFFFFu, 3, 20, 0, 0.0f, 0.0f, 0);
     }
     if (!(static_cast<u32>(g_frameCount) % 30u) && !g_pauseCount) {
-        MATRIX& p = t->at<MATRIX>(156);
+        MATRIX& p = t->ref<MATRIX>(156);
         unit_matrix(&p);
         rot_y_matrix(static_cast<s16>(a + 0x8000), &p);
         trans_matrix(x, y - 500.0f, z, &p);
@@ -2795,7 +2795,7 @@ void jamming(task_st* t) {
             }
         }
     }
-    MATRIX& mt = t->at<MATRIX>(88);
+    MATRIX& mt = t->ref<MATRIX>(88);
     unit_matrix(&mt);
     rot_y_matrix(static_cast<s16>((rds16(info + 16) + 2) << 14), &mt);
     trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), &mt);
@@ -2868,7 +2868,7 @@ void vender(task_st* t) {
             hx = 1100.0f;
             hz = 750.0f + extra;
         }
-        CLG_RECT& r = t->at<CLG_RECT>(84);
+        CLG_RECT& r = t->ref<CLG_RECT>(84);
         r.disabled = 2;
         r.hit = 0;
         r.x0 = t->at<f32>(44) - hx;
@@ -2883,7 +2883,7 @@ void vender(task_st* t) {
     }
     static const char* const kModels[] = {"k34", "k35", "k36"};
     s16 model = t->at<s16>(40);
-    MATRIX& mt = t->at<MATRIX>(112);
+    MATRIX& mt = t->ref<MATRIX>(112);
     unit_matrix(&mt);
     rot_y_matrix(static_cast<s16>(static_cast<s32>(65536.0f * t->at<f32>(56) / 360.0)), &mt);
     trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), &mt);
@@ -2912,9 +2912,9 @@ void vender(task_st* t) {
 void elevator(task_st* t) {
     const u8* info = ptr<u8>(t->at<u32>(156));
     const u8* floors = ptr<u8>(rd32(info + 4));
-    s32& timer = t->at<s32>(36);
-    s32& arrived = t->at<s32>(96);
-    f32& y = t->at<f32>(48);
+    s32& timer = t->ref<s32>(36);
+    s32& arrived = t->ref<s32>(96);
+    f32& y = t->ref<f32>(48);
     auto in_area = [&] { return check_on(t->at<f32>(56), t->at<f32>(64), t->at<f32>(60), t->at<f32>(68)); };
     const u8* cur = floors + 28 * t->at<s32>(88);
     if (g_gameMode != 4 && t->at<s32>(100) != 1) {
@@ -3043,7 +3043,7 @@ void elevator(task_st* t) {
             }
         }
     }
-    MATRIX& mt = t->at<MATRIX>(108);
+    MATRIX& mt = t->ref<MATRIX>(108);
     unit_matrix(&mt);
     rot_y_matrix(static_cast<s16>((rds16(cur + 24) + 1) << 14), &mt);
     f32 x = t->at<f32>(44), z = t->at<f32>(52);
@@ -3169,7 +3169,7 @@ void make_vender(u8* info, task_st* parent) {
             for (s32 j = 0; j < 6; ++j)
                 if (vender_flag_check(&G<u32>(0x804A2BD8), id - 1, j)) ++have;
             if (have != 6) {
-                s16& n = t->at<s16>(160);
+                s16& n = t->ref<s16>(160);
                 t->at<s16>(162 + 2 * n) = static_cast<s16>(id - 1);
                 ++n;
             }

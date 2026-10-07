@@ -146,8 +146,8 @@ void title_layer(const char* tex, s16 y) {
 void title_draw(task_st* t) {
     s8 m = t->mode;
     if (m == 7 || m == 11) return;
-    s16& scrollA = t->at<s16>(42);
-    s16& scrollB = t->at<s16>(44);
+    s16& scrollA = t->ref<s16>(42);
+    s16& scrollB = t->ref<s16>(44);
     scrollA = static_cast<s16>(scrollA - 4);
     if (scrollA <= -672) scrollA = static_cast<s16>(scrollA + 672);
     scrollB = static_cast<s16>(scrollB + 3);
@@ -219,8 +219,8 @@ void start_new_game() {
 }  // namespace
 
 void title_task(task_st* t) {
-    s16& sel = t->at<s16>(40);
-    s32& timer = t->at<s32>(32);
+    s16& sel = t->ref<s16>(40);
+    s32& timer = t->ref<s32>(32);
     switch (static_cast<u8>(t->mode)) {
     case 0xFE:
         load_arc(g_language == 0 ? 20 : (g_language == 1 ? 21 : 22));
@@ -426,10 +426,10 @@ void set_flag_on() {
 namespace {
 // Debug stage select: stage / area / start position / scenario / battles.
 void play(task_st* t) {
-    s32& stage = t->at<s32>(44);
-    s32& area = t->at<s32>(48);
-    s32& pos = t->at<s32>(52);
-    s16& row = t->at<s16>(40);
+    s32& stage = t->ref<s32>(44);
+    s32& area = t->ref<s32>(48);
+    s32& pos = t->ref<s32>(52);
+    s16& row = t->ref<s16>(40);
     s8 m = t->mode;
     if (m == 2) {
         if (t->child_done) {

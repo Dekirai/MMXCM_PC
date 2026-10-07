@@ -1264,10 +1264,10 @@ void slide(s16& x, s16& vel) {
 void s_title(task_st* t) {
     u8* w = &t->at<u8>(24);
     s8 mode = t->mode;
-    u8& phase = t->at<u8>(25);
-    u8& step = t->at<u8>(26);
-    s32& timer = t->at<s32>(32);
-    f32& flash = t->at<f32>(48);
+    u8& phase = t->ref<u8>(25);
+    u8& step = t->ref<u8>(26);
+    s32& timer = t->ref<s32>(32);
+    f32& flash = t->ref<f32>(48);
     auto grow = [](f32& v, f32 d) {
         v = v + d;
         if (v >= 1.0f) {
@@ -1327,7 +1327,7 @@ void s_title(task_st* t) {
                 }
                 break;
             case 1:
-                if (grow(t->at<f32>(40), 0.2f)) {
+                if (grow(t->ref<f32>(40), 0.2f)) {
                     flash = 0.0f;
                     ++step;
                 }
@@ -1352,7 +1352,7 @@ void s_title(task_st* t) {
                 disp_title_cross(w);
                 break;
             case 5:
-                if (grow(t->at<f32>(44), 0.2f)) ++step;
+                if (grow(t->ref<f32>(44), 0.2f)) ++step;
                 disp_title_cross(w);
                 break;
             case 6:
@@ -1383,7 +1383,7 @@ void s_title(task_st* t) {
         } else if (phase == 1) {
             switch (step) {
             case 0: {
-                s16& m = t->at<s16>(54);
+                s16& m = t->ref<s16>(54);
                 m = static_cast<s16>(m + 22);
                 if (m >= 400) {
                     m = 400;
@@ -1396,7 +1396,7 @@ void s_title(task_st* t) {
                 if (timer++ == 14) ++step;
                 break;
             case 2: {
-                s16& bg = t->at<s16>(52);
+                s16& bg = t->ref<s16>(52);
                 bg = static_cast<s16>(bg - 5);
                 if (bg <= 128) {
                     bg = 128;
@@ -1415,7 +1415,7 @@ void s_title(task_st* t) {
             }
         } else if (phase == 2) {
             if (step == 0) {
-                s16& a = t->at<s16>(64);
+                s16& a = t->ref<s16>(64);
                 a = static_cast<s16>(a + 16);
                 if (a >= 256) {
                     a = 255;
@@ -1428,8 +1428,8 @@ void s_title(task_st* t) {
             }
         } else if (phase == 3) {
             if (step == 0) {
-                s16 &x1 = t->at<s16>(56), &x2 = t->at<s16>(58);
-                s16 &v1 = t->at<s16>(60), &v2 = t->at<s16>(62);
+                s16 &x1 = t->ref<s16>(56), &x2 = t->ref<s16>(58);
+                s16 &v1 = t->ref<s16>(60), &v2 = t->ref<s16>(62);
                 slide(x1, v1);
                 if (v1 > 0 && x1 > -128 && x2 == -640) v2 = 64;
                 slide(x2, v2);

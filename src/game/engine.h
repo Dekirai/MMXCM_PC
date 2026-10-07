@@ -27,16 +27,39 @@ struct RECT {
 };
 
 // Accessor for the untyped work areas of tasks and commands: the original
-// code addresses these fields by byte offset.
-#define MMX_AT_ACCESSOR                                                               \
+// code addresses these fields by byte offset. ref<T> is a plain reference
+// for hand-written code that names a field.
+#define MMX_REF_ACCESSOR                                                              \
     template <typename T>                                                             \
-    T& at(u32 offset) {                                                               \
+    T& ref(u32 offset) {                                                              \
         return *reinterpret_cast<T*>(reinterpret_cast<u8*>(this) + offset);           \
     }                                                                                 \
     template <typename T>                                                             \
     const T& at(u32 offset) const {                                                   \
         return *reinterpret_cast<const T*>(reinterpret_cast<const u8*>(this) + offset); \
     }
+#ifdef MMXCM_WIDTH_CHECK
+// Width-check builds see the scalar work fields through MemRef, so mixed-size
+// accesses to them are reported too (not 64-bit ones: MemRef keeps the
+// console's word order for those, task work holds them natively).
+#include "game/memory.h"
+#define MMX_AT_ACCESSOR                                                               \
+    MMX_REF_ACCESSOR                                                                  \
+    template <typename T>                                                             \
+    decltype(auto) at(u32 offset) {                                                   \
+        if constexpr ((std::is_arithmetic_v<T> || std::is_pointer_v<T>) && sizeof(T) <= 4) \
+            return MemRef<T>{reinterpret_cast<std::uintptr_t>(this) + offset};        \
+        else                                                                          \
+            return ref<T>(offset);                                                    \
+    }
+#else
+#define MMX_AT_ACCESSOR                                                               \
+    MMX_REF_ACCESSOR                                                                  \
+    template <typename T>                                                             \
+    T& at(u32 offset) {                                                               \
+        return ref<T>(offset);                                                        \
+    }
+#endif
 
 // ------------------------------------------------------------------- tasks
 

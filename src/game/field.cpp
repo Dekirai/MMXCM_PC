@@ -432,8 +432,8 @@ void world(task_st* t) {
 // Stage 2 escape countdown and the stage 5 alarm / stage-select timers.
 void time_count(task_st* t) {
     s8& mode = t->mode;
-    u8& sub = t->at<u8>(25);
-    s16& alpha = t->at<s16>(40);
+    u8& sub = t->ref<u8>(25);
+    s16& alpha = t->ref<s16>(40);
     if (g_stage == 2 && g_scenario == 2 && !check_flag(747)) {
         if (g_areaTimer <= 0) return;
         if (g_area >= 10) {
@@ -548,7 +548,7 @@ void time_count(task_st* t) {
         if (!g_dispMode || g_area > 2 || g_pauseCount) return;
         s32 on = check_on(rdf32(gc<u8>(0x8024B9F0)), rdf32(gc<u8>(0x8024B9F4)), rdf32(gc<u8>(0x8024B9F8)),
                           rdf32(gc<u8>(0x8024B9FC)));
-        u8& caught = t->at<u8>(28);
+        u8& caught = t->ref<u8>(28);
         auto alarm = [&] {
             Se_Off(0, 61);
             Se_On(0, 105, nullptr);

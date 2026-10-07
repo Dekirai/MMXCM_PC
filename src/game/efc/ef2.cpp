@@ -2832,7 +2832,7 @@ void eparts1083_move(task_st* t) {
     v26 = 0.0f;
     t->at<f32>(60) = 2.0f;
     t->at<u8>(28) = P(mem<u32>(t->at<u32>(196)));
-    t->at<u8>(29) = P(mem<u8>(mem<u32>(v8 + 196)) & 0xEF);
+    t->at<u8>(29) = P(static_cast<u8>(mem<u32>(mem<u32>(v8 + 196))) & 0xEF);
     t->at<f32>(44) = v26;
     t->at<f32>(48) = v26;
     t->at<f32>(52) = v26;

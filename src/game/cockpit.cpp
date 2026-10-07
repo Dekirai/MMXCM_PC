@@ -78,9 +78,9 @@ void stage_name(task_st* t) {
         return;
     }
     if (g_pauseCount) return;
-    s16& alpha = t->at<s16>(40);
-    s16& height = t->at<s16>(42);
-    s32& counter = t->at<s32>(32);
+    s16& alpha = t->ref<s16>(40);
+    s16& height = t->ref<s16>(42);
+    s32& counter = t->ref<s32>(32);
     switch (t->mode) {
     case 0:  // short delay
         if (counter++ == 9) ++t->mode;

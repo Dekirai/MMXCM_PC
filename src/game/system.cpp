@@ -16,7 +16,7 @@ MMX_BSS(s32, g_rgb60Asked, 0x805ABCCC);
 
 // Common task fields used by the boot tasks.
 inline s32& child_done(task_st* t) { return t->child_done; }
-inline s32& timer(task_st* t) { return t->at<s32>(32); }
+inline s32& timer(task_st* t) { return t->ref<s32>(32); }
 
 void lang_check(task_st* t);
 void eurgb60_check(task_st* t);
@@ -200,7 +200,7 @@ void make_system() {
 namespace {
 void eurgb60_check(task_st* t) {
     u8 mode = static_cast<u8>(t->mode);
-    s16& sel = t->at<s16>(40);
+    s16& sel = t->ref<s16>(40);
     switch (mode) {
     case 0xFF:
         if (!arc_sync(0)) {
@@ -310,7 +310,7 @@ void startlogo(task_st* t) {
 }
 
 void lang_check(task_st* t) {
-    s16& sel = t->at<s16>(40);
+    s16& sel = t->ref<s16>(40);
     if (t->mode == 1) {
         if (!check_fade()) {
             g_language = sel;

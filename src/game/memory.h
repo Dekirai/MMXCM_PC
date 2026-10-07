@@ -142,6 +142,10 @@ struct MemRef {
         return *this = static_cast<T>(reinterpret_cast<std::uintptr_t>(p));
     }
     u8* ptr() const { return reinterpret_cast<u8*>(a); }
+#ifdef MMXCM_WIDTH_CHECK
+    // task/command work fields are MemRefs in width-check builds
+    T* operator&() const { return reinterpret_cast<T*>(a); }
+#endif
 #define MMX_MEMREF_OP(op)                      template <typename U>                      MemRef& operator op##=(U v) {                  return *this = static_cast<T>(get() op v);     }
     MMX_MEMREF_OP(+)
     MMX_MEMREF_OP(-)
