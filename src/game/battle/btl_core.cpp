@@ -5346,7 +5346,7 @@ s32 b_act_trg(u8* a1, u8* a2, task_st* t) {
       mem<u32>(G<s32>(0x805ABDF8) + 616952) = P(at<s16>(a2, 12));
       mem<u32>(G<s32>(0x805ABDF8) + 1940936) = 0;
       t->child_done = 0;
-      mem<u32>(b_make_task(mem<u32>((u32)(v5) + 4 * (58)), P(t), P(t->at<u32>(20) + 1)) + 140) = P(mem<u32>(G<s32>(0x805ABDF8) + 614712));
+      mem<u32>(b_make_task(P(mem<u32>(reinterpret_cast<u8*>(v5) + 232)), P(t), P(t->at<u32>(20) + 1)) + 140) = P(mem<u32>(G<s32>(0x805ABDF8) + 614712));
       a1 = P((u8*)v5[2]);
       v5[2] = (u8)a1 + 1;
     }

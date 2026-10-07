@@ -15271,7 +15271,7 @@ void effect083_move(task_st* t) {
     f64 v12 = 0;
     u8* v13 = nullptr;
 
-  v3 = P(*(&t->at<u8>(200)));
+  v3 = P(t->at<u32>(200));
   result = (s32)&g_frameCount;
   if ( !g_pauseCount )
   {
@@ -15799,7 +15799,7 @@ void effect087_move(task_st* t) {
     f64 v5 = 0;
     f64 v6 = 0;
 
-  v3 = P(*(&t->at<u8>(200)));
+  v3 = P(t->at<u32>(200));
   result = (s32)&g_frameCount;
   if ( !g_pauseCount )
   {

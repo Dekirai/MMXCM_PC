@@ -61,7 +61,9 @@ void width_note_forget(std::uintptr_t a, int n);
 #define MMX_WIDTH_STORE(a, n) width_note_store(a, n)
 #define MMX_WIDTH_LOAD(a, n) width_note_load(a, n)
 #define MMX_WIDTH_FORGET(a, n) width_note_forget(a, n)
+#define MMX_MR_INLINE __forceinline  // reports name the accessing function
 #else
+#define MMX_MR_INLINE
 #define MMX_WIDTH_STORE(a, n) ((void)0)
 #define MMX_WIDTH_LOAD(a, n) ((void)0)
 #define MMX_WIDTH_FORGET(a, n) ((void)0)
@@ -71,7 +73,7 @@ template <typename T>
 struct MemRef {
     std::uintptr_t a;
     using V = std::conditional_t<std::is_pointer_v<T>, u32, T>;
-    static V load(std::uintptr_t addr) {
+    MMX_MR_INLINE static V load(std::uintptr_t addr) {
         if constexpr (sizeof(V) == 1) {
             if (!be_region(addr)) MMX_WIDTH_LOAD(addr, 1);
             return *reinterpret_cast<const V*>(addr);
@@ -85,7 +87,7 @@ struct MemRef {
             return *reinterpret_cast<const V*>(addr);
         }
     }
-    static void store(std::uintptr_t addr, V v) {
+    MMX_MR_INLINE static void store(std::uintptr_t addr, V v) {
         if constexpr (sizeof(V) == 1) {
             if (!be_region(addr)) MMX_WIDTH_STORE(addr, 1);
             *reinterpret_cast<V*>(addr) = v;
@@ -99,13 +101,13 @@ struct MemRef {
             *reinterpret_cast<V*>(addr) = v;
         }
     }
-    T get() const {
+    MMX_MR_INLINE T get() const {
         if constexpr (std::is_pointer_v<T>)
             return reinterpret_cast<T>(static_cast<std::uintptr_t>(load(a)));
         else
             return load(a);
     }
-    operator T() const { return get(); }
+    MMX_MR_INLINE operator T() const { return get(); }
     template <typename U, typename = std::enable_if_t<std::is_arithmetic_v<U> && !std::is_same_v<U, T>>>
     explicit operator U() const {
         return static_cast<U>(get());
@@ -115,14 +117,14 @@ struct MemRef {
     explicit(!(std::is_integral_v<TT> && sizeof(TT) == 4)) operator U*() const {
         return reinterpret_cast<U*>(static_cast<std::uintptr_t>(static_cast<std::intptr_t>(get())));
     }
-    MemRef& operator=(T v) {
+    MMX_MR_INLINE MemRef& operator=(T v) {
         if constexpr (std::is_pointer_v<T>)
             store(a, static_cast<V>(reinterpret_cast<std::uintptr_t>(v)));
         else
             store(a, v);
         return *this;
     }
-    MemRef& operator=(const MemRef& o) { return *this = o.get(); }
+    MMX_MR_INLINE MemRef& operator=(const MemRef& o) { return *this = o.get(); }
     MemRef& operator=(AnyPtr p) { return *this = static_cast<T>(p.v); }
     template <typename N, typename = std::enable_if_t<std::is_same_v<N, std::nullptr_t>>>
     MemRef& operator=(N) {
@@ -146,7 +148,7 @@ struct MemRef {
     // task/command work fields are MemRefs in width-check builds
     T* operator&() const { return reinterpret_cast<T*>(a); }
 #endif
-#define MMX_MEMREF_OP(op)                      template <typename U>                      MemRef& operator op##=(U v) {                  return *this = static_cast<T>(get() op v);     }
+#define MMX_MEMREF_OP(op)                      template <typename U>                      MMX_MR_INLINE MemRef& operator op##=(U v) {                  return *this = static_cast<T>(get() op v);     }
     MMX_MEMREF_OP(+)
     MMX_MEMREF_OP(-)
     MMX_MEMREF_OP(*)
@@ -158,14 +160,14 @@ struct MemRef {
     MMX_MEMREF_OP(<<)
     MMX_MEMREF_OP(>>)
 #undef MMX_MEMREF_OP
-    MemRef& operator++() { return *this = static_cast<T>(get() + 1); }
-    MemRef& operator--() { return *this = static_cast<T>(get() - 1); }
-    T operator++(int) {
+    MMX_MR_INLINE MemRef& operator++() { return *this = static_cast<T>(get() + 1); }
+    MMX_MR_INLINE MemRef& operator--() { return *this = static_cast<T>(get() - 1); }
+    MMX_MR_INLINE T operator++(int) {
         T old = get();
         *this = static_cast<T>(old + 1);
         return old;
     }
-    T operator--(int) {
+    MMX_MR_INLINE T operator--(int) {
         T old = get();
         *this = static_cast<T>(old - 1);
         return old;

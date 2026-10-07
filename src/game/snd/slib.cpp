@@ -4860,11 +4860,11 @@ s32 smgrAllocateStereo(s32 a1, s32 a2, char a3, char a4, s32 a5, char a6, s32 a7
       v48[1986] = a4;
       v47[285] = a6;
       reinterpret_cast<char*>((u32)(v53))[285] = a6;
-      DVDOpen(P(mem<u32>(mem<u32>((u32)(v52) + 4 * (4)))), P((DVDFileInfo *)v52 + 2));
-      DVDOpen(P(mem<u32>(mem<u32>((u32)(v52) + 4 * (4)))), P((DVDFileInfo *)v52 + 3));
+      DVDOpen(P(mem<u32>(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v52))) + 16))), P((DVDFileInfo *)v52 + 2));
+      DVDOpen(P(mem<u32>(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v52))) + 16))), P((DVDFileInfo *)v52 + 3));
       mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v52))) + 244) = P(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v52))) + 168) + 96);
-      DVDOpen(P(mem<u32>(mem<u32>((u32)(v53) + 4 * (4)))), P((DVDFileInfo *)v53 + 2));
-      DVDOpen(P(mem<u32>(mem<u32>((u32)(v53) + 4 * (4)))), P((DVDFileInfo *)v53 + 3));
+      DVDOpen(P(mem<u32>(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v53))) + 16))), P((DVDFileInfo *)v53 + 2));
+      DVDOpen(P(mem<u32>(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v53))) + 16))), P((DVDFileInfo *)v53 + 3));
       mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v53))) + 244) = P(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v53))) + 168) + 96);
       if ( a7 < 0 )
       {
@@ -5046,8 +5046,8 @@ s32 smgrAllocateMonoral(s32 a1, char a2, char a3, char a4, s32 a5, char a6, s32 
     v29[1761] = a3;
     v29[1762] = a4;
     v28[285] = a6;
-    DVDOpen(P(mem<u32>(mem<u32>((u32)(v33) + 4 * (4)))), P((DVDFileInfo *)v33 + 2));
-    DVDOpen(P(mem<u32>(mem<u32>((u32)(v33) + 4 * (4)))), P((DVDFileInfo *)v33 + 3));
+    DVDOpen(P(mem<u32>(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v33))) + 16))), P((DVDFileInfo *)v33 + 2));
+    DVDOpen(P(mem<u32>(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v33))) + 16))), P((DVDFileInfo *)v33 + 3));
     mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v33))) + 244) = P(mem<u32>(reinterpret_cast<u8*>(static_cast<std::uintptr_t>((u32)(v33))) + 168) + 96);
     if ( a7 < 0 )
     {
