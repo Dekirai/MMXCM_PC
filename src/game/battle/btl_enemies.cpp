@@ -6383,18 +6383,19 @@ void em1c_chg_req(task_st* t) {
       ++v4[2];
       mem<u16>(v6 + 44) = 2;
       mem<u16>(v6 + 46) = 255;
-      at<u32>(v4, 148) = 1;
+      at<u16>(v4, 148) = 0;
+      at<u16>(v4, 150) = 1;
       at<u16>(v4, 152) = 1;
       mem<u8>(v6 + 48) = 16;
     }
   }
-  result = static_cast<s16>(at<u32>(v4, 148) >> 16);
-  at<u32>(v4, 148) = static_cast<u32>((at<u32>(v4, 148) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(P(result + 8))) & 0xFFFFu) << 16));
-  if ( static_cast<s16>(at<u32>(v4, 148) >> 16) > 255 )
-    at<u32>(v4, 148) = static_cast<u32>((at<u32>(v4, 148) & ~(0xFFFFu << 16)) | ((static_cast<u32>(static_cast<u16>(255)) & 0xFFFFu) << 16));
-  if ( static_cast<u16>(at<u32>(v4, 148) >> 0) )
+  result = at<s16>(v4, 148);
+  at<u16>(v4, 148) = P(result + 8);
+  if ( at<s16>(v4, 148) > 255 )
+    at<u16>(v4, 148) = 255;
+  if ( at<u16>(v4, 150) )
   {
-    v12 = static_cast<s16>(at<u32>(v4, 148) >> 16) | mem<u32>(v6 + 32) & 0xFFFFFF00;
+    v12 = at<s16>(v4, 148) | mem<u32>(v6 + 32) & 0xFFFFFF00;
     color__FUlUl = b_get_color(P(mem<u32>(G<s32>(0x805ABDF8) + 614648)), 0x707070FFu);
     v14 = mem<s16>(v6 + 234);
     v15 = color__FUlUl;
