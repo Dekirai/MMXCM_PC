@@ -2519,7 +2519,7 @@ f32 make_hahen(s32 a1, u8* a2, f64 a3, f64 a4, f64 a5, f64 a6, u32 a7, task_st* 
     {
       v36 = rnd(20) ^ 0x80000000;
       a3 = (f32)(65536.0f * (f32)((f32)((f64)(s32)(((u32)(s64)(v36)) ^ 0x80000000)) / 100.0f));
-      mem<u32>(v25 + 58) = P((u16)(s32)(a3 / 360.0));
+      { const u32 mw_ = static_cast<u32>(P((u16)(s32)(a3 / 360.0))); mem<u16>(v25 + 58) = static_cast<u16>(mw_ >> 16); mem<u16>(v25 + 60) = static_cast<u16>(mw_ >> 0); }
     }
     else
     {

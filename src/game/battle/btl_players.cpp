@@ -6020,7 +6020,8 @@ s32 pl06_syokan_alloc(u8* a1) {
       do
       {
         mem<u16>(at<u32>(v13, 42652) + 8) = 0;
-        mem<u32>(at<u32>(v13, 42652) + 12) = 1;
+        mem<u16>(at<u32>(v13, 42652) + 12) = 0;
+        mem<u16>(at<u32>(v13, 42652) + 14) = 1;
         set_chr_anim(P(mem<u32>(reinterpret_cast<u8*>(v13) + 42652)));
         ++v12;
         v13 += 4;
