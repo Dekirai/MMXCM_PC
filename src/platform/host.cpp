@@ -60,6 +60,7 @@ void load_settings() {
         else if (key == "fullscreen") g_config.fullscreen = value == "1" || value == "true";
         else if (key == "stretch") g_config.stretch = value == "1" || value == "true";
         else if (key == "deflicker") g_config.deflicker = value == "1" || value == "true";
+        else if (key == "dvd_timing") g_config.dvdTiming = value == "1" || value == "true";
         else if (key == "language") g_config.language = std::atoi(value.c_str());
         else if (key == "width") g_config.windowWidth = std::atoi(value.c_str());
         else if (key == "height") g_config.windowHeight = std::atoi(value.c_str());
@@ -349,6 +350,7 @@ int main(int argc, char** argv) {
         else if (a == "--screenshot") g_config.screenshotPath = next();
         else if (a == "--input") g_config.inputScript = next();
         else if (a == "--turbo") g_config.turbo = true;
+        else if (a == "--dvd-timing") g_config.dvdTiming = true;
         else if (a == "--shot-every") g_config.shotEvery = std::atoi(next().c_str());
         else if (a == "--trace-tasks") g_config.traceTasks = std::atoi(next().c_str());
         else if (a == "--trace-draw") g_config.traceDraw = std::atoi(next().c_str());

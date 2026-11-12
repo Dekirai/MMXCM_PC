@@ -1,5 +1,6 @@
 // DVD file access on the extracted disc. Reads are queued and completed at
-// the next retrace, like the asynchronous hardware reads the game expects.
+// the next retrace, like the asynchronous hardware reads the game expects,
+// or (dvd_timing) when the console's drive would have finished them.
 #include "platform/sdk/dolphin.h"
 
 #include "common/log.h"
@@ -7,9 +8,13 @@
 #include "platform/gx/gx.h"
 #include "platform/host.h"
 
+#include <algorithm>
+#include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <deque>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace {
@@ -17,6 +22,7 @@ namespace {
 struct OpenFile {
     FILE* file = nullptr;
     std::string name;
+    u64 discOffset = 0;  // where the file starts on the disc (FST)
 };
 std::vector<OpenFile> g_files(1);
 // The disc file a DVDFileInfo block was last opened on.
@@ -28,8 +34,151 @@ struct Request {
     s32 length;
     s32 offset;
     DVDCallback callback;
+    u64 start = 0;  // drive timing: emulated time the command was issued
+    u64 due = 0;    // and when it completes
+    bool started = false;
 };
 std::deque<Request> g_queue;
+
+// ------------------------------------------------------------ drive timing
+// Dolphin's model of the GameCube drive: seek time from the head travel,
+// rotational latency, CAV read speed (2.1 MiB/s inside to 3.325 MiB/s
+// outside) and the 1 MiB read-ahead buffer that answers following reads at
+// 32 MiB/s. Times in seconds.
+namespace drive {
+constexpr double kDensityBytes = 0x118240000;  // one disc layer at the DVD data density
+constexpr double kInnerRadius = 0.024, kLayerOuterRadius = 0.058, kGcOuterRadius = 0.038;
+constexpr double kTrackPitch = 0.00000074;
+constexpr double kInnerSpeed = 1024 * 1024 * 2.1, kOuterSpeed = 1024 * 1024 * 3.325;
+constexpr double kRotationsPerSecond = 28.5;
+constexpr double kCommandLatency = 600e-6;
+constexpr u64 kBlock = 0x8000;  // ECC block
+constexpr u64 kBuffer = 1024 * 1024;
+constexpr double kBufferRate = 32 * 1024 * 1024;
+
+double radius(u64 offset) {
+    return std::sqrt(static_cast<double>(offset) / kDensityBytes *
+                         (kLayerOuterRadius * kLayerOuterRadius - kInnerRadius * kInnerRadius) +
+                     kInnerRadius * kInnerRadius);
+}
+double seek_time(u64 from, u64 to) {
+    const double d = std::fabs(radius(from) - radius(to));
+    return d < 0.001 ? d * 50 + 0.035 : d * 4.5 + 0.075;
+}
+double rotational_latency(u64 offset, double time) {
+    const double target = std::fmod(radius(offset) / kTrackPitch, 1.0);
+    const double start = std::fmod(time * kRotationsPerSecond, 1.0);
+    return std::fmod(target + 1.0 - start, 1.0) / kRotationsPerSecond;
+}
+double raw_read_time(u64 offset, u64 length) {
+    const double r = radius(offset + length / 2);
+    const double speed =
+        (r - kInnerRadius) / (kGcOuterRadius - kInnerRadius) * (kOuterSpeed - kInnerSpeed) + kInnerSpeed;
+    return static_cast<double>(length) / speed;
+}
+
+// Read-ahead state: the drive keeps reading after a command until the
+// buffer holds 1 MiB past the last block.
+u64 g_bufStartOffset = 0, g_bufEndOffset = 0;
+double g_bufStartTime = 0, g_bufEndTime = 0;
+
+// Seconds a read command issued at `now` takes.
+double read(double now, u64 offset, u64 length) {
+    u64 bufStart = 0, bufEnd = 0, head = 0;
+    u64 block = offset & ~(kBlock - 1);
+    const u64 first = block;
+    if (g_bufStartTime != g_bufEndTime) {
+        bufStart = g_bufEndOffset > kBuffer ? g_bufEndOffset - kBuffer : 0;
+        if (now >= g_bufEndTime) {
+            bufEnd = g_bufEndOffset;
+        } else {
+            const double part = (now - g_bufStartTime) / (g_bufEndTime - g_bufStartTime);
+            bufEnd = g_bufStartOffset +
+                     (static_cast<u64>(part * static_cast<double>(g_bufEndOffset - g_bufStartOffset)) & ~(kBlock - 1));
+        }
+        head = bufEnd;
+        if (block < bufStart) bufStart = bufEnd = 0;  // reading before the buffer drops it
+    }
+    double t = kCommandLatency;
+    bool seek = false;
+    do {
+        const u64 chunk = std::min(((offset + 1 + kBlock - 1) & ~(kBlock - 1)) - offset, length);
+        if (block >= bufStart && block < bufEnd) {
+            t += static_cast<double>(chunk) / kBufferRate;
+        } else {
+            if (block != head) {
+                seek = true;
+                t += seek_time(head, block);
+                t += rotational_latency(block, now + t);
+            } else {
+                t += raw_read_time(block, kBlock);
+            }
+            head = block + kBlock;
+        }
+        offset += chunk;
+        length -= chunk;
+        block += kBlock;
+    } while (length > 0);
+    // The blocks kept for later reads: the last one, the one before it and
+    // everything after it; reading the first two again keeps the buffer.
+    const u64 last = block;
+    if (!(last - bufStart <= 2 * kBlock && bufStart != bufEnd)) {
+        g_bufStartOffset = last >= bufEnd ? last : bufEnd;
+        g_bufEndOffset = last + kBuffer - 2 * kBlock;
+        if (seek) g_bufEndOffset = std::max(g_bufEndOffset, first + kBuffer);
+        g_bufStartTime = now + t;
+        g_bufEndTime = g_bufStartTime + raw_read_time(g_bufStartOffset, g_bufEndOffset - g_bufStartOffset);
+    }
+    return t;
+}
+}  // namespace drive
+
+u64 g_driveFree = 0;      // emulated time the drive finishes its last command
+u64 g_callbackTime = 0;   // while a read callback runs: the time it completed
+
+// Disc offsets of the files from sys/fst.bin, by lower-case path.
+std::unordered_map<std::string, u64> g_discOffsets;
+
+std::string disc_key(std::string name) {
+    while (!name.empty() && name[0] == '/') name.erase(0, 1);
+    for (char& c : name) c = c == '\\' ? '/' : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return name;
+}
+
+void load_fst() {
+    static bool loaded = false;
+    if (loaded) return;
+    loaded = true;
+    FILE* f = nullptr;
+    _wfopen_s(&f, (host_config().gameRoot / "sys" / "fst.bin").wstring().c_str(), L"rb");
+    if (!f) {
+        log_warn("dvd timing: sys/fst.bin is missing, reads take no time");
+        return;
+    }
+    std::vector<u8> fst;
+    u8 buf[4096];
+    for (size_t n; (n = std::fread(buf, 1, sizeof(buf), f)) > 0;) fst.insert(fst.end(), buf, buf + n);
+    std::fclose(f);
+    auto be32 = [&](size_t o) -> u32 {
+        return o + 4 <= fst.size() ? (u32{fst[o]} << 24) | (u32{fst[o + 1]} << 16) | (u32{fst[o + 2]} << 8) | fst[o + 3] : 0;
+    };
+    const u32 count = be32(8);
+    const size_t strings = 12 * static_cast<size_t>(count);
+    std::vector<std::pair<u32, std::string>> dirs = {{count, ""}};  // end entry, path
+    for (u32 i = 1; i < count && strings < fst.size(); ++i) {
+        while (dirs.size() > 1 && i >= dirs.back().first) dirs.pop_back();
+        const u32 w0 = be32(12 * i);
+        const size_t s = strings + (w0 & 0xFFFFFF);
+        if (s >= fst.size()) break;
+        std::string name;
+        for (size_t j = s; j < fst.size() && fst[j]; ++j) name += static_cast<char>(fst[j]);
+        const std::string path = dirs.back().second + name;
+        if (w0 >> 24)
+            dirs.emplace_back(be32(12 * i + 8), path + "/");
+        else
+            g_discOffsets[disc_key(path)] = be32(12 * i + 4);
+    }
+}
 
 OpenFile* file_of(DVDFileInfo* info) {
     // file info blocks may lie in big-endian game memory: go through mem<>
@@ -71,6 +220,11 @@ bool open_into(const std::string& fileName, DVDFileInfo* info) {
     }
     g_files[index].file = f;
     g_files[index].name = fileName;
+    if (host_config().dvdTiming) {
+        load_fst();
+        auto it = g_discOffsets.find(disc_key(fileName));
+        g_files[index].discOffset = it != g_discOffsets.end() ? it->second : 0;
+    }
     mem<u32>(&info->cb.data[0]) = index;
     mem<u32>(&info->length) = static_cast<u32>(size);
     return true;
@@ -128,12 +282,23 @@ void cancel_request(const Request& r) {
 
 int DVDReadAsyncPrio(DVDFileInfo* info, void* addr, s32 length, s32 offset, DVDCallback callback, s32) {
     forget_cancel(info);
-    g_queue.push_back(Request{info, addr, length, offset, callback});
+    Request r{info, addr, length, offset, callback};
+    r.start = g_callbackTime ? g_callbackTime : os_emu_time();
+    g_queue.push_back(r);
     return 1;
 }
 
 int DVDReadPrio(DVDFileInfo* info, void* addr, s32 length, s32 offset, s32) {
     forget_cancel(info);
+    if (host_config().dvdTiming) {
+        // The CPU waits for these on the console; only the drive state follows.
+        if (OpenFile* f = file_of(info)) {
+            const u64 now = std::max(os_emu_time(), g_driveFree);
+            const double secs = drive::read(static_cast<double>(now) / OS_TIMER_CLOCK, f->discOffset + offset,
+                                            static_cast<u64>(length));
+            g_driveFree = now + static_cast<u64>(secs * OS_TIMER_CLOCK);
+        }
+    }
     return do_read(info, addr, length, offset);
 }
 
@@ -168,13 +333,34 @@ int DVDCancelAll() {
 int DVDCheckDisk() { return 1; }
 
 void dvd_process() {
-    // Callbacks may queue follow-up reads; complete them in the same retrace.
+    // Callbacks may queue follow-up reads; complete them in the same retrace
+    // (with dvd_timing: those whose drive time has passed by now).
+    const bool timing = host_config().dvdTiming;
+    const u64 now = os_emu_time();
     int guard = 0;
     while (!g_queue.empty() && guard++ < 100000) {
+        if (timing) {
+            Request& head = g_queue.front();
+            if (!head.started) {
+                // the drive takes one command at a time
+                head.started = true;
+                head.start = std::max(head.start, g_driveFree);
+                const OpenFile* f = file_of(head.info);
+                const double secs = f ? drive::read(static_cast<double>(head.start) / OS_TIMER_CLOCK,
+                                                    f->discOffset + static_cast<u32>(head.offset),
+                                                    static_cast<u64>(std::max(head.length, 0)))
+                                      : 0.0;
+                head.due = head.start + static_cast<u64>(secs * OS_TIMER_CLOCK);
+            }
+            if (head.due > now) break;
+            g_driveFree = head.due;
+        }
         Request r = g_queue.front();
         g_queue.pop_front();
         s32 result = do_read(r.info, r.addr, r.length, r.offset);
+        g_callbackTime = timing ? r.due : 0;
         if (r.callback) r.callback(result, r.info);
+        g_callbackTime = 0;
     }
 }
 

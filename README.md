@@ -56,8 +56,10 @@ or on the command line with `--data <folder>`.
 Other `settings.ini` keys: `scale` (internal resolution factor),
 `fullscreen`, `stretch` (fill the window instead of keeping 4:3),
 `deflicker` (the console's vertical filter on the picture, softer like on a
-TV; off by default), `language` (console system language: 0 English,
-1 German, 2 French) and `width` / `height` (window size).
+TV; off by default), `dvd_timing` (loading takes as long as with the
+console's disc drive; off by default, loads are near instant), `language`
+(console system language: 0 English, 1 German, 2 French) and `width` /
+`height` (window size).
 
 ### Controls
 
@@ -93,6 +95,7 @@ fast-forwards.
 | `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |
 | `--debug-text`, `--trace-tasks N`, `--trace-draw N` | development diagnostics |
 | `--force-seed N` | the game's random state is reset to N every frame (comparisons with other runs) |
+| `--dvd-timing` | as `dvd_timing` in `settings.ini` |
 
 Saves go to `save/cardA/` next to the executable; the log is written to
 `mmxcm.log`.

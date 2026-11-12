@@ -190,6 +190,8 @@ int DVDCancelAll();
 int DVDCheckDisk();
 // Port: completes queued asynchronous reads (called once per retrace).
 void dvd_process();
+// Port: the emulated clock (OS timer ticks) that retraces and alarms advance.
+u64 os_emu_time();
 
 // ------------------------------------------------------------ ar / arq
 u32 ARInit(u32* stackIndexAddr, u32 numEntries);

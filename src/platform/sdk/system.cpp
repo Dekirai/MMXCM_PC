@@ -91,6 +91,8 @@ void run_timers(u64 until) {
 }
 }  // namespace
 
+u64 os_emu_time() { return g_emuTime; }
+
 void OSCreateAlarm(void* alarm) { OSCancelAlarm(alarm); }
 
 void OSSetAlarm(void* alarm, OSTime tick, u32 handler) {

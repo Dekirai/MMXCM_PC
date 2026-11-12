@@ -89,7 +89,11 @@ with `--turbo`) and advances an emulated clock by one field. OS alarms
 fire from that clock, so the sound driver, MusyX and the game run in lockstep
 and a run with the same input script is reproducible frame by frame. DVD
 reads and memory card operations complete at the next retrace and then run
-their callbacks, as asynchronous hardware calls did.
+their callbacks, as asynchronous hardware calls did. With `dvd_timing` a read
+completes when the console's drive would have finished it instead: the files'
+disc positions come from `sys/fst.bin`, and the drive model is Dolphin's (seek
+time from the head travel, rotational latency, CAV read speed and the 1 MiB
+read-ahead buffer), so loads take as long as on the console.
 
 ## Graphics
 
@@ -150,7 +154,9 @@ The original game running in Dolphin serves as the reference: the same
 input scripts are replayed there as input movies (the debug boot targets set
 by an Action Replay code), and the port's screenshots are matched against
 Dolphin's frame dumps, allowing for different load times. Cut scenes, menus,
-field areas and battles were compared this way. `--force-seed N` resets the
+field areas and battles were compared this way; the port runs with
+`--dvd-timing` there, so inputs reach both games at the same moment after a
+load. `--force-seed N` resets the
 game's random state every frame, like an Action Replay code that writes the
 seed in Dolphin, so both runs make the same random decisions. Note that
 Dolphin skips CPU access to the EFB by default (Z peeks return 0, which hides
