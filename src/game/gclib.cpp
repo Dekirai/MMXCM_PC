@@ -294,7 +294,7 @@ void get_control(s32 chan) {
     } else {
         if (p.stickLevel > 7) p.stickLevel = 7;
         f32 a = static_cast<f32>(msl_atan2(static_cast<f64>(ps.stickX), static_cast<f64>(ps.stickY)));
-        p.stickAngle = static_cast<s16>(static_cast<s32>(32768.0f * a / kPi));
+        p.stickAngle = static_cast<s16>(static_cast<s32>(ppc_fdivs(ppc_fmuls(32768.0f, a), kPi)));
     }
     p.cstickLevel = stick_level(ps.substickX, ps.substickY, 6);
     if (p.cstickLevel <= 0) {
@@ -302,7 +302,7 @@ void get_control(s32 chan) {
     } else {
         if (p.cstickLevel > 7) p.cstickLevel = 7;
         f32 a = static_cast<f32>(msl_atan2(static_cast<f64>(ps.substickX), static_cast<f64>(ps.substickY)));
-        p.cstickAngle = static_cast<s16>(static_cast<s32>(32768.0f * a / kPi));
+        p.cstickAngle = static_cast<s16>(static_cast<s32>(ppc_fdivs(ppc_fmuls(32768.0f, a), kPi)));
     }
     u16 buttons = ps.button;
     if (ps.triggerL >= 0x40) buttons |= BTN_L;
@@ -436,7 +436,7 @@ void get_lagrange(f32* t, VECTOR3D* p, s16 count, f32 at, f32* x, f32* y, f32* z
 f32 get_sqrt(f32 v) { return gekko_sqrt(v); }
 s32 get_atan2(f32 y, f32 x) {
     f32 a = static_cast<f32>(msl_atan2(static_cast<f64>(y), static_cast<f64>(x)));
-    return static_cast<s32>(32768.0f * a / kPi);
+    return static_cast<s32>(ppc_fdivs(ppc_fmuls(32768.0f, a), kPi));
 }
 f32 get_tan(s16 a) { return static_cast<f32>(msl_tan(angle_to_rad(a))); }
 f32 get_cos(s16 a) { return static_cast<f32>(msl_cos(angle_to_rad(a))); }
