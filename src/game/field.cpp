@@ -247,17 +247,19 @@ void player(task_st* t) {
 
 void eye(task_st*) {
     if (!g_pauseCount) {
-        f32 dx = g_plX - g_eyeX, dz = g_plZ - g_eyeZ;
+        // float math as the original's single-precision instructions
+        // (fsubs/fmadds/...), so no compiler-dependent x87 intermediates
+        const f32 dx = ppc_fsubs(g_plX, g_eyeX), dz = ppc_fsubs(g_plZ, g_eyeZ);
         s16 yaw = get_atan2(dx, dz);
-        f32 dist = get_sqrt(dx * dx + dz * dz);
+        const f32 dist = get_sqrt(ppc_fmadds(dx, dx, ppc_fmuls(dz, dz)));
         f32 distDiv = 9.0f, slopeDiv = 4.0f, slopeRelax = 32.0f;
         g_eyeYaw = static_cast<s16>(g_eyeYaw + static_cast<s16>(yaw - g_eyeYaw) / 8);
         const PadState& pad = g_pad[0];
         if ((g_plMode && g_plMode != 1) || pad.cstickLevel <= 4) {
             if (g_eyeFlags & 1) {
-                f32 dh = g_eyeHeightTarget - g_eyeHeight;
+                const f32 dh = ppc_fsubs(g_eyeHeightTarget, g_eyeHeight);
                 s16 d = static_cast<s16>(g_eyeTurnTo - g_eyeTurnFrom);
-                g_eyeHeight = dh * 0.0625f + g_eyeHeight;
+                g_eyeHeight = ppc_fmadds(dh, 0.0625f, g_eyeHeight);
                 yaw = static_cast<s16>(yaw + d / 16);
                 g_eyeYaw = static_cast<s16>(g_eyeYaw + d / 16);
                 g_eyeTurnFrom = static_cast<s16>(g_eyeTurnFrom + d / 16);
@@ -293,50 +295,55 @@ void eye(task_st*) {
             slopeRelax = 1.0f;
         }
         f32 free;
-        clg_wall_check3(g_plX, -3000.0f + g_plY, g_plZ, yaw, g_eyeDist, &free);
+        clg_wall_check3(g_plX, ppc_fadds(-3000.0f, g_plY), g_plZ, yaw, g_eyeDist, &free);
         f32 d;
         if (free >= g_eyeDist) {
-            d = dist + (g_eyeDist - dist) / distDiv;
+            d = ppc_fadds(dist, ppc_fdivs(ppc_fsubs(g_eyeDist, dist), distDiv));
         } else {
-            if (distDiv != 1.0f && dist - free > 1000.0f) {
+            if (distDiv != 1.0f && ppc_fsubs(dist, free) > 1000.0f) {
                 g_eyeTurnFrom = yaw;
                 g_eyeFlags |= 2;
                 g_eyeTurnTo = g_plYaw;
             }
-            d = dist + (free - dist) / distDiv;
+            d = ppc_fadds(dist, ppc_fdivs(ppc_fsubs(free, dist), distDiv));
         }
         if (!g_word219C) g_plInputYaw = g_eyeYaw;
-        g_eyeX = -d * get_sin(yaw) + g_plX;
-        g_eyeZ = -d * get_cos(yaw) + g_plZ;
-        g_eyeY = g_plY + g_eyeHeight;
+        g_eyeX = ppc_fmadds(-d, get_sin(yaw), g_plX);
+        g_eyeZ = ppc_fmadds(-d, get_cos(yaw), g_plZ);
+        g_eyeY = ppc_fadds(g_plY, g_eyeHeight);
         if (g_plCollide || g_plMode == 3) {
             f32 front = 0.0f, back = 0.0f;
-            clg_floor_check(300.0f * get_sin(g_eyeYaw) + g_plX, 300.0f * get_cos(g_eyeYaw) + g_plZ, &front, nullptr,
-                            nullptr);
-            clg_floor_check(-300.0f * get_sin(g_eyeYaw) + g_plX, -300.0f * get_cos(g_eyeYaw) + g_plZ, &back, nullptr,
-                            nullptr);
-            f32 slope = back - front;
+            clg_floor_check(ppc_fmadds(300.0f, get_sin(g_eyeYaw), g_plX), ppc_fmadds(300.0f, get_cos(g_eyeYaw), g_plZ),
+                            &front, nullptr, nullptr);
+            clg_floor_check(ppc_fmadds(-300.0f, get_sin(g_eyeYaw), g_plX), ppc_fmadds(-300.0f, get_cos(g_eyeYaw), g_plZ),
+                            &back, nullptr, nullptr);
+            f32 slope = ppc_fsubs(back, front);
             if ((slope < 0.0f ? -slope : slope) > 1000.0f) slope = 0.0f;
+            // g_eyeSlope + (k * slope - g_eyeSlope) / div, the product fused
+            auto ease = [&](f32 k, f32 div) {
+                g_eyeSlope = ppc_fadds(g_eyeSlope, ppc_fdivs(ppc_fmsubs(k, slope, g_eyeSlope), div));
+            };
             if (g_plMode == 1) {
                 if (slope < 0.0f)
-                    g_eyeSlope = g_eyeSlope + (2.0f * slope - g_eyeSlope) / slopeDiv;
+                    ease(2.0f, slopeDiv);
                 else if (slope > 0.0f)
-                    g_eyeSlope = g_eyeSlope + (6.0f * slope - g_eyeSlope) / slopeDiv;
+                    ease(6.0f, slopeDiv);
                 else
-                    g_eyeSlope = g_eyeSlope + -g_eyeSlope / slopeRelax;
+                    g_eyeSlope = ppc_fadds(g_eyeSlope, ppc_fdivs(-g_eyeSlope, slopeRelax));
             } else if (slope < 0.0f) {
-                g_eyeSlope = g_eyeSlope + (2.0f * slope - g_eyeSlope) / slopeRelax;
+                ease(2.0f, slopeRelax);
             } else if (slope > 0.0f) {
-                g_eyeSlope = g_eyeSlope + (4.0f * slope - g_eyeSlope) / slopeRelax;
+                ease(4.0f, slopeRelax);
             } else {
-                g_eyeSlope = g_eyeSlope + -g_eyeSlope / slopeRelax;
+                g_eyeSlope = ppc_fadds(g_eyeSlope, ppc_fdivs(-g_eyeSlope, slopeRelax));
             }
-            g_eyeY = g_eyeY + g_eyeSlope;
+            g_eyeY = ppc_fadds(g_eyeY, g_eyeSlope);
         }
         f32 ceil = 300000.0f;
         clg_floor_check(g_eyeX, g_eyeZ, &ceil, nullptr, nullptr);
-        if (g_eyeY > ceil - 200.0f && g_eyeY < 2000.0f + ceil) g_eyeY = ceil - 200.0f;
-        g_eyePitch = get_atan2(-((-1200.0f + g_plY - 300.0f) - g_eyeY), d);
+        const f32 below = ppc_fsubs(ceil, 200.0f);
+        if (g_eyeY > below && g_eyeY < ppc_fadds(2000.0f, ceil)) g_eyeY = below;
+        g_eyePitch = get_atan2(-ppc_fsubs(ppc_fsubs(ppc_fadds(-1200.0f, g_plY), 300.0f), g_eyeY), d);
     }
     if (!g_word219C) {
         unit_matrix(&g_eyeMatrix);
@@ -748,10 +755,10 @@ void field(task_st* t) {
         g_eyeDist = 3500.0f;
         g_eyeHeightTarget = g_eyeHeight;
         g_eyeFov = 54;
-        g_eyeX = -g_eyeDist * get_sin(g_eyeYaw) + g_plX;
-        g_eyeY = g_plY + g_eyeHeight;
-        g_eyeZ = -g_eyeDist * get_cos(g_eyeYaw) + g_plZ;
-        g_eyePitch = get_atan2(-(-1500.0f - (g_plY + g_eyeHeight)), g_eyeDist);
+        g_eyeX = ppc_fmadds(-g_eyeDist, get_sin(g_eyeYaw), g_plX);
+        g_eyeY = ppc_fadds(g_plY, g_eyeHeight);
+        g_eyeZ = ppc_fmadds(-g_eyeDist, get_cos(g_eyeYaw), g_plZ);
+        g_eyePitch = get_atan2(-ppc_fsubs(-1500.0f, g_eyeY), g_eyeDist);
         g_plInputYaw = g_eyeYaw;
         g_eyeFlags = 0;
         g_eyeSlope = 0.0f;

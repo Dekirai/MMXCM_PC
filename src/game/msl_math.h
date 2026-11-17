@@ -63,6 +63,26 @@ inline f64 ppc_fnmsub(f64 a, f64 c, f64 b) {
     return ppc_is_nan(r) ? ppc_nan_result(r, a, b, c) : -r;
 }
 
+// Single-precision ops (fadds, fsubs, fmuls, fdivs, fmadds, ...): each result
+// rounded to single. Written for hand-written code, where an expression of
+// floats could otherwise keep x87 intermediates at double precision (results
+// that change with the compiler). Computing in double and rounding once is
+// exact for + - * / (the double result is correctly rounded to single); the
+// fused forms round the exact a*c+b to double and then to single, like the
+// Gekko as Dolphin models it.
+inline f32 ppc_fadds(f32 a, f32 b) { return static_cast<f32>(static_cast<f64>(a) + static_cast<f64>(b)); }
+inline f32 ppc_fsubs(f32 a, f32 b) { return static_cast<f32>(static_cast<f64>(a) - static_cast<f64>(b)); }
+inline f32 ppc_fmuls(f32 a, f32 c) { return static_cast<f32>(static_cast<f64>(a) * static_cast<f64>(c)); }
+inline f32 ppc_fdivs(f32 a, f32 b) { return static_cast<f32>(static_cast<f64>(a) / static_cast<f64>(b)); }
+inline f32 ppc_fmadds(f32 a, f32 c, f32 b) {
+    return static_cast<f32>(std::fma(static_cast<f64>(a), static_cast<f64>(c), static_cast<f64>(b)));
+}
+inline f32 ppc_fmsubs(f32 a, f32 c, f32 b) {
+    return static_cast<f32>(std::fma(static_cast<f64>(a), static_cast<f64>(c), -static_cast<f64>(b)));
+}
+inline f32 ppc_fnmadds(f32 a, f32 c, f32 b) { return -ppc_fmadds(a, c, b); }
+inline f32 ppc_fnmsubs(f32 a, f32 c, f32 b) { return -ppc_fmsubs(a, c, b); }
+
 // Gekko's reciprocal square root estimate (frsqrte): the hardware's table
 // lookup, not 1/sqrt(x). Defined in msl_math.cpp.
 f64 ppc_frsqrte(f64 x);
