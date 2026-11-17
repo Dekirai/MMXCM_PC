@@ -2167,6 +2167,24 @@ void effect098_move(task_st* t);
 void eparts540_move(task_st* t);
 void effect099_move(task_st* t);
 void script05(task_st* t);
+f64 msl_ieee754_acos(f64 x);
+f64 msl_ieee754_atan2(f64 y, f64 x);
+f64 msl_ieee754_fmod(f64 x, f64 y);
+f64 msl_ieee754_pow(f64 x, f64 y);
+s32 msl_ieee754_rem_pio2(f64 x, f64* y);
+f64 msl_kernel_cos(f64 x, f64 y);
+s32 msl_kernel_rem_pio2(f64* x, f64* y, s32 e0, s32 nx, s32 prec, const s32* ipio2);
+f64 msl_kernel_sin(f64 x, f64 y, s32 iy);
+f64 msl_kernel_tan(f64 x, f64 y, s32 iy);
+f64 msl_atan(f64 x);
+f64 msl_copysign(f64 x, f64 y);
+f64 msl_cos(f64 x);
+f64 msl_floor(f64 x);
+f64 msl_frexp(f64 x, s32* exponent);
+f64 msl_ldexp(f64 x, s32 n);
+f64 msl_modf(f64 x, f64* integral);
+f64 msl_sin(f64 x);
+f64 msl_tan(f64 x);
 s32 seqGetPrivateId(s32 a1);
 s32 seqStartPlay(s32 a1, s32 a2, u8* a3, u32* a4, s32 a5, char a6, s16 a7);
 s32 StartPause(s32 a1);
@@ -4844,6 +4862,24 @@ const FuncEntry kFuncs[] = {
     {0x801CC500u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&eparts540_move))},
     {0x801CC6A8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&effect099_move))},
     {0x801CC7E8u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&script05))},
+    {0x802047E8u, reinterpret_cast<void*>(static_cast<f64 (*)(f64)>(&msl_ieee754_acos))},
+    {0x80204AF8u, reinterpret_cast<void*>(static_cast<f64 (*)(f64, f64)>(&msl_ieee754_atan2))},
+    {0x80204D88u, reinterpret_cast<void*>(static_cast<f64 (*)(f64, f64)>(&msl_ieee754_fmod))},
+    {0x802050C4u, reinterpret_cast<void*>(static_cast<f64 (*)(f64, f64)>(&msl_ieee754_pow))},
+    {0x80205978u, reinterpret_cast<void*>(static_cast<s32 (*)(f64, f64*)>(&msl_ieee754_rem_pio2))},
+    {0x80205D18u, reinterpret_cast<void*>(static_cast<f64 (*)(f64, f64)>(&msl_kernel_cos))},
+    {0x80205E0Cu, reinterpret_cast<void*>(static_cast<s32 (*)(f64*, f64*, s32, s32, s32, const s32*)>(&msl_kernel_rem_pio2))},
+    {0x80206C60u, reinterpret_cast<void*>(static_cast<f64 (*)(f64, f64, s32)>(&msl_kernel_sin))},
+    {0x80206D00u, reinterpret_cast<void*>(static_cast<f64 (*)(f64, f64, s32)>(&msl_kernel_tan))},
+    {0x80206F14u, reinterpret_cast<void*>(static_cast<f64 (*)(f64)>(&msl_atan))},
+    {0x8020712Cu, reinterpret_cast<void*>(static_cast<f64 (*)(f64, f64)>(&msl_copysign))},
+    {0x80207154u, reinterpret_cast<void*>(static_cast<f64 (*)(f64)>(&msl_cos))},
+    {0x80207228u, reinterpret_cast<void*>(static_cast<f64 (*)(f64)>(&msl_floor))},
+    {0x80207370u, reinterpret_cast<void*>(static_cast<f64 (*)(f64, s32*)>(&msl_frexp))},
+    {0x802073FCu, reinterpret_cast<void*>(static_cast<f64 (*)(f64, s32)>(&msl_ldexp))},
+    {0x802075C0u, reinterpret_cast<void*>(static_cast<f64 (*)(f64, f64*)>(&msl_modf))},
+    {0x802076BCu, reinterpret_cast<void*>(static_cast<f64 (*)(f64)>(&msl_sin))},
+    {0x80207794u, reinterpret_cast<void*>(static_cast<f64 (*)(f64)>(&msl_tan))},
     {0x802083B0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&seqGetPrivateId))},
     {0x80208418u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, u8*, u32*, s32, char, s16)>(&seqStartPlay))},
     {0x80208EE4u, reinterpret_cast<void*>(static_cast<s32 (*)(s32)>(&StartPause))},

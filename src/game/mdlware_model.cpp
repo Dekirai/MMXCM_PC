@@ -69,12 +69,13 @@ void trace_draw(const char* kind, u64 id, bool loaded, const MATRIX* m, s32 blen
 
 VECTOR3D load_vec(const u8* p) { return VECTOR3D{rdf32(p), rdf32(p + 4), rdf32(p + 8)}; }
 
-// Quaternion helpers (SDK C_QUATMtx / C_QUATSlerp).
+// Quaternion helpers (SDK C_QUATMtx / C_QUATSlerp), with the game's square
+// root and MSL math like the SDK code.
 void quat_from_mtx(Quaternion* r, const MATRIX& mm) {
     const f32(*m)[4] = mm.m;
     f32 tr = m[0][0] + m[1][1] + m[2][2];
     if (tr > 0.0f) {
-        f32 s = std::sqrt(tr + 1.0f);
+        f32 s = gekko_sqrt_sdk(tr + 1.0f);
         r->w = s * 0.5f;
         s = 0.5f / s;
         r->x = (m[2][1] - m[1][2]) * s;
@@ -87,7 +88,7 @@ void quat_from_mtx(Quaternion* r, const MATRIX& mm) {
     if (m[1][1] > m[0][0]) i = 1;
     if (m[2][2] > m[i][i]) i = 2;
     int j = next[i], k = next[j];
-    f32 s = std::sqrt((m[i][i] - (m[j][j] + m[k][k])) + 1.0f);
+    f32 s = gekko_sqrt_sdk((m[i][i] - (m[j][j] + m[k][k])) + 1.0f);
     f32 q[3];
     q[i] = s * 0.5f;
     if (s != 0.0f) s = 0.5f / s;
@@ -108,10 +109,10 @@ void quat_slerp(const Quaternion* p, const Quaternion* q, Quaternion* r, f32 t) 
     }
     f32 tp, tq;
     if (cosT <= 1.0f - 0.00001f) {
-        f32 theta = std::acos(cosT);
-        f32 s = std::sin(theta);
-        tp = std::sin((1.0f - t) * theta) / s;
-        tq = std::sin(t * theta) / s;
+        f32 theta = msl_acosf(cosT);
+        f32 s = msl_sinf(theta);
+        tp = msl_sinf((1.0f - t) * theta) / s;
+        tq = msl_sinf(t * theta) / s;
     } else {
         tp = 1.0f - t;
         tq = t;

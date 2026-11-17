@@ -3110,7 +3110,7 @@ s32 p02_motion_adjust(u8* a1) {
       get_atan2(v41, v40);
       v13 = v45;
       v14 = get_cos(atan2__Fff);
-      v15 = (f32)acos((f32)((f32)((f32)-v13 * (f32)v14) / (f32)(v47 - (f32)v13)));
+      v15 = (f32)msl_acos((f32)((f32)((f32)-v13 * (f32)v14) / (f32)(v47 - (f32)v13)));
       unit_matrix(P((u8*)&v51));
       rot_z_matrix(mem<u16>(v5 + 12 * mem<u32>(v6) + 4), P((u8*)&v51));
       rot_y_matrix(mem<u16>(v5 + 12 * mem<u32>(v6) + 2), P((u8*)&v51));

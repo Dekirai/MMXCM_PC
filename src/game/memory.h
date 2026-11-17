@@ -13,6 +13,7 @@
 #include <type_traits>
 
 #include "common/types.h"
+#include "game/msl_math.h"
 
 // A 32-bit value that converts to any pointer or integer type (arguments
 // held in integer registers by the original code).
@@ -407,8 +408,8 @@ inline void wr32(u32 address, u32 v) { wr32(reinterpret_cast<void*>(static_cast<
 inline void wr16(u32 address, u16 v) { wr16(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
 inline void wrf32(u32 address, f32 v) { wrf32(reinterpret_cast<void*>(static_cast<std::uintptr_t>(address)), v); }
 inline s32 abs32(s32 v) { return v < 0 ? -v : v; }
-// PowerPC reciprocal square root estimate.
-inline f64 __frsqrte(f64 x) { return 1.0 / std::sqrt(x); }
+// PowerPC reciprocal square root estimate (Gekko's table, game/msl_math.h).
+inline f64 __frsqrte(f64 x) { return ppc_frsqrte(x); }
 // Bit-level views IDA uses on words, 64-bit values and floats.
 inline u32 bits_of(f32 f) {
     u32 v;

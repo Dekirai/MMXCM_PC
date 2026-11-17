@@ -1,4 +1,5 @@
 // Matrix and vector library (Dolphin SDK mtx.a semantics).
+#include "game/msl_math.h"
 #include "platform/sdk/dolphin.h"
 
 #include <cmath>
@@ -90,12 +91,13 @@ void PSMTXRotTrig(Mtx m, char axis, f32 s, f32 c) {
     }
 }
 
-void PSMTXRotRad(Mtx m, char axis, f32 rad) { PSMTXRotTrig(m, axis, std::sin(rad), std::cos(rad)); }
+// the SDK calls the game's MSL sinf/cosf
+void PSMTXRotRad(Mtx m, char axis, f32 rad) { PSMTXRotTrig(m, axis, msl_sinf(rad), msl_cosf(rad)); }
 
 void PSMTXRotAxisRad(Mtx m, const Vec* axis, f32 rad) {
     Vec v;
     PSVECNormalize(axis, &v);
-    f32 s = std::sin(rad), c = std::cos(rad), t = 1.0f - c;
+    f32 s = msl_sinf(rad), c = msl_cosf(rad), t = 1.0f - c;
     m[0][0] = t * v.x * v.x + c;
     m[0][1] = t * v.x * v.y - s * v.z;
     m[0][2] = t * v.x * v.z + s * v.y;

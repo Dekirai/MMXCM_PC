@@ -259,8 +259,8 @@ namespace {
 const u32 kPadResetMask[4] = {0x80000000u, 0x40000000u, 0x20000000u, 0x10000000u};  // 0x8028BFE0
 
 s16 stick_level(s8 x, s8 y, s32 div) {
-    f32 len = static_cast<f32>(x * x + y * y);
-    if (len > 0.0f) len = std::sqrt(len);
+    // the game's inlined get_sqrt
+    const f32 len = gekko_sqrt(static_cast<f32>(x * x + y * y));
     return static_cast<s16>(static_cast<s16>(static_cast<s32>(len)) / div);
 }
 }  // namespace
@@ -274,7 +274,7 @@ void get_control(s32 chan) {
         p.stickAngle = 0;
     } else {
         if (p.stickLevel > 7) p.stickLevel = 7;
-        f32 a = static_cast<f32>(std::atan2(static_cast<f64>(ps.stickX), static_cast<f64>(ps.stickY)));
+        f32 a = static_cast<f32>(msl_atan2(static_cast<f64>(ps.stickX), static_cast<f64>(ps.stickY)));
         p.stickAngle = static_cast<s16>(static_cast<s32>(32768.0f * a / kPi));
     }
     p.cstickLevel = stick_level(ps.substickX, ps.substickY, 6);
@@ -282,7 +282,7 @@ void get_control(s32 chan) {
         p.cstickAngle = 0;
     } else {
         if (p.cstickLevel > 7) p.cstickLevel = 7;
-        f32 a = static_cast<f32>(std::atan2(static_cast<f64>(ps.substickX), static_cast<f64>(ps.substickY)));
+        f32 a = static_cast<f32>(msl_atan2(static_cast<f64>(ps.substickX), static_cast<f64>(ps.substickY)));
         p.cstickAngle = static_cast<s16>(static_cast<s32>(32768.0f * a / kPi));
     }
     u16 buttons = ps.button;
@@ -412,17 +412,14 @@ void get_lagrange(f32* t, VECTOR3D* p, s16 count, f32 at, f32* x, f32* y, f32* z
     }
 }
 
-f32 get_sqrt(f32 v) {
-    if (v > 0.0f) return std::sqrt(v);
-    return v;
-}
+f32 get_sqrt(f32 v) { return gekko_sqrt(v); }
 s32 get_atan2(f32 y, f32 x) {
-    f32 a = static_cast<f32>(std::atan2(static_cast<f64>(y), static_cast<f64>(x)));
+    f32 a = static_cast<f32>(msl_atan2(static_cast<f64>(y), static_cast<f64>(x)));
     return static_cast<s32>(32768.0f * a / kPi);
 }
-f32 get_tan(s16 a) { return static_cast<f32>(std::tan(angle_to_rad(a))); }
-f32 get_cos(s16 a) { return static_cast<f32>(std::cos(angle_to_rad(a))); }
-f32 get_sin(s16 a) { return static_cast<f32>(std::sin(angle_to_rad(a))); }
+f32 get_tan(s16 a) { return static_cast<f32>(msl_tan(angle_to_rad(a))); }
+f32 get_cos(s16 a) { return static_cast<f32>(msl_cos(angle_to_rad(a))); }
+f32 get_sin(s16 a) { return static_cast<f32>(msl_sin(angle_to_rad(a))); }
 
 // ============================================================= graphics
 
