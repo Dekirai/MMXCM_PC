@@ -891,7 +891,8 @@ void effect106_move(task_st* t) {
         mem<s32>(v5 + (1)) = P(v9);
         mem<s32>(v5) = P(v8);
         mem<s32>(v5 + (8)) = -1;
-        mem<s32>(v5 + (9)) = 16;
+        mem<u16>(reinterpret_cast<u8*>(v5) + 36) = 0;
+        mem<u16>(reinterpret_cast<u8*>(v5) + 38) = 16;
         mem<u16>(reinterpret_cast<u8*>(v5) + 40) = 0;
         v6 += make_zanzou02(P((u8*)v5), P(t));
         v5 += 12;
