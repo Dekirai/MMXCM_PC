@@ -15,7 +15,10 @@ void run_static_initializers() {
     for (u32 a = 0x802430A0u;; a += 4) {
         const u32 fn = mem<u32>(a);
         if (!fn) break;
-        if (void* p = resolve_fn(fn)) reinterpret_cast<void (*)()>(p)();
+        if (void* p = resolve_fn(fn)) {
+            reinterpret_cast<void (*)()>(p)();
+            x87_drop_results();
+        }
     }
 }
 }  // namespace

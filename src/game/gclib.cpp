@@ -63,6 +63,21 @@ void resolve_task_func(task_st* t) {
 
 u32 gc_address_of(const void* fn);
 
+// Pops x87 registers a callee left behind (see memory.h). Not inlined: at its
+// entry the calling convention leaves nothing on the x87 stack but such
+// leftovers. fxam on an empty st(0) reports C3 and C0 set.
+__declspec(noinline) void x87_drop_results() {
+#if defined(_M_IX86)
+    for (int i = 0; i < 8; ++i) {
+        unsigned short sw;
+        __asm fxam
+        __asm fnstsw sw
+        if ((sw & 0x4500) == 0x4100) break;
+        __asm fstp st(0)
+    }
+#endif
+}
+
 namespace {
 // Debug aid (--trace-tasks N): the running tasks by original address.
 void trace_tasks() {
@@ -86,6 +101,7 @@ s32 task_loop() {
         ++count;
         resolve_task_func(t);
         t->func(t);
+        x87_drop_results();
     }
     return count;
 }
@@ -156,7 +172,10 @@ void exec_cmd(s32 mode) {
     if (mode) {
         for (int prio = 34; prio >= 0; --prio) {
             for (cmd_st* c = g_cmdList[prio]; c; c = c->next) {
-                if (mode != 2 || prio >= 31 || prio <= 9) c->func(c);
+                if (mode != 2 || prio >= 31 || prio <= 9) {
+                    c->func(c);
+                    x87_drop_results();
+                }
             }
         }
     }

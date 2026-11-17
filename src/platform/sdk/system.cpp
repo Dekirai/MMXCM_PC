@@ -37,6 +37,7 @@ void OSInitAlarm() {}
 // ---------------------------------------------------------------- alarms
 
 void* gc_function(u32 address);  // func_table.cpp
+void x87_drop_results();         // gclib.cpp
 
 namespace {
 struct Timer {
@@ -58,7 +59,10 @@ void call_handler(const Timer& t) {
     void* fn = (t.handler >= 0x80003100u && t.handler < 0x802430A0u)
                    ? gc_function(t.handler)
                    : reinterpret_cast<void*>(static_cast<std::uintptr_t>(t.handler));
-    if (fn) reinterpret_cast<void (*)(u32, u32)>(fn)(t.alarm, 0);
+    if (fn) {
+        reinterpret_cast<void (*)(u32, u32)>(fn)(t.alarm, 0);
+        x87_drop_results();
+    }
 }
 
 u32 addr_of_alarm(void* alarm) { return static_cast<u32>(reinterpret_cast<std::uintptr_t>(alarm)); }
@@ -352,5 +356,8 @@ void ARQPostRequest(ARQRequest* task, u32, u32 type, u32, u32 source, u32 dest, 
     } else {  // ARAM -> main RAM
         if (source + length <= ARGetSize()) std::memcpy(ptr<u8>(dest), aram + source, length);
     }
-    if (callback) callback(addr(task));
+    if (callback) {
+        callback(addr(task));
+        x87_drop_results();
+    }
 }

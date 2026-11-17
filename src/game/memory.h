@@ -468,6 +468,11 @@ inline u32 gc_memset(T* dst, s32 value, u32 size) {
 // code stores native ones. gc_function() maps the former (func_table.cpp).
 void* gc_function(u32 address);
 void log_missing_function(u32 address);
+// A function whose result the decompiler typed as a float returns it on the
+// x87 stack (the PowerPC original only left a value in f1). Called through a
+// pointer typed with another result, nobody pops it, and after eight such
+// calls every x87 load gives NaN. Calls through untyped pointers drop it.
+void x87_drop_results();
 inline void* resolve_fn(u32 value) {
     if (value >= 0x80003100u && value < 0x802430A0u) {
         void* fn = gc_function(value);
@@ -505,7 +510,16 @@ template <typename R = s32, typename... A>
 inline R call_fn(u32 fn, A... args) {
     void* p = resolve_fn(fn);
     if (!p) return R();
-    return reinterpret_cast<R (*)(decltype(va_value(args))...)>(p)(va_value(args)...);
+    if constexpr (std::is_floating_point_v<R>) {
+        return reinterpret_cast<R (*)(decltype(va_value(args))...)>(p)(va_value(args)...);
+    } else if constexpr (std::is_void_v<R>) {
+        reinterpret_cast<R (*)(decltype(va_value(args))...)>(p)(va_value(args)...);
+        x87_drop_results();
+    } else {
+        const R r = reinterpret_cast<R (*)(decltype(va_value(args))...)>(p)(va_value(args)...);
+        x87_drop_results();
+        return r;
+    }
 }
 template <typename R = s32, typename F, typename... A, typename = std::enable_if_t<std::is_pointer_v<F>>>
 inline R call_fn(F fn, A... args) {
