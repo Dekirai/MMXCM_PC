@@ -5,6 +5,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 struct HostConfig {
     std::filesystem::path gameRoot;  // extracted disc root (contains files/ and sys/)
@@ -25,6 +26,7 @@ struct HostConfig {
     int traceDraw = -1;        // log the models requested in frame N (debugging)
     long long forceSeed = -1;  // reset the game's rand state every frame (comparison runs)
     std::string dumpAudio;     // write the mixed sound output to this WAV file (debugging)
+    std::vector<int> dumpRamFrames;  // write the game memory window after these frames (debugging)
     int bootTarget = 0;        // 0 = normal boot, 1 = debug stage select
     bool debugText = false;    // show the developer debug prints
     bool hidden = false;       // no window on screen and no sound output (automated runs:

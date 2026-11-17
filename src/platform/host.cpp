@@ -294,6 +294,18 @@ void host_frame() {
         std::snprintf(name, sizeof(name), "shots/frame_%05u.png", g_frames);
         save_screenshot(name);
     }
+    for (int f : g_config.dumpRamFrames) {
+        if (static_cast<u32>(f) != g_frames) continue;
+        // the game memory window as it is after this frame, for comparing runs
+        std::error_code ec;
+        std::filesystem::create_directories("dumps", ec);
+        char name[64];
+        std::snprintf(name, sizeof(name), "dumps/ram_%05u.bin", g_frames);
+        if (FILE* out = std::fopen(name, "wb")) {
+            std::fwrite(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(dol::kRamBase)), 1, dol::kRamSize, out);
+            std::fclose(out);
+        }
+    }
     pump_events();
     if (g_quit || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
         shutdown();
@@ -356,6 +368,7 @@ int main(int argc, char** argv) {
         else if (a == "--trace-draw") g_config.traceDraw = std::atoi(next().c_str());
         else if (a == "--force-seed") g_config.forceSeed = std::strtoll(next().c_str(), nullptr, 0);
         else if (a == "--dump-audio") g_config.dumpAudio = next();
+        else if (a == "--dump-ram") g_config.dumpRamFrames.push_back(std::atoi(next().c_str()));
         else if (a == "--boot") g_config.bootTarget = std::atoi(next().c_str());
         else if (a == "--debug-text") g_config.debugText = true;
         else if (a == "--hidden") g_config.hidden = true;
