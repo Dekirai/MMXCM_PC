@@ -43,10 +43,11 @@ f32 draw_part(u8* list, s16 count, s32 mode, s32 texOffset) {
             const f32 x = mem<f32>(p), y = mem<f32>(p + 4), z = mem<f32>(p + 8);
             const f32 vx = mem<f32>(p + 12), vy = mem<f32>(p + 16), vz = mem<f32>(p + 20);
             GXBegin(0xA8, 0, 2);
-            GXPosition3f32(x - 2.0f * vx, y + 2.0f * vy, z - 2.0f * vz);
+            // the original's fnmsubs/fmadds, y with the constant -2
+            GXPosition3f32(ppc_fnmsubs(2.0f, vx, x), ppc_fnmsubs(-2.0f, vy, y), ppc_fnmsubs(2.0f, vz, z));
             GXColor1u32(mem<u32>(p + 36));
             GXTexCoord2f32(0.0f, 0.0f);
-            GXPosition3f32(x + 2.0f * vx, y - 2.0f * vy, z + 2.0f * vz);
+            GXPosition3f32(ppc_fmadds(2.0f, vx, x), ppc_fmadds(-2.0f, vy, y), ppc_fmadds(2.0f, vz, z));
             GXColor1u32(mem<u32>(p + 36));
             GXTexCoord2f32(0.0f, 1.0f);
             GXEnd();
@@ -60,7 +61,7 @@ f32 draw_part(u8* list, s16 count, s32 mode, s32 texOffset) {
             GXBegin(0xB8, 0, 1);
             GXPosition3f32(mem<f32>(p), mem<f32>(p + 4), mem<f32>(p + 8));
             GXColor1u32(mem<u32>(p + 36));
-            GXTexCoord2f32(static_cast<f32>(cell % n) / cells, static_cast<f32>(cell / n) / cells);
+            GXTexCoord2f32(ppc_fdivs(static_cast<f32>(cell % n), cells), ppc_fdivs(static_cast<f32>(cell / n), cells));
             GXEnd();
         }
     }
@@ -76,10 +77,10 @@ void eparts282_move(task_st* t) {
     if (!g_pauseCount) {
         if (w[0] == 1) {
             for (s32 i = 0; i < 10; ++i) {
-                fl(8 + i) = fl(8 + i) + fl(46 + i);
-                fl(28 + i) = fl(28 + i) + fl(66 + i);
-                fl(46 + i) = fl(46 + i) * 0.95f;
-                fl(66 + i) = fl(66 + i) * 0.95f;
+                fl(8 + i) = ppc_fadds(fl(8 + i), fl(46 + i));
+                fl(28 + i) = ppc_fadds(fl(28 + i), fl(66 + i));
+                fl(46 + i) = ppc_fmuls(fl(46 + i), 0.95f);
+                fl(66 + i) = ppc_fmuls(fl(66 + i), 0.95f);
             }
             do_seq2(reinterpret_cast<SEQ_INFO*>(w + 340));
             if (at<u16>(w, 346)) {
@@ -88,18 +89,22 @@ void eparts282_move(task_st* t) {
             }
         } else if (w[0] == 0) {
             at<s16>(w, 336) = get_set_no(const_cast<u8*>(table), at<s16>(w, 16));
-            at<s16>(w, 328) = static_cast<s16>(static_cast<s32>(0.8f + static_cast<f32>(game_rand() % 40) / 100.0f));
+            at<s16>(w, 328) = static_cast<s16>(
+                static_cast<s32>(ppc_fadds(0.8f, ppc_fdivs(static_cast<f32>(game_rand() % 40), 100.0f))));
             fl(38) = 2.0f;
             for (s32 i = 0; i < 10; ++i) {
                 fl(8 + i) = fl(5);
                 fl(18 + i) = fl(6);
                 fl(28 + i) = fl(7);
-                s16 angle = static_cast<s16>(static_cast<s32>(65536.0f * (36.0f * static_cast<f32>(i)) / 3.8515625f));
+                // 65536 * (36 * i) in singles, then a double fdiv by 360.0
+                s16 angle = static_cast<s16>(
+                    static_cast<s32>(static_cast<f64>(ppc_fmuls(65536.0f, ppc_fmuls(36.0f, static_cast<f32>(i)))) / 360.0));
                 at<s16>(w, 304 + 2 * i) = angle;
-                fl(46 + i) = 100.0f * fl(38) * get_cos(angle);
-                fl(66 + i) = 100.0f * fl(38) * get_sin(angle);
+                fl(46 + i) = ppc_fmuls(ppc_fmuls(100.0f, fl(38)), get_cos(angle));
+                fl(66 + i) = ppc_fmuls(ppc_fmuls(100.0f, fl(38)), get_sin(angle));
             }
-            if (game_rand() & 1) at<s16>(w, 328) = static_cast<s16>(static_cast<s32>(static_cast<f32>(at<s16>(w, 328)) * -1.0f));
+            if (game_rand() & 1)
+                at<s16>(w, 328) = static_cast<s16>(static_cast<s32>(ppc_fmuls(static_cast<f32>(at<s16>(w, 328)), -1.0f)));
             set_seq2(mem<u32>(table + 20 * at<s16>(w, 336) + 8), reinterpret_cast<SEQ_INFO*>(w + 340));
             ++w[0];
         }
@@ -107,12 +112,13 @@ void eparts282_move(task_st* t) {
     if (!w[0]) return;
     const u8* entry = table + 20 * at<s16>(w, 336);
     const f32 scale = fl(38);
-    const f32 sy = static_cast<f32>(at<s16>(w, 354)) / 100.0f;
-    const f32 sx = static_cast<f32>(at<s16>(w, 352)) / 100.0f;
+    const f32 sy = ppc_fdivs(static_cast<f32>(at<s16>(w, 354)), 100.0f);
+    const f32 sx = ppc_fdivs(static_cast<f32>(at<s16>(w, 352)), 100.0f);
     const u32 color = set_rgba(mem<u32>(entry + 4), at<s16>(w, 358));
     for (s32 i = 0; i < 10; ++i) {
-        disp_sprite3d2(fl(8 + i), -(100.0f * sy * scale - fl(18 + i)), fl(28 + i), 0, 0, mem<s16>(entry + 2),
-                       at<s16>(w, 350), sx * scale, sy * scale, color);
+        // y = -(100 * sy * scale - y_i): fmuls then fnmsubs
+        disp_sprite3d2(fl(8 + i), ppc_fnmsubs(ppc_fmuls(100.0f, sy), scale, fl(18 + i)), fl(28 + i), 0, 0,
+                       mem<s16>(entry + 2), at<s16>(w, 350), ppc_fmuls(sx, scale), ppc_fmuls(sy, scale), color);
     }
 }
 
@@ -207,8 +213,8 @@ void efc_static_init() {
              {5461, 0x8036C164u, 0x8036C168u},
              {10922, 0x8036C174u, 0x8036C178u},
          }) {
-        mem<s16>(e.cosAddr) = static_cast<s16>(static_cast<s32>(6000.0f * get_cos(static_cast<s16>(e.angle))));
-        mem<s16>(e.sinAddr) = static_cast<s16>(static_cast<s32>(6000.0f * get_sin(static_cast<s16>(e.angle))));
+        mem<s16>(e.cosAddr) = static_cast<s16>(static_cast<s32>(ppc_fmuls(6000.0f, get_cos(static_cast<s16>(e.angle)))));
+        mem<s16>(e.sinAddr) = static_cast<s16>(static_cast<s32>(ppc_fmuls(6000.0f, get_sin(static_cast<s16>(e.angle)))));
     }
     // __sinit_ef449_cpp
     for (const auto& e : std::initializer_list<RingPoint>{
@@ -225,7 +231,7 @@ void efc_static_init() {
              {27306, 0x803AD18Cu, 0x803AD190u},
              {27306, 0x803AD19Cu, 0x803AD1A0u},
          }) {
-        mem<s16>(e.cosAddr) = static_cast<s16>(static_cast<s32>(2000.0f * get_cos(static_cast<s16>(e.angle))));
-        mem<s16>(e.sinAddr) = static_cast<s16>(static_cast<s32>(2000.0f * get_sin(static_cast<s16>(e.angle))));
+        mem<s16>(e.cosAddr) = static_cast<s16>(static_cast<s32>(ppc_fmuls(2000.0f, get_cos(static_cast<s16>(e.angle)))));
+        mem<s16>(e.sinAddr) = static_cast<s16>(static_cast<s32>(ppc_fmuls(2000.0f, get_sin(static_cast<s16>(e.angle)))));
     }
 }

@@ -1,4 +1,7 @@
 // gimmick.o: field parts (doors, portals, triggers, item boxes, lifts ...).
+// Float math is written as the original's single-precision instructions
+// (ppc_fadds, ppc_fmadds, ... from game/msl_math.h), so results do not depend
+// on how the compiler keeps x87 intermediates.
 #include "game/gimmick.h"
 
 #include <cstdlib>
@@ -85,8 +88,8 @@ void door(task_st* t) {
             }
             break;
         case 1:
-            if (!t->at<s32>(40) && open >= t->at<f32>(64) - 1000.0f) remove_clg_rect(&t->at<CLG_RECT>(224));
-            open = open + t->at<f32>(60);
+            if (!t->at<s32>(40) && open >= ppc_fsubs(t->at<f32>(64), 1000.0f)) remove_clg_rect(&t->at<CLG_RECT>(224));
+            open = ppc_fadds(open, t->at<f32>(60));
             if (open >= t->at<f32>(64)) {
                 open = t->at<f32>(64);
                 remove_clg_rect(&t->at<CLG_RECT>(224));
@@ -101,7 +104,7 @@ void door(task_st* t) {
             }
             break;
         case 3:
-            open = -(2.0f * t->at<f32>(60) - open);
+            open = ppc_fnmsubs(2.0f, t->at<f32>(60), open);  // -(2 * speed - open), fused
             if (open <= 0.0f) {
                 open = 0.0f;
                 g_sclNext = -1;
@@ -138,7 +141,7 @@ void door(task_st* t) {
     bool visible = true;
     if (g_plMode <= 1 && (t->mode == 3 || t->mode == 10)) {
         s16 yaw = t->at<s16>(76);
-        f32 dx = g_eyeX - x, dz = g_eyeZ - z;
+        f32 dx = ppc_fsubs(g_eyeX, x), dz = ppc_fsubs(g_eyeZ, z);
         if (yaw == 0x4000 ? (dx >= -1500.0f && dx <= 1500.0f) : (yaw == 0 && dz >= -1500.0f && dz <= 1500.0f))
             visible = false;
     }
@@ -225,7 +228,7 @@ void portal(task_st* t) {
             }
             break;
         case 1:
-            open = open + t->at<f32>(60);
+            open = ppc_fadds(open, t->at<f32>(60));
             if (open >= t->at<f32>(64)) {
                 open = t->at<f32>(64);
                 g_plTargetX = x;
@@ -295,7 +298,7 @@ void portal(task_st* t) {
         rot_y_matrix(static_cast<s16>(static_cast<s32>(static_cast<f64>(side << 16) / 360.0) + 0x8000), &cam);
         trans_matrix(0.0f, -1000.0f, 0.0f, &cam);
         mul_matrix(&base, &cam, &cam);
-        set_camera(&cam, 448.0f / (2.0f * get_tan(5006)));
+        set_camera(&cam, ppc_fdivs(448.0f, ppc_fmuls(2.0f, get_tan(5006))));
     }
     t->at<s16>(284) = lock != -1 && !check_flag(lock);
 }
@@ -336,7 +339,7 @@ void walltrg(task_st* t) {
             t->mode = 0;
         }
     } else if (m >= 0 && t->at<s32>(60) == 1) {
-        g_plTargetYaw = get_atan2(x - g_plX, z - g_plZ);
+        g_plTargetYaw = get_atan2(ppc_fsubs(x, g_plX), ppc_fsubs(z, g_plZ));
         g_plMode = 5;
         g_plStep = 0;
         ++t->mode;
@@ -345,8 +348,8 @@ void walltrg(task_st* t) {
 }  // namespace
 
 f32 get_distance(f32 x, f32 z) {
-    f32 dx = g_plX - x, dz = g_plZ - z;
-    return get_sqrt(dx * dx + dz * dz);
+    const f32 dx = ppc_fsubs(g_plX, x), dz = ppc_fsubs(g_plZ, z);
+    return get_sqrt(ppc_fmadds(dx, dx, ppc_fmuls(dz, dz)));
 }
 
 s32 check_on(f32 x0, f32 z0, f32 x1, f32 z1) {
@@ -369,22 +372,22 @@ void make_door(u8* info, task_st* parent) {
     t->at<f32>(44) = x;
     t->at<f32>(52) = z;
     clg_floor_check(x, z, &t->at<f32>(48), nullptr, nullptr);
-    t->at<f32>(48) = t->at<f32>(48) + 50.0f;
+    t->at<f32>(48) = ppc_fadds(t->at<f32>(48), 50.0f);
     s16 yaw = rds16(info + 12);
     t->at<s16>(76) = yaw;
     CLG_RECT& r = t->ref<CLG_RECT>(224);
     r.disabled = 2;
     r.hit = 0;
     if (yaw == 0) {
-        r.x0 = x - 2000.0f;
-        r.y0 = z - 500.0f;
-        r.x1 = 2000.0f + x;
-        r.y1 = 500.0f + z;
+        r.x0 = ppc_fsubs(x, 2000.0f);
+        r.y0 = ppc_fsubs(z, 500.0f);
+        r.x1 = ppc_fadds(2000.0f, x);
+        r.y1 = ppc_fadds(500.0f, z);
     } else if (yaw == 0x4000) {
-        r.x0 = x - 500.0f;
-        r.y0 = z - 2000.0f;
-        r.x1 = 500.0f + x;
-        r.y1 = 2000.0f + z;
+        r.x0 = ppc_fsubs(x, 500.0f);
+        r.y0 = ppc_fsubs(z, 2000.0f);
+        r.x1 = ppc_fadds(500.0f, x);
+        r.y1 = ppc_fadds(2000.0f, z);
     }
     t->at<s16>(260) = rds16(info + 24);
     t->at<s16>(262) = rds16(info + 26);
@@ -445,33 +448,36 @@ void make_portal(u8* info, task_st* parent) {
     t->at<f32>(44) = x;
     t->at<f32>(52) = z;
     s16 a = static_cast<s16>(dir << 14);
-    clg_floor_check(x + 1000.0f * get_sin(a), z + 1000.0f * get_cos(a), &t->at<f32>(48), nullptr, &t->at<u32>(68));
-    // Tint the door with the lit floor color in front of it.
+    clg_floor_check(ppc_fadds(x, ppc_fmuls(1000.0f, get_sin(a))), ppc_fadds(z, ppc_fmuls(1000.0f, get_cos(a))),
+                    &t->at<f32>(48), nullptr, &t->at<u32>(68));
+    // Tint the door with the lit floor color in front of it. The original
+    // adds 1530 in float before truncating (exact for these small values).
     u32 fc = t->at<u32>(68);
     auto channel = [](u32 c) {
-        s32 v = (static_cast<s16>(static_cast<s32>(4.0f * static_cast<f32>(c))) + 1530) / 10;
+        const s16 v4 = static_cast<s16>(static_cast<s32>(ppc_fmuls(4.0f, static_cast<f32>(c))));
+        s32 v = static_cast<s16>(static_cast<s32>(ppc_fadds(static_cast<f32>(v4), 1530.0f))) / 10;
         return v > 255 ? 255 : (v < 0 ? 0 : v);
     };
     t->at<u32>(68) = (static_cast<u32>(channel((fc >> 8) & 0xFF)) << 8) |
                      (static_cast<u32>(channel(fc >> 24)) << 24) |
                      (static_cast<u32>(channel((fc >> 16) & 0xFF)) << 16) | 0xFF;
-    t->at<f32>(48) = t->at<f32>(48) + 50.0f;
+    t->at<f32>(48) = ppc_fadds(t->at<f32>(48), 50.0f);
     f32 depth = t->at<s16>(40) == 3 ? 2000.0f : 1000.0f;
-    f32 ox = 500.0f * get_sin(a), oz = 500.0f * get_cos(a);
+    f32 ox = ppc_fmuls(500.0f, get_sin(a)), oz = ppc_fmuls(500.0f, get_cos(a));
     CLG_RECT& r = t->ref<CLG_RECT>(228);
     r.disabled = 2;
     r.hit = 0;
     if (dir == 0 || dir == 2) {
-        r.x0 = (x + ox) - depth;
-        r.y0 = (z + oz) - 500.0f;
-        r.x1 = depth + (x + ox);
-        r.y1 = 500.0f + (z + oz);
+        r.x0 = ppc_fsubs(ppc_fadds(x, ox), depth);
+        r.y0 = ppc_fsubs(ppc_fadds(z, oz), 500.0f);
+        r.x1 = ppc_fadds(depth, ppc_fadds(x, ox));
+        r.y1 = ppc_fadds(500.0f, ppc_fadds(z, oz));
         t->at<s16>(82) = 0;
     } else if (dir == 1 || dir == 3) {
-        r.x0 = (x + ox) - 500.0f;
-        r.y0 = (z + oz) - depth;
-        r.x1 = 500.0f + (x + ox);
-        r.y1 = depth + (z + oz);
+        r.x0 = ppc_fsubs(ppc_fadds(x, ox), 500.0f);
+        r.y0 = ppc_fsubs(ppc_fadds(z, oz), depth);
+        r.x1 = ppc_fadds(500.0f, ppc_fadds(x, ox));
+        r.y1 = ppc_fadds(depth, ppc_fadds(z, oz));
         t->at<s16>(82) = 0x4000;
     }
     entry_clg_rect(&r);
@@ -485,8 +491,8 @@ void make_portal(u8* info, task_st* parent) {
     s16 lock = t->at<s16>(268);
     t->at<s16>(284) = lock != -1 && !check_flag(lock);
     t->at<s16>(280) = 0;
-    t->at<f32>(288) = x + ox;
-    t->at<f32>(292) = z + oz;
+    t->at<f32>(288) = ppc_fadds(x, ox);
+    t->at<f32>(292) = ppc_fadds(z, oz);
     t->at<s16>(282) = dir;
     entry_minimap_tbl(&t->at<u8>(280));
 }
@@ -559,7 +565,7 @@ void stopper(task_st* t) {
         if (flag >= 0 && check_flag(flag)) break;
         unit_matrix(&m);
         clg_floor_check(x, z, &y, nullptr, nullptr);
-        f32 w = rect.y0 - rect.y1, h = rect.x0 - rect.x1;
+        f32 w = ppc_fsubs(rect.y0, rect.y1), h = ppc_fsubs(rect.x0, rect.x1);
         if ((h < 0.0f ? -h : h) < (w < 0.0f ? -w : w)) rot_y_matrix(0x4000, &m);
         trans_matrix(x, y, z, &m);
         disp_mdl(&m, name2id("s00m01"), 0, 0, -1);
@@ -652,7 +658,7 @@ void move_ibg_panel() {
                 ++p.step;
                 break;
             case 1:
-                p.x = p.x + 20.0f;
+                p.x = ppc_fadds(p.x, 20.0f);
                 if (p.x >= 34.0f) {
                     if (p.kind != 3) Se_On(0, 11, nullptr);
                     p.x = 34.0f;
@@ -664,7 +670,7 @@ void move_ibg_panel() {
                 if (!p.timer--) p.step = p.kind == 3 ? 3 : 4;
                 break;
             case 3:
-                p.x = p.x - 20.0f;
+                p.x = ppc_fsubs(p.x, 20.0f);
                 if (p.x <= -288.0f) {
                     p.x = -288.0f;
                     p.step = 10;
@@ -701,8 +707,8 @@ void disp_ibg_panel() {
         u32 cat = static_cast<u32>(p.item) & 0xF0000;
         s32 dic = item_dic(p.item);
         u16 index = static_cast<u16>(p.item);
-        s16 ix = static_cast<s16>(p.x - 8.0f), iy = static_cast<s16>(4.0f + p.y);
-        s16 tx = static_cast<s16>(8.0f + (24.0f + p.x));
+        s16 ix = static_cast<s16>(ppc_fsubs(p.x, 8.0f)), iy = static_cast<s16>(ppc_fadds(4.0f, p.y));
+        s16 tx = static_cast<s16>(ppc_fadds(8.0f, ppc_fadds(24.0f, p.x)));
         auto icon = [&](s16 pattern) { disp_sprite(ix, iy, pattern, 0xFFFFFFFFu, 17, 5, nullptr); };
         bool failed = p.kind == 3;
         switch (cat) {
@@ -743,7 +749,7 @@ void itembox(task_st* t) {
     if (!g_pauseCount) {
         s8 m = t->mode;
         if (m == 1) {
-            make_efc(49, nullptr, &t->at<u8>(40), 0, t, x, t->at<f32>(64) - 1000.0f, z, 1.0f);
+            make_efc(49, nullptr, &t->at<u8>(40), 0, t, x, ppc_fsubs(t->at<f32>(64), 1000.0f), z, 1.0f);
             Se_On(0, 7, nullptr);
             remove_minimap_tbl(&t->at<u8>(152));
             t->at<s32>(32) = 60;
@@ -832,10 +838,10 @@ void gba_itembox(task_st* t) {
         entry_gba_item(x, z);
         f32& fade = t->ref<f32>(104);
         if (get_distance(x, z) >= 10000.0f) {
-            fade = fade - 0.1f;
+            fade = ppc_fsubs(fade, 0.1f);
             if (fade < 0.0f) fade = 0.0f;
         } else {
-            fade = fade + 0.1f;
+            fade = ppc_fadds(fade, 0.1f);
             if (fade > 1.0f) fade = 1.0f;
         }
     }
@@ -849,15 +855,16 @@ void lift_bounce(task_st* t, f32 rest) {
     s32& i = t->ref<s32>(32);
     f32& y = t->ref<f32>(92);
     const u8* tbl = gc<u8>(0x8028CA70);
-    if (i) y = y + static_cast<f32>(-rds16(tbl + 2 * (i - 1)));
-    y = y + static_cast<f32>(rds16(tbl + 2 * i));
+    if (i) y = ppc_fadds(y, static_cast<f32>(-rds16(tbl + 2 * (i - 1))));
+    y = ppc_fadds(y, static_cast<f32>(rds16(tbl + 2 * i)));
     if (i++ == 13) {
         y = rest;
         i = 0;
         ++t->at<u8>(25);
     }
-    g_plY = y - 50.0f;
-    g_plFloorY = y - 50.0f;
+    const f32 py = ppc_fsubs(y, 50.0f);
+    g_plY = py;
+    g_plFloorY = py;
 }
 
 void lift(task_st* t) {
@@ -886,15 +893,15 @@ void lift(task_st* t) {
         s16 kind = t->at<s16>(40);
         MATRIX cam;
         auto fixed_cam = [&](f32 ex, f32 ey, f32 ez) {
-            f32 dz = cz - ez, dx = cx - ex;
-            f32 d = get_sqrt(dx * dx + dz * dz);
+            f32 dz = ppc_fsubs(cz, ez), dx = ppc_fsubs(cx, ex);
+            f32 d = get_sqrt(ppc_fmadds(dx, dx, ppc_fmuls(dz, dz)));
             s16 yaw = get_atan2(dx, dz);
-            s16 pitch = get_atan2(-(y - ey), d);
+            s16 pitch = get_atan2(-ppc_fsubs(y, ey), d);
             unit_matrix(&cam);
             rot_x_matrix(pitch, &cam);
             rot_y_matrix(yaw, &cam);
             trans_matrix(ex, ey, ez, &cam);
-            set_camera(&cam, 448.0f / (2.0f * get_tan(4551)));
+            set_camera(&cam, ppc_fdivs(448.0f, ppc_fmuls(2.0f, get_tan(4551))));
             t->at<s32>(232) = 1;
         };
         if (kind == 1 && y >= 12000.0f && y <= 33000.0f) {
@@ -908,7 +915,7 @@ void lift(task_st* t) {
             rot_y_matrix(-5461, &cam);
             trans_matrix(0.0f, -1000.0f, 0.0f, &cam);
             mul_matrix(&m, &cam, &cam);
-            set_camera(&cam, 448.0f / (2.0f * get_tan(4551)));
+            set_camera(&cam, ppc_fdivs(448.0f, ppc_fmuls(2.0f, get_tan(4551))));
         }
     }
     if (g_pauseCount) return;
@@ -958,17 +965,17 @@ void lift(task_st* t) {
     auto ride = [&](bool up, f32 target, f32 exitX, f32 exitZ, s8 nextMode) {
         switch (sub) {
         case 0: {
-            bool nearEnd = up ? y > target - 1000.0f : y < 1000.0f + target;
+            bool nearEnd = up ? y > ppc_fsubs(target, 1000.0f) : y < ppc_fadds(1000.0f, target);
             if (nearEnd) {
-                speed = speed * 0.9f;
+                speed = ppc_fmuls(speed, 0.9f);
             } else if (up) {
-                speed = speed + 4.0f;
+                speed = ppc_fadds(speed, 4.0f);
                 if (speed >= 120.0f) speed = 120.0f;
             } else {
-                speed = speed - 4.0f;
+                speed = ppc_fsubs(speed, 4.0f);
                 if (speed <= -120.0f) speed = -120.0f;
             }
-            y = y + speed;
+            y = ppc_fadds(y, speed);
             if (up ? y >= target : y <= target) {
                 Se_Off(0, 113);
                 Se_On(0, 548, nullptr);
@@ -976,8 +983,9 @@ void lift(task_st* t) {
                 timer = 0;
                 ++sub;
             }
-            g_plY = y - 50.0f;
-            g_plFloorY = y - 50.0f;
+            const f32 py = ppc_fsubs(y, 50.0f);
+            g_plY = py;
+            g_plFloorY = py;
             break;
         }
         case 1: lift_bounce(t, target); break;
@@ -1022,8 +1030,8 @@ void make_stopper(u8* info, task_st* parent) {
     task_st* t = make_task(stopper, parent, 0x24260000u);
     t->at<s32>(40) = kind;
     f32 x0 = rdf32(info + 4), z0 = rdf32(info + 8), x1 = rdf32(info + 12), z1 = rdf32(info + 16);
-    t->at<f32>(44) = (x0 + x1) * 0.5f;
-    t->at<f32>(48) = (z0 + z1) * 0.5f;
+    t->at<f32>(44) = ppc_fmuls(ppc_fadds(x0, x1), 0.5f);
+    t->at<f32>(48) = ppc_fmuls(ppc_fadds(z0, z1), 0.5f);
     CLG_RECT& r = t->ref<CLG_RECT>(52);
     r.disabled = kind;
     r.hit = 0;
@@ -1058,7 +1066,7 @@ void make_itembox(u8* info, task_st* parent) {
         t->at<f32>(44) = rdf32(info + 4);
         t->at<f32>(52) = rdf32(info + 8);
         clg_floor_check(t->at<f32>(44), t->at<f32>(52), &t->at<f32>(48), nullptr, nullptr);
-        t->at<f32>(48) = t->at<f32>(48) - 200.0f;
+        t->at<f32>(48) = ppc_fsubs(t->at<f32>(48), 200.0f);
         t->at<f32>(104) = 0.0f;
         make_efc(503, nullptr, 0, &t->at<f32>(104), nullptr, t->at<f32>(44), t->at<f32>(48),
                  t->at<f32>(52), 1.0f);
@@ -1090,10 +1098,10 @@ void make_itembox(u8* info, task_st* parent) {
         CLG_RECT& r = t->ref<CLG_RECT>(124);
         r.disabled = 0;
         r.hit = 0;
-        r.x0 = x - 500.0f;
-        r.y0 = z - 500.0f;
-        r.x1 = 500.0f + x;
-        r.y1 = 500.0f + z;
+        r.x0 = ppc_fsubs(x, 500.0f);
+        r.y0 = ppc_fsubs(z, 500.0f);
+        r.x1 = ppc_fadds(500.0f, x);
+        r.y1 = ppc_fadds(500.0f, z);
         entry_clg_rect(&r);
         t->mode = 0;
     }
@@ -1126,7 +1134,7 @@ void make_lift(u8* info, task_st* parent) {
     t->at<f32>(48) = z0;
     t->at<f32>(52) = x1;
     t->at<f32>(56) = z1;
-    f32 cx = (x0 + x1) * 0.5f, cz = (z0 + z1) * 0.5f;
+    f32 cx = ppc_fmuls(ppc_fadds(x0, x1), 0.5f), cz = ppc_fmuls(ppc_fadds(z0, z1), 0.5f);
     t->at<f32>(60) = cx;
     t->at<f32>(64) = cz;
     t->at<f32>(84) = rdf32(info + 20);
@@ -1139,26 +1147,26 @@ void make_lift(u8* info, task_st* parent) {
     switch (dir) {
     case 0:
         t->at<f32>(76) = cx;
-        t->at<f32>(80) = 1000.0f + z1;
+        t->at<f32>(80) = ppc_fadds(1000.0f, z1);
         t->at<f32>(68) = cx;
-        t->at<f32>(72) = z0 - 1000.0f;
+        t->at<f32>(72) = ppc_fsubs(z0, 1000.0f);
         break;
     case 1:
-        t->at<f32>(76) = 1000.0f + x1;
+        t->at<f32>(76) = ppc_fadds(1000.0f, x1);
         t->at<f32>(80) = cz;
-        t->at<f32>(68) = x0 - 1000.0f;
+        t->at<f32>(68) = ppc_fsubs(x0, 1000.0f);
         t->at<f32>(72) = cz;
         break;
     case 2:
         t->at<f32>(76) = cx;
-        t->at<f32>(80) = z0 - 1000.0f;
+        t->at<f32>(80) = ppc_fsubs(z0, 1000.0f);
         t->at<f32>(68) = cx;
-        t->at<f32>(72) = 1000.0f + z1;
+        t->at<f32>(72) = ppc_fadds(1000.0f, z1);
         break;
     case 3:
-        t->at<f32>(76) = x0 - 1000.0f;
+        t->at<f32>(76) = ppc_fsubs(x0, 1000.0f);
         t->at<f32>(80) = cz;
-        t->at<f32>(68) = 1000.0f + x1;
+        t->at<f32>(68) = ppc_fadds(1000.0f, x1);
         t->at<f32>(72) = cz;
         break;
     default: break;
@@ -1174,7 +1182,7 @@ void make_lift(u8* info, task_st* parent) {
     entry_clg_rect(&r);
     t->at<s32>(228) = 0;
     t->at<s32>(232) = 0;
-    if (g_plY < (t->at<f32>(84) + t->at<f32>(88)) * 0.5f) {
+    if (g_plY < ppc_fmuls(ppc_fadds(t->at<f32>(84), t->at<f32>(88)), 0.5f)) {
         t->at<f32>(92) = t->at<f32>(88);
         t->mode = 2;
     } else {
@@ -1212,7 +1220,7 @@ void recover(task_st* t) {
                 lockon();
                 if (t->at<s32>(260) == 1) {
                     set_anim(0);
-                    s16 a = get_atan2(x - g_plX, z - g_plZ);
+                    s16 a = get_atan2(ppc_fsubs(x, g_plX), ppc_fsubs(z, g_plZ));
                     s32 d = a - g_plYaw;
                     if (d < 0) d = -d;
                     if (d <= 1456) {
@@ -1338,9 +1346,9 @@ void recover(task_st* t) {
         }
         do_chr_anim(chr);
         t->at<s16>(206) = static_cast<s16>(t->at<s16>(206) + 364);
-        t->at<f32>(272) = t->at<f32>(272) + 1.0f / 60.0f;
-        t->at<f32>(276) = t->at<f32>(276) + 1.0f / 180.0f;
-        rot_y_matrix(static_cast<s16>(get_atan2(g_plX - x, g_plZ - z) + 0x8000), &chr->bind[2]);
+        t->at<f32>(272) = ppc_fadds(t->at<f32>(272), 1.0f / 60.0f);
+        t->at<f32>(276) = ppc_fadds(t->at<f32>(276), 1.0f / 180.0f);
+        rot_y_matrix(static_cast<s16>(get_atan2(ppc_fsubs(g_plX, x), ppc_fsubs(g_plZ, z)) + 0x8000), &chr->bind[2]);
     }
     f32 y = t->at<f32>(208);
     s16 yaw = t->at<s16>(204);
@@ -1381,7 +1389,7 @@ void kaijyo(task_st* t) {
             if (in_area()) {
                 entry_lockon(nullptr, &t->at<f32>(44), &t->at<f32>(112), &t->at<f32>(48), &t->at<s32>(160));
                 if (t->at<s32>(160) == 1) {
-                    g_plTargetYaw = get_atan2(x - g_plX, z - g_plZ);
+                    g_plTargetYaw = get_atan2(ppc_fsubs(x, g_plX), ppc_fsubs(z, g_plZ));
                     g_plMode = 5;
                     g_plStep = 0;
                     ++t->mode;
@@ -1482,12 +1490,13 @@ void guard_roid(task_st* t) {
     s16 flag = t->at<s16>(66);
     if ((flag == -1 || !check_flag(flag)) && !g_pauseCount) {
         do_chr_anim(chr);
-        f32 dx = g_plX - -(800.0f * get_sin(yaw) - x);
-        f32 dy = g_plY - (y - 1000.0f);
-        f32 dz = g_plZ - -(800.0f * get_cos(yaw) - z);
+        // eye 800 ahead: -(800 * sin - x) is one fnmsubs
+        f32 dx = ppc_fsubs(g_plX, ppc_fnmsubs(800.0f, get_sin(yaw), x));
+        f32 dy = ppc_fsubs(g_plY, ppc_fsubs(y, 1000.0f));
+        f32 dz = ppc_fsubs(g_plZ, ppc_fnmsubs(800.0f, get_cos(yaw), z));
         u16 rel = static_cast<u16>(get_atan2(dx, dz) - yaw);
-        s32 deg = static_cast<s32>(360.0 * rel / 65536.0);
-        f32 dist = get_sqrt(dz * dz + (dx * dx + dy * dy));
+        s32 deg = static_cast<s32>(static_cast<f32>(360.0 * rel / 65536.0));  // double math, frsp, fctiwz
+        f32 dist = get_sqrt(ppc_fmadds(dz, dz, ppc_fmadds(dx, dx, ppc_fmuls(dy, dy))));
         if (t->mode < 3 && (!g_plMode || g_plMode == 1) && dist < 3800.0f) {
             f32 d = static_cast<f32>(static_cast<s16>(deg));
             if (d <= 45.0f || d >= 315.0f) t->mode = 3;
@@ -1515,10 +1524,10 @@ void guard_roid(task_st* t) {
         switch (static_cast<u8>(t->mode)) {
         case 0:
             if (t->at<s16>(60) > 1 && t->at<s32>(32) == rds16(way + 12 * cur + 8)) {
-                s16 a = get_atan2(rdf32(way + 12 * next) - x, rdf32(way + 12 * next + 4) - z);
+                s16 a = get_atan2(ppc_fsubs(rdf32(way + 12 * next), x), ppc_fsubs(rdf32(way + 12 * next + 4), z));
                 t->at<s16>(94) = a;
-                t->at<f32>(84) = t->at<f32>(204) * get_sin(a);
-                t->at<f32>(88) = t->at<f32>(204) * get_cos(a);
+                t->at<f32>(84) = ppc_fmuls(t->at<f32>(204), get_sin(a));
+                t->at<f32>(88) = ppc_fmuls(t->at<f32>(204), get_cos(a));
                 set_anim(t->at<s16>(196));
                 ++t->mode;
             }
@@ -1531,26 +1540,26 @@ void guard_roid(task_st* t) {
                 f32& vx = t->ref<f32>(84);
                 f32& vz = t->ref<f32>(88);
                 if (vx > 0.0f) {
-                    x = x + vx;
+                    x = ppc_fadds(x, vx);
                     if (static_cast<s32>(x) >= static_cast<s32>(tx)) {
                         x = tx;
                         vx = 0.0f;
                     }
                 } else if (vx < 0.0f) {
-                    x = x + vx;
+                    x = ppc_fadds(x, vx);
                     if (static_cast<s32>(x) <= static_cast<s32>(tx)) {
                         x = tx;
                         vx = 0.0f;
                     }
                 }
                 if (vz > 0.0f) {
-                    z = z + vz;
+                    z = ppc_fadds(z, vz);
                     if (static_cast<s32>(z) >= static_cast<s32>(tz)) {
                         z = tz;
                         vz = 0.0f;
                     }
                 } else if (vz < 0.0f) {
-                    z = z + vz;
+                    z = ppc_fadds(z, vz);
                     if (static_cast<s32>(z) <= static_cast<s32>(tz)) {
                         z = tz;
                         vz = 0.0f;
@@ -1604,7 +1613,7 @@ void guard_roid(task_st* t) {
             if (flash < 0) flash = 0;
             disp_panel(0, 0, 640, 448, static_cast<u32>(flash) | 0xFF000000u, 18, 6);
             if (t->at<s32>(36) > 60) {
-                yaw = get_atan2(g_plX - x, g_plZ - z);
+                yaw = get_atan2(ppc_fsubs(g_plX, x), ppc_fsubs(g_plZ, z));
                 ++t->mode;
             }
             break;
@@ -1615,8 +1624,8 @@ void guard_roid(task_st* t) {
                 make_script(t->at<s16>(232), t);
                 ++t->mode;
             } else {
-                x = 133.0f * get_sin(yaw) + x;
-                z = 133.0f * get_cos(yaw) + z;
+                x = ppc_fmadds(133.0f, get_sin(yaw), x);
+                z = ppc_fmadds(133.0f, get_cos(yaw), z);
             }
             break;
         case 6:
@@ -1634,7 +1643,7 @@ void guard_roid(task_st* t) {
         }
         ++t->at<s32>(32);
         if (t->at<f32>(204) > 0.0f) clg_floor_check(x, z, &y, nullptr, &t->at<u32>(192));
-        t->at<f32>(80) = y - 1000.0f;
+        t->at<f32>(80) = ppc_fsubs(y, 1000.0f);
         CLG_CIRCLE& c = t->ref<CLG_CIRCLE>(212);
         c.hit = 0;
         c.x = x;
@@ -1649,7 +1658,7 @@ void guard_roid(task_st* t) {
     MATRIX& m = t->ref<MATRIX>(96);
     unit_matrix(&m);
     rot_y_matrix(static_cast<s16>(yaw + 0x8000), &m);
-    trans_matrix(x, y - 8.0f, z, &m);
+    trans_matrix(x, ppc_fsubs(y, 8.0f), z, &m);
     disp_selecteob(&m, chr->world, chr->bind, chr->id, t->at<u32>(192), 17, 13);
     if (t->mode > 7) disp_panel(0, 0, 640, 448, 0xFFu, 18, 5);
 }
@@ -1657,7 +1666,8 @@ void guard_roid(task_st* t) {
 // Conveyor belt: pushes the player along +40 (0/1 along x, 2/3 along z);
 // flag +64 reverses it. +28 blocking at the far end, +72 CLG_RECT.
 void conveyor(task_st* t) {
-    VECTOR3D pos{(t->at<f32>(80) + t->at<f32>(88)) * 0.5f, 0.0f, (t->at<f32>(84) + t->at<f32>(92)) * 0.5f};
+    VECTOR3D pos{ppc_fmuls(ppc_fadds(t->at<f32>(80), t->at<f32>(88)), 0.5f), 0.0f,
+                 ppc_fmuls(ppc_fadds(t->at<f32>(84), t->at<f32>(92)), 0.5f)};
     if (g_pauseCount) pos = {500000.0f, 500000.0f, 500000.0f};
     if ((g_frameCount & 0xF) == t->at<s16>(60)) Se_PanChange(nullptr, static_cast<s16>(t->at<s32>(68)), reinterpret_cast<f32*>(&pos));
     if (g_pauseCount) return;
@@ -1704,12 +1714,12 @@ void conveyor(task_st* t) {
         return false;
     };
     if (kind == 2 || kind == 3) {
-        bool atEnd = g_plX >= x0 && g_plZ >= z1 && g_plX <= x1 && g_plZ <= 1500.0f + z1;
-        bool atStart = g_plX >= x0 && g_plZ >= z0 - 1500.0f && g_plX <= x1 && g_plZ <= z0;
+        bool atEnd = g_plX >= x0 && g_plZ >= z1 && g_plX <= x1 && g_plZ <= ppc_fadds(1500.0f, z1);
+        bool atStart = g_plX >= x0 && g_plZ >= ppc_fsubs(z0, 1500.0f) && g_plX <= x1 && g_plZ <= z0;
         if (ends(atEnd, atStart, 2, 3)) return;
     } else if (kind == 0 || kind == 1) {
-        bool atEnd = g_plX >= x1 && g_plZ >= z0 && g_plX <= 1500.0f + x1 && g_plZ <= z1;
-        bool atStart = g_plX >= x0 - 1500.0f && g_plZ >= z0 && g_plX <= x0 && g_plZ <= z1;
+        bool atEnd = g_plX >= x1 && g_plZ >= z0 && g_plX <= ppc_fadds(1500.0f, x1) && g_plZ <= z1;
+        bool atStart = g_plX >= ppc_fsubs(x0, 1500.0f) && g_plZ >= z0 && g_plX <= x0 && g_plZ <= z1;
         if (ends(atEnd, atStart, 0, 1)) return;
     }
     if (!check_on(x0, z0, x1, z1)) return;
@@ -1735,19 +1745,19 @@ void make_recover(u8* info, task_st* parent) {
     CLG_RECT& r = t->ref<CLG_RECT>(236);
     r.disabled = 0;
     r.hit = 0;
-    r.x0 = x - 500.0f;
-    r.y0 = z - 500.0f;
-    r.x1 = 500.0f + x;
-    r.y1 = 500.0f + z;
-    t->at<f32>(216) = x - 1000.0f;
-    t->at<f32>(220) = z - 1000.0f;
-    t->at<f32>(224) = 1000.0f + x;
-    t->at<f32>(228) = 1000.0f + z;
+    r.x0 = ppc_fsubs(x, 500.0f);
+    r.y0 = ppc_fsubs(z, 500.0f);
+    r.x1 = ppc_fadds(500.0f, x);
+    r.y1 = ppc_fadds(500.0f, z);
+    t->at<f32>(216) = ppc_fsubs(x, 1000.0f);
+    t->at<f32>(220) = ppc_fsubs(z, 1000.0f);
+    t->at<f32>(224) = ppc_fadds(1000.0f, x);
+    t->at<f32>(228) = ppc_fadds(1000.0f, z);
     entry_clg_rect(&r);
     t->at<s16>(204) = static_cast<s16>(static_cast<s32>(static_cast<f64>(t->at<s16>(56) << 16) / 360.0));
     t->at<s16>(206) = t->at<s16>(204);
     clg_floor_check(x, z, &t->at<f32>(208), nullptr, &t->at<u32>(232));
-    t->at<f32>(212) = t->at<f32>(208) - 1000.0f;
+    t->at<f32>(212) = ppc_fsubs(t->at<f32>(208), 1000.0f);
     t->at<s32>(260) = 0;
     t->mode = 0;
     t->at<s32>(32) = 0;
@@ -1775,33 +1785,35 @@ void make_kaijyo(u8* info, task_st* parent) {
     s16 dir = rds16(info + 12);
     t->at<s16>(52) = dir;
     t->at<s16>(164) = rds16(info + 14);
-    const f32 a = static_cast<f32>(10000.0 / 13.0), b = static_cast<f32>(5000.0 / 13.0),
-              c = static_cast<f32>(15000.0 / 13.0);
+    // Double constants (~10000/13, 5000/13, 15000/13 as stored in the DOL, the
+    // first two one ulp below the correctly rounded quotient); the original
+    // adds them in double (fadd/fsub) and rounds once to float (frsp).
+    const f64 a = 0x1.809d89d89d89dp+9, b = 0x1.809d89d89d89dp+8, c = 0x1.2076276276276p+10;
     f32* area = &t->at<f32>(116);
     switch (dir) {
     case 0:
-        area[0] = x - a;
-        area[1] = b + z;
-        area[2] = a + x;
-        area[3] = c + z;
+        area[0] = static_cast<f32>(x - a);
+        area[1] = static_cast<f32>(b + z);
+        area[2] = static_cast<f32>(a + x);
+        area[3] = static_cast<f32>(c + z);
         break;
     case 1:
-        area[0] = b + x;
-        area[1] = z - a;
-        area[2] = c + x;
-        area[3] = a + z;
+        area[0] = static_cast<f32>(b + x);
+        area[1] = static_cast<f32>(z - a);
+        area[2] = static_cast<f32>(c + x);
+        area[3] = static_cast<f32>(a + z);
         break;
     case 2:
-        area[0] = x - a;
-        area[1] = z - c;
-        area[2] = a + x;
-        area[3] = z - b;
+        area[0] = static_cast<f32>(x - a);
+        area[1] = static_cast<f32>(z - c);
+        area[2] = static_cast<f32>(a + x);
+        area[3] = static_cast<f32>(z - b);
         break;
     case 3:
-        area[0] = x - c;
-        area[1] = z - a;
-        area[2] = x - b;
-        area[3] = a + z;
+        area[0] = static_cast<f32>(x - c);
+        area[1] = static_cast<f32>(z - a);
+        area[2] = static_cast<f32>(x - b);
+        area[3] = static_cast<f32>(a + z);
         break;
     default: break;
     }
@@ -1809,14 +1821,14 @@ void make_kaijyo(u8* info, task_st* parent) {
     r.disabled = 0;
     r.hit = 0;
     f32 half = kind == 5 ? 700.0f : 500.0f;
-    r.x0 = x - half;
-    r.y0 = z - half;
-    r.x1 = half + x;
-    r.y1 = half + z;
+    r.x0 = ppc_fsubs(x, half);
+    r.y0 = ppc_fsubs(z, half);
+    r.x1 = ppc_fadds(half, x);
+    r.y1 = ppc_fadds(half, z);
     entry_clg_rect(&r);
     t->at<s16>(104) = static_cast<s16>(dir << 14);
     clg_floor_check(x, z, &t->at<f32>(108), nullptr, &t->at<u32>(132));
-    t->at<f32>(112) = t->at<f32>(108) - 1000.0f;
+    t->at<f32>(112) = ppc_fsubs(t->at<f32>(108), 1000.0f);
     t->at<s32>(160) = 0;
     t->mode = 0;
 }
@@ -1835,7 +1847,7 @@ void make_guard_roid(u8* info, task_st* parent) {
     t->at<f32>(68) = rdf32(w);
     t->at<f32>(76) = rdf32(w + 4);
     clg_floor_check(t->at<f32>(68), t->at<f32>(76), &t->at<f32>(72), nullptr, &t->at<u32>(192));
-    t->at<f32>(80) = t->at<f32>(72) - 1000.0f;
+    t->at<f32>(80) = ppc_fsubs(t->at<f32>(72), 1000.0f);
     t->at<s16>(92) = rds16(w + 10);
     t->at<s16>(232) = rds16(info + 24);
     t->at<s16>(196) = rds16(info + 10);
@@ -1887,17 +1899,17 @@ void make_conveyor(u8* info, task_st* parent) {
     r.disabled = 0;
     r.hit = 0;
     if (kind == 0 || kind == 1) {
-        r.x0 = 300.0f + x0;
+        r.x0 = ppc_fadds(300.0f, x0);
         r.y0 = z0;
-        r.x1 = x1 - 300.0f;
+        r.x1 = ppc_fsubs(x1, 300.0f);
         r.y1 = z1;
     } else if (kind == 2 || kind == 3) {
         r.x0 = x0;
-        r.y0 = 300.0f + z0;
+        r.y0 = ppc_fadds(300.0f, z0);
         r.x1 = x1;
-        r.y1 = z1 - 300.0f;
+        r.y1 = ppc_fsubs(z1, 300.0f);
     }
-    VECTOR3D pos{(r.x0 + r.x1) * 0.5f, 0.0f, (r.y0 + r.y1) * 0.5f};
+    VECTOR3D pos{ppc_fmuls(ppc_fadds(r.x0, r.x1), 0.5f), 0.0f, ppc_fmuls(ppc_fadds(r.y0, r.y1), 0.5f)};
     t->at<s32>(68) = rds32(gc<u8>(0x8024C0EC) + 4 * rds16(info + 20));
     Se_On(0, static_cast<s16>(t->at<s32>(68)), nullptr);
     Se_PanChange(nullptr, static_cast<s16>(t->at<s32>(68)), reinterpret_cast<f32*>(&pos));
@@ -1918,7 +1930,8 @@ void foot_panel(task_st* t) {
     s16& raised = t->ref<s16>(442);
     auto on_panel = [&](s32 i) {
         f32 x = rdf32(pos + 8 * i), z = rdf32(pos + 8 * i + 4);
-        return g_plX >= x - 500.0f && g_plZ >= z - 500.0f && g_plX <= 500.0f + x && g_plZ <= 500.0f + z;
+        return g_plX >= ppc_fsubs(x, 500.0f) && g_plZ >= ppc_fsubs(z, 500.0f) && g_plX <= ppc_fadds(500.0f, x) &&
+               g_plZ <= ppc_fadds(500.0f, z);
     };
     if (!g_pauseCount) {
         bool solved = (id == 0 && check_flag(829)) || (id == 1 && check_flag(831) && check_flag(830)) ||
@@ -2038,9 +2051,12 @@ void foot_panel(task_st* t) {
 // +220/+222 blink period/timer, +224 sound timer, +228/+232 uv scroll,
 // +236 script.
 bool sensor_hit(f32 x, f32 z, f32 w, f32 d, s16 rx, s16 rz) {
-    f32 hz = d * 0.5f * get_cos(rx), hx = w * 0.5f * get_cos(rz);
-    return g_plX >= -(hx - x) - 200.0f && g_plZ >= -(hz - z) - 200.0f && g_plX <= 200.0f + (hx + x) &&
-           g_plZ <= 200.0f + (hz + z);
+    // half size * cos fused into the add: x + hx is fmadds, -(hx - x) fnmsubs
+    const f32 hd = ppc_fmuls(d, 0.5f), hw = ppc_fmuls(w, 0.5f);
+    const f32 cz = get_cos(rx), cx = get_cos(rz);
+    const f32 zMax = ppc_fadds(200.0f, ppc_fmadds(hd, cz, z)), xMax = ppc_fadds(200.0f, ppc_fmadds(hw, cx, x));
+    const f32 zMin = ppc_fsubs(ppc_fnmsubs(hd, cz, z), 200.0f), xMin = ppc_fsubs(ppc_fnmsubs(hw, cx, x), 200.0f);
+    return g_plX >= xMin && g_plZ >= zMin && g_plX <= xMax && g_plZ <= zMax;
 }
 
 void alarm(task_st* t) {
@@ -2084,16 +2100,16 @@ void alarm(task_st* t) {
             } else if (m == 1) {
                 clg_floor_check(x, z, &t->at<f32>(76), nullptr, &t->at<u32>(204));
                 const u8* w = way + 28 * next;
-                f32 tx = rdf32(w), tz = rdf32(w + 8), ty = t->at<f32>(76) + rdf32(w + 4);
+                f32 tx = rdf32(w), tz = rdf32(w + 8), ty = ppc_fadds(t->at<f32>(76), rdf32(w + 4));
                 auto step = [](f32& v, f32& vel, f32 target) {
                     if (vel > 0.0f) {
-                        v = v + vel;
+                        v = ppc_fadds(v, vel);
                         if (v >= target) {
                             v = target;
                             vel = 0.0f;
                         }
                     } else if (vel < 0.0f) {
-                        v = v + vel;
+                        v = ppc_fadds(v, vel);
                         if (v <= target) {
                             v = target;
                             vel = 0.0f;
@@ -2119,19 +2135,20 @@ void alarm(task_st* t) {
             } else if (m == 0 && t->at<s16>(48) > 1 && t->at<s32>(32) == rds16(way + 28 * cur + 20)) {
                 clg_floor_check(x, z, &t->at<f32>(76), nullptr, &t->at<u32>(204));
                 const u8* w = way + 28 * next;
-                f32 dx = rdf32(w) - x, dz = rdf32(w + 8) - z, dy = (t->at<f32>(76) + rdf32(w + 4)) - y;
-                f32 d = get_sqrt(dz * dz + (dx * dx + dy * dy));
+                f32 dx = ppc_fsubs(rdf32(w), x), dz = ppc_fsubs(rdf32(w + 8), z),
+                    dy = ppc_fsubs(ppc_fadds(t->at<f32>(76), rdf32(w + 4)), y);
+                f32 d = get_sqrt(ppc_fmadds(dz, dz, ppc_fmadds(dx, dx, ppc_fmuls(dy, dy))));
                 f32 speed = t->at<f32>(212);
-                t->at<f32>(80) = speed * (dx / d);
-                t->at<f32>(84) = speed * (dy / d);
-                t->at<f32>(88) = speed * (dz / d);
+                t->at<f32>(80) = ppc_fmuls(speed, ppc_fdivs(dx, d));
+                t->at<f32>(84) = ppc_fmuls(speed, ppc_fdivs(dy, d));
+                t->at<f32>(88) = ppc_fmuls(speed, ppc_fdivs(dz, d));
                 ++t->mode;
             }
             ++t->at<s32>(32);
             if (sensor_hit(x, z, t->at<f32>(100), t->at<f32>(104), t->at<s16>(92), t->at<s16>(96)) && !g_plMode &&
                 t->at<s16>(56) != 1) {
                 s32 kind = t->at<s32>(40);
-                if (kind <= 2 || (kind == 3 && t->at<s16>(58))) {
+                if ((kind >= 0 && kind <= 2) || (kind == 3 && t->at<s16>(58))) {  // kinds 0, 1, 2 trip at once
                     t->at<s16>(56) = 1;
                     t->mode = 3;
                 }
@@ -2154,7 +2171,8 @@ void alarm(task_st* t) {
                 timer = 60;
             }
             if (timer % 30 >= 10)
-                fade = static_cast<s16>(static_cast<s32>(100.0f * ((static_cast<f32>(timer % 61) - 10.0f) / 20.0f)));
+                fade = static_cast<s16>(static_cast<s32>(
+                    ppc_fmuls(100.0f, ppc_fdivs(ppc_fsubs(static_cast<f32>(timer % 61), 10.0f), 20.0f))));
             else
                 fade = 100;
             break;
@@ -2163,11 +2181,11 @@ void alarm(task_st* t) {
                 t->at<s32>(60) = 0;
                 timer = 0;
             }
-            fade = static_cast<s16>(static_cast<s32>(100.0f * (static_cast<f32>(timer) / 60.0f)));
+            fade = static_cast<s16>(static_cast<s32>(ppc_fmuls(100.0f, ppc_fdivs(static_cast<f32>(timer), 60.0f))));
             break;
         default: break;
         }
-        t->at<f32>(228) = t->at<f32>(228) + t->at<f32>(232);
+        t->at<f32>(228) = ppc_fadds(t->at<f32>(228), t->at<f32>(232));
     }
     MATRIX& mt = t->ref<MATRIX>(108);
     unit_matrix(&mt);
@@ -2193,7 +2211,9 @@ void make_foot_panel(u8* info, task_st* parent) {
     const u8* pos = ptr<u8>(t->at<u32>(44));
     for (s32 i = 0; i < t->at<s16>(42); ++i) {
         f32 x = rdf32(pos + 8 * i), z = rdf32(pos + 8 * i + 4);
-        if (g_plX >= x - 500.0f && g_plZ >= z - 500.0f && g_plX <= 500.0f + x && g_plZ <= 500.0f + z) t->mode = 4;
+        if (g_plX >= ppc_fsubs(x, 500.0f) && g_plZ >= ppc_fsubs(z, 500.0f) && g_plX <= ppc_fadds(500.0f, x) &&
+            g_plZ <= ppc_fadds(500.0f, z))
+            t->mode = 4;
     }
 }
 
@@ -2212,7 +2232,7 @@ void make_alarm(u8* info, task_st* parent) {
     t->at<f32>(64) = rdf32(w);
     t->at<f32>(72) = rdf32(w + 8);
     clg_floor_check(t->at<f32>(64), t->at<f32>(72), &t->at<f32>(76), nullptr, &t->at<u32>(204));
-    t->at<f32>(68) = t->at<f32>(76) + rdf32(w + 4);
+    t->at<f32>(68) = ppc_fadds(t->at<f32>(76), rdf32(w + 4));
     t->at<f32>(100) = rdf32(w + 12);
     t->at<f32>(104) = rdf32(w + 16);
     t->at<s16>(92) = rds16(w + 22);
@@ -2230,7 +2250,7 @@ void make_alarm(u8* info, task_st* parent) {
     t->at<s16>(222) = t->at<s16>(220);
     t->at<s16>(224) = 0;
     t->mode = 0;
-    t->at<f32>(228) = static_cast<f32>(game_rand() % 101) / 100.0f;
+    t->at<f32>(228) = ppc_fdivs(static_cast<f32>(game_rand() % 101), 100.0f);
     t->at<f32>(232) = 0.03f;
     t->at<s16>(208) = 0;
     // Started inside the beam: stay quiet for a while.
@@ -2254,7 +2274,8 @@ namespace {
 // +8 seconds, +10 flag, +12 script.
 bool near_pad(const u8* p, f32 rx, f32 rz) {
     f32 x = rdf32(p), z = rdf32(p + 4);
-    return g_plX >= x - rx && g_plZ >= z - rz && g_plX <= rx + x && g_plZ <= rz + z;
+    return g_plX >= ppc_fsubs(x, rx) && g_plZ >= ppc_fsubs(z, rz) && g_plX <= ppc_fadds(rx, x) &&
+           g_plZ <= ppc_fadds(rz, z);
 }
 
 void pad_se(const u8* part, VECTOR3D* pos, bool start) {
@@ -2356,7 +2377,7 @@ void et_parts(task_st* t) {
         u32& color = t->ref<u32>(256);
         switch (state) {
         case 0: {
-            beam = beam + 0.02f;
+            beam = static_cast<f32>(beam + 0.02);  // double constant: fadd + frsp
             if (beam > 1.0f) beam = 1.0f;
             s16& fade = t->ref<s16>(44);
             fade = static_cast<s16>(fade + 5);
@@ -2368,19 +2389,19 @@ void et_parts(task_st* t) {
             break;
         }
         case 1:
-            beam = 0.2f + (1.0f - static_cast<f32>(owner->at<s32>(32)) / 600.0f);
+            beam = ppc_fadds(0.2f, ppc_fsubs(1.0f, ppc_fdivs(static_cast<f32>(owner->at<s32>(32)), 600.0f)));
             if (beam > 1.0f) beam = 1.0f;
             color = 0xFFC800FFu;
             break;
         case 2:
-            beam = beam - 0.02f;
+            beam = static_cast<f32>(beam - 0.02);  // double constant: fsub + frsp
             if (beam < 0.2f) beam = 0.2f;
             color = 0x3296FFFFu;
             break;
         default: color = 0x00FF00FFu; break;
         }
-        t->at<f32>(52) = t->at<f32>(52) + 0.005f;
-        t->at<f32>(56) = t->at<f32>(56) + -0.02f;
+        t->at<f32>(52) = ppc_fadds(t->at<f32>(52), 0.005f);
+        t->at<f32>(56) = ppc_fadds(t->at<f32>(56), -0.02f);
     }
     if (!(static_cast<u32>(g_frameCount) % 10u)) pad_se(info, &sePos, false);
     f32 x = rdf32(info), z = rdf32(info + 4);
@@ -2391,7 +2412,7 @@ void et_parts(task_st* t) {
     MATRIX& beamM = t->ref<MATRIX>(156);
     unit_matrix(&beamM);
     scale_matrix(1.0f, t->at<f32>(48), 1.0f, &beamM);
-    trans_matrix(x, floorY - 3550.0f, z, &beamM);
+    trans_matrix(x, ppc_fsubs(floorY, 3550.0f), z, &beamM);
     MATRIX& ring = t->ref<MATRIX>(204);
     unit_matrix(&ring);
     trans_matrix(x, floorY, z, &ring);
@@ -2466,7 +2487,7 @@ void gplate_parts(task_st* t) {
             if (in_rect()) {
                 entry_lockon(nullptr, &t->at<f32>(44), &t->at<f32>(56), &t->at<f32>(52), &t->at<s32>(84));
                 if (t->at<s32>(84) == 1) {
-                    g_plTargetYaw = get_atan2(x - g_plX, z - g_plZ);
+                    g_plTargetYaw = get_atan2(ppc_fsubs(x, g_plX), ppc_fsubs(z, g_plZ));
                     g_plMode = 5;
                     g_plStep = 0;
                     ++t->mode;
@@ -2553,21 +2574,21 @@ void gplate_parts(task_st* t) {
         disp_mdl(&m1, name2id("k21_01"), 0, 0, -1);
     }
     if (check_flag(rds16(info + 34))) return;
-    f32 jitter = static_cast<f32>(rnd(20) + 100) / 100.0f;
+    f32 jitter = ppc_fdivs(static_cast<f32>(rnd(20) + 100), 100.0f);
     if (static_cast<u32>(g_frameCount) % 3u) disp_mdl2(&m0, name2id("PRIZM_00"), 0xFFFFFFFFu, 3, 20, 0, 0.0f, 0.0f, 0);
     bool on = check_flag(rds16(info + 32));
     f32 tx = rdf32(info + (on ? 20 : 12)), tz = rdf32(info + (on ? 24 : 16));
-    f32 dz = z - tz, dx = x - tx;
-    f32 len = get_sqrt(dx * dx + dz * dz);
+    f32 dz = ppc_fsubs(z, tz), dx = ppc_fsubs(x, tx);
+    f32 len = get_sqrt(ppc_fmadds(dx, dx, ppc_fmuls(dz, dz)));
     s16 a = get_atan2(dx, dz);
-    f32 seg = len * 0.25f;
+    f32 seg = ppc_fmuls(len, 0.25f);
     for (s32 i = 0; i < 4; ++i) {
         MATRIX& b = t->ref<MATRIX>(284 + 48 * i);
         unit_matrix(&b);
-        scale_matrix(jitter, jitter, len / 4000.0f, &b);
-        trans_matrix(0.0f, 0.0f, -(seg * static_cast<f32>(i)), &b);
+        scale_matrix(jitter, jitter, ppc_fdivs(len, 4000.0f), &b);
+        trans_matrix(0.0f, 0.0f, -ppc_fmuls(seg, static_cast<f32>(i)), &b);
         rot_y_matrix(a, &b);
-        trans_matrix(x, y - 2000.0f, z, &b);
+        trans_matrix(x, ppc_fsubs(y, 2000.0f), z, &b);
         disp_mdl2(&b, name2id("PRIZM_01"), 0xFFFFFFFFu, 3, 20, 0, 0.0f, 0.0f, 0);
     }
     u16 flags = rd16(info);
@@ -2577,7 +2598,7 @@ void gplate_parts(task_st* t) {
         MATRIX& o = t->ref<MATRIX>(236);
         unit_matrix(&o);
         rot_y_matrix(a, &o);
-        trans_matrix(rdf32(info + (emitA ? 12 : 20)), y - 2000.0f, rdf32(info + (emitA ? 16 : 24)), &o);
+        trans_matrix(rdf32(info + (emitA ? 12 : 20)), ppc_fsubs(y, 2000.0f), rdf32(info + (emitA ? 16 : 24)), &o);
     }
 }
 
@@ -2589,7 +2610,7 @@ void make_gplate_parts(const u8* info, task_st* parent) {
     t->at<f32>(44) = x;
     t->at<f32>(52) = z;
     clg_floor_check(x, z, &t->at<f32>(48), nullptr, nullptr);
-    t->at<f32>(56) = t->at<f32>(48) - 1000.0f;
+    t->at<f32>(56) = ppc_fsubs(t->at<f32>(48), 1000.0f);
     s16 a = rds16(info + 28), b = rds16(info + 30);
     if (check_flag(rds16(info + 32))) {
         t->at<s16>(76) = b;
@@ -2601,10 +2622,10 @@ void make_gplate_parts(const u8* info, task_st* parent) {
     CLG_RECT& r = t->ref<CLG_RECT>(476);
     r.disabled = 2;
     r.hit = 0;
-    r.x0 = x - 700.0f;
-    r.y0 = z - 700.0f;
-    r.x1 = 700.0f + x;
-    r.y1 = 700.0f + z;
+    r.x0 = ppc_fsubs(x, 700.0f);
+    r.y0 = ppc_fsubs(z, 700.0f);
+    r.x1 = ppc_fadds(700.0f, x);
+    r.y1 = ppc_fadds(700.0f, z);
     entry_clg_rect(&r);
     s16 flag = rds16(info + 32);
     t->at<s16>(80) = flag == 1073 ? -16384 : (flag == 1071 ? static_cast<s16>(0x8000) : b);
@@ -2613,10 +2634,10 @@ void make_gplate_parts(const u8* info, task_st* parent) {
     unit_matrix(&m);
     rot_y_matrix(t->at<s16>(80), &m);
     rot_trans_vect(&v, &v, &m);
-    t->at<f32>(60) = (x - 500.0f) + v.x;
-    t->at<f32>(64) = (500.0f + x) + v.x;
-    t->at<f32>(68) = (z - 500.0f) + v.z;
-    t->at<f32>(72) = (500.0f + z) + v.z;
+    t->at<f32>(60) = ppc_fadds(ppc_fsubs(x, 500.0f), v.x);
+    t->at<f32>(64) = ppc_fadds(ppc_fadds(500.0f, x), v.x);
+    t->at<f32>(68) = ppc_fadds(ppc_fsubs(z, 500.0f), v.z);
+    t->at<f32>(72) = ppc_fadds(ppc_fadds(500.0f, z), v.z);
     t->mode = 0;
     t->at<u8>(25) = 0;
     if (check_on(t->at<f32>(60), t->at<f32>(68), t->at<f32>(64), t->at<f32>(72))) t->mode = 7;
@@ -2706,31 +2727,32 @@ void gplate(task_st* t) {
     unit_matrix(&m);
     trans_matrix(x, y, z, &m);
     if (t->at<s32>(44) != 1) return;
-    f32 jitter = static_cast<f32>(rnd(20) + 100) / 100.0f;
-    f32 dz = z - rdf32(info + 16), dx = x - rdf32(info + 12);
-    f32 len = get_sqrt(dx * dx + dz * dz);
+    f32 jitter = ppc_fdivs(static_cast<f32>(rnd(20) + 100), 100.0f);
+    f32 dz = ppc_fsubs(z, rdf32(info + 16)), dx = ppc_fsubs(x, rdf32(info + 12));
+    f32 len = get_sqrt(ppc_fmadds(dx, dx, ppc_fmuls(dz, dz)));
     s16 a = get_atan2(dx, dz);
+    const f32 seg = ppc_fmuls(len, 0.25f);
     for (s32 i = 0; i < 4; ++i) {
         MATRIX& b = t->ref<MATRIX>(204 + 48 * i);
         unit_matrix(&b);
-        scale_matrix(jitter, jitter, len / 4000.0f, &b);
-        trans_matrix(0.0f, 0.0f, -(len * 0.25f * static_cast<f32>(i)), &b);
+        scale_matrix(jitter, jitter, ppc_fdivs(len, 4000.0f), &b);
+        trans_matrix(0.0f, 0.0f, -ppc_fmuls(seg, static_cast<f32>(i)), &b);
         rot_y_matrix(a, &b);
-        trans_matrix(x, y - 500.0f, z, &b);
+        trans_matrix(x, ppc_fsubs(y, 500.0f), z, &b);
         disp_mdl2(&b, name2id("PRIZM_01"), 0xFFFFFFFFu, 3, 20, 0, 0.0f, 0.0f, 0);
     }
     if (!(static_cast<u32>(g_frameCount) % 30u) && !g_pauseCount) {
         MATRIX& p = t->ref<MATRIX>(156);
         unit_matrix(&p);
         rot_y_matrix(static_cast<s16>(a + 0x8000), &p);
-        trans_matrix(x, y - 500.0f, z, &p);
+        trans_matrix(x, ppc_fsubs(y, 500.0f), z, &p);
         make_particle(2604, 0.0f, 0.0f, 0.0f, 1.0f, reinterpret_cast<u8*>(&p), nullptr, nullptr, t);
     }
-    f32 s = 1.5f * jitter;
-    disp_sprite3d2(x, y - 800.0f, z, 100, 0, 6, 21, s, s, 0x32FF32FFu);
-    disp_sprite3d2(x, y - 500.0f, z, 100, 0, 6, 21, 3.0f * jitter, 3.0f * jitter, 0x32FF32FFu);
-    disp_sprite3d2(x, y - 500.0f, z, 100, 0, 6, 21, s, s, 0xC8FFC8FFu);
-    disp_sprite3d2(x, y - 200.0f, z, 100, 0, 6, 21, s, s, 0x32FF32FFu);
+    f32 s = ppc_fmuls(1.5f, jitter), s3 = ppc_fmuls(3.0f, jitter);
+    disp_sprite3d2(x, ppc_fsubs(y, 800.0f), z, 100, 0, 6, 21, s, s, 0x32FF32FFu);
+    disp_sprite3d2(x, ppc_fsubs(y, 500.0f), z, 100, 0, 6, 21, s3, s3, 0x32FF32FFu);
+    disp_sprite3d2(x, ppc_fsubs(y, 500.0f), z, 100, 0, 6, 21, s, s, 0xC8FFC8FFu);
+    disp_sprite3d2(x, ppc_fsubs(y, 200.0f), z, 100, 0, 6, 21, s, s, 0x32FF32FFu);
 }
 }  // namespace
 
@@ -2788,7 +2810,7 @@ void jamming(task_st* t) {
         if (check_on(t->at<f32>(68), t->at<f32>(76), t->at<f32>(72), t->at<f32>(80))) {
             entry_lockon(nullptr, &t->at<f32>(56), &t->at<f32>(60), &t->at<f32>(64), &t->at<s32>(84));
             if (t->at<s32>(84) == 1) {
-                g_plTargetYaw = get_atan2(t->at<f32>(44) - g_plX, t->at<f32>(52) - g_plZ);
+                g_plTargetYaw = get_atan2(ppc_fsubs(t->at<f32>(44), g_plX), ppc_fsubs(t->at<f32>(52), g_plZ));
                 g_plMode = 5;
                 g_plStep = 0;
                 ++t->mode;
@@ -2829,7 +2851,7 @@ void vender(task_st* t) {
         if (!g_pauseCount) {
             entry_lockon(nullptr, &t->at<f32>(44), &t->at<f32>(64), &t->at<f32>(52), &t->at<s32>(80));
             if (t->at<s32>(80) == 1) {
-                g_plTargetYaw = get_atan2(t->at<f32>(44) - g_plX, t->at<f32>(52) - g_plZ);
+                g_plTargetYaw = get_atan2(ppc_fsubs(t->at<f32>(44), g_plX), ppc_fsubs(t->at<f32>(52), g_plZ));
                 g_plMode = 5;
                 g_plStep = 0;
                 ++t->mode;
@@ -2863,18 +2885,19 @@ void vender(task_st* t) {
         }
         f32 extra = (flag == 1357 || flag == 1359) ? 300.0f : 0.0f;
         f32 angle = t->at<f32>(56);
-        f32 hx = 750.0f, hz = 1100.0f + extra;
+        // (the original also adds a zero x extra to hx: exact, left out)
+        f32 hx = 750.0f, hz = ppc_fadds(1100.0f, extra);
         if (angle == 0.0f || angle == 180.0f || angle == -180.0f) {
             hx = 1100.0f;
-            hz = 750.0f + extra;
+            hz = ppc_fadds(750.0f, extra);
         }
         CLG_RECT& r = t->ref<CLG_RECT>(84);
         r.disabled = 2;
         r.hit = 0;
-        r.x0 = t->at<f32>(44) - hx;
-        r.y0 = t->at<f32>(52) - hz;
-        r.x1 = t->at<f32>(44) + hx;
-        r.y1 = t->at<f32>(52) + hz;
+        r.x0 = ppc_fsubs(t->at<f32>(44), hx);
+        r.y0 = ppc_fsubs(t->at<f32>(52), hz);
+        r.x1 = ppc_fadds(t->at<f32>(44), hx);
+        r.y1 = ppc_fadds(t->at<f32>(52), hz);
         if (check_flag(static_cast<s16>(flag))) {
             entry_clg_rect(&r);
             clg_floor_check(t->at<f32>(44), t->at<f32>(52), &t->at<f32>(48), nullptr, &t->at<u32>(108));
@@ -2885,7 +2908,7 @@ void vender(task_st* t) {
     s16 model = t->at<s16>(40);
     MATRIX& mt = t->ref<MATRIX>(112);
     unit_matrix(&mt);
-    rot_y_matrix(static_cast<s16>(static_cast<s32>(65536.0f * t->at<f32>(56) / 360.0)), &mt);
+    rot_y_matrix(static_cast<s16>(static_cast<s32>(ppc_fmuls(65536.0f, t->at<f32>(56)) / 360.0)), &mt);
     trans_matrix(t->at<f32>(44), t->at<f32>(48), t->at<f32>(52), &mt);
     disp_mdl(&mt, model >= 0 && model < 3 ? name2id(kModels[model]) : 0, 0, 0, 0);
     // "Sold out" signs: count stocked items of this machine's lineup.
@@ -2923,10 +2946,10 @@ void elevator(task_st* t) {
             case 0:
                 if (check_flag(rds16(info + 10))) {
                     t->at<f32>(84) = -30.0f;
-                    y = y + 1800.0f;
+                    y = ppc_fadds(y, 1800.0f);
                 } else {
                     t->at<f32>(84) = 30.0f;
-                    y = y + -1800.0f;
+                    y = ppc_fadds(y, -1800.0f);
                 }
                 ++t->mode;
                 break;
@@ -2941,18 +2964,18 @@ void elevator(task_st* t) {
                     switch (rds16(cur + 24)) {
                     case 0:
                         g_plTargetX = fx;
-                        g_plTargetZ = 2000.0f + fz;
+                        g_plTargetZ = ppc_fadds(2000.0f, fz);
                         break;
                     case 1:
-                        g_plTargetX = 2000.0f + fx;
+                        g_plTargetX = ppc_fadds(2000.0f, fx);
                         g_plTargetZ = fz;
                         break;
                     case 2:
                         g_plTargetX = fx;
-                        g_plTargetZ = fz - 2000.0f;
+                        g_plTargetZ = ppc_fsubs(fz, 2000.0f);
                         break;
                     case 3:
-                        g_plTargetX = fx - 2000.0f;
+                        g_plTargetX = ppc_fsubs(fx, 2000.0f);
                         g_plTargetZ = fz;
                         break;
                     default: break;
@@ -3049,12 +3072,12 @@ void elevator(task_st* t) {
     f32 x = t->at<f32>(44), z = t->at<f32>(52);
     switch (rds16(info)) {
     case 0:
-        trans_matrix(x, 1150.0f + y, z, &mt);
+        trans_matrix(x, ppc_fadds(1150.0f, y), z, &mt);
         disp_mdl2(&mt, name2id("s06m02"), 0xFFFFFFFFu, 3, 17, 0, 0.0f, 0.0f, 0);
         disp_mdl(&mt, name2id("s06m02_s"), 0, 1, 0);
         break;
     case 1:
-        trans_matrix(x, 200.0f + y, z, &mt);
+        trans_matrix(x, ppc_fadds(200.0f, y), z, &mt);
         disp_mdl(&mt, name2id("s07m01"), 0, 0, 0);
         disp_mdl(&mt, name2id("s07m01_s"), 0, 1, 0);
         break;
@@ -3068,11 +3091,11 @@ void elevator(task_st* t) {
     default: break;
     }
     if (t->at<s32>(104) == 1) {
-        y = y + t->at<f32>(84);
+        y = ppc_fadds(y, t->at<f32>(84));
         g_plY = y;
     }
     if ((!arrived && t->mode) || (arrived && t->mode != 3))
-        eventeye_on(0, t->at<f32>(72), t->at<f32>(76), t->at<f32>(80), g_plX, g_plY - 700.0f, g_plZ, 54);
+        eventeye_on(0, t->at<f32>(72), t->at<f32>(76), t->at<f32>(80), g_plX, ppc_fsubs(g_plY, 700.0f), g_plZ, 54);
 }
 }  // namespace
 
@@ -3087,39 +3110,39 @@ void make_jamming(u8* info, task_st* parent) {
     f32* lock = &t->at<f32>(56);
     switch (rds16(info + 16)) {
     case 0:
-        area[0] = x - 1000.0f;
-        area[2] = 1000.0f + z;
-        area[1] = 1000.0f + x;
-        area[3] = 3000.0f + z;
+        area[0] = ppc_fsubs(x, 1000.0f);
+        area[2] = ppc_fadds(1000.0f, z);
+        area[1] = ppc_fadds(1000.0f, x);
+        area[3] = ppc_fadds(3000.0f, z);
         lock[0] = x;
-        lock[1] = y - 1500.0f;
-        lock[2] = 1500.0f + z;
+        lock[1] = ppc_fsubs(y, 1500.0f);
+        lock[2] = ppc_fadds(1500.0f, z);
         break;
     case 1:
-        area[0] = 1000.0f + x;
-        area[2] = z - 1000.0f;
-        area[1] = 3000.0f + x;
-        area[3] = 1000.0f + z;
-        lock[0] = 1500.0f + x;
-        lock[1] = y - 1500.0f;
+        area[0] = ppc_fadds(1000.0f, x);
+        area[2] = ppc_fsubs(z, 1000.0f);
+        area[1] = ppc_fadds(3000.0f, x);
+        area[3] = ppc_fadds(1000.0f, z);
+        lock[0] = ppc_fadds(1500.0f, x);
+        lock[1] = ppc_fsubs(y, 1500.0f);
         lock[2] = z;
         break;
     case 2:
-        area[0] = x - 1000.0f;
-        area[2] = z - 3000.0f;
-        area[1] = 1000.0f + x;
-        area[3] = z - 1000.0f;
+        area[0] = ppc_fsubs(x, 1000.0f);
+        area[2] = ppc_fsubs(z, 3000.0f);
+        area[1] = ppc_fadds(1000.0f, x);
+        area[3] = ppc_fsubs(z, 1000.0f);
         lock[0] = x;
-        lock[1] = y - 1500.0f;
-        lock[2] = z - 1500.0f;
+        lock[1] = ppc_fsubs(y, 1500.0f);
+        lock[2] = ppc_fsubs(z, 1500.0f);
         break;
     case 3:
-        area[0] = x - 3000.0f;
-        area[2] = z - 1000.0f;
-        area[1] = x - 1000.0f;
-        area[3] = 1000.0f + z;
-        lock[0] = x - 1500.0f;
-        lock[1] = y - 1500.0f;
+        area[0] = ppc_fsubs(x, 3000.0f);
+        area[2] = ppc_fsubs(z, 1000.0f);
+        area[1] = ppc_fsubs(x, 1000.0f);
+        area[3] = ppc_fadds(1000.0f, z);
+        lock[0] = ppc_fsubs(x, 1500.0f);
+        lock[1] = ppc_fsubs(y, 1500.0f);
         lock[2] = z;
         break;
     default: break;
@@ -3144,7 +3167,7 @@ void make_vender(u8* info, task_st* parent) {
     f32 angle = rdf32(info + 16);
     t->at<f32>(56) = angle;
     t->at<s16>(72) = rds16(info + 20);
-    t->at<f32>(64) = y - 1000.0f;
+    t->at<f32>(64) = ppc_fsubs(y, 1000.0f);
     t->at<f32>(68) = 0.0f;
     t->at<f32>(60) = 0.0f;
     t->at<s32>(80) = 0;
@@ -3152,13 +3175,13 @@ void make_vender(u8* info, task_st* parent) {
     t->at<s16>(160) = 0;
     t->at<s16>(174) = 0;
     if (angle == 0.0f || angle == 180.0f)
-        t->at<f32>(68) = z - 1000.0f;
+        t->at<f32>(68) = ppc_fsubs(z, 1000.0f);
     else if (angle == 90.0f)
-        t->at<f32>(60) = x - 1000.0f;
+        t->at<f32>(60) = ppc_fsubs(x, 1000.0f);
     else if (angle == -90.0f)
-        t->at<f32>(60) = 1000.0f + x;
+        t->at<f32>(60) = ppc_fadds(1000.0f, x);
     else if (angle == -180.0f)
-        t->at<f32>(68) = 1000.0f + z;
+        t->at<f32>(68) = ppc_fadds(1000.0f, z);
     if (type == 2) {
         s32 lines = g_word21BC ? 6 : 4;
         if (!g_word21BC) t->at<s16>(174) = 1;
@@ -3198,10 +3221,10 @@ void make_elevator(u8* info, task_st* parent) {
     t->at<f32>(48) = y;
     t->at<f32>(52) = z;
     f32 hw = static_cast<f32>(rds16(f + 20) / 2), hd = static_cast<f32>(rds16(f + 22) / 2);
-    t->at<f32>(56) = x - hw;
-    t->at<f32>(64) = z - hd;
-    t->at<f32>(60) = x + hw;
-    t->at<f32>(68) = z + hd;
+    t->at<f32>(56) = ppc_fsubs(x, hw);
+    t->at<f32>(64) = ppc_fsubs(z, hd);
+    t->at<f32>(60) = ppc_fadds(x, hw);
+    t->at<f32>(68) = ppc_fadds(z, hd);
     if (check_on(t->at<f32>(56), t->at<f32>(64), t->at<f32>(60), t->at<f32>(68))) {
         g_plMode = 2;
         g_plStep = 0;
@@ -3234,24 +3257,24 @@ void make_elevator(u8* info, task_st* parent) {
     f32* cam = &t->at<f32>(72);
     switch (rds16(f + 24)) {
     case 0:
-        cam[0] = b + x;
-        cam[1] = c + y;
-        cam[2] = -a + z;
+        cam[0] = ppc_fadds(b, x);
+        cam[1] = ppc_fadds(c, y);
+        cam[2] = ppc_fadds(-a, z);
         break;
     case 1:
-        cam[0] = -a + x;
-        cam[1] = c + y;
-        cam[2] = b + z;
+        cam[0] = ppc_fadds(-a, x);
+        cam[1] = ppc_fadds(c, y);
+        cam[2] = ppc_fadds(b, z);
         break;
     case 2:
-        cam[0] = b + x;
-        cam[1] = c + y;
-        cam[2] = a + z;
+        cam[0] = ppc_fadds(b, x);
+        cam[1] = ppc_fadds(c, y);
+        cam[2] = ppc_fadds(a, z);
         break;
     case 3:
-        cam[0] = a + x;
-        cam[1] = c + y;
-        cam[2] = b + z;
+        cam[0] = ppc_fadds(a, x);
+        cam[1] = ppc_fadds(c, y);
+        cam[2] = ppc_fadds(b, z);
         break;
     default: break;
     }

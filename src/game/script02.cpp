@@ -4633,10 +4633,10 @@ void script02_080(task_st* t) {
         v10 = v58;
         v11 = v59;
         v12 = 300.0f;
-        v13 = (f32)(v65 - v59);
+        v13 = ppc_fsubs(v65, v59);
         v14 = v60;
         v15 = v66;
-        v16 = (f32)((f32)(v64 - v58) / 300.0f);
+        v16 = ppc_fdivs(ppc_fsubs(v64, v58), 300.0f);
         v17 = v61;
         v18 = v67;
         *(u64*)&v75 = ++t->at<u32>(32) ^ 0x80000000 | 0x4330000000000000LL;
@@ -4645,7 +4645,8 @@ void script02_080(task_st* t) {
         v72 = v75;
         v71 = v75;
         v70 = v75;
-        eventeye_on( 0, (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)v16) + (f32)v10), (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)v13 / (f32)v12)) + (f32)v11), (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)((f32)v15 - (f32)v14) / (f32)v12)) + (f32)v14), (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)((f32)v18 - (f32)v17) / (f32)v12)) + (f32)v17), (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)(v68 - v62) / (f32)v12)) + v62), (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)(v69 - v63) / (f32)v12)) + v63), 60);
+        // start + n * (end - start) / 300 as fsubs, fdivs, fmadds
+        eventeye_on( 0, ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), (f32)v16, (f32)v10), ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs((f32)v13, (f32)v12), (f32)v11), ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs(ppc_fsubs((f32)v15, (f32)v14), (f32)v12), (f32)v14), ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs(ppc_fsubs((f32)v18, (f32)v17), (f32)v12), (f32)v17), ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs(ppc_fsubs(v68, v62), (f32)v12), v62), ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs(ppc_fsubs(v69, v63), (f32)v12), v63), 60);
         a1 = (u32)check_fade();
         if ( !a1 )
         {
@@ -4681,7 +4682,8 @@ void script02_080(task_st* t) {
             v73 = v70;
             v74 = v70;
             v75 = v70;
-            eventeye_on( 0, (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)(v64 - v58) / 300.0f)) + v58), (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)(v65 - v59) / 300.0f)) + v59), (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)(v66 - v60) / 300.0f)) + v60), (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)(v67 - v61) / 300.0f)) + v61), (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)(v68 - v62) / 300.0f)) + v62), (f32)((f32)((f32)((f64)(s32)(t->at<u32>(32))) * (f32)((f32)(v69 - v63) / 300.0f)) + v63), 60);
+            // start + n * (end - start) / 300 as fsubs, fdivs, fmadds
+            eventeye_on( 0, ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs(ppc_fsubs(v64, v58), 300.0f), v58), ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs(ppc_fsubs(v65, v59), 300.0f), v59), ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs(ppc_fsubs(v66, v60), 300.0f), v60), ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs(ppc_fsubs(v67, v61), 300.0f), v61), ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs(ppc_fsubs(v68, v62), 300.0f), v62), ppc_fmadds((f32)((f64)(s32)(t->at<u32>(32))), ppc_fdivs(ppc_fsubs(v69, v63), 300.0f), v63), 60);
           }
           if ( t->at<s32>(32) > 250 )
           {

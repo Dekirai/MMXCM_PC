@@ -27,7 +27,9 @@ MMX_BSS(LockonEntry* [32], g_lockonCand, 0x8051E040);
 MMX_BSS(POLY_DIRECT[4], g_stageNameBand, 0x8051E0C0);
 MMX_BSS(s16, g_lockonCount, 0x805ABCD8);
 
-f32 dist3(f32 dx, f32 dy, f32 dz) { return get_sqrt(dz * dz + (dx * dx + dy * dy)); }
+// Float math in this file as the original's single-precision instructions
+// (fsubs/fmadds/...), so no compiler-dependent intermediates.
+f32 dist3(f32 dx, f32 dy, f32 dz) { return get_sqrt(ppc_fmadds(dz, dz, ppc_fmadds(dx, dx, ppc_fmuls(dy, dy)))); }
 
 // Angle off the player's facing folded to 0..180 the way the sort compares it.
 s16 off_axis(const LockonEntry* e) { return e->angle <= 30 ? e->angle : static_cast<s16>(360 - e->angle); }
@@ -37,19 +39,19 @@ void draw_lockon(task_st* t) {
     f32* x = t->at<f32*>(48);
     f32* y = t->at<f32*>(52);
     f32* z = t->at<f32*>(56);
-    f32 toTarget = dist3(g_plX - *x, g_plY - *y, g_plZ - *z);
-    f32 toCamera = dist3(g_plX - g_camPos.x, g_plY - g_camPos.y, g_plZ - g_camPos.z);
+    f32 toTarget = dist3(ppc_fsubs(g_plX, *x), ppc_fsubs(g_plY, *y), ppc_fsubs(g_plZ, *z));
+    f32 toCamera = dist3(ppc_fsubs(g_plX, g_camPos.x), ppc_fsubs(g_plY, g_camPos.y), ppc_fsubs(g_plZ, g_camPos.z));
     if (toTarget >= toCamera) return;
     f32 sx, sy;
     get2d_adr(reinterpret_cast<s32>(&sx), reinterpret_cast<s32>(&sy), *x, *y, *z);
     // screen-space quad around the target (kept in the work area)
     f32 size = static_cast<f32>(t->at<s16>(40));
     POLY_DIRECT* q = &t->at<POLY_DIRECT>(160);
-    q[0] = {sx - size, sy - size, 0.0f, 0xFFFFFFFFu, 0.0f, 0.0f};
-    q[1] = {sx + size, sy - size, 0.0f, 0xFFFFFFFFu, 1.0f, 0.0f};
-    q[2] = {sx - size, sy + size, 0.0f, 0xFFFFFFFFu, 0.0f, 1.0f};
-    q[3] = {sx + size, sy + size, 0.0f, 0xFFFFFFFFu, 1.0f, 1.0f};
-    dist3(g_eyeX - *x, g_eyeY - *y, g_eyeZ - *z);
+    q[0] = {ppc_fsubs(sx, size), ppc_fsubs(sy, size), 0.0f, 0xFFFFFFFFu, 0.0f, 0.0f};
+    q[1] = {ppc_fadds(sx, size), ppc_fsubs(sy, size), 0.0f, 0xFFFFFFFFu, 1.0f, 0.0f};
+    q[2] = {ppc_fsubs(sx, size), ppc_fadds(sy, size), 0.0f, 0xFFFFFFFFu, 0.0f, 1.0f};
+    q[3] = {ppc_fadds(sx, size), ppc_fadds(sy, size), 0.0f, 0xFFFFFFFFu, 1.0f, 1.0f};
+    dist3(ppc_fsubs(g_eyeX, *x), ppc_fsubs(g_eyeY, *y), ppc_fsubs(g_eyeZ, *z));
     t->at<u16>(42) += 364;
     MATRIX* m0 = &t->at<MATRIX>(64);
     MATRIX* m1 = &t->at<MATRIX>(112);
@@ -59,7 +61,7 @@ void draw_lockon(task_st* t) {
     unit_matrix(m1);
     rot_z_matrix(static_cast<s16>(t->at<u16>(42)), m1);
     trans_matrix(*x, *y, *z, m1);
-    f32 scale = 10.0f * size;
+    f32 scale = ppc_fmuls(10.0f, size);
     if (g_plBlend <= 100)
         disp_sprite3d(*x, *y, *z, 0, scale, 2, 0x197B30FFu, 20);
     else
@@ -246,9 +248,10 @@ void entry_lockon(s16* id, f32* x, f32* y, f32* z, s32* state) {
     e->y = y;
     e->z = z;
     e->state = state;
-    f32 dx = *x - (g_plX - 800.0f * get_sin(g_plYaw));
-    f32 dy = (*y - g_plY) - 1000.0f;
-    f32 dz = *z - (g_plZ - 800.0f * get_cos(g_plYaw));
+    // g_plX - 800 * sin as fnmsubs
+    f32 dx = ppc_fsubs(*x, ppc_fnmsubs(800.0f, get_sin(g_plYaw), g_plX));
+    f32 dy = ppc_fsubs(ppc_fsubs(*y, g_plY), 1000.0f);
+    f32 dz = ppc_fsubs(*z, ppc_fnmsubs(800.0f, get_cos(g_plYaw), g_plZ));
     u16 rel = static_cast<u16>(get_atan2(dx, dz) - g_plYaw);
     e->angle = static_cast<s16>(static_cast<s32>(static_cast<f32>(360.0 * static_cast<f64>(rel) / 65536.0)));
     e->dist = dist3(dx, dy, dz);

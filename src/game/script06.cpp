@@ -430,7 +430,7 @@ LABEL_41:
             g_plMode = 3;
             g_plStep = 0;
             g_eyeFlags = 1;
-            g_eyeTurnFrom = get_atan2((f32)(g_plX - g_eyeX), (f32)(g_plZ - g_eyeZ));
+            g_eyeTurnFrom = get_atan2(ppc_fsubs(g_plX, g_eyeX), ppc_fsubs(g_plZ, g_eyeZ));
             g_eyeTurnTo = g_plYaw;
             g_eyeFrames = 0;
             t->at<u32>(32) = 0;

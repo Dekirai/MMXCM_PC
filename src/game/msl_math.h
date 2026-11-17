@@ -83,6 +83,15 @@ inline f32 ppc_fmsubs(f32 a, f32 c, f32 b) {
 inline f32 ppc_fnmadds(f32 a, f32 c, f32 b) { return -ppc_fmadds(a, c, b); }
 inline f32 ppc_fnmsubs(f32 a, f32 c, f32 b) { return -ppc_fmsubs(a, c, b); }
 
+// fctiwz: truncation toward zero with the PowerPC's saturation (x86 gives
+// 0x80000000 for every out-of-range value, the PowerPC 0x7FFFFFFF above).
+inline s32 ppc_fctiwz(f64 x) {
+    if (x != x) return static_cast<s32>(0x80000000u);
+    if (x >= 2147483648.0) return 0x7FFFFFFF;
+    if (x <= -2147483649.0) return static_cast<s32>(0x80000000u);
+    return static_cast<s32>(x);
+}
+
 // Gekko's reciprocal square root estimate (frsqrte): the hardware's table
 // lookup, not 1/sqrt(x). Defined in msl_math.cpp.
 f64 ppc_frsqrte(f64 x);

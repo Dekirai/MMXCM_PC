@@ -65,77 +65,85 @@ void init_clg_circle() { clear_clg_circle(); }
 
 s32 clg_rect_check(f32* px, f32* py, f32 r) {
     s32 res = 0;
-    if (CLG_RECT* c = rect_hit(*px, *py + r)) {
-        res = 1;
-        c->hit = 1;
-        *py = *py - ((*py + r) - c->y0);
+    {
+        f32 y = ppc_fadds(*py, r);
+        if (CLG_RECT* c = rect_hit(*px, y)) {
+            res = 1;
+            c->hit = 1;
+            *py = ppc_fsubs(*py, ppc_fsubs(y, c->y0));
+        }
     }
     if (!(res & 1)) {
-        f32 y = *py - r;
+        f32 y = ppc_fsubs(*py, r);
         if (CLG_RECT* c = rect_hit(*px, y)) {
             res |= 1;
             c->hit = 1;
-            *py = *py + (c->y1 - y);
+            *py = ppc_fadds(*py, ppc_fsubs(c->y1, y));
         }
     }
     {
-        f32 x = *px + r;
+        f32 x = ppc_fadds(*px, r);
         if (CLG_RECT* c = rect_hit(x, *py)) {
             res |= 2;
             c->hit = 1;
-            *px = *px - (x - c->x0);
+            *px = ppc_fsubs(*px, ppc_fsubs(x, c->x0));
         }
     }
     if (!(res & 2)) {
-        f32 x = *px - r;
+        f32 x = ppc_fsubs(*px, r);
         if (CLG_RECT* c = rect_hit(x, *py)) {
             res |= 2;
             c->hit = 1;
-            *px = *px + (c->x1 - x);
+            *px = ppc_fadds(*px, ppc_fsubs(c->x1, x));
         }
     }
-    if (!res) {  // corners
-        f32 x = *px + r, y = *py + r;
+    // corners: both overlaps computed first, the smaller one is pushed out
+    if (!res) {
+        f32 x = ppc_fadds(*px, r), y = ppc_fadds(*py, r);
         if (CLG_RECT* c = rect_hit(x, y)) {
             res = 3;
             c->hit = 1;
-            if (x - c->x0 >= y - c->y0)
-                *py = *py - (y - c->y0);
+            const f32 ox = ppc_fsubs(x, c->x0), oy = ppc_fsubs(y, c->y0);
+            if (ox >= oy)
+                *py = ppc_fsubs(*py, oy);
             else
-                *px = *px - (x - c->x0);
+                *px = ppc_fsubs(*px, ox);
         }
     }
     if (!res) {
-        f32 x = *px - r, y = *py + r;
+        f32 x = ppc_fsubs(*px, r), y = ppc_fadds(*py, r);
         if (CLG_RECT* c = rect_hit(x, y)) {
             res = 3;
             c->hit = 1;
-            if (c->x1 - x >= y - c->y0)
-                *py = *py - (y - c->y0);
+            const f32 ox = ppc_fsubs(c->x1, x), oy = ppc_fsubs(y, c->y0);
+            if (ox >= oy)
+                *py = ppc_fsubs(*py, oy);
             else
-                *px = *px + (c->x1 - x);
+                *px = ppc_fadds(*px, ox);
         }
     }
     if (!res) {
-        f32 x = *px + r, y = *py - r;
+        f32 x = ppc_fadds(*px, r), y = ppc_fsubs(*py, r);
         if (CLG_RECT* c = rect_hit(x, y)) {
             res = 3;
             c->hit = 1;
-            if (x - c->x0 >= c->y1 - y)
-                *py = *py + (c->y1 - y);
+            const f32 ox = ppc_fsubs(x, c->x0), oy = ppc_fsubs(c->y1, y);
+            if (ox >= oy)
+                *py = ppc_fadds(*py, oy);
             else
-                *px = *px - (x - c->x0);
+                *px = ppc_fsubs(*px, ox);
         }
     }
     if (!res) {
-        f32 x = *px - r, y = *py - r;
+        f32 x = ppc_fsubs(*px, r), y = ppc_fsubs(*py, r);
         if (CLG_RECT* c = rect_hit(x, y)) {
             res = 3;
             c->hit = 1;
-            if (c->x1 - x >= c->y1 - y)
-                *py = *py + (c->y1 - y);
+            const f32 ox = ppc_fsubs(c->x1, x), oy = ppc_fsubs(c->y1, y);
+            if (ox >= oy)
+                *py = ppc_fadds(*py, oy);
             else
-                *px = *px + (c->x1 - x);
+                *px = ppc_fadds(*px, ox);
         }
     }
     return res != 0;
@@ -178,24 +186,27 @@ s16 build_circle(POLY_DIRECT* v, f32 scale, f32 size, u32 c0, u32 c1, u32 c2, u3
         for (int t = 0; t < 24; ++t, v += 4) {
             int b = circle_index(t, 1), c = circle_index(t, 2);
             v[0] = {0, 0, 0, c0, 0, 0};
-            v[1] = {size * circle_x(b), size * circle_y(b), 0, c1, 1, 0};
+            v[1] = {ppc_fmuls(size, circle_x(b)), ppc_fmuls(size, circle_y(b)), 0, c1, 1, 0};
             v[2] = {0, 0, 0, c0, 1, 1};
-            v[3] = {size * circle_x(c), size * circle_y(c), 0, c1, 0, 1};
+            v[3] = {ppc_fmuls(size, circle_x(c)), ppc_fmuls(size, circle_y(c)), 0, c1, 0, 1};
         }
         return 24;
     }
+    // draw_free_circle (size 1) has no size multiply; 1 * x is exact
     for (int t = 0; t < 24; ++t, v += 8) {
         int a = circle_index(t, 0), b = circle_index(t, 1), c = circle_index(t, 2);
-        f32 bx = size * ((circle_x(b) - circle_x(a)) * scale), by = size * ((circle_y(b) - circle_y(a)) * scale);
-        f32 cx = size * ((circle_x(c) - circle_x(a)) * scale), cy = size * ((circle_y(c) - circle_y(a)) * scale);
+        f32 bx = ppc_fmuls(size, ppc_fmuls(ppc_fsubs(circle_x(b), circle_x(a)), scale));
+        f32 by = ppc_fmuls(size, ppc_fmuls(ppc_fsubs(circle_y(b), circle_y(a)), scale));
+        f32 cx = ppc_fmuls(size, ppc_fmuls(ppc_fsubs(circle_x(c), circle_x(a)), scale));
+        f32 cy = ppc_fmuls(size, ppc_fmuls(ppc_fsubs(circle_y(c), circle_y(a)), scale));
         v[0] = {0, 0, 0, c0, 0, 0};
         v[1] = {bx, by, 0, c1, 1, 0};
         v[2] = {0, 0, 0, c0, 1, 1};
         v[3] = {cx, cy, 0, c1, 0, 1};
         v[4] = {bx, by, 0, c2, 0, 0};
-        v[5] = {size * circle_x(b), size * circle_y(b), 0, c3, 1, 0};
+        v[5] = {ppc_fmuls(size, circle_x(b)), ppc_fmuls(size, circle_y(b)), 0, c3, 1, 0};
         v[6] = {cx, cy, 0, c2, 1, 1};
-        v[7] = {size * circle_x(c), size * circle_y(c), 0, c3, 0, 1};
+        v[7] = {ppc_fmuls(size, circle_x(c)), ppc_fmuls(size, circle_y(c)), 0, c3, 0, 1};
     }
     return 48;
 }
@@ -224,24 +235,24 @@ void draw_sprite3d3(cmd_st* c) {
     set_render_state(10);
     set_render_state(12);
     set_render_state(c->at<s32>(48));
-    f32 dy = c->at<f32>(12) - g_camPos.y;
-    f32 dx = c->at<f32>(8) - g_camPos.x;
-    f32 dz = c->at<f32>(16) - g_camPos.z;
-    f32 d = get_sqrt(dz * dz + (dx * dx + dy * dy));
+    f32 dy = ppc_fsubs(c->at<f32>(12), g_camPos.y);
+    f32 dx = ppc_fsubs(c->at<f32>(8), g_camPos.x);
+    f32 dz = ppc_fsubs(c->at<f32>(16), g_camPos.z);
+    f32 d = get_sqrt(ppc_fmadds(dz, dz, ppc_fmadds(dx, dx, ppc_fmuls(dy, dy))));
     s16 off = c->at<s16>(20);
     f32 size = c->at<f32>(24);
     if (off) {
-        f32 k = (d + static_cast<f32>(off)) / d;
-        dx *= k;
-        dy *= k;
-        dz *= k;
-    } else if (size < 0.0f) {
-        size = size * -1.0f;
+        f32 k = ppc_fdivs(ppc_fadds(d, static_cast<f32>(off)), d);
+        dx = ppc_fmuls(dx, k);
+        dy = ppc_fmuls(dy, k);
+        dz = ppc_fmuls(dz, k);
+    } else if (!(size >= 0.0f)) {  // fcmpo + cror: NaN takes this branch too
+        size = ppc_fmuls(size, -1.0f);
     } else {
-        f32 k = (d - c->at<f32>(24)) / d;
-        dx *= k;
-        dy *= k;
-        dz *= k;
+        f32 k = ppc_fdivs(ppc_fsubs(d, c->at<f32>(24)), d);
+        dx = ppc_fmuls(dx, k);
+        dy = ppc_fmuls(dy, k);
+        dz = ppc_fmuls(dz, k);
     }
     MATRIX m = g_camera;
     trans_matrix(dx, dy, dz, &m);
@@ -551,13 +562,13 @@ static void draw_section(cmd_st* c) {
     case 0:
         fog_off();
         if (g_shadowMode) {
-            set_projection(-25.0f * g_shadowScale);
+            set_projection(ppc_fmuls(-25.0f, g_shadowScale));
             set_view(0, 0, 640, 448, 0, 0, 640, 448);
         } else {
             GXSetCullMode(GX_CULL_FRONT);
             set_view(0, 0, 640, 448, 2, 2, 636, 444);
             Mtx44 p;
-            C_MTXFrustum(p, 60.0f, -60.0f, -80.0f, 80.0f, g_persp * 0.25f, 100000.0f);
+            C_MTXFrustum(p, 60.0f, -60.0f, -80.0f, 80.0f, ppc_fmuls(g_persp, 0.25f), 100000.0f);
             GXSetProjection(p, GX_PERSPECTIVE);
         }
         break;
@@ -566,7 +577,7 @@ static void draw_section(cmd_st* c) {
         set_projection(0.0f);
         set_view(0, 0, 640, 448, 0, 0, 640, 448);
         break;
-    case 2: set_projection(g_persp * g_bg3dProjection); break;
+    case 2: set_projection(ppc_fmuls(g_persp, g_bg3dProjection)); break;
     case 3: set_projection(0.0f); break;
     case 4:
         set_projection(g_persp);
@@ -800,10 +811,10 @@ static void draw_panel2(cmd_st* c) {
     set_render_state(7);
     set_current_texture(c->at<u64>(40), 0);
     f32 zv = c->at<f32>(20);
-    f32 depth = -(1.0f + (((zv * 128.0f) / 299872.0f) - 128.0546417236328f) / zv);
+    f32 depth = -ppc_fadds(1.0f, ppc_fdivs(ppc_fsubs(ppc_fdivs(ppc_fmuls(zv, 128.0f), 299872.0f), 128.0546417236328f), zv));
     f32 dx = c->at<s16>(16), dy = c->at<s16>(18);
-    f32 x0 = c->at<s16>(8) + dx, x1 = c->at<s16>(12) + dx;
-    f32 y0 = c->at<s16>(10) + dy, y1 = c->at<s16>(14) + dy;
+    f32 x0 = ppc_fadds(c->at<s16>(8), dx), x1 = ppc_fadds(c->at<s16>(12), dx);
+    f32 y0 = ppc_fadds(c->at<s16>(10), dy), y1 = ppc_fadds(c->at<s16>(14), dy);
     u32 color = c->at<u32>(36);
     POLY_DIRECT v[4] = {{x0, y0, depth, color, 0.0f, c->at<f32>(24)},
                         {x1, y0, depth, color, 1.0f, c->at<f32>(24)},
@@ -916,27 +927,36 @@ static void draw_sprite(cmd_st* c) {
     s32 w = p.w, h = p.h;
     u32 color = c->at<u32>(16);
     if (clip) {
-        if (!(x < clip->x1 && x + w >= clip->x0 && y < clip->y1 && y + h >= clip->y0)) return;
+        if (!(x < clip->x1 && ppc_fadds(x, static_cast<f32>(w)) >= clip->x0 && y < clip->y1 &&
+              ppc_fadds(y, static_cast<f32>(h)) >= clip->y0))
+            return;
         if (x < clip->x0) {
-            s32 nu = static_cast<u16>(static_cast<s32>(static_cast<f32>(p.u) + (clip->x0 - x)));
+            s32 nu = static_cast<u16>(static_cast<s32>(
+                ppc_fadds(static_cast<f32>(p.u), ppc_fsubs(static_cast<f32>(clip->x0), x))));
             w = static_cast<s16>(w - (nu - p.u));
             u = nu;
             x = clip->x0;
         }
-        if (x + w > clip->x1) w = static_cast<s16>(static_cast<s32>(clip->x1 - x));
+        if (ppc_fadds(x, static_cast<f32>(w)) > clip->x1)
+            w = static_cast<s16>(static_cast<s32>(ppc_fsubs(static_cast<f32>(clip->x1), x)));
         if (y < clip->y0) {
-            s32 nv = static_cast<u16>(static_cast<s32>(static_cast<f32>(p.v) + (clip->y0 - y)));
+            s32 nv = static_cast<u16>(static_cast<s32>(
+                ppc_fadds(static_cast<f32>(p.v), ppc_fsubs(static_cast<f32>(clip->y0), y))));
             h = static_cast<s16>(h - (nv - p.v));
             v = nv;
             y = clip->y0;
         }
-        if (y + h > clip->y1) h = static_cast<s16>(static_cast<s32>(clip->y1 - y));
+        if (ppc_fadds(y, static_cast<f32>(h)) > clip->y1)
+            h = static_cast<s16>(static_cast<s32>(ppc_fsubs(static_cast<f32>(clip->y1), y)));
     }
+    const f32 x1 = ppc_fadds(x, static_cast<f32>(w)), y1 = ppc_fadds(y, static_cast<f32>(h));
+    const f32 u0 = ppc_fdivs(static_cast<f32>(u), texW), u1 = ppc_fdivs(static_cast<f32>(u + w), texW);
+    const f32 v0 = ppc_fdivs(static_cast<f32>(v), texH), v1 = ppc_fdivs(static_cast<f32>(v + h), texH);
     POLY_DIRECT q[4] = {
-        {x, y, 0.0f, color, u / texW, v / texH},
-        {x + w, y, 0.0f, color, (u + w) / texW, v / texH},
-        {x, y + h, 0.0f, color, u / texW, (v + h) / texH},
-        {x + w, y + h, 0.0f, color, (u + w) / texW, (v + h) / texH},
+        {x, y, 0.0f, color, u0, v0},
+        {x1, y, 0.0f, color, u1, v0},
+        {x, y1, 0.0f, color, u0, v1},
+        {x1, y1, 0.0f, color, u1, v1},
     };
     set_current_texture(p.tex, c->at<s16>(14));
     set_texel_offset(0.0f, 0.0f);
@@ -1036,10 +1056,12 @@ void do_seq2(SEQ_INFO* s) {
         }
     }
     if (next >= 0) {
-        f32 k = static_cast<f32>(s->time - prevT) / static_cast<f32>(nextT - prevT);
+        f32 k = ppc_fdivs(static_cast<f32>(s->time - prevT), static_cast<f32>(nextT - prevT));
         for (int c = 1; c <= 5; ++c) {
             s16 a = seq16(d, 8 * prev + 1 + c), b = seq16(d, 8 * next + 1 + c);
-            s->v[c] = static_cast<s16>(static_cast<s32>(k * static_cast<f32>(b - a) + static_cast<f32>(a)));
+            // 0 < k < 1: the result stays in range, a plain cast matches fctiwz
+            s->v[c] = static_cast<s16>(
+                static_cast<s32>(ppc_fmadds(k, static_cast<f32>(b - a), static_cast<f32>(a))));
         }
     } else {
         for (int k = 0; k < 7; ++k) s->v[k] = seq16(d, 8 * prev + 1 + k);
@@ -1138,7 +1160,7 @@ void set_shadow(f32 x, f32 y, f32 z, s16 rx, s16 ry, f32 scale) {
     g_shadowRy = ry;
     g_shadowScale = scale;
     unit_matrix(&g_shadowCam);
-    trans_matrix(0.0f, 0.0f, (25.0f * -g_shadowDist) * g_shadowScale, &g_shadowCam);
+    trans_matrix(0.0f, 0.0f, ppc_fmuls(ppc_fmuls(25.0f, -g_shadowDist), g_shadowScale), &g_shadowCam);
     rot_x_matrix(g_shadowRx, &g_shadowCam);
     rot_y_matrix(g_shadowRy, &g_shadowCam);
     trans_matrix(g_shadowPos.x, g_shadowPos.y, g_shadowPos.z, &g_shadowCam);

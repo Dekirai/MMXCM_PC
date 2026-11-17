@@ -18,21 +18,23 @@ struct FrameWin {
     static f32* rect(task_st* t) { return &t->at<f32>(240); }
 };
 
+// Float math below as the original's single-precision instructions
+// (fwin00_move*), so no compiler-dependent intermediates.
 void frame_resize(task_st* t) {
-    f32 k = static_cast<f32>(t->at<s32>(32)) * 0.25f;
-    f32 h = (t->at<f32>(68) + (t->at<f32>(76) - t->at<f32>(68)) * k) * 0.5f;
-    f32 w = (t->at<f32>(72) + (t->at<f32>(80) - t->at<f32>(72)) * k) * 0.5f;
+    f32 k = ppc_fmuls(static_cast<f32>(t->at<s32>(32)), 0.25f);
+    f32 h = ppc_fmuls(ppc_fadds(t->at<f32>(68), ppc_fmuls(ppc_fsubs(t->at<f32>(76), t->at<f32>(68)), k)), 0.5f);
+    f32 w = ppc_fmuls(ppc_fadds(t->at<f32>(72), ppc_fmuls(ppc_fsubs(t->at<f32>(80), t->at<f32>(72)), k)), 0.5f);
     f32* r = FrameWin::rect(t);
     f32 cx = t->at<f32>(48), cy = t->at<f32>(52);
-    r[0] = cx - w;
-    r[1] = cy - h;
-    r[2] = cx + w;
-    r[3] = cy + h;
+    r[0] = ppc_fsubs(cx, w);
+    r[1] = ppc_fsubs(cy, h);
+    r[2] = ppc_fadds(cx, w);
+    r[3] = ppc_fadds(cy, h);
 }
 
 void set_line_box_xy(LINE* lines, const f32* r, f32 dx, f32 dy) {
     f32* v = reinterpret_cast<f32*>(lines);
-    f32 x0 = r[0] - dx, y0 = r[1] - dy, x1 = r[2] + dx, y1 = r[3] + dy;
+    f32 x0 = ppc_fsubs(r[0], dx), y0 = ppc_fsubs(r[1], dy), x1 = ppc_fadds(r[2], dx), y1 = ppc_fadds(r[3], dy);
     const f32 pts[8][2] = {{x0, y0}, {x1, y0}, {x1, y0}, {x1, y1}, {x1, y1}, {x0, y1}, {x0, y1}, {x0, y0}};
     for (s32 i = 0; i < 8; ++i) {
         v[4 * i] = pts[i][0];
@@ -44,7 +46,8 @@ void set_line_box_xy(LINE* lines, const f32* r, f32 dx, f32 dy) {
 void frame_line_color(task_st* t, f32 percent) {
     u32 c = t->at<u32>(84);
     auto ch = [&](s32 shift) {
-        return static_cast<u32>(static_cast<s32>(static_cast<f32>((c >> shift) & 0xFF) * percent / 100.0f)) & 0xFF;
+        const f32 v = ppc_fdivs(ppc_fmuls(static_cast<f32>((c >> shift) & 0xFF), percent), 100.0f);
+        return static_cast<u32>(static_cast<s32>(v)) & 0xFF;
     };
     u32 col = ch(0) | (ch(8) << 8) | (ch(24) << 24) | (ch(16) << 16);
     u32* v = reinterpret_cast<u32*>(t->ref<LINE*>(40));
@@ -53,10 +56,10 @@ void frame_line_color(task_st* t, f32 percent) {
 
 void frame_fade(task_st* t) {
     f32& fade = t->ref<f32>(92);
-    frame_line_color(t, 100.0f - fade);
-    u32 g = static_cast<u32>(static_cast<s32>(255.0f * (100.0f - fade) / 100.0f)) & 0xFF;
+    frame_line_color(t, ppc_fsubs(100.0f, fade));
+    u32 g = static_cast<u32>(static_cast<s32>(ppc_fdivs(ppc_fmuls(255.0f, ppc_fsubs(100.0f, fade)), 100.0f))) & 0xFF;
     t->at<u32>(88) = g | (g << 8) | (g << 24) | (g << 16);
-    fade = fade + t->at<f32>(96);
+    fade = ppc_fadds(fade, t->at<f32>(96));
     if (fade > 100.0f) fade = 100.0f;
 }
 
@@ -65,9 +68,10 @@ void frame_draw(task_st* t, s32 blend) {
     s16 prio = t->at<s16>(102);
     u32 c = t->at<u32>(88);
     disp_sprite(static_cast<s16>(r[0]), static_cast<s16>(r[1]), 471, c, blend, prio, nullptr);
-    disp_sprite(static_cast<s16>(r[2] - 48.0f), static_cast<s16>(r[1]), 473, c, blend, prio, nullptr);
-    disp_sprite(static_cast<s16>(r[2] - 48.0f), static_cast<s16>(r[3] - 20.0f), 474, c, blend, prio, nullptr);
-    disp_sprite(static_cast<s16>(r[0]), static_cast<s16>(r[3] - 20.0f), 472, c, blend, prio, nullptr);
+    disp_sprite(static_cast<s16>(ppc_fsubs(r[2], 48.0f)), static_cast<s16>(r[1]), 473, c, blend, prio, nullptr);
+    disp_sprite(static_cast<s16>(ppc_fsubs(r[2], 48.0f)), static_cast<s16>(ppc_fsubs(r[3], 20.0f)), 474, c, blend, prio,
+                nullptr);
+    disp_sprite(static_cast<s16>(r[0]), static_cast<s16>(ppc_fsubs(r[3], 20.0f)), 472, c, blend, prio, nullptr);
     disp_free_line(t->at<LINE*>(40), 4, 4, blend, prio);
 }
 
@@ -125,7 +129,7 @@ void framewin(task_st* t) {
             t->at<f32>(96) = 11.111111f;
             ++state;
         }
-        t->at<f32>(92) = t->at<f32>(92) + t->at<f32>(96);
+        t->at<f32>(92) = ppc_fadds(t->at<f32>(92), t->at<f32>(96));
         if (t->at<f32>(92) > 100.0f) t->at<f32>(92) = 100.0f;
         frame_draw(t, 18);
         break;
@@ -244,8 +248,8 @@ void select_panel(Kaiwa& k) {
             bottom = static_cast<s16>(bottom + ((i == 1 || i == rows) ? 46 : 32));
             disp_panel2(static_cast<s16>(k.winX() - k.margin() - 2), static_cast<s16>(k.winY() + top),
                         static_cast<s16>(k.winX() + k.winW() + k.margin() - 2), static_cast<s16>(k.winY() + bottom), 0,
-                        0, 200.0f, 21, 0xFFFFFFFFu, name2id("new3"), static_cast<f32>(top) / 212.0f,
-                        static_cast<f32>(bottom) / 212.0f, prio);
+                        0, 200.0f, 21, 0xFFFFFFFFu, name2id("new3"), ppc_fdivs(static_cast<f32>(top), 212.0f),
+                        ppc_fdivs(static_cast<f32>(bottom), 212.0f), prio);
             top = bottom;
         }
     }
@@ -406,8 +410,8 @@ void make_framewin(u8 style, s16 x, s16 y, s16 w, s16 h, u8* state, s16 prio, u3
     t->at<u8>(106) = style;
     t->at<f32>(64) = static_cast<f32>(w);
     t->at<f32>(60) = static_cast<f32>(h);
-    t->at<f32>(48) = t->at<f32>(64) * 0.5f + static_cast<f32>(x);
-    t->at<f32>(52) = t->at<f32>(60) * 0.5f + static_cast<f32>(y);
+    t->at<f32>(48) = ppc_fmadds(t->at<f32>(64), 0.5f, static_cast<f32>(x));
+    t->at<f32>(52) = ppc_fmadds(t->at<f32>(60), 0.5f, static_cast<f32>(y));
     t->at<f32>(72) = 96.0f;
     t->at<f32>(68) = 40.0f;
     t->at<f32>(80) = 96.0f;

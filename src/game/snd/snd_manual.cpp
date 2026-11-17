@@ -11,6 +11,7 @@
 #include "platform/dsp_ax.h"
 #include "platform/sdk/dolphin.h"
 
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <map>
@@ -148,18 +149,46 @@ s32 salCtrlDsp(u32 dest) {
 // 80228DB0 salGetStartDelay
 u32 salGetStartDelay() { return 0; }
 
-// 802269E8 sndCos: polynomial cosine approximation on paired singles
-f64 sndCos(f64 x) { return static_cast<f32>(std::cos(x)); }
+// 802269E8 sndCos: cos(x) as sin(x + pi/2): |angle| reduced to a quarter
+// turn, then an odd polynomial up to y^11 (table at 8027466C). Paired-single
+// code; only lane 0 reaches the result, each step one single-precision op.
+f64 sndCos(f64 x) {
+    constexpr f32 kS3 = std::bit_cast<f32>(0xBE2AAAABu), kS5 = std::bit_cast<f32>(0x3C088887u),
+                  kS7 = std::bit_cast<f32>(0xB9500C03u), kS9 = std::bit_cast<f32>(0x3638B94Fu),
+                  kTwoOverPi = std::bit_cast<f32>(0x3F22F983u), kHalfPi = std::bit_cast<f32>(0x3FC90FDBu),
+                  kS11 = std::bit_cast<f32>(0x32CD4CA8u);
+    const f32 a = ppc_fadds(static_cast<f32>(x), kHalfPi);  // ps_sum0; callers pass a single
+    const f32 q = ppc_fmuls(std::fabs(a), kTwoOverPi);
+    const s32 n = ppc_fctiwz(q);
+    f32 y = ppc_fmuls(ppc_fsubs(q, static_cast<f32>(n)), kHalfPi);  // ps_muls1
+    if (n & 1) y = ppc_fsubs(y, kHalfPi);
+    const f32 y2 = ppc_fmuls(y, y);
+    if (((static_cast<u32>(n) >> 1) ^ static_cast<u32>(n)) & 1) y = -y;  // ps_neg
+    const f32 y4 = ppc_fmuls(y2, y2);
+    // lanes: f8 = (S3 y, S5 y), f9 = (S7 y^7, S9 y^7), f10 = S11 y^9
+    const f32 p3 = ppc_fmuls(kS3, y), p5 = ppc_fmuls(kS5, y);
+    const f32 p7 = ppc_fmuls(ppc_fmuls(ppc_fmuls(kS7, y), y4), y2);
+    const f32 p9 = ppc_fmuls(ppc_fmuls(ppc_fmuls(kS9, y), y4), y2);
+    const f32 p11 = ppc_fmuls(ppc_fmuls(ppc_fmuls(y, kS11), y4), y4);
+    f32 r = ppc_fmadds(p3, y2, y);  // fmadds
+    r = ppc_fmadds(y4, p5, r);      // ps_madds1
+    r = ppc_fadds(r, p7);
+    r = ppc_fmadds(y2, p9, r);      // ps_madds1
+    r = ppc_fmadds(p11, y2, r);     // fmadds
+    if (a < 0.0f) r = -r;           // fcmpo against the table's 0.0, ps_neg
+    return r;
+}
 
 // 80229DA8 DoCrossTalk: mixes the reverb's left and right buffers into each
-// other over one 5 ms block: L' = L*b + R*a, R' = L*a + R*b
+// other over one 5 ms block: L' = L*b + R*a, R' = L*a + R*b (ps_mul per
+// lane, ps_sum0 adds the lanes, fctiw rounds to nearest)
 u32* DoCrossTalk(u32* left, u32* right, f64 a, f64 b) {
     const f32 fa = static_cast<f32>(a), fb = static_cast<f32>(b);
     for (int i = 0; i < 160; ++i) {
         const f32 l = static_cast<f32>(static_cast<s32>(mem<s32>(left + i)));
         const f32 r = static_cast<f32>(static_cast<s32>(mem<s32>(right + i)));
-        mem<s32>(left + i) = static_cast<s32>(std::lrint(l * fb + r * fa));
-        mem<s32>(right + i) = static_cast<s32>(std::lrint(l * fa + r * fb));
+        mem<s32>(left + i) = static_cast<s32>(std::lrint(ppc_fadds(ppc_fmuls(l, fb), ppc_fmuls(r, fa))));
+        mem<s32>(right + i) = static_cast<s32>(std::lrint(ppc_fadds(ppc_fmuls(l, fa), ppc_fmuls(r, fb))));
     }
     return left + 160;
 }

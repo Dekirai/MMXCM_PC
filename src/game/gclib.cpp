@@ -401,19 +401,21 @@ void make_view_matrix(MATRIX* src, MATRIX* dst) {
 void inverse_matrix(MATRIX* src, MATRIX* dst) { PSMTXInverse(src->m, dst->m); }
 void mul_matrix(MATRIX* a, MATRIX* b, MATRIX* ab) { PSMTXConcat(a->m, b->m, ab->m); }
 void trans_matrix(f32 x, f32 y, f32 z, MATRIX* m) { PSMTXTransApply(m->m, m->m, x, y, z); }
+// kPi * angle / 32768 as rot_?_matrix compute it (fmuls, fdivs).
+static f32 rot_rad(s16 angle) { return ppc_fdivs(ppc_fmuls(kPi, static_cast<f32>(angle)), 32768.0f); }
 void rot_z_matrix(s16 angle, MATRIX* m) {
     Mtx r;
-    PSMTXRotRad(r, 'z', angle_to_rad(angle));
+    PSMTXRotRad(r, 'z', rot_rad(angle));
     PSMTXConcat(r, m->m, m->m);
 }
 void rot_y_matrix(s16 angle, MATRIX* m) {
     Mtx r;
-    PSMTXRotRad(r, 'y', angle_to_rad(angle));
+    PSMTXRotRad(r, 'y', rot_rad(angle));
     PSMTXConcat(r, m->m, m->m);
 }
 void rot_x_matrix(s16 angle, MATRIX* m) {
     Mtx r;
-    PSMTXRotRad(r, 'x', angle_to_rad(angle));
+    PSMTXRotRad(r, 'x', rot_rad(angle));
     PSMTXConcat(r, m->m, m->m);
 }
 void scale_matrix(f32 x, f32 y, f32 z, MATRIX* m) { PSMTXScaleApply(m->m, m->m, x, y, z); }
@@ -424,10 +426,10 @@ void get_lagrange(f32* t, VECTOR3D* p, s16 count, f32 at, f32* x, f32* y, f32* z
     for (int i = 0; i < count; ++i) {
         f32 w = 1.0f;
         for (int j = 0; j < count; ++j)
-            if (i != j) w = w * ((at - t[j]) / (t[i] - t[j]));
-        *x = w * p[i].x + *x;
-        *y = w * p[i].y + *y;
-        *z = w * p[i].z + *z;
+            if (i != j) w = ppc_fmuls(w, ppc_fdivs(ppc_fsubs(at, t[j]), ppc_fsubs(t[i], t[j])));
+        *x = ppc_fmadds(w, p[i].x, *x);
+        *y = ppc_fmadds(w, p[i].y, *y);
+        *z = ppc_fmadds(w, p[i].z, *z);
     }
 }
 
@@ -471,13 +473,13 @@ MMX_BSS(FogState, g_fog, 0x80477540);
 // Moves `cur` towards `target` by `delta` and stops there.
 void fog_step(f32& cur, f32& delta, f32 target) {
     if (delta < 0.0f) {
-        cur += delta;
+        cur = ppc_fadds(cur, delta);
         if (cur <= target) {
             cur = target;
             delta = 0.0f;
         }
     } else if (delta > 0.0f) {
-        cur += delta;
+        cur = ppc_fadds(cur, delta);
         if (cur >= target) {
             cur = target;
             delta = 0.0f;
@@ -743,10 +745,12 @@ void set_projection(f32 value) {
         GXSetCurrentMtx(GX_PNMTX0);
     } else if (value >= 0.0f) {
         g_projection = value;
-        C_MTXFrustum(p, 60.0f, -60.0f, -80.0f, 80.0f, value * 0.25f, 300000.0f);
+        C_MTXFrustum(p, 60.0f, -60.0f, -80.0f, 80.0f, ppc_fmuls(value, 0.25f), 300000.0f);
         GXSetProjection(p, GX_PERSPECTIVE);
     } else {
-        C_MTXOrtho(p, 224.0f * -value, -224.0f * -value, -320.0f * -value, 320.0f * -value, 0.0f, 300000.0f);
+        const f32 s = -value;
+        C_MTXOrtho(p, ppc_fmuls(224.0f, s), ppc_fmuls(-224.0f, s), ppc_fmuls(-320.0f, s), ppc_fmuls(320.0f, s), 0.0f,
+                   300000.0f);
         GXSetProjection(p, GX_ORTHOGRAPHIC);
     }
 }
@@ -764,7 +768,7 @@ void fog_on() {
     u32 color = (static_cast<u32>(static_cast<s32>(g_fog.r)) << 24) |
                 ((static_cast<u32>(static_cast<s32>(g_fog.g)) << 16) & 0xFF0000) |
                 ((static_cast<u32>(static_cast<s32>(g_fog.b)) << 8) & 0xFF00) | 0xFF;
-    GXSetFog(4, g_fog.start, g_fog.end, g_projection * 0.25f, 300000.0f, gx_color(color));
+    GXSetFog(4, g_fog.start, g_fog.end, ppc_fmuls(g_projection, 0.25f), 300000.0f, gx_color(color));
 }
 
 void set_fog(f32 start, f32 end, u32 color, s16 frames) {
@@ -774,11 +778,11 @@ void set_fog(f32 start, f32 end, u32 color, s16 frames) {
     g_fog.tG = static_cast<f32>((color >> 16) & 0xFF);
     g_fog.tB = static_cast<f32>((color >> 8) & 0xFF);
     f32 n = static_cast<f32>(frames);
-    g_fog.dStart = (start - g_fog.start) / n;
-    g_fog.dEnd = (end - g_fog.end) / n;
-    g_fog.dR = (g_fog.tR - g_fog.r) / n;
-    g_fog.dG = (g_fog.tG - g_fog.g) / n;
-    g_fog.dB = (g_fog.tB - g_fog.b) / n;
+    g_fog.dStart = ppc_fdivs(ppc_fsubs(start, g_fog.start), n);
+    g_fog.dEnd = ppc_fdivs(ppc_fsubs(end, g_fog.end), n);
+    g_fog.dR = ppc_fdivs(ppc_fsubs(g_fog.tR, g_fog.r), n);
+    g_fog.dG = ppc_fdivs(ppc_fsubs(g_fog.tG, g_fog.g), n);
+    g_fog.dB = ppc_fdivs(ppc_fsubs(g_fog.tB, g_fog.b), n);
 }
 
 void set_material(u32 color, s16 which) {

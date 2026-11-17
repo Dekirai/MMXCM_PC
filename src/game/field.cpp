@@ -10,7 +10,7 @@
 
 f32 fov_persp(s32 fov) {
     s16 half = static_cast<s16>(static_cast<s32>(static_cast<f64>((fov / 2) << 16) / 360.0));
-    return 448.0f / (2.0f * get_tan(half));
+    return ppc_fdivs(448.0f, ppc_fmuls(2.0f, get_tan(half)));
 }
 
 namespace {
@@ -57,21 +57,22 @@ bool turn_to(s16& yaw, s16 target, s16 step) {
 // Move the player toward the target point; returns true on arrival.
 bool move_to_target(f32 speed) {
     f32 tx = g_plTargetX, tz = g_plTargetZ;
-    f32 dx = tx - g_plX, dz = tz - g_plZ;
+    // float math as the original's fsubs/fmadds
+    f32 dx = ppc_fsubs(tx, g_plX), dz = ppc_fsubs(tz, g_plZ);
     if (dx == 0.0f && dz == 0.0f) return true;
     s16 a = get_atan2(dx, dz);
     if (dx > 0.0f) {
-        g_plX = speed * get_sin(a) + g_plX;
+        g_plX = ppc_fmadds(speed, get_sin(a), g_plX);
         if (g_plX > tx) g_plX = tx;
     } else if (dx < 0.0f) {
-        g_plX = speed * get_sin(a) + g_plX;
+        g_plX = ppc_fmadds(speed, get_sin(a), g_plX);
         if (g_plX < tx) g_plX = tx;
     }
     if (dz > 0.0f) {
-        g_plZ = speed * get_cos(a) + g_plZ;
+        g_plZ = ppc_fmadds(speed, get_cos(a), g_plZ);
         if (g_plZ > tz) g_plZ = tz;
     } else if (dz < 0.0f) {
-        g_plZ = speed * get_cos(a) + g_plZ;
+        g_plZ = ppc_fmadds(speed, get_cos(a), g_plZ);
         if (g_plZ < tz) g_plZ = tz;
     }
     return false;
@@ -108,12 +109,13 @@ void player(task_st* t) {
                 s16 want = static_cast<s16>(g_plInputYaw + pad.stickAngle);
                 turn_to(g_plYaw, want, 1820);
                 f32 speed = pad.stickLevel <= 4 ? 30.0f : 80.0f;
-                mx = speed * get_sin(want);
-                mz = speed * get_cos(want);
+                // fmadds onto mx/mz (still 0), like the original
+                mx = ppc_fmadds(speed, get_sin(want), mx);
+                mz = ppc_fmadds(speed, get_cos(want), mz);
                 s16 anim = pad.stickLevel <= 4 ? 1 : 2;
                 if (g_plChr->anim != anim) set_player_anim(anim, 1);
-                g_encWalk = g_encWalk + speed;
-                g_encWalk2 = g_encWalk2 + speed;
+                g_encWalk = ppc_fadds(g_encWalk, speed);
+                g_encWalk2 = ppc_fadds(g_encWalk2, speed);
                 check_encount(t, 0);
             } else {
                 s16 anim = g_plChr->anim;
@@ -145,11 +147,11 @@ void player(task_st* t) {
                     set_chr_anim(g_plChr);
                     ++g_plStep;
                 }
-                g_plDash = g_plDash + 15.0f;
+                g_plDash = ppc_fadds(g_plDash, 15.0f);
                 if (g_plDash > 200.0f) g_plDash = 200.0f;
             } else if (g_plStep >= 2) {
                 if (g_plStep < 4) {
-                    g_plDash = g_plDash - 5.0f;
+                    g_plDash = ppc_fsubs(g_plDash, 5.0f);
                     if (g_plDash < mx) g_plDash = 0.0f;
                     if (g_plChr->frame == 20) {
                         g_plMode = 0;
@@ -164,10 +166,10 @@ void player(task_st* t) {
                 g_plStep = static_cast<u8>(g_plStep + 2);
             }
             if (g_plDash != 0.0f) {
-                mx = g_plDash * get_sin(g_plYaw) + mx;
-                mz = g_plDash * get_cos(g_plYaw) + mz;
-                g_encWalk = g_encWalk + g_plDash;
-                g_encWalk2 = g_encWalk2 + g_plDash;
+                mx = ppc_fmadds(g_plDash, get_sin(g_plYaw), mx);
+                mz = ppc_fmadds(g_plDash, get_cos(g_plYaw), mz);
+                g_encWalk = ppc_fadds(g_encWalk, g_plDash);
+                g_encWalk2 = ppc_fadds(g_encWalk2, g_plDash);
                 check_encount(t, 0);
             }
             break;
@@ -185,7 +187,7 @@ void player(task_st* t) {
                 }
             } else if (g_plStep == 0) {
                 if (g_plChr->anim != anim) set_player_anim(anim, 1);
-                s16 a = get_atan2(g_plTargetX - g_plX, g_plTargetZ - g_plZ);
+                s16 a = get_atan2(ppc_fsubs(g_plTargetX, g_plX), ppc_fsubs(g_plTargetZ, g_plZ));
                 if (turn_to(g_plYaw, a, 1820)) ++g_plStep;
             }
             break;
@@ -215,9 +217,9 @@ void player(task_st* t) {
             mx = 0.0f;
             g_plPushX = 0.0f;
         }
-        g_plX = g_plX + (mx + g_plPushX);
+        g_plX = ppc_fadds(g_plX, ppc_fadds(mx, g_plPushX));
         g_plPushX = 0.0f;
-        g_plZ = g_plZ + (mz + g_plPushZ);
+        g_plZ = ppc_fadds(g_plZ, ppc_fadds(mz, g_plPushZ));
         g_plPushZ = 0.0f;
         if (g_plCollide) {
             clg_wall_check(&g_plX, &g_plZ, 400.0f);
@@ -234,7 +236,7 @@ void player(task_st* t) {
     }
     unit_matrix(&g_plMatrix);
     rot_y_matrix(static_cast<s16>(g_plYaw + 0x8000), &g_plMatrix);
-    trans_matrix(g_plX, g_plY - 5.0f, g_plZ, &g_plMatrix);
+    trans_matrix(g_plX, ppc_fsubs(g_plY, 5.0f), g_plZ, &g_plMatrix);
     if (g_pad[1].trig & BTN_A) g_plCollide = g_plCollide == 0;  // debug: toggle collision
     disp_selecteob(&g_plMatrix, g_plChr->world, g_plChr->bind, g_plChr->id, g_plFloorColor, g_plBlend, 13);
     print_dfont(32, 384,
@@ -373,10 +375,10 @@ void subeye(task_st*) {
             if (a <= -8192 && a >= -24576) g_subeyeYaw = static_cast<s16>(g_subeyeYaw + 182);
         }
         if (pad.held & BTN_L) {
-            g_subeyeDist = g_subeyeDist + 40.0f;
+            g_subeyeDist = ppc_fadds(g_subeyeDist, 40.0f);
             if (g_subeyeDist > 100000.0f) g_subeyeDist = 100000.0f;
         } else if (pad.held & BTN_R) {
-            g_subeyeDist = g_subeyeDist - 40.0f;
+            g_subeyeDist = ppc_fsubs(g_subeyeDist, 40.0f);
             if (g_subeyeDist < 300.0f) g_subeyeDist = 300.0f;
         }
         if (g_word219C == 1) g_plInputYaw = g_subeyeYaw;
@@ -386,7 +388,7 @@ void subeye(task_st*) {
         trans_matrix(0.0f, 0.0f, -g_subeyeDist, &g_subeyeMatrix);
         rot_x_matrix(g_subeyePitch, &g_subeyeMatrix);
         rot_y_matrix(g_subeyeYaw, &g_subeyeMatrix);
-        trans_matrix(g_plX, g_plY - 1600.0f, g_plZ, &g_subeyeMatrix);
+        trans_matrix(g_plX, ppc_fsubs(g_plY, 1600.0f), g_plZ, &g_subeyeMatrix);
         set_camera(&g_subeyeMatrix, fov_persp(g_subeyeFov));
     }
 }
@@ -397,10 +399,10 @@ void eventeye(task_st*) {
         if (!g_evEyeOn) return;
         g_evEyeOn = 0;
     }
-    f32 dz = g_evEye[5] - g_evEye[2];
-    f32 dx = g_evEye[3] - g_evEye[0];
-    f32 dy = g_evEye[4] - g_evEye[1];
-    f32 h = get_sqrt(dx * dx + dz * dz);
+    f32 dz = ppc_fsubs(g_evEye[5], g_evEye[2]);
+    f32 dx = ppc_fsubs(g_evEye[3], g_evEye[0]);
+    f32 dy = ppc_fsubs(g_evEye[4], g_evEye[1]);
+    f32 h = get_sqrt(ppc_fmadds(dx, dx, ppc_fmuls(dz, dz)));
     s16 yaw = get_atan2(dx, dz);
     s16 pitch = get_atan2(-dy, h);
     unit_matrix(&g_evEyeMatrix);
@@ -431,7 +433,7 @@ void world(task_st* t) {
     } else if ((g_stage == 7 && g_area == 1) || (g_stage == 8 && g_area == 7) || (g_stage == 10 && g_area == 2)) {
         set_shadow(g_plX, g_plY, g_plZ, -14563, -8192, 3.0f);
     } else if (g_stage == 10 && g_area == 19) {
-        set_shadow(g_plX, g_plY, g_plZ, -14563, -8192, 8.000003f);
+        set_shadow(g_plX, g_plY, g_plZ, -14563, -8192, 2.5f);  // lfs 0x805AC7A0
     }
     cell_filter();
 }
@@ -702,7 +704,7 @@ void field(task_st* t) {
             g_plX = static_cast<f32>(0.1 + rdf32(sp + 4));
             g_plZ = static_cast<f32>(0.1 + rdf32(sp + 8));
             g_plYaw = rds16(sp + 12);
-            g_eyeHeight = -2400.0f + rdf32(sp + 20);
+            g_eyeHeight = ppc_fadds(-2400.0f, rdf32(sp + 20));
             g_eyeYaw = static_cast<s16>(g_plYaw + rds16(sp + 16));
             g_sclCur = rds16(sp + 14);
             g_sclNext = -1;

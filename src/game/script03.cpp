@@ -200,7 +200,7 @@ void script03(task_st* t) {
         if ( v2 <= 4 )
         {
           v130 = mem<u32>(a1 + 32) ^ 0x80000000;
-          disp_wire_chr((f32)((f32)(100.0 - ((f64)(s32)(mem<u32>(a1 + 32)))) / 100.0f), 1.0f, 255);
+          disp_wire_chr(ppc_fdivs((f32)(100.0 - ((f64)(s32)(mem<u32>(a1 + 32)))), 100.0f), 1.0f, 255);  // fsub, frsp, fdivs
           a1 = t->at<u32>(32);
           t->at<u32>(32) = a1 + 10;
           if ( (s32)(a1 + 10) >= 100 )

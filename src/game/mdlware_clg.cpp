@@ -11,8 +11,8 @@ constexpr f32 kGridOrigin = 128000.0f;
 constexpr f32 kGridCell = 8000.0f;
 
 const u8* grid_cell(f32 x, f32 z) {
-    s32 cx = static_cast<s32>((kGridOrigin + x) / kGridCell);
-    s32 cz = static_cast<s32>((kGridOrigin + z) / kGridCell);
+    s32 cx = static_cast<s32>(ppc_fdivs(ppc_fadds(kGridOrigin, x), kGridCell));
+    s32 cz = static_cast<s32>(ppc_fdivs(ppc_fadds(kGridOrigin, z), kGridCell));
     s16 idx = static_cast<s16>(cx + 32 * (31 - cz));
     return g_collision.grid + 8 * idx;
 }
@@ -51,28 +51,31 @@ bool in_camera_rect(f32 x, f32 z) {
 }
 }  // namespace
 
+// 80013244 normal_clip
 f32 normal_clip(f32 x0, f32 z0, f32 x1, f32 z1, f32 x, f32 z) {
-    return (x1 - x0) * (z - z0) - (z1 - z0) * (x - x0);
+    return ppc_fmsubs(ppc_fsubs(x1, x0), ppc_fsubs(z, z0), ppc_fmuls(ppc_fsubs(z1, z0), ppc_fsubs(x, x0)));
 }
 
+// 80027280 clg_circle_check
 s32 clg_circle_check(f32* x, f32* z, f32 r) {
     s32 res = 0;
     for (CLG_CIRCLE* c : g_clgCircles) {
         if (!c) continue;
-        f32 dz = c->z - *z;
-        f32 dx = c->x - *x;
-        f32 d = get_sqrt(dx * dx + dz * dz);
-        f32 pen = (c->r + r) - d;
+        f32 dz = ppc_fsubs(c->z, *z);
+        f32 dx = ppc_fsubs(c->x, *x);
+        f32 d = get_sqrt(ppc_fmadds(dx, dx, ppc_fmuls(dz, dz)));
+        f32 pen = ppc_fsubs(ppc_fadds(c->r, r), d);
         if (pen > 0.0f) {
             res = 1;
-            *x = *x - dx * pen / d;
-            *z = *z - dz * pen / d;
+            *x = ppc_fsubs(*x, ppc_fdivs(ppc_fmuls(dx, pen), d));
+            *z = ppc_fsubs(*z, ppc_fdivs(ppc_fmuls(dz, pen), d));
             c->hit = 1;
         }
     }
     return res;
 }
 
+// 800282D8 clg_floor_check
 s32 clg_floor_check(f32 x, f32 z, f32* y, s16* attr, u32* color) {
     const u8* cell = grid_cell(x, z);
     s16 count = fds16(cell, 6);
@@ -80,7 +83,7 @@ s32 clg_floor_check(f32 x, f32 z, f32* y, s16* attr, u32* color) {
     for (s32 i = 0; i < count; ++i) {
         const u8* f = floor_at(fds16(idx, 2 * i));
         if (!inside_floor(f, x, z, 0.01f)) continue;
-        *y = -(fdf(f, 64) + (fdf(f, 40) * x + fdf(f, 48) * z)) / fdf(f, 44);
+        *y = ppc_fdivs(-ppc_fadds(fdf(f, 64), ppc_fmadds(fdf(f, 40), x, ppc_fmuls(fdf(f, 48), z))), fdf(f, 44));
         if (attr) *attr = fds16(f, 0);
         if (color) *color = get_floor_color(x, z, f);
         return 1;
@@ -88,6 +91,7 @@ s32 clg_floor_check(f32 x, f32 z, f32* y, s16* attr, u32* color) {
     return 0;
 }
 
+// 80027DC4 get_floor_color
 u32 get_floor_color(f32 x, f32 z, const u8* f) {
     // Vertex: x, z, r, g, b.
     f32 v[3][5];
@@ -116,42 +120,43 @@ u32 get_floor_color(f32 x, f32 z, const u8* f) {
     } while (swapped);
     auto ratio = [](f32 d0, f32 d1) {
         f32 n = d0 < 0.0f ? -d0 : d0;
-        if (n != 0.0f) n = n / (n + (d1 < 0.0f ? -d1 : d1));
+        if (n != 0.0f) n = ppc_fdivs(n, ppc_fadds(n, d1 < 0.0f ? -d1 : d1));
         return n;
     };
     // Left edge a -> c.
-    f32 t = ratio(a[1] - z, c[1] - z);
-    f32 lx = t * (c[0] - a[0]) + a[0];
-    f32 lr = t * (c[2] - a[2]) + a[2];
-    f32 lg = t * (c[3] - a[3]) + a[3];
-    f32 lb = t * (c[4] - a[4]) + a[4];
+    f32 t = ratio(ppc_fsubs(a[1], z), ppc_fsubs(c[1], z));
+    f32 lx = ppc_fmadds(t, ppc_fsubs(c[0], a[0]), a[0]);
+    f32 lr = ppc_fmadds(t, ppc_fsubs(c[2], a[2]), a[2]);
+    f32 lg = ppc_fmadds(t, ppc_fsubs(c[3], a[3]), a[3]);
+    f32 lb = ppc_fmadds(t, ppc_fsubs(c[4], a[4]), a[4]);
     f32 rx, rr, rg, rb;
     if (b[1] >= z) {  // b -> c
-        f32 s = ratio(b[1] - z, c[1] - z);
-        rx = s * (c[0] - b[0]) + b[0];
-        rr = s * (c[2] - b[2]) + b[2];
-        rg = s * (c[3] - b[3]) + b[3];
-        rb = s * (c[4] - b[4]) + b[4];
+        f32 s = ratio(ppc_fsubs(b[1], z), ppc_fsubs(c[1], z));
+        rx = ppc_fmadds(s, ppc_fsubs(c[0], b[0]), b[0]);
+        rr = ppc_fmadds(s, ppc_fsubs(c[2], b[2]), b[2]);
+        rg = ppc_fmadds(s, ppc_fsubs(c[3], b[3]), b[3]);
+        rb = ppc_fmadds(s, ppc_fsubs(c[4], b[4]), b[4]);
     } else {  // a -> b
-        f32 s = ratio(a[1] - z, b[1] - z);
-        rx = s * (b[0] - a[0]) + a[0];
-        rr = s * (b[2] - a[2]) + a[2];
-        rg = s * (b[3] - a[3]) + a[3];
-        rb = s * (b[4] - a[4]) + a[4];
+        f32 s = ratio(ppc_fsubs(a[1], z), ppc_fsubs(b[1], z));
+        rx = ppc_fmadds(s, ppc_fsubs(b[0], a[0]), a[0]);
+        rr = ppc_fmadds(s, ppc_fsubs(b[2], a[2]), a[2]);
+        rg = ppc_fmadds(s, ppc_fsubs(b[3], a[3]), a[3]);
+        rb = ppc_fmadds(s, ppc_fsubs(b[4], a[4]), a[4]);
     }
-    f32 u = ratio(lx - x, rx - x);
-    f32 r = u * (rr - lr) + lr;
-    f32 g = u * (rg - lg) + lg;
-    f32 bl = u * (rb - lb) + lb;
+    f32 u = ratio(ppc_fsubs(lx, x), ppc_fsubs(rx, x));
+    f32 r = ppc_fmadds(u, ppc_fsubs(rr, lr), lr);
+    f32 g = ppc_fmadds(u, ppc_fsubs(rg, lg), lg);
+    f32 bl = ppc_fmadds(u, ppc_fsubs(rb, lb), lb);
     if (g_clgTint[0] != 255 || g_clgTint[1] != 255 || g_clgTint[2] != 255) {
-        r = 255.0f * (r / 255.0f) * (g_clgTint[0] / 255.0f);
-        g = 255.0f * (g / 255.0f) * (g_clgTint[1] / 255.0f);
-        bl = 255.0f * (bl / 255.0f) * (g_clgTint[2] / 255.0f);
+        r = ppc_fmuls(ppc_fmuls(255.0f, ppc_fdivs(r, 255.0f)), ppc_fdivs(static_cast<f32>(g_clgTint[0]), 255.0f));
+        g = ppc_fmuls(ppc_fmuls(255.0f, ppc_fdivs(g, 255.0f)), ppc_fdivs(static_cast<f32>(g_clgTint[1]), 255.0f));
+        bl = ppc_fmuls(ppc_fmuls(255.0f, ppc_fdivs(bl, 255.0f)), ppc_fdivs(static_cast<f32>(g_clgTint[2]), 255.0f));
     }
     return ((static_cast<u32>(static_cast<s32>(bl)) << 8) & 0xFF00) | (static_cast<u32>(static_cast<s32>(r)) << 24) |
            ((static_cast<u32>(static_cast<s32>(g)) << 16) & 0xFF0000) | 0xFF;
 }
 
+// 80028B5C clg_wall_check
 s32 clg_wall_check(f32* x, f32* z, f32 r) {
     s32 res = 0;
     const u8* cell = grid_cell(*x, *z);
@@ -161,26 +166,26 @@ s32 clg_wall_check(f32* x, f32* z, f32 r) {
         const u8* w = g_collision.walls + 16 * fds16(idx, 2 * i);
         f32 wx = fdf(w, 0), wz = fdf(w, 4), len = fdf(w, 8);
         s16 ang = fds16(w, 12);
-        f32 dx = *x - wx, dz = *z - wz;
-        f32 along = dz * get_sin(static_cast<s16>(-ang)) + dx * get_cos(static_cast<s16>(-ang));
-        f32 across = -(dx * get_sin(static_cast<s16>(-ang))) + dz * get_cos(static_cast<s16>(-ang));
+        f32 dx = ppc_fsubs(*x, wx), dz = ppc_fsubs(*z, wz);
+        f32 along = ppc_fmadds(dx, get_cos(static_cast<s16>(-ang)), ppc_fmuls(dz, get_sin(static_cast<s16>(-ang))));
+        f32 across = ppc_fmadds(dz, get_cos(static_cast<s16>(-ang)), -ppc_fmuls(dx, get_sin(static_cast<s16>(-ang))));
         s32 hit = 0;
         if (across < len) {
             if (across <= 0.0f) {
                 if (across > -r) {  // near the start point
-                    f32 d = get_sqrt(dx * dx + dz * dz);
+                    f32 d = get_sqrt(ppc_fmadds(dx, dx, ppc_fmuls(dz, dz)));
                     if (d < r) {
                         hit = 1;
-                        *x = wx + dx * r / d;
-                        *z = wz + dz * r / d;
+                        *x = ppc_fadds(wx, ppc_fdivs(ppc_fmuls(dx, r), d));
+                        *z = ppc_fadds(wz, ppc_fdivs(ppc_fmuls(dz, r), d));
                     }
                 }
             } else if (along > 0.0f && along < r) {
-                f32 bx = r * get_cos(ang) + wx;
-                *x = across * get_sin(ang) + bx;
-                f32 bz = -(r * get_sin(ang) - wz);
+                f32 bx = ppc_fmadds(r, get_cos(ang), wx);
+                *x = ppc_fmadds(across, get_sin(ang), bx);
+                f32 bz = ppc_fnmsubs(r, get_sin(ang), wz);
                 hit = 1;
-                *z = across * get_cos(ang) + bz;
+                *z = ppc_fmadds(across, get_cos(ang), bz);
             }
         }
         res |= hit;
@@ -188,23 +193,24 @@ s32 clg_wall_check(f32* x, f32* z, f32 r) {
     return res;
 }
 
+// 800284D0 clg_wall_check3
 s32 clg_wall_check3(f32 x, f32 y, f32 z, s16 angle, f32 dist, f32* free) {
-    f32 ex = -dist * get_sin(angle) + x;
-    f32 ez = -dist * get_cos(angle) + z;
+    f32 ex = ppc_fmadds(-dist, get_sin(angle), x);
+    f32 ez = ppc_fmadds(-dist, get_cos(angle), z);
     *free = 0.0f;
-    for (f32 step = 1000.0f; step >= 1.0f; step *= 0.1f) {
-        f32 sx = -step * get_sin(angle);
-        f32 sz = -step * get_cos(angle);
+    for (f32 step = 1000.0f; step >= 1.0f; step = ppc_fmuls(step, 0.1f)) {
+        f32 sx = ppc_fmuls(-step, get_sin(angle));
+        f32 sz = ppc_fmuls(-step, get_cos(angle));
         bool blocked = false;
-        while (*free + step < dist) {
-            f32 nx = x + sx, nz = z + sz;
+        while (ppc_fadds(*free, step) < dist) {
+            f32 nx = ppc_fadds(x, sx), nz = ppc_fadds(z, sz);
             if (!floor_above(nx, y, nz) || in_camera_rect(nx, nz)) {
                 blocked = true;
                 break;
             }
             x = nx;
             z = nz;
-            *free = *free + step;
+            *free = ppc_fadds(*free, step);
         }
         if (blocked) continue;
         if (floor_above(ex, y, ez) && !in_camera_rect(ex, ez)) {
@@ -283,7 +289,7 @@ void disp_selecteob(MATRIX* world, MATRIX* bones, MATRIX* bind, u64 id, u32 colo
                 VECTOR3D v{0.0f, 0.0f, 0.0f};
                 rot_trans_vect(&v, &v, world);
                 f32 d = v.x < 0.0f ? -v.x : v.x;
-                d = d / 10.0f;
+                d = ppc_fdivs(d, 10.0f);
                 if (d < 0.0f) d = 0.0f;
                 if (d > 100.0f) d = 100.0f;
                 disp_eob(world, bind, part, set_rgba(color, static_cast<s16>(static_cast<s32>(d))), blend, 12);

@@ -1092,7 +1092,7 @@ LABEL_41:
           v56 = t->at<u8>(25);
           v104 = (20 * v56) ^ 0x80000000;
           v57 = 24 * v1;
-          eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 12), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 16), (f32)((f32)((f64)(s32)((20 * v56))) + rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 20)), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 24), 54);
+          eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 12), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 16), ppc_fadds((f32)((f64)(s32)((20 * v56))), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 20)), rdf32((gc<u8>(0x80251C0C) + 24) + v57 + 24), 54);
           if ( v1 && v1 != 2 )
           {
             result = t->at<u8>(25) + 1;
@@ -1187,7 +1187,7 @@ LABEL_41:
       if ( v58 == 2 )
       {
         v60 = 24 * v1;
-        eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 12), g_plX, (f32)(g_plY - 1000.0f), g_plZ, 54);
+        eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + v60 + 12), g_plX, ppc_fsubs(g_plY, 1000.0f), g_plZ, 54);
         v61 = t->at<u8>(25) + 1;
         t->at<u8>(25) = v61;
         if ( v61 > 10 )
@@ -1206,7 +1206,7 @@ LABEL_41:
       {
         if ( v58 < 4 )
         {
-          eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 12), g_plX, (f32)(g_plY - 1000.0f), g_plZ, 54);
+          eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 12), g_plX, ppc_fsubs(g_plY, 1000.0f), g_plZ, 54);
           if ( g_plMode == 2 )
           {
             flag_off(917);
@@ -1235,7 +1235,7 @@ LABEL_41:
           return;
         v59 = (s8)t->at<u8>(25);
         v104 = (20 * v59) ^ 0x80000000;
-        eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 12), g_plX, (f32)((f32)(g_plY - 1000.0f) + (f32)((f64)(s32)((20 * v59)))), g_plZ, 54);
+        eventeye_on( 0, rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 4), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 8), rdf32((gc<u8>(0x80251C0C) + 24) + 24 * v1 + 12), g_plX, ppc_fadds(ppc_fsubs(g_plY, 1000.0f), (f32)((f64)(s32)((20 * v59)))), g_plZ, 54);
         if ( !v1 || v1 == 2 )
         {
           result = t->at<u8>(25) + 1;

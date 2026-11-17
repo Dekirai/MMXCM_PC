@@ -151,11 +151,13 @@ void disp_errfont(s32 error) {
     static POLY_DIRECT v[4];  // 0x804A3980
     const be_f32* t = gc<be_f32>(g_language > 0 ? 0x802A9074 : 0x802A9020) + 3 * error;
     f32 v0 = t[3], v1 = t[4], v2 = t[5];
-    f32 top = v1 / 640.0f, bottom = (v1 + v2) / 640.0f;
+    // single-precision ops as the original's fadds/fdivs
+    f32 top = ppc_fdivs(v1, 640.0f), bottom = ppc_fdivs(ppc_fadds(v1, v2), 640.0f);
+    f32 y1 = ppc_fadds(v0, v2);
     v[0] = {80.0f, v0, 0.0f, 0xFFFFFFFFu, 0.0f, top};
     v[1] = {560.0f, v0, 0.0f, 0xFFFFFFFFu, 1.0f, top};
-    v[2] = {80.0f, v0 + v2, 0.0f, 0xFFFFFFFFu, 0.0f, bottom};
-    v[3] = {560.0f, v0 + v2, 0.0f, 0xFFFFFFFFu, 1.0f, bottom};
+    v[2] = {80.0f, y1, 0.0f, 0xFFFFFFFFu, 0.0f, bottom};
+    v[3] = {560.0f, y1, 0.0f, 0xFFFFFFFFu, 1.0f, bottom};
     u64 tex = g_language <= 0 ? 987654321 : (g_language == 1 ? 987654322 : 987654323);
     disp_free_sprite(v, 1, tex, 17, 0);
 }

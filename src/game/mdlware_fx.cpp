@@ -59,10 +59,10 @@ void draw_eob_light_cube(cmd_st* c) {
     MATRIX mv;
     mul_matrix(&g_view, c->at<MATRIX*>(16), &mv);
     set_matrix(&mv);
-    f32 ts = 0.5f + static_cast<f32>(static_cast<s8>(extra[1])) / 640.0f;
-    f32 tt = 0.5f + static_cast<f32>(static_cast<s8>(extra[2])) / 480.0f;
+    f32 ts = ppc_fadds(0.5f, ppc_fdivs(static_cast<f32>(static_cast<s8>(extra[1])), 640.0f));
+    f32 tt = ppc_fadds(0.5f, ppc_fdivs(static_cast<f32>(static_cast<s8>(extra[2])), 480.0f));
     MATRIX proj, view, tmp;
-    C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, g_persp * 0.25f, 0.5f, 0.5f, ts, tt);
+    C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, ts, tt);
     make_view_matrix(&g_camera, &view);
     mul_matrix(&proj, &view, &tmp);
     mul_matrix(&tmp, c->at<MATRIX*>(16), &proj);
@@ -121,11 +121,11 @@ void mdl2mdl(u64 src, u64 dst) {
         if (sy < 0.0f) sy = 0.0f;
         if (sx > 640.0f) sx = 640.0f;
         if (sy > 448.0f) sy = 448.0f;
-        f32 u = sx / 640.0f, v = sy / 448.0f;
-        if (u < 0.0f) u = u * -1.0f;
-        if (v < 0.0f) v = v * -1.0f;
-        if (u > 1.0f) u = u * -1.0f;
-        if (v > 1.0f) v = v * -1.0f;
+        f32 u = ppc_fdivs(sx, 640.0f), v = ppc_fdivs(sy, 448.0f);
+        if (u < 0.0f) u = ppc_fmuls(u, -1.0f);
+        if (v < 0.0f) v = ppc_fmuls(v, -1.0f);
+        if (u > 1.0f) u = ppc_fmuls(u, -1.0f);
+        if (v > 1.0f) v = ppc_fmuls(v, -1.0f);
         wrf32(b.uv + 8 * j, u);
         wrf32(b.uv + 8 * j + 4, v);
     }
@@ -172,9 +172,9 @@ void draw_mdl2(cmd_st* c) {
         set_texel_offset(0.0f, 0.0f);
         type = 1;
         nrm = reinterpret_cast<VECTOR3D*>(e.pos + 12 * e.w28);
-        f32 wx = static_cast<f32>(static_cast<s32>(g_camPos.x) % 30000) - 15000.0f;
-        f32 wz = static_cast<f32>(static_cast<s32>(g_camPos.z) % 30000) - 15000.0f;
-        get_sqrt(wx * wx + wz * wz);
+        f32 wx = ppc_fsubs(static_cast<f32>(static_cast<s32>(g_camPos.x) % 30000), 15000.0f);
+        f32 wz = ppc_fsubs(static_cast<f32>(static_cast<s32>(g_camPos.z) % 30000), 15000.0f);
+        get_sqrt(ppc_fmadds(wx, wx, ppc_fmuls(wz, wz)));
         s32 angle = get_atan2(wx, wz);
         MATRIX m;
         unit_matrix(&m);
@@ -191,17 +191,17 @@ void draw_mdl2(cmd_st* c) {
     }
     if (c->at<s32>(20) != -1) {  // tint vertex colors
         u32 tint = c->at<u32>(20);
-        f32 tr = 255.0f * (static_cast<f32>(tint >> 24) / 255.0f);
-        f32 tg = 255.0f * (static_cast<f32>((tint >> 16) & 0xFF) / 255.0f);
-        f32 tb = 255.0f * (static_cast<f32>((tint >> 8) & 0xFF) / 255.0f);
-        f32 ta = 255.0f * (static_cast<f32>(tint & 0xFF) / 255.0f);
+        f32 tr = ppc_fmuls(255.0f, ppc_fdivs(static_cast<f32>(tint >> 24), 255.0f));
+        f32 tg = ppc_fmuls(255.0f, ppc_fdivs(static_cast<f32>((tint >> 16) & 0xFF), 255.0f));
+        f32 tb = ppc_fmuls(255.0f, ppc_fdivs(static_cast<f32>((tint >> 8) & 0xFF), 255.0f));
+        f32 ta = ppc_fmuls(255.0f, ppc_fdivs(static_cast<f32>(tint & 0xFF), 255.0f));
         auto* out = static_cast<u32*>(alloc_color_buf(4 * e.w30));
         for (s32 k = 0; k < e.w30; ++k) {
             u32 v = fd32(e.color, 4 * k);
-            u32 r = static_cast<u32>(static_cast<s32>(tr * (static_cast<f32>(v >> 24) / 255.0f)));
-            u32 g_ = static_cast<u32>(static_cast<s32>(tg * (static_cast<f32>((v >> 16) & 0xFF) / 255.0f)));
-            u32 b = static_cast<u32>(static_cast<s32>(tb * (static_cast<f32>((v >> 8) & 0xFF) / 255.0f)));
-            u32 a = static_cast<u32>(static_cast<s32>(ta * (static_cast<f32>(v & 0xFF) / 255.0f)));
+            u32 r = static_cast<u32>(static_cast<s32>(ppc_fmuls(tr, ppc_fdivs(static_cast<f32>(v >> 24), 255.0f))));
+            u32 g_ = static_cast<u32>(static_cast<s32>(ppc_fmuls(tg, ppc_fdivs(static_cast<f32>((v >> 16) & 0xFF), 255.0f))));
+            u32 b = static_cast<u32>(static_cast<s32>(ppc_fmuls(tb, ppc_fdivs(static_cast<f32>((v >> 8) & 0xFF), 255.0f))));
+            u32 a = static_cast<u32>(static_cast<s32>(ppc_fmuls(ta, ppc_fdivs(static_cast<f32>(v & 0xFF), 255.0f))));
             out[k] = (a & 0xFF) | ((b << 8) & 0xFF00) | (r << 24) | ((g_ << 16) & 0xFF0000);
         }
         colors = out;
@@ -232,7 +232,7 @@ void draw_mdl2_billboard(cmd_st* c) {
         r.m[2][3] = 0.0f;
         MATRIX o = g_camera;
         mul_matrix(&o, &r, &o);
-        trans_matrix(p.x - cam.x, p.y - cam.y, p.z - cam.z, &o);
+        trans_matrix(ppc_fsubs(p.x, cam.x), ppc_fsubs(p.y, cam.y), ppc_fsubs(p.z, cam.z), &o);
         *m = o;
     } else {
         m->m[0][3] = p.x;
@@ -260,9 +260,9 @@ static_assert(sizeof(Sprite3dPattern) == 40);
 inline const Sprite3dPattern& sprite3d(s16 i) { return gc<Sprite3dPattern>(0x802A9458)[i]; }
 
 void rot2(f32 x, f32 y, s16 r, f32* ox, f32* oy) {
-    // Matches the original evaluation order: x' = x*cos - y*sin, y' = x*sin + y*cos
-    *ox = x * get_cos(r) - y * get_sin(r);
-    *oy = x * get_sin(r) + y * get_cos(r);
+    // Inlined in the originals: x' = fmsubs(x, cos, y*sin), y' = fmadds(x, sin, y*cos)
+    *ox = ppc_fmsubs(x, get_cos(r), ppc_fmuls(y, get_sin(r)));
+    *oy = ppc_fmadds(x, get_sin(r), ppc_fmuls(y, get_cos(r)));
 }
 
 void draw_sprite3d2(cmd_st* c) {
@@ -275,25 +275,25 @@ void draw_sprite3d2(cmd_st* c) {
     s32 blend = p.blend;
     if (blend > 100) blend -= 100;
     set_render_state(blend);
-    f32 dy = c->at<f32>(12) - g_camPos.y;
-    f32 dx = c->at<f32>(8) - g_camPos.x;
-    f32 dz = c->at<f32>(16) - g_camPos.z;
-    f32 d = get_sqrt(dz * dz + (dx * dx + dy * dy));
+    f32 dy = ppc_fsubs(c->at<f32>(12), g_camPos.y);
+    f32 dx = ppc_fsubs(c->at<f32>(8), g_camPos.x);
+    f32 dz = ppc_fsubs(c->at<f32>(16), g_camPos.z);
+    f32 d = get_sqrt(ppc_fmadds(dz, dz, ppc_fmadds(dx, dx, ppc_fmuls(dy, dy))));
     s16 off = c->at<s16>(20);
-    f32 w = p.w * c->at<f32>(32);
-    f32 h = p.h * c->at<f32>(36);
+    f32 w = ppc_fmuls(p.w, c->at<f32>(32));
+    f32 h = ppc_fmuls(p.h, c->at<f32>(36));
     if (off) {
-        f32 k = (d + static_cast<f32>(off)) / d;
-        dx *= k;
-        dy *= k;
-        dz *= k;
+        f32 k = ppc_fdivs(ppc_fadds(d, static_cast<f32>(off)), d);
+        dx = ppc_fmuls(dx, k);
+        dy = ppc_fmuls(dy, k);
+        dz = ppc_fmuls(dz, k);
     } else if (w < 0.0f) {
-        w = w * -1.0f;
+        w = ppc_fmuls(w, -1.0f);
     } else {
-        f32 k = (d - w) / d;
-        dx *= k;
-        dy *= k;
-        dz *= k;
+        f32 k = ppc_fdivs(ppc_fsubs(d, w), d);
+        dx = ppc_fmuls(dx, k);
+        dy = ppc_fmuls(dy, k);
+        dz = ppc_fmuls(dz, k);
     }
     MATRIX m = g_camera;
     trans_matrix(dx, dy, dz, &m);
@@ -303,15 +303,15 @@ void draw_sprite3d2(cmd_st* c) {
     s16 frame = c->at<s16>(28);
     if (u32 frames = p.frames) {
         const u8* f = ptr<u8>(frames) + 8 * frame;
-        u0 = static_cast<f32>(rd16(f)) / p.texW;
-        v0 = static_cast<f32>(rd16(f + 2)) / p.texH;
-        du = static_cast<f32>(rds16(f + 4)) / p.texW;
-        dv = static_cast<f32>(rds16(f + 6)) / p.texH;
+        u0 = ppc_fdivs(static_cast<f32>(rd16(f)), static_cast<f32>(p.texW));
+        v0 = ppc_fdivs(static_cast<f32>(rd16(f + 2)), static_cast<f32>(p.texH));
+        du = ppc_fdivs(static_cast<f32>(rds16(f + 4)), static_cast<f32>(p.texW));
+        dv = ppc_fdivs(static_cast<f32>(rds16(f + 6)), static_cast<f32>(p.texH));
     } else {
-        du = 1.0f / p.cellsX;
-        dv = 1.0f / p.cellsY;
-        u0 = du * static_cast<f32>(frame % p.cellsX);
-        v0 = dv * static_cast<f32>(frame / p.cellsX);
+        du = ppc_fdivs(1.0f, static_cast<f32>(p.cellsX));
+        dv = ppc_fdivs(1.0f, static_cast<f32>(p.cellsY));
+        u0 = ppc_fmuls(du, static_cast<f32>(frame % p.cellsX));
+        v0 = ppc_fmuls(dv, static_cast<f32>(frame / p.cellsX));
     }
     u32 color = c->at<u32>(40);
     s16 r = c->at<s16>(22);
@@ -326,21 +326,23 @@ void draw_sprite3d2(cmd_st* c) {
     };
     if (p.quartered) {
         // Four quads meeting in the center; each maps the whole cell.
-        f32 ua = u0 + 0.004f, va = v0 + 0.004f;
-        f32 ub = ua + (du - 0.008f), vb = va + (dv - 0.008f);
+        // The insets are double fadd/fsub with double constants, then frsp.
+        f32 ua = static_cast<f32>(static_cast<f64>(u0) + 0.004), va = static_cast<f32>(static_cast<f64>(v0) + 0.004);
+        const f32 dw = static_cast<f32>(static_cast<f64>(du) - 0.008), dh = static_cast<f32>(static_cast<f64>(dv) - 0.008);
+        f32 ub = ppc_fadds(ua, dw), vb = ppc_fadds(va, dh);
         f32 x[9], y[9];
         corner(-w, -h, &x[0], &y[0]);
         corner(w, -h, &x[2], &y[2]);
         corner(-w, h, &x[6], &y[6]);
         corner(w, h, &x[8], &y[8]);
-        x[1] = (x[0] + x[2]) * 0.5f;
-        y[1] = (y[0] + y[2]) * 0.5f;
-        x[3] = (x[0] + x[6]) * 0.5f;
-        y[3] = (y[0] + y[6]) * 0.5f;
-        x[5] = (x[2] + x[8]) * 0.5f;
-        y[5] = (y[2] + y[8]) * 0.5f;
-        x[7] = (x[6] + x[8]) * 0.5f;
-        y[7] = (y[6] + y[8]) * 0.5f;
+        x[1] = ppc_fmuls(ppc_fadds(x[0], x[2]), 0.5f);
+        y[1] = ppc_fmuls(ppc_fadds(y[0], y[2]), 0.5f);
+        x[3] = ppc_fmuls(ppc_fadds(x[0], x[6]), 0.5f);
+        y[3] = ppc_fmuls(ppc_fadds(y[0], y[6]), 0.5f);
+        x[5] = ppc_fmuls(ppc_fadds(x[2], x[8]), 0.5f);
+        y[5] = ppc_fmuls(ppc_fadds(y[2], y[8]), 0.5f);
+        x[7] = ppc_fmuls(ppc_fadds(x[6], x[8]), 0.5f);
+        y[7] = ppc_fmuls(ppc_fadds(y[6], y[8]), 0.5f);
         x[4] = 0.0f;
         y[4] = 0.0f;
         if (!r) {
@@ -364,8 +366,9 @@ void draw_sprite3d2(cmd_st* c) {
         draw_poly(v, 4, 4);
         return;
     }
-    f32 ua = u0 + 0.002f, va = v0 + 0.002f;
-    f32 ub = ua + (du - 0.004f), vb = va + (dv - 0.004f);
+    f32 ua = static_cast<f32>(static_cast<f64>(u0) + 0.002), va = static_cast<f32>(static_cast<f64>(v0) + 0.002);
+    const f32 dw = static_cast<f32>(static_cast<f64>(du) - 0.004), dh = static_cast<f32>(static_cast<f64>(dv) - 0.004);
+    f32 ub = ppc_fadds(ua, dw), vb = ppc_fadds(va, dh);
     f32 x0, y0, x1, y1, x2, y2, x3, y3;
     corner(-w, -h, &x0, &y0);
     corner(w, -h, &x1, &y1);
@@ -423,18 +426,18 @@ void draw_sprite3d(cmd_st* c) {
         set_render_state(c->at<u32>(28) == 0x197B31FFu ? 6 : 9);
     else
         set_render_state(7);
-    f32 dy = c->at<f32>(12) - g_camPos.y;
-    f32 dx = c->at<f32>(8) - g_camPos.x;
-    f32 dz = c->at<f32>(16) - g_camPos.z;
-    f32 d = get_sqrt(dz * dz + (dx * dx + dy * dy));
+    f32 dy = ppc_fsubs(c->at<f32>(12), g_camPos.y);
+    f32 dx = ppc_fsubs(c->at<f32>(8), g_camPos.x);
+    f32 dz = ppc_fsubs(c->at<f32>(16), g_camPos.z);
+    f32 d = get_sqrt(ppc_fmadds(dz, dz, ppc_fmadds(dx, dx, ppc_fmuls(dy, dy))));
     f32 size = c->at<f32>(20);
     if (size < 0.0f) {
-        size = size * -1.0f;
+        size = ppc_fmuls(size, -1.0f);
     } else {
-        f32 k = (d - c->at<f32>(20)) / d;
-        dx *= k;
-        dy *= k;
-        dz *= k;
+        f32 k = ppc_fdivs(ppc_fsubs(d, c->at<f32>(20)), d);
+        dx = ppc_fmuls(dx, k);
+        dy = ppc_fmuls(dy, k);
+        dz = ppc_fmuls(dz, k);
     }
     MATRIX m = g_camera;
     trans_matrix(dx, dy, dz, &m);
@@ -442,16 +445,18 @@ void draw_sprite3d(cmd_st* c) {
     set_matrix(&m);
     const Sprite3dCell& cell = gc<Sprite3dCell>(0x802BDCC0)[c->at<s16>(24)];
     const f32 texW = static_cast<f32>(cell.texW), texH = static_cast<f32>(cell.texH);
-    const f32 u0 = static_cast<f32>(cell.u) / texW, v0 = static_cast<f32>(cell.v) / texH;
-    const f32 u1 = static_cast<f32>(cell.u + cell.w - 1) / texW, v1 = static_cast<f32>(cell.v + cell.h - 1) / texH;
+    const f32 u0 = ppc_fdivs(static_cast<f32>(cell.u), texW), v0 = ppc_fdivs(static_cast<f32>(cell.v), texH);
+    const f32 u1 = ppc_fdivs(static_cast<f32>(cell.u + cell.w - 1), texW);
+    const f32 v1 = ppc_fdivs(static_cast<f32>(cell.v + cell.h - 1), texH);
     const u32 color = c->at<u32>(28);
     POLY_DIRECT v[4];
     if (s16 r = c->at<s16>(26)) {
         f32 x[4], y[4];
-        rot2(-size, -2.0f * size, r, &x[0], &y[0]);
-        rot2(size, -2.0f * size, r, &x[1], &y[1]);
-        rot2(-size, 2.0f * size, r, &x[2], &y[2]);
-        rot2(size, 2.0f * size, r, &x[3], &y[3]);
+        const f32 top = ppc_fmuls(-2.0f, size), bottom = ppc_fmuls(2.0f, size);
+        rot2(-size, top, r, &x[0], &y[0]);
+        rot2(size, top, r, &x[1], &y[1]);
+        rot2(-size, bottom, r, &x[2], &y[2]);
+        rot2(size, bottom, r, &x[3], &y[3]);
         v[0] = {x[0], y[0], 0.0f, color, u0, v0};
         v[1] = {x[1], y[1], 0.0f, color, u1, v0};
         v[2] = {x[2], y[2], 0.0f, color, u0, v1};
@@ -500,9 +505,9 @@ static void draw_sprite2(cmd_st* c) {
         s32 nx = t[1] ? static_cast<s8>(t[1]) : 1;
         s16 pattern = rds16(t + 6);
         const u8* pat = gc<u8>(0x802B7CC0) + 24 * pattern;
-        f32 y = static_cast<f32>(c->at<s16>(30)) + static_cast<f32>(rds16(t + 4));
+        f32 y = ppc_fadds(static_cast<f32>(c->at<s16>(30)), static_cast<f32>(rds16(t + 4)));
         for (s32 j = 0; j < ny; ++j) {
-            f32 x = static_cast<f32>(c->at<s16>(28)) + static_cast<f32>(rds16(t + 2));
+            f32 x = ppc_fadds(static_cast<f32>(c->at<s16>(28)), static_cast<f32>(rds16(t + 2)));
             for (s32 i = 0; i < nx; ++i) {
                 c->at<s16>(8) = static_cast<s16>(static_cast<s32>(x));
                 c->at<s16>(10) = static_cast<s16>(static_cast<s32>(y));
@@ -512,9 +517,9 @@ static void draw_sprite2(cmd_st* c) {
                 c->at<s32>(20) = c->at<s16>(40);
                 c->at<void*>(24) = nullptr;
                 draw_sprite_fn(c);
-                x = x + static_cast<f32>(rds16(pat + 12));
+                x = ppc_fadds(x, static_cast<f32>(rds16(pat + 12)));
             }
-            y = y + static_cast<f32>(rds16(pat + 14));
+            y = ppc_fadds(y, static_cast<f32>(rds16(pat + 14)));
         }
     }
 }
@@ -547,10 +552,11 @@ void do_glare() {
     set_render_state(6);
     for (int i = 0; i < 8; ++i) {
         f32 ox = gc<be_f32>(0x802AA7F8)[2 * i], oy = gc<be_f32>(0x802AA7F8)[2 * i + 1];
-        POLY_DIRECT v[4] = {{ox, oy, 0, 0x10101010u, 0, 0},
-                            {640.0f + ox, oy, 0, 0x10101010u, 1, 0},
-                            {ox, 448.0f + oy, 0, 0x10101010u, 0, 1},
-                            {640.0f + ox, 448.0f + oy, 0, 0x10101010u, 1, 1}};
+        const f32 rx = ppc_fadds(640.0f, ox), by = ppc_fadds(448.0f, oy);
+        POLY_DIRECT v[4] = {{ox, oy, 0, 0x101010FFu, 0, 0},
+                            {rx, oy, 0, 0x101010FFu, 1, 0},
+                            {ox, by, 0, 0x101010FFu, 0, 1},
+                            {rx, by, 0, 0x101010FFu, 1, 1}};
         set_current_texture(123456789, 0);
         set_texel_offset(0.0f, 0.0f);
         draw_poly(v, 4, 1);
@@ -559,9 +565,11 @@ void do_glare() {
 
 void do_focus() {
     u32 color = static_cast<u32>(focus_alpha()) | 0xFFFFFF00u;
-    f32 n = g_persp * 0.25f;
+    f32 n = ppc_fmuls(g_persp, 0.25f);
     f32 fv = focus_value();
-    f32 depth = 1.0f + (((fv * n) / (300000.0f - n)) - ((300000.0f * n) / (300000.0f - n))) / fv;
+    const f32 fn = ppc_fsubs(300000.0f, n);
+    f32 depth =
+        ppc_fadds(1.0f, ppc_fdivs(ppc_fsubs(ppc_fdivs(ppc_fmuls(fv, n), fn), ppc_fdivs(ppc_fmuls(300000.0f, n), fn)), fv));
     set_render_state(1);
     set_render_state(3);
     set_render_state(18);
@@ -574,10 +582,11 @@ void do_focus() {
     f32 z = -depth;
     for (int i = 0; i < 4; ++i) {
         f32 ox = gc<be_f32>(0x802AA7D8)[2 * i], oy = gc<be_f32>(0x802AA7D8)[2 * i + 1];
+        const f32 rx = ppc_fadds(640.0f, ox), by = ppc_fadds(448.0f, oy);
         POLY_DIRECT v[4] = {{ox, oy, z, color, 0, 0},
-                            {640.0f + ox, oy, z, color, 1, 0},
-                            {ox, 448.0f + oy, z, color, 0, 1},
-                            {640.0f + ox, 448.0f + oy, z, color, 1, 1}};
+                            {rx, oy, z, color, 1, 0},
+                            {ox, by, z, color, 0, 1},
+                            {rx, by, z, color, 1, 1}};
         set_current_texture(123456789, 0);
         set_texel_offset(0.0f, 0.0f);
         draw_poly(v, 4, 1);
@@ -589,9 +598,11 @@ void do_focus() {
 // left half, the right half or the whole screen.
 void do_anten() {
     static f32 scroll = 0.0f, scroll2 = 0.0f;
-    f32 n = g_persp * 0.25f;
+    f32 n = ppc_fmuls(g_persp, 0.25f);
     f32 av = anten_value();
-    f32 depth = 1.0f + (((av * n) / (300000.0f - n)) - ((300000.0f * n) / (300000.0f - n))) / av;
+    const f32 fn = ppc_fsubs(300000.0f, n);
+    f32 depth =
+        ppc_fadds(1.0f, ppc_fdivs(ppc_fsubs(ppc_fdivs(ppc_fmuls(av, n), fn), ppc_fdivs(ppc_fmuls(300000.0f, n), fn)), av));
     f32 z = -depth;
     set_render_state(1);
     set_render_state(3);
@@ -616,22 +627,23 @@ void do_anten() {
     set_render_state(12);
     set_render_state(mode == 3 ? 6 : 8);
     const f32 x0 = mode == 2 ? 320.0f : 0.0f;
-    const f32 x1 = x0 + (mode == 3 ? 640.0f : 320.0f);
+    const f32 x1 = ppc_fadds(x0, mode == 3 ? 640.0f : 320.0f);
     auto layer = [&](u32 color, f32 vOff, const char* tex) {
+        const f32 vEnd = ppc_fadds(1.0f, vOff);
         v[0] = {x0, 0.0f, z, color, 0.0f, vOff};
         v[1] = {x1, 0.0f, z, color, 1.0f, vOff};
-        v[2] = {x0, 448.0f, z, color, 0.0f, 1.0f + vOff};
-        v[3] = {x1, 448.0f, z, color, 1.0f, 1.0f + vOff};
+        v[2] = {x0, 448.0f, z, color, 0.0f, vEnd};
+        v[3] = {x1, 448.0f, z, color, 1.0f, vEnd};
         set_current_texture(name2id(tex), 0);
         set_texel_offset(0.0f, 0.0f);
         draw_poly(v, 4, 1);
     };
     layer(mode == 3 ? 0xFFFFFF23u : 0xFFFFFF90u, scroll, "gnoise");
-    scroll += 0.005f;
+    scroll = ppc_fadds(scroll, 0.005f);
     if (scroll >= 1.0f) scroll = 0.0f;
     const u32 flicker = mode == 3 ? 4 * (game_rand() % 4) + 8 : 20 * (game_rand() % 4) + 64;
     layer(flicker | 0xFFFFFF00u, scroll2, "gnoise2");
-    scroll2 += 0.3f;
+    scroll2 = ppc_fadds(scroll2, 0.3f);
     if (scroll2 >= 2.0f) scroll2 = 0.0f;
 }
 
@@ -672,7 +684,7 @@ f32 get_clp_pat(s16 clip, s16 frame, s16* p0, s16* q0, s16* r0, s16* p1, s16* q1
             *q1 = *q0 = static_cast<s16>(fd32(k, 20));
             *r1 = *r0 = fds16(k, 10);
             *t = 1.0f;
-            *w = static_cast<f32>(fds32(k, 12)) / 100.0f;
+            *w = ppc_fdivs(static_cast<f32>(fds32(k, 12)), 100.0f);
             return *w;
         }
         if (f > frame) {
@@ -683,15 +695,15 @@ f32 get_clp_pat(s16 clip, s16 frame, s16* p0, s16* q0, s16* r0, s16* p1, s16* q1
                 *q1 = static_cast<s16>(fd32(k, 20));
                 *r0 = fds16(base, 16 * i - 6);
                 *r1 = fds16(k, 10);
-                *t = static_cast<f32>(f - frame) / static_cast<f32>(f - fd16(base, 16 * i - 8));
+                *t = ppc_fdivs(static_cast<f32>(f - frame), static_cast<f32>(f - fd16(base, 16 * i - 8)));
                 s32 prevW = fds32(base, 16 * i - 4);
-                *w = (*t * static_cast<f32>(fds32(k, 12) - prevW) + static_cast<f32>(prevW)) / 100.0f;
+                *w = ppc_fdivs(ppc_fmadds(*t, static_cast<f32>(fds32(k, 12) - prevW), static_cast<f32>(prevW)), 100.0f);
             } else {
                 *p1 = *p0 = static_cast<s16>(fd32(base, 16));
                 *q1 = *q0 = static_cast<s16>(fd32(base, 20));
                 *r1 = *r0 = fds16(base, 10);
                 *t = 1.0f;
-                *w = static_cast<f32>(fds32(base, 12)) / 100.0f;
+                *w = ppc_fdivs(static_cast<f32>(fds32(base, 12)), 100.0f);
             }
             return *w;
         }
@@ -700,7 +712,7 @@ f32 get_clp_pat(s16 clip, s16 frame, s16* p0, s16* q0, s16* r0, s16* p1, s16* q1
     *q1 = *q0 = static_cast<s16>(fd32(base, 16 * i + 4));
     *r1 = *r0 = fds16(base, 16 * i - 6);
     *t = 1.0f;
-    *w = static_cast<f32>(fds32(base, 16 * i - 4)) / 100.0f;
+    *w = ppc_fdivs(static_cast<f32>(fds32(base, 16 * i - 4)), 100.0f);
     return *w;
 }
 

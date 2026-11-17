@@ -71,16 +71,17 @@ VECTOR3D load_vec(const u8* p) { return VECTOR3D{rdf32(p), rdf32(p + 4), rdf32(p
 
 // Quaternion helpers (SDK C_QUATMtx / C_QUATSlerp), with the game's square
 // root and MSL math like the SDK code.
+// 801DA824 C_QUATMtx
 void quat_from_mtx(Quaternion* r, const MATRIX& mm) {
     const f32(*m)[4] = mm.m;
-    f32 tr = m[0][0] + m[1][1] + m[2][2];
+    f32 tr = ppc_fadds(m[2][2], ppc_fadds(m[0][0], m[1][1]));
     if (tr > 0.0f) {
-        f32 s = gekko_sqrt_sdk(tr + 1.0f);
-        r->w = s * 0.5f;
-        s = 0.5f / s;
-        r->x = (m[2][1] - m[1][2]) * s;
-        r->y = (m[0][2] - m[2][0]) * s;
-        r->z = (m[1][0] - m[0][1]) * s;
+        f32 s = gekko_sqrt_sdk(ppc_fadds(1.0f, tr));
+        r->w = ppc_fmuls(0.5f, s);
+        s = ppc_fdivs(0.5f, s);
+        r->x = ppc_fmuls(s, ppc_fsubs(m[2][1], m[1][2]));
+        r->y = ppc_fmuls(s, ppc_fsubs(m[0][2], m[2][0]));
+        r->z = ppc_fmuls(s, ppc_fsubs(m[1][0], m[0][1]));
         return;
     }
     static const int next[3] = {1, 2, 0};
@@ -88,40 +89,42 @@ void quat_from_mtx(Quaternion* r, const MATRIX& mm) {
     if (m[1][1] > m[0][0]) i = 1;
     if (m[2][2] > m[i][i]) i = 2;
     int j = next[i], k = next[j];
-    f32 s = gekko_sqrt_sdk((m[i][i] - (m[j][j] + m[k][k])) + 1.0f);
+    f32 s = gekko_sqrt_sdk(ppc_fadds(1.0f, ppc_fsubs(m[i][i], ppc_fadds(m[j][j], m[k][k]))));
     f32 q[3];
-    q[i] = s * 0.5f;
-    if (s != 0.0f) s = 0.5f / s;
-    r->w = (m[k][j] - m[j][k]) * s;
-    q[j] = (m[i][j] + m[j][i]) * s;
-    q[k] = (m[i][k] + m[k][i]) * s;
+    q[i] = ppc_fmuls(0.5f, s);
+    if (s != 0.0f) s = ppc_fdivs(0.5f, s);
+    r->w = ppc_fmuls(s, ppc_fsubs(m[k][j], m[j][k]));
+    q[j] = ppc_fmuls(s, ppc_fadds(m[i][j], m[j][i]));
+    q[k] = ppc_fmuls(s, ppc_fadds(m[i][k], m[k][i]));
     r->x = q[0];
     r->y = q[1];
     r->z = q[2];
 }
 
+// 801DAA7C C_QUATSlerp
 void quat_slerp(const Quaternion* p, const Quaternion* q, Quaternion* r, f32 t) {
-    f32 cosT = p->x * q->x + p->y * q->y + p->z * q->z + p->w * q->w;
+    f32 cosT = ppc_fadds(ppc_fmuls(p->w, q->w),
+                         ppc_fadds(ppc_fmuls(p->z, q->z), ppc_fadds(ppc_fmuls(p->x, q->x), ppc_fmuls(p->y, q->y))));
     f32 sign = 1.0f;
     if (cosT < 0.0f) {
         cosT = -cosT;
         sign = -1.0f;
     }
     f32 tp, tq;
-    if (cosT <= 1.0f - 0.00001f) {
+    if (cosT <= 0.99999f) {  // 0x3F7FFF58 (1 - 1e-5)
         f32 theta = msl_acosf(cosT);
         f32 s = msl_sinf(theta);
-        tp = msl_sinf((1.0f - t) * theta) / s;
-        tq = msl_sinf(t * theta) / s;
+        tp = ppc_fdivs(msl_sinf(ppc_fmuls(ppc_fsubs(1.0f, t), theta)), s);
+        tq = ppc_fdivs(msl_sinf(ppc_fmuls(t, theta)), s);
     } else {
-        tp = 1.0f - t;
+        tp = ppc_fsubs(1.0f, t);
         tq = t;
     }
-    tq *= sign;
-    r->x = tp * p->x + tq * q->x;
-    r->y = tp * p->y + tq * q->y;
-    r->z = tp * p->z + tq * q->z;
-    r->w = tp * p->w + tq * q->w;
+    tq = ppc_fmuls(sign, tq);
+    r->x = ppc_fadds(ppc_fmuls(tp, p->x), ppc_fmuls(tq, q->x));
+    r->y = ppc_fadds(ppc_fmuls(tp, p->y), ppc_fmuls(tq, q->y));
+    r->z = ppc_fadds(ppc_fmuls(tp, p->z), ppc_fmuls(tq, q->z));
+    r->w = ppc_fadds(ppc_fmuls(tp, p->w), ppc_fmuls(tq, q->w));
 }
 
 // Builds world and bind matrices of all bones from the current pose.
@@ -177,12 +180,12 @@ void set_anim_pac(chr_info* info) {
             rot_y_matrix(fds16(rot, 2), &m2);
             rot_x_matrix(fds16(rot, 0), &m2);
             quat_from_mtx(&q2, m2);
-            quat_slerp(&q1, &q2, &q, 1.0f / (1.0f - static_cast<f32>(frame)));
+            quat_slerp(&q1, &q2, &q, ppc_fdivs(1.0f, ppc_fsubs(1.0f, static_cast<f32>(frame))));
             MATRIX qm;
             PSMTXQuat(qm.m, &q);
             VECTOR3D v;
             rot_vect(&axisA, &v, &qm);
-            f32 len = get_sqrt(v.y * v.y + v.z * v.z);
+            f32 len = get_sqrt(ppc_fadds(ppc_fmuls(v.y, v.y), ppc_fmuls(v.z, v.z)));
             g_animAngles[0] = static_cast<s16>(get_atan2(-v.y, v.z));
             g_animAngles[1] = static_cast<s16>(get_atan2(v.x, len));
             rot_x_matrix(static_cast<s16>(-g_animAngles[0]), &qm);
@@ -265,17 +268,17 @@ void skin_eob(const EobEntry* e, const MATRIX* bones, VECTOR3D* outPos, VECTOR3D
         s16 cnt = fds16(w, 6);
         s16 b0 = fds16(w, 0), b1 = fds16(w, 2);
         if (b1 >= 0) {
-            f32 t = static_cast<f32>(fds16(w, 4)) / 100.0f;
+            f32 t = ppc_fdivs(static_cast<f32>(fds16(w, 4)), 100.0f);
             VECTOR3D p = load_vec(pos), r;
             rot_trans_vect(&p, &r, const_cast<MATRIX*>(&bones[b0]));
-            outPos->x = r.x * t;
-            outPos->y = r.y * t;
-            outPos->z = r.z * t;
+            outPos->x = ppc_fmuls(r.x, t);
+            outPos->y = ppc_fmuls(r.y, t);
+            outPos->z = ppc_fmuls(r.z, t);
             rot_trans_vect(&p, &r, const_cast<MATRIX*>(&bones[b1]));
-            f32 u = 1.0f - t;
-            outPos->x = r.x * u + outPos->x;
-            outPos->y = r.y * u + outPos->y;
-            outPos->z = r.z * u + outPos->z;
+            f32 u = ppc_fsubs(1.0f, t);
+            outPos->x = ppc_fmadds(r.x, u, outPos->x);
+            outPos->y = ppc_fmadds(r.y, u, outPos->y);
+            outPos->z = ppc_fmadds(r.z, u, outPos->z);
             VECTOR3D nv = load_vec(nrm);
             rot_vect(&nv, outNrm, const_cast<MATRIX*>(&bones[b0]));
         } else {
@@ -383,10 +386,10 @@ void draw_eob_light(cmd_st* c) {
     GXSetChanAmbColor(4, GXColor{0, 0, 0, 0});
     set_material(c->at<u32>(24), -1);
     const u8* extra = c->at<u8*>(36);
-    f32 tt = 0.5f + static_cast<f32>(static_cast<s8>(extra[2])) / 480.0f;
-    f32 ts = 0.5f + static_cast<f32>(static_cast<s8>(extra[1])) / 640.0f;
+    f32 tt = ppc_fadds(0.5f, ppc_fdivs(static_cast<f32>(static_cast<s8>(extra[2])), 480.0f));
+    f32 ts = ppc_fadds(0.5f, ppc_fdivs(static_cast<f32>(static_cast<s8>(extra[1])), 640.0f));
     MATRIX proj, view, tmp;
-    C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, g_persp * 0.25f, 0.5f, 0.5f, ts, tt);
+    C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, ts, tt);
     make_view_matrix(&g_camera, &view);
     mul_matrix(&proj, &view, &tmp);
     mul_matrix(&tmp, c->at<MATRIX*>(16), &proj);
@@ -476,8 +479,8 @@ void draw_eob(cmd_st* c) {
     set_matrix(&mv);
     VECTOR3D origin{0, 0, 0}, v;
     rot_trans_vect(&origin, &v, &mv);
-    f32 d = get_sqrt(v.z * v.z + (v.x * v.x + v.y * v.y));
-    bool visible = ((-v.z / d) < 0.0f && d > 3000.0f && c->at<s32>(32) != -1) || g_dispMode == 3 ||
+    f32 d = get_sqrt(ppc_fadds(ppc_fmuls(v.z, v.z), ppc_fadds(ppc_fmuls(v.x, v.x), ppc_fmuls(v.y, v.y))));
+    bool visible = (ppc_fdivs(-v.z, d) < 0.0f && d > 3000.0f && c->at<s32>(32) != -1) || g_dispMode == 3 ||
                    g_gameMode == 8 || c->at<s32>(32) != 12 || d <= 5000.0f || force;
     if (!visible) return;
     u32* colors = nullptr;
@@ -490,10 +493,10 @@ void draw_eob(cmd_st* c) {
         if (c->at<s32>(28) == 17) {
             VECTOR3D p;
             rot_trans_vect(&origin, &p, c->at<MATRIX*>(16));
-            f32 dist = get_sqrt((p.x - g_shadowPos.x) * (p.x - g_shadowPos.x) +
-                                (p.z - g_shadowPos.z) * (p.z - g_shadowPos.z));
+            const f32 dx = ppc_fsubs(p.x, g_shadowPos.x), dz = ppc_fsubs(p.z, g_shadowPos.z);
+            f32 dist = get_sqrt(ppc_fmadds(dx, dx, ppc_fmuls(dz, dz)));
             if (dist >= 5500.0f) return;
-            s32 fade = dist < 4500.0f ? 0 : static_cast<s16>(static_cast<s32>(dist - 4500.0f)) / 100;
+            s32 fade = dist < 4500.0f ? 0 : static_cast<s16>(static_cast<s32>(ppc_fsubs(dist, 4500.0f))) / 100;
             u32 col = c->at<u32>(24);
             s32 lum = ((col >> 24) + ((col >> 16) & 0xFF) + ((col >> 8) & 0xFF)) / 3 / 16;
             s32 idx = fade + gc<be_s16>(0x802AF14C)[lum];
@@ -828,8 +831,8 @@ void obj_draw_mats(const ObjEntry& o, s32 blend, u32 table, u64 toonObj, s32 typ
 
 // out[i] = a[i] * t + b[i] * (1 - t)
 void morph(f32* out, const u8* a, const u8* b, f32 t, s32 n) {
-    f32 u = 1.0f - t;
-    for (s32 i = 0; i < 3 * n; ++i) out[i] = rdf32(a + 4 * i) * t + rdf32(b + 4 * i) * u;
+    f32 u = ppc_fsubs(1.0f, t);
+    for (s32 i = 0; i < 3 * n; ++i) out[i] = ppc_fmadds(rdf32(a + 4 * i), t, ppc_fmuls(rdf32(b + 4 * i), u));
 }
 
 void draw_obj2(cmd_st* c) {
@@ -846,13 +849,14 @@ void draw_obj2(cmd_st* c) {
     morph(p2, g_obj[base + c->at<s16>(18)].pos, g_obj[base + c->at<s16>(24)].pos, t1, n);
     const u8* a = g_obj[base + c->at<s16>(20)].pos;
     const u8* b = g_obj[base + c->at<s16>(26)].pos;
+    const f32 u2 = ppc_fsubs(1.0f, t2), u1 = ppc_fsubs(1.0f, t1);
     for (s32 i = 0; i < 3 * n; ++i) {
-        p3[i] = rdf32(a + 4 * i) * t1 + rdf32(b + 4 * i) * (1.0f - t1);
-        p3[i] = p3[i] * t2 + rdf32(o.pos + 4 * i) * (1.0f - t2);
+        p3[i] = ppc_fmadds(rdf32(a + 4 * i), t1, ppc_fmuls(rdf32(b + 4 * i), u1));
+        p3[i] = ppc_fmadds(p3[i], t2, ppc_fmuls(rdf32(o.pos + 4 * i), u2));
     }
     for (s32 i = 0; i < 3 * n; ++i) {
         f32 bv = rdf32(o.pos + 4 * i);
-        p3[i] = p3[i] + ((p1[i] - bv) + (p2[i] - bv));
+        p3[i] = ppc_fadds(p3[i], ppc_fadds(ppc_fsubs(p1[i], bv), ppc_fsubs(p2[i], bv)));
     }
     set_vertex_array(reinterpret_cast<VECTOR3D*>(p3), reinterpret_cast<VECTOR3D*>(o.nrm), nullptr,
                      reinterpret_cast<VECTOR2D*>(o.uv));
@@ -923,7 +927,7 @@ namespace {
 void setup_shadow_projection(cmd_st* c, s32 stages) {
     set_current_texture2(123456789, 0, 1);
     MATRIX proj, tmp;
-    C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, g_persp * 0.25f, 0.5f, 0.5f, 0.5f, 0.5f);
+    C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, 0.5f, 0.5f);
     mul_matrix(&proj, &g_battleShadow, &tmp);
     mul_matrix(&tmp, c->at<MATRIX*>(16), &proj);
     GXLoadTexMtxImm(proj.m, GX_TEXMTX0 + 3, GX_MTX3x4);
@@ -1008,7 +1012,8 @@ void draw_mdl(cmd_st* c) {
         if (g_shadowMode) {
             MATRIX s, inv, t;
             unit_matrix(&s);
-            scale_matrix(6.25000029685907e-05f / g_shadowScale, -8.928569877753034e-05f / g_shadowScale, 0.0f, &s);
+            scale_matrix(ppc_fdivs(6.25000029685907e-05f, g_shadowScale),
+                         ppc_fdivs(-8.928569877753034e-05f, g_shadowScale), 0.0f, &s);
             trans_matrix(0.5f, 0.5f, 1.0f, &s);
             inverse_matrix(c->at<MATRIX*>(16), &inv);
             mul_matrix(&inv, &g_shadowCam, &t);

@@ -1189,15 +1189,17 @@ void disp_title_caps(u8* w) {
                 alpha = 0xFF;
             u32 color = alpha | 0xFFFFFF00u;
             f32 off = static_cast<f32>(rds16(offs + 2 * i));
-            title_quad(v, static_cast<f32>(x) + off, y0, static_cast<f32>(x + 640) + off, y1, color, color);
+            title_quad(v, ppc_fadds(static_cast<f32>(x), off), y0, ppc_fadds(static_cast<f32>(x + 640), off), y1, color,
+                       color);
             disp_free_sprite(v, 1, tex, 18, 5);
         }
     };
     layers(x1, at<s16>(w, 36), 94.0f, 190.0f, chapter_tex(1));
+    // the original tests the title's x (+0x20) again here, not the
+    // subtitle's: the subtitle layer is drawn whenever the title is
     s16 x2 = at<s16>(w, 34);
-    if (x2 == -640) return;
     f32 dy = (g_language == 1 && g_gameMode2 == 5) ? 29.0f : 0.0f;
-    layers(x2, at<s16>(w, 38), 190.0f + dy, 318.0f + dy, chapter_tex(2));
+    layers(x2, at<s16>(w, 38), ppc_fadds(190.0f, dy), ppc_fadds(318.0f, dy), chapter_tex(2));
 }
 
 // Black shutters opening diagonally.
@@ -1205,12 +1207,14 @@ void disp_title_mask(u8* w) {
     s16 m = at<s16>(w, 30);
     if (m == 400) return;
     auto* v = static_cast<POLY_DIRECT*>(alloc_coord_buf(384));
-    const f32 f = static_cast<f32>(m);
+    // the original adds in integers and converts the sums
+    auto f = [m](s32 d) { return static_cast<f32>(d + m); };
+    auto g = [m](s32 d) { return static_cast<f32>(d - m); };
     const f32 pts[16][2] = {
-        {-f, 0.0f}, {64.0f - f, 0.0f}, {-f, 448.0f}, {290.0f - f, 244.0f},
-        {f + 290.0f, 244.0f}, {f + 640.0f, 0.0f}, {f + 480.0f, 448.0f}, {f + 640.0f, 448.0f},
-        {64.0f, -f}, {640.0f, -f}, {290.0f, 244.0f - f}, {290.0f, 244.0f - f},
-        {0.0f, f + 448.0f}, {290.0f, f + 244.0f}, {480.0f, f + 448.0f}, {480.0f, f + 448.0f},
+        {g(0), 0.0f}, {g(64), 0.0f}, {g(0), 448.0f}, {g(290), 244.0f},
+        {f(290), 244.0f}, {f(640), 0.0f}, {f(480), 448.0f}, {f(640), 448.0f},
+        {64.0f, g(0)}, {640.0f, g(0)}, {290.0f, g(244)}, {290.0f, g(244)},
+        {0.0f, f(448)}, {290.0f, f(244)}, {480.0f, f(448)}, {480.0f, f(448)},
     };
     const f32 uv[4][2] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 1.0f}};
     for (s32 i = 0; i < 16; ++i) v[i] = {pts[i][0], pts[i][1], 0.0f, 0xFFu, uv[i & 3][0], uv[i & 3][1]};
@@ -1221,9 +1225,9 @@ void disp_title_mask(u8* w) {
 void disp_title_cross(u8* w) {
     auto* v = static_cast<POLY_DIRECT*>(alloc_coord_buf(192));
     auto streak = [&](POLY_DIRECT* q, f32 a, f32 x0, f32 x1, f32 x2, f32 x3) {
-        u32 c1 = static_cast<u8>(static_cast<s32>(127.0f * a));
+        u32 c1 = static_cast<u8>(static_cast<s32>(ppc_fmuls(127.0f, a)));
         u32 top = ((c1 + 128) << 24) | ((c1 + 128) << 16) | 0xFF;
-        u32 b = static_cast<u32>(static_cast<s32>(255.0f * a));
+        u32 b = static_cast<u32>(static_cast<s32>(ppc_fmuls(255.0f, a)));
         u32 bottom = (b << 24) | ((b << 16) & 0xFF0000) | 0xFF;
         q[0] = {x0, 0.0f, 0.0f, top, 0.0f, 0.0f};
         q[1] = {x1, 0.0f, 0.0f, top, 1.0f, 0.0f};
@@ -1269,7 +1273,7 @@ void s_title(task_st* t) {
     s32& timer = t->ref<s32>(32);
     f32& flash = t->ref<f32>(48);
     auto grow = [](f32& v, f32 d) {
-        v = v + d;
+        v = ppc_fadds(v, d);
         if (v >= 1.0f) {
             v = 1.0f;
             return true;
@@ -1277,7 +1281,7 @@ void s_title(task_st* t) {
         return false;
     };
     auto shrink = [](f32& v, f32 d) {
-        v = v - d;
+        v = ppc_fsubs(v, d);
         if (v <= 0.0f) {
             v = 0.0f;
             return true;
@@ -1286,7 +1290,7 @@ void s_title(task_st* t) {
     };
     auto flash_panel = [&] {
         disp_title_cross(w);
-        disp_panel(0, 0, 640, 448, static_cast<u32>(static_cast<s32>(255.0f * flash)) | 0xFFFFFF00u, 18, 4);
+        disp_panel(0, 0, 640, 448, static_cast<u32>(static_cast<s32>(ppc_fmuls(255.0f, flash))) | 0xFFFFFF00u, 18, 4);
     };
     if (mode == 0) {
         load_arc(g_language == 0 ? 11 : (g_language == 1 ? 12 : 13));
@@ -1376,7 +1380,8 @@ void s_title(task_st* t) {
                     ++phase;
                     step = 0;
                 }
-                disp_panel(0, 0, 640, 448, static_cast<u32>(static_cast<s32>(255.0f * flash)) | 0xFFFFFF00u, 18, 4);
+                disp_panel(0, 0, 640, 448, static_cast<u32>(static_cast<s32>(ppc_fmuls(255.0f, flash))) | 0xFFFFFF00u, 18,
+                           4);
                 break;
             default: break;
             }

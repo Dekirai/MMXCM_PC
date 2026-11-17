@@ -430,23 +430,25 @@ void draw_moji2(s16 x, s16 y, u16 code, s16 alpha, s16 w, s16 h) {
     if (g < 1491) {
         s32 c = g % 441;
         if (w == 16 && h == 16) {
-            u0 = static_cast<f32>(16 * (c % 21)) / 344.0f;
-            v0 = static_cast<f32>(16 * (c / 21)) / 344.0f;
-            u1 = static_cast<f32>(16 * (c % 21) + 16) / 344.0f;
-            v1 = static_cast<f32>(16 * (c / 21) + 16) / 344.0f;
+            u0 = ppc_fdivs(static_cast<f32>(16 * (c % 21)), 344.0f);
+            v0 = ppc_fdivs(static_cast<f32>(16 * (c / 21)), 344.0f);
+            u1 = ppc_fdivs(static_cast<f32>(16 * (c % 21) + 16), 344.0f);
+            v1 = ppc_fdivs(static_cast<f32>(16 * (c / 21) + 16), 344.0f);
             y1 = static_cast<f32>(y + 16);
             tex = g_fontTex[1];
         } else {
-            u0 = static_cast<f32>(24 * (c % 21)) * 0.001953125f;
-            v0 = static_cast<f32>(24 * (c / 21)) * 0.001953125f;
-            u1 = static_cast<f32>(24 * (c % 21) + 24) * 0.001953125f;
-            v1 = static_cast<f32>(24 * (c / 21) + 24) * 0.001953125f;
+            u0 = ppc_fmuls(static_cast<f32>(24 * (c % 21)), 0.001953125f);
+            v0 = ppc_fmuls(static_cast<f32>(24 * (c / 21)), 0.001953125f);
+            u1 = ppc_fmuls(static_cast<f32>(24 * (c % 21) + 24), 0.001953125f);
+            v1 = ppc_fmuls(static_cast<f32>(24 * (c / 21) + 24), 0.001953125f);
             y1 = static_cast<f32>(y + h);
             tex = g_fontTex[g / 441];
         }
     } else {
-        u0 = static_cast<f32>(24 * (g - 1491)) * 0.001953125f;
-        u1 = static_cast<f32>(24 * (g - 1491) + 24) * 0.001953125f;
+        // the icon column is truncated to s16 (extsh) before the conversion
+        const s16 col = static_cast<s16>(24 * (g - 1491));
+        u0 = ppc_fmuls(static_cast<f32>(col), 0.001953125f);
+        u1 = ppc_fmuls(static_cast<f32>(col + 24), 0.001953125f);
         v0 = 0.0f;
         v1 = 1.0f;
         y1 = static_cast<f32>(y + h);

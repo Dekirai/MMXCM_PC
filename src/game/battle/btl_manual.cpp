@@ -97,9 +97,9 @@ void damage_mess_disp(task_st* t) {
     f32 x = 0.0f, y = 0.0f;
     s32 onScreen = b_get2d_adr(t->at<f32>(40), t->at<f32>(44), t->at<f32>(48), &x, &y);
     if (!g_pauseCount) {
-        at<f32>(w, 36) = at<f32>(w, 36) + at<f32>(w, 28);
-        at<f32>(w, 40) = at<f32>(w, 40) + at<f32>(w, 32);
-        at<f32>(w, 32) = at<f32>(w, 32) + 0.21818182f;
+        at<f32>(w, 36) = ppc_fadds(at<f32>(w, 36), at<f32>(w, 28));
+        at<f32>(w, 40) = ppc_fadds(at<f32>(w, 40), at<f32>(w, 32));
+        at<f32>(w, 32) = ppc_fadds(at<f32>(w, 32), 0.21818182f);
         if (at<f32>(w, 32) > 0.0f) at<f32>(w, 32) = 0.0f;
         at<s32>(w, 8) = at<s32>(w, 8) + 1;
         if (at<s32>(w, 8) > 30) {
@@ -107,14 +107,14 @@ void damage_mess_disp(task_st* t) {
             return;
         }
     }
-    x += at<f32>(w, 36);
-    y += at<f32>(w, 40);
+    x = ppc_fadds(x, at<f32>(w, 36));
+    y = ppc_fadds(y, at<f32>(w, 40));
     if (!onScreen) return;
     for (s32 i = 0; i < at<s16>(w, 124); ++i) {
         s32 age = at<s32>(w, 8);
         s32 kind = age > 44 ? 3 : (age > 28 ? 2 : 1);
-        s32 sx = static_cast<s32>(x + static_cast<f32>(at<s16>(w, 64 + 2 * i)));
-        s32 sy = static_cast<s32>(y + static_cast<f32>(at<s16>(w, 126)));
+        s32 sx = static_cast<s32>(ppc_fadds(x, static_cast<f32>(at<s16>(w, 64 + 2 * i))));
+        s32 sy = static_cast<s32>(ppc_fadds(y, static_cast<f32>(at<s16>(w, 126))));
         disp_sprite(sx, sy, at<s16>(w, 44 + 2 * i), at<u32>(w, 84 + 4 * i), 17, kind, nullptr);
     }
 }
