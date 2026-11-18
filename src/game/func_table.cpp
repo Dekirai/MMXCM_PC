@@ -16,8 +16,14 @@ void staff(task_st* t);
 void mdemo(task_st* t);
 void thankyou(task_st* t);
 void s_result(task_st* t);
+f32 normal_clip(f32 x0, f32 z0, f32 x1, f32 z1, f32 x, f32 z);
 void draw_movie(cmd_st* c);
 void disp_movie(u32 renderMode, s32 x, s32 y, s32 w, s32 h, s32* frameOut);
+s32 clg_circle_check(f32* x, f32* z, f32 r);
+u32 get_floor_color(f32 x, f32 z, const u8* f);
+s32 clg_floor_check(f32 x, f32 z, f32* y, s16* attr, u32* color);
+s32 clg_wall_check3(f32 x, f32 y, f32 z, s16 angle, f32 dist, f32* free);
+s32 clg_wall_check(f32* x, f32* z, f32 r);
 s32 flag_set_dummy();
 s32 flag_set_s0219s0223();
 s32 flag_set_s0221();
@@ -2462,6 +2468,7 @@ s32 sndRand();
 s32 sndSin(s16 a1);
 s32 sndBSearch(s32 a1, s32 a2, s32 a3, s32 a4, u32 a5);
 f64 sndSqrt(f64 a1);
+f64 sndCos(f64 x);
 u32* sndConvertMs(u32* a1);
 u32 sndConvertTicks(u32* a1, s32 a2);
 u32 sndConvert2Ms(u32 a1);
@@ -2711,8 +2718,14 @@ const FuncEntry kFuncs[] = {
     {0x8000FD30u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&mdemo))},
     {0x8000FF94u, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&thankyou))},
     {0x8001017Cu, reinterpret_cast<void*>(static_cast<void (*)(task_st*)>(&s_result))},
+    {0x80013244u, reinterpret_cast<void*>(static_cast<f32 (*)(f32, f32, f32, f32, f32, f32)>(&normal_clip))},
     {0x800240A8u, reinterpret_cast<void*>(static_cast<void (*)(cmd_st*)>(&draw_movie))},
     {0x80024158u, reinterpret_cast<void*>(static_cast<void (*)(u32, s32, s32, s32, s32, s32*)>(&disp_movie))},
+    {0x80027280u, reinterpret_cast<void*>(static_cast<s32 (*)(f32*, f32*, f32)>(&clg_circle_check))},
+    {0x80027DC4u, reinterpret_cast<void*>(static_cast<u32 (*)(f32, f32, const u8*)>(&get_floor_color))},
+    {0x800282D8u, reinterpret_cast<void*>(static_cast<s32 (*)(f32, f32, f32*, s16*, u32*)>(&clg_floor_check))},
+    {0x800284D0u, reinterpret_cast<void*>(static_cast<s32 (*)(f32, f32, f32, s16, f32, f32*)>(&clg_wall_check3))},
+    {0x80028B5Cu, reinterpret_cast<void*>(static_cast<s32 (*)(f32*, f32*, f32)>(&clg_wall_check))},
     {0x80038594u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_dummy))},
     {0x80038618u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0219s0223))},
     {0x800386E8u, reinterpret_cast<void*>(static_cast<s32 (*)()>(&flag_set_s0221))},
@@ -5157,6 +5170,7 @@ const FuncEntry kFuncs[] = {
     {0x80226864u, reinterpret_cast<void*>(static_cast<s32 (*)(s16)>(&sndSin))},
     {0x802268F0u, reinterpret_cast<void*>(static_cast<s32 (*)(s32, s32, s32, s32, u32)>(&sndBSearch))},
     {0x80226994u, reinterpret_cast<void*>(static_cast<f64 (*)(f64)>(&sndSqrt))},
+    {0x802269E8u, reinterpret_cast<void*>(static_cast<f64 (*)(f64)>(&sndCos))},
     {0x80226ABCu, reinterpret_cast<void*>(static_cast<u32* (*)(u32*)>(&sndConvertMs))},
     {0x80226ACCu, reinterpret_cast<void*>(static_cast<u32 (*)(u32*, s32)>(&sndConvertTicks))},
     {0x80226B14u, reinterpret_cast<void*>(static_cast<u32 (*)(u32)>(&sndConvert2Ms))},

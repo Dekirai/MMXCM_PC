@@ -842,7 +842,7 @@ void s10_elev(task_st* t) {
       if ( g_gameMode2 == 103 )
       {
         v5 = 1000.0f;
-        t->at<f32>(56) = (f32)(4.0f * t->at<f32>(60)) + t->at<f32>(56);
+        t->at<f32>(56) = ppc_fmadds(4.0f, t->at<f32>(60), t->at<f32>(56));
         if ( t->at<f32>(56) >= v5 )
           t->at<f32>(56) = v5;
       }
@@ -2087,7 +2087,7 @@ LABEL_72:
     if ( t->at<u8>(24) == 4 && !t->at<u8>(25) )
     {
       disp_sprite(178, 326, 1016, 0xFFFFFF96, 18, -1, nullptr);
-      disp_panel( 178, 326, (s32)(f32)((f32)(271.0f * (f32)FP31) + 178.0f), 334, 0x9BFF9B96, 18, -1);
+      disp_panel( 178, 326, (s32)(f32)ppc_fmadds(271.0f, (f32)FP31, 178.0f), 334, 0x9BFF9B96, 18, -1);
     }
     disp_sprite(200, 72, 1015, 0xFFFFFF96, 18, -1, nullptr);
     disp_sprite(235, 82, 1017, 0xFFFFFF96, 18, -1, nullptr);
@@ -2930,7 +2930,7 @@ void s0305sea(task_st* t) {
         if ( v14 >= v25 )
           break;
         v22 = get_sin((s32)((f32)((f32)v15 * mem<f32>(t->at<u32>(208) + v17)) / v16));
-        mem<f32>(mem<u32>(t->at<u32>(200) + 8) + v19 + 4) = -(f32)((f32)((f32)v18 * (f32)v22) - mem<f32>(mem<u32>(t->at<u32>(204) + 8) + v19 + 4));
+        mem<f32>(mem<u32>(t->at<u32>(200) + 8) + v19 + 4) = ppc_fnmsubs((f32)v18, (f32)v22, mem<f32>(mem<u32>(t->at<u32>(204) + 8) + v19 + 4));
         mem<f32>(t->at<u32>(208) + v17) = mem<f32>(t->at<u32>(208) + v17) + (f32)v20;
         v23 = t->at<u32>(208);
         if ( mem<f32>(v23 + v17) >= v21 )
@@ -3521,15 +3521,15 @@ void custom_fog2(task_st* t) {
       {
         v16 = -mem<f32>(&G<s32>(0x804A40C8));
         v17 = -mem<f32>(&G<s32>(0x804A40A8));
-        v18 = get_sqrt((f32)((f32)((f32)v17 * (f32)v17) + (f32)((f32)v16 * (f32)v16)));
+        v18 = get_sqrt((f32)ppc_fmadds((f32)v17, (f32)v17, (f32)((f32)v16 * (f32)v16)));
         v19 = (f32)((f32)v17 / (f32)v18);
         v20 = (f32)((f32)v16 / (f32)v18);
         v21 = get_cos(hiword(mem<f32>(v10 + (6 * t->at<u32>(60) + 5))));
         v22 = v21;
         v23 = get_sin(hiword(mem<f32>(v10 + (6 * t->at<u32>(60) + 5))));
         v24 = v23;
-        v25 = get_sqrt((f32)((f32)((f32)v22 * (f32)v22) + (f32)((f32)v23 * (f32)v23)));
-        v26 = (f32)((f32)((f32)v19 * (f32)((f32)v22 / (f32)v25)) + (f32)((f32)v20 * (f32)((f32)v24 / (f32)v25)));
+        v25 = get_sqrt((f32)ppc_fmadds((f32)v22, (f32)v22, (f32)((f32)v23 * (f32)v23)));
+        v26 = (f32)ppc_fmadds((f32)v19, (f32)((f32)v22 / (f32)v25), (f32)((f32)v20 * (f32)((f32)v24 / (f32)v25)));
         if ( t->at<u32>(64) == 1 )
         {
           v27 = 2.0;
@@ -4898,8 +4898,8 @@ void sand_storm(task_st* t) {
         v24 = (s16)v23 ^ 0x80000000;
         v25 = (u32)(s64)(v24);
         v6 = (f32)((f64)(s32)(((u32)(s64)(v25)) ^ 0x80000000));
-        t->at<f32>(44) = (f32)(v15[0] * (f32)((f64)(s32)(((u32)(s64)(v24)) ^ 0x80000000))) + G<f32>(0x804A4100);
-        t->at<f32>(52) = (f32)(mem<f32>(&v16) * (f32)v6) + G<f32>(0x804A4108);
+        t->at<f32>(44) = ppc_fmadds(v15[0], (f32)((f64)(s32)(((u32)(s64)(v24)) ^ 0x80000000)), G<f32>(0x804A4100));
+        t->at<f32>(52) = ppc_fmadds(mem<f32>(&v16), (f32)v6, G<f32>(0x804A4108));
         clg_floor_check(t->at<f32>(44), t->at<f32>(52), P(&t->at<u8>(48)), nullptr, nullptr);
         v7 = game_rand();
         v8 = t->at<f32>(44);
@@ -5012,11 +5012,11 @@ void s09m11_13(task_st* t) {
     {
       v12 = t->at<u32>(32) ^ 0x80000000;
       v9 = 1.0f;
-      t->at<f32>(44) = (f32)((f32)(1.0f / (f32)((f64)(s32)(((u32)(s64)(v12)) ^ 0x80000000))) * (f32)(t->at<f32>(64) - t->at<f32>(44))) + t->at<f32>(44);
+      t->at<f32>(44) = ppc_fmadds((f32)(1.0f / (f32)((f64)(s32)(((u32)(s64)(v12)) ^ 0x80000000))), (f32)(t->at<f32>(64) - t->at<f32>(44)), t->at<f32>(44));
       v13 = t->at<u32>(32) ^ 0x80000000;
-      t->at<f32>(48) = (f32)((f32)((f32)v9 / (f32)((f64)(s32)(((u32)(s64)(v13)) ^ 0x80000000))) * (f32)(t->at<f32>(68) - t->at<f32>(48))) + t->at<f32>(48);
+      t->at<f32>(48) = ppc_fmadds((f32)((f32)v9 / (f32)((f64)(s32)(((u32)(s64)(v13)) ^ 0x80000000))), (f32)(t->at<f32>(68) - t->at<f32>(48)), t->at<f32>(48));
       v14 = t->at<u32>(32) ^ 0x80000000;
-      t->at<f32>(52) = (f32)((f32)((f32)v9 / (f32)((f64)(s32)(((u32)(s64)(v14)) ^ 0x80000000))) * (f32)(t->at<f32>(72) - t->at<f32>(52))) + t->at<f32>(52);
+      t->at<f32>(52) = ppc_fmadds((f32)((f32)v9 / (f32)((f64)(s32)(((u32)(s64)(v14)) ^ 0x80000000))), (f32)(t->at<f32>(72) - t->at<f32>(52)), t->at<f32>(52));
       v10 = t->at<u32>(32);
       t->at<u32>(32) = P(v10 - 1);
       if ( v10 == 1 )
@@ -5377,7 +5377,7 @@ void security_block(task_st* t) {
     }
     v16 = (f32)(g_plZ - t->at<f32>(52));
     v14 = (f32)(g_plX - t->at<f32>(44));
-    get_sqrt((f32)((f32)((f32)(g_plX - t->at<f32>(44)) * (f32)(g_plX - t->at<f32>(44))) + (f32)((f32)(g_plZ - t->at<f32>(52)) * (f32)(g_plZ - t->at<f32>(52)))));
+    get_sqrt((f32)ppc_fmadds((f32)(g_plX - t->at<f32>(44)), (f32)(g_plX - t->at<f32>(44)), (f32)((f32)(g_plZ - t->at<f32>(52)) * (f32)(g_plZ - t->at<f32>(52)))));
     if ( !t->at<u16>(162) && g_areaTimer < 240 && !t->at<u32>(176) )
     {
       v19 = 550.0f;
@@ -5390,7 +5390,7 @@ void security_block(task_st* t) {
       entry_clg_rect(P(&t->at<u8>(180)));
       t->at<u16>(162) = 1;
     }
-    v20 = get_sqrt((f32)((f32)((f32)(g_eyeX - t->at<f32>(44)) * (f32)(g_eyeX - t->at<f32>(44))) + (f32)((f32)(g_eyeZ - t->at<f32>(52)) * (f32)(g_eyeZ - t->at<f32>(52)))));
+    v20 = get_sqrt((f32)ppc_fmadds((f32)(g_eyeX - t->at<f32>(44)), (f32)(g_eyeX - t->at<f32>(44)), (f32)((f32)(g_eyeZ - t->at<f32>(52)) * (f32)(g_eyeZ - t->at<f32>(52)))));
     if ( v20 <= 1000.0f )
       v15 = 1;
   }
@@ -5497,7 +5497,7 @@ LABEL_94:
           set_chr_anim(P(t->at<u32>(204)));
           t->at<u32>(172) = 1;
         }
-        v44 = (f32)((f32)((f32)v14 * (f32)v14) + (f32)((f32)v16 * (f32)v16));
+        v44 = (f32)ppc_fmadds((f32)v14, (f32)v14, (f32)((f32)v16 * (f32)v16));
         ++t->at<u8>(28);
         v45 = get_sqrt(v44);
         if ( v45 < 900.0f && !t->at<u32>(176) )
@@ -5560,12 +5560,12 @@ LABEL_94:
         v36 = mem<f32>((gc<u8>(0x8024D7D0) + 8) + 1 * (8 * mem<s16>((char*)v33 + v31) + 4));
         v37 = mem<f32>((gc<u8>(0x8024D7D0) + 8) + 1 * (8 * (s16)mem<u16>(v33 + (v35)) + 4));
         v68 = (114 - t->at<u32>(32)) ^ 0x80000000;
-        t->at<f32>(44) = (f32)((f32)((f64)(s32)(((u32)(s64)(v68)) ^ 0x80000000)) * (f32)((f32)((f32)v37 - (f32)v36) / 114.0f)) + (f32)v36;
+        t->at<f32>(44) = ppc_fmadds((f32)((f64)(s32)(((u32)(s64)(v68)) ^ 0x80000000)), (f32)((f32)((f32)v37 - (f32)v36) / 114.0f), (f32)v36);
         v39 = P(&v64[5 * t->at<s16>(42) + 2]);
         v40 = (s16)mem<u16>(v39 + (v35));
         v41 = 8 * mem<s16>((char*)v39 + v31);
         v67 = (114 - t->at<u32>(32)) ^ 0x80000000;
-        t->at<f32>(52) = (f32)((f32)((f64)(s32)(((u32)(s64)(v67)) ^ 0x80000000)) * (f32)((f32)(mem<f32>((gc<u8>(0x8024D7D0) + 8) + 1 * (8 * v40 + 8)) - mem<f32>((gc<u8>(0x8024D7D0) + 8) + 1 * (v41 + 8))) / (f32)v32)) + mem<f32>((gc<u8>(0x8024D7D0) + 8) + 1 * (v41 + 8));
+        t->at<f32>(52) = ppc_fmadds((f32)((f64)(s32)(((u32)(s64)(v67)) ^ 0x80000000)), (f32)((f32)(mem<f32>((gc<u8>(0x8024D7D0) + 8) + 1 * (8 * v40 + 8)) - mem<f32>((gc<u8>(0x8024D7D0) + 8) + 1 * (v41 + 8))) / (f32)v32), mem<f32>((gc<u8>(0x8024D7D0) + 8) + 1 * (v41 + 8)));
         if ( !t->at<u32>(32) )
         {
           t->at<f32>(44) = mem<f32>((gc<u8>(0x8024D7D0) + 8) + 1 * (8 * (s16)v64[5 * t->at<s16>(42) + 2 + v35] + 4));
@@ -5654,7 +5654,7 @@ LABEL_92:
   v60 = 500000.0f;
   v59 = 500000.0f;
   Se_PanChange(0, (s16)mem<u32>(gc<u8>(0x8024D8EC) + 4 * (t->at<s16>(156))), P(&v59));
-  v25 = get_sqrt((f32)((f32)((f32)(g_plX - t->at<f32>(44)) * (f32)(g_plX - t->at<f32>(44))) + (f32)((f32)(g_plZ - t->at<f32>(52)) * (f32)(g_plZ - t->at<f32>(52)))));
+  v25 = get_sqrt((f32)ppc_fmadds((f32)(g_plX - t->at<f32>(44)), (f32)(g_plX - t->at<f32>(44)), (f32)((f32)(g_plZ - t->at<f32>(52)) * (f32)(g_plZ - t->at<f32>(52)))));
   if ( v25 < 900.0f )
   {
     t->at<u32>(176) = 2;
@@ -5947,18 +5947,18 @@ void custom_fog(task_st* t) {
       {
         v14 = -mem<f32>(&G<s32>(0x804A40C8));
         v15 = -mem<f32>(&G<s32>(0x804A40A8));
-        v16 = get_sqrt((f32)((f32)((f32)v15 * (f32)v15) + (f32)((f32)v14 * (f32)v14)));
+        v16 = get_sqrt((f32)ppc_fmadds((f32)v15, (f32)v15, (f32)((f32)v14 * (f32)v14)));
         v17 = (f32)((f32)v15 / (f32)v16);
         v18 = (f32)((f32)v14 / (f32)v16);
         v19 = get_cos(hiword(mem<f32>(v9 + (6 * t->at<u32>(60) + 5))));
         v20 = v19;
         v21 = get_sin(hiword(mem<f32>(v9 + (6 * t->at<u32>(60) + 5))));
         v22 = v21;
-        v23 = get_sqrt((f32)((f32)((f32)v20 * (f32)v20) + (f32)((f32)v22 * (f32)v22)));
+        v23 = get_sqrt((f32)ppc_fmadds((f32)v20, (f32)v20, (f32)((f32)v22 * (f32)v22)));
         v24 = (f32)((f32)v20 / (f32)v23);
         v25 = (f32)((f32)v22 / (f32)v23);
         v26 = get_cos(10922);
-        if ( (f32)((f32)((f32)v17 * (f32)v24) + (f32)((f32)v18 * (f32)v25)) < v26 )
+        if ( (f32)ppc_fmadds((f32)v17, (f32)v24, (f32)((f32)v18 * (f32)v25)) < v26 )
         {
           set_fog(mem<f32>(v8 + (1)), mem<f32>(v8 + (2)), P(mem<u32>(reinterpret_cast<u8*>(v8) + 12)), 1);
         }
@@ -6327,7 +6327,7 @@ void steam2(task_st* t) {
   result = (s32)&g_frameCount;
   if ( !g_pauseCount )
   {
-    v5 = get_sqrt((f32)((f32)((f32)(g_plX - t->at<f32>(44)) * (f32)(g_plX - t->at<f32>(44))) + (f32)((f32)(g_plZ - t->at<f32>(52)) * (f32)(g_plZ - t->at<f32>(52)))));
+    v5 = get_sqrt((f32)ppc_fmadds((f32)(g_plX - t->at<f32>(44)), (f32)(g_plX - t->at<f32>(44)), (f32)((f32)(g_plZ - t->at<f32>(52)) * (f32)(g_plZ - t->at<f32>(52)))));
     v6 = v5;
     if ( v5 < 30000.0f )
     {
@@ -6670,7 +6670,7 @@ void steam(task_st* t) {
   result = (s32)&g_frameCount;
   if ( !g_pauseCount )
   {
-    v3 = get_sqrt((f32)((f32)((f32)(g_plX - t->at<f32>(44)) * (f32)(g_plX - t->at<f32>(44))) + (f32)((f32)(g_plZ - t->at<f32>(52)) * (f32)(g_plZ - t->at<f32>(52)))));
+    v3 = get_sqrt((f32)ppc_fmadds((f32)(g_plX - t->at<f32>(44)), (f32)(g_plX - t->at<f32>(44)), (f32)((f32)(g_plZ - t->at<f32>(52)) * (f32)(g_plZ - t->at<f32>(52)))));
     result = t->at<s16>(42);
     if ( (u16)result || v3 < 20000.0f )
     {
@@ -6838,25 +6838,25 @@ void neji03(task_st* t) {
       {
         atan2__Fff = get_atan2((f32)(mem<f32>(v29 + (2)) - t->at<f32>(48)), (f32)(mem<f32>(v29 + (3)) - t->at<f32>(52)));
         v31 = get_sin(atan2__Fff);
-        v6 = (f32)((f32)(t->at<f32>(68) * (f32)v31) + (f32)v6);
+        v6 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v31, (f32)v6);
         v32 = get_cos(atan2__Fff);
-        v7 = (f32)((f32)(t->at<f32>(68) * (f32)v32) + (f32)v7);
+        v7 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v32, (f32)v7);
       }
       else if ( mem<f32>(v29 + (2)) == mem<f32>(v29 + (5)) )
       {
         v33 = get_atan2( (f32)(mem<f32>((char*)(gc<u8>(0x802C2990)) + v28) - t->at<f32>(44)), (f32)(mem<f32>(v29 + (3)) - t->at<f32>(52)));
         v34 = get_sin(v33);
-        v4 = (f32)((f32)(t->at<f32>(68) * (f32)v34) + (f32)v4);
+        v4 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v34, (f32)v4);
         v35 = get_cos(v33);
-        v7 = (f32)((f32)(t->at<f32>(68) * (f32)v35) + (f32)v7);
+        v7 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v35, (f32)v7);
       }
       else
       {
         v36 = get_atan2( (f32)(mem<f32>((char*)(gc<u8>(0x802C2990)) + v28) - t->at<f32>(44)), (f32)(mem<f32>(v29 + (2)) - t->at<f32>(48)));
         v37 = get_sin(v36);
-        v4 = (f32)((f32)(t->at<f32>(68) * (f32)v37) + (f32)v4);
+        v4 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v37, (f32)v4);
         v38 = get_cos(v36);
-        v6 = (f32)((f32)(t->at<f32>(68) * (f32)v38) + (f32)v6);
+        v6 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v38, (f32)v6);
       }
       v39 = t->at<u32>(32);
       v49 = v39 ^ 0x80000000;
@@ -6905,25 +6905,25 @@ void neji03(task_st* t) {
         {
           v16 = get_atan2((f32)(mem<f32>(v15 + (5)) - t->at<f32>(48)), (f32)(mem<f32>(v15 + (6)) - t->at<f32>(52)));
           v17 = get_sin(v16);
-          v6 = (f32)((f32)(t->at<f32>(68) * (f32)v17) + (f32)v6);
+          v6 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v17, (f32)v6);
           v18 = get_cos(v16);
-          v7 = (f32)((f32)(t->at<f32>(68) * (f32)v18) + (f32)v7);
+          v7 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v18, (f32)v7);
         }
         else if ( mem<f32>(v15 + (2)) == mem<f32>(v15 + (5)) )
         {
           v19 = get_atan2((f32)(mem<f32>(gc<u8>(0x802C299C) + 4 * (v14)) - t->at<f32>(44)), (f32)(mem<f32>(v15 + (6)) - t->at<f32>(52)));
           v20 = get_sin(v19);
-          v4 = (f32)((f32)(t->at<f32>(68) * (f32)v20) + (f32)v4);
+          v4 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v20, (f32)v4);
           v21 = get_cos(v19);
-          v7 = (f32)((f32)(t->at<f32>(68) * (f32)v21) + (f32)v7);
+          v7 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v21, (f32)v7);
         }
         else
         {
           v22 = get_atan2((f32)(mem<f32>(gc<u8>(0x802C299C) + 4 * (v14)) - t->at<f32>(44)), (f32)(mem<f32>(v15 + (5)) - t->at<f32>(48)));
           v23 = get_sin(v22);
-          v4 = (f32)((f32)(t->at<f32>(68) * (f32)v23) + (f32)v4);
+          v4 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v23, (f32)v4);
           v24 = get_cos(v22);
-          v6 = (f32)((f32)(t->at<f32>(68) * (f32)v24) + (f32)v6);
+          v6 = (f32)ppc_fmadds(t->at<f32>(68), (f32)v24, (f32)v6);
         }
         v25 = t->at<u32>(32);
         v48 = v25 ^ 0x80000000;
@@ -6959,7 +6959,7 @@ void neji03(task_st* t) {
       v10 = (f32)(mem<f32>((char*)gc<u8>(0x802C2994) + v9) - mem<f32>((char*)(gc<u8>(0x802C298C)) + v9 + 20));
       v11 = (f32)(mem<f32>((char*)(gc<u8>(0x802C2990)) + v9) - mem<f32>((char*)(gc<u8>(0x802C298C)) + v9 + 16));
       v12 = (f32)(mem<f32>((char*)gc<u8>(0x802C2998) + v9) - mem<f32>((char*)(gc<u8>(0x802C298C)) + v9 + 24));
-      v13 = get_sqrt((f32)((f32)((f32)v12 * (f32)v12) + (f32)((f32)((f32)v11 * (f32)v11) + (f32)((f32)v10 * (f32)v10))));
+      v13 = get_sqrt((f32)ppc_fmadds((f32)v12, (f32)v12, (f32)ppc_fmadds((f32)v11, (f32)v11, (f32)((f32)v10 * (f32)v10))));
       v7 = 0.0f;
       v6 = 0.0f;
       v4 = 0.0f;

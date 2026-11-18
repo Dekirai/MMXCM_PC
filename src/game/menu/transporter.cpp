@@ -434,11 +434,11 @@ LABEL_20:
           g_plCollide = 0;
           t->at<u32>(32) = 0;
           v11 = get_sin(g_plYaw - 0x2000);
-          t->at<f32>(80) = (f32)(3000.0f * (f32)v11) + t->at<f32>(44);
+          t->at<f32>(80) = ppc_fmadds(3000.0f, (f32)v11, t->at<f32>(44));
           v12 = get_cos(g_plYaw - 0x2000);
           v13 = 2000.0f;
           v14 = 1300.0f;
-          t->at<f32>(88) = (f32)(3000.0f * (f32)v12) + t->at<f32>(48);
+          t->at<f32>(88) = ppc_fmadds(3000.0f, (f32)v12, t->at<f32>(48));
           t->at<f32>(84) = t->at<f32>(64) - (f32)v13;
           eventeye_on( 1, t->at<f32>(80), t->at<f32>(84), t->at<f32>(88), g_plX, (f32)(g_plY - (f32)v14), g_plZ, 54);
           t->at<f32>(68) = -2500.0f;
@@ -851,9 +851,9 @@ LABEL_158:
         if ( v47 >= 60 )
         {
           v48 = get_sin(g_plYaw);
-          g_plTargetX = (f32)(2500.0f * (f32)v48) + t->at<f32>(44);
+          g_plTargetX = ppc_fmadds(2500.0f, (f32)v48, t->at<f32>(44));
           v49 = get_cos(g_plYaw);
-          g_plTargetZ = (f32)(2500.0f * (f32)v49) + t->at<f32>(48);
+          g_plTargetZ = ppc_fmadds(2500.0f, (f32)v49, t->at<f32>(48));
           g_plCollide = 0;
           g_plBlend = 17;
           g_plMode = 3;

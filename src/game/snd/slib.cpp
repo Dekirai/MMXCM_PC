@@ -6215,7 +6215,7 @@ s32* Se_PanChange(s32* a1, s16 a2, f32* a3) {
   {
     v15.x = mem<f32>(a3);
     v15.y = mem<f32>(a3 + (1));
-    v6 = (f32)((f32)((f32)(mem<f32>(a3 + (2)) - g_plZ) * (f32)(mem<f32>(a3 + (2)) - g_plZ)) + (f32)((f32)((f32)(v15.x - g_plX) * (f32)(v15.x - g_plX)) + (f32)((f32)(v15.y - g_plY) * (f32)(v15.y - g_plY))));
+    v6 = (f32)ppc_fmadds((f32)(mem<f32>(a3 + (2)) - g_plZ), (f32)(mem<f32>(a3 + (2)) - g_plZ), (f32)ppc_fmadds((f32)(v15.x - g_plX), (f32)(v15.x - g_plX), (f32)((f32)(v15.y - g_plY) * (f32)(v15.y - g_plY))));
     v15.z = mem<f32>(a3 + (2));
     if ( v6 > 0.0f )
     {
@@ -6325,7 +6325,7 @@ LABEL_23:
   }
   v16.x = mem<f32>(a3);
   v16.y = mem<f32>(a3 + (1));
-  v6 = (f32)((f32)((f32)(mem<f32>(a3 + (2)) - g_plZ) * (f32)(mem<f32>(a3 + (2)) - g_plZ)) + (f32)((f32)((f32)(v16.x - g_plX) * (f32)(v16.x - g_plX)) + (f32)((f32)(v16.y - g_plY) * (f32)(v16.y - g_plY))));
+  v6 = (f32)ppc_fmadds((f32)(mem<f32>(a3 + (2)) - g_plZ), (f32)(mem<f32>(a3 + (2)) - g_plZ), (f32)ppc_fmadds((f32)(v16.x - g_plX), (f32)(v16.x - g_plX), (f32)((f32)(v16.y - g_plY) * (f32)(v16.y - g_plY))));
   v16.z = mem<f32>(a3 + (2));
   if ( v6 > 0.0f )
   {

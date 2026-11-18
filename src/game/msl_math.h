@@ -69,19 +69,17 @@ inline f64 ppc_fnmsub(f64 a, f64 c, f64 b) {
 // that change with the compiler). Computing in double and rounding once is
 // exact for + - * / (the double result is correctly rounded to single); the
 // fused forms round the exact a*c+b to double and then to single, like the
-// Gekko as Dolphin models it.
+// Gekko as Dolphin's interpreter models it (fma, then ForceSingle), with the
+// PowerPC NaN rules of the double forms (an fnm* result that is a NaN keeps
+// its sign).
 inline f32 ppc_fadds(f32 a, f32 b) { return static_cast<f32>(static_cast<f64>(a) + static_cast<f64>(b)); }
 inline f32 ppc_fsubs(f32 a, f32 b) { return static_cast<f32>(static_cast<f64>(a) - static_cast<f64>(b)); }
 inline f32 ppc_fmuls(f32 a, f32 c) { return static_cast<f32>(static_cast<f64>(a) * static_cast<f64>(c)); }
 inline f32 ppc_fdivs(f32 a, f32 b) { return static_cast<f32>(static_cast<f64>(a) / static_cast<f64>(b)); }
-inline f32 ppc_fmadds(f32 a, f32 c, f32 b) {
-    return static_cast<f32>(std::fma(static_cast<f64>(a), static_cast<f64>(c), static_cast<f64>(b)));
-}
-inline f32 ppc_fmsubs(f32 a, f32 c, f32 b) {
-    return static_cast<f32>(std::fma(static_cast<f64>(a), static_cast<f64>(c), -static_cast<f64>(b)));
-}
-inline f32 ppc_fnmadds(f32 a, f32 c, f32 b) { return -ppc_fmadds(a, c, b); }
-inline f32 ppc_fnmsubs(f32 a, f32 c, f32 b) { return -ppc_fmsubs(a, c, b); }
+inline f32 ppc_fmadds(f32 a, f32 c, f32 b) { return static_cast<f32>(ppc_fmadd(a, c, b)); }
+inline f32 ppc_fmsubs(f32 a, f32 c, f32 b) { return static_cast<f32>(ppc_fmsub(a, c, b)); }
+inline f32 ppc_fnmadds(f32 a, f32 c, f32 b) { return static_cast<f32>(ppc_fnmadd(a, c, b)); }
+inline f32 ppc_fnmsubs(f32 a, f32 c, f32 b) { return static_cast<f32>(ppc_fnmsub(a, c, b)); }
 
 // fctiwz: truncation toward zero with the PowerPC's saturation (x86 gives
 // 0x80000000 for every out-of-range value, the PowerPC 0x7FFFFFFF above).

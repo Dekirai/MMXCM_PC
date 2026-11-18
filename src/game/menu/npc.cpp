@@ -1543,7 +1543,7 @@ void npc0(task_st* t) {
   }
   if ( at<s32>(v2, 20) < 0 )
     goto LABEL_166;
-  v64 = get_sqrt((f32)((f32)((f32)(g_plX - at<f32>(v2, 44)) * (f32)(g_plX - at<f32>(v2, 44))) + (f32)((f32)(g_plZ - at<f32>(v2, 52)) * (f32)(g_plZ - at<f32>(v2, 52)))));
+  v64 = get_sqrt((f32)ppc_fmadds((f32)(g_plX - at<f32>(v2, 44)), (f32)(g_plX - at<f32>(v2, 44)), (f32)((f32)(g_plZ - at<f32>(v2, 52)) * (f32)(g_plZ - at<f32>(v2, 52)))));
   at<f32>(v2, 172) = v64;
   if ( at<f32>(v2, 172) <= (f64)30000.0f )
   {

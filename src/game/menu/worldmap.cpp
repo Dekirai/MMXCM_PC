@@ -84,7 +84,7 @@ s32 disp_wld_world(u8* a1) {
       v44 = v13;
       rot_trans_vect(P((u8*)&v42), P((u8*)&v42), P(a1 + 52));
       get2d_adr(P(&v41), P(&v40), v42, v43, v44);
-      v14 = get_sqrt((f32)((f32)((f32)((f32)v7 - v41) * (f32)((f32)v7 - v41)) + (f32)((f32)((f32)v9 - v40) * (f32)((f32)v9 - v40))));
+      v14 = get_sqrt((f32)ppc_fmadds((f32)((f32)v7 - v41), (f32)((f32)v7 - v41), (f32)((f32)((f32)v9 - v40) * (f32)((f32)v9 - v40))));
       if ( (f32)((f32)v10 - (f32)v14) > v11 )
         at<u16>(a1, 48) = P(v8 + 1);
       ++v8;

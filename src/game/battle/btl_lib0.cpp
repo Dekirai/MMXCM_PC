@@ -575,7 +575,7 @@ s32 b_out_line_check(f64 a1, f64 a2, f64 a3) {
   else
   {
     b_get_camera(P((u8*)&v15));
-    v11 = get_sqrt((f32)((f32)((f32)(v17 - (f32)a3) * (f32)(v17 - (f32)a3)) + (f32)((f32)((f32)(v15 - (f32)a1) * (f32)(v15 - (f32)a1)) + (f32)((f32)(v16 - (f32)a2) * (f32)(v16 - (f32)a2)))));
+    v11 = get_sqrt((f32)ppc_fmadds((f32)(v17 - (f32)a3), (f32)(v17 - (f32)a3), (f32)ppc_fmadds((f32)(v15 - (f32)a1), (f32)(v15 - (f32)a1), (f32)((f32)(v16 - (f32)a2) * (f32)(v16 - (f32)a2)))));
     result = v11 <= 8000.0f;
   }
   return result;
