@@ -2,6 +2,7 @@
 // display copy (XFB) that is presented to the window.
 #include "platform/gx/gx_internal.h"
 #include "platform/gx/gx_present.h"
+#include "platform/host.h"
 
 #include "common/log.h"
 
@@ -324,8 +325,37 @@ void efb_copy_pass(GLuint dstFbo, int x, int y, int w, int h, bool flip, int fmt
     efb_bind();
 }
 
+// --trace-gx N: every draw of frame N with the state that decides its colour
+void trace_draw(int primitive, const Vertex* v, int count) {
+    log_info("gx draw prim %02X n %d pos0 (%.1f %.1f %.1f) clr0 (%.3f %.3f %.3f %.3f) mtx %u proj %d",
+             primitive, count, v[0].pos[0], v[0].pos[1], v[0].pos[2], v[0].clr[0][0], v[0].clr[0][1],
+             v[0].clr[0][2], v[0].clr[0][3], g.currentMtx, g.projType);
+    log_info("  blend %d %d %d %d z %d %d %d cupd %d aupd %d acomp %d/%d %d %d/%d fog %d (%.2f %.2f %.2f)",
+             g.blendType, g.blendSrc, g.blendDst, g.blendOp, g.zEnable, g.zFunc, g.zUpdate, g.colorUpdate,
+             g.alphaUpdate, g.alphaComp0, g.alphaRef0, g.alphaOp, g.alphaComp1, g.alphaRef1, g.fogType,
+             g.fogColor[0], g.fogColor[1], g.fogColor[2]);
+    log_info("  chans %d c0 en %d amb %d mat %d mat0 (%.3f %.3f %.3f %.3f) a0 en %d mat %d", g.numChans,
+             g.chans[0].enable, g.chans[0].ambSrc, g.chans[0].matSrc, g.matColor[0][0], g.matColor[0][1],
+             g.matColor[0][2], g.matColor[0][3], g.chans[2].enable, g.chans[2].matSrc);
+    for (int i = 0; i < g.numTevStages; ++i) {
+        const TevStage& s = g.tev[i];
+        log_info("  tev%d tc %d map %d ch %d  c %d %d %d %d op %d b %d s %d out %d  a %d %d %d %d op %d out %d  k %d/%d",
+                 i, s.texCoord, s.texMap, s.channel, s.ca, s.cb, s.cc, s.cd, s.cop, s.cbias, s.cscale, s.cout,
+                 s.aa, s.ab, s.ac, s.ad, s.aop, s.aout, s.kcsel, s.kasel);
+        if (s.texMap != 0xFF && g.texMapValid[s.texMap & 7]) {
+            const TexObjData& t = g.texMaps[s.texMap & 7];
+            log_info("       tex %ux%u fmt %u", t.width, t.height, t.format);
+        }
+    }
+    log_info("  tevreg (%.3f %.3f %.3f %.3f) (%.3f %.3f %.3f %.3f) k0 (%.3f %.3f %.3f %.3f)", g.tevColor[1][0],
+             g.tevColor[1][1], g.tevColor[1][2], g.tevColor[1][3], g.tevColor[2][0], g.tevColor[2][1],
+             g.tevColor[2][2], g.tevColor[2][3], g.kColor[0][0], g.kColor[0][1], g.kColor[0][2], g.kColor[0][3]);
+}
+
 void render_draw(int primitive, const Vertex* v, int count) {
     if (count <= 0) return;
+    if (host_config().traceGx >= 0 && static_cast<u32>(host_config().traceGx) == host_frame_count())
+        trace_draw(primitive, v, count);
     GLenum mode;
     const Vertex* data = v;
     int n = count;

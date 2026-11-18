@@ -25,6 +25,7 @@ struct HostConfig {
     int shotFrom = 0;          // ... starting at frame N (--shot-from)
     int traceTasks = 0;        // log the task list every N frames (debugging)
     int traceDraw = -1;        // log the models requested in frame N (debugging)
+    int traceGx = -1;          // log every GX draw of frame N with its state (debugging)
     long long forceSeed = -1;  // reset the game's rand state every frame (comparison runs)
     std::string dumpAudio;     // write the mixed sound output to this WAV file (debugging)
     std::vector<int> dumpRamFrames;  // write the game memory window after these frames (debugging)
