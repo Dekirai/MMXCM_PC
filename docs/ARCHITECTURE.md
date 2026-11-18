@@ -145,7 +145,7 @@ The CARD library (`sdk/card.cpp`) stores the files of memory card slot A in
 
 Runs are scripted: `--input FILE` replays button presses
 (`FRAME BUTTON DURATION` per line), `--frames N` quits, `--shot-every N`
-writes screenshots and `--dump-audio` the sound. `--boot 1` starts in the
+writes screenshots (`--shot-from N`: only from frame N on) and `--dump-audio` the sound. `--boot 1` starts in the
 debug stage select and `--boot 4` in the debug battle menu. Comparing
 screenshots and audio of fixed scripts before and after a change is the
 regression test.

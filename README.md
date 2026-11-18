@@ -89,7 +89,7 @@ fast-forwards.
 | `--show`, `--hidden` | show the window of a `--frames` run / hide any run |
 | `--turbo` | run without frame pacing |
 | `--input FILE` | play a recorded input script (`FRAME BUTTON DURATION` per line) |
-| `--shot-every N`, `--screenshot FILE` | write screenshots (to `shots/`) |
+| `--shot-every N`, `--shot-from N`, `--screenshot FILE` | write screenshots (to `shots/`; `--shot-from` skips the frames before N) |
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |
 | `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |

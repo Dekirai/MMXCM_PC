@@ -287,7 +287,8 @@ void host_frame() {
     gx_present(w, h, g_config.stretch);
     SDL_GL_SwapWindow(g_window);
     ++g_frames;
-    if (g_config.shotEvery && g_frames % static_cast<u32>(g_config.shotEvery) == 0) {
+    if (g_config.shotEvery && g_frames >= static_cast<u32>(g_config.shotFrom) &&
+        g_frames % static_cast<u32>(g_config.shotEvery) == 0) {
         std::error_code ec;
         std::filesystem::create_directories("shots", ec);
         char name[64];
@@ -364,6 +365,7 @@ int main(int argc, char** argv) {
         else if (a == "--turbo") g_config.turbo = true;
         else if (a == "--dvd-timing") g_config.dvdTiming = true;
         else if (a == "--shot-every") g_config.shotEvery = std::atoi(next().c_str());
+        else if (a == "--shot-from") g_config.shotFrom = std::atoi(next().c_str());
         else if (a == "--trace-tasks") g_config.traceTasks = std::atoi(next().c_str());
         else if (a == "--trace-draw") g_config.traceDraw = std::atoi(next().c_str());
         else if (a == "--force-seed") g_config.forceSeed = std::strtoll(next().c_str(), nullptr, 0);

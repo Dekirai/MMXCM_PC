@@ -22,6 +22,7 @@ struct HostConfig {
     std::string screenshotPath;  // write a screenshot when exiting
     std::string inputScript;   // scripted input file for automated runs
     int shotEvery = 0;         // write shots/frame_N.png every N frames
+    int shotFrom = 0;          // ... starting at frame N (--shot-from)
     int traceTasks = 0;        // log the task list every N frames (debugging)
     int traceDraw = -1;        // log the models requested in frame N (debugging)
     long long forceSeed = -1;  // reset the game's rand state every frame (comparison runs)
