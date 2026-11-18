@@ -620,7 +620,7 @@ s32 move_260(u8* a1, u8* a2) {
       }
       else
       {
-        v7 = set_loword(v7, (s32)((v6 - 12500.0) * 0.5 + 50.0));
+        v7 = set_loword(v7, (s32)ppc_fmadd((v6 - 12500.0), 0.5, 50.0));
       }
     }
     else

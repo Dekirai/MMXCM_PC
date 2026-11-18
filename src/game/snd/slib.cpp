@@ -6220,9 +6220,9 @@ s32* Se_PanChange(s32* a1, s16 a2, f32* a3) {
     if ( v6 > 0.0f )
     {
       v7 = __frsqrte(v6);
-      v8 = 0.5 * v7 * -(v6 * (v7 * v7) - 3.0);
-      v9 = 0.5 * v8 * -(v6 * (v8 * v8) - 3.0);
-      v14 = v6 * (0.5 * v9 * -(v6 * (v9 * v9) - 3.0));
+      v8 = 0.5 * v7 * ppc_fnmsub(v6, (v7 * v7), 3.0);
+      v9 = 0.5 * v8 * ppc_fnmsub(v6, (v8 * v8), 3.0);
+      v14 = v6 * (0.5 * v9 * ppc_fnmsub(v6, (v9 * v9), 3.0));
       v6 = v14;
     }
     PSMTXIdentity(P((Mtx *)v16));
@@ -6330,9 +6330,9 @@ LABEL_23:
   if ( v6 > 0.0f )
   {
     v7 = __frsqrte(v6);
-    v8 = 0.5 * v7 * -(v6 * (v7 * v7) - 3.0);
-    v9 = 0.5 * v8 * -(v6 * (v8 * v8) - 3.0);
-    v14 = v6 * (0.5 * v9 * -(v6 * (v9 * v9) - 3.0));
+    v8 = 0.5 * v7 * ppc_fnmsub(v6, (v7 * v7), 3.0);
+    v9 = 0.5 * v8 * ppc_fnmsub(v6, (v8 * v8), 3.0);
+    v14 = v6 * (0.5 * v9 * ppc_fnmsub(v6, (v9 * v9), 3.0));
     v6 = v14;
   }
   PSMTXIdentity(P((Mtx *)v17));

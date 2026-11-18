@@ -21538,9 +21538,9 @@ f64 sndSqrt(f64 a1) {
   v3 = __frsqrte(a1);
   if ( a1 != mem<f32>(gc<u8>(0x80274668)) )
   {
-    v4 = v3 * v2 * -(a1 * (v3 * v3) - v1);
-    v5 = v4 * v2 * -(a1 * (v4 * v4) - v1);
-    return a1 * (v5 * v2 * -(a1 * (v5 * v5) - v1));
+    v4 = v3 * v2 * ppc_fnmsub(a1, (v3 * v3), v1);
+    v5 = v4 * v2 * ppc_fnmsub(a1, (v4 * v4), v1);
+    return a1 * (v5 * v2 * ppc_fnmsub(a1, (v5 * v5), v1));
   }
   return a1;
 }

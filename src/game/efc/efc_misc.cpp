@@ -5366,9 +5366,9 @@ void muffler(task_st* t) {
               v32 = 1.0f;
             v33 = v30 / 4.5;
             v34 = v28 * 0.5;
-            mem<f32>(v24 + (7)) = v29 / 3.5 * v32 + mem<f32>(v24 + (7));
-            mem<f32>(v24 + (8)) = v34 * v32 + mem<f32>(v24 + (8));
-            mem<f32>(v24 + (9)) = v33 * v32 + mem<f32>(v24 + (9));
+            mem<f32>(v24 + (7)) = ppc_fmadd(v29 / 3.5, v32, mem<f32>(v24 + (7)));
+            mem<f32>(v24 + (8)) = ppc_fmadd(v34, v32, mem<f32>(v24 + (8)));
+            mem<f32>(v24 + (9)) = ppc_fmadd(v33, v32, mem<f32>(v24 + (9)));
           }
           else
           {
@@ -5376,9 +5376,9 @@ void muffler(task_st* t) {
             v36 = 1.24;
             v32 = 1.0f;
             v37 = v30 * 0.5;
-            mem<f32>(v24 + (7)) = v29 * 0.5 + mem<f32>(v24 + (7));
+            mem<f32>(v24 + (7)) = ppc_fmadd(v29, 0.5, mem<f32>(v24 + (7)));
             mem<f32>(v24 + (8)) = mem<f32>(v24 + (8)) + v35;
-            mem<f32>(v24 + (9)) = v36 * v37 + mem<f32>(v24 + (9));
+            mem<f32>(v24 + (9)) = ppc_fmadd(v36, v37, mem<f32>(v24 + (9)));
           }
           if ( v31 > v20 )
           {

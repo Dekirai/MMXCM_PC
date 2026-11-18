@@ -729,9 +729,9 @@ f32 move_170(u8* a1, u8* a2) {
   if ( at<s16>(a2, 46) <= 5 )
   {
     v4 = 0.7;
-    mem<f32>(a2) = -(0.7 * at<f32>(a2, 12) - mem<f32>(a2));
-    at<f32>(a2, 4) = v4 * at<f32>(a2, 16) + at<f32>(a2, 4);
-    at<f32>(a2, 8) = -(v4 * at<f32>(a2, 20) - at<f32>(a2, 8));
+    mem<f32>(a2) = ppc_fnmsub(0.7, at<f32>(a2, 12), mem<f32>(a2));
+    at<f32>(a2, 4) = ppc_fmadd(v4, at<f32>(a2, 16), at<f32>(a2, 4));
+    at<f32>(a2, 8) = ppc_fnmsub(v4, at<f32>(a2, 20), at<f32>(a2, 8));
   }
   mem<f32>(a2) = mem<f32>(a2) + at<f32>(a2, 12);
   at<f32>(a2, 4) = at<f32>(a2, 4) - at<f32>(a2, 16);
