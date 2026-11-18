@@ -232,9 +232,26 @@ void do_chr_anim(chr_info* info) {
 
 void set_chr_anim(chr_info* info) {
     ChrEntry* e = find_chr(info->id);
-    info->frameCount = fds16(e->anims, 8 * info->anim + 4);
+    // A character that is not loaded gets the empty last slot: the original
+    // then reads its animation table at address 4, which Dolphin answers with
+    // 0, so the character stays invisible (no bones). Seen with the hub's
+    // shared NPC list (areas 19 and 23): from chapter 4 on it shows f2d0,
+    // whose model only s0223.arc has, so area 19 (reached via the debug stage
+    // select) has an f2d0 NPC without a model.
+    if (e->id != info->id) {
+        static bool logged = false;
+        if (!logged) {
+            logged = true;
+            std::string all;
+            for (s32 i = 0; i < 64; ++i)
+                if (g_chr[i].id) all += std::string(" ") + id2name(g_chr[i].id);
+            log_info("set_chr_anim: character %s (anim %d) is not loaded (loaded:%s)", id2name(info->id),
+                     info->anim, all.c_str());
+        }
+    }
+    info->frameCount = e->anims ? fds16(e->anims, 8 * info->anim + 4) : 0;
     info->loopCount = 0;
-    info->animPtr = e->animData + 4 * fd32(e->anims, 8 * info->anim);
+    info->animPtr = e->animData + 4 * (e->anims ? fd32(e->anims, 8 * info->anim) : 0);
     set_anim_pac(info);
     pose_to_matrices(info, find_chr(info->id));
 }
