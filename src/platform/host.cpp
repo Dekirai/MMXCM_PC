@@ -370,6 +370,7 @@ int main(int argc, char** argv) {
         else if (a == "--trace-draw") g_config.traceDraw = std::atoi(next().c_str());
         else if (a == "--trace-gx") g_config.traceGx = std::atoi(next().c_str());
         else if (a == "--force-seed") g_config.forceSeed = std::strtoll(next().c_str(), nullptr, 0);
+        else if (a == "--ar") g_config.arFile = next();
         else if (a == "--dump-audio") g_config.dumpAudio = next();
         else if (a == "--dump-ram") g_config.dumpRamFrames.push_back(std::atoi(next().c_str()));
         else if (a == "--boot") g_config.bootTarget = std::atoi(next().c_str());

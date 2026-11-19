@@ -27,6 +27,7 @@ struct HostConfig {
     int traceDraw = -1;        // log the models requested in frame N (debugging)
     int traceGx = -1;          // log every GX draw of frame N with its state (debugging)
     long long forceSeed = -1;  // reset the game's rand state every frame (comparison runs)
+    std::string arFile;        // --ar FILE: Action Replay codes run every frame (comparison runs)
     std::string dumpAudio;     // write the mixed sound output to this WAV file (debugging)
     std::vector<int> dumpRamFrames;  // write the game memory window after these frames (debugging)
     int bootTarget = 0;        // 0 = normal boot, 1 = debug stage select

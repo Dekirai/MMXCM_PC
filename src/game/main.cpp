@@ -1,4 +1,5 @@
 // main.o: startup, main loop, soft reset and disc error handling.
+#include "game/ar_codes.h"
 #include "game/game.h"
 #include "platform/host.h"
 
@@ -208,5 +209,10 @@ int game_main() {
         // test aid: the same random numbers every frame, like an AR code
         // writing the seed in Dolphin, so runs with different load times match
         if (host_config().forceSeed >= 0) game_srand(static_cast<u32>(host_config().forceSeed));
+        // test aid: Action Replay codes (--ar), where Dolphin runs them
+        if (!host_config().arFile.empty()) {
+            static bool loaded = ar_load(host_config().arFile);
+            if (loaded) ar_run();
+        }
     }
 }
