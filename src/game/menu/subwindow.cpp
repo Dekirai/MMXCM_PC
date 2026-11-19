@@ -4066,7 +4066,7 @@ LABEL_52:
       goto LABEL_52;
   }
   disp_sprite2(at<u16>(a1, 28) + a2, a3 + 64, P((gc<u8>(0x80311C98))), 0xFFFFFFFF, 18, 5);
-  disp_sprite( at<u16>(a1, 28) + a2 + 8, a3 + 71, hiword(mem<u32>(v97 + (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58]))))) + 542, 0xFFFFFFFF, 17, 4, nullptr);
+  disp_sprite( at<u16>(a1, 28) + a2 + 8, a3 + 71, (s16)(mem<u32>(v97 + (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58])))) + 542), 0xFFFFFFFF, 17, 4, nullptr);
   sw_disp_spkazu( P(a1), mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58])) + 786)), at<s16>(a1, 28) + a2 + 114, a3 + 71, 2, -100);
   if ( a1[52] == 3 )
   {
@@ -5456,7 +5456,7 @@ LABEL_124:
   v119 = (f32)(37.0f + at<f32>(v3, 136));
   v143 = (s32)at<f32>(v3, 136);
   v144 = (s32)v119;
-  disp_mes(hiword(mem<u32>(gc<u8>(0x8026955C) + 4 * ((s16)v143))) + 283, 144, v118, (s32)v119, 0, 255, 4);
+  disp_mes(mem<u32>(gc<u8>(0x8026955C) + 4 * ((s16)v143)) + 283, 144, v118, (s32)v119, 0, 255, 4);
   disp_sprite(241 - v116, 290, 626, 0xFFFFFFFF, 18, 5, nullptr);
   disp_sprite(v116 + 553, 290, 627, 0xFFFFFFFF, 18, 5, nullptr);
   v120 = set_loword(v120, 0);

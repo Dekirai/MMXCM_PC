@@ -6251,7 +6251,7 @@ s32 pl01_act_trg_disp(u8* a1) {
       if ( v18 >= v22 )
         break;
       if ( at<s16>(v6, 352) <= v18 )
-        disp_sprite( i, at<u16>(v6, 366) + v11, hiword(mem<s32>(v21 + (v19 + 1))) + 288, 0xFFFFFFFF, 18, 4, nullptr);
+        disp_sprite( i, at<u16>(v6, 366) + v11, mem<s32>(v21 + (v19 + 1)) + 288, 0xFFFFFFFF, 18, 4, nullptr);
       else
         disp_sprite(i, at<u16>(v6, 366) + v11, mem<s32>(v21 + (v19 + 1)) + 288, 0xFFFF00FF, 18, 4, nullptr);
       ++v19;
