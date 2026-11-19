@@ -718,7 +718,7 @@ void battle_world(task_st* t) {
       v14 = mem<u32>(v15 + 40) + v12;
       while ( v13 < mem<s16>(v14 + 10) )
       {
-        (*(void (__fastcall **)(task_st *, int))v14)(t, mem<u32>(v14 + 4) + v13 * mem<s16>(v14 + 8));
+        call_fn<void>(mem<u32>(v14), t, mem<u32>(v14 + 4) + v13 * mem<s16>(v14 + 8));
         ++v13;
       }
       v12 += 12;
