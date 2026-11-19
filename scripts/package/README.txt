@@ -3,17 +3,25 @@ MMXCM_PC - a native PC port of Mega Man X Command Mission (GameCube)
 
 This is not an emulator: the game logic is reconstructed C++ that runs on
 Windows directly. No game data is included - you need your own copy of the
-game (PAL release, game ID GXRP08), extracted from the disc.
+game (PAL release, game ID GXRP08) as a disc image or extracted from it.
 
 Setup
 -----
-1. Extract the disc with Dolphin: right-click the game, Properties,
-   Filesystem, right-click the disc, Extract Entire Disc. The result is a
-   folder with sys\main.dol, sys\boot.bin and files\.
-2. Open settings.ini next to MMXCM_PC.exe and set
-       path=<that folder>
-   (or start MMXCM_PC.exe --data "<that folder>").
-3. Start MMXCM_PC.exe.
+1. Start MMXCM_PC.exe. On the first start it asks once for your disc image
+   (.iso or .gcm), extracts the game data next to MMXCM_PC.exe into the
+   folder GameData (about 1.4 GB of free space needed) and saves that
+   folder as path= in settings.ini. The disc image is not needed after
+   that.
+2. Compressed images (RVZ, WIA, GCZ, CISO, WBFS) cannot be read directly:
+   convert them to ISO in Dolphin first (right-click the game, Convert
+   File..., Format: ISO, Convert), then choose the .iso. NKit images have
+   to be restored to a full ISO with NKit.
+3. Manual extraction still works: in Dolphin right-click the game,
+   Properties, Filesystem, right-click the disc, Extract Entire Disc, and
+   set path=<that folder> in settings.ini (or start MMXCM_PC.exe
+   --data "<that folder>"). Without any window,
+       MMXCM_PC.exe --extract-disc "<disc image>" [--extract-to "<folder>"]
+   extracts the image and saves path= as well.
 
 Requirements: Windows 10/11, a graphics card with OpenGL 3.3.
 

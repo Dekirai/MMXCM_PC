@@ -24,9 +24,10 @@ stored as files next to the executable.
 - Windows 10/11
 - Visual Studio 2022 or newer with the "Desktop development with C++"
   workload (MSVC x86 tools, CMake and Ninja are included)
-- An extracted copy of Mega Man X Command Mission (PAL, `GXRP08`): a folder
-  with `sys/main.dol`, `sys/boot.bin` and `files/`. Dolphin can extract a
-  disc image (right-click the game, Properties, Filesystem, Extract Entire
+- A copy of Mega Man X Command Mission (PAL, `GXRP08`): a plain disc image
+  (`.iso` / `.gcm`), which the port extracts on its first start, or an
+  already extracted folder with `sys/main.dol`, `sys/boot.bin` and `files/`
+  (Dolphin: right-click the game, Properties, Filesystem, Extract Entire
   Disc).
 
 ## Building
@@ -55,14 +56,25 @@ a short README and the third-party license notices. No game data is packed.
 
 ## Running
 
-Point the port at the extracted game, either once in `settings.ini` next to
-the executable:
+On the first start without game data the port asks once for the disc image
+(`.iso` / `.gcm`, PAL release `GXRP08`), extracts it next to the executable
+into `GameData` (about 1.4 GB, the same `sys/` + `files/` layout as
+Dolphin's Extract Entire Disc) and saves that folder as `path=` in
+`settings.ini`. Compressed images (RVZ, WIA, GCZ, CISO, WBFS) have to be
+converted to ISO in Dolphin first (right-click the game, Convert File...,
+Format: ISO); NKit images have to be restored to a full ISO with NKit.
+`--extract-disc IMAGE` does the same without any window.
+
+An already extracted game works as before, either set once in
+`settings.ini` next to the executable:
 
 ```ini
 path=E:\Games\Mega Man X Command Mission - Extracted
 ```
 
-or on the command line with `--data <folder>`.
+or on the command line with `--data <folder>`. Automated runs (`--frames`,
+`--input`, `--hidden`) never ask: without game data they stop with an
+error.
 
 Other `settings.ini` keys: `scale` (internal resolution factor),
 `fullscreen`, `stretch` (fill the window instead of keeping 4:3),
@@ -95,6 +107,8 @@ fast-forwards.
 | Option | Meaning |
 | --- | --- |
 | `--data DIR` | extracted game folder |
+| `--extract-disc IMAGE` | extract a plain GameCube disc image (`.iso` / `.gcm`) into `GameData` next to the executable, save `path=` in `settings.ini` and quit (exit code 0, or 1 with the error in the log) |
+| `--extract-to DIR` | target folder for `--extract-disc` instead of `GameData` |
 | `--fullscreen`, `--scale N`, `--language N` | as in `settings.ini` |
 | `--frames N` | quit after N frames (such runs keep the window hidden and the sound off) |
 | `--show`, `--hidden` | show the window of a `--frames` run / hide any run |
