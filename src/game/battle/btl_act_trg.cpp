@@ -2608,7 +2608,7 @@ s32 pl06_act_trg_disp(u8* a1) {
       }
       if ( i < v28 && v24 == at<s16>(v20, 160) )
         v29 = 1;
-      disp_sprite(v26, v27, hiword(mem<u32>(mem<u32>(v18) + 4 * (++v25))) + 4 * v29 + 396, 0xFFFFFFFF, 18, 5, nullptr);
+      disp_sprite(v26, v27, (s16)(mem<u32>(mem<u32>(v18) + 4 * (++v25)) + 4 * v29 + 396), 0xFFFFFFFF, 18, 5, nullptr);
       v27 += 24;
       ++v24;
     }
