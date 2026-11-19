@@ -20,6 +20,8 @@ src/platform   native platform layer
   audio.cpp      SDL audio output
   dsp_ax.cpp     AX DSP microcode, high-level emulation
   movie.cpp      THP movie player (jpeg.cpp: THP's JPEG frames)
+  disc_image.cpp first-run extraction of the user's disc image; disc_reader.h
+                 reads plain, RVZ/WIA (disc_wia.cpp), GCZ and CISO images
 ```
 
 ## Memory model

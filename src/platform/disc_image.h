@@ -14,22 +14,26 @@ namespace disc {
 inline constexpr const char kGameId[] = "GXRP08";
 
 enum class Kind {
-    Gcm,          // raw GameCube image (.iso / .gcm)
-    Compressed,   // RVZ, WIA, CISO, GCZ, WBFS or NKit: has to be converted to a plain ISO first
-    NotGameCube,  // readable, but no GameCube disc (Wii disc, other file)
-    Unreadable,   // cannot be opened or too small
+    Gcm,          // plain GameCube image (.iso / .gcm, also NKit .nkit.iso)
+    Compressed,   // GameCube image in a container this program reads: RVZ, WIA, GCZ (.nkit.gcz too), CISO
+    Unsupported,  // a container version or method this program cannot read
+    NotGameCube,  // readable, but no GameCube disc (Wii disc, WBFS, other file)
+    Unreadable,   // cannot be opened, too small or damaged
 };
 
 struct Info {
     Kind kind = Kind::Unreadable;
-    std::string gameId;      // 6 characters at offset 0 (Gcm only)
-    std::string title;       // internal game name at 0x20 (Gcm only)
-    std::string formatName;  // "GameCube ISO", "RVZ", "Wii disc image", ... for messages
+    std::string gameId;      // 6 characters at offset 0 (Gcm / Compressed only)
+    std::string title;       // internal game name at 0x20 (Gcm / Compressed only)
+    std::string formatName;  // "GameCube ISO", "RVZ (Zstandard)", "Wii disc image", ... for messages
     u64 size = 0;            // image file size in bytes
+    u64 discSize = 0;        // size of the disc the image holds (Gcm / Compressed only)
+    bool nkit = false;       // an NKit image: a shrunk copy whose file table points to the moved files
     std::string problem;     // why this file cannot be extracted (empty: it is the right disc)
 };
 
-// Reads the image header and tells what kind of file it is.
+// Reads the image header and tells what kind of file it is. Plain images (.iso / .gcm), RVZ, WIA,
+// GCZ and CISO are read directly, NKit images too; the container is recognised by its contents.
 Info probe(const std::filesystem::path& image);
 
 // Called after every copied chunk and at the start of every file; returning false cancels.

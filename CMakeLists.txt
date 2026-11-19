@@ -12,7 +12,8 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
 endif()
 
 # Third-party sources: a local copy in work/deps (offline builds) or pinned downloads.
-set(MMXCM_DEPS_DIR "${CMAKE_SOURCE_DIR}/work/deps" CACHE PATH "Directory with sdl3/ and imgui/ sources")
+set(MMXCM_DEPS_DIR "${CMAKE_SOURCE_DIR}/work/deps" CACHE PATH
+    "Directory with sdl3/, imgui/, zstd/, zlib/, bzip2/ and lzmasdk/ sources")
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
@@ -33,8 +34,69 @@ FetchContent_Declare(imgui_src
   URL https://codeload.github.com/ocornut/imgui/zip/f1cc2ae15e53a861a874c3034aae6798fde194ab
   URL_HASH SHA256=008e1f3398e1c6e4d317ae4a05d2dec597bd360f4f3717b1d96e9edb66dba34f
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-FetchContent_MakeAvailable(SDL3 imgui_src)
+
+# Decoders for compressed disc images (RVZ/WIA: Zstandard, bzip2, LZMA, LZMA2; GCZ: zlib). Only
+# their decoder sources are compiled. SOURCE_SUBDIR names a folder that does not exist, so
+# FetchContent just unpacks them and never adds their own CMake projects.
+if(EXISTS "${MMXCM_DEPS_DIR}/zstd/lib/zstd.h")
+  set(FETCHCONTENT_SOURCE_DIR_ZSTD "${MMXCM_DEPS_DIR}/zstd")
+endif()
+if(EXISTS "${MMXCM_DEPS_DIR}/zlib/zlib.h")
+  set(FETCHCONTENT_SOURCE_DIR_ZLIB "${MMXCM_DEPS_DIR}/zlib")
+endif()
+if(EXISTS "${MMXCM_DEPS_DIR}/bzip2/bzlib.h")
+  set(FETCHCONTENT_SOURCE_DIR_BZIP2 "${MMXCM_DEPS_DIR}/bzip2")
+endif()
+if(EXISTS "${MMXCM_DEPS_DIR}/lzmasdk/C/LzmaDec.c")
+  set(FETCHCONTENT_SOURCE_DIR_LZMASDK "${MMXCM_DEPS_DIR}/lzmasdk")
+endif()
+FetchContent_Declare(zstd  # Zstandard 1.5.7 (BSD license)
+  URL https://codeload.github.com/meta/zstd/zip/f8745da6ff1ad1e7bab384bd1f9d742439278e99
+  URL_HASH SHA256=e3b677f3edf60df600b1cc56f629e8cac93d5f2bd421d8f71c33d88abd3bff46
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE SOURCE_SUBDIR _no_cmake)
+FetchContent_Declare(zlib  # zlib 1.3.2 (zlib license)
+  URL https://codeload.github.com/madler/zlib/zip/da607da739fa6047df13e66a2af6b8bec7c2a498
+  URL_HASH SHA256=21de001766abb1f5bfdfb3c23aa42d30a6bbd7eddd37131d5e7fe89c5ec068f8
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE SOURCE_SUBDIR _no_cmake)
+FetchContent_Declare(bzip2  # bzip2 1.0.8 (BSD-style license)
+  URL https://codeload.github.com/libarchive/bzip2/zip/6a8690fc8d26c815e798c588f796eabe9d684cf0
+  URL_HASH SHA256=db4a28354eeea2c892b50f1610cad79c52ed5122fdbac84cbbf697f5ac7da806
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE SOURCE_SUBDIR _no_cmake)
+FetchContent_Declare(lzmasdk  # 7-Zip 25.01: only the public domain LZMA/LZMA2 decoder is compiled
+  URL https://codeload.github.com/ip7z/7zip/zip/5e96a8279489832924056b1fa82f29d5837c9469
+  URL_HASH SHA256=c109f5b3dc6e311660d017e85436fa11f55a33c6e29874315139fd5190c95e9a
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE SOURCE_SUBDIR _no_cmake)
+FetchContent_MakeAvailable(SDL3 imgui_src zstd zlib bzip2 lzmasdk)
 find_package(OpenGL REQUIRED)
+
+set(MMXCM_ZSTD_DIR ${zstd_SOURCE_DIR}/lib)
+add_library(mmxcm_zstd STATIC
+  ${MMXCM_ZSTD_DIR}/common/debug.c ${MMXCM_ZSTD_DIR}/common/entropy_common.c ${MMXCM_ZSTD_DIR}/common/error_private.c
+  ${MMXCM_ZSTD_DIR}/common/fse_decompress.c ${MMXCM_ZSTD_DIR}/common/pool.c ${MMXCM_ZSTD_DIR}/common/threading.c
+  ${MMXCM_ZSTD_DIR}/common/xxhash.c ${MMXCM_ZSTD_DIR}/common/zstd_common.c
+  ${MMXCM_ZSTD_DIR}/decompress/huf_decompress.c ${MMXCM_ZSTD_DIR}/decompress/zstd_ddict.c
+  ${MMXCM_ZSTD_DIR}/decompress/zstd_decompress.c ${MMXCM_ZSTD_DIR}/decompress/zstd_decompress_block.c)
+target_include_directories(mmxcm_zstd PUBLIC ${MMXCM_ZSTD_DIR})
+target_compile_definitions(mmxcm_zstd PRIVATE ZSTD_DISABLE_ASM ZSTD_LEGACY_SUPPORT=0)
+add_library(mmxcm_zlib STATIC
+  ${zlib_SOURCE_DIR}/adler32.c ${zlib_SOURCE_DIR}/crc32.c ${zlib_SOURCE_DIR}/inffast.c ${zlib_SOURCE_DIR}/inflate.c
+  ${zlib_SOURCE_DIR}/inftrees.c ${zlib_SOURCE_DIR}/zutil.c ${zlib_SOURCE_DIR}/uncompr.c)
+target_include_directories(mmxcm_zlib PUBLIC ${zlib_SOURCE_DIR})
+target_compile_definitions(mmxcm_zlib PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE)
+# bzlib.c also refers to the compressor, so every library source is needed.
+add_library(mmxcm_bzip2 STATIC
+  ${bzip2_SOURCE_DIR}/blocksort.c ${bzip2_SOURCE_DIR}/huffman.c ${bzip2_SOURCE_DIR}/crctable.c
+  ${bzip2_SOURCE_DIR}/randtable.c ${bzip2_SOURCE_DIR}/compress.c ${bzip2_SOURCE_DIR}/decompress.c
+  ${bzip2_SOURCE_DIR}/bzlib.c)
+target_include_directories(mmxcm_bzip2 PUBLIC ${bzip2_SOURCE_DIR})
+target_compile_definitions(mmxcm_bzip2 PRIVATE _CRT_SECURE_NO_WARNINGS)
+add_library(mmxcm_lzma STATIC ${lzmasdk_SOURCE_DIR}/C/LzmaDec.c ${lzmasdk_SOURCE_DIR}/C/Lzma2Dec.c)
+target_include_directories(mmxcm_lzma PUBLIC ${lzmasdk_SOURCE_DIR}/C)
+if(MSVC)
+  foreach(lib mmxcm_zstd mmxcm_zlib mmxcm_bzip2 mmxcm_lzma)
+    target_compile_options(${lib} PRIVATE /w)
+  endforeach()
+endif()
 
 file(GLOB MMXCM_GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/game/*.cpp ${CMAKE_SOURCE_DIR}/src/game/battle/*.cpp
      ${CMAKE_SOURCE_DIR}/src/game/efc/*.cpp ${CMAKE_SOURCE_DIR}/src/game/menu/*.cpp ${CMAKE_SOURCE_DIR}/src/game/snd/*.cpp)
@@ -52,7 +114,7 @@ option(MMXCM_WIDTH_CHECK "Report mixed-size accesses to native game memory (debu
 if(MMXCM_WIDTH_CHECK)
   target_compile_definitions(mmxcm PRIVATE MMXCM_WIDTH_CHECK)
 endif()
-target_link_libraries(mmxcm PRIVATE SDL3::SDL3-static OpenGL::GL)
+target_link_libraries(mmxcm PRIVATE SDL3::SDL3-static OpenGL::GL mmxcm_zstd mmxcm_zlib mmxcm_bzip2 mmxcm_lzma)
 if(MSVC)
   target_compile_options(mmxcm PRIVATE /W3 /permissive- /utf-8 /bigobj /wd4244 /wd4267 /wd4305 /Zi /Oy-)
   target_link_options(mmxcm PRIVATE /LARGEADDRESSAWARE /SUBSYSTEM:CONSOLE /DEBUG /OPT:REF /OPT:ICF)

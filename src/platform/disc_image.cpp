@@ -1,7 +1,9 @@
 // GameCube disc images: format probe and extraction into the sys/ + files/ layout of Dolphin's
-// "Extract Entire Disc". Plain images only (.iso / .gcm); compressed formats are recognised so
-// the player gets told how to convert them.
+// "Extract Entire Disc". The image is read through disc::Reader (disc_reader.h), so plain images
+// and the compressed containers (RVZ, WIA, GCZ, CISO) work alike.
 #include "platform/disc_image.h"
+
+#include "platform/disc_reader.h"
 
 #include <algorithm>
 #include <cctype>
@@ -21,7 +23,6 @@ namespace {
 
 constexpr u32 kGameCubeMagic = 0xC2339F3D;  // big-endian at 0x1C
 constexpr u32 kWiiMagic = 0x5D1C9EA3;       // big-endian at 0x18
-constexpr u32 kGczMagic = 0xB10BC001;       // little-endian at 0
 constexpr u64 kHeaderSize = 0x440;          // sys/boot.bin
 constexpr u64 kBi2Size = 0x2000;            // sys/bi2.bin, follows the header
 constexpr u64 kApploaderOffset = 0x2440;
@@ -34,10 +35,7 @@ constexpr wchar_t kMarker[] = L".mmxcm_extracting";
 
 u32 be32(const u8* p) { return (u32{p[0]} << 24) | (u32{p[1]} << 16) | (u32{p[2]} << 8) | p[3]; }
 
-std::string utf8(const std::filesystem::path& p) {
-    const std::u8string s = p.u8string();
-    return std::string(s.begin(), s.end());
-}
+using detail::utf8;
 
 // English error texts (Windows' own messages follow the system language).
 std::string describe(const std::error_code& ec) { return ec.default_error_condition().message(); }
@@ -49,15 +47,6 @@ struct FileCloser {
 using FilePtr = std::unique_ptr<FILE, FileCloser>;
 
 FilePtr open_file(const std::filesystem::path& p, const wchar_t* mode) { return FilePtr(_wfopen(p.c_str(), mode)); }
-
-// Reads up to n bytes at a 64-bit file position (fseek takes a 32-bit long in this build);
-// returns the number of bytes read.
-size_t read_some(FILE* f, u64 offset, void* dst, size_t n) {
-    if (_fseeki64(f, static_cast<long long>(offset), SEEK_SET) != 0) return 0;
-    return std::fread(dst, 1, n, f);
-}
-
-bool read_at(FILE* f, u64 offset, void* dst, size_t n) { return read_some(f, offset, dst, n) == n; }
 
 // Printable ASCII of a header string; other bytes become '?'.
 std::string header_text(const u8* p, size_t max) {
@@ -110,13 +99,11 @@ struct Item {
     bool dir = false;
 };
 
-// Lists everything to write and checks it against the image before anything is written.
-bool plan(FILE* in, u64 imageSize, std::vector<Item>& items, std::string& error) {
+// Lists everything to write and checks it against the disc before anything is written.
+bool plan(Reader& in, std::vector<Item>& items, std::string& error) {
+    const u64 imageSize = in.size();
     u8 head[kHeaderSize];
-    if (!read_at(in, 0, head, sizeof(head))) {
-        error = "Cannot read the disc header.";
-        return false;
-    }
+    if (!in.read(0, head, sizeof(head), error)) return false;
     auto add_file = [&](std::filesystem::path rel, std::string display, u64 offset, u64 size) {
         if (offset > imageSize || size > imageSize - offset) {
             error = "The disc image is incomplete or damaged: " + display + " lies past its end (the image has " +
@@ -138,20 +125,22 @@ bool plan(FILE* in, u64 imageSize, std::vector<Item>& items, std::string& error)
     if (!add_file(sys / "bi2.bin", "sys/bi2.bin", kHeaderSize, kBi2Size)) return false;
 
     u8 apploader[0x20];
-    if (!read_at(in, kApploaderOffset, apploader, sizeof(apploader))) {
+    if (kApploaderOffset + sizeof(apploader) > imageSize) {
         error = "The disc image is incomplete or damaged (no apploader).";
         return false;
     }
+    if (!in.read(kApploaderOffset, apploader, sizeof(apploader), error)) return false;
     const u64 apploaderSize = 0x20 + u64{be32(apploader + 0x14)} + be32(apploader + 0x18);
     if (!add_file(sys / "apploader.img", "sys/apploader.img", kApploaderOffset, apploaderSize)) return false;
 
     // main.dol ends with its last text or data section (7 + 11 entries: offsets, then sizes at +0x90)
     const u64 dolOffset = be32(head + 0x420);
     u8 dol[0x100];
-    if (dolOffset + sizeof(dol) > imageSize || !read_at(in, dolOffset, dol, sizeof(dol))) {
+    if (dolOffset + sizeof(dol) > imageSize) {
         error = "The disc image is incomplete or damaged (main.dol lies past its end).";
         return false;
     }
+    if (!in.read(dolOffset, dol, sizeof(dol), error)) return false;
     u64 dolSize = 0x100;
     for (int i = 0; i < 18; ++i) {
         const u32 size = be32(dol + 0x90 + 4 * i);
@@ -165,7 +154,7 @@ bool plan(FILE* in, u64 imageSize, std::vector<Item>& items, std::string& error)
     if (fstSize < 12 || fstSize > kMaxFstSize) return damaged("size");
     if (!add_file(sys / "fst.bin", "sys/fst.bin", fstOffset, fstSize)) return false;
     std::vector<u8> fst(fstSize);
-    if (!read_at(in, fstOffset, fst.data(), fst.size())) return damaged("unreadable");
+    if (!in.read(fstOffset, fst.data(), fst.size(), error)) return false;
 
     // 12-byte entries; entry 0 is the root folder and holds the entry count; the name table follows.
     // Folders: +4 parent index, +8 index after their last child. Files: +4 offset, +8 size.
@@ -243,22 +232,89 @@ struct TempFolder {
     }
 };
 
+// Opens the image and checks its disc header. Fills info and returns the reader when the image
+// holds a GameCube disc (info.problem may still name the wrong game).
+std::unique_ptr<Reader> inspect(const std::filesystem::path& image, Info& info) {
+    const std::string name = utf8(image.filename());
+    std::error_code ec;
+    if (std::filesystem::is_directory(image, ec)) {
+        info.problem = name + " is a folder, not a disc image.";
+        return nullptr;
+    }
+    const u64 fileSize = std::filesystem::file_size(image, ec);
+    if (!ec) info.size = fileSize;
+    OpenFailure failure;
+    std::unique_ptr<Reader> reader = open_reader(image, failure);
+    if (!reader) {
+        info.kind = failure.kind;
+        info.formatName = failure.formatName;
+        info.problem = failure.message;
+        return nullptr;
+    }
+    if (reader->size() < kHeaderSize) {
+        info.problem = name + " is too small to be a GameCube disc image.";
+        return nullptr;
+    }
+    u8 head[kHeaderSize];
+    std::string error;
+    if (!reader->read(0, head, sizeof(head), error)) {
+        info.formatName = reader->format();
+        info.problem = error;
+        return nullptr;
+    }
+    if (be32(head + 0x1C) != kGameCubeMagic) {
+        info.kind = Kind::NotGameCube;
+        if (be32(head + 0x18) == kWiiMagic) {
+            info.formatName = "Wii disc image";
+            info.problem = name + " is a Wii disc image" + (reader->compressed() ? " (" + reader->format() + ")" : "") +
+                           ". MMXCM_PC needs the GameCube disc of Mega Man X Command Mission, PAL release (GXRP08).";
+        } else {
+            info.formatName = reader->compressed() ? reader->format() : "unknown file";
+            info.problem = name + " is not a GameCube disc image. Choose a copy of the Mega Man X Command Mission "
+                                  "disc (PAL release, GXRP08): .iso, .gcm, .rvz, .wia, .gcz or .ciso.";
+        }
+        return nullptr;
+    }
+    info.kind = reader->compressed() ? Kind::Compressed : Kind::Gcm;
+    info.formatName = reader->format();
+    info.discSize = reader->size();
+    // NKit keeps every file whole and rewrites the file table to their new places (only padding
+    // and junk are dropped), so it is read like any other GameCube disc
+    if (std::memcmp(head + 0x200, "NKIT", 4) == 0) {
+        info.nkit = true;
+        info.formatName = "NKit image (" + info.formatName + ")";
+    }
+    info.gameId = header_text(head, 6);
+    info.title = header_text(head + 0x20, 0x3E0);
+    if (info.gameId != kGameId) {
+        if (info.gameId.rfind("GXR", 0) == 0)
+            info.problem = "This disc is another release of Mega Man X Command Mission (" + info.gameId +
+                           "). MMXCM_PC needs the PAL release (GXRP08).";
+        else
+            info.problem = "This disc is " + (info.title.empty() ? std::string("an unnamed game") : info.title) + " (" +
+                           info.gameId + "). MMXCM_PC needs Mega Man X Command Mission, PAL release (GXRP08).";
+    }
+    return reader;
+}
+
 bool extract_impl(const std::filesystem::path& image, std::filesystem::path outRoot, const Progress& progress,
                   std::string& error, std::filesystem::path* usedRoot) {
-    const Info info = probe(image);
+    Info info;
+    const std::unique_ptr<Reader> in = inspect(image, info);
     if (!info.problem.empty()) {
         error = info.problem;
         return false;
     }
-    FilePtr in = open_file(image, L"rb");
-    if (!in) {
-        error = "Cannot open " + utf8(image) + ": " + describe_errno(errno) + ".";
-        return false;
-    }
     std::vector<Item> items;
-    if (!plan(in.get(), info.size, items, error)) return false;
+    if (!plan(*in, items, error)) return false;
     u64 total = 0;
     for (const Item& item : items) total += item.size;
+    // files in disc order: a compressed image is then read front to back and every block is
+    // decompressed once
+    std::vector<const Item*> order;
+    for (const Item& item : items)
+        if (!item.dir) order.push_back(&item);
+    std::stable_sort(order.begin(), order.end(), [](const Item* a, const Item* b) { return a->offset < b->offset; });
 
     std::error_code ec;
     outRoot = std::filesystem::absolute(outRoot, ec).lexically_normal();
@@ -327,8 +383,8 @@ bool extract_impl(const std::filesystem::path& image, std::filesystem::path outR
     };
     std::vector<u8> buffer(kChunk);
     u64 done = 0;
-    for (const Item& item : items) {
-        if (item.dir) continue;
+    for (const Item* file : order) {
+        const Item& item = *file;
         if (progress && !progress(done, total, item.display)) return cancelled();
         const std::filesystem::path target = partial / item.rel;
         FilePtr out = open_file(target, L"wb");
@@ -338,8 +394,9 @@ bool extract_impl(const std::filesystem::path& image, std::filesystem::path outR
         }
         for (u64 pos = item.offset, left = item.size; left > 0;) {
             const size_t n = static_cast<size_t>(std::min<u64>(left, kChunk));
-            if (!read_at(in.get(), pos, buffer.data(), n)) {
-                error = "Cannot read " + item.display + " from the disc image " + utf8(image) + ".";
+            std::string readError;
+            if (!in->read(pos, buffer.data(), n, readError)) {
+                error = "Cannot read " + item.display + ". " + readError;
                 return false;
             }
             if (std::fwrite(buffer.data(), 1, n, out.get()) != n) {
@@ -392,79 +449,11 @@ bool extract_impl(const std::filesystem::path& image, std::filesystem::path outR
 
 Info probe(const std::filesystem::path& image) {
     Info info;
-    const std::string name = utf8(image.filename());
-    std::error_code ec;
-    if (std::filesystem::is_directory(image, ec)) {
-        info.problem = name + " is a folder, not a disc image.";
-        return info;
-    }
-    FilePtr f = open_file(image, L"rb");
-    if (!f) {
-        info.problem = "Cannot open " + utf8(image) + ": " + describe_errno(errno) + ".";
-        return info;
-    }
-    if (_fseeki64(f.get(), 0, SEEK_END) == 0) {
-        const long long end = _ftelli64(f.get());
-        if (end > 0) info.size = static_cast<u64>(end);
-    }
-    u8 head[kHeaderSize] = {};
-    const size_t got = read_some(f.get(), 0, head, sizeof(head));
-
-    // compressed or container formats
-    auto starts = [&](const char* magic) { return got >= 4 && std::memcmp(head, magic, 4) == 0; };
-    const u32 le0 = u32{head[0]} | (u32{head[1]} << 8) | (u32{head[2]} << 16) | (u32{head[3]} << 24);
-    const char* container = starts("RVZ\x01") ? "RVZ"
-                            : starts("WIA\x01") ? "WIA"
-                            : starts("CISO")    ? "CISO"
-                            : starts("WBFS")    ? "WBFS"
-                            : (got >= 4 && le0 == kGczMagic) ? "GCZ"
-                                                             : nullptr;
-    if (container) {
-        info.kind = Kind::Compressed;
-        info.formatName = container;
-        info.problem = name + " is a compressed disc image (" + container +
-                       " format), and MMXCM_PC can only read plain ones.\n\n"
-                       "Convert it in Dolphin first: right-click the game, Convert File..., Format: ISO, Convert. "
-                       "Then choose the new .iso file.";
-        return info;
-    }
-    if (got < kHeaderSize) {
-        info.problem = name + " is too small to be a GameCube disc image.";
-        return info;
-    }
-    if (std::memcmp(head + 0x200, "NKIT", 4) == 0) {
-        info.kind = Kind::Compressed;
-        info.formatName = "NKit";
-        info.problem = name + " is an NKit image (a shrunk copy, not the full disc), which MMXCM_PC cannot read.\n\n"
-                              "Restore the full ISO with the NKit tool that made it, or extract the disc in Dolphin "
-                              "(right-click the game, Properties, Filesystem, right-click the disc, Extract Entire "
-                              "Disc) and set path= in settings.ini to that folder.";
-        return info;
-    }
-    if (be32(head + 0x1C) != kGameCubeMagic) {
-        info.kind = Kind::NotGameCube;
-        if (be32(head + 0x18) == kWiiMagic) {
-            info.formatName = "Wii disc image";
-            info.problem = name + " is a Wii disc image. MMXCM_PC needs the GameCube disc of Mega Man X Command "
-                                  "Mission, PAL release (GXRP08).";
-        } else {
-            info.formatName = "unknown file";
-            info.problem = name + " is not a GameCube disc image. Choose a plain .iso or .gcm copy of the Mega Man "
-                                  "X Command Mission disc (PAL release, GXRP08).";
-        }
-        return info;
-    }
-    info.kind = Kind::Gcm;
-    info.formatName = "GameCube ISO";
-    info.gameId = header_text(head, 6);
-    info.title = header_text(head + 0x20, 0x3E0);
-    if (info.gameId != kGameId) {
-        if (info.gameId.rfind("GXR", 0) == 0)
-            info.problem = "This disc is another release of Mega Man X Command Mission (" + info.gameId +
-                           "). MMXCM_PC needs the PAL release (GXRP08).";
-        else
-            info.problem = "This disc is " + (info.title.empty() ? std::string("an unnamed game") : info.title) + " (" +
-                           info.gameId + "). MMXCM_PC needs Mega Man X Command Mission, PAL release (GXRP08).";
+    try {
+        inspect(image, info);
+    } catch (const std::exception& e) {  // opening a container allocates its tables and decodes a block
+        info.kind = Kind::Unreadable;
+        info.problem = "Cannot read " + utf8(image.filename()) + ": " + e.what();
     }
     return info;
 }

@@ -24,9 +24,10 @@ stored as files next to the executable.
 - Windows 10/11
 - Visual Studio 2022 or newer with the "Desktop development with C++"
   workload (MSVC x86 tools, CMake and Ninja are included)
-- A copy of Mega Man X Command Mission (PAL, `GXRP08`): a plain disc image
-  (`.iso` / `.gcm`), which the port extracts on its first start, or an
-  already extracted folder with `sys/main.dol`, `sys/boot.bin` and `files/`
+- A copy of Mega Man X Command Mission (PAL, `GXRP08`): a disc image
+  (`.iso`, `.gcm`, `.rvz`, `.wia`, `.gcz`, `.ciso`, also NKit `.nkit.iso` /
+  `.nkit.gcz`), which the port extracts on its first start, or an already
+  extracted folder with `sys/main.dol`, `sys/boot.bin` and `files/`
   (Dolphin: right-click the game, Properties, Filesystem, Extract Entire
   Disc).
 
@@ -38,10 +39,12 @@ scripts\build.cmd
 
 The script sets up the 32-bit (x86) compiler environment and builds
 `build\x86-Release\MMXCM_PC.exe`. The build must be 32-bit because the
-original data formats store 32-bit pointers. SDL3 and Dear ImGui are fetched
-by CMake at pinned versions, or taken from `work/deps/sdl3` and
-`work/deps/imgui` for offline builds. Pass `Debug` or `RelWithDebInfo` to
-build another configuration.
+original data formats store 32-bit pointers. SDL3, Dear ImGui and the
+decoders for compressed disc images (Zstandard, zlib, bzip2 and the LZMA SDK
+decoder) are fetched by CMake at pinned versions, or taken from
+`work/deps/sdl3`, `work/deps/imgui`, `work/deps/zstd`, `work/deps/zlib`,
+`work/deps/bzip2` and `work/deps/lzmasdk` for offline builds. Pass `Debug` or
+`RelWithDebInfo` to build another configuration.
 
 ### Packaging
 
@@ -57,13 +60,14 @@ a short README and the third-party license notices. No game data is packed.
 ## Running
 
 On the first start without game data the port asks once for the disc image
-(`.iso` / `.gcm`, PAL release `GXRP08`), extracts it next to the executable
-into `GameData` (about 1.4 GB, the same `sys/` + `files/` layout as
-Dolphin's Extract Entire Disc) and saves that folder as `path=` in
-`settings.ini`. Compressed images (RVZ, WIA, GCZ, CISO, WBFS) have to be
-converted to ISO in Dolphin first (right-click the game, Convert File...,
-Format: ISO); NKit images have to be restored to a full ISO with NKit.
-`--extract-disc IMAGE` does the same without any window.
+(PAL release `GXRP08`), extracts it next to the executable into `GameData`
+(about 1.4 GB, the same `sys/` + `files/` layout as Dolphin's Extract Entire
+Disc) and saves that folder as `path=` in `settings.ini`. It reads the usual
+GameCube image formats directly: plain `.iso` / `.gcm`, Dolphin's RVZ and
+WIA (every compression method), GCZ, CISO and NKit images (`.nkit.iso`,
+`.nkit.gcz`). The format is recognised by the file's contents. Wii images
+and WBFS files are refused. `--extract-disc IMAGE` does the same without any
+window.
 
 An already extracted game works as before, either set once in
 `settings.ini` next to the executable:
@@ -107,7 +111,7 @@ fast-forwards.
 | Option | Meaning |
 | --- | --- |
 | `--data DIR` | extracted game folder |
-| `--extract-disc IMAGE` | extract a plain GameCube disc image (`.iso` / `.gcm`) into `GameData` next to the executable, save `path=` in `settings.ini` and quit (exit code 0, or 1 with the error in the log) |
+| `--extract-disc IMAGE` | extract a GameCube disc image (`.iso`, `.gcm`, `.rvz`, `.wia`, `.gcz`, `.ciso`, NKit) into `GameData` next to the executable, save `path=` in `settings.ini` and quit (exit code 0, or 1 with the error in the log) |
 | `--extract-to DIR` | target folder for `--extract-disc` instead of `GameData` |
 | `--fullscreen`, `--scale N`, `--language N` | as in `settings.ini` |
 | `--frames N` | quit after N frames (such runs keep the window hidden and the sound off) |

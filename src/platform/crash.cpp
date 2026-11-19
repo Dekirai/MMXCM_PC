@@ -71,9 +71,11 @@ void log_stack(HANDLE thread, CONTEXT ctx) {
 }
 
 // Hang watchdog: when the main thread stops presenting frames for a few
-// seconds, its current stack is written to the log (once per hang).
+// seconds, its current stack is written to the log (once per hang). It only
+// counts while switched on (crash_watch_frames), i.e. while the game runs.
 HANDLE g_mainThread = nullptr;
 volatile LONG g_frameTick = 0;
+volatile LONG g_watching = 0;
 
 DWORD WINAPI watchdog(LPVOID) {
     LONG last = -1;
@@ -82,7 +84,7 @@ DWORD WINAPI watchdog(LPVOID) {
     for (;;) {
         Sleep(1000);
         const LONG now = g_frameTick;
-        if (now != last) {
+        if (now != last || !g_watching) {
             last = now;
             still = 0;
             reported = false;
@@ -226,9 +228,11 @@ void install_crash_handler() {
 }
 
 void crash_note_frame() { InterlockedIncrement(&g_frameTick); }
+void crash_watch_frames(bool on) { InterlockedExchange(&g_watching, on ? 1 : 0); }
 void crash_quiet_errors() { SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX); }
 #else
 void install_crash_handler() {}
 void crash_quiet_errors() {}
 void crash_note_frame() {}
+void crash_watch_frames(bool) {}
 #endif

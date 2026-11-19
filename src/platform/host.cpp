@@ -209,6 +209,7 @@ void host_fatal(const char* fmt, ...) {
     std::vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
     log_error("%s", buf);
+    crash_watch_frames(false);  // the message box waits for the player
     if (!g_config.hidden) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MMXCM_PC", buf, g_window);
     shutdown();
     std::exit(1);
@@ -448,10 +449,20 @@ struct ProgressLog {
     }
 };
 
+// Names the format of a disc image in the log.
+void log_disc_format(const disc::Info& info) {
+    if (info.formatName.empty()) return;
+    log_info("disc image format: %s", info.formatName.c_str());
+    if (info.nkit)
+        log_info("NKit image: its files are read from their new places in the shrunk image; files that held only "
+                 "padding come out empty, and the disc load timing follows the shrunk layout");
+}
+
 // --extract-disc IMAGE [--extract-to DIR]: extraction without any window; saves path= on success.
 int extract_disc_command(const std::string& image, const std::string& to) {
     const std::filesystem::path target = normal_folder(to.empty() ? exe_dir() / "GameData" : path_from_utf8(to));
     log_info("extracting %s into %s", image.c_str(), utf8(target).c_str());
+    log_disc_format(disc::probe(path_from_utf8(image)));
     ProgressLog progressLog;
     std::string error;
     std::filesystem::path root;
@@ -538,7 +549,9 @@ enum class Choice { Chosen, Cancelled, Failed };
 
 // Asks for the disc image with the system file dialog and waits for the answer.
 Choice choose_disc_image(const std::filesystem::path& startFolder, std::filesystem::path& chosen, std::string& error) {
-    static const SDL_DialogFileFilter filters[] = {{"GameCube disc image", "iso;gcm"}, {"All files", "*"}};
+    // (NKit images end in .iso or .gcz)
+    static const SDL_DialogFileFilter filters[] = {{"GameCube disc image", "iso;gcm;rvz;wia;gcz;ciso"},
+                                                   {"All files", "*"}};
     DialogResult result;
     // (a trailing separator makes SDL open the folder instead of taking its last part as a file name)
     std::string start = utf8(startFolder);
@@ -731,8 +744,8 @@ bool first_run_setup() {
         text = "The configured game data folder cannot be used:\n" + utf8(g_config.gameRoot) +
                "\n(it must hold sys\\main.dol and files\\ of the PAL release, GXRP08)\n\n";
     text += "MMXCM_PC needs the game data of Mega Man X Command Mission (GameCube, PAL release, game ID GXRP08).\n\n"
-            "Choose your disc image (.iso or .gcm) once: its files are extracted next to MMXCM_PC.exe into the "
-            "folder GameData (about 1.4 GB) and used from then on.";
+            "Choose your disc image (.iso, .gcm, .rvz, .wia, .gcz or .ciso) once: its files are extracted next to "
+            "MMXCM_PC.exe into the folder GameData (about 1.4 GB) and used from then on.";
     if (!ask(SDL_MESSAGEBOX_INFORMATION, text, "Choose disc image...", "Quit")) return false;
 
     std::filesystem::path folder;
@@ -750,6 +763,7 @@ bool first_run_setup() {
         folder = image.parent_path();
         log_info("disc image: %s", utf8(image).c_str());
         const disc::Info info = disc::probe(image);
+        log_disc_format(info);
         if (!info.problem.empty()) {
             log_warn("%s", info.problem.c_str());
             if (!ask(SDL_MESSAGEBOX_WARNING, info.problem, "Choose disc image...", "Quit")) return false;
@@ -836,6 +850,8 @@ int main(int argc, char** argv) {
         drop_ui_events();
         if (!validate_root(g_config.gameRoot, error)) host_fatal("%s", error.c_str());
     }
+    // the game starts: from here on the main thread presents frames (the setup above did not)
+    crash_watch_frames(true);
     if (!dol::load(g_config.gameRoot / "sys" / "main.dol", error)) host_fatal("%s", error.c_str());
     if (!g_config.inputScript.empty()) load_script(g_config.inputScript);
 

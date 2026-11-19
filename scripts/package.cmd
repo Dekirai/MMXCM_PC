@@ -25,6 +25,12 @@ set "SDL_LIC=work\deps\sdl3\LICENSE.txt"
 if not exist "%SDL_LIC%" set "SDL_LIC=build\x86-Release\_deps\sdl3-src\LICENSE.txt"
 set "IMGUI_LIC=work\deps\imgui\LICENSE.txt"
 if not exist "%IMGUI_LIC%" set "IMGUI_LIC=build\x86-Release\_deps\imgui-src\LICENSE.txt"
+set "ZSTD_LIC=work\deps\zstd\LICENSE"
+if not exist "%ZSTD_LIC%" set "ZSTD_LIC=build\x86-Release\_deps\zstd-src\LICENSE"
+set "ZLIB_LIC=work\deps\zlib\LICENSE"
+if not exist "%ZLIB_LIC%" set "ZLIB_LIC=build\x86-Release\_deps\zlib-src\LICENSE"
+set "BZIP2_LIC=work\deps\bzip2\LICENSE"
+if not exist "%BZIP2_LIC%" set "BZIP2_LIC=build\x86-Release\_deps\bzip2-src\LICENSE"
 set "N=%OUT%\THIRD_PARTY_NOTICES.txt"
 > "%N%" echo MMXCM_PC includes the following third-party software.
 >> "%N%" echo.
@@ -33,6 +39,18 @@ if exist "%SDL_LIC%" (type "%SDL_LIC%" >> "%N%") else (echo SDL license file not
 >> "%N%" echo.
 >> "%N%" echo === Dear ImGui (MIT license) ===
 if exist "%IMGUI_LIC%" (type "%IMGUI_LIC%" >> "%N%") else (echo Dear ImGui license file not found & exit /b 1)
+>> "%N%" echo.
+>> "%N%" echo === Zstandard (BSD license; reads RVZ disc images) ===
+if exist "%ZSTD_LIC%" (type "%ZSTD_LIC%" >> "%N%") else (echo Zstandard license file not found & exit /b 1)
+>> "%N%" echo.
+>> "%N%" echo === zlib (zlib license; reads GCZ disc images) ===
+if exist "%ZLIB_LIC%" (type "%ZLIB_LIC%" >> "%N%") else (echo zlib license file not found & exit /b 1)
+>> "%N%" echo.
+>> "%N%" echo === bzip2 / libbzip2 (BSD-style license; reads WIA and RVZ disc images) ===
+if exist "%BZIP2_LIC%" (type "%BZIP2_LIC%" >> "%N%") else (echo bzip2 license file not found & exit /b 1)
+>> "%N%" echo.
+>> "%N%" echo === LZMA SDK decoder (public domain; reads WIA and RVZ disc images) ===
+>> "%N%" echo LzmaDec.c and Lzma2Dec.c of the LZMA SDK (7-Zip 25.01) by Igor Pavlov, placed in the public domain.
 >> "%N%" echo.
 >> "%N%" echo === fdlibm (the game's math library, reconstructed) ===
 >> "%N%" echo Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.

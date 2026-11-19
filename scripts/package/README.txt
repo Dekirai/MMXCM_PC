@@ -7,15 +7,13 @@ game (PAL release, game ID GXRP08) as a disc image or extracted from it.
 
 Setup
 -----
-1. Start MMXCM_PC.exe. On the first start it asks once for your disc image
-   (.iso or .gcm), extracts the game data next to MMXCM_PC.exe into the
-   folder GameData (about 1.4 GB of free space needed) and saves that
-   folder as path= in settings.ini. The disc image is not needed after
-   that.
-2. Compressed images (RVZ, WIA, GCZ, CISO, WBFS) cannot be read directly:
-   convert them to ISO in Dolphin first (right-click the game, Convert
-   File..., Format: ISO, Convert), then choose the .iso. NKit images have
-   to be restored to a full ISO with NKit.
+1. Start MMXCM_PC.exe. On the first start it asks once for your disc image,
+   extracts the game data next to MMXCM_PC.exe into the folder GameData
+   (about 1.4 GB of free space needed) and saves that folder as path= in
+   settings.ini. The disc image is not needed after that.
+2. The usual GameCube image formats are read directly: .iso, .gcm,
+   Dolphin's .rvz and .wia, .gcz, .ciso and NKit images (.nkit.iso,
+   .nkit.gcz). Wii images and .wbfs files hold other games.
 3. Manual extraction still works: in Dolphin right-click the game,
    Properties, Filesystem, right-click the disc, Extract Entire Disc, and
    set path=<that folder> in settings.ini (or start MMXCM_PC.exe
