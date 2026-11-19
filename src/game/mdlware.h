@@ -356,8 +356,12 @@ void set_fade_color(u8 r, u8 g, u8 b);
 
 // Battle data chunks: enemy stats (880 bytes each), battle cameras and
 // encounter tables (arc data, BE).
+// The original copies the table's two BE words to the caller's stack and
+// the callers read them back as one u64 (the battle background's name2id
+// value: high word first). Keeping it as a u64 gives the callers the same
+// value on a little-endian host; the data pointer stays at +8.
 struct ENC_INFO {
-    s32 a, b;
+    u64 back;
     u8* data;
 };
 u8* get_enemy_dat(s32 index);

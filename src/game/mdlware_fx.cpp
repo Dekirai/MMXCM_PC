@@ -662,8 +662,7 @@ s32 get_enc_info(s32 index, ENC_INFO* out) {
     if (index >= g_encCount) return 0;
     const u8* e = g_encTable + 16 * index;
     if (fds32(e, 8) == -1) return 0;
-    out->a = fds32(e, 0);
-    out->b = fds32(e, 4);
+    out->back = (static_cast<u64>(fd32(e, 0)) << 32) | fd32(e, 4);
     out->data = g_encData + 16 * fds32(e, 8);
     return 1;
 }
