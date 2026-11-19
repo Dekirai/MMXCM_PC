@@ -42,6 +42,17 @@ by CMake at pinned versions, or taken from `work/deps/sdl3` and
 `work/deps/imgui` for offline builds. Pass `Debug` or `RelWithDebInfo` to
 build another configuration.
 
+### Packaging
+
+```bat
+scripts\package.cmd
+```
+
+builds the Release configuration and writes
+`dist\MMXCM_PC-<version>-<commit>-win32.zip` for players: the executable,
+its PDB (crash logs then name the functions), a commented `settings.ini`,
+a short README and the third-party license notices. No game data is packed.
+
 ## Running
 
 Point the port at the extracted game, either once in `settings.ini` next to

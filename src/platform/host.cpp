@@ -121,7 +121,8 @@ void save_screenshot(const std::string& path) {
 }
 
 void shutdown() {
-    if (!g_config.screenshotPath.empty()) save_screenshot(g_config.screenshotPath);
+    // (a start that fails before the renderer exists has nothing to save)
+    if (!g_config.screenshotPath.empty() && g_context) save_screenshot(g_config.screenshotPath);
     audio::shutdown();
     if (g_context) SDL_GL_DestroyContext(g_context);
     if (g_window) SDL_DestroyWindow(g_window);
