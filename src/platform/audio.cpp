@@ -14,7 +14,9 @@
 #include <vector>
 
 namespace {
-constexpr int kRate = 32000;  // the GameCube DSP output rate
+// The GameCube's "32 kHz" DSP output: 54 MHz / 1124 * 2/3 = 32028.47 Hz (the
+// sound driver's AI interrupt runs at that rate, snd_manual.cpp salStartAi).
+constexpr int kRate = 32028;
 
 struct Queue {
     bool active = false;

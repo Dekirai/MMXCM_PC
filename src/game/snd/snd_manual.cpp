@@ -95,7 +95,9 @@ s32 salInitAi(CodeAddr callback, s32, u32* outputRate) {
 
 // 80228B94 salStartAi
 s32 salStartAi() {
-    if (!g_aiRunning) os_add_timer_callback(ai_interrupt, OS_TIMER_CLOCK / 200);
+    // one 160-sample DMA block at the console's real "32 kHz" rate, 54 MHz / 1124 * 2/3 =
+    // 32028.47 Hz (200.178 Hz, 202320 timer ticks; Dolphin's dspdump.wav says 32028 Hz)
+    if (!g_aiRunning) os_add_timer_callback(ai_interrupt, static_cast<OSTime>(u64{OS_TIMER_CLOCK} * 160 * 1124 * 3 / (2 * 54000000ull)));
     g_aiRunning = true;
     return 1;
 }
