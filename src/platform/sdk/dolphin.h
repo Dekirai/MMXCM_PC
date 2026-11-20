@@ -70,7 +70,8 @@ void OSSetPeriodicAlarm(void* alarm, OSTime start, OSTime period, u32 handler);
 void OSCancelAlarm(void* alarm);
 int OSEnableInterrupts();
 // Emulated time for alarms and the audio interrupt: it advances by one
-// 59.94 Hz field per VIWaitForRetrace and fires what is due, in time order.
+// video field (vi_field_ticks) per VIWaitForRetrace and fires what is due,
+// in time order together with the drive's command completions.
 void os_add_timer_callback(void (*fn)(), OSTime period);
 void os_remove_timer_callback(void (*fn)());
 OSTime OSGetTime();
@@ -106,8 +107,12 @@ void VIWaitForRetrace();
 void VIFlush();
 void VISetNextFrameBuffer(void* fb);
 void VISetBlack(int black);
+// renderMode: a GXRenderModeObj in the original data (big-endian), whose
+// TV mode sets the field rate with --console-boot.
 void VIConfigure(const void* renderMode);
 u32 VIGetRetraceCount();
+// Port: the duration of the current video field in OS timer ticks.
+u64 vi_field_ticks();
 
 // ---------------------------------------------------------------- pad
 enum : u16 {
@@ -158,7 +163,19 @@ struct DVDFileInfo {
     };
 };
 static_assert(sizeof(DVDFileInfo) == 0x3C);
+// The disc header's ID block, which the IPL leaves at 0x80000000.
+struct DVDDiskID {
+    char gameName[4];
+    char company[2];
+    u8 diskNumber;
+    u8 gameVersion;
+    u8 streaming;
+    u8 streamingBufSize;
+    u8 padding[22];
+};
+static_assert(sizeof(DVDDiskID) == 0x20);
 void DVDInit();
+DVDDiskID* DVDGetCurrentDiskID();
 int DVDOpen(const char* fileName, DVDFileInfo* fileInfo);
 int DVDClose(DVDFileInfo* fileInfo);
 int DVDReadAsyncPrio(DVDFileInfo* fileInfo, void* addr, s32 length, s32 offset, DVDCallback callback, s32 prio);
@@ -190,8 +207,18 @@ int DVDCancelAll();
 int DVDCheckDisk();
 // Port: completes queued asynchronous reads (called once per retrace).
 void dvd_process();
+// Port (dvd_timing): when the drive finishes its current command, and
+// completing it; the alarm loop calls these so drive completions and alarms
+// happen in time order.
+bool dvd_next_completion(u64* when);
+void dvd_complete_next();
 // Port: the emulated clock (OS timer ticks) that retraces and alarms advance.
 u64 os_emu_time();
+// Port: the game's CPU waits `ticks` for hardware (the console's busy loop or
+// sleep): alarms and drive completions go on meanwhile, and the retraces that
+// pass are made up by the next VIWaitForRetrace. Not modelled (false) when
+// called from an alarm handler or a read callback.
+bool os_cpu_wait(u64 ticks);
 
 // ------------------------------------------------------------ ar / arq
 u32 ARInit(u32* stackIndexAddr, u32 numEntries);
@@ -210,6 +237,9 @@ void ARQPostRequest(ARQRequest* task, u32 owner, u32 type, u32 priority, u32 sou
                     const void* callback);
 // Port: host memory backing the 16 MB auxiliary RAM (ARAM addresses are offsets).
 u8* aram_base();
+// Port (dvd_timing): the CPU waits until the ARAM DMA has finished the
+// requests posted so far (os_cpu_wait).
+void arq_wait_idle();
 
 // --------------------------------------------------------------- card
 enum {

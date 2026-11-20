@@ -1161,7 +1161,7 @@ s16 set_texture(u8* tpl, s32, u64 id, s16 index) {
 }
 
 void set_eurgb60() {
-    VIConfigure(nullptr);
+    VIConfigure(gc<void>(0x8028BFA4));  // the EuRGB60 render mode (TV mode 20)
     VIFlush();
     VIWaitForRetrace();
     VIWaitForRetrace();
@@ -1175,8 +1175,12 @@ void init_graphics() {
     g_xfb[0] = static_cast<u8*>(OSAllocFromHeap(0, 0xA5000));
     g_xfb[1] = static_cast<u8*>(OSAllocFromHeap(0, 0xA5000));
     g_xfbCurrent = g_xfb[0];
-    VIConfigure(nullptr);
+    VIConfigure(gc<void>(0x8028BF68));  // the PAL 50 Hz render mode (TV mode 4)
     VIFlush();
+    // The console waits two fields for the new mode, so the game's first
+    // frame comes two retraces after the start.
+    VIWaitForRetrace();
+    VIWaitForRetrace();
     GXSetDispCopyYScale(1.0f);
     GXSetViewport(0.0f, 0.0f, 640.0f, 448.0f, 0.0f, 1.0f);
     GXSetScissor(0, 0, 640, 448);

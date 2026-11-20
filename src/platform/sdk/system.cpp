@@ -4,6 +4,7 @@
 #include "common/log.h"
 #include "platform/host.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
@@ -72,7 +73,10 @@ void add_timer(const Timer& t) {
     g_timers.push_back(t);
 }
 
-// Fires everything due up to `until`, earliest first.
+// Fires everything due up to `until`, earliest first. With dvd_timing the
+// drive's command completions take part: a read callback that queues the
+// next chunk does so at the moment the drive finished, ahead of a read an
+// alarm queues later in the same field.
 void run_timers(u64 until) {
     g_inTimers = true;
     for (;;) {
@@ -80,9 +84,16 @@ void run_timers(u64 until) {
         for (size_t i = 0; i < g_timers.size(); ++i)
             if (g_timers[i].fire <= until && (next == g_timers.size() || g_timers[i].fire < g_timers[next].fire))
                 next = i;
+        u64 drive = 0;
+        if (dvd_next_completion(&drive) && drive <= until &&
+            (next == g_timers.size() || drive <= g_timers[next].fire)) {
+            g_emuTime = std::max(g_emuTime, drive);
+            dvd_complete_next();
+            continue;
+        }
         if (next == g_timers.size()) break;
         Timer t = g_timers[next];
-        g_emuTime = t.fire;
+        g_emuTime = std::max(g_emuTime, t.fire);
         if (t.period) {
             g_timers[next].fire += t.period;
         } else {
@@ -90,12 +101,20 @@ void run_timers(u64 until) {
         }
         call_handler(t);
     }
-    g_emuTime = until;
+    // (a retrace that passed during os_cpu_wait lies behind the clock already)
+    g_emuTime = std::max(g_emuTime, until);
     g_inTimers = false;
 }
 }  // namespace
 
 u64 os_emu_time() { return g_emuTime; }
+
+bool os_cpu_wait(u64 ticks) {
+    // From an alarm handler the wait is not modelled: the clock belongs to the alarm loop there.
+    if (g_inTimers) return false;
+    run_timers(g_emuTime + ticks);
+    return true;
+}
 
 void OSCreateAlarm(void* alarm) { OSCancelAlarm(alarm); }
 
@@ -229,21 +248,69 @@ void DCInvalidateRange(void*, u32) {}
 
 namespace {
 u32 g_retraceCount = 0;
+// Field durations in OS timer ticks: 59.94 Hz (NTSC, MPAL, EuRGB60) and 50 Hz (PAL).
+constexpr u64 kField60 = static_cast<u64>(OS_TIMER_CLOCK) * 1001 / 60000;
+constexpr u64 kField50 = OS_TIMER_CLOCK / 50;
+// The port runs the 59.94 Hz timing throughout. --console-boot starts in PAL
+// 50 Hz like a PAL console (the mode the IPL leaves and the game's first
+// VIConfigure keeps) and follows the game's VIConfigure calls from there,
+// so the boot until the EuRGB60 prompt takes as long as on the console.
+u64 g_fieldTicks = 0;       // current field; 0 until the first use
+u64 g_configuredTicks = 0;  // set by VIConfigure, latched by VIFlush
+u64 g_flushedTicks = 0;     // takes effect at the next retrace
+u64 field_ticks() {
+    if (!g_fieldTicks) g_fieldTicks = host_config().consoleBoot ? kField50 : kField60;
+    return g_fieldTicks;
 }
+u64 g_retraceTime = 0;  // emulated time of the last retrace
 
-void VIInit() {}
-void VIWaitForRetrace() {
-    // one field of emulated time (59.94 Hz)
-    if (!g_inTimers) run_timers(g_emuTime + static_cast<u64>(OS_TIMER_CLOCK) * 1001 / 60000);
+void retrace() {
+    // a mode set with VIConfigure + VIFlush applies from this retrace on (the
+    // field that just ended kept its timing)
+    if (g_flushedTicks) {
+        g_fieldTicks = g_flushedTicks;
+        g_flushedTicks = 0;
+    }
     dvd_process();
     card_process();
     host_frame();
     ++g_retraceCount;
 }
-void VIFlush() {}
+}  // namespace
+
+u64 vi_field_ticks() { return field_ticks(); }
+
+void VIInit() {}
+void VIWaitForRetrace() {
+    if (g_inTimers) {  // from an alarm handler: the alarm loop owns the clock
+        retrace();
+        return;
+    }
+    // Retraces that came while the CPU was busy (os_cpu_wait) have passed
+    // already: the picture stayed and the controller polls went on. Then
+    // the one the CPU waits for, a field after the last.
+    for (;;) {
+        const u64 next = g_retraceTime + field_ticks();
+        const bool passed = next <= g_emuTime;
+        run_timers(next);
+        g_retraceTime = next;
+        retrace();
+        if (!passed) break;
+    }
+}
+void VIFlush() {
+    if (g_configuredTicks) g_flushedTicks = g_configuredTicks;
+    g_configuredTicks = 0;
+}
 void VISetNextFrameBuffer(void*) {}
 void VISetBlack(int) {}
-void VIConfigure(const void*) {}
+void VIConfigure(const void* renderMode) {
+    if (!host_config().consoleBoot || !renderMode) return;
+    // GXRenderModeObj.viTVMode = format << 2 | interlace; format 1 is PAL (50 Hz),
+    // the others (NTSC, MPAL, EuRGB60) run 59.94 fields per second
+    const u32 format = rd32(renderMode) >> 2;
+    g_configuredTicks = format == 1 ? kField50 : kField60;
+}
 u32 VIGetRetraceCount() { return g_retraceCount; }
 
 // ------------------------------------------------------------------ pad
@@ -320,6 +387,18 @@ void PADControlMotor(int chan, u32 command) { host_rumble(chan, command == 1); }
 namespace {
 std::vector<u8> g_aram;
 u32 g_aramTop = 0;
+// ARAM DMA timing (dvd_timing): the data moves at once and the callbacks run
+// at once as before, but the DMA engine counts as busy for the transfer
+// time, Dolphin's rate measured on the console (246 CPU cycles per 32
+// bytes, about 63 MB/s), one request after the other. arq_wait_idle spends
+// that time for code that busy-waits for the transfers.
+constexpr u64 kCpuClock = 486000000;
+u64 g_arqBusyUntil = 0;
+}  // namespace
+
+void arq_wait_idle() {
+    const u64 now = os_emu_time();
+    if (g_arqBusyUntil > now) os_cpu_wait(g_arqBusyUntil - now);
 }
 
 u8* aram_base() {
@@ -355,6 +434,10 @@ void ARQPostRequest(ARQRequest* task, u32, u32 type, u32, u32 source, u32 dest, 
         if (dest + length <= ARGetSize()) std::memcpy(aram + dest, ptr<u8>(source), length);
     } else {  // ARAM -> main RAM
         if (source + length <= ARGetSize()) std::memcpy(ptr<u8>(dest), aram + source, length);
+    }
+    if (host_config().dvdTiming) {
+        const u64 cycles = static_cast<u64>(length) / 32 * 246;
+        g_arqBusyUntil = std::max(g_arqBusyUntil, os_emu_time()) + cycles * OS_TIMER_CLOCK / kCpuClock;
     }
     if (callback) {
         callback(addr(task));

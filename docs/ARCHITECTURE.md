@@ -95,7 +95,16 @@ their callbacks, as asynchronous hardware calls did. With `dvd_timing` a read
 completes when the console's drive would have finished it instead: the files'
 disc positions come from `sys/fst.bin`, and the drive model is Dolphin's (seek
 time from the head travel, rotational latency, CAV read speed and the 1 MiB
-read-ahead buffer), so loads take as long as on the console.
+read-ahead buffer), so loads take as long as on the console. Drive
+completions run in time order with the alarms, a synchronous read waits in
+the queue like the others, and the same option times the other transfers the
+game waits for: memory card operations (the CARD library's EXI transfers at
+Dolphin's card rates, e.g. 40 KiB of system area per mount) and the sample
+uploads to ARAM (246 CPU cycles per 32 bytes), where the CPU busy-waits:
+`os_cpu_wait` lets the clock, alarms and drive go on, and the next
+`VIWaitForRetrace` makes up the retraces that passed. `--console-boot`
+(comparison runs) boots in PAL 50 Hz like the console: fields follow the
+TV mode of the game's `VIConfigure` calls until the EuRGB60 question.
 
 ## Graphics
 
@@ -157,8 +166,8 @@ input scripts are replayed there as input movies (the debug boot targets set
 by an Action Replay code), and the port's screenshots are matched against
 Dolphin's frame dumps, allowing for different load times. Cut scenes, menus,
 field areas and battles were compared this way; the port runs with
-`--dvd-timing` there, so inputs reach both games at the same moment after a
-load. `--force-seed N` resets the
+`--dvd-timing --console-boot` there, so inputs reach both games at the same
+moment after a load. `--force-seed N` resets the
 game's random state every frame, like an Action Replay code that writes the
 seed in Dolphin, so both runs make the same random decisions. Note that
 Dolphin skips CPU access to the EFB by default (Z peeks return 0, which hides

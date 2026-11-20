@@ -13,7 +13,8 @@ struct HostConfig {
     bool fullscreen = false;
     bool stretch = false;
     bool deflicker = false;    // the console's vertical filter on the display copy
-    bool dvdTiming = false;    // disc reads take as long as on the console's drive
+    bool dvdTiming = false;    // disc reads and memory card transfers take as long as on the console
+    bool consoleBoot = false;  // boot in PAL 50 Hz like the console until the EuRGB60 prompt (comparison runs)
     int language = 0;          // OSGetLanguage value: 0 English, 1 German, 2 French
     int windowWidth = 1280;
     int windowHeight = 960;

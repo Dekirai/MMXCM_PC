@@ -3,6 +3,7 @@
 // or (dvd_timing) when the console's drive would have finished them.
 #include "platform/sdk/dolphin.h"
 
+#include "common/dol.h"
 #include "common/log.h"
 #include "game/memory.h"
 #include "platform/gx/gx.h"
@@ -37,6 +38,11 @@ struct Request {
     u64 start = 0;  // drive timing: emulated time the command was issued
     u64 due = 0;    // and when it completes
     bool started = false;
+    // A synchronous read (DVDReadPrio, dvd_timing): the data is already in
+    // memory, the entry only keeps the drive busy in its place in the queue.
+    bool timingOnly = false;
+    u64 disc = 0;    // its disc offset
+    u32 serial = 0;  // and its number, to wait for it
 };
 std::deque<Request> g_queue;
 
@@ -199,7 +205,18 @@ s32 do_read(DVDFileInfo* info, void* addr, s32 length, s32 offset) {
 
 }  // namespace
 
-void DVDInit() {}
+void DVDInit() {
+    // The IPL leaves the disc header's ID block in low memory (0x80000000).
+    FILE* f = nullptr;
+    _wfopen_s(&f, (host_config().gameRoot / "sys" / "boot.bin").wstring().c_str(), L"rb");
+    if (f) {
+        DVDDiskID* id = DVDGetCurrentDiskID();
+        if (std::fread(id, 1, sizeof(DVDDiskID), f) != sizeof(DVDDiskID)) std::memset(id, 0, sizeof(DVDDiskID));
+        std::fclose(f);
+    }
+}
+
+DVDDiskID* DVDGetCurrentDiskID() { return gc<DVDDiskID>(dol::kRamBase); }
 
 namespace {
 bool open_into(const std::string& fileName, DVDFileInfo* info) {
@@ -291,12 +308,27 @@ int DVDReadAsyncPrio(DVDFileInfo* info, void* addr, s32 length, s32 offset, DVDC
 int DVDReadPrio(DVDFileInfo* info, void* addr, s32 length, s32 offset, s32) {
     forget_cancel(info);
     if (host_config().dvdTiming) {
-        // The CPU waits for these on the console; only the drive state follows.
+        // On the console the read joins the queue behind the commands issued
+        // before it (the game uses one priority) and the calling thread sleeps
+        // until the drive is done. Here the data arrives at once; the drive
+        // spends the read's time in its place in the queue, so later commands
+        // wait for it, and the caller waits as long (os_cpu_wait; not from an
+        // alarm handler or read callback).
         if (OpenFile* f = file_of(info)) {
-            const u64 now = std::max(os_emu_time(), g_driveFree);
-            const double secs = drive::read(static_cast<double>(now) / OS_TIMER_CLOCK, f->discOffset + offset,
-                                            static_cast<u64>(length));
-            g_driveFree = now + static_cast<u64>(secs * OS_TIMER_CLOCK);
+            static u32 serial = 0;
+            Request r{nullptr, nullptr, length, offset, nullptr};
+            r.start = g_callbackTime ? g_callbackTime : os_emu_time();
+            r.timingOnly = true;
+            r.disc = f->discOffset + static_cast<u32>(offset);
+            r.serial = ++serial;
+            g_queue.push_back(r);
+            auto queued = [&] {
+                return std::any_of(g_queue.begin(), g_queue.end(), [&](const Request& q) { return q.serial == r.serial; });
+            };
+            for (u64 when = 0; queued() && dvd_next_completion(&when);) {
+                const u64 now = os_emu_time();
+                if (!os_cpu_wait(when > now ? when - now : 1)) break;
+            }
         }
     }
     return do_read(info, addr, length, offset);
@@ -306,7 +338,7 @@ int DVDGetDriveStatus() { return 0; }
 // The command block is the first member of DVDFileInfo.
 int DVDCancel(void* block) {
     for (size_t i = 0; i < g_queue.size(); ++i) {
-        if (static_cast<void*>(g_queue[i].info) != block) continue;
+        if (!block || static_cast<void*>(g_queue[i].info) != block) continue;
         const Request r = g_queue[i];
         g_queue.erase(g_queue.begin() + static_cast<std::ptrdiff_t>(i));
         cancel_request(r);
@@ -316,7 +348,7 @@ int DVDCancel(void* block) {
 }
 int DVDGetCommandBlockStatus(const void* block) {
     for (const Request& r : g_queue)
-        if (static_cast<const void*>(r.info) == block) return 1;  // busy
+        if (block && static_cast<const void*>(r.info) == block) return 1;  // busy
     for (const void* b : g_canceled)
         if (b == block) return 10;  // DVD_STATE_CANCELED
     return 0;
@@ -326,41 +358,75 @@ int DVDCancelAll() {
     while (!g_queue.empty()) {
         const Request r = g_queue.front();
         g_queue.pop_front();
-        cancel_request(r);
+        if (!r.timingOnly) cancel_request(r);
     }
     return 0;
 }
 int DVDCheckDisk() { return 1; }
 
+namespace {
+// dvd_timing: the command at the head of the queue, started on the drive if
+// it was waiting (the drive takes one command at a time).
+Request* drive_head() {
+    if (g_queue.empty()) return nullptr;
+    Request& head = g_queue.front();
+    if (!head.started) {
+        head.started = true;
+        head.start = std::max(head.start, g_driveFree);
+        u64 disc = head.disc;
+        bool known = head.timingOnly;
+        if (!known) {
+            const OpenFile* f = file_of(head.info);
+            known = f != nullptr;
+            if (f) disc = f->discOffset + static_cast<u32>(head.offset);
+        }
+        // (a closed file fails after the command latency, so a callback that
+        // retries cannot stall the clock)
+        const double secs = known ? drive::read(static_cast<double>(head.start) / OS_TIMER_CLOCK, disc,
+                                                static_cast<u64>(std::max(head.length, 0)))
+                                  : drive::kCommandLatency;
+        head.due = head.start + static_cast<u64>(secs * OS_TIMER_CLOCK);
+    }
+    return &head;
+}
+
+// Completes the command at the head of the queue and runs its callback, which
+// may queue the next one.
+void complete_head(bool timing) {
+    Request r = g_queue.front();
+    g_queue.pop_front();
+    if (timing) g_driveFree = r.due;
+    if (r.timingOnly) return;
+    s32 result = do_read(r.info, r.addr, r.length, r.offset);
+    g_callbackTime = timing ? r.due : 0;
+    if (r.callback) r.callback(result, r.info);
+    g_callbackTime = 0;
+}
+}  // namespace
+
+bool dvd_next_completion(u64* when) {
+    if (!host_config().dvdTiming) return false;
+    const Request* head = drive_head();
+    if (!head) return false;
+    *when = head->due;
+    return true;
+}
+
+void dvd_complete_next() {
+    if (!g_queue.empty()) complete_head(true);
+}
+
 void dvd_process() {
-    // Callbacks may queue follow-up reads; complete them in the same retrace
-    // (with dvd_timing: those whose drive time has passed by now).
+    // Callbacks may queue follow-up reads; complete them in the same retrace.
+    // With dvd_timing the alarm loop has already completed every command the
+    // drive finished up to now, in time order; this only catches a retrace
+    // waited for from inside an alarm handler.
     const bool timing = host_config().dvdTiming;
     const u64 now = os_emu_time();
     int guard = 0;
     while (!g_queue.empty() && guard++ < 100000) {
-        if (timing) {
-            Request& head = g_queue.front();
-            if (!head.started) {
-                // the drive takes one command at a time
-                head.started = true;
-                head.start = std::max(head.start, g_driveFree);
-                const OpenFile* f = file_of(head.info);
-                const double secs = f ? drive::read(static_cast<double>(head.start) / OS_TIMER_CLOCK,
-                                                    f->discOffset + static_cast<u32>(head.offset),
-                                                    static_cast<u64>(std::max(head.length, 0)))
-                                      : 0.0;
-                head.due = head.start + static_cast<u64>(secs * OS_TIMER_CLOCK);
-            }
-            if (head.due > now) break;
-            g_driveFree = head.due;
-        }
-        Request r = g_queue.front();
-        g_queue.pop_front();
-        s32 result = do_read(r.info, r.addr, r.length, r.offset);
-        g_callbackTime = timing ? r.due : 0;
-        if (r.callback) r.callback(result, r.info);
-        g_callbackTime = 0;
+        if (timing && drive_head()->due > now) break;
+        complete_head(timing);
     }
 }
 

@@ -201,3 +201,15 @@ u32* DoCrossTalk(u32* left, u32* right, f64 a, f64 b) {
 u32 sub_8022E284(u32 offset, u32 size) {
     return mem<u32>(0x805AC464u) + offset;
 }
+
+// 80227E80 aramSyncTransferQueue
+// Waits until MusyX's ARAM upload queue is empty; sndPushGroup calls it
+// (through hwSyncSampleMem) after queueing a group's samples. The port's ARQ
+// copies at once, so the queue is empty here already; with dvd_timing the
+// CPU spends the DMA time the console's busy loop takes.
+u8* aramSyncTransferQueue() {
+    arq_wait_idle();
+    while (mem<u8>(gc<u8>(0x8059FC81))) {
+    }
+    return gc<u8>(0x8059FA00);
+}

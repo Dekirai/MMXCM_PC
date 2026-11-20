@@ -22347,16 +22347,6 @@ s32 aramUploadData(s32 a1, s32 a2, s32 a3, u32 a4, s32 a5, s32 a6) {
   return result;
 }
 
-// 80227E80 aramSyncTransferQueue
-u8* aramSyncTransferQueue() {
-    u8* result = nullptr;
-
-  result = P(P(gc<u8>(0x8059FA00)));
-  while ( mem<u8>(gc<u8>(0x8059FC81)) )
-    ;
-  return result;
-}
-
 // 80227E98 aramInit
 s32 aramInit(s32 a1) {
     s32 v2 = 0;

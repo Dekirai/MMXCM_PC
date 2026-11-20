@@ -115,8 +115,10 @@ void init() {
     g_word3910 = 0;
     g_word3914 = 1;
     g_discError = 0;
-    // The port always runs the 60 Hz (EuRGB60) timing.
-    g_mode60Hz = 1;
+    // The console starts in PAL 50 Hz (0) and switches with the EuRGB60
+    // prompt; the port runs the 60 Hz timing from the start unless
+    // --console-boot asks for the console's boot (comparison runs).
+    g_mode60Hz = host_config().consoleBoot ? 0 : 1;
     g_language = -1;
     g_errorCount = 0;
     g_bootTarget = host_config().bootTarget;

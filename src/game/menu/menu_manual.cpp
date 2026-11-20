@@ -57,8 +57,28 @@ void init_gbaradar() {
 }
 
 // 800977C0 load_gba_image__FPSc
-// Loaded the GBA program sent over the link cable; nothing to load here.
-void load_gba_image(char* state) { *state = 2; }
+// Boot step: loads the GBA program sent over the link cable into its buffer
+// and puts the inserted disc's game code into its ROM header, with the
+// header checksum to match. Nothing ever sends it here, but the read keeps
+// the boot as long as on the console.
+void load_gba_image(char* state) {
+    u8* image = &G<u8>(0x80531400);
+    if (*state == 1) {
+        if (!load_sync(0)) {
+            DVDDiskID* id = DVDGetCurrentDiskID();
+            G<u32>(0x805ABD60) = static_cast<u32>(reinterpret_cast<std::uintptr_t>(id));
+            std::memcpy(image + 0xAC, id->gameName, 4);
+            // complement check over the header bytes 0xA0..0xBC
+            u8 sum = static_cast<u8>(-0x19);
+            for (int i = 0xA0; i <= 0xBC; ++i) sum = static_cast<u8>(sum - image[i]);
+            image[0xBD] = sum;
+            ++*state;
+        }
+    } else if (*state == 0) {
+        G<s32>(0x805ABD64) = load_file("data/bin/gbaradar.bin", image);
+        ++*state;
+    }
+}
 
 // ---------------------------------------------------------- subwinhelp.o
 

@@ -330,9 +330,10 @@ void host_frame() {
         shutdown();
         std::exit(0);
     }
-    // 59.94 Hz pacing (EuRGB60 / NTSC timing).
+    // Pacing at the video field rate: 59.94 Hz (EuRGB60), or 50 Hz while a
+    // --console-boot run is still in the PAL mode it boots in.
     const u64 freq = SDL_GetPerformanceFrequency();
-    const u64 period = freq * 1001 / 60000;
+    const u64 period = freq * vi_field_ticks() / OS_TIMER_CLOCK;
     u64 now = SDL_GetPerformanceCounter();
     if (g_config.turbo || g_nextFrame == 0 || now > g_nextFrame + period * 4) {
         g_nextFrame = now + period;
@@ -813,6 +814,7 @@ int main(int argc, char** argv) {
         else if (a == "--input") g_config.inputScript = next();
         else if (a == "--turbo") g_config.turbo = true;
         else if (a == "--dvd-timing") g_config.dvdTiming = true;
+        else if (a == "--console-boot") g_config.consoleBoot = true;
         else if (a == "--shot-every") g_config.shotEvery = std::atoi(next().c_str());
         else if (a == "--shot-from") g_config.shotFrom = std::atoi(next().c_str());
         else if (a == "--trace-tasks") g_config.traceTasks = std::atoi(next().c_str());

@@ -83,8 +83,9 @@ error.
 Other `settings.ini` keys: `scale` (internal resolution factor),
 `fullscreen`, `stretch` (fill the window instead of keeping 4:3),
 `deflicker` (the console's vertical filter on the picture, softer like on a
-TV; off by default), `dvd_timing` (loading takes as long as with the
-console's disc drive; off by default, loads are near instant), `language`
+TV; off by default), `dvd_timing` (loading takes as long as on the
+console: disc drive, memory card and sound uploads; off by default, loads
+are near instant), `language`
 (console system language: 0 English, 1 German, 2 French) and `width` /
 `height` (window size).
 
@@ -126,6 +127,7 @@ fast-forwards.
 | `--debug-text`, `--trace-tasks N`, `--trace-draw N`, `--trace-gx N` | development diagnostics (`--trace-gx`: every GX draw of frame N with its blend, TEV and colour state in `mmxcm.log`) |
 | `--force-seed N` | the game's random state is reset to N every frame (comparisons with other runs) |
 | `--dvd-timing` | as `dvd_timing` in `settings.ini` |
+| `--console-boot` | boot in PAL 50 Hz like the console until the 60 Hz question, so the boot takes as long as there (comparison runs; without the question, held B at boot, the game stays at 50 Hz) |
 
 Saves go to `save/cardA/` next to the executable; the log is written to
 `mmxcm.log`.
