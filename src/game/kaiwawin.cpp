@@ -219,6 +219,7 @@ void message_panel(Kaiwa& k) {
                 200.0f, 21, 0xFFFFFFFFu, name2id("new4"), 0.0f, 1.0f, type == 0 ? prio : 5);
 }
 
+// 80054F5C minibig_select_winpanel__FP13KAIWAWIN_WORK: the choice window (types 4/5 small, 8/9 big)
 void select_panel(Kaiwa& k) {
     u8 type = k.type();
     k.shine() = static_cast<s16>(k.shine() + 4);

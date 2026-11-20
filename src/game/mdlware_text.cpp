@@ -303,6 +303,7 @@ void* make_tag2(s16 x, s16 y, s16 lineStep, s16 centerX, s16 centerY, u64 mesId,
     return &g_tag;
 }
 
+// 800260EC draw_moji__FP6cmd_st
 static void draw_moji_cmd(cmd_st* c) {
     draw_moji2(c->at<s16>(8), c->at<s16>(10), c->at<u16>(12), c->at<s16>(14), c->at<s16>(16), c->at<s16>(18));
 }

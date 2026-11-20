@@ -284,6 +284,7 @@ s16 stick_level(s8 x, s8 y, s32 div) {
 }
 }  // namespace
 
+// 8001290C _get_control__Fi
 void get_control(s32 chan) {
     PADStatus& ps = g_padStatus[chan];
     PadState& p = g_pad[chan];
