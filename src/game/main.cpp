@@ -22,6 +22,49 @@ void run_static_initializers() {
         }
     }
 }
+
+// Drive keep-alive: about every 52 frames a 32-byte read from the start of
+// data/tuto.arc. The state starts at 0 with the BSS and nothing else in
+// main.dol writes these variables, so it runs from boot for good (states 4
+// and up or below 0 would stop it, but are never set). With --dvd-timing the
+// reads move the drive head and refill the read-ahead buffer between the
+// game's loads, as on the console.
+MMX_BSS(u8[32], g_keepAliveBuf, 0x8051DAA0);
+MMX_BSS(DVDFileInfo, g_keepAliveFile, 0x8051DAC0);
+MMX_BSS(s32, g_keepAliveState, 0x805ABCB8);  // 0 boot wait, 1 open + read, 2 reading, 3 pause
+MMX_BSS(volatile s32, g_keepAliveDone, 0x805ABCBC);
+MMX_BSS(s32, g_keepAliveCount, 0x805ABCC0);
+
+// 80023AD4 sub_80023AD4: callback of the keep-alive read
+void keep_alive_done(s32, DVDFileInfo*) { g_keepAliveDone = 1; }
+
+// 800239B4 sub_800239B4: the drive keep-alive, called every logic frame
+void dvd_keep_alive() {
+    const s32 state = g_keepAliveState;
+    if (state == 2) {
+        if (g_keepAliveDone == 1) {
+            DVDClose(&g_keepAliveFile);
+            g_keepAliveCount = 0;
+            ++g_keepAliveState;
+        }
+    } else if (state > 2) {
+        if (state < 4 && ++g_keepAliveCount > 50) {
+            g_keepAliveState = 1;
+            g_keepAliveCount = 0;
+        }
+    } else if (state == 0) {
+        if (++g_keepAliveCount > 60) {
+            g_keepAliveCount = 0;
+            g_keepAliveState = state + 1;
+        }
+    } else if (state > 0) {  // 1; a negative state does nothing
+        if (DVDOpen("data/tuto.arc", &g_keepAliveFile) == 1) {
+            g_keepAliveDone = 0;
+            DVDReadAsyncPrio(&g_keepAliveFile, g_keepAliveBuf, 32, 0, keep_alive_done, 2);
+            ++g_keepAliveState;
+        }
+    }
+}
 }  // namespace
 
 void init() {
@@ -196,6 +239,9 @@ int game_main() {
                 ++g_frameCount;
                 if (!g_pauseCount) ++g_gameFrames;
             }
+            // Also called in the 420-frame wait of the disc error branch,
+            // which the port does not have: its drive never reports an error.
+            dvd_keep_alive();
             if (g_mode60Hz) break;
             if (g_frameCount % 6) break;
             // 50 Hz: every sixth logic frame is not drawn.
