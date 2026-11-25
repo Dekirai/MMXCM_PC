@@ -1,4 +1,4 @@
-// SDL3 host: window, OpenGL context, frame pacing, input, settings, first-start setup
+// SDL3 host: window, OpenGL context, frame pacing, events and hotkeys, first-start setup
 // (disc image extraction), entry point.
 #include "platform/host.h"
 
@@ -8,22 +8,28 @@
 #include "platform/disc_image.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_present.h"
+#include "platform/input.h"
 #include "platform/crash.h"
+#include "platform/overlay.h"
 #include "platform/png.h"
 #include "platform/sdk/dolphin.h"
+#include "platform/settings.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
 #include <fstream>
+#include <initializer_list>
 #include <iterator>
-#include <map>
 #include <mutex>
-#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -39,15 +45,17 @@ SDL_GLContext g_context = nullptr;
 bool g_quit = false;
 u32 g_frames = 0;
 u64 g_nextFrame = 0;
-SDL_Gamepad* g_pads[4] = {};
-
-struct ScriptEvent {
-    u32 frame;
-    u16 buttons;
-    s8 stickX, stickY;
-    u32 duration;
-};
-std::vector<ScriptEvent> g_script;
+bool g_ffActive = false;   // the fast-forward key is held or switched on (separate from --turbo)
+int g_swapInterval = 0;    // the SDL_GL_SetSwapInterval value in use
+u32 g_requests = 0;        // HostRequest bits for the next frame boundary
+int g_requestedScale = 0;
+int g_testMenuFrame = -1;  // --open-settings: paused menu frames so far (-1: not running)
+bool g_pauseKey = false;   // paused with the pause key
+bool g_focused = true;     // the window has the keyboard focus (as far as focus events said)
+bool g_cursorHidden = false;
+u64 g_mouseMoved = 0;      // SDL_GetTicks of the last mouse motion (hide_cursor)
+SDL_Rect g_windowRect{kNoWindowPos, kNoWindowPos, 0, 0};  // last normal window position and size
+std::filesystem::path g_logDir;  // the working directory at start (mmxcm.log)
 
 std::string utf8(const std::filesystem::path& p) {
     const std::u8string s = p.u8string();
@@ -63,87 +71,304 @@ std::filesystem::path exe_dir() {
     return base ? path_from_utf8(base) : std::filesystem::current_path();
 }
 
-void load_settings() {
-    std::ifstream in(exe_dir() / "settings.ini");
-    std::string line;
-    while (std::getline(in, line)) {
-        auto eq = line.find('=');
-        if (eq == std::string::npos || line[0] == '#' || line[0] == ';') continue;
-        std::string key = line.substr(0, eq), value = line.substr(eq + 1);
-        while (!value.empty() && (value.back() == '\r' || value.back() == ' ')) value.pop_back();
-        if (key == "path") g_config.gameRoot = std::filesystem::u8path(value);
-        else if (key == "scale") g_config.renderScale = std::atoi(value.c_str());
-        else if (key == "fullscreen") g_config.fullscreen = value == "1" || value == "true";
-        else if (key == "stretch") g_config.stretch = value == "1" || value == "true";
-        else if (key == "deflicker") g_config.deflicker = value == "1" || value == "true";
-        else if (key == "dvd_timing") g_config.dvdTiming = value == "1" || value == "true";
-        else if (key == "language") g_config.language = std::atoi(value.c_str());
-        else if (key == "width") g_config.windowWidth = std::atoi(value.c_str());
-        else if (key == "height") g_config.windowHeight = std::atoi(value.c_str());
-    }
-}
-
-u16 button_from_name(const std::string& n) {
-    static const std::map<std::string, u16> names = {
-        {"LEFT", PAD_BUTTON_LEFT}, {"RIGHT", PAD_BUTTON_RIGHT}, {"DOWN", PAD_BUTTON_DOWN}, {"UP", PAD_BUTTON_UP},
-        {"Z", PAD_TRIGGER_Z},      {"R", PAD_TRIGGER_R},        {"L", PAD_TRIGGER_L},      {"A", PAD_BUTTON_A},
-        {"B", PAD_BUTTON_B},       {"X", PAD_BUTTON_X},         {"Y", PAD_BUTTON_Y},       {"START", PAD_BUTTON_START}};
-    auto it = names.find(n);
-    return it == names.end() ? 0 : it->second;
-}
-
-// Script lines: "<frame> <BUTTON|STICK:x,y>[+...] <duration>"
-void load_script(const std::string& path) {
-    std::ifstream in(path);
-    if (!in) {
-        log_warn("cannot open input script %s", path.c_str());
-        return;
-    }
-    std::string line;
-    while (std::getline(in, line)) {
-        if (line.empty() || line[0] == '#') continue;
-        std::istringstream ss(line);
-        ScriptEvent e{};
-        std::string what;
-        ss >> e.frame >> what >> e.duration;
-        if (e.duration == 0) e.duration = 1;
-        std::istringstream parts(what);
-        std::string part;
-        while (std::getline(parts, part, '+')) {
-            if (part.rfind("STICK:", 0) == 0) {
-                int x = 0, y = 0;
-                std::sscanf(part.c_str() + 6, "%d,%d", &x, &y);
-                e.stickX = static_cast<s8>(x);
-                e.stickY = static_cast<s8>(y);
-            } else {
-                e.buttons |= button_from_name(part);
-            }
-        }
-        g_script.push_back(e);
-    }
-    log_info("input script: %zu events", g_script.size());
-}
-
-void save_screenshot(const std::string& path) {
-    std::vector<u8> rgba;
-    int w = 0, h = 0;
-    gx_screenshot_xfb(rgba, w, h);
+// Writes bottom-up RGBA8 rows as a PNG.
+bool write_png_flipped(const std::string& path, const std::vector<u8>& rgba, int w, int h) {
     std::vector<u8> flipped(rgba.size());
     for (int y = 0; y < h; ++y)
         std::memcpy(&flipped[static_cast<size_t>(y) * w * 4], &rgba[static_cast<size_t>(h - 1 - y) * w * 4],
                     static_cast<size_t>(w) * 4);
-    if (png_write_rgba(path, flipped.data(), w, h))
-        log_info("screenshot written to %s", path.c_str());
+    if (!png_write_rgba(path, flipped.data(), w, h)) return false;
+    log_info("screenshot written to %s", path.c_str());
+    return true;
+}
+
+bool save_screenshot(const std::string& path) {
+    std::vector<u8> rgba;
+    int w = 0, h = 0;
+    gx_screenshot_xfb(rgba, w, h);
+    return write_png_flipped(path, rgba, w, h);
+}
+
+PresentOptions present_options() {
+    PresentOptions o;
+    o.stretch = g_config.stretch;
+    o.integer = g_config.integerScale;
+    o.filter = g_config.screenFilter;
+    o.brightness = g_config.brightness;
+    o.gamma = g_config.gamma;
+    return o;
+}
+
+// --window-shot / --open-settings: the window picture (picture options and overlay included)
+// rendered once more into an offscreen target; a hidden window has no reliable back buffer.
+bool save_window_shot(const std::string& path) {
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(g_window, &w, &h);
+    if (w <= 0 || h <= 0) return false;
+    const unsigned target = gx_offscreen_target(w, h);
+    gx_present(w, h, present_options(), target);
+    overlay::frame();
+    overlay::render(target);
+    std::vector<u8> rgba;
+    gx_read_target(target, w, h, rgba);
+    return write_png_flipped(path, rgba, w, h);
+}
+
+// remember_window: the last normal window size and position and the fullscreen state for the next
+// start (interactive runs; settings::save never writes in automated ones).
+void remember_window() {
+    if (!g_window || !g_config.rememberWindow || g_config.automated) return;
+    const Uint64 flags = SDL_GetWindowFlags(g_window);
+    if (!(flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED | SDL_WINDOW_MINIMIZED))) {
+        SDL_Rect r{};
+        if (SDL_GetWindowPosition(g_window, &r.x, &r.y) && SDL_GetWindowSize(g_window, &r.w, &r.h) && r.w > 0 && r.h > 0)
+            g_windowRect = r;
+    }
+    if (g_windowRect.w > 0 && g_windowRect.h > 0) {
+        g_config.windowWidth = g_windowRect.w;
+        g_config.windowHeight = g_windowRect.h;
+        g_config.windowX = g_windowRect.x;
+        g_config.windowY = g_windowRect.y;
+        for (const char* key : {"width", "height", "window_x", "window_y"}) settings::changed(key);
+    }
+    settings::changed("fullscreen");  // as F11 left it in this session
 }
 
 void shutdown() {
     // (a start that fails before the renderer exists has nothing to save)
     if (!g_config.screenshotPath.empty() && g_context) save_screenshot(g_config.screenshotPath);
+    if (!g_config.windowShot.empty() && g_context) save_window_shot(g_config.windowShot);
+    remember_window();
+    if (settings::dirty()) {
+        std::string error;
+        if (!settings::save(error)) log_warn("%s", error.c_str());
+    }
+    overlay::shutdown();
     audio::shutdown();
     if (g_context) SDL_GL_DestroyContext(g_context);
     if (g_window) SDL_DestroyWindow(g_window);
     SDL_Quit();
 }
+
+// An exclusive fullscreen mode of the window's display: fullscreen_resolution (WxH, with the
+// nearest refresh rate) or the desktop mode.
+bool find_exclusive_mode(SDL_DisplayMode& out) {
+    const SDL_DisplayID display = SDL_GetDisplayForWindow(g_window);
+    const SDL_DisplayMode* desktop = SDL_GetDesktopDisplayMode(display);
+    int count = 0;
+    SDL_DisplayMode** modes = SDL_GetFullscreenDisplayModes(display, &count);
+    auto pick = [&](int w, int h, float hz) -> const SDL_DisplayMode* {
+        const SDL_DisplayMode* best = nullptr;
+        for (int i = 0; i < count; ++i)
+            if (modes[i]->w == w && modes[i]->h == h &&
+                (!best || std::fabs(modes[i]->refresh_rate - hz) < std::fabs(best->refresh_rate - hz)))
+                best = modes[i];
+        return best;
+    };
+    const SDL_DisplayMode* best = nullptr;
+    if (!g_config.fullscreenRes.empty()) {
+        int w = 0, h = 0;
+        float hz = desktop ? desktop->refresh_rate : 60.0f;
+        if (std::sscanf(g_config.fullscreenRes.c_str(), "%dx%d@%f", &w, &h, &hz) >= 2) best = pick(w, h, hz);
+        if (!best) log_warn("display mode %s not found, using the desktop mode", g_config.fullscreenRes.c_str());
+    }
+    if (!best && desktop) best = pick(desktop->w, desktop->h, desktop->refresh_rate);
+    if (best) out = *best;
+    SDL_free(modes);
+    return best != nullptr;
+}
+
+// Windowed, borderless (desktop) or exclusive fullscreen as g_config says.
+void apply_display_mode() {
+    if (!g_config.fullscreen) {
+        SDL_SetWindowFullscreen(g_window, false);
+        return;
+    }
+    SDL_DisplayMode mode{};
+    if (g_config.fullscreenMode == 1 && find_exclusive_mode(mode)) {
+        if (!SDL_SetWindowFullscreenMode(g_window, &mode)) log_warn("cannot set the display mode: %s", SDL_GetError());
+        else log_info("exclusive fullscreen %dx%d@%.2f", mode.w, mode.h, mode.refresh_rate);
+    } else {
+        SDL_SetWindowFullscreenMode(g_window, nullptr);  // borderless at the desktop resolution
+    }
+    if (!SDL_SetWindowFullscreen(g_window, true)) {
+        log_warn("cannot switch to fullscreen: %s", SDL_GetError());
+        overlay::notify("Could not switch the display mode");
+    }
+}
+
+// The swap interval follows the vsync setting; none while fast-forwarding and in automated runs.
+// The timer pacing stays the game's clock either way.
+void update_swap_interval() {
+    int want = 0;
+    if (!g_config.automated && !g_config.turbo && !g_ffActive) want = g_config.vsync == 2 ? -1 : g_config.vsync;
+    if (want == g_swapInterval) return;
+    g_swapInterval = want;
+    if (!SDL_GL_SetSwapInterval(want) && want == -1) {
+        log_info("adaptive VSync is not available: VSync on");
+        SDL_GL_SetSwapInterval(1);
+    }
+}
+
+// The window output: the display copy with the picture options, then the overlay.
+void present_window() {
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(g_window, &w, &h);
+    gx_present(w, h, present_options());
+    overlay::frame();
+    overlay::render(0);
+    update_swap_interval();
+    SDL_GL_SwapWindow(g_window);
+}
+
+// Requests from the settings menu, between frames.
+void apply_pending_actions() {
+    const u32 r = g_requests;
+    g_requests = 0;
+    if (r & kRequestDisplayMode) apply_display_mode();
+    if ((r & kRequestWindowSize) && !g_config.fullscreen) {
+        if (SDL_GetWindowFlags(g_window) & SDL_WINDOW_MAXIMIZED) SDL_RestoreWindow(g_window);
+        SDL_SetWindowSize(g_window, g_config.windowWidth, g_config.windowHeight);
+    }
+    if (r & kRequestScale) {
+        if (gx_set_scale(g_requestedScale)) {
+            g_config.renderScale = g_requestedScale;
+            settings::changed("scale");
+            std::string error;
+            if (!settings::save(error)) log_warn("%s", error.c_str());
+            overlay::notify("Internal resolution %dx", g_requestedScale);
+        } else {
+            overlay::notify("Internal resolution %dx is not possible on this graphics card", g_requestedScale);
+        }
+    }
+}
+
+// Bottom-up RGBA8 rows scaled horizontally to `dw` (linear, like the window's bilinear filter); the
+// height stays.
+std::vector<u8> scale_width(const std::vector<u8>& rgba, int w, int h, int dw) {
+    std::vector<u8> out(static_cast<size_t>(dw) * h * 4);
+    for (int x = 0; x < dw; ++x) {
+        const float u = std::clamp((x + 0.5f) * w / dw - 0.5f, 0.0f, static_cast<float>(w - 1));
+        const int x0 = static_cast<int>(u), x1 = std::min(x0 + 1, w - 1);
+        const float f = u - x0;
+        for (int y = 0; y < h; ++y) {
+            const u8* a = &rgba[(static_cast<size_t>(y) * w + x0) * 4];
+            const u8* b = &rgba[(static_cast<size_t>(y) * w + x1) * 4];
+            u8* o = &out[(static_cast<size_t>(y) * dw + x) * 4];
+            for (int c = 0; c < 4; ++c) o[c] = static_cast<u8>(std::lround(a[c] + (b[c] - a[c]) * f));
+        }
+    }
+    return out;
+}
+
+// The screenshot key: the display copy as MMXCM_PC_<date>_<time>.png in the screenshot folder (the
+// window's picture options are not in it). --screenshot and --shot-every keep their own names.
+void take_screenshot() {
+    const std::filesystem::path dir = host_screenshot_dir();
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+    localtime_s(&local, &now);
+    char stamp[64];
+    std::strftime(stamp, sizeof(stamp), "MMXCM_PC_%Y-%m-%d_%H-%M-%S", &local);
+    std::string name = std::string(stamp) + ".png";
+    for (int n = 2; std::filesystem::exists(dir / name, ec) && n < 1000; ++n)
+        name = std::string(stamp) + "_" + std::to_string(n) + ".png";
+    std::vector<u8> rgba;
+    int w = 0, h = 0;
+    gx_screenshot_xfb(rgba, w, h);
+    if (g_config.screenshot43) {
+        const int dw = h * 4 / 3;  // the 4:3 shape the window shows (640x448 is not 4:3 in pixels)
+        rgba = scale_width(rgba, w, h, dw);
+        w = dw;
+    }
+    std::vector<u8> flipped(rgba.size());
+    for (int y = 0; y < h; ++y)
+        std::memcpy(&flipped[static_cast<size_t>(y) * w * 4], &rgba[static_cast<size_t>(h - 1 - y) * w * 4],
+                    static_cast<size_t>(w) * 4);
+    if (png_write_rgba(dir / name, flipped.data(), w, h)) {
+        log_info("screenshot written to %s", utf8(dir / name).c_str());
+        overlay::notify("Screenshot saved: %s", name.c_str());
+    } else {
+        log_warn("cannot write %s", utf8(dir / name).c_str());
+        overlay::notify("Could not save the screenshot in %s", utf8(dir).c_str());
+    }
+}
+
+// Keys come first to a binding the settings menu waits for (any key but F1), then to the hotkeys
+// that also work with the menu open (F1, fullscreen), then to the open menu, then to the others.
+void key_down(const SDL_Event& ev) {
+    const SDL_Keycode key = ev.key.key;
+    const u16 sc = static_cast<u16>(ev.key.scancode);
+    const bool altEnter = key == SDLK_RETURN && (ev.key.mod & SDL_KMOD_ALT);
+    if (key == SDLK_F1 && overlay::enabled()) {
+        if (!ev.key.repeat) overlay::toggle_menu();
+        return;
+    }
+    if (overlay::capture_event(ev)) return;
+    if (input::is_hotkey(input::kHotkeyFullscreen, sc) || altEnter) {
+        // (not while the menu asks whether to keep a display mode: Keep / Revert act on that one)
+        if (!ev.key.repeat && !settings_menu::confirm_open()) {
+            g_config.fullscreen = !g_config.fullscreen;  // for this session (not saved)
+            apply_display_mode();
+            // Return is the GameCube A button: not before it was released
+            if (altEnter) host_mask_held_inputs();
+        }
+        return;
+    }
+    if (overlay::handle_event(ev)) return;  // the open menu takes every other key
+    if (input::is_hotkey(input::kHotkeyScreenshot, sc)) {
+        if (!ev.key.repeat) take_screenshot();
+    } else if (input::is_hotkey(input::kHotkeyFastForward, sc)) {
+        if (g_config.ffMode == 0) g_ffActive = true;  // hold
+        else if (!ev.key.repeat) g_ffActive = !g_ffActive;
+    } else if (input::is_hotkey(input::kHotkeyPause, sc)) {
+        if (!ev.key.repeat) {
+            g_pauseKey = !g_pauseKey;
+            log_info(g_pauseKey ? "paused" : "continued");
+        }
+    }
+}
+
+// The window got or lost the keyboard focus: pause_on_focus_loss, mute_in_background, hide_cursor.
+void focus_changed(bool focused) {
+    g_focused = focused;
+    g_mouseMoved = SDL_GetTicks();
+    // (a held fast-forward key can miss its release while another window has the focus)
+    if (g_config.ffMode == 0 && g_ffActive) g_ffActive = focused && input::hotkey_held(input::kHotkeyFastForward, 0);
+}
+
+// The last size and position of the window while it was neither fullscreen, maximized nor
+// minimized (remember_window).
+void note_window_rect() {
+    if (SDL_GetWindowFlags(g_window) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED | SDL_WINDOW_MINIMIZED)) return;
+    SDL_Rect r{};
+    if (SDL_GetWindowPosition(g_window, &r.x, &r.y) && SDL_GetWindowSize(g_window, &r.w, &r.h) && r.w > 0 && r.h > 0)
+        g_windowRect = r;
+}
+
+// The output volume and speed: volume, mute_in_background, mute_fast_forward, ff_speed. At the
+// defaults nothing is called (audio.cpp).
+void update_audio() {
+    const bool mute = (g_config.muteInBackground && !g_focused) || (g_config.muteFastForward && g_ffActive);
+    const float volume = g_config.volume / 100.0f;
+    audio::set_gain(mute ? 0.0f : volume * volume);  // (squared: even steps of loudness)
+    audio::set_speed(g_ffActive && g_config.ffSpeed >= 2 && !g_config.turbo ? static_cast<float>(g_config.ffSpeed)
+                                                                           : 1.0f);
+}
+
+// hide_cursor: the cursor hides over the game 2 s after the mouse last moved; the settings menu
+// shows it (Dear ImGui sets the cursor while the menu is open).
+void update_cursor() {
+    const bool hide = g_config.hideCursor && g_focused && !overlay::menu_open() && SDL_GetTicks() - g_mouseMoved > 2000;
+    if (hide == g_cursorHidden) return;
+    g_cursorHidden = hide;
+    if (hide) SDL_HideCursor();
+    else SDL_ShowCursor();
+}
+
+bool game_paused() { return overlay::paused() || g_pauseKey || (g_config.pauseOnFocusLoss && !g_focused); }
 
 void pump_events() {
     SDL_Event ev;
@@ -151,37 +376,160 @@ void pump_events() {
         switch (ev.type) {
         case SDL_EVENT_QUIT: g_quit = true; break;
         case SDL_EVENT_GAMEPAD_ADDED: {
-            SDL_Gamepad* pad = SDL_OpenGamepad(ev.gdevice.which);
-            for (auto& slot : g_pads)
-                if (!slot) {
-                    slot = pad;
-                    break;
-                }
-            break;
-        }
-        case SDL_EVENT_GAMEPAD_REMOVED:
-            for (auto& slot : g_pads)
-                if (slot && SDL_GetGamepadID(slot) == ev.gdevice.which) {
-                    SDL_CloseGamepad(slot);
-                    slot = nullptr;
-                }
-            break;
-        case SDL_EVENT_KEY_DOWN:
-            if (ev.key.key == SDLK_F11 || (ev.key.key == SDLK_RETURN && (ev.key.mod & SDL_KMOD_ALT))) {
-                g_config.fullscreen = !g_config.fullscreen;
-                SDL_SetWindowFullscreen(g_window, g_config.fullscreen);
-            } else if (ev.key.key == SDLK_F12) {
-                save_screenshot((exe_dir() / ("screenshot_" + std::to_string(g_frames) + ".png")).string());
-            } else if (ev.key.key == SDLK_TAB) {
-                g_config.turbo = true;
+            SDL_Gamepad* pad = input::pad_added(ev.gdevice.which);
+            overlay::handle_event(ev);
+            if (pad) {
+                const char* name = SDL_GetGamepadName(pad);
+                overlay::notify("Controller connected: %s", name ? name : "controller");
             }
             break;
-        case SDL_EVENT_KEY_UP:
-            if (ev.key.key == SDLK_TAB) g_config.turbo = false;
+        }
+        case SDL_EVENT_GAMEPAD_REMOVED: {
+            const std::string name = input::pad_removed(ev.gdevice.which);
+            if (!name.empty()) overlay::notify("Controller disconnected: %s", name.c_str());
+            overlay::handle_event(ev);
             break;
-        default: break;
+        }
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+            // Back opens and closes the settings menu (the GameCube controller has no such button)
+            if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK) overlay::toggle_menu();
+            else overlay::capture_event(ev);
+            break;
+        case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: overlay::display_scale_changed(); break;
+        case SDL_EVENT_KEY_DOWN: key_down(ev); break;
+        case SDL_EVENT_KEY_UP: {
+            const u16 sc = static_cast<u16>(ev.key.scancode);
+            if (g_config.ffMode == 0 && input::is_hotkey(input::kHotkeyFastForward, sc))
+                g_ffActive = input::hotkey_held(input::kHotkeyFastForward, sc);
+            overlay::handle_event(ev);
+            break;
+        }
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            focus_changed(ev.type == SDL_EVENT_WINDOW_FOCUS_GAINED);
+            overlay::handle_event(ev);
+            break;
+        case SDL_EVENT_WINDOW_MOVED:
+        case SDL_EVENT_WINDOW_RESIZED: note_window_rect(); break;
+        case SDL_EVENT_MOUSE_MOTION:
+            g_mouseMoved = SDL_GetTicks();
+            if (!overlay::capture_event(ev)) overlay::handle_event(ev);
+            break;
+        default:
+            if (!overlay::capture_event(ev)) overlay::handle_event(ev);
+            break;
         }
     }
+}
+
+void push_key(SDL_Scancode sc, SDL_Keycode key, bool down) {
+    SDL_Event ev{};
+    ev.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+    ev.key.windowID = SDL_GetWindowID(g_window);
+    ev.key.scancode = sc;
+    ev.key.key = key;
+    ev.key.down = down;
+    SDL_PushEvent(&ev);
+}
+
+// --open-settings: each page of the settings menu for a few paused frames with a window picture
+// (settings_menu_<page>.png). On the way two bindings are captured from synthetic events: Tab for
+// Walk (a conflict with the fast-forward key, which the pages then show) and a controller's left
+// shoulder as the second input for Z. After the menu closed, the pause key pauses the game with
+// the fast-forward key held, the screenshot key saves a 4:3 picture into screenshots/ (the window
+// picture settings_menu_paused.png shows the pause, fast-forward and the notification), and the
+// pause key continues.
+void test_menu_frame() {
+    const int frame = g_testMenuFrame++;
+    auto shot = [](const char* page) { save_window_shot(std::string("settings_menu_") + page + ".png"); };
+    SDL_Event ev{};
+    switch (frame) {
+    case 0: settings_menu::test_action("graphics"); break;
+    case 8: shot("graphics"); break;
+    case 10: settings_menu::test_action("capture_walk"); break;
+    case 18: shot("capture"); break;
+    case 19:
+        ev.type = SDL_EVENT_KEY_DOWN;
+        ev.key.windowID = SDL_GetWindowID(g_window);
+        ev.key.scancode = SDL_SCANCODE_TAB;
+        ev.key.key = SDLK_TAB;
+        ev.key.down = true;
+        SDL_PushEvent(&ev);
+        break;
+    case 20: settings_menu::test_action("keyboard"); break;
+    case 28: shot("keyboard"); break;
+    case 30: settings_menu::test_action("capture_pad_z"); break;
+    case 38:
+        ev.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+        ev.gbutton.button = SDL_GAMEPAD_BUTTON_LEFT_SHOULDER;
+        ev.gbutton.down = true;
+        SDL_PushEvent(&ev);
+        break;
+    case 40: settings_menu::test_action("gamepad"); break;
+    case 48: shot("gamepad"); break;
+    case 50: settings_menu::test_action("hotkeys"); break;
+    case 58: shot("hotkeys"); break;
+    case 60: settings_menu::test_action("audio"); break;
+    case 68: shot("audio"); break;
+    case 70: settings_menu::test_action("gameplay"); break;
+    case 78: shot("gameplay"); break;
+    case 80: settings_menu::test_action("gameplay_end"); break;
+    case 88: shot("gameplay_end"); break;
+    case 90: settings_menu::test_action("about"); break;
+    case 98: shot("about"); break;
+    case 100: settings_menu::test_action("about_end"); break;
+    case 108: shot("about_end"); break;
+    case 110:
+        // (an automated run never saves these)
+        settings::set("screenshot_43", "1");
+        settings::set("hotkey_pause", "Pause");
+        overlay::close_menu();
+        push_key(SDL_SCANCODE_TAB, SDLK_TAB, true);
+        push_key(SDL_SCANCODE_PAUSE, SDLK_PAUSE, true);
+        log_info("test: pause key and fast-forward key pressed");
+        break;
+    case 116: push_key(SDL_SCANCODE_F12, SDLK_F12, true); break;
+    case 119: shot("paused"); break;
+    case 120:
+        push_key(SDL_SCANCODE_F12, SDLK_F12, false);
+        push_key(SDL_SCANCODE_TAB, SDLK_TAB, false);
+        push_key(SDL_SCANCODE_PAUSE, SDLK_PAUSE, false);
+        push_key(SDL_SCANCODE_PAUSE, SDLK_PAUSE, true);
+        push_key(SDL_SCANCODE_PAUSE, SDLK_PAUSE, false);
+        g_testMenuFrame = -1;
+        log_info("test: pause key pressed again");
+        break;
+    default: break;
+    }
+}
+
+// While the settings menu is open, or the game is paused with the pause key or in the background,
+// the game waits here, at the frame boundary: nothing of the emulated machine runs (its clock,
+// sound interrupts and drive callbacks all run on this thread).
+void pause_loop() {
+    audio::set_paused(true);
+    input::pause_rumble(true);
+    const u64 freq = SDL_GetPerformanceFrequency();
+    while (game_paused() && !g_quit) {
+        const u64 start = SDL_GetPerformanceCounter();
+        crash_note_frame();
+        pump_events();
+        apply_pending_actions();
+        update_cursor();
+        present_window();
+        if (g_testMenuFrame >= 0) test_menu_frame();
+        // about 60 Hz while paused (with VSync the swap waits already, a minimized window does
+        // not), slower while in the background
+        const u64 target = overlay::menu_open() || g_pauseKey ? 16 : 50;
+        const u64 ms = (SDL_GetPerformanceCounter() - start) * 1000 / freq;
+        if (ms < target) SDL_Delay(static_cast<u32>(target - ms));
+    }
+    // (the fast-forward key may have been released, or switched to "hold", meanwhile)
+    if (g_config.ffMode == 0 && g_ffActive) g_ffActive = input::hotkey_held(input::kHotkeyFastForward, 0);
+    input::pause_rumble(false);
+    update_audio();
+    audio::set_paused(false);
+    g_nextFrame = 0;  // no catch-up burst after the pause
 }
 
 }  // namespace
@@ -202,6 +550,35 @@ std::filesystem::path host_save_dir() {
     return dir;
 }
 
+std::filesystem::path host_exe_dir() { return exe_dir(); }
+
+void host_request(u32 requests) { g_requests |= requests; }
+
+void host_request_scale(int scale) {
+    g_requestedScale = scale;
+    g_requests |= kRequestScale;
+}
+
+int host_display_mode() { return g_config.fullscreen ? (g_config.fullscreenMode == 1 ? 2 : 1) : 0; }
+
+SDL_Window* host_window() { return g_window; }
+
+bool host_fast_forward() { return g_ffActive; }
+
+HostPause host_player_pause() {
+    if (g_pauseKey) return kPausedByKey;
+    if (g_config.pauseOnFocusLoss && !g_focused) return kPausedInBackground;
+    return kNotPaused;
+}
+
+std::filesystem::path host_screenshot_dir() {
+    if (g_config.screenshotFolder.empty()) return exe_dir() / "screenshots";
+    const std::filesystem::path p = path_from_utf8(g_config.screenshotFolder);
+    return p.is_absolute() ? p : exe_dir() / p;
+}
+
+std::filesystem::path host_log_dir() { return g_logDir.empty() ? std::filesystem::current_path() : g_logDir; }
+
 void host_fatal(const char* fmt, ...) {
     char buf[2048];
     va_list args;
@@ -215,95 +592,10 @@ void host_fatal(const char* fmt, ...) {
     std::exit(1);
 }
 
-void host_read_pad(int chan, PADStatus* s) {
-    std::memset(s, 0, sizeof(*s));
-    if (chan != 0) {
-        s->err = g_pads[chan] ? 0 : -1;  // PAD_ERR_NO_CONTROLLER
-        if (!g_pads[chan]) return;
-    }
-    int sx = 0, sy = 0;
-    u16 b = 0;
-    if (chan == 0) {
-        const bool* k = SDL_GetKeyboardState(nullptr);
-        if (k[SDL_SCANCODE_LEFT] || k[SDL_SCANCODE_A]) sx -= 100;
-        if (k[SDL_SCANCODE_RIGHT] || k[SDL_SCANCODE_D]) sx += 100;
-        if (k[SDL_SCANCODE_UP] || k[SDL_SCANCODE_W]) sy += 100;
-        if (k[SDL_SCANCODE_DOWN] || k[SDL_SCANCODE_S]) sy -= 100;
-        if (k[SDL_SCANCODE_RETURN] || k[SDL_SCANCODE_SPACE] || k[SDL_SCANCODE_K]) b |= PAD_BUTTON_A;
-        if (k[SDL_SCANCODE_BACKSPACE] || k[SDL_SCANCODE_L]) b |= PAD_BUTTON_B;
-        if (k[SDL_SCANCODE_J]) b |= PAD_BUTTON_X;
-        if (k[SDL_SCANCODE_I]) b |= PAD_BUTTON_Y;
-        if (k[SDL_SCANCODE_ESCAPE]) b |= PAD_BUTTON_START;
-        if (k[SDL_SCANCODE_Q]) b |= PAD_TRIGGER_L;
-        if (k[SDL_SCANCODE_E]) b |= PAD_TRIGGER_R;
-        if (k[SDL_SCANCODE_Z]) b |= PAD_TRIGGER_Z;
-        if (k[SDL_SCANCODE_KP_8]) b |= PAD_BUTTON_UP;
-        if (k[SDL_SCANCODE_KP_2]) b |= PAD_BUTTON_DOWN;
-        if (k[SDL_SCANCODE_KP_4]) b |= PAD_BUTTON_LEFT;
-        if (k[SDL_SCANCODE_KP_6]) b |= PAD_BUTTON_RIGHT;
-        for (const ScriptEvent& e : g_script) {
-            if (g_frames >= e.frame && g_frames < e.frame + e.duration) {
-                b |= e.buttons;
-                if (e.stickX) sx = e.stickX;
-                if (e.stickY) sy = e.stickY;
-            }
-        }
-    }
-    u8 tl = (b & PAD_TRIGGER_L) ? 200 : 0, tr = (b & PAD_TRIGGER_R) ? 200 : 0;
-    int cx = 0, cy = 0;
-    if (SDL_Gamepad* pad = g_pads[chan]) {
-        auto axis = [&](SDL_GamepadAxis a) { return SDL_GetGamepadAxis(pad, a); };
-        int ax = axis(SDL_GAMEPAD_AXIS_LEFTX) * 110 / 32767, ay = -axis(SDL_GAMEPAD_AXIS_LEFTY) * 110 / 32767;
-        if (ax * ax + ay * ay > sx * sx + sy * sy) {
-            sx = ax;
-            sy = ay;
-        }
-        cx = axis(SDL_GAMEPAD_AXIS_RIGHTX) * 110 / 32767;
-        cy = -axis(SDL_GAMEPAD_AXIS_RIGHTY) * 110 / 32767;
-        int lt = axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER) * 255 / 32767, rt = axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) * 255 / 32767;
-        if (lt > tl) tl = static_cast<u8>(lt);
-        if (rt > tr) tr = static_cast<u8>(rt);
-        if (lt > 200) b |= PAD_TRIGGER_L;
-        if (rt > 200) b |= PAD_TRIGGER_R;
-        auto btn = [&](SDL_GamepadButton gb, u16 bit) {
-            if (SDL_GetGamepadButton(pad, gb)) b |= bit;
-        };
-        btn(SDL_GAMEPAD_BUTTON_SOUTH, PAD_BUTTON_A);
-        btn(SDL_GAMEPAD_BUTTON_EAST, PAD_BUTTON_B);
-        btn(SDL_GAMEPAD_BUTTON_WEST, PAD_BUTTON_X);
-        btn(SDL_GAMEPAD_BUTTON_NORTH, PAD_BUTTON_Y);
-        btn(SDL_GAMEPAD_BUTTON_START, PAD_BUTTON_START);
-        btn(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, PAD_TRIGGER_Z);
-        btn(SDL_GAMEPAD_BUTTON_DPAD_UP, PAD_BUTTON_UP);
-        btn(SDL_GAMEPAD_BUTTON_DPAD_DOWN, PAD_BUTTON_DOWN);
-        btn(SDL_GAMEPAD_BUTTON_DPAD_LEFT, PAD_BUTTON_LEFT);
-        btn(SDL_GAMEPAD_BUTTON_DPAD_RIGHT, PAD_BUTTON_RIGHT);
-    }
-    auto clamp8 = [](int v) { return static_cast<s8>(v < -127 ? -127 : (v > 127 ? 127 : v)); };
-    s->button = b;
-    s->stickX = clamp8(sx);
-    s->stickY = clamp8(sy);
-    s->substickX = clamp8(cx);
-    s->substickY = clamp8(cy);
-    s->triggerL = tl;
-    s->triggerR = tr;
-    s->analogA = (b & PAD_BUTTON_A) ? 255 : 0;
-    s->analogB = (b & PAD_BUTTON_B) ? 255 : 0;
-    s->err = 0;
-}
-
-void host_rumble(int chan, bool on) {
-    // PAD_MOTOR_RUMBLE runs until PADControlMotor stops it; SDL ends a rumble after
-    // its duration, so request the longest one (SDL caps it at 0xFFFF ms).
-    if (chan >= 0 && chan < 4 && g_pads[chan]) SDL_RumbleGamepad(g_pads[chan], on ? 0x8000 : 0, on ? 0x8000 : 0, on ? 0xFFFFu : 0);
-}
-
 void host_frame() {
     crash_note_frame();
-    int w = 0, h = 0;
-    SDL_GetWindowSizeInPixels(g_window, &w, &h);
-    gx_present(w, h, g_config.stretch);
-    SDL_GL_SwapWindow(g_window);
+    present_window();
+    overlay::note_frame();
     ++g_frames;
     if (g_config.shotEvery && g_frames >= static_cast<u32>(g_config.shotFrom) &&
         g_frames % static_cast<u32>(g_config.shotEvery) == 0) {
@@ -326,16 +618,31 @@ void host_frame() {
         }
     }
     pump_events();
+    // test switches: a live internal resolution change, the settings menu in a hidden run
+    if (g_config.testRescaleFrame >= 0 && g_frames == static_cast<u32>(g_config.testRescaleFrame))
+        host_request_scale(g_config.testRescaleScale);
+    if (g_config.openSettingsFrame >= 0 && g_frames == static_cast<u32>(g_config.openSettingsFrame) &&
+        overlay::enabled()) {
+        overlay::open_menu();
+        g_testMenuFrame = 0;
+    }
+    apply_pending_actions();
+    update_audio();
+    update_cursor();
+    if (game_paused()) pause_loop();
     if (g_quit || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
         shutdown();
         std::exit(0);
     }
     // Pacing at the video field rate: 59.94 Hz (EuRGB60), or 50 Hz while a
-    // --console-boot run is still in the PAL mode it boots in.
+    // --console-boot run is still in the PAL mode it boots in. Fast-forward runs unpaced, or at
+    // ff_speed times the rate.
     const u64 freq = SDL_GetPerformanceFrequency();
-    const u64 period = freq * vi_field_ticks() / OS_TIMER_CLOCK;
+    u64 period = freq * vi_field_ticks() / OS_TIMER_CLOCK;
+    const bool unlimited = g_ffActive && g_config.ffSpeed < 2;
+    if (g_ffActive && !unlimited) period /= static_cast<u64>(g_config.ffSpeed);
     u64 now = SDL_GetPerformanceCounter();
-    if (g_config.turbo || g_nextFrame == 0 || now > g_nextFrame + period * 4) {
+    if (g_config.turbo || unlimited || g_nextFrame == 0 || now > g_nextFrame + period * 4) {
         g_nextFrame = now + period;
         return;
     }
@@ -375,56 +682,7 @@ namespace {
 // Stores path= in settings.ini beside the executable: path= lines are replaced, every other line
 // and comment stays as it is (with its own line ending); the key or the file is added if missing.
 bool save_settings_path(const std::filesystem::path& root, std::string& error) {
-    const std::filesystem::path file = exe_dir() / "settings.ini";
-    std::string text;
-    {
-        std::ifstream in(file, std::ios::binary);
-        if (in) text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    }
-    std::error_code ec;
-    std::filesystem::path absolute = std::filesystem::absolute(root, ec);
-    if (ec) absolute = root;
-    const std::string entry = "path=" + utf8(absolute);
-    const std::string eol = text.empty() || text.find("\r\n") != std::string::npos ? "\r\n" : "\n";
-    std::string out;
-    bool found = false;
-    for (size_t pos = 0; pos < text.size();) {
-        const size_t nl = text.find('\n', pos);
-        const size_t end = nl == std::string::npos ? text.size() : nl + 1;
-        size_t body = end;
-        while (body > pos && (text[body - 1] == '\n' || text[body - 1] == '\r')) --body;
-        if (text.compare(pos, 5, "path=") == 0) {
-            out += entry;
-            out.append(text, body, end - body);
-            found = true;
-        } else {
-            out.append(text, pos, end - pos);
-        }
-        pos = end;
-    }
-    if (!found) {
-        if (!out.empty() && out.back() != '\n') out += eol;
-        out += entry + eol;
-    }
-    std::filesystem::path temp = file;
-    temp += ".tmp";
-    {
-        std::ofstream o(temp, std::ios::binary | std::ios::trunc);
-        o.write(out.data(), static_cast<std::streamsize>(out.size()));
-        o.close();
-        if (!o) {
-            error = "cannot write " + utf8(temp);
-            std::filesystem::remove(temp, ec);
-            return false;
-        }
-    }
-    std::filesystem::rename(temp, file, ec);
-    if (ec) {
-        error = "cannot replace " + utf8(file) + ": " + ec.default_error_condition().message();
-        std::filesystem::remove(temp, ec);
-        return false;
-    }
-    return true;
+    return settings::save_path(root, error);
 }
 
 // The extraction target: absolute, without a trailing separator.
@@ -799,8 +1057,13 @@ bool first_run_setup() {
 
 int main(int argc, char** argv) {
     install_crash_handler();
-    load_settings();
+    {
+        std::error_code ec;
+        g_logDir = std::filesystem::current_path(ec);  // mmxcm.log goes there (common/log.cpp)
+    }
+    settings::load();
     bool show = false;
+    int aniso = 0;
     std::string extractImage, extractTo;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -830,8 +1093,30 @@ int main(int argc, char** argv) {
         else if (a == "--show") show = true;
         else if (a == "--extract-disc") extractImage = next();
         else if (a == "--extract-to") extractTo = next();
+        // test switches for the settings menu and the picture options
+        else if (a == "--test-settings") g_config.testSettings = true;
+        else if (a == "--test-save") g_config.testSettings = g_config.testSave = true;
+        else if (a == "--open-settings") {
+            g_config.openSettingsFrame = std::atoi(next().c_str());
+            g_config.testSettings = true;
+        }
+        else if (a == "--window-shot") g_config.windowShot = next();
+        else if (a == "--test-rescale") {
+            const std::string v = next();
+            if (std::sscanf(v.c_str(), "%d:%d", &g_config.testRescaleFrame, &g_config.testRescaleScale) != 2)
+                g_config.testRescaleFrame = -1;
+        }
+        else if (a == "--aniso") aniso = std::atoi(next().c_str());
     }
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
+    // Scripted, hidden or measuring runs: no settings menu, settings.ini is never written, and the
+    // keys added with the menu keep their defaults (--test-settings / --open-settings use them,
+    // --aniso sets one explicitly). The older keys (scale, stretch, deflicker, language,
+    // dvd_timing, fullscreen, width, height) apply as before: comparison folders use deflicker=1.
+    g_config.automated = g_config.hidden || g_config.autoExitFrames > 0 || !g_config.inputScript.empty() ||
+                         g_config.turbo || g_config.shotEvery > 0 || !g_config.screenshotPath.empty();
+    if (g_config.automated && !g_config.testSettings) settings::use_menu_defaults();
+    if (aniso > 0) g_config.anisotropy = aniso;
     if (g_config.hidden) crash_quiet_errors();
     if (!extractImage.empty()) return extract_disc_command(extractImage, extractTo);
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO)) {
@@ -855,17 +1140,47 @@ int main(int argc, char** argv) {
     // the game starts: from here on the main thread presents frames (the setup above did not)
     crash_watch_frames(true);
     if (!dol::load(g_config.gameRoot / "sys" / "main.dol", error)) host_fatal("%s", error.c_str());
-    if (!g_config.inputScript.empty()) load_script(g_config.inputScript);
+    if (!g_config.inputScript.empty()) input::load_script(g_config.inputScript);
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    g_window = SDL_CreateWindow("Mega Man X Command Mission", g_config.windowWidth, g_config.windowHeight,
-                                SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
-                                    (g_config.fullscreen ? SDL_WINDOW_FULLSCREEN : 0) |
-                                    (g_config.hidden ? SDL_WINDOW_HIDDEN : 0));
+    const SDL_WindowFlags windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY |
+                                        (g_config.fullscreen ? SDL_WINDOW_FULLSCREEN : 0) |
+                                        (g_config.hidden ? SDL_WINDOW_HIDDEN : 0);
+    // remember_window's position, if a connected display still shows the top of the window
+    // (SDL_GetDisplayForPoint returns the nearest display for a point off every display)
+    bool placed = false;
+    if (g_config.rememberWindow && g_config.windowX != kNoWindowPos && g_config.windowY != kNoWindowPos) {
+        const SDL_Point top{g_config.windowX + g_config.windowWidth / 2, g_config.windowY + 8};
+        int count = 0;
+        SDL_DisplayID* displays = SDL_GetDisplays(&count);
+        for (int i = 0; i < count && !placed; ++i) {
+            SDL_Rect r{};
+            if (SDL_GetDisplayUsableBounds(displays[i], &r) && SDL_PointInRect(&top, &r)) placed = true;
+        }
+        SDL_free(displays);
+        if (!placed) log_info("window position %d,%d is off every display: centered", g_config.windowX, g_config.windowY);
+    }
+    if (placed) {
+        const SDL_PropertiesID props = SDL_CreateProperties();
+        SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, "Mega Man X Command Mission");
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, g_config.windowX);
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, g_config.windowY);
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, g_config.windowWidth);
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, g_config.windowHeight);
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, static_cast<Sint64>(windowFlags));
+        g_window = SDL_CreateWindowWithProperties(props);
+        SDL_DestroyProperties(props);
+    } else {
+        g_window = SDL_CreateWindow("Mega Man X Command Mission", g_config.windowWidth, g_config.windowHeight,
+                                    windowFlags);
+    }
     if (!g_window) host_fatal("cannot create window: %s", SDL_GetError());
+    note_window_rect();
+    // (borderless fullscreen comes with the window flag; exclusive needs its display mode)
+    if (g_config.fullscreen && g_config.fullscreenMode == 1) apply_display_mode();
     g_context = SDL_GL_CreateContext(g_window);
     if (!g_context) host_fatal("cannot create OpenGL 3.3 context: %s", SDL_GetError());
     SDL_GL_MakeCurrent(g_window, g_context);
@@ -873,7 +1188,9 @@ int main(int argc, char** argv) {
     if (!gl_load()) host_fatal("OpenGL 3.3 is required");
     gx_init(g_config.renderScale);
     gx_set_display_filter(g_config.deflicker);
+    if (g_config.anisotropy > 1) gx_set_anisotropy(g_config.anisotropy);
     if (!g_config.hidden) audio::init();
+    if (!g_config.automated || g_config.testSettings) overlay::init(g_window, g_context);
     log_info("starting game (data: %s)", utf8(g_config.gameRoot).c_str());
     game_main();
     shutdown();

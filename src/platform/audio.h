@@ -9,6 +9,15 @@ namespace audio {
 
 void init();
 void shutdown();
+// Holds the output while the game is paused (settings menu).
+void set_paused(bool paused);
+// A sound output device is open.
+bool active();
+// Output volume (1 = as the game mixes it). Nothing is called while it stays at 1.
+void set_gain(float gain);
+// Playback speed and pitch (fast-forward at a fixed speed: the game makes the sound that much
+// faster, the output plays it that much faster). Nothing is called while it stays at 1.
+void set_speed(float ratio);
 
 // The DSP's mixed output: interleaved stereo PCM16 at 32 kHz, 5 ms blocks.
 void output_push(const s16* stereo, u32 frames);

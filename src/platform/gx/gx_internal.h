@@ -168,5 +168,7 @@ GLuint texture_get(int map);
 void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int dstW, int dstH, int fmt);
 void texture_invalidate(const void* start, u32 size);
 void texture_new_frame();
+// gx_set_scale: every EFB copy texture is reallocated at the new scale with its old contents.
+void texture_rescale_efb_copies(int oldScale, int newScale);
 
 }  // namespace gxi

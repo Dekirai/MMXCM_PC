@@ -1,0 +1,459 @@
+// The Audio, Gameplay and About tabs of the settings menu. Every option applies as it is changed
+// (the host reads them each frame), except the language and the console loading times: the game
+// reads both while it runs, so a change is saved for the next start and the running game keeps
+// the old value (settings::set). Nothing here changes the game itself.
+#include "common/log.h"
+#include "platform/audio.h"
+#include "platform/gl.h"
+#include "platform/gx/gx_present.h"
+#include "platform/host.h"
+#include "platform/input.h"
+#include "platform/menu_ui.h"
+#include "platform/overlay.h"
+#include "platform/settings.h"
+
+#include <SDL3/SDL.h>
+#include <imgui.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <initializer_list>
+#include <mutex>
+#include <string>
+
+namespace settings_tabs {
+namespace {
+
+using settings::Apply;
+using namespace menu_ui;
+
+std::string utf8(const std::filesystem::path& p) {
+    const std::u8string s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+
+void note(const char* text) {
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", text);
+    ImGui::PopTextWrapPos();
+}
+
+// A row with a checkbox for a bool setting.
+void checkbox(const char* label, const char* id, bool& value, const char* key, const char* tooltip) {
+    row(label, tooltip);
+    if (ImGui::Checkbox(id, &value)) settings::changed(key);
+    tip(tooltip);
+}
+
+// The keys of a hotkey as the player's keyboard names them ("F12", "Tab / Q"), or "not set".
+std::string hotkey_text(int hotkey) {
+    std::string text;
+    for (u16 k : host_config().controls.hotkeys[hotkey]) {
+        if (!k) continue;
+        if (!text.empty()) text += " / ";
+        text += input::key_label(k);
+    }
+    return text.empty() ? "not set" : text;
+}
+
+void reset_keys(std::initializer_list<const char*> keys) {
+    for (const char* key : keys) settings::reset(key);
+}
+
+// ---- the screenshot folder dialog (its callback can run on the dialog's own thread)
+
+struct FolderDialog {
+    std::mutex mutex;
+    bool open = false;  // waiting for the dialog
+    bool done = false;  // it answered: `path` (empty: cancelled)
+    std::string path;
+};
+FolderDialog g_dialog;
+
+void SDLCALL folder_chosen(void*, const char* const* files, int) {
+    std::lock_guard<std::mutex> lock(g_dialog.mutex);
+    if (!files) log_warn("folder dialog: %s", SDL_GetError());
+    g_dialog.path = files && files[0] ? files[0] : "";
+    g_dialog.done = true;
+}
+
+void choose_folder() {
+    {
+        std::lock_guard<std::mutex> lock(g_dialog.mutex);
+        if (g_dialog.open) return;
+        g_dialog.open = true;
+        g_dialog.done = false;
+        g_dialog.path.clear();
+    }
+    // (a trailing separator makes the dialog open the folder itself)
+    std::string start = utf8(host_screenshot_dir());
+    if (!start.empty() && start.back() != '\\' && start.back() != '/') start += '\\';
+    SDL_ShowOpenFolderDialog(folder_chosen, nullptr, host_window(), start.c_str(), false);
+}
+
+// The folder dialog's answer, once it is there.
+void poll_folder() {
+    std::string chosen;
+    {
+        std::lock_guard<std::mutex> lock(g_dialog.mutex);
+        if (!g_dialog.open || !g_dialog.done) return;
+        g_dialog.open = false;
+        chosen = g_dialog.path;
+    }
+    if (chosen.empty()) return;
+    // a folder beside the executable is stored relative to it, so the folder can move as a whole
+    std::filesystem::path p = std::filesystem::path(std::u8string(chosen.begin(), chosen.end()));
+    std::error_code ec;
+    const std::filesystem::path rel = std::filesystem::relative(p, host_exe_dir(), ec);
+    if (!ec && !rel.empty() && *rel.begin() != "..") p = rel;
+    if (settings::set("screenshot_folder", utf8(p))) overlay::notify("Screenshot folder: %s", utf8(host_screenshot_dir()).c_str());
+}
+
+bool open_folder(const std::filesystem::path& dir) {
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    if (host_open(dir)) return true;
+    overlay::notify("Could not open %s", utf8(dir).c_str());
+    return false;
+}
+
+// ---- About: the controls with their current bindings
+
+const char* stick_name(int source) {
+    static const char* const names[] = {"Left stick", "Right stick", "D-pad", "-"};
+    return names[std::clamp(source, 0, 3)];
+}
+
+std::string keys_text(int control) {
+    std::string text;
+    for (u16 k : host_config().controls.keys[control]) {
+        if (!k) continue;
+        if (!text.empty()) text += ", ";
+        text += input::key_label(k);
+    }
+    return text.empty() ? "-" : text;
+}
+
+std::string pad_text(int control) {
+    std::string text;
+    for (const input::PadSource& s : host_config().controls.pad[control]) {
+        if (s.kind == input::PadSource::kNone) continue;
+        if (!text.empty()) text += ", ";
+        text += input::source_label(s);
+    }
+    return text.empty() ? "-" : text;
+}
+
+// Four direction keys per slot as "Up/Left/Down/Right, W/A/S/D".
+std::string direction_keys_text(int up, int left, int down, int right) {
+    const input::Bindings& b = host_config().controls;
+    std::string text;
+    for (int slot = 0; slot < input::kKeySlots; ++slot) {
+        const u16 keys[4] = {b.keys[up][slot], b.keys[left][slot], b.keys[down][slot], b.keys[right][slot]};
+        if (!keys[0] && !keys[1] && !keys[2] && !keys[3]) continue;
+        if (!text.empty()) text += ", ";
+        for (int i = 0; i < 4; ++i) {
+            if (i) text += "/";
+            text += keys[i] ? input::key_label(keys[i]) : "-";
+        }
+    }
+    return text.empty() ? "-" : text;
+}
+
+std::string dpad_pad_text() {
+    const input::Bindings& b = host_config().controls;
+    const int controls[4] = {input::kDpadUp, input::kDpadLeft, input::kDpadDown, input::kDpadRight};
+    const SDL_GamepadButton buttons[4] = {SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_LEFT,
+                                          SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_RIGHT};
+    bool plain = true;
+    for (int i = 0; i < 4; ++i)
+        plain = plain && b.pad[controls[i]][0] == input::PadSource{input::PadSource::kButton, static_cast<u8>(buttons[i])} &&
+                b.pad[controls[i]][1].kind == input::PadSource::kNone;
+    if (plain) return "D-pad";
+    std::string text;
+    for (int i = 0; i < 4; ++i) {
+        if (i) text += "/";
+        text += pad_text(controls[i]);
+    }
+    return text;
+}
+
+void controls_row(const char* gc, const std::string& keyboard, const std::string& controller) {
+    ImGui::TableNextRow();
+    ImGui::TableSetColumnIndex(0);
+    ImGui::TextUnformatted(gc);
+    ImGui::TableSetColumnIndex(1);
+    ImGui::TextWrapped("%s", keyboard.c_str());
+    ImGui::TableSetColumnIndex(2);
+    ImGui::TextWrapped("%s", controller.c_str());
+}
+
+void draw_controls_overview() {
+    const input::Bindings& b = host_config().controls;
+    if (!ImGui::BeginTable("controls", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) return;
+    ImGui::TableSetupColumn("GameCube", ImGuiTableColumnFlags_WidthFixed, 150.0f * dpi);
+    ImGui::TableSetupColumn("Keyboard", ImGuiTableColumnFlags_WidthStretch, 1.2f);
+    ImGui::TableSetupColumn("Controller", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+    ImGui::TableHeadersRow();
+    using namespace input;
+    controls_row("Control stick", direction_keys_text(kStickUp, kStickLeft, kStickDown, kStickRight),
+                 stick_name(b.stick));
+    controls_row("C stick", direction_keys_text(kCStickUp, kCStickLeft, kCStickDown, kCStickRight),
+                 stick_name(b.cstick));
+    static const struct {
+        int control;
+        const char* name;
+    } buttons[] = {{kA, "A"}, {kB, "B"}, {kX, "X"}, {kY, "Y"}, {kStart, "Start"}, {kZ, "Z"}, {kL, "L"}, {kR, "R"}};
+    for (const auto& button : buttons) controls_row(button.name, keys_text(button.control), pad_text(button.control));
+    controls_row("D-pad", direction_keys_text(kDpadUp, kDpadLeft, kDpadDown, kDpadRight), dpad_pad_text());
+    if (b.keys[kWalk][0]) controls_row("Walk (hold)", keys_text(kWalk), "-");
+    ImGui::EndTable();
+
+    if (!ImGui::BeginTable("hotkeys", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) return;
+    ImGui::TableSetupColumn("Hotkey", ImGuiTableColumnFlags_WidthFixed, 150.0f * dpi);
+    ImGui::TableSetupColumn("Keys", ImGuiTableColumnFlags_WidthStretch);
+    ImGui::TableHeadersRow();
+    auto hotkey_row = [](const char* name, const std::string& keys) {
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        ImGui::TextUnformatted(name);
+        ImGui::TableSetColumnIndex(1);
+        ImGui::TextWrapped("%s", keys.c_str());
+    };
+    hotkey_row("Settings menu", "F1, the controller's Back button");
+    hotkey_row("Fullscreen", hotkey_text(kHotkeyFullscreen) + ", Alt+Enter");
+    hotkey_row("Screenshot", hotkey_text(kHotkeyScreenshot));
+    hotkey_row("Fast-forward", hotkey_text(kHotkeyFastForward) +
+                                   (host_config().ffMode == 1 ? " (press to switch on and off)" : " (hold)"));
+    hotkey_row("Pause", hotkey_text(kHotkeyPause));
+    ImGui::EndTable();
+}
+
+// A folder or file of the About tab with an Open button.
+void path_row(const char* label, const std::filesystem::path& path, bool folder, const char* tooltip) {
+    row(label, tooltip);
+    ImGui::PushID(label);
+    if (ImGui::SmallButton("Open")) {
+        if (folder) open_folder(path);
+        else if (!host_open(path)) overlay::notify("Could not open %s", utf8(path).c_str());
+    }
+    ImGui::PopID();
+    ImGui::SameLine();
+    ImGui::TextWrapped("%s", utf8(path).c_str());
+}
+
+}  // namespace
+
+// ---- Audio
+
+void draw_audio() {
+    HostConfig& c = host_config();
+    ImGui::SeparatorText("Sound");
+    if (begin_options("audio")) {
+        const char* volumeTip = "The volume of the game's music, voices, sound effects and movies.";
+        row("Volume", volumeTip);
+        if (ImGui::SliderInt("##volume", &c.volume, 0, 100, "%d %%", ImGuiSliderFlags_AlwaysClamp))
+            settings::changed("volume");
+        tip(volumeTip);
+        if (!audio::active())
+            warning_row(c.hidden ? "There is no sound output in a hidden run."
+                                 : "No sound output device was found: the game runs without sound.");
+        checkbox("Mute in the background", "##mutebg", c.muteInBackground, "mute_in_background",
+                 "No sound while another window has the focus.");
+        checkbox("Mute during fast-forward", "##muteff", c.muteFastForward, "mute_fast_forward",
+                 "No sound while the fast-forward key is active.");
+        ImGui::EndTable();
+    }
+    ImGui::Spacing();
+    note("Fast-forward at 2x, 3x or 4x plays the sound that much faster (and higher); unlimited fast-forward "
+         "skips parts of it (speed: Gameplay tab). The sound stops while the game is paused and continues where "
+         "it was.");
+}
+
+void reset_audio() { reset_keys({"volume", "mute_in_background", "mute_fast_forward"}); }
+
+// ---- Gameplay
+
+void draw_gameplay() {
+    poll_folder();
+    HostConfig& c = host_config();
+
+    ImGui::SeparatorText("Fast-forward");
+    if (begin_options("fastforward")) {
+        const char* modeTip = "Hold: the game runs faster while the key is held. Toggle: one press switches "
+                              "fast-forward on, the next one off. The key is set in Controls, Hotkeys.";
+        row("Fast-forward key", modeTip);
+        static const char* const modes[] = {"Hold", "Toggle"};
+        if (combo("##ffmode", c.ffMode, modes, 2, modeTip)) settings::changed("ff_mode");
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", hotkey_text(input::kHotkeyFastForward).c_str());
+        const char* speedTip = "Unlimited runs as fast as the computer can (the sound skips). 2x to 4x keep a "
+                               "steady speed and play the sound faster.";
+        row("Fast-forward speed", speedTip);
+        static const char* const speeds[] = {"Unlimited", "2x", "3x", "4x"};
+        int speed = c.ffSpeed < 2 ? 0 : c.ffSpeed - 1;
+        if (combo("##ffspeed", speed, speeds, 4, speedTip)) {
+            c.ffSpeed = speed == 0 ? 0 : speed + 1;
+            settings::changed("ff_speed");
+        }
+        ImGui::EndTable();
+    }
+
+    ImGui::SeparatorText("Pause");
+    if (begin_options("pause")) {
+        const char* keyTip = "Pauses the game and continues it. The key is set in Controls, Hotkeys.";
+        row("Pause key", keyTip);
+        ImGui::TextUnformatted(hotkey_text(input::kHotkeyPause).c_str());
+        tip(keyTip);
+        checkbox("Pause in the background", "##pausebg", c.pauseOnFocusLoss, "pause_on_focus_loss",
+                 "The game pauses while another window has the focus and continues when its window is in "
+                 "front again.");
+        ImGui::EndTable();
+    }
+
+    ImGui::SeparatorText("Screenshots");
+    if (begin_options("screenshots")) {
+        const char* keyTip = "Saves the game picture (without the brightness and gamma of the window) as a PNG "
+                             "file. The key is set in Controls, Hotkeys.";
+        row("Screenshot key", keyTip);
+        ImGui::TextUnformatted(hotkey_text(input::kHotkeyScreenshot).c_str());
+        tip(keyTip);
+        const char* folderTip = "Where the screenshot key saves its pictures (MMXCM_PC_<date>_<time>.png).";
+        row("Folder", folderTip);
+        ImGui::TextWrapped("%s", utf8(host_screenshot_dir()).c_str());
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(1);
+        bool waiting = false;
+        {
+            std::lock_guard<std::mutex> lock(g_dialog.mutex);
+            waiting = g_dialog.open;
+        }
+        ImGui::BeginDisabled(waiting);
+        if (ImGui::Button("Change...")) choose_folder();
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("Choose another folder.");
+        ImGui::SameLine();
+        if (ImGui::Button("Open##shots")) open_folder(host_screenshot_dir());
+        ImGui::SetItemTooltip("Shows the folder.");
+        ImGui::SameLine();
+        ImGui::BeginDisabled(c.screenshotFolder.empty());
+        if (ImGui::Button("Default##shots")) settings::reset("screenshot_folder");
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("The folder screenshots next to MMXCM_PC.exe.");
+        const char* sizeTip = "The internal resolution keeps every rendered pixel (the console's 640x448 is a little "
+                              "wider than 4:3 in pixels); 4:3 scales the width to the shape the window shows.";
+        row("Picture size", sizeTip);
+        const int scale = gx_scale(), w = 640 * scale, h = 448 * scale;
+        char internal[64], shown[64];
+        std::snprintf(internal, sizeof(internal), "Internal (%d x %d)", w, h);
+        std::snprintf(shown, sizeof(shown), "4:3 (%d x %d)", h * 4 / 3, h);
+        const char* const sizes[] = {internal, shown};
+        int size = c.screenshot43 ? 1 : 0;
+        if (combo("##shotsize", size, sizes, 2, sizeTip)) {
+            c.screenshot43 = size == 1;
+            settings::changed("screenshot_43");
+        }
+        ImGui::EndTable();
+    }
+
+    ImGui::SeparatorText("Window and on-screen display");
+    if (begin_options("window")) {
+        checkbox("Show frame rate", "##fps", c.showFps, "show_fps",
+                 "Frames per second, frame time and game speed in the top left corner.");
+        checkbox("Notifications", "##notify", c.notifications, "notifications",
+                 "Short messages at the bottom left (screenshot saved, controller connected...) and the "
+                 "fast-forward mark at the top right.");
+        checkbox("Hide mouse cursor", "##cursor", c.hideCursor, "hide_cursor",
+                 "The mouse cursor disappears over the game after 2 seconds without movement.");
+        checkbox("Remember window", "##remember", c.rememberWindow, "remember_window",
+                 "The window opens at the size and position it had when the game was closed, and in fullscreen "
+                 "if it was closed in fullscreen.");
+        ImGui::EndTable();
+    }
+
+    ImGui::SeparatorText("Game");
+    if (begin_options("game")) {
+        const char* languageTip = "The console's system language, which the game's text and voices follow. "
+                                  "Applies the next time you start the game.";
+        row("Language", languageTip);
+        static const char* const languages[] = {"English", "German", "French"};
+        int language = std::atoi(settings::next("language").c_str());
+        if (combo("##language", language, languages, 3, languageTip))
+            settings::set("language", std::to_string(language));
+        const bool languageNext = settings::next("language") != settings::get("language");
+        tag(Apply::Restart, languageNext);
+        const char* dvdTip = "Loading takes as long as on the console: disc drive, memory card and sound uploads. "
+                             "Off, loading is near instant. Applies the next time you start the game.";
+        row("Console loading times", dvdTip);
+        bool dvd = settings::next("dvd_timing") == "1";
+        if (ImGui::Checkbox("##dvdtiming", &dvd)) settings::set("dvd_timing", dvd ? "1" : "0");
+        tip(dvdTip);
+        const bool dvdNext = settings::next("dvd_timing") != settings::get("dvd_timing");
+        tag(Apply::Restart, dvdNext);
+        if (languageNext || dvdNext) warning_row("Applies the next time you start the game.");
+        ImGui::EndTable();
+    }
+}
+
+void reset_gameplay() {
+    reset_keys({"ff_mode", "ff_speed", "pause_on_focus_loss", "screenshot_folder", "screenshot_43", "show_fps",
+                "notifications", "hide_cursor", "remember_window", "language", "dvd_timing"});
+}
+
+// ---- About
+
+void draw_about() {
+    poll_folder();
+    const HostConfig& c = host_config();
+    ImGui::Text("MMXCM_PC %s", MMXCM_VERSION);
+    note("A native PC port of Mega Man X Command Mission (GameCube, PAL release GXRP08): the game's code "
+         "reconstructed in C++, not an emulator.");
+
+    ImGui::SeparatorText("System");
+    if (begin_options("system")) {
+        auto text_row = [](const char* label, const char* text) {
+            row(label, nullptr);
+            ImGui::TextWrapped("%s", text);
+        };
+        const char* renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+        const char* version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
+        text_row("Graphics card", renderer ? renderer : "?");
+        text_row("OpenGL", version ? version : "?");
+        char line[96];
+        std::snprintf(line, sizeof(line), "%dx (up to %dx on this graphics card)", gx_scale(), gx_caps().maxScale);
+        text_row("Internal resolution", line);
+        const int sdl = SDL_GetVersion();
+        std::snprintf(line, sizeof(line), "SDL %d.%d.%d, Dear ImGui %s", SDL_VERSIONNUM_MAJOR(sdl),
+                      SDL_VERSIONNUM_MINOR(sdl), SDL_VERSIONNUM_MICRO(sdl), IMGUI_VERSION);
+        text_row("Libraries", line);
+        ImGui::EndTable();
+    }
+
+    ImGui::SeparatorText("Folders");
+    if (begin_options("folders")) {
+        path_row("Game data", c.gameRoot, true, "The extracted game (path= in settings.ini).");
+        path_row("Saves", host_save_dir(), true, "Memory card saves: cardA holds the files of memory card slot A.");
+        path_row("Screenshots", host_screenshot_dir(), true, "Pictures of the screenshot key.");
+        path_row("Log", host_log_dir(), true,
+                 "mmxcm.log: what the game did in its last run; please include it in a bug report.");
+        const std::filesystem::path ini = settings::file();
+        std::error_code ec;
+        if (std::filesystem::exists(ini, ec)) path_row("Settings", ini, false, "settings.ini in a text editor.");
+        else path_row("Settings", host_exe_dir(), true, "settings.ini is created there when a setting is saved.");
+        ImGui::EndTable();
+    }
+    note("settings.ini can also be edited with a text editor while the game is closed. Edits made while it runs "
+         "take effect at the next start (the menu rewrites only the options it changed).");
+
+    ImGui::SeparatorText("Controls");
+    draw_controls_overview();
+    note("Change them in the Controls tab.");
+
+    ImGui::SeparatorText("Legal");
+    note("Mega Man X Command Mission is (c) Capcom. This project is not affiliated with or endorsed by Capcom or "
+         "Nintendo and contains none of their code or assets. Third-party licenses: THIRD_PARTY_NOTICES.txt "
+         "next to MMXCM_PC.exe.");
+}
+
+}  // namespace settings_tabs

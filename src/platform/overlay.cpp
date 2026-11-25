@@ -1,0 +1,358 @@
+// Dear ImGui overlay: lifecycle, input routing, frame rate display and notifications. The menu
+// itself is in settings_menu.cpp.
+#include "platform/overlay.h"
+
+#include "common/log.h"
+#include "platform/gl.h"
+#include "platform/gx/gx_present.h"
+#include "platform/host.h"
+#include "platform/settings.h"
+
+#include <SDL3/SDL.h>
+#include <imgui.h>
+#include <imgui_impl_opengl3.h>
+#include <imgui_impl_sdl3.h>
+#include <imgui_internal.h>
+
+#include <algorithm>
+#include <cstdarg>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+namespace overlay {
+namespace {
+
+constexpr float kFontSize = 18.0f;
+constexpr u64 kToastMs = 2500;
+constexpr u64 kHintMs = 6000;
+
+SDL_Window* g_window = nullptr;
+bool g_enabled = false;
+bool g_menuOpen = false;
+bool g_closeRequested = false;
+bool g_built = false;       // frame() built draw data for this present
+bool g_couldClose = false;  // the last menu frame had no open popup or active item: Escape / B close
+float g_dpi = 1.0f;
+
+struct Toast {
+    std::string text;
+    u64 until;  // SDL_GetTicks
+    bool hint;
+};
+std::vector<Toast> g_toasts;
+
+// frame rate display: averaged over half a second of game frames
+u64 g_lastFrame = 0, g_accum = 0;
+int g_accumFrames = 0;
+float g_fps = 0.0f, g_frameMs = 0.0f;
+
+void apply_style() {
+    ImGuiStyle& style = ImGui::GetStyle();
+    style = ImGuiStyle();
+    ImGui::StyleColorsDark(&style);
+    style.WindowRounding = 6.0f;
+    style.ChildRounding = 4.0f;
+    style.FrameRounding = 4.0f;
+    style.PopupRounding = 4.0f;
+    style.GrabRounding = 4.0f;
+    style.TabRounding = 4.0f;
+    style.WindowPadding = ImVec2(14.0f, 12.0f);
+    style.FramePadding = ImVec2(8.0f, 5.0f);
+    style.ItemSpacing = ImVec2(10.0f, 8.0f);
+    style.Colors[ImGuiCol_WindowBg].w = 0.96f;
+    style.ScaleAllSizes(g_dpi);
+    style.FontSizeBase = kFontSize;
+    style.FontScaleDpi = g_dpi;
+}
+
+void add_toast(const char* text, u64 ms, bool hint) {
+    if (g_toasts.size() >= 4) g_toasts.erase(g_toasts.begin());
+    g_toasts.push_back({text, SDL_GetTicks() + ms, hint});
+}
+
+void draw_fps() {
+    if (!host_config().showFps || g_fps <= 0.0f) return;
+    const float pad = 10.0f * g_dpi;
+    ImGui::SetNextWindowPos(ImVec2(pad, pad));
+    ImGui::SetNextWindowBgAlpha(0.55f);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
+                                   ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
+                                   ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
+    if (ImGui::Begin("##fps", nullptr, flags))
+        ImGui::Text("%.1f FPS \xC2\xB7 %.1f ms \xC2\xB7 %.0f %%", g_fps, g_frameMs, g_fps / 59.94f * 100.0f);
+    ImGui::End();
+}
+
+void draw_toasts(u64 now) {
+    if (g_toasts.empty()) return;
+    const float pad = 12.0f * g_dpi;
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    ImGui::SetNextWindowPos(ImVec2(pad, display.y - pad), ImGuiCond_Always, ImVec2(0.0f, 1.0f));
+    ImGui::SetNextWindowBgAlpha(0.7f);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
+                                   ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
+                                   ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
+    if (ImGui::Begin("##toasts", nullptr, flags)) {
+        for (const Toast& t : g_toasts) {
+            // fade out during the last 400 ms
+            const float alpha = std::min(1.0f, static_cast<float>(t.until - now) / 400.0f);
+            ImVec4 color = ImGui::GetStyleColorVec4(ImGuiCol_Text);
+            color.w *= alpha;
+            ImGui::TextColored(color, "%s", t.text.c_str());
+        }
+    }
+    ImGui::End();
+}
+
+constexpr ImGuiWindowFlags kOsdFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
+                                       ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
+                                       ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
+
+// "Paused" at the top centre (pause key, window in the background) and the fast-forward mark at
+// the top right.
+void draw_status() {
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    const float pad = 12.0f * g_dpi;
+    const HostPause pause = host_player_pause();
+    if (pause != kNotPaused && !g_menuOpen) {
+        ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, pad), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+        ImGui::SetNextWindowBgAlpha(0.75f);
+        if (ImGui::Begin("##paused", nullptr, kOsdFlags)) {
+            ImGui::TextUnformatted("Paused");
+            if (pause == kPausedByKey) {
+                const u16 key = host_config().controls.hotkeys[input::kHotkeyPause][0];
+                if (key) ImGui::TextDisabled("Press %s to continue", input::key_label(key).c_str());
+            } else {
+                ImGui::TextDisabled("The game continues when its window is in front");
+            }
+        }
+        ImGui::End();
+    }
+    if (host_fast_forward() && host_config().notifications) {
+        ImGui::SetNextWindowPos(ImVec2(display.x - pad, pad), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+        ImGui::SetNextWindowBgAlpha(0.55f);
+        if (ImGui::Begin("##fastforward", nullptr, kOsdFlags)) {
+            const int speed = host_config().ffSpeed;
+            if (speed >= 2) ImGui::Text("\xC2\xBB Fast-forward %dx", speed);
+            else ImGui::TextUnformatted("\xC2\xBB Fast-forward");
+        }
+        ImGui::End();
+    }
+}
+
+}  // namespace
+
+bool init(SDL_Window* window, void* glContext) {
+    if (g_enabled) return true;
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.IniFilename = nullptr;  // no imgui.ini: everything lives in settings.ini
+    io.LogFilename = nullptr;
+    // the menu is closed: no mouse or navigation input, the cursor stays as the game had it
+    io.ConfigFlags |= ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange;
+    // Ctrl+Tab switches the menu's tabs instead of ImGui's window switcher
+    GImGui->ConfigNavWindowingKeyNext = 0;
+    GImGui->ConfigNavWindowingKeyPrev = 0;
+    if (!ImGui_ImplSDL3_InitForOpenGL(window, glContext)) {
+        log_warn("overlay: SDL backend failed, no settings menu");
+        ImGui::DestroyContext();
+        return false;
+    }
+    if (!ImGui_ImplOpenGL3_Init("#version 330")) {
+        log_warn("overlay: OpenGL backend failed, no settings menu");
+        ImGui_ImplSDL3_Shutdown();
+        ImGui::DestroyContext();
+        return false;
+    }
+    ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_AutoAll);
+    ImFontConfig font;
+    font.SizePixels = kFontSize;
+    io.Fonts->AddFontDefaultVector(&font);
+    g_window = window;
+    g_dpi = SDL_GetWindowDisplayScale(window);
+    if (g_dpi <= 0.0f) g_dpi = 1.0f;
+    apply_style();
+    g_enabled = true;
+    if (host_config().menuHint) add_toast("Press F1 (or Back on a controller) for settings", kHintMs, true);
+    log_info("overlay: enabled (Dear ImGui %s, display scale %.2f)", IMGUI_VERSION, g_dpi);
+    return true;
+}
+
+void shutdown() {
+    if (!g_enabled) return;
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplSDL3_Shutdown();
+    ImGui::DestroyContext();
+    g_enabled = false;
+    g_menuOpen = false;
+}
+
+bool enabled() { return g_enabled; }
+
+bool handle_event(const SDL_Event& ev) {
+    if (!g_enabled) return false;
+    switch (ev.type) {
+    case SDL_EVENT_GAMEPAD_ADDED:
+    case SDL_EVENT_GAMEPAD_REMOVED:
+        ImGui_ImplSDL3_ProcessEvent(&ev);  // the backend's controller list (menu navigation)
+        return false;
+    default: break;
+    }
+    if (!g_menuOpen) return false;
+    switch (ev.type) {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+    case SDL_EVENT_TEXT_INPUT:
+    case SDL_EVENT_MOUSE_MOTION:
+    case SDL_EVENT_MOUSE_WHEEL:
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP: ImGui_ImplSDL3_ProcessEvent(&ev); return true;
+    case SDL_EVENT_WINDOW_MOUSE_ENTER:
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+    case SDL_EVENT_WINDOW_FOCUS_LOST: ImGui_ImplSDL3_ProcessEvent(&ev); return false;
+    default: return false;
+    }
+}
+
+bool capture_event(const SDL_Event& ev) {
+    if (!g_enabled || !g_menuOpen) return false;
+    return controls_menu::capture_event(ev);
+}
+
+void display_scale_changed() {
+    if (!g_enabled) return;
+    const float dpi = SDL_GetWindowDisplayScale(g_window);
+    if (dpi <= 0.0f || dpi == g_dpi) return;
+    g_dpi = dpi;
+    apply_style();
+}
+
+bool menu_open() { return g_menuOpen; }
+
+void open_menu() {
+    if (!g_enabled || g_menuOpen) return;
+    g_menuOpen = true;
+    g_couldClose = false;
+    g_closeRequested = false;
+    ImGuiIO& io = ImGui::GetIO();
+    // events were not passed on while the menu was closed: start from a clean input state
+    io.ClearEventsQueue();
+    io.ClearInputKeys();
+    io.ClearInputMouse();
+    io.ConfigFlags &= ~(ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange);
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+    float x = 0.0f, y = 0.0f;
+    SDL_GetMouseState(&x, &y);
+    io.AddMousePosEvent(x, y);
+    HostConfig& c = host_config();
+    if (c.menuHint) {
+        c.menuHint = false;
+        settings::changed("menu_hint");
+        g_toasts.erase(std::remove_if(g_toasts.begin(), g_toasts.end(), [](const Toast& t) { return t.hint; }),
+                       g_toasts.end());
+    }
+    settings_menu::opened();
+    log_info("settings menu opened");
+}
+
+void close_menu() {
+    if (!g_menuOpen) return;
+    g_menuOpen = false;
+    g_closeRequested = false;
+    settings_menu::closed();
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange;
+    io.ConfigFlags &= ~(ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad);
+    io.ClearInputKeys();
+    io.ClearInputMouse();
+    // the key or button that closed the menu must not reach the game
+    host_mask_held_inputs();
+    std::string error;
+    if (!settings::save(error)) {
+        log_warn("%s", error.c_str());
+        notify("Could not save settings.ini: %s", error.c_str());
+    }
+    g_lastFrame = 0;  // the pause is no frame time
+    log_info("settings menu closed");
+}
+
+void toggle_menu() {
+    if (g_menuOpen) close_menu();
+    else open_menu();
+}
+
+void request_close() { g_closeRequested = true; }
+
+bool paused() { return g_menuOpen; }
+
+void note_frame() {
+    if (!g_enabled) return;
+    const u64 now = SDL_GetPerformanceCounter(), freq = SDL_GetPerformanceFrequency();
+    if (g_lastFrame) {
+        g_accum += now - g_lastFrame;
+        ++g_accumFrames;
+        if (g_accum >= freq / 2) {
+            const double seconds = static_cast<double>(g_accum) / static_cast<double>(freq);
+            g_fps = static_cast<float>(g_accumFrames / seconds);
+            g_frameMs = static_cast<float>(seconds * 1000.0 / g_accumFrames);
+            g_accum = 0;
+            g_accumFrames = 0;
+        }
+    }
+    g_lastFrame = now;
+}
+
+void frame() {
+    g_built = false;
+    if (!g_enabled) return;
+    const u64 now = SDL_GetTicks();
+    g_toasts.erase(std::remove_if(g_toasts.begin(), g_toasts.end(), [&](const Toast& t) { return t.until <= now; }),
+                   g_toasts.end());
+    const bool status = host_player_pause() != kNotPaused || (host_fast_forward() && host_config().notifications);
+    if (!g_menuOpen && !host_config().showFps && g_toasts.empty() && !status) return;
+    if (g_menuOpen) controls_menu::before_frame();
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplSDL3_NewFrame();
+    ImGui::NewFrame();
+    if (g_menuOpen) {
+        // Escape or the controller's B (east) button closes the menu unless they close a popup or
+        // leave a widget (the state of the last frame: ImGui handles both while starting this one)
+        if (g_couldClose &&
+            (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
+            g_closeRequested = true;
+        const ImVec2 display = ImGui::GetIO().DisplaySize;
+        ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0, 0), display, IM_COL32(0, 0, 0, 110));
+        settings_menu::draw(g_dpi);
+        g_couldClose = !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
+    }
+    draw_fps();
+    draw_status();
+    draw_toasts(now);
+    ImGui::Render();
+    g_built = true;
+    if (g_closeRequested) close_menu();
+}
+
+void render(unsigned target) {
+    if (!g_built) return;
+    gl.BindFramebuffer(GL_FRAMEBUFFER, target);
+    // the backend saves and restores most state, but not the logic op a GX draw can leave on
+    glDisable(GL_COLOR_LOGIC_OP);
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+    gx_rebind();
+}
+
+void notify(const char* fmt, ...) {
+    if (!g_enabled || !host_config().notifications) return;
+    char text[512];
+    va_list args;
+    va_start(args, fmt);
+    std::vsnprintf(text, sizeof(text), fmt, args);
+    va_end(args);
+    add_toast(text, kToastMs, false);
+}
+
+}  // namespace overlay

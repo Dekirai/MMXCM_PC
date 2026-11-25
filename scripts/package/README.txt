@@ -37,20 +37,47 @@ Controls
   Z               Z                        right shoulder
   D-pad           numpad 8 / 2 / 4 / 6     D-pad
 
-  F11 or Alt+Enter: fullscreen    F12: screenshot    hold Tab: fast forward
+  F1 or the controller's Back button: settings menu
+  F11 or Alt+Enter: fullscreen    F12: screenshot    Pause: pause
+  hold Tab: fast forward
+
+  These are the defaults: every key, controller button and hotkey can be
+  changed in the settings menu (F1, Controls).
 
 Settings
 --------
-See the comments in settings.ini: resolution scale, window size,
-fullscreen, stretch, the console's display filter, console loading times
-and the language.
+Press F1 (or Back on a controller) for the settings menu. The game pauses
+while it is open; F1, Esc, Back or B closes it and saves the changes in
+settings.ini.
+  Graphics: display mode (windowed, borderless or exclusive fullscreen),
+  window size, VSync, internal resolution, aspect ratio, screen filter,
+  brightness, gamma, anisotropic filtering, the console's display filter.
+  Audio: volume, mute in the background, mute during fast-forward.
+  Controls: up to three keys per GameCube button, two controller inputs
+  per button (a trigger or stick direction works too), a walk key (half
+  tilt while held), keys for the C stick, which stick or the D-pad moves
+  the control stick and the C stick, button layout presets (Xbox or
+  GameCube positions, or the printed labels), a stick deadzone, rumble
+  strength, the controller for player 1, and the hotkeys. Click a slot,
+  then press the key or button; inputs bound twice are shown in orange.
+  Gameplay: fast-forward held or switched on and off, at full speed or
+  2x/3x/4x (the sound plays faster then instead of skipping); pause in the
+  background; the screenshot folder and picture size; a frame rate display,
+  notifications, hiding the mouse cursor, remembering the window; the
+  language and the console's loading times (both apply at the next start).
+  None of these change the game itself.
+  About: version, graphics card, buttons that open the game data, save,
+  screenshot and log folders and settings.ini, and the current controls.
+All keys are also explained in settings.ini itself.
 
-Saves and logs
---------------
-Memory card saves are files in save\cardA\ next to the executable. The log
-is mmxcm.log; if the game ever stops with an error, that file has the
-details (MMXCM_PC.pdb next to the executable makes them readable) - please
-include it in a bug report.
+Saves, screenshots and logs
+---------------------------
+Memory card saves are files in save\cardA\ next to the executable.
+Screenshots (F12) go to the folder screenshots next to the executable as
+MMXCM_PC_<date>_<time>.png (another folder can be chosen in the settings
+menu, Gameplay). The log is mmxcm.log; if the game ever stops with an
+error, that file has the details (MMXCM_PC.pdb next to the executable makes
+them readable) - please include it in a bug report.
 
 Legal
 -----

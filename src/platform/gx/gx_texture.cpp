@@ -1,5 +1,6 @@
 // GameCube texture decoding, texture cache and EFB copy textures.
 #include "platform/gx/gx_internal.h"
+#include "platform/gx/gx_present.h"
 
 #include "common/log.h"
 
@@ -7,6 +8,10 @@
 #include <cmath>
 #include <unordered_map>
 #include <vector>
+
+#ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
+#define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
+#endif
 
 using namespace gxi;
 
@@ -17,6 +22,7 @@ struct Entry {
     u16 width = 0, height = 0;
     u8 format = 0;
     bool efbCopy = false;
+    u8 scale = 0;  // EFB copy: the internal resolution factor its texture was made at
     const u8* tlut = nullptr;
     u64 hash = 0;
     u64 tlutHash = 0;
@@ -26,6 +32,10 @@ struct Entry {
 
 std::unordered_map<const u8*, Entry> g_cache;
 u32 g_frame = 1;
+// Forced anisotropic filtering (settings menu). The parameter is only ever written once it was
+// switched on in this run, so the original sampling stays untouched by default.
+int g_anisotropy = 1;
+bool g_anisotropyUsed = false;
 
 struct TileInfo {
     int w, h, bpp;  // tile size in texels, bits per texel
@@ -287,6 +297,12 @@ GLuint texture_get(int map) {
     // back (plus the texture object's own bias) so the same mip levels are used.
     glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS,
                     (mip && !e.efbCopy) ? t.lodBias + std::log2(static_cast<f32>(efb_scale())) : 0.0f);
+    if (g_anisotropyUsed) {
+        // only the game's own textures with a linear minification (not nearest, not EFB copies)
+        const bool linear = t.minFilter != 0 && t.minFilter != 2;
+        glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT,
+                        (linear && !e.efbCopy) ? static_cast<f32>(g_anisotropy) : 1.0f);
+    }
     return e.texture;
 }
 
@@ -295,11 +311,12 @@ void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int ds
     int scale = efb_scale();
     int texW = dstW * scale, texH = dstH * scale;
     if (!e.texture) glGenTextures(1, &e.texture);
-    if (!e.efbCopy || e.width != dstW || e.height != dstH) {
+    if (!e.efbCopy || e.width != dstW || e.height != dstH || e.scale != scale) {
         glBindTexture(GL_TEXTURE_2D, e.texture);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, texW, texH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     }
     e.efbCopy = true;
+    e.scale = static_cast<u8>(scale);
     e.width = static_cast<u16>(dstW);
     e.height = static_cast<u16>(dstH);
     static GLuint fbo = 0;
@@ -337,4 +354,36 @@ void texture_invalidate(const void* start, u32 size) {
 
 void texture_new_frame() { ++g_frame; }
 
+void texture_rescale_efb_copies(int, int newScale) {
+    static GLuint fbo[2] = {};
+    if (!fbo[0]) gl.GenFramebuffers(2, fbo);
+    glDisable(GL_SCISSOR_TEST);
+    for (auto& [address, e] : g_cache) {
+        if (!e.efbCopy || !e.texture || e.scale == newScale) continue;
+        const int ow = e.width * e.scale, oh = e.height * e.scale, w = e.width * newScale, h = e.height * newScale;
+        GLuint t = 0;
+        glGenTextures(1, &t);
+        glBindTexture(GL_TEXTURE_2D, t);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, fbo[0]);
+        gl.FramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, e.texture, 0);
+        gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[1]);
+        gl.FramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
+        gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        gl.FramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+        gl.FramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+        glDeleteTextures(1, &e.texture);
+        e.texture = t;
+        e.scale = static_cast<u8>(newScale);
+    }
+    glBindTexture(GL_TEXTURE_2D, 0);
+    efb_bind();
+}
+
 }  // namespace gxi
+
+void gx_set_anisotropy(int level) {
+    const int maxLevel = gx_caps().maxAnisotropy;
+    g_anisotropy = std::clamp(level, 1, std::max(1, maxLevel));
+    if (g_anisotropy > 1) g_anisotropyUsed = true;
+}

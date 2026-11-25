@@ -89,6 +89,93 @@ are near instant), `language`
 (console system language: 0 English, 1 German, 2 French) and `width` /
 `height` (window size).
 
+### Settings menu
+
+F1 (or a controller's Back / View button) opens the settings menu over the
+paused game; F1, Esc, Back or the controller's B button close it again, and
+the changed options are saved in `settings.ini` (comments and other lines
+stay). The Graphics tab has the display mode (windowed, borderless or
+exclusive fullscreen with its resolution and a 15 second "keep this mode?"
+check), window size presets, VSync, the internal resolution (1x to 8x,
+switched live with Apply or when the menu closes), the aspect ratio (4:3, stretched, or 4:3 at an
+integer multiple of the internal height), the screen filter (bilinear,
+nearest, or area for clean downscaling), brightness and gamma of the window
+picture, anisotropic filtering and the console display filter. Their
+`settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`),
+`fullscreen_resolution` (`1920x1080@60`, empty = desktop), `integer_scale`,
+`screen_filter` (`bilinear` / `nearest` / `area`), `brightness` and `gamma`
+(percent), `anisotropy` (1 = off, 2 … 16), `vsync` (0 off, 1 on, 2
+adaptive). Every default is the original presentation; picture options act
+on the window only, never on screenshots. There is no MSAA option yet
+(deferred): the anti-aliasing is supersampling, an internal resolution larger
+than the window with the Area screen filter (for example 3x or 4x on a 1080p
+display).
+
+The Audio tab has the master volume (`volume`, percent), mute in the
+background (`mute_in_background`) and mute during fast-forward
+(`mute_fast_forward`). The sound pauses with the game and continues where it
+was.
+
+The Controls tab rebinds the keyboard (up to three keys per GameCube input,
+keys for the C stick, and a walk key that tilts the control stick halfway
+while held), the controller (up to two inputs per button, where a trigger or
+a stick direction also works and stays analog on L and R; which stick or
+the D-pad moves the control stick and the C stick; Xbox or GameCube button
+positions or the printed labels; a radial stick deadzone; rumble on/off and
+strength with a test; the controller of player 1) and the hotkeys. A slot is
+set by clicking it and pressing the key or controller input within five
+seconds; an input bound to two things is shown in orange with a note. Keys
+are stored as SDL scancode names, i.e. by position (US layout names; the
+menu shows the names of the player's layout). Their `settings.ini` keys:
+`key_a` … `key_start`, `key_z`, `key_l`, `key_r`, `key_dpad_*`,
+`key_stick_*`, `key_cstick_*`, `key_walk`; `pad_a` … `pad_dpad_*`
+(`a`, `b`, `x`, `y` = south, east, west, north; `start`, `leftshoulder`,
+`dpup`, `lefttrigger`, `left_up` …), `pad_stick` (`left` / `right` /
+`dpad`), `pad_cstick` (also `none`), `pad_deadzone` (percent),
+`rumble`, `rumble_strength` (50 = the original), `pad_device` (SDL GUID,
+empty = first connected); `hotkey_fast_forward`, `hotkey_screenshot`,
+`hotkey_fullscreen`, `hotkey_pause`. With the defaults the controller state
+the game reads is the same as with the fixed mapping before. The rumble
+stops while the menu is open and continues afterwards.
+
+The Gameplay tab holds comfort options; none of them changes the game
+itself:
+
+- Fast-forward: the key held or switched on and off (`ff_mode` = `hold` /
+  `toggle`), and its speed (`ff_speed`: 0 = as fast as possible, where the
+  sound skips; 2, 3 or 4 = that many times the normal speed, the sound plays
+  that much faster and higher). A mark at the top right shows it is on.
+- Pause: the pause key (Pause by default) stops the game at the next frame
+  and continues it; `pause_on_focus_loss` pauses while the window is in the
+  background. A "Paused" box shows which.
+- Screenshots: the screenshot key (F12) saves the game picture as
+  `MMXCM_PC_<date>_<time>.png` into `screenshots/` next to the executable
+  or into `screenshot_folder` (a relative folder is next to the executable
+  as well), at the internal resolution or, with `screenshot_43`, scaled to
+  the 4:3 shape the window shows (1194×896 at 2x).
+- Window and on-screen display: the frame rate display (`show_fps`),
+  notifications (`notifications`; screenshot saved, controller connected,
+  the fast-forward mark), hiding the mouse cursor over the game after two
+  seconds (`hide_cursor`) and remembering the window size, position and
+  fullscreen state at exit (`remember_window`, which writes `width`,
+  `height`, `window_x`, `window_y`, `fullscreen`).
+- Game: the language and the console loading times (`language`,
+  `dvd_timing`). The game reads both while it runs, so a change applies the
+  next time it starts.
+
+The About tab shows the version, the graphics card and OpenGL version, opens
+the game data, save, screenshot and log folders and `settings.ini`, and lists
+the current controls.
+
+Automated runs (`--frames`, `--hidden`, `--input`, `--turbo`,
+`--shot-every`, `--screenshot`) have no menu, never write `settings.ini`
+and ignore the keys added with the menu. The older keys (`scale`, `width`,
+`height`, `fullscreen`, `stretch`, `deflicker`, `language`, `dvd_timing`,
+`path`) apply to them as before (the comparison folders set `deflicker=1`
+that way), and the menu writes some of them (Apply saves `scale` at once),
+so play from another folder than the one of comparison runs. The log of an
+automated run names each of these keys that differs from its default.
+
 ### Controls
 
 | GameCube | Keyboard | Gamepad |
@@ -104,8 +191,10 @@ are near instant), `language`
 | Z | Z | Right shoulder |
 | D-pad | Numpad 8/2/4/6 | D-pad |
 
-F11 or Alt+Enter toggles fullscreen, F12 saves a screenshot, holding Tab
-fast-forwards.
+F1 (or the controller's Back button) opens the settings menu, F11 or
+Alt+Enter toggles fullscreen, F12 saves a screenshot into `screenshots/`,
+holding Tab fast-forwards, Pause pauses. These are the defaults; everything
+but F1, Back and Alt+Enter can be rebound in F1 → Controls.
 
 ### Command line
 
@@ -128,8 +217,15 @@ fast-forwards.
 | `--force-seed N` | the game's random state is reset to N every frame (comparisons with other runs) |
 | `--dvd-timing` | as `dvd_timing` in `settings.ini` |
 | `--console-boot` | boot in PAL 50 Hz like the console until the 60 Hz question, so the boot takes as long as there (comparison runs; without the question, held B at boot, the game stays at 50 Hz) |
+| `--aniso N` | anisotropic filtering N (also in automated runs) |
+| `--test-rescale F:S` | switch the internal resolution to S after frame F (the live change of the settings menu) |
+| `--test-settings` | an automated run that still uses the settings menu keys of `settings.ini` and the overlay (never writes the file) |
+| `--test-save` | as `--test-settings`, but the menu and the exit write `settings.ini` as in a played run (to test the file round trip in a scratch folder) |
+| `--open-settings N` | as `--test-settings`, and opens the settings menu after frame N for 110 paused frames: shows each page and writes its window picture as `settings_menu_<page>.png` (graphics, capture, keyboard, gamepad, hotkeys, audio, gameplay, gameplay_end, about, about_end; `_end` is the page scrolled down), binds Tab to Walk and a controller's left shoulder to Z from synthetic events on the way (logged), then closes it. Then the pause key pauses the game with the fast-forward key held, the screenshot key saves a 4:3 picture into the screenshot folder, `settings_menu_paused.png` shows the "Paused" box, the fast-forward mark and the notification, and the pause key continues the game |
+| `--window-shot FILE` | write the window picture (picture options and overlay included) when the run ends |
 
-Saves go to `save/cardA/` next to the executable; the log is written to
+Saves go to `save/cardA/` next to the executable and the screenshot key's
+pictures to `screenshots/`; the log is written to
 `mmxcm.log`.
 
 ## Documentation

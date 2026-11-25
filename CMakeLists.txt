@@ -98,6 +98,18 @@ if(MSVC)
   endforeach()
 endif()
 
+# Dear ImGui with its SDL3 and OpenGL 3 backends: the in-game settings menu and on-screen display.
+add_library(mmxcm_imgui STATIC
+  ${imgui_src_SOURCE_DIR}/imgui.cpp ${imgui_src_SOURCE_DIR}/imgui_draw.cpp ${imgui_src_SOURCE_DIR}/imgui_tables.cpp
+  ${imgui_src_SOURCE_DIR}/imgui_widgets.cpp ${imgui_src_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
+  ${imgui_src_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp)
+target_include_directories(mmxcm_imgui PUBLIC ${imgui_src_SOURCE_DIR} ${imgui_src_SOURCE_DIR}/backends)
+target_compile_definitions(mmxcm_imgui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
+target_link_libraries(mmxcm_imgui PUBLIC SDL3::SDL3-static)
+if(MSVC)
+  target_compile_options(mmxcm_imgui PRIVATE /utf-8)
+endif()
+
 file(GLOB MMXCM_GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/game/*.cpp ${CMAKE_SOURCE_DIR}/src/game/battle/*.cpp
      ${CMAKE_SOURCE_DIR}/src/game/efc/*.cpp ${CMAKE_SOURCE_DIR}/src/game/menu/*.cpp ${CMAKE_SOURCE_DIR}/src/game/snd/*.cpp)
 file(GLOB MMXCM_PLATFORM_SOURCES CONFIGURE_DEPENDS
@@ -114,7 +126,7 @@ option(MMXCM_WIDTH_CHECK "Report mixed-size accesses to native game memory (debu
 if(MMXCM_WIDTH_CHECK)
   target_compile_definitions(mmxcm PRIVATE MMXCM_WIDTH_CHECK)
 endif()
-target_link_libraries(mmxcm PRIVATE SDL3::SDL3-static OpenGL::GL mmxcm_zstd mmxcm_zlib mmxcm_bzip2 mmxcm_lzma)
+target_link_libraries(mmxcm PRIVATE SDL3::SDL3-static OpenGL::GL mmxcm_imgui mmxcm_zstd mmxcm_zlib mmxcm_bzip2 mmxcm_lzma)
 if(MSVC)
   target_compile_options(mmxcm PRIVATE /W3 /permissive- /utf-8 /bigobj /wd4244 /wd4267 /wd4305 /Zi /Oy-)
   target_link_options(mmxcm PRIVATE /LARGEADDRESSAWARE /SUBSYSTEM:CONSOLE /DEBUG /OPT:REF /OPT:ICF)

@@ -31,6 +31,8 @@ Queue g_queue;
 std::deque<s16> g_output;  // DSP output, interleaved stereo at kRate
 SDL_AudioStream* g_out = nullptr;
 std::vector<float> g_mix;
+float g_gain = 1.0f;   // set_gain
+float g_speed = 1.0f;  // set_speed
 
 void mix(float* out, int frames) {
     std::fill(out, out + frames * 2, 0.0f);
@@ -108,6 +110,28 @@ void init() {
 void shutdown() {
     if (g_out) SDL_DestroyAudioStream(g_out);
     g_out = nullptr;
+}
+
+bool active() { return g_out != nullptr; }
+
+void set_gain(float gain) {
+    // (applied on the output stream: --dump-audio records before it)
+    if (!g_out || gain == g_gain) return;
+    g_gain = gain;
+    if (!SDL_SetAudioStreamGain(g_out, gain)) log_warn("audio: cannot set the volume: %s", SDL_GetError());
+}
+
+void set_speed(float ratio) {
+    if (!g_out || ratio == g_speed) return;
+    g_speed = ratio;
+    if (!SDL_SetAudioStreamFrequencyRatio(g_out, ratio)) log_warn("audio: cannot set the speed: %s", SDL_GetError());
+}
+
+void set_paused(bool paused) {
+    // the device stops pulling: the buffered game sound and the movie queue resume where they were
+    if (!g_out) return;
+    if (paused) SDL_PauseAudioStreamDevice(g_out);
+    else SDL_ResumeAudioStreamDevice(g_out);
 }
 
 void output_push(const s16* stereo, u32 frames) {

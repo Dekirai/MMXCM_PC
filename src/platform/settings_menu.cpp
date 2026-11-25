@@ -1,0 +1,514 @@
+// The settings menu (F1 / a controller's Back button): tabs of options over the paused game.
+// Options marked (Apply) wait for the Apply button and are carried out between frames by the host
+// (a chosen internal resolution also when the menu closes); every other option applies as it is
+// changed. Changed keys are saved when the menu closes.
+#include "common/log.h"
+#include "platform/gx/gx_present.h"
+#include "platform/host.h"
+#include "platform/menu_ui.h"
+#include "platform/overlay.h"
+#include "platform/settings.h"
+
+#include <SDL3/SDL.h>
+#include <imgui.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+namespace settings_menu {
+namespace {
+
+using settings::Apply;
+using namespace menu_ui;
+
+bool g_justOpened = false;
+int g_tab = 0;
+int g_selectTab = -1;
+int g_scrollEnd = 0;  // --open-settings: menu frames that scroll the page to its end
+
+// Display mode as the menu shows it: 0 windowed, 1 borderless, 2 exclusive fullscreen. Exclusive
+// (and its resolution) waits for Apply, then for "Keep" in the confirmation.
+int g_pendingMode = 0;
+std::string g_pendingRes;
+int g_pendingScale = 2;
+int g_seenMode = 0;          // host_display_mode() in the last menu frame (F11 switches it as well)
+bool g_confirmOpen = false;  // the "keep this display mode?" confirmation runs
+bool g_openConfirm = false;
+u64 g_confirmUntil = 0;
+struct ModeState {
+    bool fullscreen;
+    int mode;
+    std::string res;
+};
+ModeState g_previousMode{};
+bool g_openResetAll = false;
+
+ModeState current_mode() {
+    const HostConfig& c = host_config();
+    return {c.fullscreen, c.fullscreenMode, c.fullscreenRes};
+}
+
+// Sets the display mode (0 windowed, 1 borderless, 2 exclusive) and lets the host switch it.
+void set_mode(const ModeState& m, bool save) {
+    HostConfig& c = host_config();
+    if (save) {
+        if (c.fullscreen != m.fullscreen) settings::changed("fullscreen");
+        if (c.fullscreenMode != m.mode) settings::changed("fullscreen_mode");
+        if (c.fullscreenRes != m.res) settings::changed("fullscreen_resolution");
+    }
+    c.fullscreen = m.fullscreen;
+    c.fullscreenMode = m.mode;
+    c.fullscreenRes = m.res;
+    host_request(kRequestDisplayMode);
+}
+
+ModeState mode_state(int menuMode, const std::string& res) {
+    ModeState m = current_mode();
+    m.fullscreen = menuMode != 0;
+    if (menuMode != 0) m.mode = menuMode == 2 ? 1 : 0;  // windowed keeps the kind F11 switches to
+    if (menuMode == 2) m.res = res;
+    return m;
+}
+
+bool exclusive_pending() {
+    const HostConfig& c = host_config();
+    return g_pendingMode == 2 && (host_display_mode() != 2 || g_pendingRes != c.fullscreenRes);
+}
+
+bool apply_pending() { return g_pendingScale != gx_scale() || exclusive_pending(); }
+
+// The fullscreen hotkey and Alt+Enter work with the menu open too: the display mode combo follows
+// a mode the menu did not set (the menu's own changes set the config and the combo together).
+void follow_display_mode() {
+    const int mode = host_display_mode();
+    if (mode != g_seenMode && !g_confirmOpen) {
+        g_pendingMode = mode;
+        g_pendingRes = host_config().fullscreenRes;
+    }
+    g_seenMode = mode;
+}
+
+void revert_mode() {
+    g_confirmOpen = false;
+    set_mode(g_previousMode, false);
+    g_pendingMode = host_display_mode();
+    g_pendingRes = host_config().fullscreenRes;
+    overlay::notify("Display mode reverted");
+}
+
+void apply() {
+    if (g_pendingScale != gx_scale()) host_request_scale(g_pendingScale);
+    if (exclusive_pending()) {
+        g_previousMode = current_mode();
+        set_mode(mode_state(2, g_pendingRes), false);
+        g_confirmOpen = true;
+        g_openConfirm = true;
+        g_confirmUntil = SDL_GetTicks() + 15000;
+    }
+}
+
+std::string mode_text(const SDL_DisplayMode& m) {
+    char text[64];
+    std::snprintf(text, sizeof(text), "%dx%d@%g", m.w, m.h, std::round(m.refresh_rate * 100.0f) / 100.0f);
+    return text;
+}
+
+// ---- Graphics
+
+const char* const kGraphicsKeys[] = {"fullscreen", "fullscreen_mode", "fullscreen_resolution", "width", "height",
+                                     "vsync", "scale", "stretch", "integer_scale", "screen_filter", "brightness",
+                                     "gamma", "anisotropy", "deflicker"};
+
+void reset_graphics() {
+    HostConfig& c = host_config();
+    for (const char* key : kGraphicsKeys) {
+        if (std::string(key) == "scale") continue;  // waits for Apply like any scale change
+        settings::reset(key);
+    }
+    g_pendingScale = std::atoi(settings::find("scale")->defaultValue);
+    g_pendingMode = host_display_mode();
+    g_pendingRes = c.fullscreenRes;
+    host_request(kRequestDisplayMode | kRequestWindowSize);
+    gx_set_anisotropy(c.anisotropy);
+    gx_set_display_filter(c.deflicker);
+}
+
+void draw_display() {
+    HostConfig& c = host_config();
+    SDL_Window* window = host_window();
+    const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
+    if (!begin_options("display")) return;
+
+    const char* modeTip =
+        "Windowed, borderless fullscreen (at the desktop resolution) or exclusive fullscreen (switches the "
+        "display to the chosen mode). F11 or Alt+Enter switches between the window and fullscreen while playing.";
+    row("Display mode", modeTip);
+    static const char* const modes[] = {"Windowed", "Borderless fullscreen", "Exclusive fullscreen"};
+    int mode = g_pendingMode;
+    if (combo("##mode", mode, modes, 3, modeTip)) {
+        g_pendingMode = mode;
+        if (mode != 2) set_mode(mode_state(mode, c.fullscreenRes), true);
+    }
+    tag(Apply::OnApply, exclusive_pending());
+
+    if (g_pendingMode == 2) {
+        const char* resTip = "The display mode of exclusive fullscreen on the display that shows the window.";
+        row("Fullscreen resolution", resTip);
+        std::string preview = g_pendingRes.empty() ? "Desktop" : g_pendingRes;
+        if (const SDL_DisplayMode* desktop = SDL_GetDesktopDisplayMode(display))
+            if (g_pendingRes.empty()) preview = "Desktop (" + mode_text(*desktop) + ")";
+        if (ImGui::BeginCombo("##res", preview.c_str())) {
+            if (ImGui::Selectable("Desktop", g_pendingRes.empty())) g_pendingRes.clear();
+            int count = 0;
+            if (SDL_DisplayMode** list = SDL_GetFullscreenDisplayModes(display, &count)) {
+                for (int i = 0; i < count; ++i) {
+                    const std::string text = mode_text(*list[i]);
+                    if (ImGui::Selectable(text.c_str(), text == g_pendingRes)) g_pendingRes = text;
+                }
+                SDL_free(list);
+            }
+            ImGui::EndCombo();
+        }
+        tip(resTip);
+        tag(Apply::OnApply, exclusive_pending());
+    }
+
+    if (host_display_mode() == 0) {
+        const char* sizeTip = "The window size (also the size the next start opens with). The window can be "
+                              "resized freely as well.";
+        row("Window size", sizeTip);
+        static const int sizes[][2] = {{640, 480}, {960, 720}, {1280, 960}, {1600, 1200}, {1920, 1440}, {2560, 1920}};
+        int cw = 0, ch = 0;
+        SDL_GetWindowSize(window, &cw, &ch);
+        SDL_Rect usable{0, 0, 1 << 16, 1 << 16};
+        SDL_GetDisplayUsableBounds(display, &usable);
+        char preview[64];
+        std::snprintf(preview, sizeof(preview), "%d x %d", cw, ch);
+        bool preset = false;
+        for (const auto& s : sizes) preset = preset || (s[0] == cw && s[1] == ch);
+        if (!preset) std::snprintf(preview, sizeof(preview), "Custom (%d x %d)", cw, ch);
+        if (ImGui::BeginCombo("##size", preview)) {
+            for (const auto& s : sizes) {
+                char text[32];
+                std::snprintf(text, sizeof(text), "%d x %d", s[0], s[1]);
+                const bool fits = s[0] <= usable.w && s[1] <= usable.h;
+                if (ImGui::Selectable(text, s[0] == cw && s[1] == ch, fits ? 0 : ImGuiSelectableFlags_Disabled)) {
+                    c.windowWidth = s[0];
+                    c.windowHeight = s[1];
+                    settings::changed("width");
+                    settings::changed("height");
+                    host_request(kRequestWindowSize);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        tip(sizeTip);
+    }
+
+    const char* vsyncTip = "Waits for the display's refresh before showing a frame (no tearing). The game keeps "
+                           "its own 59.94 Hz timing: on a 60 Hz display one frame repeats about every 17 seconds. "
+                           "Adaptive does not hold back a late frame (falls back to On if the driver lacks it).";
+    row("VSync", vsyncTip);
+    static const char* const vsyncs[] = {"Off", "On", "Adaptive"};
+    if (combo("##vsync", c.vsync, vsyncs, 3, vsyncTip)) settings::changed("vsync");
+    const SDL_DisplayMode* current = SDL_GetCurrentDisplayMode(display);
+    if (c.vsync != 0 && current && current->refresh_rate > 0.0f && current->refresh_rate < 59.0f) {
+        char text[160];
+        std::snprintf(text, sizeof(text),
+                      "This display runs at %.2f Hz: with VSync the game runs slower and the sound can crackle.",
+                      current->refresh_rate);
+        warning_row(text);
+    }
+    ImGui::EndTable();
+}
+
+void draw_picture() {
+    HostConfig& c = host_config();
+    const GxCaps caps = gx_caps();
+    if (!begin_options("picture")) return;
+
+    const char* scaleTip = "The resolution the game is drawn at, as a multiple of the console's 640x448. Higher "
+                           "is sharper and needs more of the graphics card. Changes with the Apply button.";
+    row("Internal resolution", scaleTip);
+    char preview[64];
+    std::snprintf(preview, sizeof(preview), "%dx (%d x %d)", g_pendingScale, 640 * g_pendingScale, 448 * g_pendingScale);
+    if (ImGui::BeginCombo("##scale", preview)) {
+        for (int s = 1; s <= 8; ++s) {
+            char text[64];
+            std::snprintf(text, sizeof(text), "%dx (%d x %d)%s", s, 640 * s, 448 * s, s == 1 ? ", original" : "");
+            const bool fits = s <= caps.maxScale && gx_target_bytes(s) <= kGxTargetBudget;
+            if (ImGui::Selectable(text, s == g_pendingScale, fits ? 0 : ImGuiSelectableFlags_Disabled))
+                g_pendingScale = s;
+            if (s == g_pendingScale) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
+    tip(scaleTip);
+    tag(Apply::OnApply, g_pendingScale != gx_scale());
+    ImGui::TableNextRow();
+    ImGui::TableSetColumnIndex(1);
+    ImGui::TextDisabled("About %u MB of video memory", static_cast<unsigned>(gx_target_bytes(g_pendingScale) >> 20));
+
+    const char* aspectTip = "4:3 like the console's display, stretched to the window, or 4:3 at a whole multiple "
+                            "of the internal height (even scaling of every line; the picture can be smaller than "
+                            "the window).";
+    row("Aspect ratio", aspectTip);
+    static const char* const aspects[] = {"4:3 (original)", "Stretch to window", "4:3, integer scale"};
+    int aspect = c.stretch ? 1 : (c.integerScale ? 2 : 0);
+    if (combo("##aspect", aspect, aspects, 3, aspectTip)) {
+        if (c.stretch != (aspect == 1)) settings::changed("stretch");
+        if (c.integerScale != (aspect == 2)) settings::changed("integer_scale");
+        c.stretch = aspect == 1;
+        c.integerScale = aspect == 2;
+    }
+
+    const char* filterTip = "How the picture is scaled to the window. Bilinear is smooth, Nearest keeps sharp "
+                            "pixel edges, Area averages all covered pixels. For anti-aliasing use Area with an "
+                            "internal resolution larger than the window (for example 3x or 4x on a 1080p display).";
+    row("Screen filter", filterTip);
+    static const char* const filters[] = {"Bilinear", "Nearest (sharp pixels)", "Area (smooth downscaling)"};
+    if (combo("##filter", c.screenFilter, filters, 3, filterTip)) settings::changed("screen_filter");
+
+    const char* brightTip = "Brightness of the picture in the window (not in screenshots).";
+    row("Brightness", brightTip);
+    if (ImGui::SliderInt("##brightness", &c.brightness, 50, 150, "%d %%", ImGuiSliderFlags_AlwaysClamp))
+        settings::changed("brightness");
+    tip(brightTip);
+
+    const char* gammaTip = "Gamma of the picture in the window (not in screenshots): above 1.00 brightens the dark "
+                           "parts, below darkens them.";
+    row("Gamma", gammaTip);
+    float gamma = c.gamma / 100.0f;
+    if (ImGui::SliderFloat("##gamma", &gamma, 0.5f, 2.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) {
+        c.gamma = static_cast<int>(std::lround(gamma * 100.0f));
+        settings::changed("gamma");
+    }
+    tip(gammaTip);
+
+    if (caps.maxAnisotropy >= 2) {
+        const char* afTip = "Sharper textures on surfaces seen at a flat angle (floors, roads). Off is the console's "
+                            "filtering.";
+        row("Anisotropic filtering", afTip);
+        static const char* const levels[] = {"Off", "2x", "4x", "8x", "16x"};
+        int count = 1;
+        while (count < 5 && (1 << count) <= caps.maxAnisotropy) ++count;
+        int index = 0;
+        while (index + 1 < count && (1 << (index + 1)) <= c.anisotropy) ++index;
+        if (combo("##aniso", index, levels, count, afTip)) {
+            c.anisotropy = 1 << index;
+            gx_set_anisotropy(c.anisotropy);
+            settings::changed("anisotropy");
+        }
+    }
+
+    const char* flickerTip = "The console's vertical filter on the picture: softer, like on a TV.";
+    row("Console display filter", flickerTip);
+    if (ImGui::Checkbox("##deflicker", &c.deflicker)) {
+        gx_set_display_filter(c.deflicker);
+        settings::changed("deflicker");
+    }
+    tip(flickerTip);
+    ImGui::EndTable();
+}
+
+void draw_graphics() {
+    ImGui::SeparatorText("Display");
+    draw_display();
+    ImGui::SeparatorText("Picture");
+    draw_picture();
+}
+
+void draw_controls() { controls_menu::draw(); }
+
+struct Tab {
+    const char* name;
+    void (*draw)();
+    void (*reset)();     // Reset tab (nullptr: nothing to reset)
+    void (*resetAll)();  // Reset all
+};
+const Tab kTabs[] = {
+    {"Graphics", draw_graphics, reset_graphics, reset_graphics},
+    {"Audio", settings_tabs::draw_audio, settings_tabs::reset_audio, settings_tabs::reset_audio},
+    // (Reset tab: only the page shown, Keyboard, Gamepad or Hotkeys)
+    {"Controls", draw_controls, controls_menu::reset_page, controls_menu::reset},
+    {"Gameplay", settings_tabs::draw_gameplay, settings_tabs::reset_gameplay, settings_tabs::reset_gameplay},
+    {"About", settings_tabs::draw_about, nullptr, nullptr},
+};
+constexpr int kTabCount = static_cast<int>(sizeof(kTabs) / sizeof(kTabs[0]));
+constexpr int kControlsTab = 2;
+
+void draw_confirm_popup() {
+    if (g_openConfirm) {
+        ImGui::OpenPopup("Keep display mode?");
+        g_openConfirm = false;
+    }
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    if (ImGui::BeginPopupModal("Keep display mode?", nullptr,
+                               ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
+        const u64 now = SDL_GetTicks();
+        const int left = now >= g_confirmUntil ? 0 : static_cast<int>((g_confirmUntil - now + 999) / 1000);
+        ImGui::TextUnformatted("Keep this display mode?");
+        ImGui::Text("The previous mode comes back in %d s.", left);
+        if (ImGui::Button("Keep")) {
+            // saved only now
+            g_confirmOpen = false;
+            settings::changed("fullscreen");
+            settings::changed("fullscreen_mode");
+            settings::changed("fullscreen_resolution");
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Revert") || left == 0) {
+            revert_mode();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    } else if (g_confirmOpen) {
+        revert_mode();  // the confirmation went away without an answer
+    }
+}
+
+void draw_reset_popup() {
+    if (g_openResetAll) {
+        ImGui::OpenPopup("Reset all settings?");
+        g_openResetAll = false;
+    }
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    if (ImGui::BeginPopupModal("Reset all settings?", nullptr,
+                               ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
+        ImGui::TextUnformatted("Every option in this menu goes back to its default.");
+        ImGui::TextDisabled("The game data folder (path=) stays as it is. Language and console loading");
+        ImGui::TextDisabled("times change the next time you start the game.");
+        if (ImGui::Button("Reset all")) {
+            for (const Tab& t : kTabs)
+                if (t.resetAll) t.resetAll();
+            // the internal resolution as well, without waiting for Apply
+            if (g_pendingScale != gx_scale()) host_request_scale(g_pendingScale);
+            overlay::notify("All settings reset");
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+}
+
+void draw_footer() {
+    ImGui::Separator();
+    ImGui::BeginDisabled(!apply_pending());
+    if (ImGui::Button("Apply")) apply();
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("Carries out the changes marked (Apply).");
+    ImGui::SameLine();
+    ImGui::BeginDisabled(kTabs[g_tab].reset == nullptr);
+    if (ImGui::Button("Reset tab")) kTabs[g_tab].reset();
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip(g_tab == kControlsTab ? "Sets the bindings of the page shown (Keyboard, Gamepad or "
+                                                  "Hotkeys) to their defaults."
+                                                : "Sets the options of this tab to their defaults.");
+    ImGui::SameLine();
+    if (ImGui::Button("Reset all...")) g_openResetAll = true;
+    const char* closeText = "Close";
+    const float closeWidth = ImGui::CalcTextSize(closeText).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - closeWidth));
+    if (ImGui::Button(closeText)) overlay::request_close();
+    ImGui::SetItemTooltip("F1, Esc or the controller's Back button close the menu too. Changes are saved.");
+}
+
+}  // namespace
+
+void opened() {
+    g_justOpened = true;
+    g_pendingScale = gx_scale();
+    g_pendingMode = host_display_mode();
+    g_seenMode = g_pendingMode;
+    g_pendingRes = host_config().fullscreenRes;
+    g_confirmOpen = false;
+    g_openConfirm = false;
+    g_openResetAll = false;
+}
+
+void closed() {
+    // an unanswered display mode confirmation reverts; a chosen internal resolution is carried out
+    // (between frames, as with Apply); exclusive fullscreen needs Apply and its confirmation
+    if (g_confirmOpen) revert_mode();
+    if (g_pendingScale != gx_scale()) host_request_scale(g_pendingScale);
+    if (exclusive_pending()) overlay::notify("Exclusive fullscreen was not applied");
+    controls_menu::closed();
+}
+
+bool confirm_open() { return g_confirmOpen; }
+
+void test_action(const char* action) {
+    // "<tab>_end": the tab scrolled to its end
+    std::string name = action;
+    const bool end = name.size() > 4 && name.compare(name.size() - 4, 4, "_end") == 0;
+    if (end) name.resize(name.size() - 4);
+    for (int i = 0; i < kTabCount; ++i)
+        if (i != kControlsTab && SDL_strcasecmp(name.c_str(), kTabs[i].name) == 0) {
+            g_selectTab = i;
+            g_scrollEnd = end ? 4 : 0;
+            return;
+        }
+    g_selectTab = kControlsTab;
+    controls_menu::test_action(action);
+}
+
+void draw(float dpi) {
+    menu_ui::dpi = dpi;
+    follow_display_mode();
+    const ImGuiIO& io = ImGui::GetIO();
+    const ImVec2 size(std::min(760.0f * dpi, io.DisplaySize.x * 0.92f), std::min(600.0f * dpi, io.DisplaySize.y * 0.92f));
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always,
+                            ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(size, ImGuiCond_Always);
+    if (g_justOpened) ImGui::SetNextWindowFocus();
+    g_justOpened = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+                                   ImGuiWindowFlags_NoSavedSettings;
+    if (ImGui::Begin("Settings###settings", nullptr, flags)) {
+        // LB / RB or Ctrl+Tab switch tabs
+        if (kTabCount > 1 && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup)) {
+            const bool ctrlTab = io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Tab);
+            if (ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || (ctrlTab && io.KeyShift))
+                g_selectTab = (g_tab + kTabCount - 1) % kTabCount;
+            else if (ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) || ctrlTab)
+                g_selectTab = (g_tab + 1) % kTabCount;
+        }
+        const float footer = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y + 1.0f;
+        if (ImGui::BeginTabBar("##tabs")) {
+            for (int i = 0; i < kTabCount; ++i) {
+                const ImGuiTabItemFlags tabFlags = g_selectTab == i ? ImGuiTabItemFlags_SetSelected : 0;
+                if (ImGui::BeginTabItem(kTabs[i].name, nullptr, tabFlags)) {
+                    g_tab = i;
+                    if (ImGui::BeginChild("##page", ImVec2(0.0f, -footer), ImGuiChildFlags_NavFlattened)) {
+                        kTabs[i].draw();
+                        // (--open-settings: the scroll target applies over the next frames)
+                        if (g_scrollEnd > 0 && g_selectTab < 0) {
+                            ImGui::SetScrollY(ImGui::GetScrollMaxY());
+                            --g_scrollEnd;
+                        }
+                    }
+                    ImGui::EndChild();
+                    ImGui::EndTabItem();
+                }
+            }
+            ImGui::EndTabBar();
+        }
+        g_selectTab = -1;
+        draw_footer();
+        draw_confirm_popup();
+        draw_reset_popup();
+    }
+    ImGui::End();
+}
+
+}  // namespace settings_menu

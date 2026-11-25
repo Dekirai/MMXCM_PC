@@ -9,10 +9,46 @@
 void gx_init(int scale);
 // Applies the console's vertical deflicker filter to the display copy.
 void gx_set_display_filter(bool on);
-// Draws the last display copy into the window's default framebuffer.
-void gx_present(int windowW, int windowH, bool stretch);
+
+// How the display copy is shown in the window (the settings menu's picture options). The defaults
+// are the original presentation: one bilinear blit into the largest 4:3 rectangle.
+struct PresentOptions {
+    bool stretch = false;  // fill the window
+    bool integer = false;  // 4:3 at a whole multiple (or divisor) of the internal height (stretch off)
+    int filter = 0;        // 0 bilinear, 1 nearest, 2 area (mipmapped, for downscaling)
+    int brightness = 100;  // percent
+    int gamma = 100;       // percent of 1.0
+};
+// Draws the last display copy into the window's default framebuffer (or into `target`, a
+// framebuffer of the window's size made by gx_offscreen_target).
+void gx_present(int windowW, int windowH, const PresentOptions& options, unsigned target = 0);
 // Reads the last display copy (bottom-up rows, RGBA8).
 void gx_screenshot_xfb(std::vector<u8>& rgba, int& w, int& h);
 // Draws a top-down RGBA8 image into the EFB rectangle (x, y, w, h) in
 // 640x448 EFB coordinates (movie frames).
 void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, int h);
+
+// Limits of the GL implementation for the settings menu.
+struct GxCaps {
+    int maxScale = 1;       // internal resolution factor the texture, renderbuffer and viewport sizes allow
+    int maxAnisotropy = 0;  // 0: anisotropic filtering not supported
+};
+GxCaps gx_caps();
+// GPU memory of the render targets at an internal resolution factor, in bytes.
+u64 gx_target_bytes(int scale);
+// Largest render target memory the settings menu offers (a 32-bit process).
+constexpr u64 kGxTargetBudget = 512ull << 20;
+
+int gx_scale();
+// Changes the internal resolution between frames: the EFB, its depth buffer, the display copy and
+// every EFB copy texture are reallocated and the old contents resampled into them. False (and the
+// old scale kept) when the new targets cannot be created.
+bool gx_set_scale(int scale);
+// Forced anisotropic filtering of the game's textures (1 = off, the original sampling).
+void gx_set_anisotropy(int level);
+// Binds the EFB again after a draw outside the GX path (the overlay).
+void gx_rebind();
+
+// An offscreen framebuffer of the given size for window captures, and its pixels (bottom-up RGBA8).
+unsigned gx_offscreen_target(int w, int h);
+void gx_read_target(unsigned target, int w, int h, std::vector<u8>& rgba);

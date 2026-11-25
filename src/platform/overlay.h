@@ -1,0 +1,76 @@
+// Dear ImGui overlay of interactive runs: the settings menu (F1 or a controller's Back button),
+// the frame rate display and short notifications. Automated runs never create it (host.cpp), so
+// nothing of it can reach their screenshots; it is drawn into the window only, never into the
+// display copy.
+#pragma once
+
+union SDL_Event;
+struct SDL_Window;
+
+namespace overlay {
+
+// After the GL context and the GX backend exist. Logs "overlay: enabled".
+bool init(SDL_Window* window, void* glContext);
+// Before the GL context is destroyed; safe without init.
+void shutdown();
+bool enabled();
+
+// Passes an event to the overlay; true when the open menu took it (the game must not see it).
+bool handle_event(const SDL_Event& ev);
+// While the menu waits for a key or controller input to bind, every key (but F1), controller
+// button (but Back), stick or trigger motion and mouse click goes here before anything else; true
+// when it was taken.
+bool capture_event(const SDL_Event& ev);
+void display_scale_changed();
+
+bool menu_open();
+void open_menu();
+void close_menu();  // saves the changed settings, masks the inputs held right now
+void toggle_menu();
+// Asked from inside the menu (Close button): the menu closes once this frame is built.
+void request_close();
+// The game waits at the frame boundary (host_frame) while this is true.
+bool paused();
+
+// A game frame was presented (frame rate display).
+void note_frame();
+// Builds the overlay of this present (only when something is shown) ...
+void frame();
+// ... and draws it into `target` (0 = the window).
+void render(unsigned target);
+
+// A short message at the bottom left (notifications=1).
+void notify(const char* fmt, ...);
+
+}  // namespace overlay
+
+namespace settings_menu {
+void opened();
+void draw(float dpi);
+void closed();
+// The "keep this display mode?" confirmation runs (the fullscreen hotkeys wait meanwhile).
+bool confirm_open();
+// --open-settings: "graphics", "audio", "keyboard", "gamepad", "hotkeys", "gameplay", "about" select
+// a page; "capture_walk" and "capture_pad_z" also start waiting for a binding (controls_menu.cpp).
+void test_action(const char* action);
+}  // namespace settings_menu
+
+// The Audio, Gameplay and About tabs (settings_tabs.cpp).
+namespace settings_tabs {
+void draw_audio();
+void reset_audio();
+void draw_gameplay();
+void reset_gameplay();
+void draw_about();
+}  // namespace settings_tabs
+
+// The Controls tab (controls_menu.cpp).
+namespace controls_menu {
+void draw();
+void reset();         // every binding and controller option (Reset all)
+void reset_page();    // the bindings of the page shown: Keyboard, Gamepad or Hotkeys (Reset tab)
+void closed();        // stops waiting for a binding
+void before_frame();  // before ImGui starts a menu frame: the binding wait's timeout and navigation
+bool capture_event(const SDL_Event& ev);
+void test_action(const char* action);
+}  // namespace controls_menu

@@ -1,0 +1,570 @@
+// settings.ini: the key table, the loader and the writer that keeps the player's file as it is.
+#include "platform/settings.h"
+
+#include "common/log.h"
+#include "platform/host.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <initializer_list>
+#include <iterator>
+#include <vector>
+
+namespace settings {
+namespace {
+
+using Parse = bool (*)(HostConfig&, const std::string&);
+using Format = std::string (*)(const HostConfig&);
+
+struct Entry {
+    Def def;
+    Parse parse;
+    Format format;
+};
+
+std::string utf8(const std::filesystem::path& p) {
+    const std::u8string s = p.u8string();
+    return std::string(s.begin(), s.end());
+}
+
+std::string lower(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+std::string trim(const std::string& s) {
+    size_t a = 0, b = s.size();
+    while (a < b && (s[a] == ' ' || s[a] == '\t' || s[a] == '\r' || s[a] == '\n')) ++a;
+    while (b > a && (s[b - 1] == ' ' || s[b - 1] == '\t' || s[b - 1] == '\r' || s[b - 1] == '\n')) --b;
+    return s.substr(a, b - a);
+}
+
+bool parse_bool(const std::string& v, bool& out) {
+    const std::string s = lower(v);
+    if (s == "1" || s == "true" || s == "yes" || s == "on") out = true;
+    else if (s == "0" || s == "false" || s == "no" || s == "off") out = false;
+    else return false;
+    return true;
+}
+
+bool parse_int(const std::string& v, int& out) {
+    if (v.empty()) return false;
+    char* end = nullptr;
+    const long n = std::strtol(v.c_str(), &end, 10);
+    if (*end != '\0') return false;
+    out = static_cast<int>(n);
+    return true;
+}
+
+std::string format_bool(bool b) { return b ? "1" : "0"; }
+
+// One of `names`, or its index as a number.
+bool parse_choice(const std::string& v, std::initializer_list<const char*> names, int& out) {
+    const std::string s = lower(v);
+    int i = 0;
+    for (const char* n : names) {
+        if (s == n) {
+            out = i;
+            return true;
+        }
+        ++i;
+    }
+    int n = 0;
+    if (parse_int(s, n) && n >= 0 && n < static_cast<int>(names.size())) {
+        out = n;
+        return true;
+    }
+    return false;
+}
+
+const char* const kFilterNames[] = {"bilinear", "nearest", "area"};
+
+// window_x / window_y: a number, or empty for "not set" (centered).
+bool parse_position(const std::string& v, int& out) {
+    if (v.empty()) {
+        out = kNoWindowPos;
+        return true;
+    }
+    int n = 0;
+    if (!parse_int(v, n) || n == kNoWindowPos) return false;
+    out = n;
+    return true;
+}
+
+std::string format_position(int v) { return v == kNoWindowPos ? std::string() : std::to_string(v); }
+
+#define BOOL_KEY(field) \
+    [](HostConfig& c, const std::string& v) { return parse_bool(v, c.field); }, \
+    [](const HostConfig& c) { return format_bool(c.field); }
+#define INT_KEY(field) \
+    [](HostConfig& c, const std::string& v) { return parse_int(v, c.field); }, \
+    [](const HostConfig& c) { return std::to_string(c.field); }
+#define RANGE_KEY(field, lo, hi) \
+    [](HostConfig& c, const std::string& v) { \
+        int n = 0; \
+        if (!parse_int(v, n)) return false; \
+        c.field = std::clamp(n, lo, hi); \
+        return true; \
+    }, \
+    [](const HostConfig& c) { return std::to_string(c.field); }
+
+// Controls (input.h): key_* (keys of a GameCube input), pad_* (controller inputs), hotkey_*.
+template <int C>
+bool parse_key_list(HostConfig& c, const std::string& v) {
+    return input::parse_keys(v, c.controls.keys[C].data(), input::kKeySlots);
+}
+template <int C>
+std::string format_key_list(const HostConfig& c) {
+    return input::format_keys(c.controls.keys[C].data(), input::kKeySlots);
+}
+template <int C>
+bool parse_pad_list(HostConfig& c, const std::string& v) {
+    return input::parse_pad(v, c.controls.pad[C].data(), input::kPadSlots);
+}
+template <int C>
+std::string format_pad_list(const HostConfig& c) {
+    return input::format_pad(c.controls.pad[C].data(), input::kPadSlots);
+}
+template <int H>
+bool parse_hotkey_list(HostConfig& c, const std::string& v) {
+    return input::parse_keys(v, c.controls.hotkeys[H].data(), input::kHotkeySlots);
+}
+template <int H>
+std::string format_hotkey_list(const HostConfig& c) {
+    return input::format_keys(c.controls.hotkeys[H].data(), input::kHotkeySlots);
+}
+#define KEYS(control, keys, comment) \
+    {{input::kKeySettings[input::control], keys, comment, Apply::Live, true}, parse_key_list<input::control>, \
+     format_key_list<input::control>}
+#define PAD(control, sources, comment) \
+    {{input::kPadSettings[input::control], sources, comment, Apply::Live, true}, parse_pad_list<input::control>, \
+     format_pad_list<input::control>}
+#define HOTKEY(hotkey, keys, comment) \
+    {{input::kHotkeySettings[input::hotkey], keys, comment, Apply::Live, true}, parse_hotkey_list<input::hotkey>, \
+     format_hotkey_list<input::hotkey>}
+
+const char* const kStickNames[] = {"left", "right", "dpad", "none"};
+
+const Entry kEntries[] = {
+    {{"path", "", "", Apply::Restart, false},
+     [](HostConfig& c, const std::string& v) {
+         c.gameRoot = std::filesystem::path(std::u8string(v.begin(), v.end()));
+         return true;
+     },
+     [](const HostConfig& c) { return utf8(c.gameRoot); }},
+    {{"scale", "2", "Internal resolution as a multiple of the console's 640x448 (1 = original).", Apply::OnApply, false},
+     INT_KEY(renderScale)},
+    {{"width", "1280", "Window width at start.", Apply::Live, false}, INT_KEY(windowWidth)},
+    {{"height", "960", "Window height at start.", Apply::Live, false}, INT_KEY(windowHeight)},
+    {{"fullscreen", "0", "Start in fullscreen (F11 or Alt+Enter switches while playing).", Apply::Live, false},
+     BOOL_KEY(fullscreen)},
+    {{"fullscreen_mode", "borderless",
+      "Fullscreen kind: borderless (desktop resolution) or exclusive (switches the display mode).", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"borderless", "exclusive"}, c.fullscreenMode); },
+     [](const HostConfig& c) { return std::string(c.fullscreenMode == 1 ? "exclusive" : "borderless"); }},
+    {{"fullscreen_resolution", "",
+      "Exclusive fullscreen mode as WIDTHxHEIGHT@HZ, for example 1920x1080@60 (empty: the desktop mode).",
+      Apply::OnApply, true},
+     [](HostConfig& c, const std::string& v) {
+         if (v.empty()) {
+             c.fullscreenRes.clear();
+             return true;
+         }
+         int w = 0, h = 0;
+         float hz = 0;
+         char rest = 0;
+         const int n = std::sscanf(v.c_str(), "%dx%d@%f%c", &w, &h, &hz, &rest);
+         if ((n != 2 && n != 3) || w <= 0 || h <= 0 || hz < 0) return false;
+         c.fullscreenRes = v;
+         return true;
+     },
+     [](const HostConfig& c) { return c.fullscreenRes; }},
+    {{"stretch", "0", "Stretch the picture to the window instead of keeping 4:3.", Apply::Live, false}, BOOL_KEY(stretch)},
+    {{"integer_scale", "0", "4:3 picture at a whole multiple of the internal height (sharp scaling; stretch=0 only).",
+      Apply::Live, true},
+     BOOL_KEY(integerScale)},
+    {{"screen_filter", "bilinear",
+      "Scaling of the picture to the window: bilinear, nearest (sharp pixels) or area (smooth downscaling).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"bilinear", "nearest", "area"}, c.screenFilter); },
+     [](const HostConfig& c) { return std::string(kFilterNames[std::clamp(c.screenFilter, 0, 2)]); }},
+    {{"brightness", "100", "Picture brightness in percent (50 to 150).", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         int n = 0;
+         if (!parse_int(v, n)) return false;
+         c.brightness = std::clamp(n, 50, 150);
+         return true;
+     },
+     [](const HostConfig& c) { return std::to_string(c.brightness); }},
+    {{"gamma", "100", "Picture gamma in percent of 1.0 (50 to 200; above 100 brightens dark parts).", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         int n = 0;
+         if (!parse_int(v, n)) return false;
+         c.gamma = std::clamp(n, 50, 200);
+         return true;
+     },
+     [](const HostConfig& c) { return std::to_string(c.gamma); }},
+    {{"anisotropy", "1", "Anisotropic texture filtering: 1 (off), 2, 4, 8 or 16.", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         int n = 0;
+         if (!parse_int(v, n) || n < 1) return false;
+         int p = 1;
+         while (p * 2 <= std::min(n, 16)) p *= 2;
+         c.anisotropy = p;
+         return true;
+     },
+     [](const HostConfig& c) { return std::to_string(c.anisotropy); }},
+    {{"deflicker", "0", "The console's vertical filter on the picture (softer, like on a TV).", Apply::Live, false},
+     BOOL_KEY(deflicker)},
+    {{"vsync", "0", "VSync: 0 off, 1 on, 2 adaptive (the game keeps its own 59.94 Hz timing).", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "on", "adaptive"}, c.vsync); },
+     [](const HostConfig& c) { return std::to_string(c.vsync); }},
+    {{"show_fps", "0", "Show the frame rate in the top left corner.", Apply::Live, true}, BOOL_KEY(showFps)},
+    {{"notifications", "1", "Short on-screen messages (screenshot saved, controller connected...).", Apply::Live, true},
+     BOOL_KEY(notifications)},
+    {{"menu_hint", "1", "Show the settings menu hint at start (turns off once the menu was opened).", Apply::Live, true},
+     BOOL_KEY(menuHint)},
+    // ---- audio
+    {{"volume", "100", "Master volume in percent (0 to 100).", Apply::Live, true}, RANGE_KEY(volume, 0, 100)},
+    {{"mute_in_background", "0", "No sound while the game window is in the background.", Apply::Live, true},
+     BOOL_KEY(muteInBackground)},
+    {{"mute_fast_forward", "0", "No sound while fast-forwarding.", Apply::Live, true}, BOOL_KEY(muteFastForward)},
+    // ---- controls: the defaults are the original fixed mapping
+    KEYS(kStickUp, "Up,W", "Keyboard, control stick up (up to 3 keys, comma-separated; US layout key names)."),
+    KEYS(kStickDown, "Down,S", "Keyboard, control stick down."),
+    KEYS(kStickLeft, "Left,A", "Keyboard, control stick left."),
+    KEYS(kStickRight, "Right,D", "Keyboard, control stick right."),
+    KEYS(kWalk, "", "Keyboard, hold to walk: the control stick at half tilt."),
+    KEYS(kA, "Return,Space,K", "Keyboard, A button."),
+    KEYS(kB, "Backspace,L", "Keyboard, B button."),
+    KEYS(kX, "J", "Keyboard, X button."),
+    KEYS(kY, "I", "Keyboard, Y button."),
+    KEYS(kStart, "Escape", "Keyboard, Start."),
+    KEYS(kZ, "Z", "Keyboard, Z button."),
+    KEYS(kL, "Q", "Keyboard, L trigger."),
+    KEYS(kR, "E", "Keyboard, R trigger."),
+    KEYS(kDpadUp, "Keypad 8", "Keyboard, D-pad up."),
+    KEYS(kDpadDown, "Keypad 2", "Keyboard, D-pad down."),
+    KEYS(kDpadLeft, "Keypad 4", "Keyboard, D-pad left."),
+    KEYS(kDpadRight, "Keypad 6", "Keyboard, D-pad right."),
+    KEYS(kCStickUp, "", "Keyboard, C stick up."),
+    KEYS(kCStickDown, "", "Keyboard, C stick down."),
+    KEYS(kCStickLeft, "", "Keyboard, C stick left."),
+    KEYS(kCStickRight, "", "Keyboard, C stick right."),
+    {{"pad_stick", "left", "Controller: what moves the control stick: left, right (stick) or dpad.", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"left", "right", "dpad"}, c.controls.stick); },
+     [](const HostConfig& c) { return std::string(kStickNames[std::clamp(c.controls.stick, 0, 3)]); }},
+    {{"pad_cstick", "right", "Controller: what moves the C stick: right, left (stick), dpad or none.", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"left", "right", "dpad", "none"}, c.controls.cstick);
+     },
+     [](const HostConfig& c) { return std::string(kStickNames[std::clamp(c.controls.cstick, 0, 3)]); }},
+    {{"pad_deadzone", "0", "Controller: stick deadzone in percent (0 to 50; the game has a small one of its own).",
+      Apply::Live, true},
+     RANGE_KEY(controls.deadzone, 0, 50)},
+    PAD(kA, "a", "Controller, A button (up to 2 inputs, comma-separated: a b x y = south east west north)."),
+    PAD(kB, "b", "Controller, B button."),
+    PAD(kX, "x", "Controller, X button."),
+    PAD(kY, "y", "Controller, Y button."),
+    PAD(kStart, "start", "Controller, Start."),
+    PAD(kZ, "rightshoulder", "Controller, Z button."),
+    PAD(kL, "lefttrigger", "Controller, L trigger (a trigger stays analog)."),
+    PAD(kR, "righttrigger", "Controller, R trigger."),
+    PAD(kDpadUp, "dpup", "Controller, D-pad up."),
+    PAD(kDpadDown, "dpdown", "Controller, D-pad down."),
+    PAD(kDpadLeft, "dpleft", "Controller, D-pad left."),
+    PAD(kDpadRight, "dpright", "Controller, D-pad right."),
+    {{"rumble", "1", "Controller rumble.", Apply::Live, true}, BOOL_KEY(controls.rumble)},
+    {{"rumble_strength", "50", "Rumble strength in percent (50 is the original strength).", Apply::Live, true},
+     RANGE_KEY(controls.rumbleStrength, 0, 100)},
+    {{"pad_device", "", "Player 1's controller (an SDL GUID; empty: the first one connected).", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         if (!input::parse_guid(v)) return false;
+         c.controls.device = v;
+         return true;
+     },
+     [](const HostConfig& c) { return c.controls.device; }},
+    HOTKEY(kHotkeyFastForward, "Tab", "Hotkey: fast-forward, held or switched (ff_mode; up to 2 keys)."),
+    HOTKEY(kHotkeyScreenshot, "F12", "Hotkey: screenshot."),
+    HOTKEY(kHotkeyFullscreen, "F11", "Hotkey: fullscreen on or off (Alt+Enter always works as well)."),
+    HOTKEY(kHotkeyPause, "Pause", "Hotkey: pause and continue the game."),
+    // ---- gameplay and comfort (presentation only: the game itself is not changed)
+    {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"hold", "toggle"}, c.ffMode); },
+     [](const HostConfig& c) { return std::string(c.ffMode == 1 ? "toggle" : "hold"); }},
+    {{"ff_speed", "0", "Fast-forward speed: 0 (as fast as possible, sound skips), 2, 3 or 4 (times; sound plays faster).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         int n = 0;
+         if (lower(v) == "unlimited") n = 0;
+         else if (!parse_int(v, n) || (n != 0 && (n < 2 || n > 4))) return false;
+         c.ffSpeed = n;
+         return true;
+     },
+     [](const HostConfig& c) { return std::to_string(c.ffSpeed); }},
+    {{"pause_on_focus_loss", "0", "Pause the game while its window is in the background.", Apply::Live, true},
+     BOOL_KEY(pauseOnFocusLoss)},
+    {{"screenshot_folder", "", "Folder of the screenshot key's pictures (empty: screenshots next to MMXCM_PC.exe).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         c.screenshotFolder = v;
+         return true;
+     },
+     [](const HostConfig& c) { return c.screenshotFolder; }},
+    {{"screenshot_43", "0", "Screenshot key: scale the picture to the 4:3 shape shown (else the internal resolution).",
+      Apply::Live, true},
+     BOOL_KEY(screenshot43)},
+    {{"hide_cursor", "0", "Hide the mouse cursor over the game after 2 seconds without movement.", Apply::Live, true},
+     BOOL_KEY(hideCursor)},
+    {{"remember_window", "0", "Save the window size, position and fullscreen state at exit.", Apply::Live, true},
+     BOOL_KEY(rememberWindow)},
+    {{"window_x", "", "Window position at start (written with remember_window=1; empty: centered).", Apply::Live,
+      true},
+     [](HostConfig& c, const std::string& v) { return parse_position(v, c.windowX); },
+     [](const HostConfig& c) { return format_position(c.windowX); }},
+    {{"window_y", "", "", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_position(v, c.windowY); },
+     [](const HostConfig& c) { return format_position(c.windowY); }},
+    {{"dvd_timing", "0",
+      "Loading takes as long as on the console: disc drive, memory card, sound uploads (default: near instant).",
+      Apply::Restart, false},
+     BOOL_KEY(dvdTiming)},
+    {{"language", "0", "Console language: 0 English, 1 German, 2 French.", Apply::Restart, false}, INT_KEY(language)},
+};
+#undef BOOL_KEY
+#undef INT_KEY
+#undef RANGE_KEY
+#undef KEYS
+#undef PAD
+#undef HOTKEY
+
+constexpr size_t kCount = sizeof(kEntries) / sizeof(kEntries[0]);
+bool g_dirty[kCount] = {};
+// Apply::Restart keys the menu changed: the value for the next start (the running one stays).
+bool g_hasNext[kCount] = {};
+std::string g_next[kCount];
+
+int index_of(const char* key) {
+    for (size_t i = 0; i < kCount; ++i)
+        if (std::strcmp(kEntries[i].def.key, key) == 0) return static_cast<int>(i);
+    return -1;
+}
+
+void apply_default(const Entry& e) {
+    if (!e.parse(host_config(), e.def.defaultValue)) log_error("settings: bad default for %s", e.def.key);
+}
+
+struct Line {
+    std::string key, value;
+    bool isKey = false;
+};
+
+// key=value of a line; comment lines (; or #) and lines without = are no key lines.
+Line split_line(const std::string& raw) {
+    Line l;
+    const std::string t = trim(raw);
+    if (t.empty() || t[0] == ';' || t[0] == '#') return l;
+    const size_t eq = t.find('=');
+    if (eq == std::string::npos) return l;
+    l.key = trim(t.substr(0, eq));
+    l.value = trim(t.substr(eq + 1));
+    l.isKey = !l.key.empty();
+    return l;
+}
+
+const char kBom[] = "\xEF\xBB\xBF";
+
+std::string read_file(const std::filesystem::path& path, bool& bom) {
+    std::string text;
+    std::ifstream in(path, std::ios::binary);
+    if (in) text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    bom = text.compare(0, 3, kBom) == 0;
+    if (bom) text.erase(0, 3);
+    return text;
+}
+
+struct Write {
+    std::string key, value, comment;
+};
+
+// Replaces every key= line of the given keys (keeping each line's own ending), appends the missing
+// ones, and writes the file through a temporary file.
+bool write_keys(const std::vector<Write>& keys, std::string& error) {
+    const std::filesystem::path path = file();
+    bool bom = false;
+    const std::string text = read_file(path, bom);
+    const std::string eol = text.empty() || text.find("\r\n") != std::string::npos ? "\r\n" : "\n";
+    std::vector<bool> found(keys.size(), false);
+    std::string out = bom ? kBom : "";
+    for (size_t pos = 0; pos < text.size();) {
+        const size_t nl = text.find('\n', pos);
+        const size_t end = nl == std::string::npos ? text.size() : nl + 1;
+        size_t body = end;
+        while (body > pos && (text[body - 1] == '\n' || text[body - 1] == '\r')) --body;
+        const Line l = split_line(text.substr(pos, body - pos));
+        size_t match = keys.size();
+        if (l.isKey)
+            for (size_t i = 0; i < keys.size(); ++i)
+                if (keys[i].key == l.key) match = i;
+        if (match < keys.size()) {
+            out += keys[match].key + "=" + keys[match].value;
+            out.append(text, body, end - body);
+            found[match] = true;
+        } else {
+            out.append(text, pos, end - pos);
+        }
+        pos = end;
+    }
+    bool appended = false;
+    for (size_t i = 0; i < keys.size(); ++i) {
+        if (found[i]) continue;
+        if (!out.empty() && out.back() != '\n') out += eol;
+        if (!keys[i].comment.empty()) {
+            // a blank line before the appended keys, like the groups in the shipped file
+            const std::string blank = eol + eol;
+            const bool hasText = out.size() > (bom ? 3u : 0u);
+            const bool endsBlank = out.size() >= blank.size() && out.compare(out.size() - blank.size(), blank.size(), blank) == 0;
+            if (hasText && !endsBlank && !appended) out += eol;
+            out += "; " + keys[i].comment + eol;
+        }
+        out += keys[i].key + "=" + keys[i].value + eol;
+        appended = true;
+    }
+    std::error_code ec;
+    std::filesystem::path temp = path;
+    temp += ".tmp";
+    {
+        std::ofstream o(temp, std::ios::binary | std::ios::trunc);
+        o.write(out.data(), static_cast<std::streamsize>(out.size()));
+        o.close();
+        if (!o) {
+            error = "cannot write " + utf8(temp);
+            std::filesystem::remove(temp, ec);
+            return false;
+        }
+    }
+    std::filesystem::rename(temp, path, ec);
+    if (ec) {
+        error = "cannot replace " + utf8(path) + ": " + ec.default_error_condition().message();
+        std::filesystem::remove(temp, ec);
+        return false;
+    }
+    return true;
+}
+
+}  // namespace
+
+std::filesystem::path file() { return host_exe_dir() / "settings.ini"; }
+
+void load() {
+    // every key starts at its default (the bindings have no built-in value in HostConfig)
+    for (const Entry& e : kEntries) apply_default(e);
+    bool bom = false;
+    const std::string text = read_file(file(), bom);
+    size_t pos = 0;
+    while (pos < text.size()) {
+        const size_t nl = text.find('\n', pos);
+        const size_t end = nl == std::string::npos ? text.size() : nl;
+        const Line l = split_line(text.substr(pos, end - pos));
+        pos = end + 1;
+        if (!l.isKey) continue;
+        const int i = index_of(l.key.c_str());
+        if (i < 0) continue;  // unknown keys stay in the file untouched
+        const Entry& e = kEntries[i];
+        if (!e.parse(host_config(), l.value)) {
+            log_warn("settings.ini: invalid value \"%s\" for %s, using %s", l.value.c_str(), e.def.key,
+                     e.def.defaultValue[0] ? e.def.defaultValue : "the default");
+            apply_default(e);
+        }
+    }
+}
+
+void use_menu_defaults() {
+    for (const Entry& e : kEntries)
+        if (e.def.menuKey) apply_default(e);
+    // (the older keys still apply: the log says which differ, so a changed picture has a reason)
+    std::string used;
+    for (const Entry& e : kEntries) {
+        if (e.def.menuKey || std::strcmp(e.def.key, "path") == 0) continue;
+        const std::string value = e.format(host_config());
+        if (value != e.def.defaultValue) used += std::string(used.empty() ? "" : " ") + e.def.key + "=" + value;
+    }
+    if (!used.empty()) log_info("settings: automated run with %s (settings.ini or command line)", used.c_str());
+}
+
+const Def* find(const char* key) {
+    const int i = index_of(key);
+    return i < 0 ? nullptr : &kEntries[i].def;
+}
+
+std::string get(const char* key) {
+    const int i = index_of(key);
+    return i < 0 ? std::string() : kEntries[i].format(host_config());
+}
+
+std::string next(const char* key) {
+    const int i = index_of(key);
+    if (i < 0) return std::string();
+    return g_hasNext[i] ? g_next[i] : kEntries[i].format(host_config());
+}
+
+bool set(const char* key, const std::string& value) {
+    const int i = index_of(key);
+    if (i < 0) return false;
+    HostConfig copy = host_config();
+    if (!kEntries[i].parse(copy, value)) return false;
+    if (kEntries[i].def.apply == Apply::Restart) {
+        g_next[i] = kEntries[i].format(copy);
+        g_hasNext[i] = true;
+    } else {
+        host_config() = copy;
+    }
+    g_dirty[i] = true;
+    return true;
+}
+
+void reset(const char* key) {
+    const int i = index_of(key);
+    if (i < 0) return;
+    if (kEntries[i].def.apply == Apply::Restart) {
+        set(key, kEntries[i].def.defaultValue);
+        return;
+    }
+    apply_default(kEntries[i]);
+    g_dirty[i] = true;
+}
+
+void changed(const char* key) {
+    const int i = index_of(key);
+    if (i >= 0) g_dirty[i] = true;
+    else log_error("settings: unknown key %s", key);
+}
+
+bool dirty() { return std::find(std::begin(g_dirty), std::end(g_dirty), true) != std::end(g_dirty); }
+
+bool save(std::string& error) {
+    if ((host_config().automated && !host_config().testSave) || !dirty()) return true;
+    std::vector<Write> keys;
+    for (size_t i = 0; i < kCount; ++i)
+        if (g_dirty[i])
+            keys.push_back({kEntries[i].def.key, g_hasNext[i] ? g_next[i] : kEntries[i].format(host_config()),
+                            kEntries[i].def.comment});
+    if (!write_keys(keys, error)) return false;
+    std::fill(std::begin(g_dirty), std::end(g_dirty), false);
+    log_info("settings.ini saved (%zu changed keys)", keys.size());
+    return true;
+}
+
+bool save_path(const std::filesystem::path& root, std::string& error) {
+    std::error_code ec;
+    std::filesystem::path absolute = std::filesystem::absolute(root, ec);
+    if (ec) absolute = root;
+    return write_keys({{"path", utf8(absolute), ""}}, error);
+}
+
+}  // namespace settings

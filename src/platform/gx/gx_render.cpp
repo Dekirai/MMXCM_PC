@@ -6,7 +6,14 @@
 
 #include "common/log.h"
 
+#include <SDL3/SDL_video.h>
+
+#include <algorithm>
 #include <vector>
+
+#ifndef GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
+#define GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT 0x84FF
+#endif
 
 using namespace gxi;
 
@@ -445,17 +452,106 @@ void gx_init(int scale) {
 
 void gx_set_display_filter(bool on) { g_displayFilter = on; }
 
-void gx_present(int windowW, int windowH, bool stretch) {
-    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+namespace {
+
+// The window output with the picture options: the display copy sampled through its own filter
+// (area: trilinear over a mip chain made each frame), then gamma and brightness.
+const char* kPresentFs = R"(#version 330 core
+uniform sampler2D uXfb;
+uniform vec4 uRect;   // destination rectangle in window pixels: x, y, w, h
+uniform vec4 uLevel;  // brightness factor, 1 / gamma
+out vec4 o;
+void main() {
+    vec2 uv = (gl_FragCoord.xy - uRect.xy) / uRect.zw;
+    vec3 c = texture(uXfb, uv).rgb;
+    o = vec4(clamp(pow(c, vec3(uLevel.y)) * uLevel.x, 0.0, 1.0), 1.0);
+}
+)";
+
+void present_pass(int dx, int dy, int dw, int dh, const PresentOptions& o) {
+    static GLuint prog = 0, vao = 0;
+    static GLint uRect = -1, uLevel = -1;
+    if (!prog) {
+        GLuint vs = copy_shader(GL_VERTEX_SHADER, kCopyVs), fs = copy_shader(GL_FRAGMENT_SHADER, kPresentFs);
+        prog = gl.CreateProgram();
+        gl.AttachShader(prog, vs);
+        gl.AttachShader(prog, fs);
+        gl.BindFragDataLocation(prog, 0, "o");
+        gl.LinkProgram(prog);
+        GLint ok = 0;
+        gl.GetProgramiv(prog, GL_LINK_STATUS, &ok);
+        if (!ok) log_error("present program link failed");
+        gl.DeleteShader(vs);
+        gl.DeleteShader(fs);
+        uRect = gl.GetUniformLocation(prog, "uRect");
+        uLevel = gl.GetUniformLocation(prog, "uLevel");
+        gl.UseProgram(prog);
+        gl.Uniform1i(gl.GetUniformLocation(prog, "uXfb"), 0);
+        gl.GenVertexArrays(1, &vao);
+    }
+    // Draw state is restored by apply_pixel_state() before the next GX draw.
+    glViewport(dx, dy, dw, dh);
+    glDisable(GL_BLEND);
+    glDisable(GL_COLOR_LOGIC_OP);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    gl.UseProgram(prog);
+    gl.Uniform4f(uRect, static_cast<f32>(dx), static_cast<f32>(dy), static_cast<f32>(dw), static_cast<f32>(dh));
+    gl.Uniform4f(uLevel, o.brightness / 100.0f, 100.0f / static_cast<f32>(o.gamma), 0.0f, 0.0f);
+    gl.ActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, g_xfbColor);
+    if (o.filter == 2) {
+        gl.GenerateMipmap(GL_TEXTURE_2D);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    } else {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, o.filter == 1 ? GL_NEAREST : GL_LINEAR);
+    }
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, o.filter == 1 ? GL_NEAREST : GL_LINEAR);
+    gl.BindVertexArray(vao);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+// integer_scale: the height is a whole multiple of the internal height (or the internal height
+// divided by a whole number when the window is smaller) and the width follows 4:3. The 640 pixel
+// wide picture has non-square pixels, so the columns cannot be whole multiples as well.
+bool integer_rect(int windowW, int windowH, int& dw, int& dh) {
+    const int srcH = kEfbH * g_scale;
+    int h = 0;
+    if (windowH >= srcH) {
+        h = srcH * (windowH / srcH);
+    } else {
+        for (int d = 2; d <= srcH; ++d)
+            if (srcH % d == 0 && srcH / d <= windowH) {
+                h = srcH / d;
+                break;
+            }
+    }
+    const int w = h * 4 / 3;
+    if (h <= 0 || w > windowW) return false;
+    dw = w;
+    dh = h;
+    return true;
+}
+
+}  // namespace
+
+void gx_present(int windowW, int windowH, const PresentOptions& o, unsigned target) {
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
     glDisable(GL_SCISSOR_TEST);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     glViewport(0, 0, windowW, windowH);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
-    if (!g_xfbValid) return;
+    if (!g_xfbValid || windowW <= 0 || windowH <= 0) {
+        efb_bind();
+        return;
+    }
     // The original picture is 640x448 shown on a 4:3 display.
     int dw = windowW, dh = windowH;
-    if (!stretch) {
+    if (!o.stretch && !(o.integer && integer_rect(windowW, windowH, dw, dh))) {
         if (windowW * 3 > windowH * 4) {
             dw = windowH * 4 / 3;
         } else {
@@ -463,9 +559,143 @@ void gx_present(int windowW, int windowH, bool stretch) {
         }
     }
     int dx = (windowW - dw) / 2, dy = (windowH - dh) / 2;
+    if (o.filter == 2 || o.brightness != 100 || o.gamma != 100) {
+        present_pass(dx, dy, dw, dh, o);
+    } else {
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
+        gl.BlitFramebuffer(0, 0, kEfbW * g_scale, kEfbH * g_scale, dx, dy, dx + dw, dy + dh, GL_COLOR_BUFFER_BIT,
+                           o.filter == 1 ? GL_NEAREST : GL_LINEAR);
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    }
+    efb_bind();
+}
+
+GxCaps gx_caps() {
+    static GxCaps caps;
+    static bool done = false;
+    if (done) return caps;
+    done = true;
+    GLint tex = 0, rb = 0, vp[2] = {};
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &tex);
+    glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &rb);
+    glGetIntegerv(GL_MAX_VIEWPORT_DIMS, vp);
+    // the viewport is widened by the guard band on both sides
+    const int byViewport = std::min(vp[0], vp[1]) / (kEfbW + 2 * static_cast<int>(kGuardBand));
+    caps.maxScale = std::max(1, std::min({8, tex / kEfbW, rb / kEfbW, byViewport}));
+    if (SDL_GL_ExtensionSupported("GL_EXT_texture_filter_anisotropic") ||
+        SDL_GL_ExtensionSupported("GL_ARB_texture_filter_anisotropic")) {
+        GLfloat maxAniso = 0;
+        glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAniso);
+        caps.maxAnisotropy = static_cast<int>(maxAniso);
+    }
+    log_info("GL limits: internal resolution up to %dx, anisotropic filtering up to %dx", caps.maxScale,
+             caps.maxAnisotropy);
+    return caps;
+}
+
+u64 gx_target_bytes(int scale) {
+    // EFB colour, EFB depth (24 bits, usually stored in 32), display copy, and one full-screen EFB copy texture
+    return static_cast<u64>(kEfbW) * kEfbH * scale * scale * 16;
+}
+
+int gx_scale() { return g_scale; }
+
+void gx_rebind() { efb_bind(); }
+
+bool gx_set_scale(int scale) {
+    if (scale < 1) return false;
+    if (scale == g_scale) return true;
+    const int ow = kEfbW * g_scale, oh = kEfbH * g_scale, w = kEfbW * scale, h = kEfbH * scale;
+    while (glGetError() != GL_NO_ERROR) {
+    }
+    GLuint color = 0, depth = 0, xfb = 0, fbo[2] = {};
+    glGenTextures(1, &color);
+    glBindTexture(GL_TEXTURE_2D, color);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    gl.GenRenderbuffers(1, &depth);
+    gl.BindRenderbuffer(GL_RENDERBUFFER, depth);
+    gl.RenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+    glGenTextures(1, &xfb);
+    glBindTexture(GL_TEXTURE_2D, xfb);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    gl.GenFramebuffers(2, fbo);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, fbo[0]);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+    gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+    bool ok = gl.CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    gl.BindFramebuffer(GL_FRAMEBUFFER, fbo[1]);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, xfb, 0);
+    ok = ok && gl.CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    if (glGetError() == GL_OUT_OF_MEMORY) ok = false;
+    if (!ok) {
+        gl.DeleteFramebuffers(2, fbo);
+        glDeleteTextures(1, &color);
+        gl.DeleteRenderbuffers(1, &depth);
+        glDeleteTextures(1, &xfb);
+        efb_bind();
+        log_warn("cannot create the %dx%d render targets for internal resolution %dx", w, h, scale);
+        return false;
+    }
+    // the old contents, resampled: the paused picture and EFB copies made earlier stay valid
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthMask(GL_TRUE);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[0]);
+    gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
-    gl.BlitFramebuffer(0, 0, kEfbW * g_scale, kEfbH * g_scale, dx, dy, dx + dw, dy + dh, GL_COLOR_BUFFER_BIT,
-                       GL_LINEAR);
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[1]);
+    gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    // the EFB and display copy framebuffers keep their names (other code holds them)
+    gl.BindFramebuffer(GL_FRAMEBUFFER, g_efbFbo);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+    gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, g_xfbFbo);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, xfb, 0);
+    gl.DeleteFramebuffers(2, fbo);
+    glDeleteTextures(1, &g_efbColor);
+    gl.DeleteRenderbuffers(1, &g_efbDepth);
+    glDeleteTextures(1, &g_xfbColor);
+    g_efbColor = color;
+    g_efbDepth = depth;
+    g_xfbColor = xfb;
+    const int old = g_scale;
+    g_scale = scale;
+    texture_rescale_efb_copies(old, scale);
+    efb_bind();
+    log_info("internal resolution %dx (%dx%d)", scale, w, h);
+    return true;
+}
+
+unsigned gx_offscreen_target(int w, int h) {
+    static GLuint fbo = 0, rb = 0;
+    static int fw = 0, fh = 0;
+    if (!fbo) {
+        gl.GenFramebuffers(1, &fbo);
+        gl.GenRenderbuffers(1, &rb);
+    }
+    if (fw != w || fh != h) {
+        gl.BindRenderbuffer(GL_RENDERBUFFER, rb);
+        gl.RenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, w, h);
+        gl.BindFramebuffer(GL_FRAMEBUFFER, fbo);
+        gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, rb);
+        fw = w;
+        fh = h;
+        efb_bind();
+    }
+    return fbo;
+}
+
+void gx_read_target(unsigned target, int w, int h, std::vector<u8>& rgba) {
+    rgba.resize(static_cast<size_t>(w) * h * 4);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, target);
+    glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
     gl.BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
     efb_bind();
 }

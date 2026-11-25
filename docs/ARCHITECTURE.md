@@ -14,7 +14,11 @@ src/game       reconstructed game modules (one file per original object file)
   menu/          menus, map, shops, memory card screens, NPCs
   snd/           Capcom sound driver (slib.a) and MusyX (musyx.a)
 src/platform   native platform layer
-  host.cpp       SDL3 window, input, frame pacing, settings, command line
+  host.cpp       SDL3 window, events and hotkeys, frame pacing, command line
+  input.cpp      key and controller bindings, controller slots, host_read_pad
+  settings.cpp   settings.ini: key table, loader, writer that keeps the file
+  overlay.cpp    Dear ImGui overlay: settings menu (settings_menu.cpp,
+                 controls_menu.cpp, settings_tabs.cpp), OSD
   gx/            GX graphics API on OpenGL
   sdk/           Dolphin SDK subset: OS, DVD, CARD, PAD, MTX, AR/ARQ
   audio.cpp      SDL audio output
@@ -123,6 +127,72 @@ the SDK's parameters, lighting is computed in 8-bit integer steps, points and
 lines are clipped against a guard band instead of the viewport, and texture
 copies go through the copy filter (vertical 16:32:16) and their format
 (RGB5A3). The display copy's deflicker filter is optional (`deflicker`).
+
+The settings menu's options only change how the display copy reaches the
+window or how textures are sampled, never the game: the screen filter,
+integer scaling, brightness and gamma are a separate present pass that runs
+only when one of them is not at its default (otherwise the single bilinear
+blit stays), forced anisotropic filtering is a texture parameter that is
+never written unless switched on, and a live internal resolution change
+(`gx_set_scale`) happens between frames: the EFB, its depth buffer, the
+display copy and every EFB copy texture are reallocated and the old contents
+resampled, so frames after the change match a run started at that scale.
+
+## Host, settings and the overlay
+
+`host_frame` is the frame boundary: it presents, pumps events and paces.
+While the settings menu (F1 / a controller's Back button) is open, or the
+game is paused with the pause key or in the background, the game
+waits inside `host_frame`, so nothing of the emulated machine runs (its
+clock, sound interrupts and drive callbacks all run on the main thread); the
+audio device is paused and pacing restarts afterwards. Changes that need GL
+or window work (display mode, window size, internal resolution) are requested
+by the menu and carried out there between frames. Inputs held when the menu
+closes stay ignored by `host_read_pad` until released, so the key that
+closed it does not reach the game. `settings.cpp` holds one table of keys:
+the loader (BOM, trimmed keys and values, last occurrence wins, invalid
+values fall back with a warning) and a writer that re-reads the file and
+replaces only the changed keys' lines (comments, unknown keys and line
+endings stay, missing keys are appended with their comment, written through
+a temporary file). Automated runs (`--frames`, `--hidden`, `--input`,
+`--turbo`, `--shot-every`, `--screenshot`) create no overlay, never write
+`settings.ini` and reset every key added with the menu (`Def::menuKey`) to
+its default, so none of those options reach their screenshots. The older
+keys (`scale`, `width`, `height`, `fullscreen`, `stretch`, `deflicker`,
+`language`, `dvd_timing`, `path`) apply as before the menu, because the
+comparison folders set `deflicker=1` in their `settings.ini`; the menu can
+write them too (Apply saves `scale`), so comparison runs need a folder nobody
+plays from, and the log lists each of them that differs from its default.
+`--test-settings`, `--open-settings N` and `--window-shot FILE` exercise the
+menu and the window output in such runs.
+
+Anti-aliasing is supersampling only: an internal resolution above the window
+size with the Area screen filter. MSAA (a multisampled EFB resolved before
+every EFB read: `efb_copy_pass`, `GXCopyDisp`, `texture_copy_efb`,
+`GXPeekZ`) is deferred.
+
+Keys the game reads while it runs (`language` through `OSGetLanguage`,
+`dvd_timing` in the DVD and card code) are `Apply::Restart`: the menu saves
+the new value for the next start (`settings::next`) and the running game
+keeps the old one. The comfort options never touch the emulated machine:
+fast-forward only shortens or skips the pacing in `host_frame` (at 2x to 4x
+the audio stream's frequency ratio follows, so the sound plays faster
+instead of overflowing), the master volume and the mutes are the output
+stream's gain (nothing is called at the defaults; `--dump-audio` records
+before it), and the screenshot key reads the display copy like
+`--screenshot` does.
+
+`input.cpp` turns the keyboard, the controllers and the input script into
+`PADStatus` through binding tables (`key_*`, `pad_*`, `hotkey_*` in
+`settings.ini`, `input::Bindings` in `HostConfig`). The defaults are the
+original fixed mapping and `compose()` keeps its arithmetic (keys tilt the
+stick by 100, controller sticks by 110 and win when tilted further, triggers
+are analog with the digital bit above 200), so the game reads the same
+controller state as before. When the Controls tab waits for a binding, every
+key, controller button and stick motion goes to it first
+(`overlay::capture_event`) and the menu's controller navigation stays off
+until no button is held, so the captured press does not also act in the
+menu.
 
 ## Sound
 

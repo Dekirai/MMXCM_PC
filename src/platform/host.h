@@ -2,10 +2,13 @@
 #pragma once
 
 #include "common/types.h"
+#include "platform/input.h"
 
 #include <filesystem>
 #include <string>
 #include <vector>
+
+constexpr int kNoWindowPos = -0x7FFFFFFF;  // window_x / window_y not set
 
 struct HostConfig {
     std::filesystem::path gameRoot;  // extracted disc root (contains files/ and sys/)
@@ -35,6 +38,44 @@ struct HostConfig {
     bool debugText = false;    // show the developer debug prints
     bool hidden = false;       // no window on screen and no sound output (automated runs:
                                // --frames, unless --show)
+
+    // Settings menu options (settings.ini; the defaults are the original presentation). Automated
+    // runs ignore these keys and use the defaults (settings.cpp).
+    int fullscreenMode = 0;      // fullscreen=1 as 0 borderless (desktop) or 1 exclusive
+    std::string fullscreenRes;   // exclusive mode "WxH@Hz"; empty = the desktop mode
+    bool integerScale = false;   // 4:3 picture at a whole multiple (or divisor) of the internal height
+    int screenFilter = 0;        // window output: 0 bilinear, 1 nearest, 2 area (mipmapped downscale)
+    int brightness = 100;        // window output, percent (50..150)
+    int gamma = 100;             // window output, percent of 1.0 (50..200)
+    int anisotropy = 1;          // forced anisotropic texture filtering (1 = off)
+    int vsync = 0;               // 0 off, 1 on, 2 adaptive (late frames are not held back)
+    bool showFps = false;        // frame rate on screen
+    bool notifications = true;   // short on-screen messages (screenshot saved, controller connected...)
+    bool menuHint = true;        // "F1: settings" at start until the menu was opened once
+    input::Bindings controls;    // keyboard, controller and hotkey bindings (input.h)
+    int volume = 100;            // master volume, percent (0..100)
+    bool muteInBackground = false;   // no sound while the window does not have the focus
+    bool muteFastForward = false;    // no sound while fast-forwarding
+    int ffMode = 0;              // the fast-forward key: 0 hold, 1 toggle
+    int ffSpeed = 0;             // fast-forward speed: 0 unlimited, else 2, 3 or 4 times
+    bool pauseOnFocusLoss = false;   // the game pauses while the window does not have the focus
+    std::string screenshotFolder;    // screenshot key's folder; empty = "screenshots" beside the exe
+    bool screenshot43 = false;   // screenshot key's pictures scaled to the 4:3 shape shown
+    bool hideCursor = false;     // the mouse cursor hides over the game after 2 s without movement
+    bool rememberWindow = false; // the window size, position and fullscreen are saved at exit
+    int windowX = kNoWindowPos;  // window position at start (remember_window); kNoWindowPos = centered
+    int windowY = kNoWindowPos;
+
+    // Run kind and test switches (command line only).
+    bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
+                                 // written, the settings menu keys above keep their defaults
+    bool testSettings = false;   // --test-settings: automated run with the menu keys and the overlay
+    bool testSave = false;       // --test-save: a --test-settings run that writes settings.ini as
+                                 // the menu does in a played one (the settings.ini round trip)
+    int openSettingsFrame = -1;  // --open-settings N: open the menu after frame N (test)
+    std::string windowShot;      // --window-shot FILE: the window picture (with overlay) at exit
+    int testRescaleFrame = -1;   // --test-rescale F:S: switch the internal resolution after frame F
+    int testRescaleScale = 0;
 };
 
 HostConfig& host_config();
@@ -45,7 +86,7 @@ void host_frame();
 bool host_quit_requested();
 u32 host_frame_count();
 
-// Controller state for pad channel 0..3 in PADStatus layout.
+// Controller state for pad channel 0..3 in PADStatus layout (input.cpp).
 struct PADStatus;
 void host_read_pad(int chan, PADStatus* status);
 void host_rumble(int chan, bool on);
@@ -54,5 +95,36 @@ void host_rumble(int chan, bool on);
 std::filesystem::path host_disc_path(const char* name);
 // Directory for memory card saves beside the executable.
 std::filesystem::path host_save_dir();
+// The folder of the executable (settings.ini, save/).
+std::filesystem::path host_exe_dir();
+
+// ---- settings menu support
+// Changes the settings menu asks for; host_frame carries them out between frames (never while
+// the menu is being built).
+enum HostRequest : u32 {
+    kRequestDisplayMode = 1u << 0,  // fullscreen, fullscreenMode, fullscreenRes
+    kRequestWindowSize = 1u << 1,   // windowWidth x windowHeight (windowed)
+    kRequestScale = 1u << 2,        // internal resolution: host_request_scale
+};
+void host_request(u32 requests);
+void host_request_scale(int scale);
+// Every key and controller input held right now is ignored by host_read_pad until it was released
+// once (the key or button that closed the settings menu must not reach the game).
+void host_mask_held_inputs();
+// The current display mode of the window: 0 windowed, 1 borderless, 2 exclusive fullscreen.
+int host_display_mode();
+struct SDL_Window;
+SDL_Window* host_window();
+// The fast-forward key is on (not --turbo); its speed is HostConfig::ffSpeed.
+bool host_fast_forward();
+// Why the game waits apart from the settings menu: the pause key or the window in the background.
+enum HostPause { kNotPaused, kPausedByKey, kPausedInBackground };
+HostPause host_player_pause();
+// Where the screenshot key saves its pictures (screenshot_folder, or "screenshots" beside the exe).
+std::filesystem::path host_screenshot_dir();
+// The working directory at start: mmxcm.log is written there.
+std::filesystem::path host_log_dir();
+// Opens a folder in Explorer or a file with its program (host_shell.cpp).
+bool host_open(const std::filesystem::path& path);
 
 [[noreturn]] void host_fatal(const char* fmt, ...);
