@@ -229,16 +229,55 @@ upload: `set_texture` tags every TPL image with its chunk name, size and the
 archive language (`gx_tag_texture`), and `texture_get` hands the decoded
 level 0 of a tagged glyph table page (`icon24` for the text icons,
 `bwin_w01`, `at_p00`..`at_p09`, `swin_c01`, `swin_w03`, `room00`, `help_2a`,
-`title_p0`) to `glyphs::patch` before `glTexImage2D`. Each button image of
-the page is cleared (made transparent, or where it lies on other art, its
-own colours are filled in from the art around it) and redrawn procedurally
-(signed-distance shapes and a stroke font, antialiased) as the control bound
-to that GameCube input on the device used last; the page is uploaded at the
-internal resolution's scale (1x, 2x or 4x; all pages use nearest sampling,
-so the rest of the art samples as before). `glyphs::key()` (0 for the
-GameCube set) follows `input::glyph_generation()` and the scale; a cached
-page built for another key is rebuilt when it is next bound, so a change of
-device shows in the same frame. With the GameCube set nothing is patched and
+`title_p0`, the help pages `help_00`, `help_00a`, `help_03`..`help_1d`) to
+`glyphs::patch` before `glTexImage2D`. Each button image of the page is
+cleared (made transparent, or where it lies on other art, its own colours are
+filled in from the art around it; in the lossy help screenshots every pixel
+of the area is filled in from its surroundings and smoothed, or each row from
+the art left and right of it for bars and striped headers, or from given
+donor columns of the row where the art beside the button is a frame, a ring
+or text) and redrawn procedurally (signed-distance shapes and a stroke font,
+antialiased) as the control bound to that GameCube input on the device used
+last; the page is uploaded at the internal resolution's scale (1x, 2x or 4x;
+all pages use nearest sampling, so the rest of the art samples as before). An
+entry's cleared area can be limited to a tilted ellipse around the old
+button (the round A buttons, the slanted kidney-shaped X / Y buttons, the
+C stick), so the art around it stays untouched. Pixels of arrows, number
+rings or frame lines over the button (by colour) are put back over the new
+glyph, and these colours and their anti-aliased edges are no source of the
+fill (no green haze from a frame line); with `kKeepOutside` only those outside
+the ellipse, so the old button's own pixels of that colour stay cleared. A
+glyph that does not fill its box where the old button was large (key caps,
+the D-pad in Cinnamon's C stick place) sits on a plate of the button's size.
+A page is found by its chunk name and size: the French and German copies of
+some help screenshots are smaller (`scaled` derives their entries), and
+entries can be limited to languages where a screenshot differs. The field
+and battle controls pages (`help_00` / `help_00a`, nothing but the GameCube
+photo and the green callout lines; the labels are game text) are drawn anew
+(`draw_diagram`): a schematic body for the device's layout (Xbox and Switch
+Pro: left stick high; PlayStation: both sticks low, a touchpad; Wii U Pro:
+both sticks high above the D-pad and the face buttons; spots for both sticks,
+the D-pad, the face button diamond, shoulders, triggers, start / back; a key
+cap per GameCube input on a plate for the keyboard, four caps for a stick or
+the D-pad), each label's GameCube inputs resolved to the spot of the physical
+input bound to them (a label whose first input has no binding points at its
+second), and the lines routed on a 2-texel grid by an A* search (from the end
+of each label's underline, past the measured right end of the longest of the
+three languages, around the label texts and the other controls, never along
+another line, crossings, bends and running along the body's outline
+penalised; a line reaches a control straight along one of its centre lines,
+at a keyboard cluster the middle of a cap side that faces out; a second
+input branches off the first line; a few routing orders, the cheapest kept
+and cached per page, layout and targets, fewer when lines find no way) and
+drawn in the original's two greens and corner style. A label whose control
+no line can reach (more labels than ways into one control) gets that
+control's glyph after it, one without a binding a "none" sign. The last
+drawing of each diagram is kept (the help archive is loaded anew whenever a
+help page opens): opening the page again only copies it. `glyphs::key()` (0
+for the GameCube set) follows `input::glyph_generation()`, the scale and
+whether the diagrams use the Wii U layout (a Wii U Pro and a Switch Pro
+controller show the same glyphs); a cached page built for another key is
+rebuilt when it is next bound, so a change of device shows in the same frame. With the GameCube set nothing is patched and
 the uploads are the original ones, which keeps automated runs bit-identical.
 The only text that spells a button, common mes[18] "Hold START for 2 seconds
 to skip", gets the START icon code instead of the word while another set is

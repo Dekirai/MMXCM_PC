@@ -174,14 +174,30 @@ prompt, Zero's commands, Massimo's meters, Cinnamon's C stick, Axl's DNA
 tiles and "START : Reset", Nova Strike, Calamitous Arts), the menus (L / R
 page icons, the equipment screen's A / X / Y and "Sub Weapon X / Y", the Z
 bar of the help window, the L / R plates in X's room), the title screen's
-"Press START" and the "Hold START" hint of the cutscenes. Each image shows the
-control bound to that GameCube input on the device, so a rebinding changes it
-too: Xbox coloured letters on dark buttons, PlayStation coloured symbols,
-Nintendo letters by position (the GameCube A is the bottom button, labelled B
-on Nintendo controllers), key caps with the key's name for the keyboard. All
-of them are drawn by the port from shapes and its own stroke font, nothing
-is copied from console makers' art. The help pages' controller photo and the
-small images in their screenshots keep the GameCube controller for now.
+"Press START" and the "Hold START" hint of the cutscenes, and the help pages:
+the field and battle controls pages show a schematic controller of the
+device's kind (Xbox and Switch Pro controllers with the left stick high,
+PlayStation controllers with both sticks low and a touchpad, the Wii U Pro
+Controller with both sticks high above the D-pad and the face buttons, key
+caps on a keyboard plate for the keyboard) instead of the GameCube controller
+photo, every control a label names drawn where it is on the device and the
+callout lines routed anew from the labels to them (a label naming two inputs
+of which only the second is bound points at that one; a label whose inputs
+have no binding gets a "none" sign after it, and one whose control no line
+can reach, when more labels than there are ways in name one control, gets
+that control's glyph after it), and the buttons in the help screenshots
+(Block Map, Force Metal and Status screens with the letters of "Sub Weapon
+X / Y", battle screen, About attacks, the Action Trigger and Final Strike
+pages, Axl's DNA tiles) are redrawn in their small size in each language's
+screenshot (where a field is too small for four key caps, the keyboard shows
+one: arrows for the arrow keys, otherwise the first key). Each image shows the control bound to
+that GameCube input on the device, so a rebinding changes it too: Xbox
+coloured letters on dark buttons, PlayStation coloured symbols, Nintendo
+letters by position (the GameCube A is the bottom button, labelled B on
+Nintendo controllers), key caps with the key's name for the keyboard. All of
+them are drawn by the port from shapes and its own stroke font, nothing is
+copied from console makers' art. The GBA pictures of the help (the Game Boy
+Advance's own buttons) stay as they are.
 
 Bindings: GameCube controllers have their own set (`pad_gc_*`, "Bindings
 for: GameCube controllers" on the Gamepad page), 1:1 as labelled: A, B, X,
@@ -287,7 +303,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--open-settings N` | as `--test-settings`, and opens the settings menu after frame N for 110 paused frames: shows each page and writes its window picture as `settings_menu_<page>.png` (graphics, capture, keyboard, gamepad, hotkeys, audio, gameplay, gameplay_end, about, about_end; `_end` is the page scrolled down), binds Tab to Walk and a controller's left shoulder to Z from synthetic events on the way (logged), then closes it. Then the pause key pauses the game with the fast-forward key held, the screenshot key saves a 4:3 picture into the screenshot folder, `settings_menu_paused.png` shows the "Paused" box, the fast-forward mark and the notification, and the pause key continues the game |
 | `--window-shot FILE` | write the window picture (picture options and overlay included) when the run ends |
 | `--glyphs SET` | the button prompt set for this run, also in automated runs (which otherwise always keep the game's own images): `automatic`, `gamecube`, `xbox`, `playstation`, `nintendo`, `keyboard`, or a controller family (`ps4`, `ps5`, `switch`, `switch2`, `wiiu`, ... as for `--test-pad-family`): that family's automatic prompts as the device used last |
-| `--glyph-sheet DIR` | writes every button image page (`gx_glyphs.cpp`) patched for every controller family with the default bindings, cropped and 4x, as `DIR/<family>/<texture>[_<language>].png` (`gamecube/` holds the originals), and quits |
+| `--glyph-sheet DIR` | writes every button image page (`gx_glyphs.cpp`) patched for every controller family with the default bindings, cropped and 4x (the help controller pages whole), as `DIR/<family>/<texture>[_<language>].png` (a file per language where the language's image or entries differ; `gamecube/` holds the originals), and quits |
 | `--test-pad-family F` | the device used last reads as family F without hardware (prompts, binding set, the Gamepad page): `keyboard`, `xbox`, `ps4`, `ps5`, `switchpro`, `switch2pro`, `wiiupro`, `gamecube`, `generic` |
 | `--test-family-switch N:F[,N:F...]` | from frame N on the device used last reads as family F (switches the automatic button prompts during a run: `--glyphs automatic`) |
 | `--test-pad F` | attaches a virtual SDL controller of family F with the USB IDs and name of the real one, so it goes through the same detection and binding set; every change of player 1's controller state is logged (`test controller: frame N: buttons ...`). `F@D,F@D...`: several controllers, each pressing the `--test-pad-input` script D frames late (D 0: one controller seen twice, as with DS4Windows; a larger D: a hand-over) |

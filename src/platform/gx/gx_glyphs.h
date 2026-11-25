@@ -3,8 +3,11 @@
 // tagged image is one of the glyph table's pages, texture_get (gx_texture.cpp) hands its decoded
 // level 0 to patch() before the upload: each button image of the page is cleared and redrawn as an
 // original procedural glyph (shapes and stroke letters drawn here, nothing copied from any console
-// maker's or the game's art). With the GameCube set nothing is patched and nothing is uploaded
-// differently, so automated runs (always the GameCube set unless --glyphs) stay bit-identical.
+// maker's or the game's art). The help pages' controller photos (field and battle controls) are
+// replaced as a whole by a schematic controller of the device's kind with the callout lines
+// routed to the controls bound there. With the GameCube set nothing is patched and nothing is
+// uploaded differently, so automated runs (always the GameCube set unless --glyphs) stay
+// bit-identical.
 // The one text that names a button by word, common mes[18] "Hold START for 2 seconds to skip",
 // gets the START icon instead of the word while another set is shown.
 #pragma once
