@@ -5,6 +5,7 @@
 #include "platform/gl.h"
 
 #include <string>
+#include <vector>
 
 namespace gxi {
 
@@ -167,6 +168,10 @@ const ShaderProgram& shader_for_state();
 GLuint texture_get(int map);
 void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int dstW, int dstH, int fmt);
 void texture_invalidate(const void* start, u32 size);
+// gx_tag_texture tagged an image as a button prompt page: a cached texture of it is checked again.
+void texture_tagged(const void* image);
+// A GX texture (level 0) as RGBA, rows top-down (the cache's decoder; --glyph-sheet).
+void texture_decode(const u8* src, int fmt, int w, int h, const u8* lut, int lutFmt, std::vector<u32>& out);
 void texture_new_frame();
 // gx_set_scale: every EFB copy texture is reallocated at the new scale with its old contents.
 void texture_rescale_efb_copies(int oldScale, int newScale);

@@ -121,13 +121,13 @@ template <int C>
 std::string format_key_list(const HostConfig& c) {
     return input::format_keys(c.controls.keys[C].data(), input::kKeySlots);
 }
-template <int C>
+template <int P, int C>
 bool parse_pad_list(HostConfig& c, const std::string& v) {
-    return input::parse_pad(v, c.controls.pad[C].data(), input::kPadSlots);
+    return input::parse_pad(v, c.controls.profiles[P].pad[C].data(), input::kPadSlots);
 }
-template <int C>
+template <int P, int C>
 std::string format_pad_list(const HostConfig& c) {
-    return input::format_pad(c.controls.pad[C].data(), input::kPadSlots);
+    return input::format_pad(c.controls.profiles[P].pad[C].data(), input::kPadSlots);
 }
 template <int H>
 bool parse_hotkey_list(HostConfig& c, const std::string& v) {
@@ -141,13 +141,31 @@ std::string format_hotkey_list(const HostConfig& c) {
     {{input::kKeySettings[input::control], keys, comment, Apply::Live, true}, parse_key_list<input::control>, \
      format_key_list<input::control>}
 #define PAD(control, sources, comment) \
-    {{input::kPadSettings[input::control], sources, comment, Apply::Live, true}, parse_pad_list<input::control>, \
-     format_pad_list<input::control>}
+    {{input::kPadSettings[input::kProfileStandard][input::control], sources, comment, Apply::Live, true}, \
+     parse_pad_list<input::kProfileStandard, input::control>, format_pad_list<input::kProfileStandard, input::control>}
+#define GCPAD(control, sources, comment) \
+    {{input::kPadSettings[input::kProfileGameCube][input::control], sources, comment, Apply::Live, true}, \
+     parse_pad_list<input::kProfileGameCube, input::control>, format_pad_list<input::kProfileGameCube, input::control>}
+// pad_stick / pad_cstick of a profile: left, right (stick), dpad, none (the C stick only)
+template <int P, bool C>
+bool parse_stick(HostConfig& c, const std::string& v) {
+    input::PadBindings& b = c.controls.profiles[P];
+    if (C) return parse_choice(v, {"left", "right", "dpad", "none"}, b.cstick);
+    return parse_choice(v, {"left", "right", "dpad"}, b.stick);
+}
+const char* const kStickNames[] = {"left", "right", "dpad", "none"};
+template <int P, bool C>
+std::string format_stick(const HostConfig& c) {
+    const input::PadBindings& b = c.controls.profiles[P];
+    return kStickNames[std::clamp(C ? b.cstick : b.stick, 0, 3)];
+}
+#define STICK(profile, cstick, value, comment) \
+    {{input::kStickSettings[input::profile][cstick ? 1 : 0], value, comment, Apply::Live, true}, \
+     parse_stick<input::profile, cstick>, format_stick<input::profile, cstick>}
+const char* const kPromptNames[] = {"automatic", "gamecube", "xbox", "playstation", "nintendo", "keyboard"};
 #define HOTKEY(hotkey, keys, comment) \
     {{input::kHotkeySettings[input::hotkey], keys, comment, Apply::Live, true}, parse_hotkey_list<input::hotkey>, \
      format_hotkey_list<input::hotkey>}
-
-const char* const kStickNames[] = {"left", "right", "dpad", "none"};
 
 const Entry kEntries[] = {
     {{"path", "", "", Apply::Restart, false},
@@ -251,18 +269,12 @@ const Entry kEntries[] = {
     KEYS(kDpadDown, "Keypad 2", "Keyboard, D-pad down."),
     KEYS(kDpadLeft, "Keypad 4", "Keyboard, D-pad left."),
     KEYS(kDpadRight, "Keypad 6", "Keyboard, D-pad right."),
-    KEYS(kCStickUp, "", "Keyboard, C stick up."),
-    KEYS(kCStickDown, "", "Keyboard, C stick down."),
-    KEYS(kCStickLeft, "", "Keyboard, C stick left."),
-    KEYS(kCStickRight, "", "Keyboard, C stick right."),
-    {{"pad_stick", "left", "Controller: what moves the control stick: left, right (stick) or dpad.", Apply::Live, true},
-     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"left", "right", "dpad"}, c.controls.stick); },
-     [](const HostConfig& c) { return std::string(kStickNames[std::clamp(c.controls.stick, 0, 3)]); }},
-    {{"pad_cstick", "right", "Controller: what moves the C stick: right, left (stick), dpad or none.", Apply::Live, true},
-     [](HostConfig& c, const std::string& v) {
-         return parse_choice(v, {"left", "right", "dpad", "none"}, c.controls.cstick);
-     },
-     [](const HostConfig& c) { return std::string(kStickNames[std::clamp(c.controls.cstick, 0, 3)]); }},
+    KEYS(kCStickUp, "T", "Keyboard, C stick up."),
+    KEYS(kCStickDown, "G", "Keyboard, C stick down."),
+    KEYS(kCStickLeft, "F", "Keyboard, C stick left."),
+    KEYS(kCStickRight, "H", "Keyboard, C stick right."),
+    STICK(kProfileStandard, false, "left", "Controller: what moves the control stick: left, right (stick) or dpad."),
+    STICK(kProfileStandard, true, "right", "Controller: what moves the C stick: right, left (stick), dpad or none."),
     {{"pad_deadzone", "0", "Controller: stick deadzone in percent (0 to 50; the game has a small one of its own).",
       Apply::Live, true},
      RANGE_KEY(controls.deadzone, 0, 50)},
@@ -278,10 +290,49 @@ const Entry kEntries[] = {
     PAD(kDpadDown, "dpdown", "Controller, D-pad down."),
     PAD(kDpadLeft, "dpleft", "Controller, D-pad left."),
     PAD(kDpadRight, "dpright", "Controller, D-pad right."),
+    {{"nintendo_buttons", "position",
+      "Switch Pro, Switch 2 Pro and Wii U Pro controllers: position (GameCube A = the bottom button, as on Xbox) or "
+      "label (GameCube A = the button labelled A, on the right).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         int n = 0;
+         if (!parse_choice(v, {"position", "label"}, n)) return false;
+         c.controls.nintendoByLabel = n == 1;
+         return true;
+     },
+     [](const HostConfig& c) { return std::string(c.controls.nintendoByLabel ? "label" : "position"); }},
+    // GameCube controllers (adapter, Mayflash, Switch 2 GameCube controller): 1:1 by label. SDL
+    // names the face buttons by position: B is the west one (x), X the east one (b); misc3 and misc4
+    // are the clicks at the end of the L and R triggers (the digital L and R).
+    STICK(kProfileGameCube, false, "left", "GameCube controllers: what moves the control stick (left, right, dpad)."),
+    STICK(kProfileGameCube, true, "right", "GameCube controllers: what moves the C stick (right = the C stick)."),
+    GCPAD(kA, "a", "GameCube controllers, A button (a b x y = south east west north: B is x, X is b)."),
+    GCPAD(kB, "x", "GameCube controllers, B button."),
+    GCPAD(kX, "b", "GameCube controllers, X button."),
+    GCPAD(kY, "y", "GameCube controllers, Y button."),
+    GCPAD(kStart, "start", "GameCube controllers, Start."),
+    GCPAD(kZ, "rightshoulder", "GameCube controllers, Z button."),
+    GCPAD(kL, "lefttrigger,misc3", "GameCube controllers, L: the analog trigger and its click (the digital L)."),
+    GCPAD(kR, "righttrigger,misc4", "GameCube controllers, R."),
+    GCPAD(kDpadUp, "dpup", "GameCube controllers, D-pad up."),
+    GCPAD(kDpadDown, "dpdown", "GameCube controllers, D-pad down."),
+    GCPAD(kDpadLeft, "dpleft", "GameCube controllers, D-pad left."),
+    GCPAD(kDpadRight, "dpright", "GameCube controllers, D-pad right."),
+    {{"button_prompts", "automatic",
+      "Button images in the game: automatic (the controller or keyboard used last), gamecube (the original), xbox, "
+      "playstation, nintendo or keyboard.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"automatic", "gamecube", "xbox", "playstation", "nintendo", "keyboard"},
+                             c.controls.prompts);
+     },
+     [](const HostConfig& c) {
+         return std::string(kPromptNames[std::clamp(c.controls.prompts, 0, static_cast<int>(input::kPromptsCount) - 1)]);
+     }},
     {{"rumble", "1", "Controller rumble.", Apply::Live, true}, BOOL_KEY(controls.rumble)},
     {{"rumble_strength", "50", "Rumble strength in percent (50 is the original strength).", Apply::Live, true},
      RANGE_KEY(controls.rumbleStrength, 0, 100)},
-    {{"pad_device", "", "Player 1's controller (an SDL GUID; empty: the first one connected).", Apply::Live, true},
+    {{"pad_device", "", "Player 1's controller (an SDL GUID; empty: the one used last).", Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          if (!input::parse_guid(v)) return false;
          c.controls.device = v;
@@ -341,6 +392,8 @@ const Entry kEntries[] = {
 #undef RANGE_KEY
 #undef KEYS
 #undef PAD
+#undef GCPAD
+#undef STICK
 #undef HOTKEY
 
 constexpr size_t kCount = sizeof(kEntries) / sizeof(kEntries[0]);
@@ -544,6 +597,8 @@ void changed(const char* key) {
     if (i >= 0) g_dirty[i] = true;
     else log_error("settings: unknown key %s", key);
 }
+
+void change_all() { std::fill(std::begin(g_dirty), std::end(g_dirty), true); }
 
 bool dirty() { return std::find(std::begin(g_dirty), std::end(g_dirty), true) != std::end(g_dirty); }
 

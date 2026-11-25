@@ -1,5 +1,6 @@
 // GX state machine and immediate-mode vertex assembly.
 #include "platform/gx/gx_internal.h"
+#include "platform/gx/gx_glyphs.h"
 
 #include "common/log.h"
 
@@ -767,4 +768,7 @@ void GXPixModeSync() {}
 void GXDrawDone() {}
 void GXFlush() {}
 
-void gx_invalidate_memory(const void* start, u32 size) { texture_invalidate(start, size); }
+void gx_invalidate_memory(const void* start, u32 size) {
+    texture_invalidate(start, size);
+    glyphs::untag(start, size);
+}

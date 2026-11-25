@@ -45,6 +45,9 @@ Capture g_capture;
 bool g_navOff = false;  // the menu's controller navigation is off (during a wait and until released)
 int g_selectPage = -1;
 int g_page = 0;  // the page shown: 0 Keyboard, 1 Gamepad, 2 Hotkeys
+// The controller bindings shown and rebound on the Gamepad page (standard or GameCube); when the
+// menu opens, the profile of the device used last.
+input::Profile g_profile = input::kProfileStandard;
 
 int slot_count(Kind kind) {
     return kind == Kind::Key ? input::kKeySlots : (kind == Kind::Pad ? input::kPadSlots : input::kHotkeySlots);
@@ -53,7 +56,7 @@ int slot_count(Kind kind) {
 const char* setting_of(Kind kind, int index) {
     switch (kind) {
     case Kind::Key: return input::kKeySettings[index];
-    case Kind::Pad: return input::kPadSettings[index];
+    case Kind::Pad: return input::kPadSettings[g_profile][index];
     case Kind::Hotkey: return input::kHotkeySettings[index];
     default: return "";
     }
@@ -64,7 +67,9 @@ u16* keys_of(Kind kind, int index) {
     return kind == Kind::Key ? b.keys[index].data() : b.hotkeys[index].data();
 }
 
-PadSource* sources_of(int index) { return host_config().controls.pad[index].data(); }
+input::PadBindings& profile_bindings() { return host_config().controls.profiles[g_profile]; }
+
+PadSource* sources_of(int index) { return profile_bindings().pad[index].data(); }
 
 u32 pushed_axes() {
     u32 bits = 0;
@@ -168,9 +173,9 @@ bool stick_uses(int stick, PadSource s) {
     }
 }
 
-// What else a controller input is bound to: GameCube inputs and the sticks.
+// What else a controller input is bound to (in the profile shown): GameCube inputs and the sticks.
 std::string pad_users(PadSource s, int index) {
-    const input::Bindings& b = host_config().controls;
+    const input::PadBindings& b = profile_bindings();
     std::string users;
     for (int c = 0; c < input::kPadControlCount; ++c)
         if (c != index && std::find(b.pad[c].begin(), b.pad[c].end(), s) != b.pad[c].end())
@@ -208,7 +213,7 @@ void slot_row(const char* label, const char* tooltip, Kind kind, int index) {
             const PadSource s = sources_of(index)[i];
             empty = s.kind == PadSource::kNone;
             if (!empty) {
-                text = input::source_label(s);
+                text = input::source_label(s, g_profile);
                 users = pad_users(s, index);
             }
         } else {
@@ -289,8 +294,12 @@ void reset_keys(const char* const* keys, int count) {
 
 void reset_keyboard() { reset_keys(input::kKeySettings, input::kControlCount); }
 
+// Both binding profiles and the shared options of the Gamepad page.
 void reset_gamepad() {
-    reset_keys(input::kPadSettings, input::kPadControlCount);
+    for (int p = 0; p < input::kProfileCount; ++p) {
+        reset_keys(input::kPadSettings[p], input::kPadControlCount);
+        reset_keys(input::kStickSettings[p], 2);
+    }
     reset_keys(input::kPadOtherSettings, static_cast<int>(std::size(input::kPadOtherSettings)));
     input::use_device();
 }
@@ -345,7 +354,7 @@ const SDL_GamepadButton kGameCubeLayout[4] = {SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAME
                                               SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_NORTH};
 
 bool is_layout(const SDL_GamepadButton* layout) {
-    const input::Bindings& b = host_config().controls;
+    const input::PadBindings& b = profile_bindings();
     for (int i = 0; i < 4; ++i)
         if (!(b.pad[i][0] == PadSource{PadSource::kButton, static_cast<u8>(layout[i])}) ||
             b.pad[i][1].kind != PadSource::kNone)
@@ -353,25 +362,8 @@ bool is_layout(const SDL_GamepadButton* layout) {
     return true;
 }
 
-// The face buttons printed A, B, X and Y on player 1's controller (false: it has no such labels).
-bool label_layout(SDL_GamepadButton* out) {
-    SDL_Gamepad* pad = input::pad(0);
-    for (int i = 1; !pad && i < 4; ++i) pad = input::pad(i);
-    if (!pad) return false;
-    static const SDL_GamepadButtonLabel wanted[4] = {SDL_GAMEPAD_BUTTON_LABEL_A, SDL_GAMEPAD_BUTTON_LABEL_B,
-                                                     SDL_GAMEPAD_BUTTON_LABEL_X, SDL_GAMEPAD_BUTTON_LABEL_Y};
-    for (int i = 0; i < 4; ++i) {
-        out[i] = SDL_GAMEPAD_BUTTON_INVALID;
-        for (int b = SDL_GAMEPAD_BUTTON_SOUTH; b <= SDL_GAMEPAD_BUTTON_NORTH; ++b)
-            if (SDL_GetGamepadButtonLabel(pad, static_cast<SDL_GamepadButton>(b)) == wanted[i])
-                out[i] = static_cast<SDL_GamepadButton>(b);
-        if (out[i] == SDL_GAMEPAD_BUTTON_INVALID) return false;
-    }
-    return true;
-}
-
 void set_layout(const SDL_GamepadButton* layout) {
-    input::Bindings& b = host_config().controls;
+    input::PadBindings& b = profile_bindings();
     for (int i = 0; i < 4; ++i) {
         b.pad[i] = {};
         b.pad[i][0] = {PadSource::kButton, static_cast<u8>(layout[i])};
@@ -379,16 +371,17 @@ void set_layout(const SDL_GamepadButton* layout) {
     }
 }
 
+// Face button presets of the profile shown; its own default comes first.
 void draw_layout_combo(const char* tooltip) {
-    static const char* const names[] = {"Xbox positions", "GameCube positions", "By printed label", "Custom"};
-    const int now = is_layout(kXboxLayout) ? 0 : (is_layout(kGameCubeLayout) ? 1 : 3);
+    const bool gc = g_profile == input::kProfileGameCube;
+    const SDL_GamepadButton* first = gc ? kGameCubeLayout : kXboxLayout;
+    const SDL_GamepadButton* second = gc ? kXboxLayout : kGameCubeLayout;
+    const char* const names[] = {gc ? "As labelled" : "Xbox positions",
+                                 gc ? "B and X swapped" : "GameCube positions", "Custom"};
+    const int now = is_layout(first) ? 0 : (is_layout(second) ? 1 : 2);
     if (ImGui::BeginCombo("##layout", names[now])) {
-        if (ImGui::Selectable(names[0], now == 0)) set_layout(kXboxLayout);
-        if (ImGui::Selectable(names[1], now == 1)) set_layout(kGameCubeLayout);
-        SDL_GamepadButton byLabel[4];
-        const bool labels = label_layout(byLabel);
-        if (ImGui::Selectable(names[2], false, labels ? 0 : ImGuiSelectableFlags_Disabled)) set_layout(byLabel);
-        if (!labels) ImGui::SetItemTooltip("Needs a connected controller with A, B, X and Y printed on it.");
+        if (ImGui::Selectable(names[0], now == 0)) set_layout(first);
+        if (ImGui::Selectable(names[1], now == 1)) set_layout(second);
         ImGui::EndCombo();
     }
     tip(tooltip);
@@ -405,6 +398,11 @@ std::string name_of(SDL_JoystickID id) {
     return name && *name ? name : "Controller";
 }
 
+// "DualSense Wireless Controller (DualSense)"
+std::string device_text(SDL_JoystickID id) {
+    return name_of(id) + " (" + input::family_name(input::family_of_id(id)) + ")";
+}
+
 void set_device(const std::string& guid) {
     host_config().controls.device = guid;
     settings::changed("pad_device");
@@ -415,20 +413,21 @@ void draw_device_combo(const char* tooltip) {
     const input::Bindings& b = host_config().controls;
     int count = 0;
     SDL_JoystickID* ids = SDL_GetGamepads(&count);
-    std::string preview = "First connected";
+    const char* automatic = "Automatic (the one used last)";
+    std::string preview = automatic;
     if (!b.device.empty()) {
         preview = "Saved controller (not connected)";
         for (int i = 0; i < count; ++i)
             if (guid_of(ids[i]) == b.device) {
-                preview = name_of(ids[i]);
+                preview = device_text(ids[i]);
                 break;
             }
     }
     if (ImGui::BeginCombo("##device", preview.c_str())) {
-        if (ImGui::Selectable("First connected", b.device.empty())) set_device("");
+        if (ImGui::Selectable(automatic, b.device.empty())) set_device("");
         for (int i = 0; i < count; ++i) {
             const std::string guid = guid_of(ids[i]);
-            const std::string label = name_of(ids[i]) + "##" + std::to_string(i);
+            const std::string label = device_text(ids[i]) + "##" + std::to_string(i);
             if (ImGui::Selectable(label.c_str(), guid == b.device)) set_device(guid);
         }
         ImGui::EndCombo();
@@ -437,31 +436,66 @@ void draw_device_combo(const char* tooltip) {
     tip(tooltip);
 }
 
+// Player 1's controller as detected, and the device used last.
+void draw_detected() {
+    const char* detectedTip = "The controller playing as player 1 and the kind it was recognised as. The button "
+                              "prompts and the bindings follow the controller or keyboard used last.";
+    row("Detected controller", detectedTip);
+    SDL_Gamepad* p = input::pad(0);
+    if (p) {
+        const char* name = SDL_GetGamepadName(p);
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextUnformatted(name && *name ? name : "Controller");
+        ImGui::PopTextWrapPos();
+    } else {
+        ImGui::TextDisabled("No controller connected");
+    }
+    tip(detectedTip);
+    ImGui::TableNextRow();
+    ImGui::TableSetColumnIndex(1);
+    const bool test = !host_config().testPadFamily.empty();
+    ImGui::PushTextWrapPos(0.0f);
+    if (p)
+        ImGui::TextDisabled("Kind: %s. Used last: %s%s", input::family_name(input::pad_family(0)),
+                            input::family_name(input::active_family()), test ? " (test)" : "");
+    else
+        ImGui::TextDisabled("Used last: %s%s", input::family_name(input::active_family()), test ? " (test)" : "");
+    ImGui::PopTextWrapPos();
+}
+
 void draw_gamepad() {
     using namespace input;
     Bindings& b = host_config().controls;
     if (begin_options("##pad_options")) {
-        const char* deviceTip = "The controller that plays. First connected: the first one plugged in, as before. "
-                                "Pick one when a launcher adds a second, virtual controller.";
+        draw_detected();
+
+        const char* deviceTip = "The controller that plays. Automatic: the controller used last (pressing a button "
+                                "on another controller makes it player 1's). Pick one to keep it, for example when a "
+                                "launcher adds a second, virtual controller.";
         row("Controller for player 1", deviceTip);
         draw_device_combo(deviceTip);
 
-        const char* layoutTip = "Which face buttons are A, B, X and Y. Xbox positions: A bottom, B right, X left, Y "
-                                "top. GameCube positions: B left and X right of A, as on the GameCube controller. "
-                                "By printed label: the letters on the connected controller (on Nintendo controllers "
-                                "A is right and B bottom).";
-        row("Button layout", layoutTip);
-        draw_layout_combo(layoutTip);
+        const char* promptsTip = "The button images in the game. Automatic: those of the controller or keyboard used "
+                                 "last, switching at once. GameCube: always the game's own images.";
+        row("Button prompts", promptsTip);
+        static const char* const prompts[] = {"Automatic", "GameCube (original)", "Xbox", "PlayStation", "Nintendo",
+                                              "Keyboard"};
+        if (combo("##prompts", b.prompts, prompts, kPromptsCount, promptsTip)) changed_other("button_prompts");
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(1);
+        ImGui::TextDisabled("Shown now: %s", glyph_set_name(glyphs().set));
 
-        const char* stickTip = "What moves the GameCube control stick.";
-        row("Control stick", stickTip);
-        static const char* const sticks[] = {"Left stick", "Right stick", "D-pad"};
-        if (combo("##stick", b.stick, sticks, 3, stickTip)) changed_other("pad_stick");
-        const char* cstickTip = "What moves the GameCube C stick.";
-        row("C stick", cstickTip);
-        static const char* const csticks[] = {"Left stick", "Right stick", "D-pad", "None"};
-        if (combo("##cstick", b.cstick, csticks, 4, cstickTip)) changed_other("pad_cstick");
-        if (b.cstick == b.stick) warning_row("The control stick and the C stick use the same input.");
+        const char* nintendoTip = "Switch Pro, Switch 2 Pro and Wii U Pro controllers. By position: the GameCube A is "
+                                  "the bottom button (B on these controllers), as on Xbox controllers. By label: the "
+                                  "GameCube A is the button labelled A (right), B the one labelled B (bottom), X top "
+                                  "and Y left.";
+        row("Nintendo controllers", nintendoTip);
+        int byLabel = b.nintendoByLabel ? 1 : 0;
+        static const char* const nintendo[] = {"Buttons by position", "Buttons by label"};
+        if (combo("##nintendo", byLabel, nintendo, 2, nintendoTip)) {
+            b.nintendoByLabel = byLabel == 1;
+            changed_other("nintendo_buttons");
+        }
 
         const char* deadzoneTip = "Stick movement this close to the center is ignored, for worn sticks that drift. "
                                   "The rest of the range is stretched, so full tilt stays full tilt. The game has a "
@@ -490,10 +524,56 @@ void draw_gamepad() {
         ImGui::EndTable();
     }
 
+    ImGui::SeparatorText("Bindings");
+    PadBindings& pb = profile_bindings();
+    if (begin_options("##pad_profile")) {
+        const char* profileTip = "GameCube controllers (adapter, Mayflash, Switch 2 GameCube controller) have "
+                                 "bindings of their own, 1:1 as labelled; every other controller (Xbox, PlayStation, "
+                                 "Switch Pro, Switch 2 Pro, Wii U Pro and others) uses the standard ones. This page "
+                                 "shows and changes the bindings chosen here.";
+        row("Bindings for", profileTip);
+        static const char* const profiles[] = {"Standard controllers",
+                                               "GameCube controllers"};
+        int profile = g_profile;
+        if (combo("##profile", profile, profiles, kProfileCount, profileTip)) {
+            end_capture();
+            g_profile = static_cast<Profile>(profile);
+        }
+        if (active_profile() == g_profile && active_family() != Family::kKeyboard) {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(1);
+            ImGui::TextDisabled("In use: %s", family_name(active_family()));
+        }
+
+        const char* layoutTip = g_profile == kProfileGameCube
+                                    ? "Which face buttons are A, B, X and Y on a GameCube controller. As labelled: "
+                                      "B left and X right of A, as printed."
+                                    : "Which face buttons are A, B, X and Y. Xbox positions: A bottom, B right, X left, "
+                                      "Y top (Nintendo controllers: see Nintendo controllers above). GameCube "
+                                      "positions: B left and X right of A, as on the GameCube controller.";
+        row("Button layout", layoutTip);
+        draw_layout_combo(layoutTip);
+
+        const char* stickTip = "What moves the GameCube control stick.";
+        row("Control stick", stickTip);
+        static const char* const sticks[] = {"Left stick", "Right stick", "D-pad"};
+        if (combo("##stick", pb.stick, sticks, 3, stickTip)) changed_other(kStickSettings[g_profile][0]);
+        const char* cstickTip = "What moves the GameCube C stick.";
+        row("C stick", cstickTip);
+        static const char* const csticks[] = {"Left stick", "Right stick", "D-pad", "None"};
+        if (combo("##cstick", pb.cstick, csticks, 4, cstickTip)) changed_other(kStickSettings[g_profile][1]);
+        if (pb.cstick == pb.stick) warning_row("The control stick and the C stick use the same input.");
+        ImGui::EndTable();
+    }
+
     ImGui::Spacing();
-    note("Click a slot, then press a controller button or push a stick or trigger (within 5 seconds; a key or a "
-         "click cancels). Up to two inputs per button; a trigger or stick stays analog on L and R. Back opens this "
-         "menu and cannot be bound.");
+    note(g_profile == kProfileGameCube
+             ? "Click a slot, then press a button on the controller or push a stick or trigger (within 5 seconds; a "
+               "key or a click cancels). L and R are the analog trigger with the click at its end (the digital L / "
+               "R). Z + Start held for a second opens this menu."
+             : "Click a slot, then press a controller button or push a stick or trigger (within 5 seconds; a key or "
+               "a click cancels). Up to two inputs per button; a trigger or stick stays analog on L and R. Back opens "
+               "this menu and cannot be bound.");
     static const RowDef buttons[] = {
         {kA, "A", nullptr}, {kB, "B", nullptr},         {kX, "X", nullptr}, {kY, "Y", nullptr},
         {kStart, "Start", nullptr}, {kZ, "Z", nullptr}, {kL, "L", nullptr}, {kR, "R", nullptr},
@@ -508,8 +588,9 @@ void draw_gamepad() {
     slot_section("D-pad", "##pad_dpad", Kind::Pad, dpad, 4);
     ImGui::Spacing();
     if (ImGui::Button("Reset gamepad")) reset_gamepad();
-    ImGui::SetItemTooltip("The original mapping: Xbox positions, left stick, right stick as the C stick, the "
-                          "triggers as L and R, the right shoulder as Z.");
+    ImGui::SetItemTooltip("The original mapping for both kinds of controllers: Xbox positions (GameCube controllers "
+                          "as labelled), left stick, right stick as the C stick, the triggers as L and R, the right "
+                          "shoulder as Z; prompts automatic, Nintendo buttons by position.");
 }
 
 // ---- Hotkeys
@@ -527,6 +608,7 @@ void draw_hotkeys() {
     slot_section("Hotkeys", "##hotkeys", Kind::Hotkey, hotkeys, static_cast<int>(std::size(hotkeys)));
     ImGui::SeparatorText("Fixed");
     ImGui::TextDisabled("F1 or the controller's Back button: this menu");
+    ImGui::TextDisabled("GameCube controllers: Z + Start held for a second");
     ImGui::TextDisabled("Alt+Enter: fullscreen");
     ImGui::Spacing();
     if (ImGui::Button("Reset hotkeys")) reset_hotkeys();
@@ -565,6 +647,16 @@ void reset_page() {
     else reset_hotkeys();
 }
 
+void opened() {
+    g_profile = input::active_profile();
+    // the button or chord that opened the menu (Back, Z + Start) is still held: no controller
+    // navigation until it is released (Z would switch the tab)
+    if (!g_navOff && input::any_pad_input()) {
+        ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0);
+        g_navOff = true;
+    }
+}
+
 void closed() {
     end_capture();
     if (g_navOff) {
@@ -595,11 +687,19 @@ bool capture_event(const SDL_Event& ev) {
         if (input::key_bindable(sc)) bind_key(sc);
         return true;
     }
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
         if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE) return true;  // Steam and the Game Bar use it
-        if (g_capture.kind != Kind::Pad) end_capture();
-        else bind_pad({PadSource::kButton, ev.gbutton.button});
+        if (g_capture.kind != Kind::Pad) {
+            end_capture();
+            return true;
+        }
+        // (nintendo_buttons=label: the button labelled A of a Nintendo controller binds as "a")
+        PadSource source{PadSource::kButton, ev.gbutton.button};
+        if (g_profile == input::kProfileStandard)
+            source = input::physical_source(source, input::family_of_id(ev.gbutton.which));
+        bind_pad(source);
         return true;
+    }
     case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
         if (g_capture.kind != Kind::Pad) return true;
         const int axis = ev.gaxis.axis, value = ev.gaxis.value;

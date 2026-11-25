@@ -15,7 +15,8 @@ src/game       reconstructed game modules (one file per original object file)
   snd/           Capcom sound driver (slib.a) and MusyX (musyx.a)
 src/platform   native platform layer
   host.cpp       SDL3 window, events and hotkeys, frame pacing, command line
-  input.cpp      key and controller bindings, controller slots, host_read_pad
+  input.cpp      key and controller bindings, controller slots and families,
+                 the device used last, button prompt state, host_read_pad
   settings.cpp   settings.ini: key table, loader, writer that keeps the file
   overlay.cpp    Dear ImGui overlay: settings menu (settings_menu.cpp,
                  controls_menu.cpp, settings_tabs.cpp), OSD
@@ -193,6 +194,57 @@ key, controller button and stick motion goes to it first
 (`overlay::capture_event`) and the menu's controller navigation stays off
 until no button is held, so the captured press does not also act in the
 menu.
+
+Each controller gets a family when it connects (`input::Family`: Xbox,
+DualShock 4, DualSense, Switch Pro, Switch 2 Pro, Wii U Pro, GameCube,
+generic; from SDL's type, the USB IDs, the GUID's driver byte and the name).
+The family picks the binding profile: GameCube controllers use `pad_gc_*`
+(1:1 as labelled, the trigger with its click on L / R: the analog value from
+the trigger, the digital bit from the click), every other one `pad_*`, where
+`nintendo_buttons=label` swaps the face buttons of Nintendo controllers.
+`input::note_event` sees every event first: a key bound to a GameCube input,
+a controller button, a stick or trigger past half or a touchpad touch makes
+that device the one used last, and a controller that is used moves to slot 0
+(player 1) unless `pad_device` keeps another there or player 1's controller is
+in use too (used within 400 ms, or holding the same input: tools such as
+DS4Windows or BetterJoy make SDL see one controller twice, and both report
+each input at once); a move is undone when the controller it replaced
+reports within 150 ms, and only then do the prompts follow. `input::frame_update`
+(once per frame, also while paused) watches the GameCube menu chord (Z +
+Start for a second; both are masked from the game while held together) and
+rebuilds `input::glyphs()`: the prompt set (`button_prompts`, always the
+GameCube set in automated runs unless `--glyphs`), the device used last and
+the binding of every GameCube input resolved to the physical input on that
+device. `input::glyph_generation()` changes when the images change (not for
+another device with the same images), for the code that redraws the game's
+button images (below). SDL reaches the Switch 2 Pro Controller and the
+GameCube adapters through libusb (`work/deps/libusb`, loaded at runtime;
+automated runs leave libusb and SDL's Wii driver off, so they never hold an
+adapter that Dolphin or the game played meanwhile needs); `--test-pad F` attaches a virtual SDL controller with a
+family's USB IDs so the detection and the binding profiles can be tested
+without hardware.
+
+The button images (`platform/gx/gx_glyphs.cpp`) are replaced on the texture
+upload: `set_texture` tags every TPL image with its chunk name, size and the
+archive language (`gx_tag_texture`), and `texture_get` hands the decoded
+level 0 of a tagged glyph table page (`icon24` for the text icons,
+`bwin_w01`, `at_p00`..`at_p09`, `swin_c01`, `swin_w03`, `room00`, `help_2a`,
+`title_p0`) to `glyphs::patch` before `glTexImage2D`. Each button image of
+the page is cleared (made transparent, or where it lies on other art, its
+own colours are filled in from the art around it) and redrawn procedurally
+(signed-distance shapes and a stroke font, antialiased) as the control bound
+to that GameCube input on the device used last; the page is uploaded at the
+internal resolution's scale (1x, 2x or 4x; all pages use nearest sampling,
+so the rest of the art samples as before). `glyphs::key()` (0 for the
+GameCube set) follows `input::glyph_generation()` and the scale; a cached
+page built for another key is rebuilt when it is next bound, so a change of
+device shows in the same frame. With the GameCube set nothing is patched and
+the uploads are the original ones, which keeps automated runs bit-identical.
+The only text that spells a button, common mes[18] "Hold START for 2 seconds
+to skip", gets the START icon code instead of the word while another set is
+shown (`gx_tag_messages` from the archive loader; checked against the
+original codes before every write, restored for the GameCube set). File
+loads drop the tags of the memory they overwrite (`gx_invalidate_memory`).
 
 ## Sound
 

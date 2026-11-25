@@ -1,5 +1,6 @@
 // GameCube texture decoding, texture cache and EFB copy textures.
 #include "platform/gx/gx_internal.h"
+#include "platform/gx/gx_glyphs.h"
 #include "platform/gx/gx_present.h"
 
 #include "common/log.h"
@@ -28,6 +29,10 @@ struct Entry {
     u64 tlutHash = 0;
     u32 frameChecked = 0;
     u32 byteSize = 0;
+    // button prompts (gx_glyphs.h): the image is a glyph table page, and the glyphs::key() its
+    // texture was built for (0: the original pixels)
+    bool glyphPage = false;
+    u32 glyphKey = 0;
 };
 
 std::unordered_map<const u8*, Entry> g_cache;
@@ -254,6 +259,8 @@ GLuint texture_get(int map) {
             if (data_hash(t.image, e.byteSize) != e.hash) rebuild = true;
             if (tl && (tl->lut != e.tlut || fnv(tl->lut, tl->entries * 2u, 4) != e.tlutHash)) rebuild = true;
         }
+        // a button prompt page built for other prompts (never with the GameCube set: key 0)
+        if (!rebuild && e.glyphPage && e.glyphKey != glyphs::key()) rebuild = true;
         if (rebuild) {
             if (!e.texture) glGenTextures(1, &e.texture);
             e.width = t.width;
@@ -275,10 +282,20 @@ GLuint texture_get(int map) {
                 while ((t.width >> (full + 1)) > 0 || (t.height >> (full + 1)) > 0) ++full;
                 maxLevel = std::min(static_cast<int>(t.maxLod), full);
             }
+            e.glyphPage = glyphs::tagged(t.image);
+            e.glyphKey = glyphs::key();
             const u8* level = t.image;
             int lw = t.width, lh = t.height;
             for (int l = 0; l <= maxLevel; ++l) {
                 decode(level, t.format, lw, lh, tl ? tl->lut : nullptr, tl ? tl->format : 0, pixels);
+                // (the pages have no mip levels; patched, the image is uploaded `scale` times larger)
+                std::vector<u32> patched;
+                int scale = 1;
+                if (e.glyphPage && maxLevel == 0 && glyphs::patch(t.image, lw, lh, t.format, pixels, patched, scale)) {
+                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, lw * scale, lh * scale, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                                 patched.data());
+                    break;
+                }
                 glTexImage2D(GL_TEXTURE_2D, l, GL_RGBA8, lw, lh, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
                 level += texture_size(t.format, lw, lh);
                 lw = std::max(lw >> 1, 1);
@@ -350,6 +367,17 @@ void texture_invalidate(const void* start, u32 size) {
             ++it;
         }
     }
+}
+
+void texture_tagged(const void* image) {
+    const auto it = g_cache.find(static_cast<const u8*>(image));
+    if (it == g_cache.end() || it->second.efbCopy || it->second.glyphPage) return;
+    it->second.glyphPage = true;
+    it->second.glyphKey = ~0u;  // built before the tag: rebuilt on its next use
+}
+
+void texture_decode(const u8* src, int fmt, int w, int h, const u8* lut, int lutFmt, std::vector<u32>& out) {
+    decode(src, fmt, w, h, lut, lutFmt, out);
 }
 
 void texture_new_frame() { ++g_frame; }

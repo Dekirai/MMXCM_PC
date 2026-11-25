@@ -1,5 +1,6 @@
-// Controls: bindings, controller slots, scripted input, the inputs masked after the settings menu,
-// and host_read_pad / host_rumble.
+// Controls: bindings and their profiles, controller slots and families, the device used last, the
+// button prompt state, scripted input (and the virtual test controller), the inputs masked after
+// the settings menu, and host_read_pad / host_rumble.
 #include "platform/input.h"
 
 #include "common/log.h"
@@ -16,15 +17,56 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <sstream>
 #include <vector>
 
 namespace input {
 namespace {
 
+constexpr u16 kVendorNintendo = 0x057E;
+constexpr u16 kProductSwitch2Pro = 0x2069;
+constexpr u16 kProductWiiRemotePlus = 0x0330;  // also the Wii U Pro Controller
+constexpr u8 kWiiUProExtension = 131;          // GUID byte 15 of SDL's Wii driver (EWiiExtensionControllerType)
+constexpr u8 kWiiNoExtension = 128, kWiiNunchuk = 129;
+constexpr int kUseThreshold = 16000;  // a stick or trigger past this makes its controller the one used last
+constexpr u64 kChordMs = 1000;        // GameCube controllers: Z + Start held this long open the menu
+// Another controller takes over player 1 only when player 1's has been idle this long: tools that
+// mirror a controller as a virtual Xbox one (DS4Windows, BetterJoy...) make SDL see both, and the
+// two report every input at the same moment, a real hand-over does not.
+constexpr u64 kHandOverMs = 400;
+// ... and when the controller it replaced reports an input within this time, that was the same
+// controller seen twice (its report came a little later): the change is undone.
+constexpr u64 kEchoMs = 150;
+
 SDL_Gamepad* g_pads[4] = {};
+// What the port knows about the controller in each slot (found once when it connects).
+struct PadInfo {
+    Family family = Family::kGeneric;
+    GlyphSet generic = GlyphSet::kXbox;  // a generic controller's prompts: SDL's face labels
+    bool clicks = false;                 // reports the trigger clicks as misc3 / misc4 (GameCube)
+};
+PadInfo g_info[4];
 bool g_rumble[4] = {};  // the game's motor state per channel (PADControlMotor)
 bool g_rumblePaused = false;
+
+// The device used last: the keyboard, or the controller in slot 0.
+bool g_activePad = false;
+bool g_anyInput = false;  // an input came from any device (until then the first controller counts)
+std::optional<Family> g_testFamily;  // --test-pad-family
+std::vector<std::pair<u32, Family>> g_familySwitch;  // --test-family-switch: from frame N, family F
+int g_glyphOverride = -1;            // --glyphs (a Prompts value)
+GlyphState g_glyphs;
+u32 g_glyphGeneration = 0;
+// The menu chord of GameCube controllers, per slot: since when Z and Start are held together.
+u64 g_chordSince[4] = {};
+bool g_chordDone[4] = {};
+// Per slot: when its controller was used last (SDL ticks of a press, or a stick or trigger past
+// kUseThreshold). A controller that just took slot 0 (at g_takenAt) from g_takenFrom keeps it once
+// kEchoMs passed without an input from that one (the prompts and the log wait as long).
+u64 g_lastUse[4] = {};
+SDL_JoystickID g_takenFrom = 0;
+u64 g_takenAt = 0;
 
 // Inputs held when the settings menu closed (or at Alt+Enter): host_read_pad ignores each until it
 // was released once.
@@ -40,6 +82,27 @@ struct ScriptEvent {
     u32 duration;
 };
 std::vector<ScriptEvent> g_script;
+
+// --test-pad: the virtual controller and its script.
+struct TestPadInput {
+    bool axis;
+    int index;  // SDL_GamepadButton / SDL_GamepadAxis (the virtual controller's raw order)
+    int value;  // raw axis value
+};
+struct TestPadEvent {
+    u32 frame, duration;
+    std::vector<TestPadInput> inputs;
+};
+// Each virtual controller presses the script `delay` frames late (--test-pad F@D,...: one
+// controller seen twice, or a hand-over).
+struct TestPad {
+    SDL_Joystick* joystick;
+    u32 delay;
+    bool buttons[SDL_GAMEPAD_BUTTON_COUNT];
+    int axes[SDL_GAMEPAD_AXIS_COUNT];
+};
+std::vector<TestPad> g_testPads;
+std::vector<TestPadEvent> g_testScript;
 
 const char* const kControlNames[kControlCount] = {
     "A", "B", "X", "Y", "Start", "Z", "L", "R",
@@ -71,6 +134,160 @@ const AxisSource kAxisSources[] = {
     {"right_left", SDL_GAMEPAD_AXIS_RIGHTX, PadSource::kAxisMinus},
     {"right_right", SDL_GAMEPAD_AXIS_RIGHTX, PadSource::kAxisPlus},
 };
+
+// ---- families
+
+struct FamilyDef {
+    const char* key;
+    const char* name;
+    // the --test-pad controller: USB IDs and name of a real one
+    u16 vendor, product;
+    const char* deviceName;
+};
+const FamilyDef kFamilies[static_cast<int>(Family::kCount)] = {
+    {"keyboard", "Keyboard", 0, 0, nullptr},
+    {"xbox", "Xbox controller", 0x045E, 0x0B12, "Xbox Series X Controller"},
+    {"ps4", "DualShock 4", 0x054C, 0x09CC, "PS4 Controller"},
+    {"ps5", "DualSense", 0x054C, 0x0CE6, "DualSense Wireless Controller"},
+    {"switchpro", "Switch Pro Controller", kVendorNintendo, 0x2009, "Nintendo Switch Pro Controller"},
+    {"switch2pro", "Switch 2 Pro Controller", kVendorNintendo, kProductSwitch2Pro, "Nintendo Switch 2 Pro Controller"},
+    {"wiiupro", "Wii U Pro Controller", kVendorNintendo, kProductWiiRemotePlus, "Nintendo Wii U Pro Controller"},
+    {"gamecube", "GameCube controller", kVendorNintendo, 0x0337, "Nintendo GameCube Controller"},
+    {"generic", "Controller", 0x16C0, 0x05E1, "Generic USB Gamepad"},
+};
+
+const FamilyDef& def_of(Family f) { return kFamilies[std::min(static_cast<int>(f), static_cast<int>(Family::kCount) - 1)]; }
+
+bool name_has(const char* name, const char* part) { return name && SDL_strcasestr(name, part) != nullptr; }
+
+// SDL's controller type first (it also knows the real controller behind Steam Input), then the
+// USB IDs and SDL's GUID, then the name.
+Family detect_family(SDL_JoystickID id) {
+    const u16 vendor = SDL_GetGamepadVendorForID(id), product = SDL_GetGamepadProductForID(id);
+    switch (SDL_GetGamepadTypeForID(id)) {
+    case SDL_GAMEPAD_TYPE_PS5: return Family::kPlayStation5;
+    case SDL_GAMEPAD_TYPE_PS3:
+    case SDL_GAMEPAD_TYPE_PS4: return Family::kPlayStation4;
+    case SDL_GAMEPAD_TYPE_XBOX360:
+    case SDL_GAMEPAD_TYPE_XBOXONE: return Family::kXbox;
+    case SDL_GAMEPAD_TYPE_GAMECUBE: return Family::kGameCube;
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+        // (SDL names the Switch 2 Pro Controller "Nintendo Switch Pro Controller" as well)
+        return vendor == kVendorNintendo && product == kProductSwitch2Pro ? Family::kSwitch2Pro : Family::kSwitchPro;
+    default: break;
+    }
+    // the Wii U Pro Controller has the Wii Remote Plus's IDs and no SDL type of its own
+    const SDL_GUID guid = SDL_GetGamepadGUIDForID(id);
+    if (vendor == kVendorNintendo && product == kProductWiiRemotePlus && guid.data[15] == kWiiUProExtension)
+        return Family::kWiiUPro;
+    const char* name = SDL_GetGamepadNameForID(id);
+    if (name_has(name, "Wii U Pro") || name_has(name, "WiiU Pro")) return Family::kWiiUPro;
+    if (name_has(name, "DualSense")) return Family::kPlayStation5;
+    if (name_has(name, "DualShock") || name_has(name, "PS4")) return Family::kPlayStation4;
+    if (name_has(name, "Xbox") || name_has(name, "XInput")) return Family::kXbox;
+    if (name_has(name, "GameCube")) return Family::kGameCube;
+    if (name_has(name, "Switch 2 Pro")) return Family::kSwitch2Pro;
+    if (name_has(name, "Pro Controller")) return Family::kSwitchPro;
+    return Family::kGeneric;
+}
+
+// A Wii Remote (Plus) without a controller attached: SDL's Wii driver offers it as a gamepad, but
+// it is no GameCube controller substitute (and Dolphin may want it).
+bool is_bare_wii_remote(SDL_JoystickID id) {
+    if (SDL_GetGamepadVendorForID(id) != kVendorNintendo || SDL_GetGamepadProductForID(id) != kProductWiiRemotePlus)
+        return false;
+    const SDL_GUID guid = SDL_GetGamepadGUIDForID(id);
+    return guid.data[14] == 'h' && (guid.data[15] == kWiiNoExtension || guid.data[15] == kWiiNunchuk);
+}
+
+// ---- button names per family
+
+struct Names {
+    const char* face[4];  // south, east, west, north
+    const char *back, *start, *lb, *rb, *lt, *rt, *misc1;
+};
+const Names& names_of(Family f) {
+    static const Names xbox{{"A", "B", "X", "Y"}, "View", "Menu", "LB", "RB", "LT", "RT", "Share"};
+    static const Names ps4{{"Cross", "Circle", "Square", "Triangle"}, "Share", "Options", "L1", "R1", "L2", "R2", ""};
+    static const Names ps5{{"Cross", "Circle", "Square", "Triangle"}, "Create", "Options", "L1", "R1", "L2", "R2", "Mute"};
+    static const Names nintendo{{"B", "A", "Y", "X"}, "-", "+", "L", "R", "ZL", "ZR", "Capture"};
+    static const Names gamecube{{"A", "X", "B", "Y"}, "", "Start", "ZL", "Z", "L", "R", ""};
+    static const Names generic{{"A", "B", "X", "Y"}, "Back", "Start", "LB", "RB", "LT", "RT", ""};
+    switch (f) {
+    case Family::kXbox: return xbox;
+    case Family::kPlayStation4: return ps4;
+    case Family::kPlayStation5: return ps5;
+    case Family::kSwitchPro:
+    case Family::kSwitch2Pro:
+    case Family::kWiiUPro: return nintendo;
+    case Family::kGameCube: return gamecube;
+    default: return generic;
+    }
+}
+
+std::string with_label(const char* text, const char* label) {
+    if (!label || !*label || std::strcmp(text, label) == 0) return text;
+    return std::string(text) + " (" + label + ")";
+}
+
+// The menu's name of a physical controller input on a device of `family`.
+std::string label_for(PadSource s, Family family) {
+    const Names& n = names_of(family);
+    const bool gc = family == Family::kGameCube;
+    if (s.kind == PadSource::kButton) {
+        const auto b = static_cast<SDL_GamepadButton>(s.index);
+        switch (b) {
+        case SDL_GAMEPAD_BUTTON_SOUTH:
+        case SDL_GAMEPAD_BUTTON_EAST:
+        case SDL_GAMEPAD_BUTTON_WEST:
+        case SDL_GAMEPAD_BUTTON_NORTH: {
+            static const char* const positions[] = {"south", "east", "west", "north"};
+            return with_label(n.face[b - SDL_GAMEPAD_BUTTON_SOUTH], positions[b - SDL_GAMEPAD_BUTTON_SOUTH]);
+        }
+        case SDL_GAMEPAD_BUTTON_BACK: return with_label("Back", n.back);
+        case SDL_GAMEPAD_BUTTON_GUIDE: return "Guide";
+        case SDL_GAMEPAD_BUTTON_START: return with_label("Start", n.start);
+        case SDL_GAMEPAD_BUTTON_LEFT_STICK: return "Left stick press";
+        case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return "Right stick press";
+        case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return with_label("Left shoulder", n.lb);
+        case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return gc ? "Z" : with_label("Right shoulder", n.rb);
+        case SDL_GAMEPAD_BUTTON_DPAD_UP: return "D-pad up";
+        case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return "D-pad down";
+        case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return "D-pad left";
+        case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return "D-pad right";
+        case SDL_GAMEPAD_BUTTON_MISC1: return with_label("Misc 1", n.misc1);
+        case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1: return "Right paddle 1";
+        case SDL_GAMEPAD_BUTTON_LEFT_PADDLE1: return "Left paddle 1";
+        case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2: return "Right paddle 2";
+        case SDL_GAMEPAD_BUTTON_LEFT_PADDLE2: return "Left paddle 2";
+        case SDL_GAMEPAD_BUTTON_TOUCHPAD: return "Touchpad";
+        case SDL_GAMEPAD_BUTTON_MISC3:
+            if (gc) return "L (click)";
+            break;
+        case SDL_GAMEPAD_BUTTON_MISC4:
+            if (gc) return "R (click)";
+            break;
+        default: break;
+        }
+        return "Misc " + std::to_string(b - SDL_GAMEPAD_BUTTON_MISC2 + 2);
+    }
+    if (s.kind == PadSource::kNone) return "";
+    const bool minus = s.kind == PadSource::kAxisMinus;
+    switch (s.index) {
+    case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return gc ? "L (analog)" : with_label("Left trigger", n.lt);
+    case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return gc ? "R (analog)" : with_label("Right trigger", n.rt);
+    case SDL_GAMEPAD_AXIS_LEFTX: return minus ? "Left stick left" : "Left stick right";
+    case SDL_GAMEPAD_AXIS_LEFTY: return minus ? "Left stick up" : "Left stick down";
+    case SDL_GAMEPAD_AXIS_RIGHTX: return gc ? (minus ? "C stick left" : "C stick right") : (minus ? "Right stick left" : "Right stick right");
+    case SDL_GAMEPAD_AXIS_RIGHTY: return gc ? (minus ? "C stick up" : "C stick down") : (minus ? "Right stick up" : "Right stick down");
+    default: return "";
+    }
+}
+
+// ---- settings.ini syntax
 
 std::string trim(const std::string& s) {
     size_t a = 0, b = s.size();
@@ -156,57 +373,27 @@ bool parse_list(const std::string& text, T* out, int slots, ParseOne parse_one) 
     return true;
 }
 
-// The controller whose type names the buttons in the menu: player 1's, or the first one connected.
-SDL_GamepadType label_type() {
-    if (g_pads[0]) return SDL_GetGamepadType(g_pads[0]);
-    for (SDL_Gamepad* p : g_pads)
-        if (p) return SDL_GetGamepadType(p);
-    int count = 0;
-    SDL_GamepadType type = SDL_GAMEPAD_TYPE_STANDARD;
-    if (SDL_JoystickID* ids = SDL_GetGamepads(&count)) {
-        if (count > 0) type = SDL_GetGamepadTypeForID(ids[0]);
-        SDL_free(ids);
-    }
-    return type;
+// ---- slots
+
+int slot_of(SDL_JoystickID id) {
+    for (int i = 0; i < 4; ++i)
+        if (g_pads[i] && SDL_GetGamepadID(g_pads[i]) == id) return i;
+    return -1;
 }
 
-// The button names printed on Xbox, PlayStation and Nintendo controllers.
-struct Family {
-    const char *back, *start, *lb, *rb, *lt, *rt;
-};
-Family family(SDL_GamepadType type) {
-    switch (type) {
-    case SDL_GAMEPAD_TYPE_PS3:
-    case SDL_GAMEPAD_TYPE_PS4:
-    case SDL_GAMEPAD_TYPE_PS5: return {"Share", "Options", "L1", "R1", "L2", "R2"};
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return {"-", "+", "L", "R", "ZL", "ZR"};
-    default: return {"View", "Menu", "LB", "RB", "LT", "RT"};
-    }
+const char* pad_name(SDL_Gamepad* pad) {
+    const char* n = pad ? SDL_GetGamepadName(pad) : nullptr;
+    return n && *n ? n : "controller";
 }
-
-const char* face_label(SDL_GamepadButtonLabel label) {
-    switch (label) {
-    case SDL_GAMEPAD_BUTTON_LABEL_A: return "A";
-    case SDL_GAMEPAD_BUTTON_LABEL_B: return "B";
-    case SDL_GAMEPAD_BUTTON_LABEL_X: return "X";
-    case SDL_GAMEPAD_BUTTON_LABEL_Y: return "Y";
-    case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return "Cross";
-    case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE: return "Circle";
-    case SDL_GAMEPAD_BUTTON_LABEL_SQUARE: return "Square";
-    case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE: return "Triangle";
-    default: return nullptr;
-    }
-}
-
-std::string with_label(const char* text, const char* label) { return std::string(text) + " (" + label + ")"; }
 
 void swap_slots(int a, int b) {
     std::swap(g_pads[a], g_pads[b]);
+    std::swap(g_info[a], g_info[b]);
     std::swap(g_maskedButtons[a], g_maskedButtons[b]);
     std::swap(g_maskedAxes[a], g_maskedAxes[b]);
+    std::swap(g_chordSince[a], g_chordSince[b]);
+    std::swap(g_chordDone[a], g_chordDone[b]);
+    std::swap(g_lastUse[a], g_lastUse[b]);
 }
 
 u16 rumble_level() {
@@ -228,6 +415,50 @@ void refresh_motors() {
     for (int i = 0; i < 4; ++i)
         if (g_pads[i]) set_motor(g_pads[i], g_rumble[i]);
 }
+
+// The input of a use event (a press, a stick or trigger past the threshold) is held on `pad` too.
+bool holds_same_input(SDL_Gamepad* pad, const SDL_Event& ev) {
+    if (ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
+        return SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(ev.gbutton.button));
+    if (ev.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
+        const int v = SDL_GetGamepadAxis(pad, static_cast<SDL_GamepadAxis>(ev.gaxis.axis));
+        return std::abs(v) > kUseThreshold && (v < 0) == (ev.gaxis.value < 0);
+    }
+    return false;
+}
+
+// A controller was used: it becomes player 1's unless pad_device keeps its own one in slot 0, or
+// player 1's is in use as well (pressed a moment ago, or holding this very input: the same
+// controller seen twice, or two used at once).
+void use_pad(SDL_JoystickID id, const SDL_Event& ev) {
+    const int slot = slot_of(id);
+    if (slot < 0) return;
+    g_anyInput = true;
+    const u64 now = SDL_GetTicks();
+    if (slot != 0) {
+        g_lastUse[slot] = now;
+        const std::string& device = host_config().controls.device;
+        if (!device.empty() && g_pads[0] && pad_guid(g_pads[0]) == device) return;
+        if (id == g_takenFrom && now - g_takenAt < kEchoMs) {
+            // the controller replaced a moment ago reports too: it was the same one, it stays
+            swap_slots(0, slot);
+            refresh_motors();
+            g_takenFrom = 0;
+        } else if (g_pads[0] && ((g_lastUse[0] && now - g_lastUse[0] < kHandOverMs) || holds_same_input(g_pads[0], ev))) {
+            return;
+        } else {
+            g_takenFrom = g_pads[0] ? SDL_GetGamepadID(g_pads[0]) : 0;
+            g_takenAt = now;
+            swap_slots(0, slot);
+            refresh_motors();
+            if (!g_takenFrom) log_info("player 1: %s (%s)", pad_name(g_pads[0]), family_name(g_info[0].family));
+        }
+    }
+    g_lastUse[0] = now;
+    g_activePad = true;
+}
+
+// ---- reading a controller
 
 // The keyboard state without the keys still masked after the settings menu closed.
 const bool* keyboard_state() {
@@ -317,9 +548,35 @@ bool stick_value(const PadState& st, int source, int deadzone, int& x, int& y) {
     return true;
 }
 
+bool row_has(const std::array<PadSource, kPadSlots>& row, PadSource s) {
+    return std::find(row.begin(), row.end(), s) != row.end();
+}
+
+// A trigger and its click in one row (lefttrigger + misc3, righttrigger + misc4) on a controller
+// that reports the clicks, as GameCube controllers do: the trigger gives only the analog value and
+// the click only the digital press, as on the console.
+bool paired_click(const std::array<PadSource, kPadSlots>& row, PadSource s) {
+    if (s.kind != PadSource::kButton) return false;
+    const int axis = s.index == SDL_GAMEPAD_BUTTON_MISC3   ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER
+                     : s.index == SDL_GAMEPAD_BUTTON_MISC4 ? SDL_GAMEPAD_AXIS_RIGHT_TRIGGER
+                                                           : -1;
+    return axis >= 0 && row_has(row, {PadSource::kAxisPlus, static_cast<u8>(axis)});
+}
+bool paired_trigger(const std::array<PadSource, kPadSlots>& row, PadSource s) {
+    if (s.kind != PadSource::kAxisPlus) return false;
+    const int click = s.index == SDL_GAMEPAD_AXIS_LEFT_TRIGGER    ? SDL_GAMEPAD_BUTTON_MISC3
+                      : s.index == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER ? SDL_GAMEPAD_BUTTON_MISC4
+                                                                  : -1;
+    return click >= 0 && row_has(row, {PadSource::kButton, static_cast<u8>(click)});
+}
+
+bool swaps_faces(Family family) {
+    return host_config().controls.nintendoByLabel && nintendo_layout(family);
+}
+
 // The PADStatus of a channel from the keyboard (`keys`: channel 0 only, else nullptr), the input
-// script and a controller (`pad`, nullptr: none). With the default bindings this is the original
-// fixed mapping.
+// script and a controller (`pad`, nullptr: none; its family picks the binding profile). With the
+// default bindings this is the original fixed mapping.
 void compose(int chan, const bool* keys, const PadState* pad, u32 frame, PADStatus* s) {
     std::memset(s, 0, sizeof(*s));
     const Bindings& bind = host_config().controls;
@@ -354,22 +611,29 @@ void compose(int chan, const bool* keys, const PadState* pad, u32 frame, PADStat
     }
     u8 tl = (b & PAD_TRIGGER_L) ? 200 : 0, tr = (b & PAD_TRIGGER_R) ? 200 : 0;
     if (pad) {
+        const PadInfo& info = g_info[chan];
+        const Profile profile = profile_of(info.family);
+        const PadBindings& pb = bind.profiles[profile];
+        const bool swap = profile == kProfileStandard && swaps_faces(info.family);
         // a controller stick replaces the keys' tilt when it is tilted further
         int ax = 0, ay = 0;
-        if (stick_value(*pad, bind.stick, bind.deadzone, ax, ay) && ax * ax + ay * ay > sx * sx + sy * sy) {
+        if (stick_value(*pad, pb.stick, bind.deadzone, ax, ay) && ax * ax + ay * ay > sx * sx + sy * sy) {
             sx = ax;
             sy = ay;
         }
-        if (stick_value(*pad, bind.cstick, bind.deadzone, ax, ay) && ax * ax + ay * ay > cx * cx + cy * cy) {
+        if (stick_value(*pad, pb.cstick, bind.deadzone, ax, ay) && ax * ax + ay * ay > cx * cx + cy * cy) {
             cx = ax;
             cy = ay;
         }
         for (int c = 0; c < kPadControlCount; ++c) {
-            for (const PadSource& src : bind.pad[c]) {
+            const auto& row = pb.pad[c];
+            for (const PadSource& bound : row) {
+                const PadSource src = swap ? physical_source(bound, info.family) : bound;
                 if (src.kind == PadSource::kButton) {
                     if (!pad->buttons[src.index]) continue;
-                    // a button on L or R is a full digital press: analog 200, like the keyboard
                     b |= kControlBits[c];
+                    if (info.clicks && paired_click(row, bound)) continue;  // the trigger gives the analog value
+                    // a button on L or R is a full digital press: analog 200, like the keyboard
                     if (c == kL && tl < 200) tl = 200;
                     if (c == kR && tr < 200) tr = 200;
                 } else if (src.kind != PadSource::kNone) {
@@ -377,7 +641,7 @@ void compose(int chan, const bool* keys, const PadState* pad, u32 frame, PADStat
                     const int v = axis_part(*pad, src) * 255 / 32767;
                     if (c == kL && v > tl) tl = static_cast<u8>(v);
                     if (c == kR && v > tr) tr = static_cast<u8>(v);
-                    if (v > 200) b |= kControlBits[c];
+                    if (v > 200 && !(info.clicks && paired_trigger(row, bound))) b |= kControlBits[c];
                 }
             }
         }
@@ -404,7 +668,181 @@ u16 button_from_name(const std::string& n) {
     return it == names.end() ? 0 : it->second;
 }
 
+// ---- button prompts
+
+GlyphSet set_of_family(Family f, GlyphSet generic) {
+    switch (f) {
+    case Family::kKeyboard: return GlyphSet::kKeyboard;
+    case Family::kXbox: return GlyphSet::kXbox;
+    case Family::kPlayStation4:
+    case Family::kPlayStation5: return GlyphSet::kPlayStation;
+    case Family::kSwitchPro:
+    case Family::kSwitch2Pro:
+    case Family::kWiiUPro: return GlyphSet::kNintendo;
+    case Family::kGameCube: return GlyphSet::kGameCube;
+    default: return generic;
+    }
+}
+
+// The controller whose bindings the prompts show: the device used last, or with the keyboard
+// player 1's controller (a standard one when none is connected).
+Family binding_family(Family active) {
+    if (active != Family::kKeyboard) return active;
+    return g_pads[0] ? g_info[0].family : Family::kGeneric;
+}
+
+// The bindings of a device of `device`'s family, resolved to its physical inputs.
+void resolve_bindings(GlyphState& g, Family device) {
+    const Bindings& bind = host_config().controls;
+    const Profile profile = profile_of(device);
+    const PadBindings& pb = bind.profiles[profile];
+    for (int c = 0; c < kPadControlCount; ++c)
+        for (int i = 0; i < kPadSlots; ++i)
+            g.pad[c][i] = profile == kProfileStandard ? physical_source(pb.pad[c][i], device) : pb.pad[c][i];
+    g.stick = pb.stick;
+    g.cstick = pb.cstick;
+    for (int c = 0; c < kControlCount; ++c) g.key[c] = bind.keys[c][0];
+}
+
+GlyphState compute_glyphs() {
+    const HostConfig& config = host_config();
+    const Bindings& bind = config.controls;
+    GlyphState g;
+    g.family = active_family();
+    int prompts = g_glyphOverride >= 0 ? g_glyphOverride : bind.prompts;
+    // automated runs keep the game's own images (comparison screenshots), unless --glyphs
+    if (config.automated && g_glyphOverride < 0) prompts = kPromptsGameCube;
+    switch (prompts) {
+    case kPromptsGameCube: g.set = GlyphSet::kGameCube; break;
+    case kPromptsXbox: g.set = GlyphSet::kXbox; break;
+    case kPromptsPlayStation: g.set = GlyphSet::kPlayStation; break;
+    case kPromptsNintendo: g.set = GlyphSet::kNintendo; break;
+    case kPromptsKeyboard: g.set = GlyphSet::kKeyboard; break;
+    default: {
+        const bool real = !g_testFamily && g_activePad && g_pads[0];
+        g.set = set_of_family(g.family, real ? g_info[0].generic : GlyphSet::kXbox);
+        break;
+    }
+    }
+    resolve_bindings(g, binding_family(g.family));
+    return g;
+}
+
+// "button prompts: PlayStation, device DualSense: A=Cross B=Circle..." (the bindings named as on
+// the device used last; keys for the keyboard)
+void log_glyphs(const GlyphState& g) {
+    std::string text;
+    const GlyphSet names = set_of_family(binding_family(g.family), g_activePad && g_pads[0] ? g_info[0].generic : GlyphSet::kXbox);
+    for (int c : {kA, kB, kX, kY, kZ, kL, kR, kStart}) {
+        std::string what = "-";
+        if (g.family == Family::kKeyboard) {
+            if (g.key[c]) what = key_label(g.key[c]);
+        } else if (g.pad[c][0].kind != PadSource::kNone) {
+            what = glyph_label(names, g.pad[c][0]);
+        }
+        text += std::string(" ") + kControlNames[c] + "=" + what;
+    }
+    log_info("button prompts: %s, device %s:%s", glyph_set_name(g.set), family_name(g.family), text.c_str());
+}
+
+// ---- the virtual test controller (--test-pad)
+
+bool parse_test_input(const std::string& part, TestPadInput& out) {
+    const size_t eq = part.find('=');
+    const std::string name = part.substr(0, eq);
+    const SDL_GamepadAxis axis = SDL_GetGamepadAxisFromString(name.c_str());
+    if (axis != SDL_GAMEPAD_AXIS_INVALID) {
+        const bool trigger = axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+        int v = 32767;
+        if (eq != std::string::npos) v = std::atoi(part.c_str() + eq + 1);
+        // a virtual trigger's raw range is the full axis; the gamepad value 0..32767 maps onto it
+        if (trigger) v = std::clamp(v, 0, 32767) * 2 - 32767;
+        out = {true, axis, std::clamp(v, -32768, 32767)};
+        return true;
+    }
+    const SDL_GamepadButton b = SDL_GetGamepadButtonFromString(name.c_str());
+    if (b == SDL_GAMEPAD_BUTTON_INVALID) return false;
+    out = {false, b, 1};
+    return true;
+}
+
+void load_test_script(const std::string& path) {
+    std::ifstream in(path);
+    if (!in) {
+        log_warn("cannot open test controller script %s", path.c_str());
+        return;
+    }
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::istringstream ss(line);
+        TestPadEvent e{};
+        std::string what;
+        ss >> e.frame >> what >> e.duration;
+        if (e.duration == 0) e.duration = 1;
+        std::istringstream parts(what);
+        std::string part;
+        while (std::getline(parts, part, '+')) {
+            TestPadInput input{};
+            if (parse_test_input(part, input)) e.inputs.push_back(input);
+            else log_warn("test controller script: unknown input %s", part.c_str());
+        }
+        g_testScript.push_back(e);
+    }
+    log_info("test controller script: %zu events", g_testScript.size());
+}
+
+void attach_test_pad(Family family, u32 delay) {
+    const FamilyDef& d = def_of(family == Family::kKeyboard ? Family::kGeneric : family);
+    SDL_VirtualJoystickDesc desc;
+    SDL_INIT_INTERFACE(&desc);
+    desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    desc.vendor_id = d.vendor;
+    desc.product_id = d.product;
+    // every button and axis, so the raw indices are the SDL_GamepadButton / SDL_GamepadAxis values;
+    // the trigger clicks (misc3 / misc4, the last ones) only on a GameCube controller
+    const int buttons = family == Family::kGameCube ? SDL_GAMEPAD_BUTTON_COUNT : SDL_GAMEPAD_BUTTON_MISC3;
+    desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    desc.nbuttons = static_cast<Uint16>(buttons);
+    desc.button_mask = (1u << buttons) - 1;
+    desc.axis_mask = (1u << SDL_GAMEPAD_AXIS_COUNT) - 1;
+    desc.name = d.deviceName;
+    const SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
+    if (!id) {
+        log_warn("test controller: %s", SDL_GetError());
+        return;
+    }
+    TestPad pad{SDL_OpenJoystick(id), delay, {}, {}};
+    for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a)
+        pad.axes[a] = a == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || a == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER ? -32768 : 0;
+    g_testPads.push_back(pad);
+    log_info("test controller: %s (%04x:%04x)%s", d.deviceName, d.vendor, d.product,
+             delay ? (" " + std::to_string(delay) + " frames late").c_str() : "");
+}
+
 }  // namespace
+
+// ---- families and profiles
+
+const char* family_name(Family f) { return def_of(f).name; }
+const char* family_key(Family f) { return def_of(f).key; }
+
+bool parse_family(const std::string& text, Family& out) {
+    for (int i = 0; i < static_cast<int>(Family::kCount); ++i)
+        if (same_text(text, kFamilies[i].key)) {
+            out = static_cast<Family>(i);
+            return true;
+        }
+    return false;
+}
+
+bool nintendo_layout(Family f) {
+    return f == Family::kSwitchPro || f == Family::kSwitch2Pro || f == Family::kWiiUPro;
+}
+
+Profile profile_of(Family f) { return f == Family::kGameCube ? kProfileGameCube : kProfileStandard; }
+
+const char* profile_name(Profile p) { return p == kProfileGameCube ? "GameCube controllers" : "Standard controllers"; }
 
 const char* control_name(int control) { return control >= 0 && control < kControlCount ? kControlNames[control] : ""; }
 const char* hotkey_name(int hotkey) { return hotkey >= 0 && hotkey < kHotkeyCount ? kHotkeyNames[hotkey] : ""; }
@@ -458,56 +896,33 @@ std::string key_label(u16 scancode) {
     return scancode_name(scancode);
 }
 
-std::string source_label(PadSource s) {
-    const SDL_GamepadType type = label_type();
-    const Family f = family(type);
-    if (s.kind == PadSource::kButton) {
-        const auto b = static_cast<SDL_GamepadButton>(s.index);
-        switch (b) {
-        case SDL_GAMEPAD_BUTTON_SOUTH:
-        case SDL_GAMEPAD_BUTTON_EAST:
-        case SDL_GAMEPAD_BUTTON_WEST:
-        case SDL_GAMEPAD_BUTTON_NORTH: {
-            static const char* const positions[] = {"south", "east", "west", "north"};
-            const char* position = positions[b - SDL_GAMEPAD_BUTTON_SOUTH];
-            const char* label = face_label(SDL_GetGamepadButtonLabelForType(type, b));
-            if (label) return with_label(label, position);
-            return std::string(1, static_cast<char>(position[0] - 'a' + 'A')) + (position + 1) + " button";
-        }
-        case SDL_GAMEPAD_BUTTON_BACK: return with_label("Back", f.back);
-        case SDL_GAMEPAD_BUTTON_GUIDE: return "Guide";
-        case SDL_GAMEPAD_BUTTON_START: return with_label("Start", f.start);
-        case SDL_GAMEPAD_BUTTON_LEFT_STICK: return "Left stick press";
-        case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return "Right stick press";
-        case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return with_label("Left shoulder", f.lb);
-        case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return with_label("Right shoulder", f.rb);
-        case SDL_GAMEPAD_BUTTON_DPAD_UP: return "D-pad up";
-        case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return "D-pad down";
-        case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return "D-pad left";
-        case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return "D-pad right";
-        case SDL_GAMEPAD_BUTTON_MISC1: return "Misc 1";
-        case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1: return "Right paddle 1";
-        case SDL_GAMEPAD_BUTTON_LEFT_PADDLE1: return "Left paddle 1";
-        case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2: return "Right paddle 2";
-        case SDL_GAMEPAD_BUTTON_LEFT_PADDLE2: return "Left paddle 2";
-        case SDL_GAMEPAD_BUTTON_TOUCHPAD: return "Touchpad";
-        default: return "Misc " + std::to_string(b - SDL_GAMEPAD_BUTTON_MISC2 + 2);
-        }
-    }
-    if (s.kind == PadSource::kNone) return "";
-    const bool minus = s.kind == PadSource::kAxisMinus;
-    switch (s.index) {
-    case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return with_label("Left trigger", f.lt);
-    case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return with_label("Right trigger", f.rt);
-    case SDL_GAMEPAD_AXIS_LEFTX: return minus ? "Left stick left" : "Left stick right";
-    case SDL_GAMEPAD_AXIS_LEFTY: return minus ? "Left stick up" : "Left stick down";
-    case SDL_GAMEPAD_AXIS_RIGHTX: return minus ? "Right stick left" : "Right stick right";
-    case SDL_GAMEPAD_AXIS_RIGHTY: return minus ? "Right stick up" : "Right stick down";
-    default: return "";
-    }
+Family label_family(Profile profile) {
+    if (g_testFamily && *g_testFamily != Family::kKeyboard && profile_of(*g_testFamily) == profile) return *g_testFamily;
+    for (int i = 0; i < 4; ++i)
+        if (g_pads[i] && profile_of(g_info[i].family) == profile) return g_info[i].family;
+    return profile == kProfileGameCube ? Family::kGameCube : Family::kGeneric;
 }
 
+PadSource physical_source(PadSource s, Family family) {
+    if (s.kind == PadSource::kButton && s.index <= SDL_GAMEPAD_BUTTON_NORTH && swaps_faces(family))
+        s.index ^= 1;  // south <-> east, west <-> north
+    return s;
+}
+
+std::string source_label(PadSource s, Profile profile) {
+    const Family family = label_family(profile);
+    return label_for(profile == kProfileStandard ? physical_source(s, family) : s, family);
+}
+
+// ---- controller slots
+
 SDL_Gamepad* pad_added(u32 joystickId) {
+    if (slot_of(joystickId) >= 0) return nullptr;  // (already open)
+    if (is_bare_wii_remote(joystickId)) {
+        log_info("controller ignored: %s (a Wii Remote without a controller attached)",
+                 SDL_GetGamepadNameForID(joystickId) ? SDL_GetGamepadNameForID(joystickId) : "Wii Remote");
+        return nullptr;
+    }
     SDL_Gamepad* pad = SDL_OpenGamepad(joystickId);
     if (!pad) return nullptr;
     int slot = -1;
@@ -521,14 +936,28 @@ SDL_Gamepad* pad_added(u32 joystickId) {
         return nullptr;
     }
     g_pads[slot] = pad;
+    PadInfo& info = g_info[slot];
+    info.family = detect_family(joystickId);
+    info.clicks = SDL_GamepadHasButton(pad, SDL_GAMEPAD_BUTTON_MISC3) && SDL_GamepadHasButton(pad, SDL_GAMEPAD_BUTTON_MISC4);
+    info.generic = SDL_GetGamepadButtonLabel(pad, SDL_GAMEPAD_BUTTON_SOUTH) == SDL_GAMEPAD_BUTTON_LABEL_CROSS
+                       ? GlyphSet::kPlayStation
+                       : GlyphSet::kXbox;
     g_maskedButtons[slot] = 0;
     g_maskedAxes[slot] = 0;
+    g_chordSince[slot] = 0;
+    g_chordDone[slot] = false;
+    g_lastUse[slot] = 0;
+    log_info("controller: %s (%04x:%04x, %s%s), slot %d", pad_name(pad), SDL_GetGamepadVendor(pad),
+             SDL_GetGamepadProduct(pad), family_name(info.family), info.clicks ? ", trigger clicks" : "", slot);
     // pad_device: player 1's controller takes slot 0 whenever it connects
     const std::string& device = host_config().controls.device;
     if (slot != 0 && !device.empty() && pad_guid(pad) == device && pad_guid(g_pads[0]) != device) {
         swap_slots(0, slot);
         refresh_motors();
+        slot = 0;
     }
+    // before any input the first controller counts as the device used last
+    if (slot == 0 && !g_anyInput) g_activePad = true;
     return pad;
 }
 
@@ -536,17 +965,28 @@ std::string pad_removed(u32 joystickId) {
     std::string name;
     for (int i = 0; i < 4; ++i)
         if (g_pads[i] && SDL_GetGamepadID(g_pads[i]) == joystickId) {
-            const char* n = SDL_GetGamepadName(g_pads[i]);
-            name = n && *n ? n : "controller";
+            name = pad_name(g_pads[i]);
             SDL_CloseGamepad(g_pads[i]);
             g_pads[i] = nullptr;
+            g_info[i] = {};
             g_maskedButtons[i] = 0;
             g_maskedAxes[i] = 0;
+            g_chordSince[i] = 0;
+            g_chordDone[i] = false;
+            g_lastUse[i] = 0;
         }
+    if (joystickId == g_takenFrom) g_takenFrom = 0;
     return name;
 }
 
 SDL_Gamepad* pad(int slot) { return slot >= 0 && slot < 4 ? g_pads[slot] : nullptr; }
+
+Family pad_family(int slot) { return slot >= 0 && slot < 4 && g_pads[slot] ? g_info[slot].family : Family::kGeneric; }
+
+Family family_of_id(u32 joystickId) {
+    const int slot = slot_of(joystickId);
+    return slot >= 0 ? g_info[slot].family : Family::kGeneric;
+}
 
 std::string pad_guid(SDL_Gamepad* pad) {
     if (!pad) return {};
@@ -577,6 +1017,155 @@ bool any_pad_input() {
     return false;
 }
 
+// ---- the device used last
+
+void note_event(const SDL_Event& ev) {
+    switch (ev.type) {
+    case SDL_EVENT_KEY_DOWN: {
+        // only keys that play: F1, F12, fast-forward and the other hotkeys keep the prompts as they are
+        if (ev.key.repeat) break;
+        const u16 sc = static_cast<u16>(ev.key.scancode);
+        const Bindings& bind = host_config().controls;
+        const bool plays = std::any_of(bind.keys.begin(), bind.keys.end(), [&](const std::array<u16, kKeySlots>& keys) {
+            return std::find(keys.begin(), keys.end(), sc) != keys.end();
+        });
+        if (!plays || sc == 0) break;
+        g_anyInput = true;
+        g_activePad = false;
+        break;
+    }
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN: use_pad(ev.gbutton.which, ev); break;
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        if (std::abs(static_cast<int>(ev.gaxis.value)) > kUseThreshold) use_pad(ev.gaxis.which, ev);
+        break;
+    case SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN: use_pad(ev.gtouchpad.which, ev); break;
+    default: break;
+    }
+}
+
+bool frame_update() {
+    bool chord = false;
+    const u64 now = SDL_GetTicks();
+    for (int i = 0; i < 4; ++i) {
+        if (!g_pads[i] || g_info[i].family != Family::kGameCube) continue;
+        const bool held = SDL_GetGamepadButton(g_pads[i], SDL_GAMEPAD_BUTTON_START) &&
+                          SDL_GetGamepadButton(g_pads[i], SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+        if (!held) {
+            g_chordSince[i] = 0;
+            g_chordDone[i] = false;
+            continue;
+        }
+        if (!g_chordSince[i]) {
+            // the chord is no game input: Z and Start count as released until each is let go
+            g_chordSince[i] = now;
+            g_maskedButtons[i] |= (1u << SDL_GAMEPAD_BUTTON_START) | (1u << SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+        }
+        if (!g_chordDone[i] && now - g_chordSince[i] >= kChordMs) {
+            g_chordDone[i] = true;
+            chord = true;
+            log_info("settings menu chord (Z + Start) on %s", pad_name(g_pads[i]));
+        }
+    }
+    // a controller that took player 1's slot: kept once the one it replaced stayed quiet (until
+    // then the prompts stay as they are)
+    if (g_takenFrom) {
+        if (now - g_takenAt < kEchoMs) return chord;
+        g_takenFrom = 0;
+        if (g_pads[0]) log_info("player 1: %s (%s)", pad_name(g_pads[0]), family_name(g_info[0].family));
+    }
+    const GlyphState g = compute_glyphs();
+    const bool first = g_glyphGeneration == 0;
+    if (first || !(g == g_glyphs)) {
+        const bool announce = first || g.set != g_glyphs.set || g.family != g_glyphs.family;
+        // another device whose images are the same (DualShock 4 and DualSense, Switch Pro and
+        // Switch 2 Pro...): nothing to redraw
+        const bool redraw = first || g.set != g_glyphs.set || g.pad != g_glyphs.pad || g.stick != g_glyphs.stick ||
+                            g.cstick != g_glyphs.cstick || g.key != g_glyphs.key;
+        g_glyphs = g;
+        if (redraw) ++g_glyphGeneration;
+        if (announce) log_glyphs(g);
+    }
+    return chord;
+}
+
+Family active_family() {
+    if (g_testFamily) return *g_testFamily;
+    return g_activePad && g_pads[0] ? g_info[0].family : Family::kKeyboard;
+}
+
+Profile active_profile() { return profile_of(binding_family(active_family())); }
+
+// ---- button prompts
+
+const char* glyph_set_name(GlyphSet set) {
+    switch (set) {
+    case GlyphSet::kXbox: return "Xbox";
+    case GlyphSet::kPlayStation: return "PlayStation";
+    case GlyphSet::kNintendo: return "Nintendo";
+    case GlyphSet::kKeyboard: return "Keyboard";
+    default: return "GameCube";
+    }
+}
+
+const GlyphState& glyphs() { return g_glyphs; }
+
+u32 glyph_generation() { return g_glyphGeneration; }
+
+GlyphState glyph_state_for(Family family) {
+    GlyphState g;
+    g.family = family;
+    g.set = set_of_family(family, GlyphSet::kXbox);
+    resolve_bindings(g, family == Family::kKeyboard ? Family::kGeneric : family);
+    return g;
+}
+
+std::string glyph_label(GlyphSet set, PadSource s) {
+    const Family f = set == GlyphSet::kPlayStation ? Family::kPlayStation4
+                     : set == GlyphSet::kNintendo  ? Family::kSwitchPro
+                     : set == GlyphSet::kGameCube  ? Family::kGameCube
+                                                   : Family::kXbox;
+    const Names& n = names_of(f);
+    const bool gc = set == GlyphSet::kGameCube;
+    if (s.kind == PadSource::kButton) {
+        switch (s.index) {
+        case SDL_GAMEPAD_BUTTON_SOUTH:
+        case SDL_GAMEPAD_BUTTON_EAST:
+        case SDL_GAMEPAD_BUTTON_WEST:
+        case SDL_GAMEPAD_BUTTON_NORTH: return n.face[s.index];
+        case SDL_GAMEPAD_BUTTON_BACK: return n.back;
+        case SDL_GAMEPAD_BUTTON_GUIDE: return "Home";
+        case SDL_GAMEPAD_BUTTON_START: return n.start;
+        case SDL_GAMEPAD_BUTTON_LEFT_STICK: return set == GlyphSet::kPlayStation ? "L3" : "LS";
+        case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return set == GlyphSet::kPlayStation ? "R3" : "RS";
+        case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return n.lb;
+        case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return n.rb;
+        case SDL_GAMEPAD_BUTTON_DPAD_UP: return "Up";
+        case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return "Down";
+        case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return "Left";
+        case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return "Right";
+        case SDL_GAMEPAD_BUTTON_TOUCHPAD: return "Touchpad";
+        case SDL_GAMEPAD_BUTTON_MISC1: return "M1";
+        case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1: return "P1";
+        case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2: return "P2";
+        case SDL_GAMEPAD_BUTTON_LEFT_PADDLE1: return "P3";
+        case SDL_GAMEPAD_BUTTON_LEFT_PADDLE2: return "P4";
+        case SDL_GAMEPAD_BUTTON_MISC3: return gc ? "L" : "M3";
+        case SDL_GAMEPAD_BUTTON_MISC4: return gc ? "R" : "M4";
+        default: return "M" + std::to_string(s.index - SDL_GAMEPAD_BUTTON_MISC2 + 2);
+        }
+    }
+    if (s.kind == PadSource::kNone) return "";
+    switch (s.index) {
+    case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return n.lt;
+    case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return n.rt;
+    case SDL_GAMEPAD_AXIS_LEFTX:
+    case SDL_GAMEPAD_AXIS_LEFTY: return gc ? "Stick" : "LS";
+    default: return gc ? "C" : "RS";
+    }
+}
+
+// ---- hotkeys, rumble
+
 bool is_hotkey(int hotkey, u16 scancode) {
     for (u16 k : host_config().controls.hotkeys[hotkey])
         if (k && k == scancode) return true;
@@ -601,6 +1190,78 @@ void pause_rumble(bool paused) {
 void test_rumble() {
     const u16 level = rumble_level();
     if (g_pads[0] && level) SDL_RumbleGamepad(g_pads[0], level, level, 300);
+}
+
+// ---- start-up, scripts
+
+void init() {
+    const HostConfig& config = host_config();
+#ifdef MMXCM_PC_LIBUSB
+    if (config.automated) {
+        log_info("libusb: off in automated runs (no Switch 2 Pro controller, no GameCube controller adapter)");
+    } else if (SDL_SharedObject* lib = SDL_LoadObject("libusb-1.0.dll")) {
+        SDL_UnloadObject(lib);
+        log_info("libusb: found (Switch 2 Pro controller, GameCube controller adapter)");
+    } else {
+        log_info("libusb-1.0.dll not found next to the executable: no Switch 2 Pro controller, no GameCube "
+                 "controller adapter");
+    }
+#else
+    log_info("this build has no libusb: no Switch 2 Pro controller, no GameCube controller adapter");
+#endif
+    if (!config.glyphs.empty()) {
+        static const char* const names[kPromptsCount] = {"automatic", "gamecube",  "xbox",
+                                                         "playstation", "nintendo", "keyboard"};
+        for (int i = 0; i < kPromptsCount; ++i)
+            if (same_text(config.glyphs, names[i])) g_glyphOverride = i;
+        // a controller family (ps4, ps5, switch, switch2, wiiu... as --test-pad-family) stands for
+        // the automatic prompts of that family as the device used last
+        static const std::pair<const char*, Family> aliases[] = {
+            {"switch", Family::kSwitchPro}, {"switch2", Family::kSwitch2Pro}, {"wiiu", Family::kWiiUPro}};
+        Family f{};
+        bool family = g_glyphOverride < 0 && parse_family(config.glyphs, f);
+        for (const auto& [name, fam] : aliases)
+            if (g_glyphOverride < 0 && same_text(config.glyphs, name)) {
+                f = fam;
+                family = true;
+            }
+        if (family) {
+            g_glyphOverride = kPromptsAutomatic;
+            g_testFamily = f;
+        }
+        if (g_glyphOverride < 0)
+            log_warn("--glyphs %s: unknown (automatic, gamecube, xbox, playstation, nintendo, keyboard, or a family: "
+                     "ps4, ps5, switch, switch2, wiiu...)",
+                     config.glyphs.c_str());
+    }
+    // --test-family-switch FRAME:FAMILY[,FRAME:FAMILY...]
+    for (size_t pos = 0; pos < config.testFamilySwitch.size();) {
+        size_t comma = config.testFamilySwitch.find(',', pos);
+        if (comma == std::string::npos) comma = config.testFamilySwitch.size();
+        const std::string part = config.testFamilySwitch.substr(pos, comma - pos);
+        const size_t colon = part.find(':');
+        Family f{};
+        if (colon != std::string::npos && parse_family(part.substr(colon + 1), f))
+            g_familySwitch.push_back({static_cast<u32>(std::strtoul(part.c_str(), nullptr, 10)), f});
+        else
+            log_warn("--test-family-switch: %s is not FRAME:FAMILY", part.c_str());
+        pos = comma + 1;
+    }
+    if (!config.testPadFamily.empty()) {
+        Family f{};
+        if (parse_family(config.testPadFamily, f)) g_testFamily = f;
+        else log_warn("--test-pad-family %s: unknown", config.testPadFamily.c_str());
+    }
+    // --test-pad FAMILY[@DELAY][,FAMILY[@DELAY]...]
+    for (const std::string& part : split_list(config.testPad)) {
+        const size_t at = part.find('@');
+        Family f{};
+        if (parse_family(part.substr(0, at), f))
+            attach_test_pad(f, at == std::string::npos ? 0 : static_cast<u32>(std::atoi(part.c_str() + at + 1)));
+        else
+            log_warn("--test-pad %s: unknown", part.c_str());
+    }
+    if (!g_testPads.empty() && !config.testPadInput.empty()) load_test_script(config.testPadInput);
 }
 
 void load_script(const std::string& path) {
@@ -632,6 +1293,37 @@ void load_script(const std::string& path) {
         g_script.push_back(e);
     }
     log_info("input script: %zu events", g_script.size());
+}
+
+void test_pad_frame(u32 frame) {
+    for (const auto& [at, family] : g_familySwitch)
+        if (frame == at) {
+            g_testFamily = family;
+            log_info("test: frame %u: the device used last is now %s", frame, family_name(family));
+        }
+    for (TestPad& pad : g_testPads) {
+        bool buttons[SDL_GAMEPAD_BUTTON_COUNT] = {};
+        int axes[SDL_GAMEPAD_AXIS_COUNT] = {};
+        axes[SDL_GAMEPAD_AXIS_LEFT_TRIGGER] = axes[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER] = -32768;
+        const u32 f = frame - pad.delay;
+        for (const TestPadEvent& e : g_testScript) {
+            if (frame < pad.delay || f < e.frame || f >= e.frame + e.duration) continue;
+            for (const TestPadInput& in : e.inputs) {
+                if (in.axis) axes[in.index] = in.value;
+                else buttons[in.index] = true;
+            }
+        }
+        for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b)
+            if (buttons[b] != pad.buttons[b]) {
+                SDL_SetJoystickVirtualButton(pad.joystick, b, buttons[b]);
+                pad.buttons[b] = buttons[b];
+            }
+        for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a)
+            if (axes[a] != pad.axes[a]) {
+                SDL_SetJoystickVirtualAxis(pad.joystick, a, static_cast<Sint16>(axes[a]));
+                pad.axes[a] = axes[a];
+            }
+    }
 }
 
 }  // namespace input
@@ -667,6 +1359,16 @@ void host_read_pad(int chan, PADStatus* s) {
     PadState st;
     if (pad) read_pad_state(chan, pad, st);
     compose(chan, keys, pad ? &st : nullptr, host_frame_count(), s);
+    // --test-pad: every change of player 1's state in the log (the mapping without hardware)
+    if (chan == 0 && !g_testPads.empty()) {
+        static PADStatus last{};
+        if (std::memcmp(&last, s, sizeof(last)) != 0) {
+            last = *s;
+            log_info("test controller: frame %u: buttons %04x stick %d,%d C %d,%d L %u R %u (%s)", host_frame_count(),
+                     s->button, s->stickX, s->stickY, s->substickX, s->substickY, s->triggerL, s->triggerR,
+                     pad ? family_name(g_info[0].family) : "no controller");
+        }
+    }
 }
 
 void host_rumble(int chan, bool on) {

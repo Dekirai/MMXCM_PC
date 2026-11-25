@@ -1,4 +1,5 @@
 // Mdlware.o: archive (.arc) loading into layered memory and resource tables.
+#include "game/game.h"
 #include "game/mdlware.h"
 #include "game/memory.h"
 
@@ -194,6 +195,8 @@ void set_arc() {
             e.codes = fdrel(d, 4);
             e.count = fd16(d, 8);
             e.w18 = fd16(d, 10);
+            // (port: the one text naming START by word, gx_glyphs.h)
+            if (type == 0xF) gx_tag_messages(id, e.info, e.codes, e.count, g_language);
             break;
         }
         case 0x11: g_gimmickData = d; break;

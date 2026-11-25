@@ -1,0 +1,41 @@
+// Button prompts: the game's GameCube button images replaced by the glyphs of the device used last
+// (input::glyphs()). set_texture (gclib.cpp) tags every TPL image with its chunk name; when a
+// tagged image is one of the glyph table's pages, texture_get (gx_texture.cpp) hands its decoded
+// level 0 to patch() before the upload: each button image of the page is cleared and redrawn as an
+// original procedural glyph (shapes and stroke letters drawn here, nothing copied from any console
+// maker's or the game's art). With the GameCube set nothing is patched and nothing is uploaded
+// differently, so automated runs (always the GameCube set unless --glyphs) stay bit-identical.
+// The one text that names a button by word, common mes[18] "Hold START for 2 seconds to skip",
+// gets the START icon instead of the word while another set is shown.
+#pragma once
+
+#include "common/types.h"
+
+#include <filesystem>
+#include <vector>
+
+namespace glyphs {
+
+// The state the patched textures are built for: 0 while the game's own images are shown (GameCube
+// set), otherwise a value that changes with the prompt state and the upload scale. A tagged texture
+// built for another key is rebuilt on its next use (the same frame).
+u32 key();
+// set_texture tagged this image as a glyph table page.
+bool tagged(const void* image);
+// Replaces the button images of a tagged image's decoded level 0 (w x h RGBA, rows top-down, as
+// gx_texture decodes it) for the current prompt set. `out` is the image `outScale` times larger:
+// the original art nearest-upscaled with the new glyphs drawn at that resolution (the textures are
+// all sampled with nearest filtering, so the unchanged parts look exactly as before). False and
+// nothing written for the GameCube set or an image without a page.
+bool patch(const void* image, int w, int h, int format, const std::vector<u32>& pixels, std::vector<u32>& out,
+           int& outScale);
+// Memory overwritten by a file load: its tags and text patches are dropped.
+void untag(const void* start, u32 size);
+// Once per frame (host.cpp): the text patch follows the prompt set.
+void frame();
+
+// --glyph-sheet DIR: every page of the glyph table patched for every controller family (and the
+// originals under gamecube/), cropped to the button images and written as 4x PNGs. 0 on success.
+int sheet(const std::filesystem::path& gameRoot, const std::filesystem::path& out);
+
+}  // namespace glyphs

@@ -1,7 +1,8 @@
 @echo off
 rem Builds the Release configuration and packs it for players:
 rem dist\MMXCM_PC-<version>-<commit>-win32.zip with MMXCM_PC.exe, its PDB (the
-rem crash handler names functions with it), a commented settings.ini,
+rem crash handler names functions with it), libusb-1.0.dll with its source
+rem archive (when work\deps\libusb exists), a commented settings.ini,
 rem README.txt and THIRD_PARTY_NOTICES.txt. No game data is packed.
 rem Usage: scripts\package.cmd
 setlocal
@@ -19,6 +20,18 @@ copy /y build\x86-Release\MMXCM_PC.exe "%OUT%\" >nul || exit /b 1
 copy /y build\x86-Release\MMXCM_PC.pdb "%OUT%\" >nul
 copy /y scripts\package\settings.ini "%OUT%\" >nul || exit /b 1
 copy /y scripts\package\README.txt "%OUT%\" >nul || exit /b 1
+rem libusb (LGPL 2.1): a separate DLL that SDL loads at runtime (Switch 2 Pro controller, GameCube
+rem controller adapters); its source archive goes along for the LGPL (scripts\build_libusb.cmd)
+set "LIBUSB=work\deps\libusb"
+set HAVE_LIBUSB=0
+if exist "build\x86-Release\libusb-1.0.dll" if exist "%LIBUSB%\COPYING" set HAVE_LIBUSB=1
+if "%HAVE_LIBUSB%"=="1" (
+  copy /y build\x86-Release\libusb-1.0.dll "%OUT%\" >nul || exit /b 1
+  mkdir "%OUT%\third_party_source"
+  copy /y "%LIBUSB%\libusb-1.0.30.tar.bz2" "%OUT%\third_party_source\" >nul || exit /b 1
+) else (
+  echo warning: no libusb-1.0.dll: the package has no Switch 2 Pro controller and GameCube adapter support
+)
 
 rem third-party licenses (the libraries are linked into the executable)
 set "SDL_LIC=work\deps\sdl3\LICENSE.txt"
@@ -49,6 +62,17 @@ if exist "%ZLIB_LIC%" (type "%ZLIB_LIC%" >> "%N%") else (echo zlib license file 
 >> "%N%" echo === bzip2 / libbzip2 (BSD-style license; reads WIA and RVZ disc images) ===
 if exist "%BZIP2_LIC%" (type "%BZIP2_LIC%" >> "%N%") else (echo bzip2 license file not found & exit /b 1)
 >> "%N%" echo.
+if "%HAVE_LIBUSB%"=="1" (
+  >> "%N%" echo === libusb 1.0.30 ^(GNU LGPL 2.1; libusb-1.0.dll, used by SDL for USB controllers^) ===
+  >> "%N%" echo libusb-1.0.dll is libusb 1.0.30, built unmodified from the official source release
+  >> "%N%" echo https://github.com/libusb/libusb/releases/tag/v1.0.30 with its own Visual Studio project
+  >> "%N%" echo ^(msvc\libusb_dll.vcxproj, configuration Release-MT, Win32^). That source archive is included as
+  >> "%N%" echo third_party_source\libusb-1.0.30.tar.bz2. MMXCM_PC loads the DLL at runtime through SDL; it can
+  >> "%N%" echo be replaced with another build of libusb 1.0.x for Win32 ^(x86^) under the same name.
+  >> "%N%" echo.
+  type "%LIBUSB%\COPYING" >> "%N%"
+  >> "%N%" echo.
+)
 >> "%N%" echo === LZMA SDK decoder (public domain; reads WIA and RVZ disc images) ===
 >> "%N%" echo LzmaDec.c and Lzma2Dec.c of the LZMA SDK (7-Zip 25.01) by Igor Pavlov, placed in the public domain.
 >> "%N%" echo.

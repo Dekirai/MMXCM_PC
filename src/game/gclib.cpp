@@ -1,6 +1,7 @@
 // gclib.o: tasks, draw command queue, controller input, matrix helpers,
 // graphics setup, texture table, file loading and the main heap.
 #include "game/engine.h"
+#include "game/game.h"
 #include "game/memory.h"
 
 #include "common/log.h"
@@ -1155,6 +1156,8 @@ s16 set_texture(u8* tpl, s32, u64 id, s16 index) {
                         static_cast<f32>(img->maxLod), img->lodBias, 0, img->edgeLod, 0);
         // The first image uses the chunk name, following ones their table index.
         e.id = i == 0 ? id : static_cast<u64>(static_cast<s64>(index));
+        // (port: the button prompt pages are found by their chunk name, gx_glyphs.h)
+        gx_tag_texture(ptr(img->data), id, static_cast<int>(i), img->width, img->height, g_language);
     }
     g_currentTexture = 0;
     return index;

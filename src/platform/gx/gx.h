@@ -184,3 +184,8 @@ void GXFlush();
 
 // Port specific: memory ranges overwritten by file loads drop cached textures.
 void gx_invalidate_memory(const void* start, u32 size);
+// Port specific, the button prompts (gx_glyphs.h): set_texture names every TPL image (its chunk's
+// name2id name, the image index, its size and the language of the archives loaded), and the
+// archive loader offers every message chunk for the one text patch.
+void gx_tag_texture(const void* image, u64 name, int index, int width, int height, int language);
+void gx_tag_messages(u64 name, void* info, void* codes, int count, int language);

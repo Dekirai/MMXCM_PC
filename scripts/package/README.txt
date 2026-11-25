@@ -27,7 +27,7 @@ Controls
 --------
   GameCube        Keyboard                 Gamepad
   Control stick   WASD / arrow keys        left stick
-  C stick         -                        right stick
+  C stick         T F G H                  right stick
   A               Enter / Space / K        south button (A / Cross)
   B               Backspace / L            east button (B / Circle)
   X               J                        west button
@@ -38,17 +38,40 @@ Controls
   D-pad           numpad 8 / 2 / 4 / 6     D-pad
 
   F1 or the controller's Back button: settings menu
+  (GameCube controller: hold Z, then Start, for a second)
   F11 or Alt+Enter: fullscreen    F12: screenshot    Pause: pause
   hold Tab: fast forward
 
   These are the defaults: every key, controller button and hotkey can be
   changed in the settings menu (F1, Controls).
 
+Controllers
+-----------
+Xbox 360 / One / Series, DualShock 4, DualSense, Switch Pro, Switch 2 Pro
+(USB cable), Wii U Pro (Bluetooth) and GameCube controllers (official
+adapter, Mayflash adapter, Switch 2 GameCube controller) are recognised
+automatically; most other controllers work as well. The controller you use
+last becomes player 1's, and the button prompts follow the controller or
+keyboard used last (settings menu, Controls, Gamepad: Button prompts): the
+game's button images (texts, battle screens, menus, "Press START") change
+to that controller's buttons, or to the keys you play with, as soon as you
+use it. The controller photo on the help pages stays the GameCube one.
+  - Nintendo controllers (Switch Pro, Switch 2 Pro, Wii U Pro): by default
+    the buttons go by position (the bottom button is the GameCube A); set
+    "Nintendo controllers: Buttons by label" for A on the right.
+  - GameCube controllers have their own bindings, 1:1 as printed, with the
+    analog L / R and their click.
+  - The Switch 2 Pro Controller and the GameCube adapters need
+    libusb-1.0.dll next to MMXCM_PC.exe (included). The official adapter
+    and Mayflash adapters in "Wii U" mode need the WinUSB driver, installed
+    with Zadig as for Dolphin (not in Mayflash's "PC" mode); close Dolphin
+    while playing, only one program can use the adapter.
+
 Settings
 --------
-Press F1 (or Back on a controller) for the settings menu. The game pauses
-while it is open; F1, Esc, Back or B closes it and saves the changes in
-settings.ini.
+Press F1 (or Back on a controller, Z + Start held on a GameCube controller)
+for the settings menu. The game pauses while it is open; F1, Esc, Back or B
+closes it and saves the changes in settings.ini.
   Graphics: display mode (windowed, borderless or exclusive fullscreen),
   window size, VSync, internal resolution, aspect ratio, screen filter,
   brightness, gamma, anisotropic filtering, the console's display filter.
@@ -57,7 +80,8 @@ settings.ini.
   per button (a trigger or stick direction works too), a walk key (half
   tilt while held), keys for the C stick, which stick or the D-pad moves
   the control stick and the C stick, button layout presets (Xbox or
-  GameCube positions, or the printed labels), a stick deadzone, rumble
+  GameCube positions), separate bindings for GameCube controllers, Nintendo
+  buttons by position or label, the button prompts, a stick deadzone, rumble
   strength, the controller for player 1, and the hotkeys. Click a slot,
   then press the key or button; inputs bound twice are shown in orange.
   Gameplay: fast-forward held or switched on and off, at full speed or
@@ -83,4 +107,5 @@ Legal
 -----
 Mega Man X Command Mission is (c) Capcom. This project is not affiliated
 with or endorsed by Capcom or Nintendo, and it does not distribute any of
-their code or assets. Third-party licenses: THIRD_PARTY_NOTICES.txt.
+their code or assets. Third-party licenses: THIRD_PARTY_NOTICES.txt (the
+source of libusb, which is under the LGPL, is in third_party_source).

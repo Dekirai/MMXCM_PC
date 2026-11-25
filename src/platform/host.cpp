@@ -7,6 +7,7 @@
 #include "platform/audio.h"
 #include "platform/disc_image.h"
 #include "platform/gl.h"
+#include "platform/gx/gx_glyphs.h"
 #include "platform/gx/gx_present.h"
 #include "platform/input.h"
 #include "platform/crash.h"
@@ -373,6 +374,7 @@ bool game_paused() { return overlay::paused() || g_pauseKey || (g_config.pauseOn
 void pump_events() {
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
+        input::note_event(ev);  // the device used last (it drives player 1 and names the prompts)
         switch (ev.type) {
         case SDL_EVENT_QUIT: g_quit = true; break;
         case SDL_EVENT_GAMEPAD_ADDED: {
@@ -420,6 +422,9 @@ void pump_events() {
             break;
         }
     }
+    // GameCube controllers have no Back button: Z + Start held for a second open the menu
+    if (input::frame_update()) overlay::toggle_menu();
+    glyphs::frame();  // the text patch follows the button prompts
 }
 
 void push_key(SDL_Scancode sc, SDL_Keycode key, bool down) {
@@ -617,6 +622,7 @@ void host_frame() {
             std::fclose(out);
         }
     }
+    input::test_pad_frame(g_frames);  // --test-pad: the virtual controller's presses of this frame
     pump_events();
     // test switches: a live internal resolution change, the settings menu in a hidden run
     if (g_config.testRescaleFrame >= 0 && g_frames == static_cast<u32>(g_config.testRescaleFrame))
@@ -1062,7 +1068,7 @@ int main(int argc, char** argv) {
         g_logDir = std::filesystem::current_path(ec);  // mmxcm.log goes there (common/log.cpp)
     }
     settings::load();
-    bool show = false;
+    bool show = false, testSaveAll = false;
     int aniso = 0;
     std::string extractImage, extractTo;
     for (int i = 1; i < argc; ++i) {
@@ -1096,6 +1102,7 @@ int main(int argc, char** argv) {
         // test switches for the settings menu and the picture options
         else if (a == "--test-settings") g_config.testSettings = true;
         else if (a == "--test-save") g_config.testSettings = g_config.testSave = true;
+        else if (a == "--test-save-all") g_config.testSettings = g_config.testSave = testSaveAll = true;
         else if (a == "--open-settings") {
             g_config.openSettingsFrame = std::atoi(next().c_str());
             g_config.testSettings = true;
@@ -1107,6 +1114,13 @@ int main(int argc, char** argv) {
                 g_config.testRescaleFrame = -1;
         }
         else if (a == "--aniso") aniso = std::atoi(next().c_str());
+        // test switches for the controller detection and the button prompts (input.cpp)
+        else if (a == "--glyphs") g_config.glyphs = next();
+        else if (a == "--glyph-sheet") g_config.glyphSheet = next();
+        else if (a == "--test-pad-family") g_config.testPadFamily = next();
+        else if (a == "--test-family-switch") g_config.testFamilySwitch = next();
+        else if (a == "--test-pad") g_config.testPad = next();
+        else if (a == "--test-pad-input") g_config.testPadInput = next();
     }
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
     // Scripted, hidden or measuring runs: no settings menu, settings.ini is never written, and the
@@ -1114,15 +1128,34 @@ int main(int argc, char** argv) {
     // --aniso sets one explicitly). The older keys (scale, stretch, deflicker, language,
     // dvd_timing, fullscreen, width, height) apply as before: comparison folders use deflicker=1.
     g_config.automated = g_config.hidden || g_config.autoExitFrames > 0 || !g_config.inputScript.empty() ||
-                         g_config.turbo || g_config.shotEvery > 0 || !g_config.screenshotPath.empty();
+                         g_config.turbo || g_config.shotEvery > 0 || !g_config.screenshotPath.empty() ||
+                         !g_config.glyphSheet.empty();
     if (g_config.automated && !g_config.testSettings) settings::use_menu_defaults();
+    // --test-save-all: every key counts as changed, so the exit writes each as it was read (the
+    // settings.ini round trip)
+    if (testSaveAll) settings::change_all();
     if (aniso > 0) g_config.anisotropy = aniso;
     if (g_config.hidden) crash_quiet_errors();
     if (!extractImage.empty()) return extract_disc_command(extractImage, extractTo);
+    // Controllers: SDL's Wii driver (off by default) for the Wii U Pro Controller; the DolphinBar
+    // and original Wii Remotes (057E:0306) stay away from it (it does not work with the DolphinBar
+    // and would take them from Dolphin). Every other driver keeps SDL's default. Automated runs
+    // (tests: no controller input) keep the drivers of before: no Wii driver and no libusb, so they
+    // never claim a GameCube adapter or a Switch 2 Pro Controller (WinUSB allows one program at a
+    // time: Dolphin, the game played meanwhile or a parallel test run could not open it).
+    if (g_config.automated) {
+        SDL_SetHint(SDL_HINT_HIDAPI_LIBUSB, "0");
+    } else {
+        SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_WII, "1");
+        SDL_SetHint(SDL_HINT_HIDAPI_IGNORE_DEVICES, "0x057e/0x0306");
+    }
+    // (--test-pad: a hidden window never has the focus, and SDL drops controller input without it)
+    if (!g_config.testPad.empty()) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO)) {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return 1;
     }
+    input::init();
     std::string error;
     if (!validate_root(g_config.gameRoot, error)) {
         // automated runs keep the plain error; a player gets the one-time disc image setup
@@ -1136,6 +1169,12 @@ int main(int argc, char** argv) {
         }
         drop_ui_events();
         if (!validate_root(g_config.gameRoot, error)) host_fatal("%s", error.c_str());
+    }
+    // --glyph-sheet: the button prompt images of every controller family (default bindings)
+    if (!g_config.glyphSheet.empty()) {
+        const int rc = glyphs::sheet(g_config.gameRoot, std::filesystem::u8path(g_config.glyphSheet));
+        shutdown();
+        return rc;
     }
     // the game starts: from here on the main thread presents frames (the setup above did not)
     crash_watch_frames(true);

@@ -46,6 +46,16 @@ decoder) are fetched by CMake at pinned versions, or taken from
 `work/deps/bzip2` and `work/deps/lzmasdk` for offline builds. Pass `Debug` or
 `RelWithDebInfo` to build another configuration.
 
+SDL sees the Switch 2 Pro Controller and the GameCube controller adapters
+(Nintendo WUP-028, Mayflash in "Wii U" mode) only through libusb (LGPL 2.1),
+which it loads at runtime as `libusb-1.0.dll`. `scripts\build_libusb.cmd`
+downloads libusb 1.0.30 (checked against its SHA-256), builds the DLL with
+libusb's own Visual Studio project (Win32, static C runtime) and puts the
+header, import library, DLL, licence and source archive into
+`work/deps/libusb`. When that folder exists, CMake builds SDL with libusb and
+copies the DLL next to `MMXCM_PC.exe`; without it the game builds and runs the
+same, only without those two kinds of controllers.
+
 ### Packaging
 
 ```bat
@@ -54,7 +64,8 @@ scripts\package.cmd
 
 builds the Release configuration and writes
 `dist\MMXCM_PC-<version>-<commit>-win32.zip` for players: the executable,
-its PDB (crash logs then name the functions), a commented `settings.ini`,
+its PDB (crash logs then name the functions), `libusb-1.0.dll` with its
+source archive in `third_party_source/` (LGPL), a commented `settings.ini`,
 a short README and the third-party license notices. No game data is packed.
 
 ## Running
@@ -91,8 +102,10 @@ are near instant), `language`
 
 ### Settings menu
 
-F1 (or a controller's Back / View button) opens the settings menu over the
-paused game; F1, Esc, Back or the controller's B button close it again, and
+F1 (or a controller's Back / View button; on a GameCube controller, which has
+no such button: Z and Start held together for a second, Z first so the game
+does not see Start) opens the settings menu over the paused game; F1, Esc,
+Back or the controller's B button close it again, and
 the changed options are saved in `settings.ini` (comments and other lines
 stay). The Graphics tab has the display mode (windowed, borderless or
 exclusive fullscreen with its resolution and a 15 second "keep this mode?"
@@ -121,8 +134,8 @@ keys for the C stick, and a walk key that tilts the control stick halfway
 while held), the controller (up to two inputs per button, where a trigger or
 a stick direction also works and stays analog on L and R; which stick or
 the D-pad moves the control stick and the C stick; Xbox or GameCube button
-positions or the printed labels; a radial stick deadzone; rumble on/off and
-strength with a test; the controller of player 1) and the hotkeys. A slot is
+positions; a radial stick deadzone; rumble on/off and strength with a test;
+the controller of player 1; the button prompts) and the hotkeys. A slot is
 set by clicking it and pressing the key or controller input within five
 seconds; an input bound to two things is shown in orange with a note. Keys
 are stored as SDL scancode names, i.e. by position (US layout names; the
@@ -130,13 +143,60 @@ menu shows the names of the player's layout). Their `settings.ini` keys:
 `key_a` … `key_start`, `key_z`, `key_l`, `key_r`, `key_dpad_*`,
 `key_stick_*`, `key_cstick_*`, `key_walk`; `pad_a` … `pad_dpad_*`
 (`a`, `b`, `x`, `y` = south, east, west, north; `start`, `leftshoulder`,
-`dpup`, `lefttrigger`, `left_up` …), `pad_stick` (`left` / `right` /
-`dpad`), `pad_cstick` (also `none`), `pad_deadzone` (percent),
-`rumble`, `rumble_strength` (50 = the original), `pad_device` (SDL GUID,
-empty = first connected); `hotkey_fast_forward`, `hotkey_screenshot`,
-`hotkey_fullscreen`, `hotkey_pause`. With the defaults the controller state
-the game reads is the same as with the fixed mapping before. The rumble
-stops while the menu is open and continues afterwards.
+`dpup`, `lefttrigger`, `misc3`, `left_up` …), `pad_stick` (`left` / `right` /
+`dpad`), `pad_cstick` (also `none`), `pad_gc_*` (the same for GameCube
+controllers, see below), `pad_deadzone` (percent), `rumble`,
+`rumble_strength` (50 = the original), `pad_device` (SDL GUID, empty = the
+controller used last), `nintendo_buttons`, `button_prompts`;
+`hotkey_fast_forward`, `hotkey_screenshot`, `hotkey_fullscreen`,
+`hotkey_pause`. With the defaults the controller state the game reads is the
+same as with the fixed mapping before. The rumble stops while the menu is
+open and continues afterwards.
+
+Controllers are recognised when they connect (SDL's controller type, the
+USB IDs and the name): Xbox 360 / One / Series, DualShock 4, DualSense,
+Switch Pro, Switch 2 Pro (USB), Wii U Pro (Bluetooth), GameCube controllers
+on the official adapter, a Mayflash adapter or as the Switch 2 GameCube
+controller, and any other controller SDL knows. The Gamepad page shows player
+1's controller and its kind. The device used last counts: pressing a button
+on another controller makes it player 1's (unless "Controller for player 1"
+/ `pad_device` keeps one, or player 1's controller was used less than half a
+second before: a controller that a tool such as DS4Windows or BetterJoy also
+shows as a virtual Xbox controller therefore stays one device), and typing a key bound to a GameCube input makes
+the keyboard the device used last (hotkeys such as F12 do not). The button
+prompts (`button_prompts`: `automatic`, `gamecube`, `xbox`, `playstation`,
+`nintendo`, `keyboard`) follow that device; `gamecube` keeps the game's own
+images. Scripted and hidden runs always keep the game's own images.
+
+The button images are redrawn in real time for the device used last: the
+icons in the texts, the battle HUD, the Action Trigger screens (X's charge
+prompt, Zero's commands, Massimo's meters, Cinnamon's C stick, Axl's DNA
+tiles and "START : Reset", Nova Strike, Calamitous Arts), the menus (L / R
+page icons, the equipment screen's A / X / Y and "Sub Weapon X / Y", the Z
+bar of the help window, the L / R plates in X's room), the title screen's
+"Press START" and the "Hold START" hint of the cutscenes. Each image shows the
+control bound to that GameCube input on the device, so a rebinding changes it
+too: Xbox coloured letters on dark buttons, PlayStation coloured symbols,
+Nintendo letters by position (the GameCube A is the bottom button, labelled B
+on Nintendo controllers), key caps with the key's name for the keyboard. All
+of them are drawn by the port from shapes and its own stroke font, nothing
+is copied from console makers' art. The help pages' controller photo and the
+small images in their screenshots keep the GameCube controller for now.
+
+Bindings: GameCube controllers have their own set (`pad_gc_*`, "Bindings
+for: GameCube controllers" on the Gamepad page), 1:1 as labelled: A, B, X,
+Y as printed (SDL calls the face buttons by position, so `pad_gc_b=x` and
+`pad_gc_x=b`), Z on the right shoulder, L and R the analog triggers together
+with their clicks (`lefttrigger,misc3`: the trigger gives the analog value,
+the click at its end the digital L), the C stick on the right stick. Every
+other controller uses the standard set (`pad_*`), by position: the GameCube A
+is the bottom face button. `nintendo_buttons=label` makes Switch Pro, Switch
+2 Pro and Wii U Pro controllers follow the printed letters instead (A right,
+B bottom, X top, Y left; the `a`, `b`, `x`, `y` of `pad_*` then mean these
+letters on them). The Switch 2 Pro Controller and the adapters need
+`libusb-1.0.dll` next to the executable; the official adapter and Mayflash
+adapters in "Wii U" mode also need the WinUSB driver (Zadig, as for Dolphin;
+not for Mayflash's "PC" mode), and only one program can use them at a time.
 
 The Gameplay tab holds comfort options; none of them changes the game
 itself:
@@ -178,23 +238,25 @@ automated run names each of these keys that differs from its default.
 
 ### Controls
 
-| GameCube | Keyboard | Gamepad |
-| --- | --- | --- |
-| Control stick | WASD / arrow keys | Left stick |
-| C stick | — | Right stick |
-| A | Enter / Space / K | South (A / Cross) |
-| B | Backspace / L | East (B / Circle) |
-| X | J | West |
-| Y | I | North |
-| Start | Escape | Start |
-| L / R | Q / E | Left / right trigger |
-| Z | Z | Right shoulder |
-| D-pad | Numpad 8/2/4/6 | D-pad |
+| GameCube | Keyboard | Gamepad | GameCube controller |
+| --- | --- | --- | --- |
+| Control stick | WASD / arrow keys | Left stick | Control stick |
+| C stick | T F G H | Right stick | C stick |
+| A | Enter / Space / K | South (A / Cross / Nintendo B) | A |
+| B | Backspace / L | East (B / Circle / Nintendo A) | B |
+| X | J | West (X / Square / Nintendo Y) | X |
+| Y | I | North (Y / Triangle / Nintendo X) | Y |
+| Start | Escape | Start | Start |
+| L / R | Q / E | Left / right trigger | L / R (analog, click = digital) |
+| Z | Z | Right shoulder | Z |
+| D-pad | Numpad 8/2/4/6 | D-pad | D-pad |
 
-F1 (or the controller's Back button) opens the settings menu, F11 or
-Alt+Enter toggles fullscreen, F12 saves a screenshot into `screenshots/`,
-holding Tab fast-forwards, Pause pauses. These are the defaults; everything
-but F1, Back and Alt+Enter can be rebound in F1 → Controls.
+F1 (or the controller's Back button, or Z + Start held on a GameCube
+controller) opens the settings menu, F11 or Alt+Enter toggles fullscreen,
+F12 saves a screenshot into `screenshots/`, holding Tab fast-forwards, Pause
+pauses. These are the defaults; everything but F1, Back, the GameCube
+chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
+`nintendo_buttons=label` for A on the right).
 
 ### Command line
 
@@ -221,8 +283,15 @@ but F1, Back and Alt+Enter can be rebound in F1 → Controls.
 | `--test-rescale F:S` | switch the internal resolution to S after frame F (the live change of the settings menu) |
 | `--test-settings` | an automated run that still uses the settings menu keys of `settings.ini` and the overlay (never writes the file) |
 | `--test-save` | as `--test-settings`, but the menu and the exit write `settings.ini` as in a played run (to test the file round trip in a scratch folder) |
+| `--test-save-all` | as `--test-save`, and every key counts as changed: the exit writes each one as it was read (the whole file's round trip) |
 | `--open-settings N` | as `--test-settings`, and opens the settings menu after frame N for 110 paused frames: shows each page and writes its window picture as `settings_menu_<page>.png` (graphics, capture, keyboard, gamepad, hotkeys, audio, gameplay, gameplay_end, about, about_end; `_end` is the page scrolled down), binds Tab to Walk and a controller's left shoulder to Z from synthetic events on the way (logged), then closes it. Then the pause key pauses the game with the fast-forward key held, the screenshot key saves a 4:3 picture into the screenshot folder, `settings_menu_paused.png` shows the "Paused" box, the fast-forward mark and the notification, and the pause key continues the game |
 | `--window-shot FILE` | write the window picture (picture options and overlay included) when the run ends |
+| `--glyphs SET` | the button prompt set for this run, also in automated runs (which otherwise always keep the game's own images): `automatic`, `gamecube`, `xbox`, `playstation`, `nintendo`, `keyboard`, or a controller family (`ps4`, `ps5`, `switch`, `switch2`, `wiiu`, ... as for `--test-pad-family`): that family's automatic prompts as the device used last |
+| `--glyph-sheet DIR` | writes every button image page (`gx_glyphs.cpp`) patched for every controller family with the default bindings, cropped and 4x, as `DIR/<family>/<texture>[_<language>].png` (`gamecube/` holds the originals), and quits |
+| `--test-pad-family F` | the device used last reads as family F without hardware (prompts, binding set, the Gamepad page): `keyboard`, `xbox`, `ps4`, `ps5`, `switchpro`, `switch2pro`, `wiiupro`, `gamecube`, `generic` |
+| `--test-family-switch N:F[,N:F...]` | from frame N on the device used last reads as family F (switches the automatic button prompts during a run: `--glyphs automatic`) |
+| `--test-pad F` | attaches a virtual SDL controller of family F with the USB IDs and name of the real one, so it goes through the same detection and binding set; every change of player 1's controller state is logged (`test controller: frame N: buttons ...`). `F@D,F@D...`: several controllers, each pressing the `--test-pad-input` script D frames late (D 0: one controller seen twice, as with DS4Windows; a larger D: a hand-over) |
+| `--test-pad-input FILE` | presses for the `--test-pad` controller: `FRAME INPUT[+INPUT] DURATION` per line with SDL names (`a b x y` = south east west north, `start`, `rightshoulder`, `misc3`, `dpup` …, `lefttrigger` fully pulled or `lefttrigger=16384`, `leftx=-32768`); with the presses of an `--input` script at the same frames the run is bit-identical to it |
 
 Saves go to `save/cardA/` next to the executable and the screenshot key's
 pictures to `screenshots/`; the log is written to

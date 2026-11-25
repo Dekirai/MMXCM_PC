@@ -42,6 +42,7 @@ bool set(const char* key, const std::string& value);
 void reset(const char* key);
 // Marks a key whose HostConfig field was changed directly.
 void changed(const char* key);
+void change_all();  // every key (--test-save-all)
 bool dirty();
 
 // Writes the changed keys into settings.ini: the file is read again, every key= line of a changed

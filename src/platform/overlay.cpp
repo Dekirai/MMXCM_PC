@@ -175,7 +175,8 @@ bool init(SDL_Window* window, void* glContext) {
     if (g_dpi <= 0.0f) g_dpi = 1.0f;
     apply_style();
     g_enabled = true;
-    if (host_config().menuHint) add_toast("Press F1 (or Back on a controller) for settings", kHintMs, true);
+    if (host_config().menuHint)
+        add_toast("Press F1 (or Back on a controller, Z + Start on a GameCube controller) for settings", kHintMs, true);
     log_info("overlay: enabled (Dear ImGui %s, display scale %.2f)", IMGUI_VERSION, g_dpi);
     return true;
 }
@@ -320,8 +321,11 @@ void frame() {
     if (g_menuOpen) {
         // Escape or the controller's B (east) button closes the menu unless they close a popup or
         // leave a widget (the state of the last frame: ImGui handles both while starting this one)
-        if (g_couldClose &&
-            (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
+        // (on a GameCube controller B is the west button)
+        const bool gamecubeB = input::active_family() == input::Family::kGameCube &&
+                               ImGui::IsKeyPressed(ImGuiKey_GamepadFaceLeft, false);
+        if (g_couldClose && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) ||
+                             ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false) || gamecubeB))
             g_closeRequested = true;
         const ImVec2 display = ImGui::GetIO().DisplaySize;
         ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0, 0), display, IM_COL32(0, 0, 0, 110));

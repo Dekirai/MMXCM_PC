@@ -69,6 +69,7 @@ namespace controls_menu {
 void draw();
 void reset();         // every binding and controller option (Reset all)
 void reset_page();    // the bindings of the page shown: Keyboard, Gamepad or Hotkeys (Reset tab)
+void opened();        // the Gamepad page shows the bindings of the device used last
 void closed();        // stops waiting for a binding
 void before_frame();  // before ImGui starts a menu frame: the binding wait's timeout and navigation
 bool capture_event(const SDL_Event& ev);

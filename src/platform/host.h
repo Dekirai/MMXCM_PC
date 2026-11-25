@@ -76,6 +76,12 @@ struct HostConfig {
     std::string windowShot;      // --window-shot FILE: the window picture (with overlay) at exit
     int testRescaleFrame = -1;   // --test-rescale F:S: switch the internal resolution after frame F
     int testRescaleScale = 0;
+    std::string glyphs;          // --glyphs SET|FAMILY: the button prompts (also in automated runs)
+    std::string glyphSheet;      // --glyph-sheet DIR: write the patched prompt images and quit
+    std::string testPadFamily;   // --test-pad-family F: the device used last reads as family F
+    std::string testFamilySwitch;  // --test-family-switch N:F,...: ... and changes to F at frame N
+    std::string testPad;         // --test-pad F: a virtual controller of family F (input.cpp)
+    std::string testPadInput;    // --test-pad-input FILE: its presses
 };
 
 HostConfig& host_config();

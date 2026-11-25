@@ -26,6 +26,24 @@ endif()
 if(EXISTS "${MMXCM_DEPS_DIR}/imgui/imgui.cpp")
   set(FETCHCONTENT_SOURCE_DIR_IMGUI_SRC "${MMXCM_DEPS_DIR}/imgui")
 endif()
+# libusb (LGPL 2.1, a separate DLL that SDL loads at runtime): SDL sees the Switch 2 Pro controller
+# and the GameCube controller adapters (Nintendo WUP-028, Mayflash in "Wii U" mode) only through it.
+# work/deps/libusb holds include/libusb.h, lib/libusb-1.0.lib and bin/libusb-1.0.dll (Win32, static
+# C runtime; scripts/build_libusb.cmd builds it). Without that folder SDL is built without libusb
+# and the game runs the same, only without those controllers.
+set(MMXCM_LIBUSB_DIR "${MMXCM_DEPS_DIR}/libusb")
+set(MMXCM_LIBUSB_DLL "")
+if(EXISTS "${MMXCM_LIBUSB_DIR}/include/libusb.h" AND EXISTS "${MMXCM_LIBUSB_DIR}/lib/libusb-1.0.lib" AND
+   EXISTS "${MMXCM_LIBUSB_DIR}/bin/libusb-1.0.dll")
+  set(LibUSB_INCLUDE_PATH "${MMXCM_LIBUSB_DIR}/include" CACHE PATH "libusb.h folder" FORCE)
+  set(LibUSB_LIBRARY "${MMXCM_LIBUSB_DIR}/lib/libusb-1.0.lib" CACHE FILEPATH "libusb import library" FORCE)
+  set(MMXCM_LIBUSB_DLL "${MMXCM_LIBUSB_DIR}/bin/libusb-1.0.dll")
+  # (SDL_HIDAPI_LIBUSB_SHARED, on by default: SDL loads the DLL by name instead of linking it)
+  message(STATUS "libusb: ${MMXCM_LIBUSB_DIR}")
+else()
+  message(STATUS "libusb: ${MMXCM_LIBUSB_DIR} not found, SDL is built without it "
+                 "(no Switch 2 Pro controller, no GameCube controller adapter; see scripts/build_libusb.cmd)")
+endif()
 FetchContent_Declare(SDL3
   URL https://codeload.github.com/libsdl-org/SDL/zip/fa2c02bb6e21974a89ea9824bc53c9932abe5f9c
   URL_HASH SHA256=ab7a774d41332dc73e6cad6ed9cb14b91cb1de76497dca116be7080f069a703a
@@ -132,6 +150,17 @@ if(MSVC)
   target_link_options(mmxcm PRIVATE /LARGEADDRESSAWARE /SUBSYSTEM:CONSOLE /DEBUG /OPT:REF /OPT:ICF)
 endif()
 set_target_properties(mmxcm PROPERTIES OUTPUT_NAME "MMXCM_PC")
+# MMXCM_PC_LIBUSB: the game logs whether SDL was built with libusb
+if(MMXCM_LIBUSB_DLL)
+  target_compile_definitions(mmxcm PRIVATE MMXCM_PC_LIBUSB)
+  # (checked on every build, also when only the DLL changed)
+  add_custom_target(mmxcm_libusb ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${MMXCM_LIBUSB_DLL}" "$<TARGET_FILE_DIR:mmxcm>"
+    COMMENT "libusb-1.0.dll next to MMXCM_PC.exe")
+endif()
 
 install(TARGETS mmxcm RUNTIME DESTINATION .)
 install(FILES README.md LICENSE THIRD_PARTY_NOTICES.md DESTINATION . OPTIONAL)
+if(MMXCM_LIBUSB_DLL)
+  install(FILES "${MMXCM_LIBUSB_DLL}" DESTINATION .)
+endif()

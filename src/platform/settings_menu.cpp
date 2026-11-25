@@ -434,6 +434,7 @@ void opened() {
     g_confirmOpen = false;
     g_openConfirm = false;
     g_openResetAll = false;
+    controls_menu::opened();
 }
 
 void closed() {

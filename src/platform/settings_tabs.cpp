@@ -137,10 +137,10 @@ std::string keys_text(int control) {
 
 std::string pad_text(int control) {
     std::string text;
-    for (const input::PadSource& s : host_config().controls.pad[control]) {
+    for (const input::PadSource& s : host_config().controls.profiles[input::active_profile()].pad[control]) {
         if (s.kind == input::PadSource::kNone) continue;
         if (!text.empty()) text += ", ";
-        text += input::source_label(s);
+        text += input::source_label(s, input::active_profile());
     }
     return text.empty() ? "-" : text;
 }
@@ -162,7 +162,7 @@ std::string direction_keys_text(int up, int left, int down, int right) {
 }
 
 std::string dpad_pad_text() {
-    const input::Bindings& b = host_config().controls;
+    const input::PadBindings& b = host_config().controls.profiles[input::active_profile()];
     const int controls[4] = {input::kDpadUp, input::kDpadLeft, input::kDpadDown, input::kDpadRight};
     const SDL_GamepadButton buttons[4] = {SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_LEFT,
                                           SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_RIGHT};
@@ -198,9 +198,9 @@ void draw_controls_overview() {
     ImGui::TableHeadersRow();
     using namespace input;
     controls_row("Control stick", direction_keys_text(kStickUp, kStickLeft, kStickDown, kStickRight),
-                 stick_name(b.stick));
+                 stick_name(b.profiles[active_profile()].stick));
     controls_row("C stick", direction_keys_text(kCStickUp, kCStickLeft, kCStickDown, kCStickRight),
-                 stick_name(b.cstick));
+                 stick_name(b.profiles[active_profile()].cstick));
     static const struct {
         int control;
         const char* name;
@@ -221,7 +221,7 @@ void draw_controls_overview() {
         ImGui::TableSetColumnIndex(1);
         ImGui::TextWrapped("%s", keys.c_str());
     };
-    hotkey_row("Settings menu", "F1, the controller's Back button");
+    hotkey_row("Settings menu", "F1, the controller's Back button (GameCube controllers: Z + Start held)");
     hotkey_row("Fullscreen", hotkey_text(kHotkeyFullscreen) + ", Alt+Enter");
     hotkey_row("Screenshot", hotkey_text(kHotkeyScreenshot));
     hotkey_row("Fast-forward", hotkey_text(kHotkeyFastForward) +
