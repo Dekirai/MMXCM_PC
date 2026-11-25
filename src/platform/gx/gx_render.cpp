@@ -36,6 +36,73 @@ bool g_xfbValid = false;
 bool g_displayFilter = false;
 std::vector<Vertex> g_triangles;
 
+// MSAA (msaa > 1): every draw and clear goes to a multisampled EFB of the same size; the EFB above
+// (g_efbFbo) then holds its resolve, made before each read of the EFB: texture copies
+// (efb_copy_pass, texture_copy_efb), the display copy (resolved straight into the XFB) and Z
+// peeks (efb_depth). Without MSAA none of this exists and every path is the single-sample one.
+struct MsTargets {
+    GLuint fbo = 0, color = 0, depth = 0;
+};
+MsTargets g_ms;
+int g_samples = 1;
+bool g_msDirty = false;  // the multisampled EFB changed since its last resolve into g_efbFbo
+
+// Multisample textures (not renderbuffers) for both attachments: efb_depth reads the depth samples
+// in a shader, and textures on both keep the attachments' sample counts and locations equal.
+bool create_ms(int w, int h, int samples, MsTargets& t) {
+    gl.GenFramebuffers(1, &t.fbo);
+    glGenTextures(1, &t.color);
+    glGenTextures(1, &t.depth);
+    glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, t.color);
+    gl.TexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, GL_RGBA8, w, h, GL_TRUE);
+    glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, t.depth);
+    gl.TexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, GL_DEPTH_COMPONENT24, w, h, GL_TRUE);
+    glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, 0);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, t.fbo);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D_MULTISAMPLE, t.color, 0);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D_MULTISAMPLE, t.depth, 0);
+    return gl.CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+}
+
+void delete_ms(MsTargets& t) {
+    if (t.fbo) gl.DeleteFramebuffers(1, &t.fbo);
+    if (t.color) glDeleteTextures(1, &t.color);
+    if (t.depth) glDeleteTextures(1, &t.depth);
+    t = MsTargets{};
+}
+
+// MSAA: the multisampled EFB resolved into g_efbFbo: colour (each pixel the average of its
+// samples), or colour and depth (gx_set_targets only, to carry the contents over; a depth resolve
+// is implementation-defined, efb_depth reads the samples itself). A blit ignores the colour mask on
+// most drivers, not on all: every channel is written so a copy made while the game has colour
+// updates off still sees the picture.
+void resolve(GLbitfield buffers) {
+    const int w = kEfbW * g_scale, h = kEfbH * g_scale;
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    if (buffers & GL_DEPTH_BUFFER_BIT) glDepthMask(GL_TRUE);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_ms.fbo);
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_efbFbo);
+    gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, buffers, GL_NEAREST);
+    g_msDirty = false;
+}
+
+// MSAA: OpenGL errors, logged (8 at most; an error can come from any GL call since the last check).
+// glGetError waits for the driver's thread (NVIDIA's threaded optimisation), so the display copies
+// check only in the first frames after a change of the render targets (g_errorChecks), the Z peek
+// after its readback (which waits anyway), and nothing checks once 8 are logged.
+int g_errorChecks = 0;  // display copies left that check for OpenGL errors
+void check_gl_errors() {
+    static int reported = 0;
+    while (reported < 8) {
+        const GLenum e = glGetError();
+        if (e == GL_NO_ERROR) return;
+        log_warn("OpenGL error 0x%04X since the last check (MSAA %dx, internal resolution %dx)", e, g_samples,
+                 g_scale);
+        ++reported;
+    }
+}
+
 void create_targets() {
     int w = kEfbW * g_scale, h = kEfbH * g_scale;
     if (!g_efbFbo) {
@@ -218,6 +285,19 @@ void main() {
     o = vec4(c / 255.0, 1.0);
 }
 )";
+// MSAA Z peek: the nearest depth sample of one pixel (efb_depth).
+const char* kPeekFs = R"(#version 330 core
+uniform sampler2DMS uDepth;
+uniform vec4 uPos;    // the pixel, GL coordinates
+uniform int uSamples;
+out vec4 o;
+void main() {
+    ivec2 p = ivec2(uPos.xy);
+    float z = texelFetch(uDepth, p, 0).r;
+    for (int i = 1; i < uSamples; ++i) z = min(z, texelFetch(uDepth, p, i).r);
+    o = vec4(z, 0.0, 0.0, 1.0);
+}
+)";
 
 GLuint copy_shader(GLenum type, const char* src) {
     GLuint sh = gl.CreateShader(type);
@@ -281,7 +361,79 @@ void render_init() {
 
 GLuint efb_framebuffer() { return g_efbFbo; }
 int efb_scale() { return g_scale; }
-void efb_bind() { gl.BindFramebuffer(GL_FRAMEBUFFER, g_efbFbo); }
+int efb_samples() { return g_samples; }
+void efb_bind() { gl.BindFramebuffer(GL_FRAMEBUFFER, g_samples > 1 ? g_ms.fbo : g_efbFbo); }
+
+void efb_resolve() {
+    if (g_samples > 1 && g_msDirty) resolve(GL_COLOR_BUFFER_BIT);
+}
+
+void efb_changed() { g_msDirty = true; }
+
+f32 efb_depth(int x, int y) {
+    GLfloat depth = 1.0f;
+    if (g_samples <= 1) {
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
+        glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
+        efb_bind();
+        return depth;
+    }
+    // MSAA: the nearest of the pixel's depth samples, read in a shader into a 1x1 float target. A
+    // blit resolve of depth is implementation-defined (any value between the samples' minimum and
+    // maximum, possibly a blend of two surfaces); the minimum is always a real surface's depth, and
+    // a pixel that geometry covers even partly does not read as the far plane, so the lens flare
+    // (GXPeekZ against the sky's Z) never shines through an object's anti-aliased edge.
+    static GLuint prog = 0, vao = 0, fbo = 0, tex = 0;
+    static GLint uPos = -1, uSamples = -1;
+    if (!prog) {
+        GLuint vs = copy_shader(GL_VERTEX_SHADER, kCopyVs), fs = copy_shader(GL_FRAGMENT_SHADER, kPeekFs);
+        prog = gl.CreateProgram();
+        gl.AttachShader(prog, vs);
+        gl.AttachShader(prog, fs);
+        gl.BindFragDataLocation(prog, 0, "o");
+        gl.LinkProgram(prog);
+        GLint ok = 0;
+        gl.GetProgramiv(prog, GL_LINK_STATUS, &ok);
+        if (!ok) log_error("EFB depth peek program link failed");
+        gl.DeleteShader(vs);
+        gl.DeleteShader(fs);
+        uPos = gl.GetUniformLocation(prog, "uPos");
+        uSamples = gl.GetUniformLocation(prog, "uSamples");
+        gl.UseProgram(prog);
+        gl.Uniform1i(gl.GetUniformLocation(prog, "uDepth"), 0);
+        gl.GenVertexArrays(1, &vao);
+        glGenTextures(1, &tex);
+        glBindTexture(GL_TEXTURE_2D, tex);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, 1, 1, 0, GL_RED, GL_FLOAT, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        gl.GenFramebuffers(1, &fbo);
+        gl.BindFramebuffer(GL_FRAMEBUFFER, fbo);
+        gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
+    }
+    // Draw state is restored by apply_pixel_state() before the next GX draw.
+    gl.BindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glViewport(0, 0, 1, 1);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_COLOR_LOGIC_OP);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    gl.UseProgram(prog);
+    gl.Uniform4f(uPos, static_cast<f32>(x), static_cast<f32>(y), 0.0f, 0.0f);
+    gl.Uniform1i(uSamples, g_samples);
+    gl.ActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, g_ms.depth);
+    gl.BindVertexArray(vao);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, 0);  // the EFB is drawn into next
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+    glReadPixels(0, 0, 1, 1, GL_RED, GL_FLOAT, &depth);
+    check_gl_errors();
+    efb_bind();
+    return depth;
+}
 
 void efb_copy_pass(GLuint dstFbo, int x, int y, int w, int h, bool flip, int fmt, bool filter) {
     static GLuint prog = 0, vao = 0;
@@ -307,6 +459,7 @@ void efb_copy_pass(GLuint dstFbo, int x, int y, int w, int h, bool flip, int fmt
         gl.Uniform1i(gl.GetUniformLocation(prog, "uEfb"), 0);
         gl.GenVertexArrays(1, &vao);
     }
+    efb_resolve();  // (MSAA: the copy reads the resolved EFB)
     // Draw state is restored by apply_pixel_state() before the next GX draw.
     const int s = g_scale;
     gl.BindFramebuffer(GL_FRAMEBUFFER, dstFbo);
@@ -415,19 +568,32 @@ void render_draw(int primitive, const Vertex* v, int count) {
     gl.BindVertexArray(g_vao);
     gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
     gl.BufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * n), data, GL_STREAM_DRAW);
+    // MSAA: lines are rasterised single-sample (every sample of a pixel the line covers). Multisampled
+    // wide lines are rectangles with the width across the line, so diagonal ones come out up to 41 %
+    // wider than the GX width and the bars of the Action Trigger frame half-covered rows; the
+    // single-sample rule puts the width along the minor axis like GX, so lines match MSAA off pixel
+    // for pixel (they keep their stair steps, as on the console).
+    const bool singleSample = g_samples > 1 && (mode == GL_LINES || mode == GL_LINE_STRIP);
+    if (singleSample) glDisable(GL_MULTISAMPLE);
     glDrawArrays(mode, 0, n);
+    if (singleSample) glEnable(GL_MULTISAMPLE);
+    g_msDirty = true;
 }
 
 }  // namespace gxi
 
 void GXCopyDisp(void*, int clear) {
     if (g_displayFilter) {
-        // the console's display copy with its deflicker filter (setting)
+        // the console's display copy with its deflicker filter (setting; resolves the EFB first
+        // with MSAA)
         efb_copy_pass(g_xfbFbo, 0, 0, kEfbW, kEfbH, false, -1, true);
     } else {
         int w = kEfbW * g_scale, h = kEfbH * g_scale;
         glDisable(GL_SCISSOR_TEST);
-        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
+        // MSAA: the multisampled EFB resolved straight into the display copy (every channel, see
+        // resolve())
+        if (g_samples > 1) glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_samples > 1 ? g_ms.fbo : g_efbFbo);
         gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_xfbFbo);
         gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
     }
@@ -436,11 +602,17 @@ void GXCopyDisp(void*, int clear) {
     if (clear) {
         // Same update enables as GXCopyTex's clear (vsync() sets alpha and Z
         // update right before this copy for that reason); EFB alpha stays 1.
+        // (MSAA: the multisampled EFB is the one bound and cleared.)
         glColorMask(g.colorUpdate, g.colorUpdate, g.colorUpdate, GL_TRUE);
         glDepthMask(g.zUpdate ? GL_TRUE : GL_FALSE);
         glClearColor(g.clearColor.r / 255.0f, g.clearColor.g / 255.0f, g.clearColor.b / 255.0f, 1.0f);
         glClearDepth(static_cast<f64>(g.clearZ) / 16777215.0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        g_msDirty = true;
+    }
+    if (g_samples > 1 && g_errorChecks > 0) {
+        --g_errorChecks;
+        check_gl_errors();
     }
     texture_new_frame();
 }
@@ -588,88 +760,162 @@ GxCaps gx_caps() {
         glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAniso);
         caps.maxAnisotropy = static_cast<int>(maxAniso);
     }
-    log_info("GL limits: internal resolution up to %dx, anisotropic filtering up to %dx", caps.maxScale,
-             caps.maxAnisotropy);
+    // MSAA: multisample textures of the EFB's colour (RGBA8) and depth (24 bit) formats. The general
+    // limits first, then (OpenGL 4.2 / ARB_internalformat_query) the sample counts each format lists.
+    GLint maxSamples = 0, colorSamples = 0, depthSamples = 0, major = 0, minor = 0;
+    glGetIntegerv(GL_MAX_SAMPLES, &maxSamples);
+    glGetIntegerv(GL_MAX_COLOR_TEXTURE_SAMPLES, &colorSamples);
+    glGetIntegerv(GL_MAX_DEPTH_TEXTURE_SAMPLES, &depthSamples);
+    glGetIntegerv(GL_MAJOR_VERSION, &major);
+    glGetIntegerv(GL_MINOR_VERSION, &minor);
+    const int limit = std::min({8, static_cast<int>(maxSamples), static_cast<int>(colorSamples),
+                                static_cast<int>(depthSamples)});
+    PFNGLGETINTERNALFORMATIVPROC query = nullptr;
+    if (major > 4 || (major == 4 && minor >= 2) || SDL_GL_ExtensionSupported("GL_ARB_internalformat_query"))
+        query = reinterpret_cast<PFNGLGETINTERNALFORMATIVPROC>(SDL_GL_GetProcAddress("glGetInternalformativ"));
+    auto listed = [&](GLenum format, int samples) {
+        if (!query) return true;
+        GLint count = 0;
+        query(GL_TEXTURE_2D_MULTISAMPLE, format, GL_NUM_SAMPLE_COUNTS, 1, &count);
+        if (count <= 0) return true;  // (no list: the general limits decide)
+        std::vector<GLint> counts(static_cast<size_t>(count));
+        query(GL_TEXTURE_2D_MULTISAMPLE, format, GL_SAMPLES, count, counts.data());
+        return std::find(counts.begin(), counts.end(), samples) != counts.end();
+    };
+    for (int n = 2; n <= limit && listed(GL_RGBA8, n) && listed(GL_DEPTH_COMPONENT24, n); n *= 2) caps.maxMsaa = n;
+    while (glGetError() != GL_NO_ERROR) {
+    }
+    log_info("GL limits: internal resolution up to %dx, anisotropic filtering up to %dx, MSAA up to %dx "
+             "(max samples %d, colour %d, depth %d)",
+             caps.maxScale, caps.maxAnisotropy, caps.maxMsaa, maxSamples, colorSamples, depthSamples);
     return caps;
 }
 
-u64 gx_target_bytes(int scale) {
-    // EFB colour, EFB depth (24 bits, usually stored in 32), display copy, and one full-screen EFB copy texture
-    return static_cast<u64>(kEfbW) * kEfbH * scale * scale * 16;
+u64 gx_target_bytes(int scale, int msaa) {
+    // EFB colour, EFB depth (24 bits, usually stored in 32), display copy, and one full-screen EFB copy
+    // texture; MSAA adds the multisampled colour and depth (4 + 4 bytes per sample)
+    const u64 pixels = static_cast<u64>(kEfbW) * kEfbH * scale * scale;
+    return pixels * 16 + (msaa > 1 ? pixels * 8 * static_cast<u64>(msaa) : 0);
 }
 
 int gx_scale() { return g_scale; }
 
+int gx_msaa() { return g_samples; }
+
 void gx_rebind() { efb_bind(); }
 
-bool gx_set_scale(int scale) {
-    if (scale < 1) return false;
-    if (scale == g_scale) return true;
+bool gx_set_scale(int scale) { return gx_set_targets(scale, g_samples); }
+
+bool gx_set_msaa(int samples) { return gx_set_targets(g_scale, samples); }
+
+bool gx_set_targets(int scale, int samples) {
+    if (scale < 1 || samples < 1) return false;
+    if (scale == g_scale && samples == g_samples) return true;
+    const bool rescale = scale != g_scale;
     const int ow = kEfbW * g_scale, oh = kEfbH * g_scale, w = kEfbW * scale, h = kEfbH * scale;
     while (glGetError() != GL_NO_ERROR) {
     }
     GLuint color = 0, depth = 0, xfb = 0, fbo[2] = {};
-    glGenTextures(1, &color);
-    glBindTexture(GL_TEXTURE_2D, color);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    gl.GenRenderbuffers(1, &depth);
-    gl.BindRenderbuffer(GL_RENDERBUFFER, depth);
-    gl.RenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
-    glGenTextures(1, &xfb);
-    glBindTexture(GL_TEXTURE_2D, xfb);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glBindTexture(GL_TEXTURE_2D, 0);
-    gl.GenFramebuffers(2, fbo);
-    gl.BindFramebuffer(GL_FRAMEBUFFER, fbo[0]);
-    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
-    gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
-    bool ok = gl.CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
-    gl.BindFramebuffer(GL_FRAMEBUFFER, fbo[1]);
-    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, xfb, 0);
-    ok = ok && gl.CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    bool ok = true;
+    if (rescale) {
+        glGenTextures(1, &color);
+        glBindTexture(GL_TEXTURE_2D, color);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        gl.GenRenderbuffers(1, &depth);
+        gl.BindRenderbuffer(GL_RENDERBUFFER, depth);
+        gl.RenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+        glGenTextures(1, &xfb);
+        glBindTexture(GL_TEXTURE_2D, xfb);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        gl.GenFramebuffers(2, fbo);
+        gl.BindFramebuffer(GL_FRAMEBUFFER, fbo[0]);
+        gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+        gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+        ok = gl.CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+        gl.BindFramebuffer(GL_FRAMEBUFFER, fbo[1]);
+        gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, xfb, 0);
+        ok = ok && gl.CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    }
+    // the multisampled EFB at the new size or sample count (MSAA)
+    MsTargets ms;
+    if (ok && samples > 1) ok = create_ms(w, h, samples, ms);
     if (glGetError() == GL_OUT_OF_MEMORY) ok = false;
     if (!ok) {
-        gl.DeleteFramebuffers(2, fbo);
-        glDeleteTextures(1, &color);
-        gl.DeleteRenderbuffers(1, &depth);
-        glDeleteTextures(1, &xfb);
+        if (rescale) {
+            gl.DeleteFramebuffers(2, fbo);
+            glDeleteTextures(1, &color);
+            gl.DeleteRenderbuffers(1, &depth);
+            glDeleteTextures(1, &xfb);
+        }
+        delete_ms(ms);
         efb_bind();
-        log_warn("cannot create the %dx%d render targets for internal resolution %dx", w, h, scale);
+        if (samples > 1)
+            log_warn("cannot create the %dx%d render targets for internal resolution %dx with %dx MSAA", w, h, scale,
+                     samples);
+        else
+            log_warn("cannot create the %dx%d render targets for internal resolution %dx", w, h, scale);
         return false;
     }
     // the old contents, resampled: the paused picture and EFB copies made earlier stay valid
     glDisable(GL_SCISSOR_TEST);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     glDepthMask(GL_TRUE);
-    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
-    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[0]);
-    gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
-    gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
-    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
-    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[1]);
-    gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
-    // the EFB and display copy framebuffers keep their names (other code holds them)
-    gl.BindFramebuffer(GL_FRAMEBUFFER, g_efbFbo);
-    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
-    gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
-    gl.BindFramebuffer(GL_FRAMEBUFFER, g_xfbFbo);
-    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, xfb, 0);
-    gl.DeleteFramebuffers(2, fbo);
-    glDeleteTextures(1, &g_efbColor);
-    gl.DeleteRenderbuffers(1, &g_efbDepth);
-    glDeleteTextures(1, &g_xfbColor);
-    g_efbColor = color;
-    g_efbDepth = depth;
-    g_xfbColor = xfb;
-    const int old = g_scale;
-    g_scale = scale;
-    texture_rescale_efb_copies(old, scale);
+    // (MSAA: the multisampled EFB resolved into the single-sample one first, colour and depth)
+    if (g_samples > 1) resolve(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    if (rescale) {
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
+        gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[0]);
+        gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
+        gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[1]);
+        gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        // the EFB and display copy framebuffers keep their names (other code holds them)
+        gl.BindFramebuffer(GL_FRAMEBUFFER, g_efbFbo);
+        gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+        gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+        gl.BindFramebuffer(GL_FRAMEBUFFER, g_xfbFbo);
+        gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, xfb, 0);
+        gl.DeleteFramebuffers(2, fbo);
+        glDeleteTextures(1, &g_efbColor);
+        gl.DeleteRenderbuffers(1, &g_efbDepth);
+        glDeleteTextures(1, &g_xfbColor);
+        g_efbColor = color;
+        g_efbDepth = depth;
+        g_xfbColor = xfb;
+        const int old = g_scale;
+        g_scale = scale;
+        texture_rescale_efb_copies(old, scale);
+    }
+    // MSAA: the new multisampled EFB starts with those contents, each pixel's value in all of its
+    // samples (a blit into a multisampled framebuffer replicates the source sample)
+    if (samples > 1) {
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
+        gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, ms.fbo);
+        gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    }
+    const bool msaaChange = samples != g_samples;
+    delete_ms(g_ms);
+    g_ms = ms;
+    g_samples = samples;
+    g_msDirty = false;
+    g_errorChecks = samples > 1 ? 600 : 0;  // about 10 seconds of display copies (check_gl_errors)
     efb_bind();
-    log_info("internal resolution %dx (%dx%d)", scale, w, h);
+    if (rescale) log_info("internal resolution %dx (%dx%d)", scale, w, h);
+    if (samples > 1 || msaaChange) {
+        for (GLenum e = glGetError(); e != GL_NO_ERROR; e = glGetError())
+            log_warn("OpenGL error 0x%04X while setting up the render targets", e);
+        if (samples > 1)
+            log_info("MSAA %dx at %dx%d: render targets about %u MB", samples, w, h,
+                     static_cast<unsigned>(gx_target_bytes(scale, samples) >> 20));
+        else
+            log_info("MSAA off");
+    }
     return true;
 }
 
@@ -727,6 +973,15 @@ void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, in
     gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_efbFbo);
     gl.BlitFramebuffer(0, 0, width, height, x * s, (kEfbH - y) * s, (x + w) * s, (kEfbH - y - h) * s,
                        GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    if (g_samples > 1) {
+        // MSAA: the same rectangle into every sample of the multisampled EFB (a blit into it cannot
+        // scale, so the frame goes through the single-sample EFB)
+        const int x0 = x * s, x1 = (x + w) * s, y0 = (kEfbH - y - h) * s, y1 = (kEfbH - y) * s;
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
+        gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_ms.fbo);
+        gl.BlitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        g_msDirty = true;
+    }
     efb_bind();
 }
 

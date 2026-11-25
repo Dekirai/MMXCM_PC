@@ -654,12 +654,10 @@ void GXPeekZ(u16 x, u16 y, u32* z) {
     *z = 0xFFFFFF;
     if (x >= 640 || y >= 448) return;
     // 24-bit Z of the EFB pixel (0xFFFFFF = far plane) like the hardware's
-    // Z peek. The EFB is stored bottom-up at efb_scale() times the size.
+    // Z peek. The EFB is stored bottom-up at efb_scale() times the size (with MSAA: the nearest of
+    // the pixel's depth samples, see efb_depth).
     const int s = efb_scale();
-    GLfloat depth = 1.0f;
-    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, efb_framebuffer());
-    glReadPixels(x * s + s / 2, (447 - y) * s + s / 2, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
-    efb_bind();
+    const f32 depth = efb_depth(x * s + s / 2, (447 - y) * s + s / 2);
     *z = static_cast<u32>(depth * 16777215.0f + 0.5f);
 }
 
@@ -746,7 +744,8 @@ void GXCopyTex(void* dest, int clear) {
     if (clear) {
         // The copy clear goes through the current color and Z update enables
         // (pixel engine; Dolphin BPStructs.cpp PE_copy.clear). The EFB has no
-        // alpha (GX_PF_RGB8_Z24), so its alpha stays 1.
+        // alpha (GX_PF_RGB8_Z24), so its alpha stays 1. (MSAA: the multisampled EFB is the one
+        // bound and cleared.)
         efb_bind();
         glDisable(GL_SCISSOR_TEST);
         glColorMask(g.colorUpdate, g.colorUpdate, g.colorUpdate, GL_TRUE);
@@ -754,6 +753,7 @@ void GXCopyTex(void* dest, int clear) {
         glClearColor(g.clearColor.r / 255.0f, g.clearColor.g / 255.0f, g.clearColor.b / 255.0f, 1.0f);
         glClearDepth(static_cast<f64>(g.clearZ) / 16777215.0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        efb_changed();
     }
 }
 void GXSetDispCopySrc(u16 left, u16 top, u16 width, u16 height) {

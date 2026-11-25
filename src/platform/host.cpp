@@ -50,6 +50,7 @@ bool g_ffActive = false;   // the fast-forward key is held or switched on (separ
 int g_swapInterval = 0;    // the SDL_GL_SetSwapInterval value in use
 u32 g_requests = 0;        // HostRequest bits for the next frame boundary
 int g_requestedScale = 0;
+int g_requestedMsaa = 1;
 int g_testMenuFrame = -1;  // --open-settings: paused menu frames so far (-1: not running)
 bool g_pauseKey = false;   // paused with the pause key
 bool g_focused = true;     // the window has the keyboard focus (as far as focus events said)
@@ -222,6 +223,32 @@ void present_window() {
     SDL_GL_SwapWindow(g_window);
 }
 
+// The MSAA level for wanted samples at internal resolution scale, out of the levels the settings
+// menu offers: the largest power of two up to wanted that the graphics card supports and whose
+// render targets fit next to the internal resolution in the memory the menu allows
+// (kGxTargetBudget); 1 (off) if none. A level below wanted is logged (prefix: where it came from).
+int allowed_msaa(const char* prefix, int wanted, int scale) {
+    int n = 1;
+    while (n * 2 <= std::min(wanted, gx_caps().maxMsaa)) n *= 2;
+    while (n > 1 && gx_target_bytes(scale, n) > kGxTargetBudget) n /= 2;
+    if (n < wanted) {
+        char level[8] = "off";
+        if (n > 1) std::snprintf(level, sizeof(level), "%dx", n);
+        log_warn("%sMSAA %dx is not possible at internal resolution %dx on this graphics card (up to %dx, %u MB of "
+                 "render targets at most): MSAA %s",
+                 prefix, wanted, scale, gx_caps().maxMsaa, static_cast<unsigned>(kGxTargetBudget >> 20), level);
+    }
+    return n;
+}
+
+// msaa= / --msaa at start (allowed_msaa); a level whose targets cannot be created falls back to
+// the next lower one. The menu shows the level in use; settings.ini keeps its value unless the
+// menu changes it.
+void start_msaa() {
+    int n = allowed_msaa("", g_config.msaa, gx_scale());
+    while (n > 1 && !gx_set_msaa(n)) n /= 2;
+}
+
 // Requests from the settings menu, between frames.
 void apply_pending_actions() {
     const u32 r = g_requests;
@@ -231,15 +258,29 @@ void apply_pending_actions() {
         if (SDL_GetWindowFlags(g_window) & SDL_WINDOW_MAXIMIZED) SDL_RestoreWindow(g_window);
         SDL_SetWindowSize(g_window, g_config.windowWidth, g_config.windowHeight);
     }
-    if (r & kRequestScale) {
-        if (gx_set_scale(g_requestedScale)) {
-            g_config.renderScale = g_requestedScale;
-            settings::changed("scale");
+    // the internal resolution and MSAA: one reallocation of the render targets
+    if (r & (kRequestScale | kRequestMsaa)) {
+        const bool scale = (r & kRequestScale) != 0, msaa = (r & kRequestMsaa) != 0;
+        const int s = scale ? g_requestedScale : gx_scale(), n = msaa ? g_requestedMsaa : gx_msaa();
+        char what[96], level[8] = "off";
+        if (n > 1) std::snprintf(level, sizeof(level), "%dx", n);
+        if (scale && msaa) std::snprintf(what, sizeof(what), "Internal resolution %dx, MSAA %s", s, level);
+        else if (scale) std::snprintf(what, sizeof(what), "Internal resolution %dx", s);
+        else std::snprintf(what, sizeof(what), "MSAA %s", level);
+        if (gx_set_targets(s, n)) {
+            if (scale) {
+                g_config.renderScale = s;
+                settings::changed("scale");
+            }
+            if (msaa) {
+                g_config.msaa = n;
+                settings::changed("msaa");
+            }
             std::string error;
             if (!settings::save(error)) log_warn("%s", error.c_str());
-            overlay::notify("Internal resolution %dx", g_requestedScale);
+            overlay::notify("%s", what);
         } else {
-            overlay::notify("Internal resolution %dx is not possible on this graphics card", g_requestedScale);
+            overlay::notify("%s is not possible on this graphics card", what);
         }
     }
 }
@@ -564,6 +605,11 @@ void host_request_scale(int scale) {
     g_requests |= kRequestScale;
 }
 
+void host_request_msaa(int samples) {
+    g_requestedMsaa = samples;
+    g_requests |= kRequestMsaa;
+}
+
 int host_display_mode() { return g_config.fullscreen ? (g_config.fullscreenMode == 1 ? 2 : 1) : 0; }
 
 SDL_Window* host_window() { return g_window; }
@@ -624,9 +670,14 @@ void host_frame() {
     }
     input::test_pad_frame(g_frames);  // --test-pad: the virtual controller's presses of this frame
     pump_events();
-    // test switches: a live internal resolution change, the settings menu in a hidden run
+    // test switches: a live internal resolution or MSAA change, the settings menu in a hidden run
     if (g_config.testRescaleFrame >= 0 && g_frames == static_cast<u32>(g_config.testRescaleFrame))
         host_request_scale(g_config.testRescaleScale);
+    if (g_config.testMsaaFrame >= 0 && g_frames == static_cast<u32>(g_config.testMsaaFrame)) {
+        // a level the menu offers at the internal resolution after this frame (--test-rescale)
+        const int scale = (g_requests & kRequestScale) ? g_requestedScale : gx_scale();
+        host_request_msaa(allowed_msaa("--test-msaa: ", g_config.testMsaaSamples, scale));
+    }
     if (g_config.openSettingsFrame >= 0 && g_frames == static_cast<u32>(g_config.openSettingsFrame) &&
         overlay::enabled()) {
         overlay::open_menu();
@@ -1069,7 +1120,7 @@ int main(int argc, char** argv) {
     }
     settings::load();
     bool show = false, testSaveAll = false;
-    int aniso = 0;
+    int aniso = 0, msaa = 0;
     std::string extractImage, extractTo;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -1113,7 +1164,13 @@ int main(int argc, char** argv) {
             if (std::sscanf(v.c_str(), "%d:%d", &g_config.testRescaleFrame, &g_config.testRescaleScale) != 2)
                 g_config.testRescaleFrame = -1;
         }
+        else if (a == "--test-msaa") {
+            const std::string v = next();
+            if (std::sscanf(v.c_str(), "%d:%d", &g_config.testMsaaFrame, &g_config.testMsaaSamples) != 2)
+                g_config.testMsaaFrame = -1;
+        }
         else if (a == "--aniso") aniso = std::atoi(next().c_str());
+        else if (a == "--msaa") msaa = std::atoi(next().c_str());
         // test switches for the controller detection and the button prompts (input.cpp)
         else if (a == "--glyphs") g_config.glyphs = next();
         else if (a == "--glyph-sheet") g_config.glyphSheet = next();
@@ -1125,7 +1182,7 @@ int main(int argc, char** argv) {
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
     // Scripted, hidden or measuring runs: no settings menu, settings.ini is never written, and the
     // keys added with the menu keep their defaults (--test-settings / --open-settings use them,
-    // --aniso sets one explicitly). The older keys (scale, stretch, deflicker, language,
+    // --aniso and --msaa set one explicitly). The older keys (scale, stretch, deflicker, language,
     // dvd_timing, fullscreen, width, height) apply as before: comparison folders use deflicker=1.
     g_config.automated = g_config.hidden || g_config.autoExitFrames > 0 || !g_config.inputScript.empty() ||
                          g_config.turbo || g_config.shotEvery > 0 || !g_config.screenshotPath.empty() ||
@@ -1135,6 +1192,7 @@ int main(int argc, char** argv) {
     // settings.ini round trip)
     if (testSaveAll) settings::change_all();
     if (aniso > 0) g_config.anisotropy = aniso;
+    if (msaa > 0) g_config.msaa = msaa;
     if (g_config.hidden) crash_quiet_errors();
     if (!extractImage.empty()) return extract_disc_command(extractImage, extractTo);
     // Controllers: SDL's Wii driver (off by default) for the Wii U Pro Controller; the DolphinBar
@@ -1226,6 +1284,7 @@ int main(int argc, char** argv) {
     SDL_GL_SetSwapInterval(0);
     if (!gl_load()) host_fatal("OpenGL 3.3 is required");
     gx_init(g_config.renderScale);
+    if (g_config.msaa > 1) start_msaa();
     gx_set_display_filter(g_config.deflicker);
     if (g_config.anisotropy > 1) gx_set_anisotropy(g_config.anisotropy);
     if (!g_config.hidden) audio::init();

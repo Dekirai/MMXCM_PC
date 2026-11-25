@@ -236,6 +236,19 @@ const Entry kEntries[] = {
          return true;
      },
      [](const HostConfig& c) { return std::to_string(c.anisotropy); }},
+    {{"msaa", "1",
+      "Multisample anti-aliasing (smooth polygon edges): 1 (off), 2, 4 or 8; limited by the graphics card and "
+      "the internal resolution.",
+      Apply::OnApply, true},
+     [](HostConfig& c, const std::string& v) {
+         int n = 0;
+         if (!parse_int(v, n) || n < 0) return false;
+         int p = 1;
+         while (p * 2 <= std::min(n, 8)) p *= 2;
+         c.msaa = p;
+         return true;
+     },
+     [](const HostConfig& c) { return std::to_string(c.msaa); }},
     {{"deflicker", "0", "The console's vertical filter on the picture (softer, like on a TV).", Apply::Live, false},
      BOOL_KEY(deflicker)},
     {{"vsync", "0", "VSync: 0 off, 1 on, 2 adaptive (the game keeps its own 59.94 Hz timing).", Apply::Live, true},

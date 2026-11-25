@@ -32,11 +32,13 @@ void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, in
 struct GxCaps {
     int maxScale = 1;       // internal resolution factor the texture, renderbuffer and viewport sizes allow
     int maxAnisotropy = 0;  // 0: anisotropic filtering not supported
+    int maxMsaa = 1;        // MSAA samples (2, 4 or 8) the EFB's colour and depth formats allow; 1: none
 };
 GxCaps gx_caps();
-// GPU memory of the render targets at an internal resolution factor, in bytes.
-u64 gx_target_bytes(int scale);
-// Largest render target memory the settings menu offers (a 32-bit process).
+// GPU memory of the render targets at an internal resolution factor and MSAA sample count, in bytes.
+u64 gx_target_bytes(int scale, int msaa = 1);
+// Largest render target memory the settings menu offers (a 32-bit process). The start clamps the
+// MSAA level of settings.ini / --msaa to it as well.
 constexpr u64 kGxTargetBudget = 512ull << 20;
 
 int gx_scale();
@@ -44,6 +46,13 @@ int gx_scale();
 // every EFB copy texture are reallocated and the old contents resampled into them. False (and the
 // old scale kept) when the new targets cannot be created.
 bool gx_set_scale(int scale);
+// Multisample anti-aliasing of the EFB: 1 (off), 2, 4 or 8 samples per pixel.
+int gx_msaa();
+// Changes the MSAA level between frames: the multisampled EFB is created (or removed) with the
+// EFB's contents. False (and the old level kept) when the targets cannot be created.
+bool gx_set_msaa(int samples);
+// Both at once (one reallocation): the settings menu's Apply.
+bool gx_set_targets(int scale, int samples);
 // Forced anisotropic filtering of the game's textures (1 = off, the original sampling).
 void gx_set_anisotropy(int level);
 // Binds the EFB again after a draw outside the GX path (the overlay).

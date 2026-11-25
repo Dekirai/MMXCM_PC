@@ -48,6 +48,7 @@ struct HostConfig {
     int brightness = 100;        // window output, percent (50..150)
     int gamma = 100;             // window output, percent of 1.0 (50..200)
     int anisotropy = 1;          // forced anisotropic texture filtering (1 = off)
+    int msaa = 1;                // multisample anti-aliasing of the EFB: 1 (off), 2, 4 or 8 samples
     int vsync = 0;               // 0 off, 1 on, 2 adaptive (late frames are not held back)
     bool showFps = false;        // frame rate on screen
     bool notifications = true;   // short on-screen messages (screenshot saved, controller connected...)
@@ -76,6 +77,8 @@ struct HostConfig {
     std::string windowShot;      // --window-shot FILE: the window picture (with overlay) at exit
     int testRescaleFrame = -1;   // --test-rescale F:S: switch the internal resolution after frame F
     int testRescaleScale = 0;
+    int testMsaaFrame = -1;      // --test-msaa F:N: switch MSAA to N samples after frame F
+    int testMsaaSamples = 1;
     std::string glyphs;          // --glyphs SET|FAMILY: the button prompts (also in automated runs)
     std::string glyphSheet;      // --glyph-sheet DIR: write the patched prompt images and quit
     std::string testPadFamily;   // --test-pad-family F: the device used last reads as family F
@@ -111,9 +114,12 @@ enum HostRequest : u32 {
     kRequestDisplayMode = 1u << 0,  // fullscreen, fullscreenMode, fullscreenRes
     kRequestWindowSize = 1u << 1,   // windowWidth x windowHeight (windowed)
     kRequestScale = 1u << 2,        // internal resolution: host_request_scale
+    kRequestMsaa = 1u << 3,         // MSAA samples: host_request_msaa
 };
 void host_request(u32 requests);
 void host_request_scale(int scale);
+// (a scale and an MSAA request of the same frame are carried out together: gx_set_targets)
+void host_request_msaa(int samples);
 // Every key and controller input held right now is ignored by host_read_pad until it was released
 // once (the key or button that closed the settings menu must not reach the game).
 void host_mask_held_inputs();

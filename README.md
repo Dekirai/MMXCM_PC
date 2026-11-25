@@ -110,19 +110,31 @@ the changed options are saved in `settings.ini` (comments and other lines
 stay). The Graphics tab has the display mode (windowed, borderless or
 exclusive fullscreen with its resolution and a 15 second "keep this mode?"
 check), window size presets, VSync, the internal resolution (1x to 8x,
-switched live with Apply or when the menu closes), the aspect ratio (4:3, stretched, or 4:3 at an
+switched live with Apply or when the menu closes), multisample anti-aliasing
+(MSAA off, 2x, 4x or 8x; switched live together with the internal resolution),
+the aspect ratio (4:3, stretched, or 4:3 at an
 integer multiple of the internal height), the screen filter (bilinear,
 nearest, or area for clean downscaling), brightness and gamma of the window
 picture, anisotropic filtering and the console display filter. Their
 `settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`),
-`fullscreen_resolution` (`1920x1080@60`, empty = desktop), `integer_scale`,
+`fullscreen_resolution` (`1920x1080@60`, empty = desktop), `msaa` (1 = off,
+2, 4 or 8), `integer_scale`,
 `screen_filter` (`bilinear` / `nearest` / `area`), `brightness` and `gamma`
 (percent), `anisotropy` (1 = off, 2 … 16), `vsync` (0 off, 1 on, 2
-adaptive). Every default is the original presentation; picture options act
-on the window only, never on screenshots. There is no MSAA option yet
-(deferred): the anti-aliasing is supersampling, an internal resolution larger
+adaptive). Every default is the original presentation; the screen filter,
+aspect ratio, brightness and gamma act on the window only, never on
+screenshots (MSAA, the internal resolution and anisotropic filtering change
+the rendered picture, so screenshots show them). MSAA smooths polygon edges
+(not the inside of textures or alpha-tested cut-outs such as leaves; the
+game's lines, such as the Action Trigger frame, stay exactly as without MSAA); the
+levels offered are the ones the graphics card supports for the picture's
+colour and depth formats and that fit next to the chosen internal resolution
+in 512 MB of render targets (every level up to 4x internal resolution, 4x
+MSAA at 5x and 6x, 2x at 7x, none at 8x; the menu says why a level is
+missing, and a `settings.ini` value beyond that is lowered at start with a
+note in the log). Supersampling, an internal resolution larger
 than the window with the Area screen filter (for example 3x or 4x on a 1080p
-display).
+display), smooths everything and combines with MSAA.
 
 The Audio tab has the master volume (`volume`, percent), mute in the
 background (`mute_in_background`) and mute during fast-forward
@@ -296,7 +308,9 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--dvd-timing` | as `dvd_timing` in `settings.ini` |
 | `--console-boot` | boot in PAL 50 Hz like the console until the 60 Hz question, so the boot takes as long as there (comparison runs; without the question, held B at boot, the game stays at 50 Hz) |
 | `--aniso N` | anisotropic filtering N (also in automated runs) |
+| `--msaa N` | MSAA with N samples (2, 4 or 8; also in automated runs; lowered like the `settings.ini` value when the card or the 512 MB limit does not allow it) |
 | `--test-rescale F:S` | switch the internal resolution to S after frame F (the live change of the settings menu) |
+| `--test-msaa F:N` | switch MSAA to N samples (1 = off) after frame F (the live change of the settings menu; with `--test-rescale` at the same frame both change in one step, as with Apply; N is lowered like `--msaa` to a level the menu offers) |
 | `--test-settings` | an automated run that still uses the settings menu keys of `settings.ini` and the overlay (never writes the file) |
 | `--test-save` | as `--test-settings`, but the menu and the exit write `settings.ini` as in a played run (to test the file round trip in a scratch folder) |
 | `--test-save-all` | as `--test-save`, and every key counts as changed: the exit writes each one as it was read (the whole file's round trip) |

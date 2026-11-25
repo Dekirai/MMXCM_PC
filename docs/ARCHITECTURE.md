@@ -130,7 +130,8 @@ copies go through the copy filter (vertical 16:32:16) and their format
 (RGB5A3). The display copy's deflicker filter is optional (`deflicker`).
 
 The settings menu's options only change how the display copy reaches the
-window or how textures are sampled, never the game: the screen filter,
+window, how textures are sampled or how polygon edges are rasterised (MSAA),
+never the game: the screen filter,
 integer scaling, brightness and gamma are a separate present pass that runs
 only when one of them is not at its default (otherwise the single bilinear
 blit stays), forced anisotropic filtering is a texture parameter that is
@@ -138,6 +139,50 @@ never written unless switched on, and a live internal resolution change
 (`gx_set_scale`) happens between frames: the EFB, its depth buffer, the
 display copy and every EFB copy texture are reallocated and the old contents
 resampled, so frames after the change match a run started at that scale.
+
+MSAA (`msaa` 2, 4 or 8) adds a multisampled EFB of the same size (colour
+RGBA8 and 24-bit depth, both multisample textures). `efb_bind` then binds it,
+so every draw and every copy clear (`GXCopyDisp` / `GXCopyTex` with clear)
+goes there, and the single-sample EFB becomes its resolve target. Every read
+of the EFB resolves first: the display copy resolves straight into the XFB
+(one blit; with `deflicker` through `efb_copy_pass`), texture copies
+(`texture_copy_efb`, `efb_copy_pass`) resolve the colour into the
+single-sample EFB when it changed since the last resolve (`g_msDirty`, set by
+draws, clears and movie frames), movie frames (`gx_draw_rgba`) are scaled into
+the single-sample EFB and copied from there into every sample, and `GXPeekZ`
+(`efb_depth`) reads the pixel's depth samples in a shader and takes the
+nearest. A depth blit resolve is implementation-defined (any value between
+the samples, possibly a blend of two surfaces); the minimum is always a real
+surface's depth, and a pixel that geometry covers even partly never reads as
+the far plane, so the lens flare's sky test does not see through an
+anti-aliased edge. The game copies only colour (640x448 RGB5A3 frame copies
+for its screen effects and shadow passes, `fmb2texture`), never Z, so no
+other depth resolve exists. The generated shaders
+interpolate colours and texture coordinates at the centroid with MSAA (a pixel
+centre outside a partly covered primitive would read neighbouring atlas
+texels); the shader cache keys on it. Lines are drawn with `GL_MULTISAMPLE`
+off (single-sample rasterisation, full coverage of each pixel they touch):
+multisampled wide lines are rectangles with the width across the line, so
+diagonal ones would be up to 41 % wider than GX draws them (GX, like
+single-sample GL, puts the width along the minor axis) and the Action Trigger
+frame's bars would get half-covered rows; this way lines match MSAA off pixel
+for pixel and keep their stair steps. Points stay multisampled (a square of
+the same size either way, only its edges smoothed). A change of the level or of the internal
+resolution reallocates the targets in one step (`gx_set_targets`: the old
+multisampled EFB resolved, resampled if the scale changes, then copied into
+every sample of the new one), so frames after a live change match a run
+started with that level, and switching MSAA off removes the multisampled
+targets: with `msaa=1` every path is the single-sample one, bit for bit. The
+level is limited to what `GL_MAX_SAMPLES`, `GL_MAX_COLOR_TEXTURE_SAMPLES`,
+`GL_MAX_DEPTH_TEXTURE_SAMPLES` and (OpenGL 4.2 or ARB_internalformat_query) the
+sample counts listed for both formats allow, and to the render target budget
+next to the internal resolution (`gx_target_bytes`: 8 bytes per sample and
+pixel on top of the 16 of the single-sample targets, 512 MB in all); the
+start (`msaa`, `--msaa`) and `--test-msaa` pick from the same levels as the
+menu (`allowed_msaa` in host.cpp). With MSAA on, OpenGL errors are logged (8
+at most) from the display copies of the first 600 frames after a change of the
+render targets and after each MSAA Z peek's readback, not every frame:
+`glGetError` waits for the driver's thread (NVIDIA's threaded optimisation).
 
 ## Host, settings and the overlay
 
@@ -147,7 +192,7 @@ game is paused with the pause key or in the background, the game
 waits inside `host_frame`, so nothing of the emulated machine runs (its
 clock, sound interrupts and drive callbacks all run on the main thread); the
 audio device is paused and pacing restarts afterwards. Changes that need GL
-or window work (display mode, window size, internal resolution) are requested
+or window work (display mode, window size, internal resolution, MSAA) are requested
 by the menu and carried out there between frames. Inputs held when the menu
 closes stay ignored by `host_read_pad` until released, so the key that
 closed it does not reach the game. `settings.cpp` holds one table of keys:
@@ -167,10 +212,11 @@ plays from, and the log lists each of them that differs from its default.
 `--test-settings`, `--open-settings N` and `--window-shot FILE` exercise the
 menu and the window output in such runs.
 
-Anti-aliasing is supersampling only: an internal resolution above the window
-size with the Area screen filter. MSAA (a multisampled EFB resolved before
-every EFB read: `efb_copy_pass`, `GXCopyDisp`, `texture_copy_efb`,
-`GXPeekZ`) is deferred.
+Anti-aliasing comes in two kinds that combine: MSAA (`msaa`, see Graphics;
+it waits for Apply like the internal resolution and both are carried out in
+one reallocation between frames) and supersampling, an internal resolution
+above the window size with the Area screen filter. `--msaa N` sets the level
+in automated runs, `--test-msaa F:N` switches it live after frame F.
 
 Keys the game reads while it runs (`language` through `OSGetLanguage`,
 `dvd_timing` in the DVD and card code) are `Apply::Restart`: the menu saves

@@ -423,6 +423,13 @@ void draw_about() {
         char line[96];
         std::snprintf(line, sizeof(line), "%dx (up to %dx on this graphics card)", gx_scale(), gx_caps().maxScale);
         text_row("Internal resolution", line);
+        if (gx_msaa() > 1)
+            std::snprintf(line, sizeof(line), "%dx MSAA (up to %dx on this graphics card)", gx_msaa(), gx_caps().maxMsaa);
+        else if (gx_caps().maxMsaa >= 2)
+            std::snprintf(line, sizeof(line), "Off (MSAA up to %dx on this graphics card)", gx_caps().maxMsaa);
+        else
+            std::snprintf(line, sizeof(line), "Off (not supported on this graphics card)");
+        text_row("Anti-aliasing", line);
         const int sdl = SDL_GetVersion();
         std::snprintf(line, sizeof(line), "SDL %d.%d.%d, Dear ImGui %s", SDL_VERSIONNUM_MAJOR(sdl),
                       SDL_VERSIONNUM_MINOR(sdl), SDL_VERSIONNUM_MICRO(sdl), IMGUI_VERSION);

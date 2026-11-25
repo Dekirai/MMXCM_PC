@@ -324,6 +324,7 @@ GLuint texture_get(int map) {
 }
 
 void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int dstW, int dstH, int fmt) {
+    efb_resolve();  // (MSAA: both copy paths read the resolved EFB)
     Entry& e = g_cache[static_cast<const u8*>(dest)];
     int scale = efb_scale();
     int texW = dstW * scale, texH = dstH * scale;

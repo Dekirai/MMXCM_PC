@@ -145,12 +145,26 @@ struct Vertex {
 // gx_render.cpp
 void render_init();
 void render_draw(int primitive, const Vertex* vertices, int count);
+// The single-sample EFB framebuffer (colour texture, depth). With MSAA it holds the resolve of the
+// multisampled EFB and is current only after efb_resolve().
 GLuint efb_framebuffer();
 int efb_scale();
+// Samples per EFB pixel: 1 without MSAA.
+int efb_samples();
+// Binds the EFB for drawing: the multisampled one with MSAA.
 void efb_bind();
+// MSAA: resolves the multisampled EFB's colour into efb_framebuffer() if it changed since the last
+// resolve (changes the framebuffer bindings). Nothing without MSAA.
+void efb_resolve();
+// MSAA: the EFB was drawn into or cleared outside render_draw (the next read resolves it again).
+void efb_changed();
+// Depth (0..1) of the EFB pixel (x, y) in GL coordinates at the internal resolution (GXPeekZ). With
+// MSAA the nearest of the pixel's samples.
+f32 efb_depth(int x, int y);
 // Copies the EFB rectangle (x, y, w, h; 640x448 coordinates) into dstFbo through the
 // hardware's copy path: optional vertical copy filter and the copy format's quantisation
-// (fmt = GXTexFmt, -1 for the display copy); flip puts the top row at texture row 0.
+// (fmt = GXTexFmt, -1 for the display copy); flip puts the top row at texture row 0. Resolves
+// the EFB first with MSAA.
 void efb_copy_pass(GLuint dstFbo, int x, int y, int w, int h, bool flip, int fmt, bool filter);
 
 // gx_shader.cpp

@@ -57,6 +57,7 @@ std::string make_key() {
     put(g.fogType);
     put(g.drawingPoints ? g.pointTexEnable : static_cast<u8>(0));
     put(g.drawingPoints ? g.pointTexOff : static_cast<u8>(0));
+    put(static_cast<u8>(efb_samples() > 1));  // MSAA: centroid interpolation (use_centroid)
     return key;
 }
 
@@ -186,8 +187,21 @@ std::string texgen_code(int i) {
     return s;
 }
 
+// MSAA: the colours and texture coordinates are interpolated at a covered sample (centroid), not at
+// the pixel centre, which can lie outside a primitive that covers the pixel only partly (texture
+// coordinates beyond the primitive's edge would pick texels of a neighbouring atlas image). Without
+// MSAA the shaders stay as they are.
+void use_centroid(std::string& s, const char* storage) {
+    if (efb_samples() <= 1) return;
+    for (const char* v : {" vec4 vClr0;", " vec4 vClr1;", " vec3 vTex[8];"}) {
+        const size_t at = s.find(std::string(storage) + v);
+        if (at != std::string::npos) s.insert(at, "centroid ");
+    }
+}
+
 std::string build_vertex() {
     std::string s = kVertexHeader;
+    use_centroid(s, "out");
     s += "    vClr0 = vec4(0.0);\n    vClr1 = vec4(0.0);\n";
     if (g.numChans >= 1) {
         s += light_code(0, false);
@@ -347,6 +361,7 @@ std::string compare_code(const std::string& a, const std::string& b, int op, boo
 
 std::string build_fragment() {
     std::string s = kFragmentHeader;
+    use_centroid(s, "in");
     for (int i = 0; i < g.numTevStages; ++i) {
         const TevStage& t = g.tev[i];
         bool hasTex = t.texMap != 0xFF && g.texMapValid[t.texMap & 7];

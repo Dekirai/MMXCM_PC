@@ -36,6 +36,7 @@ int g_scrollEnd = 0;  // --open-settings: menu frames that scroll the page to it
 int g_pendingMode = 0;
 std::string g_pendingRes;
 int g_pendingScale = 2;
+int g_pendingMsaa = 1;  // MSAA samples, applied with the internal resolution
 int g_seenMode = 0;          // host_display_mode() in the last menu frame (F11 switches it as well)
 bool g_confirmOpen = false;  // the "keep this display mode?" confirmation runs
 bool g_openConfirm = false;
@@ -80,7 +81,7 @@ bool exclusive_pending() {
     return g_pendingMode == 2 && (host_display_mode() != 2 || g_pendingRes != c.fullscreenRes);
 }
 
-bool apply_pending() { return g_pendingScale != gx_scale() || exclusive_pending(); }
+bool apply_pending() { return g_pendingScale != gx_scale() || g_pendingMsaa != gx_msaa() || exclusive_pending(); }
 
 // The fullscreen hotkey and Alt+Enter work with the menu open too: the display mode combo follows
 // a mode the menu did not set (the menu's own changes set the config and the combo together).
@@ -103,6 +104,7 @@ void revert_mode() {
 
 void apply() {
     if (g_pendingScale != gx_scale()) host_request_scale(g_pendingScale);
+    if (g_pendingMsaa != gx_msaa()) host_request_msaa(g_pendingMsaa);
     if (exclusive_pending()) {
         g_previousMode = current_mode();
         set_mode(mode_state(2, g_pendingRes), false);
@@ -122,15 +124,17 @@ std::string mode_text(const SDL_DisplayMode& m) {
 
 const char* const kGraphicsKeys[] = {"fullscreen", "fullscreen_mode", "fullscreen_resolution", "width", "height",
                                      "vsync", "scale", "stretch", "integer_scale", "screen_filter", "brightness",
-                                     "gamma", "anisotropy", "deflicker"};
+                                     "gamma", "anisotropy", "msaa", "deflicker"};
 
 void reset_graphics() {
     HostConfig& c = host_config();
     for (const char* key : kGraphicsKeys) {
-        if (std::string(key) == "scale") continue;  // waits for Apply like any scale change
+        // (the internal resolution and MSAA wait for Apply like any change of them)
+        if (std::string(key) == "scale" || std::string(key) == "msaa") continue;
         settings::reset(key);
     }
     g_pendingScale = std::atoi(settings::find("scale")->defaultValue);
+    g_pendingMsaa = std::atoi(settings::find("msaa")->defaultValue);
     g_pendingMode = host_display_mode();
     g_pendingRes = c.fullscreenRes;
     host_request(kRequestDisplayMode | kRequestWindowSize);
@@ -242,17 +246,64 @@ void draw_picture() {
             char text[64];
             std::snprintf(text, sizeof(text), "%dx (%d x %d)%s", s, 640 * s, 448 * s, s == 1 ? ", original" : "");
             const bool fits = s <= caps.maxScale && gx_target_bytes(s) <= kGxTargetBudget;
-            if (ImGui::Selectable(text, s == g_pendingScale, fits ? 0 : ImGuiSelectableFlags_Disabled))
+            if (ImGui::Selectable(text, s == g_pendingScale, fits ? 0 : ImGuiSelectableFlags_Disabled)) {
                 g_pendingScale = s;
+                // (MSAA comes down to what fits next to it; the note under MSAA says so)
+                while (g_pendingMsaa > 1 && gx_target_bytes(s, g_pendingMsaa) > kGxTargetBudget) g_pendingMsaa /= 2;
+            }
             if (s == g_pendingScale) ImGui::SetItemDefaultFocus();
         }
         ImGui::EndCombo();
     }
     tip(scaleTip);
     tag(Apply::OnApply, g_pendingScale != gx_scale());
+
+    if (caps.maxMsaa >= 2) {
+        const char* msaaTip = "Multisample anti-aliasing: smooths the edges of polygons (not the inside of textures "
+                              "or cut-out edges such as leaves and fences). Combines with the internal resolution "
+                              "and every screen filter; higher levels need more video memory and more of the "
+                              "graphics card. Changes with the Apply button.";
+        row("Anti-aliasing (MSAA)", msaaTip);
+        static const char* const levels[] = {"Off", "2x", "4x", "8x"};
+        int index = 0;
+        while (index < 3 && (2 << index) <= g_pendingMsaa) ++index;
+        if (ImGui::BeginCombo("##msaa", levels[index])) {
+            for (int i = 0; i < 4; ++i) {
+                const int n = 1 << i;
+                const bool supported = n <= caps.maxMsaa, fits = gx_target_bytes(g_pendingScale, n) <= kGxTargetBudget;
+                char text[64];
+                std::snprintf(text, sizeof(text), "%s%s", levels[i],
+                              !supported ? " (not supported)" : !fits ? " (too much video memory)" : "");
+                if (ImGui::Selectable(text, n == g_pendingMsaa, supported && fits ? 0 : ImGuiSelectableFlags_Disabled))
+                    g_pendingMsaa = n;
+                if (n == g_pendingMsaa) ImGui::SetItemDefaultFocus();
+            }
+            ImGui::EndCombo();
+        }
+        tip(msaaTip);
+        tag(Apply::OnApply, g_pendingMsaa != gx_msaa());
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(1);
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("Smooths polygon edges; higher is smoother but slower.");
+        ImGui::PopTextWrapPos();
+        // the levels the render target budget leaves out at this internal resolution
+        int largest = 1;
+        while (largest * 2 <= caps.maxMsaa) largest *= 2;
+        if (gx_target_bytes(g_pendingScale, largest) > kGxTargetBudget) {
+            char text[200];
+            std::snprintf(text, sizeof(text),
+                          "%dx MSAA would need about %u MB of video memory at %dx internal resolution (the limit is "
+                          "%u MB): a lower internal resolution allows more.",
+                          largest, static_cast<unsigned>(gx_target_bytes(g_pendingScale, largest) >> 20),
+                          g_pendingScale, static_cast<unsigned>(kGxTargetBudget >> 20));
+            warning_row(text);
+        }
+    }
     ImGui::TableNextRow();
     ImGui::TableSetColumnIndex(1);
-    ImGui::TextDisabled("About %u MB of video memory", static_cast<unsigned>(gx_target_bytes(g_pendingScale) >> 20));
+    ImGui::TextDisabled("About %u MB of video memory",
+                        static_cast<unsigned>(gx_target_bytes(g_pendingScale, g_pendingMsaa) >> 20));
 
     const char* aspectTip = "4:3 like the console's display, stretched to the window, or 4:3 at a whole multiple "
                             "of the internal height (even scaling of every line; the picture can be smaller than "
@@ -389,8 +440,9 @@ void draw_reset_popup() {
         if (ImGui::Button("Reset all")) {
             for (const Tab& t : kTabs)
                 if (t.resetAll) t.resetAll();
-            // the internal resolution as well, without waiting for Apply
+            // the internal resolution and MSAA as well, without waiting for Apply
             if (g_pendingScale != gx_scale()) host_request_scale(g_pendingScale);
+            if (g_pendingMsaa != gx_msaa()) host_request_msaa(g_pendingMsaa);
             overlay::notify("All settings reset");
             ImGui::CloseCurrentPopup();
         }
@@ -428,6 +480,7 @@ void draw_footer() {
 void opened() {
     g_justOpened = true;
     g_pendingScale = gx_scale();
+    g_pendingMsaa = gx_msaa();
     g_pendingMode = host_display_mode();
     g_seenMode = g_pendingMode;
     g_pendingRes = host_config().fullscreenRes;
@@ -438,10 +491,11 @@ void opened() {
 }
 
 void closed() {
-    // an unanswered display mode confirmation reverts; a chosen internal resolution is carried out
+    // an unanswered display mode confirmation reverts; a chosen internal resolution or MSAA level is carried out
     // (between frames, as with Apply); exclusive fullscreen needs Apply and its confirmation
     if (g_confirmOpen) revert_mode();
     if (g_pendingScale != gx_scale()) host_request_scale(g_pendingScale);
+    if (g_pendingMsaa != gx_msaa()) host_request_msaa(g_pendingMsaa);
     if (exclusive_pending()) overlay::notify("Exclusive fullscreen was not applied");
     controls_menu::closed();
 }

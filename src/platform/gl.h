@@ -51,7 +51,8 @@
     X(PFNGLBLITFRAMEBUFFERPROC, BlitFramebuffer)                                               \
     X(PFNGLDELETEFRAMEBUFFERSPROC, DeleteFramebuffers)                                         \
     X(PFNGLDELETERENDERBUFFERSPROC, DeleteRenderbuffers)                                       \
-    X(PFNGLGENERATEMIPMAPPROC, GenerateMipmap)
+    X(PFNGLGENERATEMIPMAPPROC, GenerateMipmap)                                                 \
+    X(PFNGLTEXIMAGE2DMULTISAMPLEPROC, TexImage2DMultisample)
 
 struct GlFuncs {
 #define MMX_GL_DECLARE(type, name) type name = nullptr;

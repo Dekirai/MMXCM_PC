@@ -73,8 +73,10 @@ Press F1 (or Back on a controller, Z + Start held on a GameCube controller)
 for the settings menu. The game pauses while it is open; F1, Esc, Back or B
 closes it and saves the changes in settings.ini.
   Graphics: display mode (windowed, borderless or exclusive fullscreen),
-  window size, VSync, internal resolution, aspect ratio, screen filter,
-  brightness, gamma, anisotropic filtering, the console's display filter.
+  window size, VSync, internal resolution, anti-aliasing (MSAA 2x, 4x or
+  8x: smoother polygon edges, applied together with the internal
+  resolution), aspect ratio, screen filter, brightness, gamma, anisotropic
+  filtering, the console's display filter.
   Audio: volume, mute in the background, mute during fast-forward.
   Controls: up to three keys per GameCube button, two controller inputs
   per button (a trigger or stick direction works too), a walk key (half
