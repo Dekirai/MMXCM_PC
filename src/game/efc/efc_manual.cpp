@@ -419,6 +419,20 @@ s32 lens_flare() {
   return result;
 }
 
+// One corner of a screen quad in game memory, stored through mem<T> (moyamoya's quads are in
+// archive memory: big-endian, the byte order draw_poly reads there).
+namespace {
+void store_corner(POLY_DIRECT* d, f32 x, f32 y, u32 color, f32 u, f32 v) {
+    const auto a = reinterpret_cast<std::uintptr_t>(d);
+    mem<f32>(a) = x;
+    mem<f32>(a + 4) = y;
+    mem<f32>(a + 8) = 0.0f;
+    mem<u32>(a + 12) = color;
+    mem<f32>(a + 16) = u;
+    mem<f32>(a + 20) = v;
+}
+}  // namespace
+
 // 80044388 moyamoya__FP7task_st
 // Heat haze over the furnace of stage 5 area 3 (gadget 57): 64 diamonds of the frame copy drift up
 // the screen, each showing the diamond 16 pixels smaller (a slight magnification); their alpha
@@ -426,9 +440,10 @@ s32 lens_flare() {
 // the gadget's square (x and z, half its y each way) and falls back outside. Work (from +24):
 // +0 state, +20/+28 centre x/z, +24 square size, +32 64 x s16 x/y screen positions, +288 64
 // rise speeds, +352 the quads (archive memory), +356 the haze level.
-// (port: the quads live in archive memory, which the port keeps big-endian, while draw_poly reads
-// POLY_DIRECT natively; the draft translation wrote them big-endian, so every vertex came out as a
-// denormal near 0 and the haze was never seen. They are written as native structures here.)
+// (port: the quads live in archive memory, which the port keeps big-endian. draw_poly read
+// POLY_DIRECT natively at first, so the draft translation's big-endian vertices came out as
+// denormals near 0 and the haze was never seen; it now reads quads in a big-endian region
+// big-endian, and they are stored through mem<T> here like the original's stores.)
 void moyamoya(task_st* t) {
     u8* w = &t->at<u8>(24);
     if (w[0] == 1) {
@@ -458,14 +473,14 @@ void moyamoya(task_st* t) {
             const s32 y = *reinterpret_cast<const s16*>(w + 34 + 4 * i);
             const u32 color = static_cast<u32>(static_cast<s32>((f32)(k * static_cast<f32>(y - 74)))) | 0xFFFFFF00u;
             // top, right, left, bottom (draw_poly draws them as 0, 1, 3, 2)
-            q[0] = {static_cast<f32>(x), static_cast<f32>(y - 112), 0.0f, color, static_cast<f32>(x) / 639.0f,
-                    static_cast<f32>(y - 96) / 447.0f};
-            q[1] = {static_cast<f32>(x + 112), static_cast<f32>(y), 0.0f, color, static_cast<f32>(x + 96) / 639.0f,
-                    static_cast<f32>(y) / 447.0f};
-            q[2] = {static_cast<f32>(x - 112), static_cast<f32>(y), 0.0f, color, static_cast<f32>(x - 96) / 639.0f,
-                    static_cast<f32>(y) / 447.0f};
-            q[3] = {static_cast<f32>(x), static_cast<f32>(y + 112), 0.0f, color, static_cast<f32>(x) / 639.0f,
-                    static_cast<f32>(y + 96) / 447.0f};
+            store_corner(&q[0], static_cast<f32>(x), static_cast<f32>(y - 112), color, static_cast<f32>(x) / 639.0f,
+                         static_cast<f32>(y - 96) / 447.0f);
+            store_corner(&q[1], static_cast<f32>(x + 112), static_cast<f32>(y), color,
+                         static_cast<f32>(x + 96) / 639.0f, static_cast<f32>(y) / 447.0f);
+            store_corner(&q[2], static_cast<f32>(x - 112), static_cast<f32>(y), color,
+                         static_cast<f32>(x - 96) / 639.0f, static_cast<f32>(y) / 447.0f);
+            store_corner(&q[3], static_cast<f32>(x), static_cast<f32>(y + 112), color, static_cast<f32>(x) / 639.0f,
+                         static_cast<f32>(y + 96) / 447.0f);
             if (!g_gameDisp2) disp_free_sprite(q, 1, 123456789, 18, 12);
         }
     } else if (!w[0]) {

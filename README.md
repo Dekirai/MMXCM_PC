@@ -467,6 +467,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |
 | `--ar FILE` | Action Replay codes in Dolphin's text format (`$Name`, then `XXXXXXXX YYYYYYYY` lines), run every frame like Dolphin does; for comparison runs against Dolphin |
 | `--debug-text`, `--trace-tasks N`, `--trace-draw N`, `--trace-gx N` | development diagnostics (`--trace-gx`: every GX draw of frame N with its blend, TEV and colour state in `mmxcm.log`) |
+| `--check-be` | test switch: logs (`be-check:` in `mmxcm.log`) every native consumer (`draw_poly`, the `disp_*` draw helpers, the matrix and vector library, GX matrix, array, light and texture calls) handed memory the port keeps big-endian (DOL data, archive memory, ...) or a big-endian reader handed native memory (`draw_poly`'s quads and lines: words that look byte-swapped for the order they are read in), once per consumer and caller, with the region, the scene, the callers and the first values read both ways; a summary when the run ends (docs/ARCHITECTURE.md, memory model) |
 | `--force-seed N` | the game's random state is reset to N every frame (comparisons with other runs) |
 | `--dvd-timing` | as `dvd_timing` in `settings.ini` |
 | `--console-boot` | boot in PAL 50 Hz like the console until the 60 Hz question, so the boot takes as long as there (comparison runs; without the question, held B at boot, the game stays at 50 Hz) |

@@ -1,4 +1,5 @@
 // Mdlware.o text: string buffers, dictionaries, message pages, glyphs.
+#include "game/be_check.h"
 #include "game/mdlware.h"
 
 #include "game/game.h"
@@ -176,6 +177,7 @@ u16 get_dic2(s16 dic, s16 entry) {
 }
 
 u8* get_dic(s16 dic, s16 entry, s16* count) {
+    MMX_BE_CHECK("get_dic(count)", count, 2, nullptr, kBeWrite);
     MesEntry& d = g_dic[dic];
     const u8* rec = d.info + 4 * entry;
     *count = fds16(rec, 2);
@@ -363,6 +365,7 @@ void print_mes2_dummy(s16, s16, s16, s16, s16, u64, s16, s16) {}
 // Page-by-page message printer state.
 
 s32 print_mes(PRINT_INFO* p, u64 id, s16 index, s16 prio) {
+    MMX_BE_CHECK("print_mes(info)", p, sizeof(PRINT_INFO), "xxxxxx", kBeRead);
     auto* t = static_cast<TagResult*>(make_tag2(p->x, p->y, p->lineStep, p->centerX, p->centerY, id, index, 24));
     if (p->shown >= 0) {
         s16 v = p->timer++;
@@ -527,6 +530,7 @@ static KaiwaEntry* find_kaiwa(u64 id) {
 }
 
 void print_kaiwa_line(PRINT_INFO* p, u64 id, s16 kaiwa, s16 line, s16 color, s16 prio) {
+    MMX_BE_CHECK("print_kaiwa_line(info)", p, sizeof(PRINT_INFO), "xxxxxx", kBeRead);
     KaiwaEntry* k = find_kaiwa(id);
     if (kaiwa >= k->count) return;
     const u8* rec = k->p12 + 4 * (fds16(k->p8, 40 * kaiwa) + line);
@@ -549,6 +553,11 @@ void print_kaiwa_line(PRINT_INFO* p, u64 id, s16 kaiwa, s16 line, s16 color, s16
 }
 
 s16 get_kaiwa_info(u64 id, s16 kaiwa, s16* a3, s16* a4, s16* a5, char** name) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        for (s16* o : {a3, a4, a5}) MMX_BE_CHECK_AT("get_kaiwa_info(s16 out)", o, 2, nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("get_kaiwa_info(name)", name, 4, nullptr, kBeWrite, caller);
+    }
     KaiwaEntry* k = find_kaiwa(id);
     u8* rec = k->p8 + 40 * kaiwa;
     *a3 = fds16(rec, 2);

@@ -4,6 +4,7 @@
 
 #include "common/dol.h"
 #include "common/log.h"
+#include "game/be_check.h"
 #include "platform/audio.h"
 #include "platform/disc_image.h"
 #include "platform/discord_presence.h"
@@ -1230,6 +1231,7 @@ int main(int argc, char** argv) {
         else if (a == "--trace-draw") g_config.traceDraw = std::atoi(next().c_str());
         else if (a == "--trace-gx") g_config.traceGx = std::atoi(next().c_str());
         else if (a == "--force-seed") g_config.forceSeed = std::strtoll(next().c_str(), nullptr, 0);
+        else if (a == "--check-be") be_check_enable();
         else if (a == "--ar") g_config.arFile = next();
         else if (a == "--dump-audio") g_config.dumpAudio = next();
         else if (a == "--dump-ram") g_config.dumpRamFrames.push_back(std::atoi(next().c_str()));

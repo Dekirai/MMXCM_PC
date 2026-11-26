@@ -2,6 +2,7 @@
 // value sequences.
 #include "game/mdlware.h"
 
+#include "game/be_check.h"
 #include "game/game.h"
 
 // ---------------------------------------------------------------- globals
@@ -52,6 +53,7 @@ void remove_clg_circle(CLG_CIRCLE* c) {
         if (e == c) e = nullptr;
 }
 void entry_clg_circle(CLG_CIRCLE* c) {
+    MMX_BE_CHECK("entry_clg_circle(c)", c, sizeof(CLG_CIRCLE), "xxfff", kBeRead);
     for (auto& e : g_clgCircles)
         if (!e) {
             e = c;
@@ -64,6 +66,8 @@ void clear_clg_circle() {
 void init_clg_circle() { clear_clg_circle(); }
 
 s32 clg_rect_check(f32* px, f32* py, f32 r) {
+    MMX_BE_CHECK("clg_rect_check(x)", px, 4, "f", kBeRead);
+    MMX_BE_CHECK("clg_rect_check(y)", py, 4, "f", kBeRead);
     s32 res = 0;
     {
         f32 y = ppc_fadds(*py, r);
@@ -154,6 +158,7 @@ void remove_clg_rect(CLG_RECT* r) {
         if (e == r) e = nullptr;
 }
 void entry_clg_rect(CLG_RECT* r) {
+    MMX_BE_CHECK("entry_clg_rect(r)", r, sizeof(CLG_RECT), "xxffff", kBeRead);
     for (auto& e : g_clgRects)
         if (!e) {
             e = r;
@@ -267,6 +272,7 @@ void draw_sprite3d3(cmd_st* c) {
 }  // namespace
 
 void disp_free_circle(MATRIX* m, f32 scale, u32 c0, u32 c1, u32 c2, u32 c3, s32 blend) {
+    MMX_BE_CHECK("disp_free_circle(m)", m, 48, MMX_BE_MTX, kBeRead);
     cmd_st* c = alloc_cmd();
     c->func = draw_free_circle;
     c->at<MATRIX*>(8) = m;
@@ -698,6 +704,12 @@ static void draw_free_polyline(cmd_st* c) {
 }
 
 void disp_free_polyline(LINE* lines, s16 count, MATRIX* m, s16 width, s32 z, s32 blend) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("disp_free_polyline(lines)", lines, 32 * (count > 0 ? count : 1), MMX_BE_LINE, kBeMemOrder,
+                        caller);
+        MMX_BE_CHECK_AT("disp_free_polyline(m)", m, 48, MMX_BE_MTX, kBeRead, caller);
+    }
     cmd_st* c = alloc_cmd();
     c->func = draw_free_polyline;
     c->at<LINE*>(8) = lines;
@@ -723,6 +735,7 @@ static void draw_free_line(cmd_st* c) {
 }
 
 void disp_free_line(LINE* lines, s16 count, s16 width, s32 blend, s16 prio) {
+    MMX_BE_CHECK("disp_free_line(lines)", lines, 32 * (count > 0 ? count : 1), MMX_BE_LINE, kBeMemOrder);
     cmd_st* c = alloc_cmd();
     c->func = draw_free_line;
     c->at<LINE*>(8) = lines;
@@ -756,6 +769,11 @@ static void draw_free_poly(cmd_st* c) {
 }
 
 void disp_free_poly(POLY_DIRECT* v, s16 count, MATRIX* m, u64 tex, s32 cull, s32 z, s32 blend) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("disp_free_poly(v)", v, 96 * (count > 0 ? count : 1), MMX_BE_POLY, kBeMemOrder, caller);
+        MMX_BE_CHECK_AT("disp_free_poly(m)", m, 48, MMX_BE_MTX, kBeRead, caller);
+    }
     cmd_st* c = alloc_cmd();
     c->func = draw_free_poly;
     c->at<POLY_DIRECT*>(16) = v;
@@ -788,6 +806,7 @@ static void draw_free_sprite(cmd_st* c) {
 }
 
 void disp_free_sprite(POLY_DIRECT* v, s16 count, u64 tex, s32 blend, s16 prio) {
+    MMX_BE_CHECK("disp_free_sprite(v)", v, 96 * (count > 0 ? count : 1), MMX_BE_POLY, kBeMemOrder);
     cmd_st* c = alloc_cmd();
     c->func = draw_free_sprite;
     c->at<POLY_DIRECT*>(16) = v;
@@ -993,6 +1012,7 @@ inline s16 seq16(const u8* s, int i) { return any_s16(s + 2 * i); }
 }
 
 void do_seq3(SEQ_INFO* s) {
+    MMX_BE_CHECK("do_seq3(s)", s, sizeof(SEQ_INFO), "xxxxxx", kBeRead);
     const u8* d = s->seq;
     if (s->frame) {
         for (int k = 0; k < 7; ++k) s->v[k] = seq16(d, 8 * s->frame + 1 + k);
@@ -1029,6 +1049,7 @@ void do_seq3(SEQ_INFO* s) {
 }
 
 void do_seq2(SEQ_INFO* s) {
+    MMX_BE_CHECK("do_seq2(s)", s, sizeof(SEQ_INFO), "xxxxxx", kBeRead);
     const u8* d = s->seq;
     ++s->time;
     for (int n = 0; n < 256; ++n) {
@@ -1073,6 +1094,7 @@ void do_seq2(SEQ_INFO* s) {
 }
 
 void do_seq(SEQ_INFO* s) {
+    MMX_BE_CHECK("do_seq(s)", s, sizeof(SEQ_INFO), "xxxxxx", kBeRead);
     const u8* d = s->seq;
     s->frame = static_cast<s16>(s->frame + 1);
     if (s->frame == seq16(d, 0)) {
@@ -1088,6 +1110,8 @@ void do_seq(SEQ_INFO* s) {
 }
 
 void set_seq3(u8* seq, SEQ_INFO* s) {
+    MMX_BE_CHECK("set_seq3(s)", s, sizeof(SEQ_INFO), nullptr, kBeWrite);
+    MMX_BE_CHECK("set_seq3(seq)", seq, 16, nullptr, kBeAnyOrder);
     s->seq = seq;
     s->time = 0;
     s->frame = 0;
@@ -1096,6 +1120,8 @@ void set_seq3(u8* seq, SEQ_INFO* s) {
 }
 
 void set_seq2(u8* seq, SEQ_INFO* s) {
+    MMX_BE_CHECK("set_seq2(s)", s, sizeof(SEQ_INFO), nullptr, kBeWrite);
+    MMX_BE_CHECK("set_seq2(seq)", seq, 16, nullptr, kBeAnyOrder);
     s->seq = seq;
     s->time = 0;
     s->end = 0;
@@ -1103,6 +1129,8 @@ void set_seq2(u8* seq, SEQ_INFO* s) {
 }
 
 void set_seq(u8* seq, SEQ_INFO* s) {
+    MMX_BE_CHECK("set_seq(s)", s, sizeof(SEQ_INFO), nullptr, kBeWrite);
+    MMX_BE_CHECK("set_seq(seq)", seq, 16, nullptr, kBeAnyOrder);
     s->seq = seq;
     s->frame = 0;
     s->end = 0;
@@ -1172,11 +1200,13 @@ void set_shadow(f32 x, f32 y, f32 z, s16 rx, s16 ry, f32 scale) {
 }
 
 void set_win_camera(MATRIX* m, f32 persp) {
+    MMX_BE_CHECK("set_win_camera(m)", m, 48, MMX_BE_MTX, kBeRead);
     make_view_matrix(m, &g_winView);
     g_winPersp = persp;
 }
 
 void set_camera(MATRIX* m, f32 persp) {
+    MMX_BE_CHECK("set_camera(m)", m, 48, MMX_BE_MTX, kBeRead);
     VECTOR3D origin{gc<be_f32>(0x8024C4F0)[0], gc<be_f32>(0x8024C4F0)[1], gc<be_f32>(0x8024C4F0)[2]};
     g_camera = *m;
     if (g_shakeOn) {

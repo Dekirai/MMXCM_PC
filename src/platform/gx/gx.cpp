@@ -3,6 +3,7 @@
 #include "platform/gx/gx_glyphs.h"
 
 #include "common/log.h"
+#include "game/be_check.h"
 
 #include <cmath>
 #include <vector>
@@ -231,9 +232,11 @@ void GXSetVtxAttrFmt(int vtxfmt, int attr, int cnt, int type, u8 frac) {
     g.vat[vtxfmt][attr] = VtxAttrFmt{static_cast<u8>(cnt), static_cast<u8>(type), frac};
 }
 void GXSetArray(int attr, const void* base, u8 stride) {
+    MMX_BE_CHECK("GXSetArray(base)", base, 4, nullptr, kBeRead);
     if (attr >= 0 && attr < GX_VA_MAX_ATTR) g.arrays[attr] = ArrayDesc{static_cast<const u8*>(base), stride, false};
 }
 void GXSetArrayBE(int attr, const void* base, u8 stride) {
+    MMX_BE_CHECK("GXSetArrayBE(base)", base, 4, nullptr, kBeExpected);
     if (attr >= 0 && attr < GX_VA_MAX_ATTR) g.arrays[attr] = ArrayDesc{static_cast<const u8*>(base), stride, true};
 }
 void GXInvalidateVtxCache() {}
@@ -305,6 +308,7 @@ void GXMatrixIndex1x8(u8 index) { feed_index(index); }
 // --------------------------------------------------------------- transform
 
 void GXSetProjection(const Mtx44 m, int type) {
+    MMX_BE_CHECK("GXSetProjection(m)", m, 64, MMX_BE_MTX44, kBeRead);
     g.projType = type;
     for (int r = 0; r < 4; ++r)
         for (int c = 0; c < 4; ++c) g.proj[r * 4 + c] = 0.0f;
@@ -323,10 +327,12 @@ void GXSetProjection(const Mtx44 m, int type) {
     }
 }
 void GXLoadPosMtxImm(const Mtx m, u32 id) {
+    MMX_BE_CHECK("GXLoadPosMtxImm(m)", m, 48, MMX_BE_MTX, kBeRead);
     u32 i = id / 3;
     if (i < 10) std::memcpy(g.posMtx[i], m, sizeof(f32) * 12);
 }
 void GXLoadNrmMtxImm(const Mtx m, u32 id) {
+    MMX_BE_CHECK("GXLoadNrmMtxImm(m)", m, 48, MMX_BE_MTX, kBeRead);
     u32 i = id / 3;
     if (i >= 10) return;
     for (int r = 0; r < 3; ++r) {
@@ -335,6 +341,7 @@ void GXLoadNrmMtxImm(const Mtx m, u32 id) {
     }
 }
 void GXLoadTexMtxImm(const Mtx m, u32 id, int type) {
+    MMX_BE_CHECK("GXLoadTexMtxImm(m)", m, 32, "ffffffff", kBeRead);
     if (id < GX_TEXMTX0 || id >= GX_IDENTITY) return;  // post-transform matrices are not used
     u32 i = (id - GX_TEXMTX0) / 3;
     // A 2x4 load writes only rows 0-1 (8 words); row 2 of that matrix memory
@@ -358,6 +365,7 @@ void GXSetScissor(u32 x, u32 y, u32 w, u32 h) {
 }
 
 void GXGetProjectionv(f32* p) {
+    MMX_BE_CHECK("GXGetProjectionv(p)", p, 28, nullptr, kBeWrite);
     p[0] = static_cast<f32>(g.projType);
     p[1] = g.proj[0];
     p[3] = g.proj[5];
@@ -371,8 +379,20 @@ void GXGetProjectionv(f32* p) {
         p[4] = g.proj[6];
     }
 }
-void GXGetViewportv(f32* vp) { std::memcpy(vp, g.viewport, sizeof(f32) * 6); }
+void GXGetViewportv(f32* vp) {
+    MMX_BE_CHECK("GXGetViewportv(vp)", vp, 24, nullptr, kBeWrite);
+    std::memcpy(vp, g.viewport, sizeof(f32) * 6);
+}
 void GXProject(f32 x, f32 y, f32 z, const Mtx m, const f32* pm, const f32* vp, f32* sx, f32* sy, f32* sz) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("GXProject(m)", m, 48, MMX_BE_MTX, kBeRead, caller);
+        MMX_BE_CHECK_AT("GXProject(pm)", pm, 28, "fffffff", kBeRead, caller);
+        MMX_BE_CHECK_AT("GXProject(vp)", vp, 24, "ffffff", kBeRead, caller);
+        MMX_BE_CHECK_AT("GXProject(sx)", sx, 4, nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("GXProject(sy)", sy, 4, nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("GXProject(sz)", sz, 4, nullptr, kBeWrite, caller);
+    }
     f32 ex = m[0][0] * x + m[0][1] * y + m[0][2] * z + m[0][3];
     f32 ey = m[1][0] * x + m[1][1] * y + m[1][2] * z + m[1][3];
     f32 ez = m[2][0] * x + m[2][1] * y + m[2][2] * z + m[2][3];
@@ -442,18 +462,21 @@ void GXSetChanAmbColor(int chan, GXColor color) { set_chan_color(g.ambColor, cha
 void GXSetChanMatColor(int chan, GXColor color) { set_chan_color(g.matColor, chan, color); }
 
 void GXInitLightPos(GXLightObj* obj, f32 x, f32 y, f32 z) {
+    MMX_BE_CHECK("GXInitLightPos(obj)", obj, 64, nullptr, kBeWrite);
     auto* l = reinterpret_cast<LightObjData*>(obj);
     l->pos[0] = x;
     l->pos[1] = y;
     l->pos[2] = z;
 }
 void GXInitLightDir(GXLightObj* obj, f32 nx, f32 ny, f32 nz) {
+    MMX_BE_CHECK("GXInitLightDir(obj)", obj, 64, nullptr, kBeWrite);
     auto* l = reinterpret_cast<LightObjData*>(obj);
     l->dir[0] = -nx;
     l->dir[1] = -ny;
     l->dir[2] = -nz;
 }
 void GXInitLightColor(GXLightObj* obj, GXColor color) {
+    MMX_BE_CHECK("GXInitLightColor(obj)", obj, 64, nullptr, kBeWrite);
     auto* l = reinterpret_cast<LightObjData*>(obj);
     l->color[0] = color.r;
     l->color[1] = color.g;
@@ -461,6 +484,7 @@ void GXInitLightColor(GXLightObj* obj, GXColor color) {
     l->color[3] = color.a;
 }
 void GXInitLightAttn(GXLightObj* obj, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f32 k2) {
+    MMX_BE_CHECK("GXInitLightAttn(obj)", obj, 64, nullptr, kBeWrite);
     auto* l = reinterpret_cast<LightObjData*>(obj);
     l->a[0] = a0;
     l->a[1] = a1;
@@ -470,6 +494,7 @@ void GXInitLightAttn(GXLightObj* obj, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f3
     l->k[2] = k2;
 }
 void GXLoadLightObjImm(const GXLightObj* obj, u32 light) {
+    MMX_BE_CHECK("GXLoadLightObjImm(obj)", obj, 64, nullptr, kBeRead);
     int index = 0;
     while (index < 8 && !(light & (1u << index))) ++index;
     if (index >= 8) return;
@@ -650,6 +675,7 @@ void GXEnableTexOffsets(int coord, int lineEnable, int pointEnable) {
     g.pointTexEnable = static_cast<u8>(pointEnable ? (g.pointTexEnable | bit) : (g.pointTexEnable & ~bit));
 }
 void GXPeekZ(u16 x, u16 y, u32* z) {
+    MMX_BE_CHECK("GXPeekZ(z)", z, 4, nullptr, kBeWrite);
     if (!z) return;
     *z = 0xFFFFFF;
     int px = x;
@@ -673,6 +699,11 @@ void GXPeekZ(u16 x, u16 y, u32* z) {
 
 void GXInitTexObj(GXTexObj* obj, const void* image, u16 width, u16 height, int format, int wrapS, int wrapT,
                   int mipmap) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("GXInitTexObj(obj)", obj, sizeof(GXTexObj), nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("GXInitTexObj(image)", image, 32, nullptr, kBeExpected, caller);
+    }
     std::memset(obj, 0, sizeof(*obj));
     auto* t = reinterpret_cast<TexObjData*>(obj);
     t->image = static_cast<const u8*>(image);
@@ -708,6 +739,11 @@ void GXInitTexObjWrapMode(GXTexObj* obj, int wrapS, int wrapT) {
     t->wrapT = static_cast<u8>(wrapT);
 }
 void GXInitTlutObj(GXTlutObj* obj, const void* lut, int format, u16 entries) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("GXInitTlutObj(obj)", obj, sizeof(GXTlutObj), nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("GXInitTlutObj(lut)", lut, 2, nullptr, kBeExpected, caller);
+    }
     std::memset(obj, 0, sizeof(*obj));
     auto* t = reinterpret_cast<TlutObjData*>(obj);
     t->lut = static_cast<const u8*>(lut);
@@ -715,11 +751,13 @@ void GXInitTlutObj(GXTlutObj* obj, const void* lut, int format, u16 entries) {
     t->entries = entries;
 }
 void GXLoadTexObj(const GXTexObj* obj, int map) {
+    MMX_BE_CHECK("GXLoadTexObj(obj)", obj, sizeof(GXTexObj), nullptr, kBeRead);
     if (map < 0 || map >= 8) return;
     g.texMaps[map] = *reinterpret_cast<const TexObjData*>(obj);
     g.texMapValid[map] = true;
 }
 void GXLoadTlut(const GXTlutObj* obj, u32 tlutName) {
+    MMX_BE_CHECK("GXLoadTlut(obj)", obj, sizeof(GXTlutObj), nullptr, kBeRead);
     if (tlutName < 20) g.tluts[tlutName] = *reinterpret_cast<const TlutObjData*>(obj);
 }
 void GXInvalidateTexAll() {}

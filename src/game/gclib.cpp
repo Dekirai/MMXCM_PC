@@ -1,5 +1,6 @@
 // gclib.o: tasks, draw command queue, controller input, matrix helpers,
 // graphics setup, texture table, file loading and the main heap.
+#include "game/be_check.h"
 #include "game/engine.h"
 #include "game/game.h"
 #include "game/memory.h"
@@ -370,7 +371,10 @@ static void store_vec(void* p, const Vec& v) {
     mem<f32>(a + 8) = v.z;
 }
 
+// (--check-be: the matrices of these helpers are read and written natively, their vectors
+// through mem<f32>; be_check.h)
 void rot_vects(VECTOR3D* src, VECTOR3D* dst, MATRIX* m, s16 count) {
+    MMX_BE_CHECK("rot_vects(m)", m, 48, MMX_BE_MTX, kBeRead);
     for (s32 i = 0; i < static_cast<u16>(count); ++i) {
         Vec v = load_vec(reinterpret_cast<u8*>(src) + 12 * i);
         PSMTXMultVecSR(m->m, &v, &v);
@@ -378,11 +382,13 @@ void rot_vects(VECTOR3D* src, VECTOR3D* dst, MATRIX* m, s16 count) {
     }
 }
 void rot_vect(VECTOR3D* src, VECTOR3D* dst, MATRIX* m) {
+    MMX_BE_CHECK("rot_vect(m)", m, 48, MMX_BE_MTX, kBeRead);
     Vec v = load_vec(src);
     PSMTXMultVecSR(m->m, &v, &v);
     store_vec(dst, v);
 }
 void rot_trans_vects(VECTOR3D* src, VECTOR3D* dst, MATRIX* m, s16 count) {
+    MMX_BE_CHECK("rot_trans_vects(m)", m, 48, MMX_BE_MTX, kBeRead);
     for (s32 i = 0; i < static_cast<u16>(count); ++i) {
         Vec v = load_vec(reinterpret_cast<u8*>(src) + 12 * i);
         PSMTXMultVec(m->m, &v, &v);
@@ -390,40 +396,73 @@ void rot_trans_vects(VECTOR3D* src, VECTOR3D* dst, MATRIX* m, s16 count) {
     }
 }
 void rot_trans_vect(VECTOR3D* src, VECTOR3D* dst, MATRIX* m) {
+    MMX_BE_CHECK("rot_trans_vect(m)", m, 48, MMX_BE_MTX, kBeRead);
     Vec v = load_vec(src);
     PSMTXMultVec(m->m, &v, &v);
     store_vec(dst, v);
 }
 void make_view_matrix(MATRIX* src, MATRIX* dst) {
+    MMX_BE_CHECK("make_view_matrix(src)", src, 48, MMX_BE_MTX, kBeRead);
+    MMX_BE_CHECK("make_view_matrix(dst)", dst, 48, nullptr, kBeWrite);
     PSMTXInverse(src->m, dst->m);
     Mtx r;
     PSMTXRotRad(r, 'x', kPi);
     PSMTXConcat(r, dst->m, dst->m);
 }
-void inverse_matrix(MATRIX* src, MATRIX* dst) { PSMTXInverse(src->m, dst->m); }
-void mul_matrix(MATRIX* a, MATRIX* b, MATRIX* ab) { PSMTXConcat(a->m, b->m, ab->m); }
-void trans_matrix(f32 x, f32 y, f32 z, MATRIX* m) { PSMTXTransApply(m->m, m->m, x, y, z); }
+void inverse_matrix(MATRIX* src, MATRIX* dst) {
+    MMX_BE_CHECK("inverse_matrix(src)", src, 48, MMX_BE_MTX, kBeRead);
+    MMX_BE_CHECK("inverse_matrix(dst)", dst, 48, nullptr, kBeWrite);
+    PSMTXInverse(src->m, dst->m);
+}
+void mul_matrix(MATRIX* a, MATRIX* b, MATRIX* ab) {
+    MMX_BE_CHECK("mul_matrix(a)", a, 48, MMX_BE_MTX, kBeRead);
+    MMX_BE_CHECK("mul_matrix(b)", b, 48, MMX_BE_MTX, kBeRead);
+    MMX_BE_CHECK("mul_matrix(ab)", ab, 48, nullptr, kBeWrite);
+    PSMTXConcat(a->m, b->m, ab->m);
+}
+void trans_matrix(f32 x, f32 y, f32 z, MATRIX* m) {
+    MMX_BE_CHECK("trans_matrix(m)", m, 48, MMX_BE_MTX, kBeRead);
+    PSMTXTransApply(m->m, m->m, x, y, z);
+}
 // kPi * angle / 32768 as rot_?_matrix compute it (fmuls, fdivs).
 static f32 rot_rad(s16 angle) { return ppc_fdivs(ppc_fmuls(kPi, static_cast<f32>(angle)), 32768.0f); }
 void rot_z_matrix(s16 angle, MATRIX* m) {
+    MMX_BE_CHECK("rot_z_matrix(m)", m, 48, MMX_BE_MTX, kBeRead);
     Mtx r;
     PSMTXRotRad(r, 'z', rot_rad(angle));
     PSMTXConcat(r, m->m, m->m);
 }
 void rot_y_matrix(s16 angle, MATRIX* m) {
+    MMX_BE_CHECK("rot_y_matrix(m)", m, 48, MMX_BE_MTX, kBeRead);
     Mtx r;
     PSMTXRotRad(r, 'y', rot_rad(angle));
     PSMTXConcat(r, m->m, m->m);
 }
 void rot_x_matrix(s16 angle, MATRIX* m) {
+    MMX_BE_CHECK("rot_x_matrix(m)", m, 48, MMX_BE_MTX, kBeRead);
     Mtx r;
     PSMTXRotRad(r, 'x', rot_rad(angle));
     PSMTXConcat(r, m->m, m->m);
 }
-void scale_matrix(f32 x, f32 y, f32 z, MATRIX* m) { PSMTXScaleApply(m->m, m->m, x, y, z); }
-void unit_matrix(MATRIX* m) { PSMTXIdentity(m->m); }
+void scale_matrix(f32 x, f32 y, f32 z, MATRIX* m) {
+    MMX_BE_CHECK("scale_matrix(m)", m, 48, MMX_BE_MTX, kBeRead);
+    PSMTXScaleApply(m->m, m->m, x, y, z);
+}
+void unit_matrix(MATRIX* m) {
+    MMX_BE_CHECK("unit_matrix(m)", m, 48, nullptr, kBeWrite);
+    PSMTXIdentity(m->m);
+}
 
 void get_lagrange(f32* t, VECTOR3D* p, s16 count, f32 at, f32* x, f32* y, f32* z) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        const unsigned n = count > 0 ? static_cast<unsigned>(count) : 1u;
+        MMX_BE_CHECK_AT("get_lagrange(t)", t, 4 * n, "f", kBeRead, caller);
+        MMX_BE_CHECK_AT("get_lagrange(points)", p, 12 * n, MMX_BE_VEC, kBeRead, caller);
+        MMX_BE_CHECK_AT("get_lagrange(x)", x, 4, nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("get_lagrange(y)", y, 4, nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("get_lagrange(z)", z, 4, nullptr, kBeWrite, caller);
+    }
     *x = *y = *z = 0.0f;
     for (int i = 0; i < count; ++i) {
         f32 w = 1.0f;
@@ -528,7 +567,24 @@ void vsync() {
 void screenshot() {}
 void fmb_clear_off() { g_copyClearDisp = 0; }
 
+namespace {
+// --check-be: the screen quads and lines are read in mem<T>'s byte order, the index lists in the
+// one is_original_data() picks.
+__declspec(noinline) void check_poly(const void* data, s32 type, s16 count, void* caller) {
+    const unsigned n = count > 0 ? static_cast<unsigned>(count) : 1u;
+    switch (type) {
+    case 4: be_check("draw_poly(POLY_DIRECT)", data, 96 * n, MMX_BE_POLY, kBeMemOrder, caller); break;
+    case 5: be_check("draw_poly(LINE)", data, 32 * n, MMX_BE_LINE, kBeMemOrder, caller); break;
+    case 0:
+    case 1: be_check("draw_poly(indices)", data, 18 * n, nullptr, kBeAnyOrder, caller); break;
+    case 6: be_check("draw_poly(indices)", data, 24 * n, nullptr, kBeAnyOrder, caller); break;
+    default: be_check("draw_poly(indices)", data, 12 * n, nullptr, kBeAnyOrder, caller); break;
+    }
+}
+}  // namespace
+
 void draw_poly(void* data, s32 type, s16 count) {
+    if (g_checkBe) check_poly(data, type, count, _ReturnAddress());
     const s16* ix = static_cast<const s16*>(data);
     const bool be = is_original_data(data);
     auto u = [be](const s16& v) { return be ? rd16(&v) : static_cast<u16>(v); };
@@ -591,6 +647,20 @@ void draw_poly(void* data, s32 type, s16 count) {
         GXBegin(GX_QUADS, 0, static_cast<u16>(4 * count));
         const POLY_DIRECT* p = static_cast<const POLY_DIRECT*>(data);
         static const int order[4] = {0, 1, 3, 2};
+        if (be_region(reinterpret_cast<std::uintptr_t>(data))) {
+            // (port: game code fills its quads through mem<T>, so quads in a big-endian region
+            // (effect work buffers in archive memory: the Charge Shot beams, afterimages, light
+            // parts, the heat haze) hold big-endian words, read like the index lists above)
+            for (int q = 0; q < count; ++q, p += 4) {
+                for (int k : order) {
+                    const u8* b = reinterpret_cast<const u8*>(&p[k]);
+                    GXPosition3f32(rdf32(b), rdf32(b + 4), rdf32(b + 8));
+                    GXColor1u32(rd32(b + 12));
+                    GXTexCoord2f32(rdf32(b + 16), rdf32(b + 20));
+                }
+            }
+            break;
+        }
         for (int q = 0; q < count; ++q, p += 4) {
             for (int k : order) {
                 GXPosition3f32(p[k].x, p[k].y, p[k].z);
@@ -607,6 +677,17 @@ void draw_poly(void* data, s32 type, s16 count) {
         GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
         GXBegin(GX_LINES, 0, static_cast<u16>(2 * count));
         const LINE* l = static_cast<const LINE*>(data);
+        if (be_region(reinterpret_cast<std::uintptr_t>(data))) {  // (port: as the quads above)
+            for (int i = 0; i < count; ++i, ++l) {
+                const u8* b = reinterpret_cast<const u8*>(l);
+                for (int e = 0; e < 2; ++e, b += 16) {
+                    GXPosition3f32(rdf32(b), rdf32(b + 4), rdf32(b + 8));
+                    GXColor1u32(rd32(b + 12));
+                    GXTexCoord2f32(0.0f, 0.0f);
+                }
+            }
+            break;
+        }
         for (int i = 0; i < count; ++i, ++l) {
             GXPosition3f32(l->x0, l->y0, l->z0);
             GXColor1u32(l->color0);
@@ -705,6 +786,13 @@ void set_vertex_array(VECTOR3D* pos, VECTOR3D* nrm, u32* color, VECTOR2D* uv) {
         else
             GXSetArray(attr, p, stride);
     };
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("set_vertex_array(pos)", pos, 12, MMX_BE_VEC, kBeAnyOrder, caller);
+        MMX_BE_CHECK_AT("set_vertex_array(nrm)", nrm, 12, MMX_BE_VEC, kBeAnyOrder, caller);
+        MMX_BE_CHECK_AT("set_vertex_array(color)", color, 4, nullptr, kBeAnyOrder, caller);
+        MMX_BE_CHECK_AT("set_vertex_array(uv)", uv, 8, "ff", kBeAnyOrder, caller);
+    }
     if (pos) set(GX_VA_POS, pos, 12);
     if (nrm) set(GX_VA_NRM, nrm, 12);
     if (color) set(GX_VA_CLR0, color, 4);
@@ -728,6 +816,7 @@ void* alloc_coord_buf(s32 size) {
 }
 
 void set_matrix(MATRIX* m) {
+    MMX_BE_CHECK("set_matrix(m)", m, 48, MMX_BE_MTX, kBeRead);
     GXLoadPosMtxImm(m->m, GX_PNMTX0);
     Mtx inv, nrm;
     PSMTXInverse(m->m, inv);
@@ -1115,6 +1204,7 @@ struct TplHeader {
 };
 
 s16 set_texture(u8* tpl, s32, u64 id, s16 index) {
+    MMX_BE_CHECK("set_texture(tpl)", tpl, 12, nullptr, kBeExpected);
     TplHeader* h = reinterpret_cast<TplHeader*>(tpl);
     h->table = h->table + addr(tpl);
     be_u32* table = ptr<be_u32>(h->table);

@@ -1,5 +1,6 @@
 // Mdlware.o: stage collision (floor triangles, wall segments, dynamic
 // circles) and composite character drawing (disp_selecteob).
+#include "game/be_check.h"
 #include "game/mdlware.h"
 
 #include <cstring>
@@ -58,6 +59,11 @@ f32 normal_clip(f32 x0, f32 z0, f32 x1, f32 z1, f32 x, f32 z) {
 
 // 80027280 clg_circle_check
 s32 clg_circle_check(f32* x, f32* z, f32 r) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("clg_circle_check(x)", x, 4, "f", kBeRead, caller);
+        MMX_BE_CHECK_AT("clg_circle_check(z)", z, 4, "f", kBeRead, caller);
+    }
     s32 res = 0;
     for (CLG_CIRCLE* c : g_clgCircles) {
         if (!c) continue;
@@ -77,6 +83,12 @@ s32 clg_circle_check(f32* x, f32* z, f32 r) {
 
 // 800282D8 clg_floor_check
 s32 clg_floor_check(f32 x, f32 z, f32* y, s16* attr, u32* color) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("clg_floor_check(y)", y, 4, nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("clg_floor_check(attr)", attr, 2, nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("clg_floor_check(color)", color, 4, nullptr, kBeWrite, caller);
+    }
     const u8* cell = grid_cell(x, z);
     s16 count = fds16(cell, 6);
     const u8* idx = g_collision.floorIdx + 2 * fds16(cell, 2);
@@ -158,6 +170,11 @@ u32 get_floor_color(f32 x, f32 z, const u8* f) {
 
 // 80028B5C clg_wall_check
 s32 clg_wall_check(f32* x, f32* z, f32 r) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("clg_wall_check(x)", x, 4, "f", kBeRead, caller);
+        MMX_BE_CHECK_AT("clg_wall_check(z)", z, 4, "f", kBeRead, caller);
+    }
     s32 res = 0;
     const u8* cell = grid_cell(*x, *z);
     s16 count = fds16(cell, 4);
@@ -195,6 +212,7 @@ s32 clg_wall_check(f32* x, f32* z, f32 r) {
 
 // 800284D0 clg_wall_check3
 s32 clg_wall_check3(f32 x, f32 y, f32 z, s16 angle, f32 dist, f32* free) {
+    MMX_BE_CHECK("clg_wall_check3(free)", free, 4, nullptr, kBeWrite);
     f32 ex = ppc_fmadds(-dist, get_sin(angle), x);
     f32 ez = ppc_fmadds(-dist, get_cos(angle), z);
     *free = 0.0f;
@@ -236,6 +254,7 @@ MMX_BSS(FacialEntry[32], g_facial, 0x80530750);
 }  // namespace
 
 s32 disp_facial(MATRIX* m, u64 id, const char* tex, u32 color, s32 blend, s32 mode) {
+    MMX_BE_CHECK("disp_facial(m)", m, 48, MMX_BE_MTX, kBeRead);
     for (FacialEntry& e : g_facial) {
         if (e.id != id) continue;
         e.mtx = *m;
@@ -261,6 +280,12 @@ s32 disp_facial(MATRIX* m, u64 id, const char* tex, u32 color, s32 blend, s32 mo
 // Characters made of several parts (body, face, weapons): a DOL table maps
 // the character id to a list of (kind, part path) entries.
 void disp_selecteob(MATRIX* world, MATRIX* bones, MATRIX* bind, u64 id, u32 color, s32 blend, s32 mode) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("disp_selecteob(world)", world, 48, MMX_BE_MTX, kBeRead, caller);
+        MMX_BE_CHECK_AT("disp_selecteob(bones)", bones, 48, MMX_BE_MTX, kBeRead, caller);
+        MMX_BE_CHECK_AT("disp_selecteob(bind)", bind, 48, MMX_BE_MTX, kBeRead, caller);
+    }
     const u8* tbl = gc<u8>(0x802AA8F8);
     s16 fade = static_cast<s16>(100 - 100 * (color & 0xFF) / 255);
     for (;; tbl += 76) {

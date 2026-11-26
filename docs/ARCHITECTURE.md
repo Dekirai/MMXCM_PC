@@ -57,6 +57,33 @@ memory, because the game also writes them as two 32-bit halves. `gc<T>(addr)`
 turns an original address into a pointer. File structures that are only read
 use the `be<T>` wrappers from `src/common/types.h`.
 
+Hand-written consumers read the structures game code hands them as native
+data: the `disp_*` draw helpers' matrices, the matrix and vector library
+(`gclib.cpp`, `platform/sdk/mtx.cpp`) and the GX matrix, array and light
+calls. `draw_poly`'s index lists and `set_vertex_array` pick the byte order
+with `is_original_data`, its screen quads and lines (`POLY_DIRECT`, `LINE`)
+the one `mem<T>` stores them in (big-endian in a big-endian region: effects
+fill them in work buffers in archive memory), texture data and
+`disp_sprite2`'s tables are always big-endian. A structure that translated
+code writes through `mem<T>` into a big-endian region and a native consumer
+then reads comes out byte-swapped: the heat haze (`moyamoya`), the Charge
+Shot beams and other battle beams (`beam00_disp`), the afterimages
+(`zanzou01`, e.g. Lightning Rod) and the lasers with their light parts
+(`laser` -> `lparts000/001/003`: enemy attacks such as Metacrush, the laser
+of the chapter 1 opening cut scene `d01040`) drew nothing or stray lines
+while `draw_poly` read their quads natively. Two known spots stay consistent
+only because both sides are native: `Se_On`/`Se_PanChange` (`slib.cpp`) keep
+a `Vec` in their big-endian stack frame and hand it to `PSMTXMultVec`, read
+and written natively throughout; a translation that reached that `Vec`
+through `mem<T>` would break it. `--check-be` (`src/game/be_check.h`, a test switch) checks the
+pointer at each of these consumers and logs the first hit per consumer and
+caller (`be-check:` in `mmxcm.log`): the region (with the archive level and
+the `alloc_arc_memory` block that holds it), the scene, the caller chain from
+the PDB and the first element read natively and byte-swapped, with a guess
+which one is plausible (for the quads and lines: words that look the other
+way than they are read); a summary of all hits ends the log. Off, each check
+is one test of a flag.
+
 ## Game code
 
 Each original object file becomes one source file (`gclib.o` ->

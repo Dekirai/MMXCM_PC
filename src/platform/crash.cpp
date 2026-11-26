@@ -180,6 +180,38 @@ void log_code_address(const char* what, void* pc) {
         log_warn("%s in %s", what, name);
 }
 
+int capture_return_addresses(void** frames, int max) {
+    return RtlCaptureStackBackTrace(0, static_cast<DWORD>(max), frames, nullptr);
+}
+
+bool describe_code_address(void* pc, char* out, unsigned size) {
+    if (!size) return false;
+    out[0] = '\0';
+    if (g_noSymbols || !pc) return false;
+    HANDLE process = GetCurrentProcess();
+    init_symbols(process);
+    char buf[sizeof(SYMBOL_INFO) + 256] = {};
+    auto* sym = reinterpret_cast<SYMBOL_INFO*>(buf);
+    sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+    sym->MaxNameLen = 255;
+    DWORD64 disp = 0;
+    IMAGEHLP_LINE64 line{};
+    line.SizeOfStruct = sizeof(line);
+    DWORD ldisp = 0;
+    // a return address: the call is the instruction before it
+    const DWORD64 a = reinterpret_cast<DWORD64>(pc) - 1;
+    if (!SymFromAddr(process, a, &disp, sym)) return false;
+    if (SymGetLineFromAddr64(process, a, &ldisp, &line)) {
+        const char* file = line.FileName;
+        for (const char* c = line.FileName; *c; ++c)
+            if (*c == '\\' || *c == '/') file = c + 1;
+        std::snprintf(out, size, "%s (%s:%lu)", sym->Name, file, line.LineNumber);
+    } else {
+        std::snprintf(out, size, "%s+0x%llX", sym->Name, static_cast<unsigned long long>(disp + 1));
+    }
+    return true;
+}
+
 namespace {
 // Failures that end in __fastfail (0xC0000409) and bypass the exception
 // filter: an uncaught C++ exception (std::terminate -> abort) and invalid
@@ -235,4 +267,9 @@ void install_crash_handler() {}
 void crash_quiet_errors() {}
 void crash_note_frame() {}
 void crash_watch_frames(bool) {}
+int capture_return_addresses(void**, int) { return 0; }
+bool describe_code_address(void*, char* out, unsigned size) {
+    if (size) out[0] = ' ';
+    return false;
+}
 #endif

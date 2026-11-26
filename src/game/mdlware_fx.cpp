@@ -3,6 +3,7 @@
 // table accessors.
 #include "game/mdlware.h"
 
+#include "game/be_check.h"
 #include "game/game.h"
 
 #include <cstdlib>
@@ -539,6 +540,7 @@ static void draw_sprite2(cmd_st* c) {
 }
 
 void disp_sprite2(s16 x, s16 y, SPPAT2_TBL* tbl, u32 color, s32 blend, s16 prio) {
+    MMX_BE_CHECK("disp_sprite2(tbl)", tbl, 8, nullptr, kBeExpected);
     cmd_st* c = alloc_cmd();
     c->func = draw_sprite2;
     c->at<s16>(28) = x;
@@ -673,6 +675,7 @@ u8* get_cam_info(s32 index) {
 
 
 s32 get_enc_info(s32 index, ENC_INFO* out) {
+    MMX_BE_CHECK("get_enc_info(out)", out, sizeof(ENC_INFO), nullptr, kBeWrite);
     if (index >= g_encCount) return 0;
     const u8* e = g_encTable + 16 * index;
     if (fds32(e, 8) == -1) return 0;
@@ -686,6 +689,12 @@ s32 get_enc_cnt() { return g_encCount; }
 // Demo clip key lookup: the pattern pair around `frame` and the blend
 // weight between them (weights are stored in 1/100 units).
 f32 get_clp_pat(s16 clip, s16 frame, s16* p0, s16* q0, s16* r0, s16* p1, s16* q1, s16* r1, f32* t, f32* w) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        for (s16* o : {p0, q0, r0, p1, q1, r1}) MMX_BE_CHECK_AT("get_clp_pat(s16 out)", o, 2, nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("get_clp_pat(t)", t, 4, nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("get_clp_pat(w)", w, 4, nullptr, kBeWrite, caller);
+    }
     const u8* base = g_clp[clip];
     u32 count = fd16(base, 6);
     u32 i = 0;

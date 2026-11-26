@@ -1,4 +1,5 @@
 // Mdlware.o: archive (.arc) loading into layered memory and resource tables.
+#include "game/be_check.h"
 #include "game/game.h"
 #include "game/mdlware.h"
 #include "game/memory.h"
@@ -261,6 +262,7 @@ void set_arc() {
 }
 
 u8* alloc_arc_memory(s32 level, s32 size) {
+    if (g_checkBe) be_check_arc_alloc(g_arcBase[level], static_cast<unsigned>(size), _ReturnAddress());
     if (level == 1) {
         for (int i = g_arcCount[1][1]; i < 160; ++i) g_mdl[i].id = 0;
     }

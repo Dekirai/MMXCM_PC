@@ -2,6 +2,7 @@
 // objects (obj) and static models (mdl).
 #include "game/mdlware.h"
 
+#include "game/be_check.h"
 #include "game/game.h"
 
 #include "common/log.h"
@@ -156,6 +157,7 @@ void pose_to_matrices(chr_info* info, ChrEntry* e) {
 MMX_BSS(s16[6], g_animAngles, 0x80514E38);
 
 void set_anim_pac(chr_info* info) {
+    MMX_BE_CHECK("set_anim_pac(info)", info, sizeof(chr_info), nullptr, kBeRead);
     ChrEntry* e = find_chr(info->id);
     s16 frame = info->frame;
     s16* pose = info->pose[0];
@@ -215,11 +217,15 @@ void set_anim_pac(chr_info* info) {
 
 // ------------------------------------------------------------------ chr
 
-void set_bone(chr_info* info) { pose_to_matrices(info, find_chr(info->id)); }
+void set_bone(chr_info* info) {
+    MMX_BE_CHECK("set_bone(info)", info, sizeof(chr_info), nullptr, kBeRead);
+    pose_to_matrices(info, find_chr(info->id));
+}
 
 u8* get_bone(chr_info* info) { return find_chr(info->id)->bones; }
 
 void do_chr_anim(chr_info* info) {
+    MMX_BE_CHECK("do_chr_anim(info)", info, sizeof(chr_info), nullptr, kBeRead);
     s16 f = ++info->frame;
     if (f == info->frameCount - 1) {
         ++info->loopCount;
@@ -231,6 +237,7 @@ void do_chr_anim(chr_info* info) {
 }
 
 void set_chr_anim(chr_info* info) {
+    MMX_BE_CHECK("set_chr_anim(info)", info, sizeof(chr_info), nullptr, kBeRead);
     ChrEntry* e = find_chr(info->id);
     // A character that is not loaded gets the empty last slot: the original
     // then reads its animation table at address 4, which Dolphin answers with
@@ -650,6 +657,12 @@ void draw_eob2(cmd_st* c) {
 }  // namespace
 
 void eob_skin_public(const EobEntry* e, const MATRIX* bones, VECTOR3D* pos, VECTOR3D* nrm) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("eob_skin_public(bones)", bones, 48, MMX_BE_MTX, kBeRead, caller);
+        MMX_BE_CHECK_AT("eob_skin_public(pos)", pos, 12, nullptr, kBeWrite, caller);
+        MMX_BE_CHECK_AT("eob_skin_public(nrm)", nrm, 12, nullptr, kBeWrite, caller);
+    }
     skin_eob(e, bones, pos, nrm);
 }
 
@@ -687,6 +700,11 @@ void reset_toon_texture() {
 }
 
 void disp_eob_extra(MATRIX* world, MATRIX* bones, u64 id, u32 color, s32 blend, s32 mode, u8* extra) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("disp_eob_extra(world)", world, 48, MMX_BE_MTX, kBeRead, caller);
+        MMX_BE_CHECK_AT("disp_eob_extra(bones)", bones, 48, MMX_BE_MTX, kBeRead, caller);
+    }
     trace_draw("eob", id, find_eob(id)->id == id, world, blend);
     s16 i;
     EobEntry* e = find_eob(id, &i);
@@ -762,6 +780,11 @@ void disp_eob_extra(MATRIX* world, MATRIX* bones, u64 id, u32 color, s32 blend, 
 }
 
 void disp_eob(MATRIX* world, MATRIX* bones, u64 id, u32 color, s32 blend, s32 mode) {
+    if (g_checkBe) {
+        void* caller = _ReturnAddress();
+        MMX_BE_CHECK_AT("disp_eob(world)", world, 48, MMX_BE_MTX, kBeRead, caller);
+        MMX_BE_CHECK_AT("disp_eob(bones)", bones, 48, MMX_BE_MTX, kBeRead, caller);
+    }
     trace_draw("eob", id, find_eob(id)->id == id, world, blend);
     s16 i;
     EobEntry* e = find_eob(id, &i);
@@ -904,6 +927,7 @@ void draw_obj(cmd_st* c) {
 
 void disp_obj2(MATRIX* m, u64 id, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8, f32 t1, f32 t2, u32 color,
                s32 blend, s32 mode) {
+    MMX_BE_CHECK("disp_obj2(m)", m, 48, MMX_BE_MTX, kBeRead);
     trace_draw("obj2", id, g_obj[find_obj(id)].id == id, m, blend);
     cmd_st* c = alloc_cmd();
     c->func = draw_obj2;
@@ -927,6 +951,7 @@ void disp_obj2(MATRIX* m, u64 id, s16 a3, s16 a4, s16 a5, s16 a6, s16 a7, s16 a8
 }
 
 void disp_obj(MATRIX* m, u64 id, u32 color, s32 blend, s32 mode) {
+    MMX_BE_CHECK("disp_obj(m)", m, 48, MMX_BE_MTX, kBeRead);
     trace_draw("obj", id, g_obj[find_obj(id)].id == id, m, blend);
     cmd_st* c = alloc_cmd();
     c->func = draw_obj;
@@ -1160,6 +1185,7 @@ void draw_mdl2(cmd_st* c);
 void draw_mdl2_billboard(cmd_st* c);
 
 void disp_mdl3(MATRIX* m, u64 id, u32 color, s32 blend, s32 a5, s32 a6, s32 a7) {
+    MMX_BE_CHECK("disp_mdl3(m)", m, 48, MMX_BE_MTX, kBeRead);
     trace_draw("mdl3", id, find_mdl(id) != 159, m, blend);
     cmd_st* c = alloc_cmd();
     c->func = blend == 14 ? draw_mdl : draw_mdl3;
@@ -1179,6 +1205,7 @@ void disp_mdl3(MATRIX* m, u64 id, u32 color, s32 blend, s32 a5, s32 a6, s32 a7) 
 }
 
 void disp_mdl2_billboard(MATRIX* m, u64 id, u32 color, s32 a4, s32 blend, s32 a6, f32 a7, f32 a8, s16 a9) {
+    MMX_BE_CHECK("disp_mdl2_billboard(m)", m, 48, MMX_BE_MTX, kBeRead);
     trace_draw("mdl2b", id, find_mdl(id) != 159, m, blend);
     cmd_st* c = alloc_cmd();
     c->func = draw_mdl2_billboard;
@@ -1200,12 +1227,14 @@ void disp_mdl2_billboard(MATRIX* m, u64 id, u32 color, s32 a4, s32 blend, s32 a6
 }
 
 void trans_matrix2(f32 x, f32 y, f32 z, MATRIX* m) {
+    MMX_BE_CHECK("trans_matrix2(m)", m, 48, nullptr, kBeWrite);
     m->m[0][3] = x;
     m->m[1][3] = y;
     m->m[2][3] = z;
 }
 
 void disp_mdl2(MATRIX* m, u64 id, u32 color, s32 a4, s32 blend, s32 a6, f32 a7, f32 a8, s16 a9) {
+    MMX_BE_CHECK("disp_mdl2(m)", m, 48, MMX_BE_MTX, kBeRead);
     trace_draw("mdl2", id, find_mdl(id) != 159, m, blend);
     cmd_st* c = alloc_cmd();
     c->func = draw_mdl2;
@@ -1232,6 +1261,7 @@ void disp_mdl2(MATRIX* m, u64 id, u32 color, s32 a4, s32 blend, s32 a6, f32 a7, 
 }
 
 void disp_mdl_gyogan(MATRIX* m, u64 id) {
+    MMX_BE_CHECK("disp_mdl_gyogan(m)", m, 48, MMX_BE_MTX, kBeRead);
     cmd_st* c = alloc_cmd();
     c->func = draw_mdl_gyogan;
     c->at<u64>(8) = id;
@@ -1242,6 +1272,7 @@ void disp_mdl_gyogan(MATRIX* m, u64 id) {
 }
 
 void disp_mdl(MATRIX* m, u64 id, s32 mode, s32 shadow, s32 prio) {
+    MMX_BE_CHECK("disp_mdl(m)", m, 48, MMX_BE_MTX, kBeRead);
     trace_draw("mdl", id, find_mdl(id) != 159, m, prio);
     cmd_st* c = alloc_cmd();
     c->func = draw_mdl;
