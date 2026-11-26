@@ -27,6 +27,14 @@ void queue_start(u32 rate, float volume);
 void queue_push(const s16* stereo, u32 frames);
 void queue_stop();
 
+// The virtual GBA's sounds (gba_radar.cpp): voice 0 the radar's beep, 1 its zoom click. A sample
+// is mono signed 8-bit PCM at `rate`, copied once; play starts it from the beginning (a voice that
+// plays starts again) at `gain`, which gain changes while it plays.
+void gba_sample(int voice, const s8* pcm, u32 samples, u32 rate);
+void gba_play(int voice, float gain);
+void gba_gain(int voice, float gain);
+void gba_stop();
+
 }  // namespace audio
 
 // Decodes raw Nintendo DSP ADPCM frames (8 bytes per 14 samples) into PCM16.

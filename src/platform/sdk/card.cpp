@@ -286,20 +286,3 @@ s32 CARDSetStatusAsync(s32 chan, s32 fileNo, CARDStat* stat, CARDCallback cb) {
     // writes the directory
     return finish(chan, CARD_RESULT_READY, cb, 0, kBlockSize);
 }
-
-// ------------------------------------------------------------------ gba
-// No Game Boy Advance is ever connected.
-
-void GBAInit() {}
-s32 GBAGetStatus(s32, u8* status) {
-    if (status) *status = 0;
-    return GBA_NOT_READY;
-}
-s32 GBAGetProcessStatus(s32, u8* percent) {
-    if (percent) *percent = 0;
-    return GBA_NOT_READY;
-}
-s32 GBAReset(s32, u8*) { return GBA_NOT_READY; }
-s32 GBARead(s32, u8*, u8*) { return GBA_NOT_READY; }
-s32 GBAWrite(s32, u8*, u8*) { return GBA_NOT_READY; }
-s32 GBAJoyBootAsync(s32, s32, s32, u8*, u32, u8*, GBACallback) { return GBA_NOT_READY; }

@@ -1092,6 +1092,15 @@ bool integer_rect(int windowW, int windowH, int& dw, int& dh) {
 
 }  // namespace
 
+int g_presentRect[4] = {};  // the picture's place in the window at the last present (top-left origin)
+
+void gx_present_rect(int& x, int& y, int& w, int& h) {
+    x = g_presentRect[0];
+    y = g_presentRect[1];
+    w = g_presentRect[2];
+    h = g_presentRect[3];
+}
+
 void gx_present(int windowW, int windowH, const PresentOptions& o, unsigned target) {
     gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
     glDisable(GL_SCISSOR_TEST);
@@ -1100,6 +1109,9 @@ void gx_present(int windowW, int windowH, const PresentOptions& o, unsigned targ
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     if (!g_xfbValid || windowW <= 0 || windowH <= 0) {
+        g_presentRect[0] = g_presentRect[1] = 0;
+        g_presentRect[2] = std::max(windowW, 0);
+        g_presentRect[3] = std::max(windowH, 0);
         efb_bind();
         return;
     }
@@ -1123,6 +1135,10 @@ void gx_present(int windowW, int windowH, const PresentOptions& o, unsigned targ
         }
     }
     int dx = (windowW - dw) / 2, dy = (windowH - dh) / 2;
+    g_presentRect[0] = dx;
+    g_presentRect[1] = windowH - dy - dh;  // (GL rows are bottom-up)
+    g_presentRect[2] = dw;
+    g_presentRect[3] = dh;
     if (o.filter == 2 || o.brightness != 100 || o.gamma != 100) {
         present_pass(dx, dy, dw, dh, o);
     } else {
@@ -1402,6 +1418,79 @@ void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, in
         gl.BlitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, GL_COLOR_BUFFER_BIT, GL_NEAREST);
         g_msDirty = true;
     }
+    efb_bind();
+}
+
+namespace {
+const char* kImageFs = R"(#version 330 core
+uniform sampler2D uImage;
+uniform vec4 uRect;     // destination rectangle in GL pixels: x, y (bottom-up), w, h
+uniform float uAlpha;
+out vec4 o;
+void main() {
+    vec2 uv = (gl_FragCoord.xy - uRect.xy) / uRect.zw;
+    o = vec4(texture(uImage, vec2(uv.x, 1.0 - uv.y)).rgb, uAlpha);
+}
+)";
+}  // namespace
+
+void gx_draw_image(const u8* rgba, int width, int height, int x, int y, int w, int h, int windowW, int windowH,
+                   float opacity, bool nearest, unsigned target) {
+    static GLuint prog = 0, vao = 0, tex = 0;
+    static GLint uRect = -1, uAlpha = -1;
+    static int texW = 0, texH = 0;
+    if (w <= 0 || h <= 0 || width <= 0 || height <= 0) return;
+    if (!prog) {
+        GLuint vs = copy_shader(GL_VERTEX_SHADER, kCopyVs), fs = copy_shader(GL_FRAGMENT_SHADER, kImageFs);
+        prog = gl.CreateProgram();
+        gl.AttachShader(prog, vs);
+        gl.AttachShader(prog, fs);
+        gl.BindFragDataLocation(prog, 0, "o");
+        gl.LinkProgram(prog);
+        GLint ok = 0;
+        gl.GetProgramiv(prog, GL_LINK_STATUS, &ok);
+        if (!ok) log_error("image program link failed");
+        gl.DeleteShader(vs);
+        gl.DeleteShader(fs);
+        uRect = gl.GetUniformLocation(prog, "uRect");
+        uAlpha = gl.GetUniformLocation(prog, "uAlpha");
+        gl.UseProgram(prog);
+        gl.Uniform1i(gl.GetUniformLocation(prog, "uImage"), 0);
+        gl.GenVertexArrays(1, &vao);
+        glGenTextures(1, &tex);
+    }
+    gl.ActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    if (texW != width || texH != height) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        texW = width;
+        texH = height;
+    }
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, nearest ? GL_NEAREST : GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, nearest ? GL_NEAREST : GL_LINEAR);
+    // Draw state is restored by apply_pixel_state() before the next GX draw.
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
+    const int gy = windowH - y - h;
+    glViewport(x, gy, w, h);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_COLOR_LOGIC_OP);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glEnable(GL_BLEND);
+    gl.BlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
+    gl.BlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+    gl.UseProgram(prog);
+    gl.Uniform4f(uRect, static_cast<f32>(x), static_cast<f32>(gy), static_cast<f32>(w), static_cast<f32>(h));
+    gl.Uniform1f(uAlpha, std::clamp(opacity, 0.0f, 1.0f));
+    gl.BindVertexArray(vao);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glDisable(GL_BLEND);
+    glBindTexture(GL_TEXTURE_2D, 0);
     efb_bind();
 }
 

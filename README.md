@@ -14,7 +14,8 @@ game data: you need your own copy of the game, extracted from the disc.
 
 The game boots and plays from the logos and the opening movie through new
 game, field exploration, random encounters, battles (including Action
-Trigger and result screens), menus, shops, the map and cut scenes. Music,
+Trigger and result screens), menus, shops, the map and cut scenes, and the
+Game Boy Advance treasure radar with its hidden items. Music,
 voices and sound effects run through the game's own sound driver and the
 MusyX sound library; THP movies play with sound. Memory card saves are
 stored as files next to the executable.
@@ -276,6 +277,10 @@ itself:
 - Discord: Rich Presence on or off (`discord_presence`), the language of the
   names in it (`discord_names`), the party leader's small image
   (`discord_character_images`) and the connection status; see below.
+- Game Boy Advance radar: off, a picture in a corner of the game or a second
+  window, and how it looks and sounds; see below. Unlike the other options
+  it changes the game as a GBA on a controller socket does on the console:
+  with it on, the field menu's Treasure Radar finds a GBA.
 
 The About tab shows the version, the graphics card and OpenGL version, opens
 the game data, save, screenshot and log folders and `settings.ini`, and lists
@@ -289,6 +294,72 @@ and ignore the keys added with the menu. The older keys (`scale`, `width`,
 that way), and the menu writes some of them (Apply saves `scale` at once),
 so play from another folder than the one of comparison runs. The log of an
 automated run names each of these keys that differs from its default.
+
+### Game Boy Advance treasure radar
+
+On the GameCube the game can send a small program over the link cable to a
+Game Boy Advance without a Game Pak on controller socket 2, 3 or 4; the GBA
+then works as a treasure radar. From chapter 4 on the field menu has the
+entry Treasure Radar; once it found and started the GBA, hidden item boxes
+(72 in the game, each holding a Treasure Token) appear in the areas, with a
+sparkle when Mega Man X comes near and a check mark to open them, and the
+GBA shows them around X's arrow (pointing where the camera looks) and beeps,
+faster and louder the closer one is. Without a GBA the menu entry says it
+cannot activate, and the boxes stay hidden.
+
+The port rebuilds the GBA side natively: `gba_radar` switches a virtual GBA
+on socket `gba_port` (2 by default) on, and the game's own link code finds
+it, sends it the radar program and talks to it as on a console. The radar's
+pictures and sounds are decoded at run time from the program the game sends
+(`files/data/bin/gbaradar.bin` of your game data; nothing of it is part of
+the port). The game has to start it from the field menu as on the console
+(searching the sockets, "Sending Treasure Radar data…", about 4 seconds,
+then "Activated"); when the game stops talking to it (the title screen, a
+load) the GBA falls back to waiting and the radar has to be started again
+from the menu. The GBA's buttons: R zooms in, L zooms out (three levels, with
+a click), A makes the picture brighter, B darker (three levels).
+
+`settings.ini` keys (Gameplay tab, Game Boy Advance radar; keys and the
+controller layer in the Controls tab):
+
+- `gba_radar`: `off` (default: no GBA connected, the game as before),
+  `overlay` (a picture in a corner of the game picture) or `window` (a second
+  window, resizable, the GBA screen at a whole multiple of its 240×160
+  pixels; closing it puts the radar into the corner, switching to
+  `overlay`; in exclusive fullscreen the corner picture stands in for it).
+- `gba_port`: the socket of the GBA, 2, 3 or 4 (the game searches them in
+  this order, about 1.7 s each; a controller of player 2 to 4 in that socket
+  is not seen by the game while the GBA is there).
+- `gba_overlay_corner` (`top_left`, `top_right` (default), `bottom_left`,
+  `bottom_right`; in the field the bottom right corner covers the minimap,
+  in battles every corner covers part of the battle display),
+  `gba_overlay_scale` (0: automatic, the largest whole multiple up to a
+  quarter of the picture height, at least 1x; 1 to 4; every size is at most
+  half the picture's width and height, so 3x needs a 1440×960 picture and 4x
+  a 1920×1280 one, and the menu shows the size in use), `gba_overlay_opacity`
+  (20 to 100 percent, default 90), `gba_overlay_anchor` (`picture`: the corner
+  of the game picture in any aspect ratio and scaling, or `window`: the
+  window's corner, for example in the bar beside a 4:3 picture in a wide
+  window, where the automatic size fits the radar into the bar, scaled down
+  to as little as half size; a narrower bar or a fixed size larger than the
+  bar reaches into the game picture), `gba_overlay_field_only` (1: hidden in
+  battles, menus, conversations and cut scenes, where the radar
+  shows no items, and while the field menu sends the program, whose progress
+  the menu shows itself). The corner picture is drawn into the window only
+  (under the settings menu), never into the game picture or its screenshots.
+- `gba_window_on_top`, `gba_window_x`, `gba_window_y`, `gba_window_width`,
+  `gba_window_height` (saved when the window was moved or resized).
+- `gba_sound` (the beep and the zoom click), `gba_volume` (percent; the
+  master volume applies as well).
+- `gba_key_a`, `gba_key_b`, `gba_key_l`, `gba_key_r`: keys for the GBA's
+  buttons (numpad 3, 1, 7, 9). `pad_gba_layer` is a controller button to
+  hold for them (`back` by default; Back then opens the settings menu only
+  when it is released alone, without another button, trigger or stick
+  pushed meanwhile), `pad_gba_a`, `pad_gba_b`,
+  `pad_gba_l`, `pad_gba_r` the inputs that press the GBA's buttons while it
+  is held (south, east, the shoulders and triggers); the game does not see
+  them until they are released. `pad_gc_gba_*` are the same for GameCube
+  controllers, whose layer is empty by default (they have no free button).
 
 ### Discord Rich Presence
 
@@ -369,6 +440,7 @@ redirect URL or approval.
 | L / R | Q / E | Left / right trigger | L / R (analog, click = digital) |
 | Z | Z | Right shoulder | Z |
 | D-pad | Numpad 8/2/4/6 | D-pad | D-pad |
+| GBA radar A / B / L / R | Numpad 3/1/7/9 | Back held + south / east / left shoulder or trigger / right shoulder or trigger | (keyboard) |
 
 F1 (or the controller's Back button, or Z + Start held on a GameCube
 controller) opens the settings menu, F11 or Alt+Enter toggles fullscreen,
@@ -388,7 +460,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--frames N` | quit after N frames (such runs keep the window hidden and the sound off) |
 | `--show`, `--hidden` | show the window of a `--frames` run / hide any run |
 | `--turbo` | run without frame pacing |
-| `--input FILE` | play a recorded input script (`FRAME BUTTON DURATION` per line) |
+| `--input FILE` | play a recorded input script (`FRAME BUTTON DURATION` per line; `GBA_A`, `GBA_B`, `GBA_L`, `GBA_R` press the GBA radar's buttons) |
 | `--shot-every N`, `--shot-from N`, `--screenshot FILE` | write screenshots (to `shots/`; `--shot-from` skips the frames before N) |
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |
@@ -407,7 +479,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-settings` | an automated run that still uses the settings menu keys of `settings.ini` and the overlay (never writes the file) |
 | `--test-save` | as `--test-settings`, but the menu and the exit write `settings.ini` as in a played run (to test the file round trip in a scratch folder) |
 | `--test-save-all` | as `--test-save`, and every key counts as changed: the exit writes each one as it was read (the whole file's round trip) |
-| `--open-settings N` | as `--test-settings`, and opens the settings menu after frame N for 110 paused frames: shows each page and writes its window picture as `settings_menu_<page>.png` (graphics, capture, keyboard, gamepad, hotkeys, audio, gameplay, gameplay_end, about, about_end; `_end` is the page scrolled down), binds Tab to Walk and a controller's left shoulder to Z from synthetic events on the way (logged), then closes it. Then the pause key pauses the game with the fast-forward key held, the screenshot key saves a 4:3 picture into the screenshot folder, `settings_menu_paused.png` shows the "Paused" box, the fast-forward mark and the notification, and the pause key continues the game |
+| `--open-settings N` | as `--test-settings`, and opens the settings menu after frame N for 120 paused frames: shows each page and writes its window picture as `settings_menu_<page>.png` (graphics, capture, keyboard, gamepad, hotkeys, audio, gameplay, gameplay_end, gameplay_gba, about, about_end; `_end` is the page scrolled down, `gameplay_gba` the Gameplay page scrolled to the GBA radar), binds Tab to Walk and a controller's left shoulder to Z from synthetic events on the way (logged), then closes it. Then the pause key pauses the game with the fast-forward key held, the screenshot key saves a 4:3 picture into the screenshot folder, `settings_menu_paused.png` shows the "Paused" box, the fast-forward mark and the notification, and the pause key continues the game |
 | `--window-shot FILE` | write the window picture (picture options and overlay included) when the run ends |
 | `--glyphs SET` | the button prompt set for this run, also in automated runs (which otherwise always keep the game's own images): `automatic`, `gamecube`, `xbox`, `playstation`, `nintendo`, `keyboard`, or a controller family (`ps4`, `ps5`, `switch`, `switch2`, `wiiu`, ... as for `--test-pad-family`): that family's automatic prompts as the device used last |
 | `--glyph-sheet DIR` | writes every button image page (`gx_glyphs.cpp`) patched for every controller family with the default bindings, cropped and 4x (the help controller pages whole), as `DIR/<family>/<texture>[_<language>].png` (a file per language where the language's image or entries differ; `gamecube/` holds the originals), and quits |
@@ -418,6 +490,13 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--discord-pipe NAME` | Discord Rich Presence uses the pipes `\\.\pipe\NAME0` … `NAME9` (a test server such as `work/discord/fake_discord.py`) instead of Discord's `discord-ipc-N`; names starting with `discord-ipc` are refused |
 | `--discord-test` | starts the Discord client in an automated run, only together with `--discord-pipe`; without it the client stays off in every run, interactive ones included, so a test never reaches the real Discord; every presence text is logged |
 | `--discord-interval MS` | the least time between two activities sent to a `--discord-pipe` server (default 5000, Discord's limit) |
+| `--gba-radar MODE` | the GBA radar for this run, also in automated runs: `off`, `overlay`, `window` (automated runs never open the window: the GBA is connected, the corner picture stays off) or `headless` (connected, nothing shown) |
+| `--gba-port N` | the GBA's controller socket (2, 3 or 4) for this run |
+| `--gba-connect F` | after frame F the field menu's Treasure Radar choice (the game's start request, without the menu) |
+| `--gba-boot-frames N` | the program transfer takes N GBA frames (default 240, about 4 seconds) |
+| `--gba-shot FILE`, `--gba-shot-every N` | write the GBA screen (240×160) when the run ends / every N frames as `shots/gba_<frame>.png` |
+| `--gba-window-shot FILE` | write the radar window's picture (`gba_window_width` × `gba_window_height`) when the run ends; with `gba_radar=window` an automated run then opens the window hidden and reads the picture back from its renderer |
+| `--gba-log` | every link cable transfer, beep and zoom of the GBA in `mmxcm.log` |
 
 Saves go to `save/cardA/` next to the executable and the screenshot key's
 pictures to `screenshots/`; the log is written to

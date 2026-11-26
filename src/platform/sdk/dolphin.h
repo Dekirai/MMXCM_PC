@@ -307,8 +307,24 @@ s32 CARDSetStatusAsync(s32 chan, s32 fileNo, CARDStat* stat, CARDCallback callba
 // Port: completes queued asynchronous card operations (once per retrace).
 void card_process();
 
+// ----------------------------------------------------------------- si
+// Device types SIProbe reports for a controller port.
+enum : u32 {
+    SI_ERROR_NO_RESPONSE = 0x08,  // nothing connected
+    SI_ERROR_UNKNOWN = 0x40,
+    SI_ERROR_BUSY = 0x80,
+    SI_GC_CONTROLLER = 0x09000000,
+    SI_GBA = 0x00040000,
+};
+u32 SIProbe(s32 chan);
+
 // ---------------------------------------------------------------- gba
-enum { GBA_READY = 0, GBA_NOT_READY = 1, GBA_BUSY = 2 };
+// The Game Boy Advance on a controller port (gba_link.cpp: the port's virtual GBA, which only
+// exists while the player has the radar switched on in the settings).
+enum { GBA_READY = 0, GBA_NOT_READY = 1, GBA_BUSY = 2, GBA_JOYBOOT_ERR_INVALID = 4 };
+// The GBA's JOY status byte: RECV (a word from the GameCube not read yet), SEND (a word for the
+// GameCube waiting), PSF0 / PSF1 (set by the GBA program).
+enum : u8 { GBA_JSTAT_RECV = 0x02, GBA_JSTAT_SEND = 0x08, GBA_JSTAT_PSF0 = 0x10, GBA_JSTAT_PSF1 = 0x20 };
 typedef void (*GBACallback)(s32 chan, s32 ret);
 void GBAInit();
 s32 GBAGetStatus(s32 chan, u8* status);

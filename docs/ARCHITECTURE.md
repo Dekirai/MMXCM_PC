@@ -485,6 +485,71 @@ logs every frame, sends PING, ERROR replies, and drops and reopens the pipe
 like a Discord restart. A `--discord-test` run of the intro script gives the same
 screenshot as without it.
 
+## Game Boy Advance radar
+
+The game's link code (`gbaradar.o`: `gbaradar`, `DoProbe`, `DoCommunicate`
+and the JoyBoot callback, reconstructed by hand in
+`game/menu/menu_manual.cpp`) runs once per logic frame from `game_main`. The
+field menu's Treasure Radar sets `g_gbaRequest`; it then probes sockets 2 to 4
+for 100 frames each (`SIProbe`), resets the GBA and expects the radar program
+to offer the game code (JOY status PSF1 | SEND, `GBARead`), else sends the
+program with `GBAJoyBootAsync` and checks again; once the code went back
+(`GBAWrite`, status PSF0 | PSF1) it is linked and sends every frame four
+packets `{0, slot, x/1000, z/1000}` with the positions of the hidden item
+boxes the field registered (`entry_gba_item`), relative to the player and
+turned by the camera's yaw, or one "no items" packet outside the field. 25
+frames without a working link switch the radar off. `gba_itembox` and its
+sparkle only exist while `g_gbaPort >= 0 && g_gbaStatus >= 2`.
+
+Below the SDK calls the port has a virtual GBA (`platform/gba_link.cpp`),
+which only exists with `gba_radar` on, so with it off every probe finds
+nothing, as on a console without a GBA, and the link code only writes its
+own variables. The GBA runs its own 59.73 Hz frames on the emulated clock
+(`gba::process`, called from the video interrupt before `host_frame`): it
+waits in its boot ROM (JOY status 0), receives a program for a fixed time
+(`GBAGetProcessStatus` busy, then the SDK callback from the interrupt) and
+then runs the radar program. That program is rebuilt natively, not emulated
+(`platform/gba_radar.cpp`, comments name its routines by their GBA
+addresses): its interrupt handler's handshake and packet decoding (each word
+taken at once, slot positions times 10 in units of 100 game units), the
+watchdog and reset counter that hard-reset the GBA into the boot ROM after
+26 frames without a transfer or 30 resets, and its main loop: L/R zoom
+(levels 0, 2, 4), A/B brightness (palette factor (256 - 32 n) / 256), the
+blips around the player's arrow (per zoom level `x / 10`, `95 x / 600` and
+`y / 6`, `7 x / 30`), the display frame's animation, and the beep every
+`d / 10 + 16` frames with an m4a volume of `(500 (1200 - d) / 1200 + 4) / 4`
+for the nearest item `d` (beyond 1200 the original's value wraps around and a
+beep still playing turns loud; the port keeps it at 0). Its pictures and sounds come from the program
+image the game sent: the loader's LZ77 block (the boot ROM format) unpacks to
+0x1C998 bytes with 4bpp tiles, the maps of the two backgrounds, four
+palettes and two 8-bit samples at 15768 Hz; `render` draws mode 0 (BG1
+rings, sprites, BG0 frame on top, scrolled by 8 pixels) into 240×160 RGBA.
+An image whose unpacked block has another CRC-32 gets a procedural radar and
+synthesized beeps with the same logic. The beeps go through `audio::gba_*`,
+two voices mixed into the output.
+
+`platform/gba_view.cpp` shows it: `draw_overlay` after `gx_present`, in the
+corner of the picture rectangle `gx_present` used (`gx_present_rect`) or of
+the window (`place`: a whole multiple with nearest sampling, or in the bar
+beside a 4:3 picture scaled down to it with linear sampling), as a blended
+textured quad (`gx_draw_image`), before the Dear
+ImGui overlay, so the settings menu stays on top and `--window-shot`
+includes it; or a second SDL window with an SDL renderer of its own
+(Direct3D, else software, never OpenGL, so the game's context stays
+current), presented after the game's swap and from the pause loop. `host.cpp`
+routes that window's events to it, treats a focus on either window as the
+game's focus (pause and mute in the background; the hidden cursor follows the
+game's window only; a held fast-forward key survives the focus event, but SDL
+releases every held key when a window loses the focus, so it resumes with the
+key's repeat), quits on the game window's close request (SDL sends no quit
+while another window is open), and makes Back the GBA layer: with the radar
+on it opens the settings menu on release unless another button, a trigger or
+a stick was pushed meanwhile or an input of the layer was held
+(`input::gba_layer_used`). `input::gba_buttons` reads the GBA keys,
+the `--input` script's `GBA_*` presses and the layer, whose inputs it masks
+for the game until released. `host_read_pad` reports no controller in the
+GBA's socket.
+
 ## Sound
 
 The game talks to Capcom's sound driver (`snd/slib.cpp`, `CpCall_SndDriver`),

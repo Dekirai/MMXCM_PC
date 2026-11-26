@@ -51,7 +51,8 @@ void closed();
 // The "keep this display mode?" confirmation runs (the fullscreen hotkeys wait meanwhile).
 bool confirm_open();
 // --open-settings: "graphics", "audio", "keyboard", "gamepad", "hotkeys", "gameplay", "about" select
-// a page; "capture_walk" and "capture_pad_z" also start waiting for a binding (controls_menu.cpp).
+// a page ("<page>_end" scrolled to its end, "gameplay_gba" to the GBA radar's section);
+// "capture_walk" and "capture_pad_z" also start waiting for a binding (controls_menu.cpp).
 void test_action(const char* action);
 }  // namespace settings_menu
 
@@ -62,6 +63,7 @@ void reset_audio();
 void draw_gameplay();
 void reset_gameplay();
 void draw_about();
+void scroll_to_gba();  // --open-settings: the Gameplay page scrolls to the GBA radar's section
 }  // namespace settings_tabs
 
 // The Controls tab (controls_menu.cpp).

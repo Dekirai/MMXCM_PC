@@ -137,6 +137,29 @@ template <int H>
 std::string format_hotkey_list(const HostConfig& c) {
     return input::format_keys(c.controls.hotkeys[H].data(), input::kHotkeySlots);
 }
+// The GBA radar's controller layer (input.h GbaPadControl): the layer button (also Back) and the
+// inputs that press the GBA's buttons while it is held.
+template <int P, int C>
+bool parse_gba_pad(HostConfig& c, const std::string& v) {
+    auto& row = c.controls.profiles[P].gba[C];
+    if (C == input::kGbaLayer) {
+        input::PadSource s{};
+        if (!input::parse_gba_layer(v, s)) return false;
+        row = {};
+        row[0] = s;
+        return true;
+    }
+    return input::parse_pad(v, row.data(), input::kPadSlots);
+}
+template <int P, int C>
+std::string format_gba_pad(const HostConfig& c) {
+    const auto& row = c.controls.profiles[P].gba[C];
+    if (C == input::kGbaLayer) return input::format_gba_layer(row[0]);
+    return input::format_pad(row.data(), input::kPadSlots);
+}
+#define GBAPAD(profile, control, sources, comment) \
+    {{input::kGbaPadSettings[input::profile][input::control], sources, comment, Apply::Live, true}, \
+     parse_gba_pad<input::profile, input::control>, format_gba_pad<input::profile, input::control>}
 #define KEYS(control, keys, comment) \
     {{input::kKeySettings[input::control], keys, comment, Apply::Live, true}, parse_key_list<input::control>, \
      format_key_list<input::control>}
@@ -416,6 +439,80 @@ const Entry kEntries[] = {
       "marino and cinnamon to the Discord application first).",
       Apply::Live, true},
      BOOL_KEY(discordCharacterImages)},
+    // ---- the Game Boy Advance treasure radar (gba.h); off, no GBA is connected
+    {{"gba_radar", "off",
+      "Game Boy Advance treasure radar: off (no GBA connected), overlay (a picture in a corner of the game) or "
+      "window (a second window). Start it in the field menu: Treasure Radar (from chapter 4 on).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "overlay", "window"}, c.gbaRadar); },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "overlay", "window"};
+         return std::string(names[std::clamp(c.gbaRadar, 0, 2)]);
+     }},
+    {{"gba_port", "2", "GBA radar: the controller socket of the GBA (2, 3 or 4; the game searches them in this order).",
+      Apply::Live, true},
+     RANGE_KEY(gbaPort, 2, 4)},
+    {{"gba_overlay_corner", "top_right",
+      "GBA radar picture: its corner (top_left, top_right, bottom_left, bottom_right).", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"top_left", "top_right", "bottom_left", "bottom_right"}, c.gbaCorner);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"top_left", "top_right", "bottom_left", "bottom_right"};
+         return std::string(names[std::clamp(c.gbaCorner, 0, 3)]);
+     }},
+    {{"gba_overlay_scale", "0",
+      "GBA radar picture: its size, 0 (automatic: the largest whole multiple up to a quarter of the picture height, "
+      "at least 1x; fitted into the bar beside a 4:3 picture with anchor window) or 1 to 4 times the GBA screen "
+      "(240x160 pixels); every size at most half the picture's width and height.",
+      Apply::Live, true},
+     RANGE_KEY(gbaScale, 0, 4)},
+    {{"gba_overlay_opacity", "90", "GBA radar picture: opacity in percent (20 to 100).", Apply::Live, true},
+     RANGE_KEY(gbaOpacity, 20, 100)},
+    {{"gba_overlay_anchor", "picture",
+      "GBA radar picture: in the corner of the game picture (picture) or of the window (window; in the bar beside "
+      "a 4:3 picture in a wide window, where the automatic size fits it into the bar, down to half size).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"picture", "window"}, c.gbaAnchor); },
+     [](const HostConfig& c) { return std::string(c.gbaAnchor == 1 ? "window" : "picture"); }},
+    {{"gba_overlay_field_only", "1",
+      "GBA radar picture: only in the field (hidden in battles, menus and cut scenes, where it shows no items, and "
+      "while the field menu sends the program).",
+      Apply::Live, true},
+     BOOL_KEY(gbaFieldOnly)},
+    {{"gba_window_on_top", "0", "GBA radar window: always on top of other windows.", Apply::Live, true},
+     BOOL_KEY(gbaWindowOnTop)},
+    {{"gba_window_x", "", "GBA radar window: position and size (saved when the window was moved or resized).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_position(v, c.gbaWindowX); },
+     [](const HostConfig& c) { return format_position(c.gbaWindowX); }},
+    {{"gba_window_y", "", "", Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_position(v, c.gbaWindowY); },
+     [](const HostConfig& c) { return format_position(c.gbaWindowY); }},
+    {{"gba_window_width", "480", "", Apply::Live, true}, RANGE_KEY(gbaWindowWidth, 120, 8192)},
+    {{"gba_window_height", "320", "", Apply::Live, true}, RANGE_KEY(gbaWindowHeight, 80, 8192)},
+    {{"gba_sound", "1", "GBA radar: its beeps (faster and louder near a hidden item) and zoom clicks.", Apply::Live, true},
+     BOOL_KEY(gbaSound)},
+    {{"gba_volume", "100", "GBA radar: volume of its sounds in percent (0 to 100).", Apply::Live, true},
+     RANGE_KEY(gbaVolume, 0, 100)},
+    KEYS(kGbaA, "Keypad 3", "Keyboard, GBA radar A button (brighter picture)."),
+    KEYS(kGbaB, "Keypad 1", "Keyboard, GBA radar B button (darker picture)."),
+    KEYS(kGbaL, "Keypad 7", "Keyboard, GBA radar L button (zoom out)."),
+    KEYS(kGbaR, "Keypad 9", "Keyboard, GBA radar R button (zoom in)."),
+    GBAPAD(kProfileStandard, kGbaLayer, "back",
+           "Controller: held, the GBA radar's buttons below (back: Back then opens the settings menu when released "
+           "alone)."),
+    GBAPAD(kProfileStandard, kGbaPadA, "a", "Controller, GBA radar A while the layer button is held."),
+    GBAPAD(kProfileStandard, kGbaPadB, "b", "Controller, GBA radar B while the layer button is held."),
+    GBAPAD(kProfileStandard, kGbaPadL, "leftshoulder,lefttrigger", "Controller, GBA radar L while the layer button is held."),
+    GBAPAD(kProfileStandard, kGbaPadR, "rightshoulder,righttrigger",
+           "Controller, GBA radar R while the layer button is held."),
+    GBAPAD(kProfileGameCube, kGbaLayer, "",
+           "GameCube controllers: the GBA radar's layer button (empty: none; the keyboard keys work)."),
+    GBAPAD(kProfileGameCube, kGbaPadA, "a", "GameCube controllers, GBA radar A while the layer button is held."),
+    GBAPAD(kProfileGameCube, kGbaPadB, "x", "GameCube controllers, GBA radar B while the layer button is held."),
+    GBAPAD(kProfileGameCube, kGbaPadL, "lefttrigger", "GameCube controllers, GBA radar L while the layer button is held."),
+    GBAPAD(kProfileGameCube, kGbaPadR, "righttrigger", "GameCube controllers, GBA radar R while the layer button is held."),
     {{"dvd_timing", "0",
       "Loading takes as long as on the console: disc drive, memory card, sound uploads (default: near instant).",
       Apply::Restart, false},
@@ -430,6 +527,7 @@ const Entry kEntries[] = {
 #undef GCPAD
 #undef STICK
 #undef HOTKEY
+#undef GBAPAD
 
 constexpr size_t kCount = sizeof(kEntries) / sizeof(kEntries[0]);
 bool g_dirty[kCount] = {};

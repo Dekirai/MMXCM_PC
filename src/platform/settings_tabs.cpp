@@ -1,10 +1,12 @@
 // The Audio, Gameplay and About tabs of the settings menu. Every option applies as it is changed
 // (the host reads them each frame), except the language and the console loading times: the game
 // reads both while it runs, so a change is saved for the next start and the running game keeps
-// the old value (settings::set). Nothing here changes the game itself.
+// the old value (settings::set). Nothing here changes the game itself, except the GBA radar (a GBA
+// on a controller socket, as on a console).
 #include "common/log.h"
 #include "platform/audio.h"
 #include "platform/discord_presence.h"
+#include "platform/gba.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_present.h"
 #include "platform/host.h"
@@ -209,6 +211,26 @@ void draw_controls_overview() {
     for (const auto& button : buttons) controls_row(button.name, keys_text(button.control), pad_text(button.control));
     controls_row("D-pad", direction_keys_text(kDpadUp, kDpadLeft, kDpadDown, kDpadRight), dpad_pad_text());
     if (b.keys[kWalk][0]) controls_row("Walk (hold)", keys_text(kWalk), "-");
+    if (gba::state() != gba::State::kUnplugged) {
+        // the GBA radar's buttons: keys, and the controller layer (button held + input)
+        const Profile profile = active_profile();
+        const PadBindings& pb = b.profiles[profile];
+        const PadSource layer = pb.gba[kGbaLayer][0];
+        auto gba_pad = [&](int c) {
+            if (layer.kind == PadSource::kNone) return std::string("-");
+            std::string text;
+            for (const PadSource& s : pb.gba[c]) {
+                if (s.kind == PadSource::kNone) continue;
+                if (!text.empty()) text += ", ";
+                text += source_label(s, profile);
+            }
+            return text.empty() ? std::string("-") : source_label(layer, profile) + " + " + text;
+        };
+        controls_row("GBA radar A", keys_text(kGbaA), gba_pad(kGbaPadA));
+        controls_row("GBA radar B", keys_text(kGbaB), gba_pad(kGbaPadB));
+        controls_row("GBA radar L", keys_text(kGbaL), gba_pad(kGbaPadL));
+        controls_row("GBA radar R", keys_text(kGbaR), gba_pad(kGbaPadR));
+    }
     ImGui::EndTable();
 
     if (!ImGui::BeginTable("hotkeys", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) return;
@@ -275,6 +297,119 @@ void draw_audio() {
 void reset_audio() { reset_keys({"volume", "mute_in_background", "mute_fast_forward"}); }
 
 // ---- Gameplay
+
+namespace {
+
+int g_scrollGba = 0;  // --open-settings: menu frames that scroll the page to the GBA radar's section
+
+// The Game Boy Advance radar's section, the last one of the tab (gba.h).
+void draw_gba(HostConfig& c) {
+    if (g_scrollGba > 0) {
+        ImGui::SetScrollHereY(0.0f);
+        --g_scrollGba;
+    }
+    ImGui::SeparatorText("Game Boy Advance radar");
+    if (begin_options("gba")) {
+        const char* radarTip = "The treasure radar of the GameCube version: a Game Boy Advance on controller socket 2, 3 "
+                               "or 4 shows hidden items around Mega Man X and beeps faster the closer one is. With it on, "
+                               "the game finds a GBA there; start the radar in the field menu (Treasure Radar, from "
+                               "chapter 4 on). Off: no GBA is connected, as on a console without one.";
+        row("Radar", radarTip);
+        static const char* const modes[] = {"Off", "Picture in a corner", "Second window"};
+        // (a --gba-radar test switch shows and changes the mode of the run)
+        int mode = gba::mode();
+        if (combo("##gbaradar", mode, modes, 3, radarTip)) {
+            if (c.gbaTestMode >= 0) {
+                c.gbaTestMode = mode;
+            } else {
+                c.gbaRadar = mode;
+                settings::changed("gba_radar");
+            }
+            gba::apply_settings();
+        }
+        const bool on = mode != gba::kModeOff;
+        ImGui::BeginDisabled(!on);
+        const char* statusTip = "What the GBA is doing. The game sends it the radar program when you choose Treasure "
+                                "Radar in the field menu.";
+        row("Status", statusTip);
+        if (gba::linked()) ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.45f, 1.0f), "%s", gba::status_text());
+        else ImGui::TextWrapped("%s", gba::status_text());
+        tip(statusTip);
+        const char* portTip = "The controller socket the GBA is connected to. The game searches sockets 2, 3 and 4 in "
+                              "turn (about 1.7 seconds each), so socket 2 connects fastest.";
+        row("Controller socket", portTip);
+        static const char* const ports[] = {"Socket 2", "Socket 3", "Socket 4"};
+        int port = std::clamp(c.gbaPort, 2, 4) - 2;
+        if (combo("##gbaport", port, ports, 3, portTip)) {
+            c.gbaPort = port + 2;
+            settings::changed("gba_port");
+            gba::apply_settings();
+        }
+        const char* cornerTip = "Where the radar picture sits. In the field the bottom right corner covers the "
+                                "minimap; in battles (with Only in the field off) every corner covers part of the "
+                                "battle display. In exclusive fullscreen the window's radar shows here as well.";
+        row("Corner", cornerTip);
+        static const char* const corners[] = {"Top left", "Top right", "Bottom left", "Bottom right"};
+        if (combo("##gbacorner", c.gbaCorner, corners, 4, cornerTip)) settings::changed("gba_overlay_corner");
+        const char* sizeTip = "Automatic: the largest whole multiple of the GBA screen's 240x160 pixels up to a quarter "
+                              "of the picture height, at least 1x (with Place: Window beside a 4:3 picture, fitted into "
+                              "the bar). Every size is at most half the picture's width and height (3x needs a picture "
+                              "of 1440x960, 4x one of 1920x1280), so a smaller window shows it smaller; \"now\" says "
+                              "which size this window shows.";
+        row("Size", sizeTip);
+        static const char* const sizes[] = {"Automatic", "1x (240x160)", "2x (480x320)", "3x (720x480)", "4x (960x640)"};
+        if (combo("##gbascale", c.gbaScale, sizes, 5, sizeTip)) settings::changed("gba_overlay_scale");
+        if (const int percent = gba::overlay_percent(); mode == gba::kModeOverlay && percent > 0) {
+            ImGui::SameLine();
+            if (percent % 100 == 0) ImGui::TextDisabled("now %dx", percent / 100);
+            else ImGui::TextDisabled("now %d.%02dx", percent / 100, percent % 100);
+            tip(sizeTip);
+        }
+        const char* opacityTip = "How much of the game shows through the radar picture.";
+        row("Opacity", opacityTip);
+        if (ImGui::SliderInt("##gbaopacity", &c.gbaOpacity, 20, 100, "%d %%", ImGuiSliderFlags_AlwaysClamp))
+            settings::changed("gba_overlay_opacity");
+        tip(opacityTip);
+        const char* anchorTip = "In the corner of the game picture, or of the window. Beside a 4:3 picture in a wide "
+                                "window the window's corner lies in the black bar: the automatic size then fits the "
+                                "radar into the bar (down to half size). A narrower bar, or a fixed size larger than "
+                                "the bar, reaches into the game picture.";
+        row("Place", anchorTip);
+        static const char* const anchors[] = {"Game picture", "Window"};
+        if (combo("##gbaanchor", c.gbaAnchor, anchors, 2, anchorTip)) settings::changed("gba_overlay_anchor");
+        checkbox("Only in the field", "##gbafield", c.gbaFieldOnly, "gba_overlay_field_only",
+                 "The picture hides in battles, menus and cut scenes, where the radar shows no items, and "
+                 "while the field menu sends it the program (the menu shows the progress). Off, it stays there too; "
+                 "in battles every corner then covers part of the battle display.");
+        ImGui::EndDisabled();
+        ImGui::BeginDisabled(mode != gba::kModeWindow);
+        const char* topTip = "The radar window stays in front of other windows (for example beside a borderless "
+                             "fullscreen game). Closing the radar window shows the radar in the corner instead.";
+        row("Window always on top", topTip);
+        if (ImGui::Checkbox("##gbaontop", &c.gbaWindowOnTop)) {
+            settings::changed("gba_window_on_top");
+            gba::apply_settings();
+        }
+        tip(topTip);
+        ImGui::EndDisabled();
+        ImGui::BeginDisabled(!on);
+        checkbox("Sound", "##gbasound", c.gbaSound, "gba_sound",
+                 "The radar's beep, faster and louder the closer a hidden item is, and the click of its zoom.");
+        const char* volumeTip = "The volume of the radar's sounds (the master volume applies as well).";
+        row("Sound volume", volumeTip);
+        if (ImGui::SliderInt("##gbavolume", &c.gbaVolume, 0, 100, "%d %%", ImGuiSliderFlags_AlwaysClamp))
+            settings::changed("gba_volume");
+        tip(volumeTip);
+        ImGui::EndDisabled();
+        ImGui::EndTable();
+    }
+    note("The GBA's buttons: R zooms in, L zooms out, A makes the picture brighter, B darker. Keys and the "
+         "controller layer (hold Back) are set in Controls.");
+}
+
+}  // namespace
+
+void scroll_to_gba() { g_scrollGba = 4; }
 
 void draw_gameplay() {
     poll_folder();
@@ -430,13 +565,18 @@ void draw_gameplay() {
     }
     note("Visible on your Discord profile while activity sharing is on (Discord: User Settings, Activity Privacy, "
          "Share my activity). Turn Rich Presence off here to hide it.");
+
+    draw_gba(c);
 }
 
 void reset_gameplay() {
     reset_keys({"ff_mode", "ff_speed", "pause_on_focus_loss", "screenshot_folder", "screenshot_43", "show_fps",
                 "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",
-                "discord_names", "discord_character_images"});
+                "discord_names", "discord_character_images", "gba_radar", "gba_port", "gba_overlay_corner",
+                "gba_overlay_scale", "gba_overlay_opacity", "gba_overlay_anchor", "gba_overlay_field_only",
+                "gba_window_on_top", "gba_sound", "gba_volume"});
     discord_presence::apply_settings();
+    gba::apply_settings();
 }
 
 // ---- About

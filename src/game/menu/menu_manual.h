@@ -6,7 +6,7 @@
 void gbaradar();
 s32 DoCommunicate(u8* param);
 s32 DoProbe(u8* param);
-s32 sub_800976B8();
+void sub_800976B8(s32 chan, s32 ret);
 void entry_gba_item(f32 x, f32 z);
 void init_gbaradar_status();
 void init_gbaradar();

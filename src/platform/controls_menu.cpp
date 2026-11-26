@@ -31,8 +31,8 @@ using input::PadSource;
 
 constexpr u64 kCaptureMs = 5000;
 
-// What a row of binding slots belongs to.
-enum class Kind { None, Key, Pad, Hotkey };
+// What a row of binding slots belongs to (GbaPad: the GBA radar's controller layer).
+enum class Kind { None, Key, Pad, Hotkey, GbaPad };
 
 struct Capture {
     Kind kind = Kind::None;
@@ -50,14 +50,18 @@ int g_page = 0;  // the page shown: 0 Keyboard, 1 Gamepad, 2 Hotkeys
 input::Profile g_profile = input::kProfileStandard;
 
 int slot_count(Kind kind) {
-    return kind == Kind::Key ? input::kKeySlots : (kind == Kind::Pad ? input::kPadSlots : input::kHotkeySlots);
+    if (kind == Kind::Key) return input::kKeySlots;
+    return kind == Kind::Pad || kind == Kind::GbaPad ? input::kPadSlots : input::kHotkeySlots;
 }
+
+bool is_pad(Kind kind) { return kind == Kind::Pad || kind == Kind::GbaPad; }
 
 const char* setting_of(Kind kind, int index) {
     switch (kind) {
     case Kind::Key: return input::kKeySettings[index];
     case Kind::Pad: return input::kPadSettings[g_profile][index];
     case Kind::Hotkey: return input::kHotkeySettings[index];
+    case Kind::GbaPad: return input::kGbaPadSettings[g_profile][index];
     default: return "";
     }
 }
@@ -70,6 +74,9 @@ u16* keys_of(Kind kind, int index) {
 input::PadBindings& profile_bindings() { return host_config().controls.profiles[g_profile]; }
 
 PadSource* sources_of(int index) { return profile_bindings().pad[index].data(); }
+PadSource* sources_of(Kind kind, int index) {
+    return kind == Kind::GbaPad ? profile_bindings().gba[index].data() : sources_of(index);
+}
 
 u32 pushed_axes() {
     u32 bits = 0;
@@ -126,15 +133,15 @@ void bind_key(u16 scancode) {
 }
 
 void bind_pad(PadSource source) {
-    put(sources_of(g_capture.index), input::kPadSlots, g_capture.slot, source);
-    changed(Kind::Pad, g_capture.index);
+    put(sources_of(g_capture.kind, g_capture.index), input::kPadSlots, g_capture.slot, source);
+    changed(g_capture.kind, g_capture.index);
     end_capture();
 }
 
 void clear_slot(Kind kind, int index, int slot) {
-    if (kind == Kind::Pad) {
-        sources_of(index)[slot] = {};
-        compact(sources_of(index), input::kPadSlots);
+    if (is_pad(kind)) {
+        sources_of(kind, index)[slot] = {};
+        compact(sources_of(kind, index), input::kPadSlots);
     } else {
         keys_of(kind, index)[slot] = 0;
         compact(keys_of(kind, index), slot_count(kind));
@@ -185,6 +192,18 @@ std::string pad_users(PadSource s, int index) {
     return users;
 }
 
+// What else an input of the GBA layer is bound to among the layer's buttons (the layer shadows the game's
+// bindings while it is held, so those are no conflict).
+std::string gba_pad_users(PadSource s, int index) {
+    const input::PadBindings& b = profile_bindings();
+    static const char* const names[input::kGbaPadCount] = {"GBA layer", "GBA A", "GBA B", "GBA L", "GBA R"};
+    std::string users;
+    for (int c = input::kGbaPadA; c < input::kGbaPadCount; ++c)
+        if (c != index && std::find(b.gba[c].begin(), b.gba[c].end(), s) != b.gba[c].end()) add_name(users, names[c]);
+    if (b.gba[input::kGbaLayer][0] == s) add_name(users, names[input::kGbaLayer]);
+    return users;
+}
+
 // ---- binding slots: a table of label + one column per slot
 
 bool begin_slots(const char* id, int count) {
@@ -209,12 +228,12 @@ void slot_row(const char* label, const char* tooltip, Kind kind, int index) {
         ImGui::PushID(i);
         std::string text, users;
         bool empty = true;
-        if (kind == Kind::Pad) {
-            const PadSource s = sources_of(index)[i];
+        if (is_pad(kind)) {
+            const PadSource s = sources_of(kind, index)[i];
             empty = s.kind == PadSource::kNone;
             if (!empty) {
                 text = input::source_label(s, g_profile);
-                users = pad_users(s, index);
+                users = kind == Kind::GbaPad ? gba_pad_users(s, index) : pad_users(s, index);
             }
         } else {
             const u16 sc = keys_of(kind, index)[i];
@@ -229,7 +248,7 @@ void slot_row(const char* label, const char* tooltip, Kind kind, int index) {
             const u64 now = SDL_GetTicks();
             const int left = now >= g_capture.until ? 0 : static_cast<int>((g_capture.until - now + 999) / 1000);
             char wait[64];
-            std::snprintf(wait, sizeof(wait), "%s (%d)", kind == Kind::Pad ? "Press a button" : "Press a key", left);
+            std::snprintf(wait, sizeof(wait), "%s (%d)", is_pad(kind) ? "Press a button" : "Press a key", left);
             text = wait;
         } else if (empty) {
             text = "-";
@@ -256,7 +275,7 @@ void slot_row(const char* label, const char* tooltip, Kind kind, int index) {
         else if (!users.empty())
             ImGui::SetItemTooltip("Also bound to: %s", users.c_str());
         else
-            ImGui::SetItemTooltip("%s", kind == Kind::Pad ? "Click, then press a controller button or push a stick or "
+            ImGui::SetItemTooltip("%s", is_pad(kind) ? "Click, then press a controller button or push a stick or "
                                                              "trigger."
                                                            : "Click, then press a key.");
         if (!empty && !waiting) {
@@ -301,6 +320,7 @@ void reset_gamepad() {
         reset_keys(input::kStickSettings[p], 2);
     }
     reset_keys(input::kPadOtherSettings, static_cast<int>(std::size(input::kPadOtherSettings)));
+    for (int p = 0; p < input::kProfileCount; ++p) reset_keys(input::kGbaPadSettings[p], input::kGbaPadCount);
     input::use_device();
 }
 
@@ -339,13 +359,80 @@ void draw_keyboard() {
     slot_section("Buttons", "##kb_buttons", Kind::Key, buttons, 8);
     slot_section("D-pad", "##kb_dpad", Kind::Key, dpad, 4);
     slot_section("C stick", "##kb_cstick", Kind::Key, cstick, 4);
+    static const RowDef gba[] = {
+        {kGbaA, "A", "The GBA radar's A button: a brighter picture."},
+        {kGbaB, "B", "The GBA radar's B button: a darker picture."},
+        {kGbaL, "L", "The GBA radar's L button: zoom out."},
+        {kGbaR, "R", "The GBA radar's R button: zoom in."},
+    };
+    slot_section("Game Boy Advance radar", "##kb_gba", Kind::Key, gba, 4);
     ImGui::Spacing();
     if (ImGui::Button("Reset keyboard")) reset_keyboard();
     ImGui::SetItemTooltip("The original keys: WASD / arrows, Enter / Space / K, Backspace / L, J, I, Escape, Z, Q, "
-                          "E and the numpad's 8 / 2 / 4 / 6.");
+                          "E and the numpad's 8 / 2 / 4 / 6; for the GBA radar the numpad's 3 / 1 / 7 / 9.");
 }
 
 // ---- Gamepad
+
+// The GBA radar's controller layer: a button to hold (Back by default, which then opens this menu
+// when released alone) and the inputs that press the GBA's buttons meanwhile.
+void draw_gba_layer() {
+    using namespace input;
+    ImGui::SeparatorText("Game Boy Advance radar");
+    PadBindings& pb = profile_bindings();
+    struct Choice {
+        const char* label;
+        u8 button;
+    };
+    static const Choice choices[] = {
+        {"None (keyboard only)", 0xFF},
+        {"Back / View / Select / Minus", SDL_GAMEPAD_BUTTON_BACK},
+        {"Left shoulder", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER},
+        {"Right shoulder", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER},
+        {"Left stick click", SDL_GAMEPAD_BUTTON_LEFT_STICK},
+        {"Right stick click", SDL_GAMEPAD_BUTTON_RIGHT_STICK},
+        {"Share / Capture (misc1)", SDL_GAMEPAD_BUTTON_MISC1},
+    };
+    const PadSource layer = pb.gba[kGbaLayer][0];
+    int now = -1;
+    for (int i = 0; i < static_cast<int>(std::size(choices)); ++i) {
+        const PadSource s = choices[i].button == 0xFF ? PadSource{}
+                                                      : PadSource{PadSource::kButton, choices[i].button};
+        if (s == layer) now = i;
+    }
+    const std::string other = now < 0 ? input::source_label(layer, g_profile) : std::string();
+    if (begin_options("##gba_layer")) {
+        const char* layerTip = "While this button is held, the inputs below press the GBA radar's buttons and the "
+                               "game does not see them. Back stays free for this menu: it opens it when released "
+                               "without another button.";
+        row("Layer button (hold)", layerTip);
+        if (ImGui::BeginCombo("##gbalayer", now >= 0 ? choices[now].label : other.c_str())) {
+            for (int i = 0; i < static_cast<int>(std::size(choices)); ++i)
+                if (ImGui::Selectable(choices[i].label, i == now)) {
+                    pb.gba[kGbaLayer] = {};
+                    if (choices[i].button != 0xFF) pb.gba[kGbaLayer][0] = {PadSource::kButton, choices[i].button};
+                    changed(Kind::GbaPad, kGbaLayer);
+                }
+            ImGui::EndCombo();
+        }
+        tip(layerTip);
+        const std::string users = layer.kind == PadSource::kNone ? std::string() : pad_users(layer, -1);
+        if (!users.empty()) warning_row(("The layer button is also bound to: " + users + ".").c_str());
+        ImGui::EndTable();
+    }
+    static const RowDef rows[] = {
+        {kGbaPadA, "A", "With the layer button held: the GBA's A (a brighter picture)."},
+        {kGbaPadB, "B", "With the layer button held: the GBA's B (a darker picture)."},
+        {kGbaPadL, "L", "With the layer button held: the GBA's L (zoom out)."},
+        {kGbaPadR, "R", "With the layer button held: the GBA's R (zoom in)."},
+    };
+    ImGui::BeginDisabled(layer.kind == PadSource::kNone);
+    if (begin_slots("##pad_gba", input::kPadSlots)) {
+        for (const RowDef& r : rows) slot_row(r.label, r.tooltip, Kind::GbaPad, r.control);
+        ImGui::EndTable();
+    }
+    ImGui::EndDisabled();
+}
 
 // The face buttons for A, B, X and Y.
 const SDL_GamepadButton kXboxLayout[4] = {SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_WEST,
@@ -586,6 +673,7 @@ void draw_gamepad() {
     };
     slot_section("Buttons", "##pad_buttons", Kind::Pad, buttons, 8);
     slot_section("D-pad", "##pad_dpad", Kind::Pad, dpad, 4);
+    draw_gba_layer();
     ImGui::Spacing();
     if (ImGui::Button("Reset gamepad")) reset_gamepad();
     ImGui::SetItemTooltip("The original mapping for both kinds of controllers: Xbox positions (GameCube controllers "
@@ -679,7 +767,7 @@ bool capture_event(const SDL_Event& ev) {
     switch (ev.type) {
     case SDL_EVENT_KEY_DOWN: {
         if (ev.key.repeat) return true;  // held since before the wait (the key that started it)
-        if (g_capture.kind == Kind::Pad) {
+        if (is_pad(g_capture.kind)) {
             end_capture();
             return true;
         }
@@ -689,7 +777,7 @@ bool capture_event(const SDL_Event& ev) {
     }
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
         if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE) return true;  // Steam and the Game Bar use it
-        if (g_capture.kind != Kind::Pad) {
+        if (!is_pad(g_capture.kind)) {
             end_capture();
             return true;
         }
@@ -701,7 +789,7 @@ bool capture_event(const SDL_Event& ev) {
         return true;
     }
     case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
-        if (g_capture.kind != Kind::Pad) return true;
+        if (!is_pad(g_capture.kind)) return true;
         const int axis = ev.gaxis.axis, value = ev.gaxis.value;
         const u32 bit = 1u << axis;
         if (g_capture.heldAxes & bit) {

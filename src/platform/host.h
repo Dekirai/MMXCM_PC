@@ -70,6 +70,26 @@ struct HostConfig {
     bool discordPresence = true;         // Discord Rich Presence (discord_presence.h; never in automated runs)
     int discordNames = 0;                // names in the presence: 0 English, 1 the language the game runs in
     bool discordCharacterImages = false; // small image of the party leader (art assets the player uploaded)
+    // The Game Boy Advance radar (gba.h): how it is shown (0 off: no GBA connected, 1 a picture in a
+    // corner of the game picture, 2 a second window), the controller socket of the GBA (2..4), the
+    // corner picture's corner (0 top left, 1 top right, 2 bottom left, 3 bottom right), size (0
+    // automatic, else 1..4 times 240x160), opacity (percent), place (0 the game picture's corner, 1
+    // the window's) and whether it only shows in the field; the window's place, size and "always on
+    // top"; the GBA's beeps and their volume (percent).
+    int gbaRadar = 0;
+    int gbaPort = 2;
+    int gbaCorner = 1;
+    int gbaScale = 0;
+    int gbaOpacity = 90;
+    int gbaAnchor = 0;
+    bool gbaFieldOnly = true;
+    int gbaWindowX = kNoWindowPos;
+    int gbaWindowY = kNoWindowPos;
+    int gbaWindowWidth = 480;
+    int gbaWindowHeight = 320;
+    bool gbaWindowOnTop = false;
+    bool gbaSound = true;
+    int gbaVolume = 100;
 
     // Run kind and test switches (command line only).
     bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
@@ -96,6 +116,15 @@ struct HostConfig {
                                  // together with --discord-pipe: tests never reach the real Discord)
     int discordInterval = 0;     // --discord-interval MS: least time between two activities sent to a
                                  // test pipe (0: Discord's 5 s; ignored without --discord-pipe)
+    // GBA radar test switches (gba_view.cpp; automated runs never open the radar window)
+    int gbaTestMode = -1;        // --gba-radar off|overlay|window|headless (-1: the setting; 3 headless)
+    int gbaTestPort = 0;         // --gba-port N: the GBA's socket 2..4
+    int gbaConnectFrame = -1;    // --gba-connect F: after frame F the field menu's "Treasure Radar" choice
+    int gbaBootFrames = 0;       // --gba-boot-frames N: the program transfer's length in GBA frames
+    std::string gbaShot;         // --gba-shot FILE: the GBA screen (240x160) at exit
+    int gbaShotEvery = 0;        // --gba-shot-every N: shots/gba_<frame>.png every N frames
+    std::string gbaWindowShot;   // --gba-window-shot FILE: what the radar window shows, at exit
+    bool gbaLog = false;         // --gba-log: every JOY bus transfer in the log
 };
 
 HostConfig& host_config();
@@ -110,6 +139,8 @@ u32 host_frame_count();
 struct PADStatus;
 void host_read_pad(int chan, PADStatus* status);
 void host_rumble(int chan, bool on);
+// A controller is in pad channel 0..3 (SIProbe).
+bool host_pad_connected(int chan);
 
 // Path of a file on the disc (relative to files/).
 std::filesystem::path host_disc_path(const char* name);

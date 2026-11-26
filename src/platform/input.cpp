@@ -4,6 +4,7 @@
 #include "platform/input.h"
 
 #include "common/log.h"
+#include "platform/gba.h"
 #include "platform/host.h"
 #include "platform/sdk/dolphin.h"
 
@@ -80,6 +81,7 @@ struct ScriptEvent {
     u16 buttons;
     s8 stickX, stickY;
     u32 duration;
+    u16 gba;  // GBA radar buttons (gba::Key bits)
 };
 std::vector<ScriptEvent> g_script;
 
@@ -108,7 +110,8 @@ const char* const kControlNames[kControlCount] = {
     "A", "B", "X", "Y", "Start", "Z", "L", "R",
     "D-pad up", "D-pad down", "D-pad left", "D-pad right",
     "Control stick up", "Control stick down", "Control stick left", "Control stick right",
-    "C stick up", "C stick down", "C stick left", "C stick right", "Walk"};
+    "C stick up", "C stick down", "C stick left", "C stick right", "Walk",
+    "GBA A", "GBA B", "GBA L", "GBA R"};
 const char* const kHotkeyNames[kHotkeyCount] = {"Fast-forward", "Screenshot", "Fullscreen", "Pause"};
 
 // The PADStatus bit of each GameCube input that has one (in Control order).
@@ -883,6 +886,21 @@ std::string format_pad(const PadSource* sources, int slots) {
     return out;
 }
 
+bool parse_gba_layer(const std::string& text, PadSource& source) {
+    const std::string t = trim(text);
+    if (t.empty()) {
+        source = {};
+        return true;
+    }
+    if (same_text(t, "back")) {
+        source = {PadSource::kButton, static_cast<u8>(SDL_GAMEPAD_BUTTON_BACK)};
+        return true;
+    }
+    return parse_source(t, source);
+}
+
+std::string format_gba_layer(PadSource source) { return source.kind == PadSource::kNone ? std::string() : source_name(source); }
+
 bool parse_guid(const std::string& text) {
     if (text.empty()) return true;
     return text.size() == 32 &&
@@ -1026,7 +1044,8 @@ void note_event(const SDL_Event& ev) {
         if (ev.key.repeat) break;
         const u16 sc = static_cast<u16>(ev.key.scancode);
         const Bindings& bind = host_config().controls;
-        const bool plays = std::any_of(bind.keys.begin(), bind.keys.end(), [&](const std::array<u16, kKeySlots>& keys) {
+        // (the GBA radar's keys are no game input)
+        const bool plays = std::any_of(bind.keys.begin(), bind.keys.begin() + kGbaA, [&](const std::array<u16, kKeySlots>& keys) {
             return std::find(keys.begin(), keys.end(), sc) != keys.end();
         });
         if (!plays || sc == 0) break;
@@ -1094,6 +1113,65 @@ Family active_family() {
 }
 
 Profile active_profile() { return profile_of(binding_family(active_family())); }
+
+// ---- the GBA radar's buttons
+
+namespace {
+bool g_gbaLayerUsed = false;  // an input of the GBA layer pressed a GBA button (gba_layer_used)
+
+// The GBA layer of player 1's controller: while its button is held, the GBA bits of the layer's
+// inputs that are pressed, each masked for the game until it is released.
+u16 gba_layer() {
+    SDL_Gamepad* pad = g_pads[0];
+    if (!pad) return 0;
+    const Profile profile = profile_of(g_info[0].family);
+    const PadBindings& pb = host_config().controls.profiles[profile];
+    const bool swap = profile == kProfileStandard && swaps_faces(g_info[0].family);
+    auto pressed = [&](PadSource s) {
+        if (s.kind == PadSource::kButton) return SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(s.index));
+        if (s.kind == PadSource::kNone) return false;
+        const Sint16 v = SDL_GetGamepadAxis(pad, static_cast<SDL_GamepadAxis>(s.index));
+        return (s.kind == PadSource::kAxisMinus ? -v : v) > kCaptureThreshold;
+    };
+    if (!pressed(pb.gba[kGbaLayer][0])) return 0;
+    static const u16 kPadBits[kGbaPadCount] = {0, 0x001, 0x002, 0x200, 0x100};
+    u16 keys = 0;
+    for (int c = kGbaPadA; c < kGbaPadCount; ++c)
+        for (const PadSource& bound : pb.gba[c]) {
+            const PadSource src = swap ? physical_source(bound, g_info[0].family) : bound;
+            if (src.kind == PadSource::kNone || !pressed(src)) continue;
+            keys |= kPadBits[c];
+            if (src.kind == PadSource::kButton) g_maskedButtons[0] |= 1u << src.index;
+            else g_maskedAxes[0] = static_cast<u8>(g_maskedAxes[0] | (1u << src.index));
+        }
+    if (keys) g_gbaLayerUsed = true;
+    return keys;
+}
+}  // namespace
+
+bool gba_layer_used() {
+    const bool used = g_gbaLayerUsed;
+    g_gbaLayerUsed = false;
+    return used;
+}
+
+u16 gba_buttons(u32 frame) {
+    const Bindings& bind = host_config().controls;
+    u16 keys = 0;
+    const bool* k = keyboard_state();
+    static const u16 kKeyBits[4] = {0x001, 0x002, 0x200, 0x100};  // A, B, L, R
+    for (int c = kGbaA; c <= kGbaR; ++c)
+        for (u16 sc : bind.keys[c])
+            if (sc && k[sc]) keys |= kKeyBits[c - kGbaA];
+    for (const ScriptEvent& e : g_script)
+        if (frame >= e.frame && frame < e.frame + e.duration) keys |= e.gba;
+    return keys | gba_layer();
+}
+
+bool gba_layer_is_back(u32 joystickId) {
+    const PadSource layer = host_config().controls.profiles[profile_of(family_of_id(joystickId))].gba[kGbaLayer][0];
+    return layer == PadSource{PadSource::kButton, static_cast<u8>(SDL_GAMEPAD_BUTTON_BACK)};
+}
 
 // ---- button prompts
 
@@ -1286,6 +1364,9 @@ void load_script(const std::string& path) {
                 std::sscanf(part.c_str() + 6, "%d,%d", &x, &y);
                 e.stickX = static_cast<s8>(x);
                 e.stickY = static_cast<s8>(y);
+            } else if (part.rfind("GBA_", 0) == 0) {
+                const std::string k = part.substr(4);
+                e.gba |= k == "A" ? 0x001 : k == "B" ? 0x002 : k == "R" ? 0x100 : k == "L" ? 0x200 : 0;
             } else {
                 e.buttons |= button_from_name(part);
             }
@@ -1347,15 +1428,20 @@ void host_mask_held_inputs() {
     }
 }
 
+bool host_pad_connected(int chan) { return chan >= 0 && chan < 4 && input::g_pads[chan] != nullptr; }
+
 void host_read_pad(int chan, PADStatus* s) {
     using namespace input;
     SDL_Gamepad* pad = g_pads[chan];
-    if (chan != 0 && !pad) {
+    // (the radar's virtual GBA sits in that socket: the pad library sees no controller there)
+    if ((chan != 0 && !pad) || chan == gba::channel()) {
         std::memset(s, 0, sizeof(*s));
         s->err = -1;  // PAD_ERR_NO_CONTROLLER
         return;
     }
     const bool* keys = chan == 0 ? keyboard_state() : nullptr;
+    // the GBA radar's controller layer: its inputs pressed right now never reach the game
+    if (chan == 0 && pad && gba::state() != gba::State::kUnplugged) gba_layer();
     PadState st;
     if (pad) read_pad_state(chan, pad, st);
     compose(chan, keys, pad ? &st : nullptr, host_frame_count(), s);

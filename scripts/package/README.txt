@@ -36,6 +36,7 @@ Controls
   L / R           Q / E                    left / right trigger
   Z               Z                        right shoulder
   D-pad           numpad 8 / 2 / 4 / 6     D-pad
+  GBA A/B/L/R     numpad 3 / 1 / 7 / 9     hold Back + A / B / LB / RB
 
   F1 or the controller's Back button: settings menu
   (GameCube controller: hold Z, then Start, for a second)
@@ -93,10 +94,29 @@ closes it and saves the changes in settings.ini.
   background; the screenshot folder and picture size; a frame rate display,
   notifications, hiding the mouse cursor, remembering the window; the
   language and the console's loading times (both apply at the next start);
-  Discord Rich Presence (below). None of these change the game itself.
+  Discord Rich Presence and the Game Boy Advance radar (below). Only the
+  radar changes the game itself, as a GBA on a console does.
   About: version, graphics card, buttons that open the game data, save,
   screenshot and log folders and settings.ini, and the current controls.
 All keys are also explained in settings.ini itself.
+
+Game Boy Advance treasure radar
+-------------------------------
+On the GameCube the game could send a radar program to a Game Boy Advance
+on controller socket 2, 3 or 4; the GBA then showed hidden item boxes near
+Mega Man X and beeped faster the closer one was. The port has that GBA
+built in: settings menu, Gameplay, Game Boy Advance radar: "Picture in a
+corner" or "Second window" (gba_radar=overlay / window). Then, from chapter
+4 on, choose Treasure Radar in the field menu (Y): the game finds the GBA,
+sends it the program (a few seconds) and the hidden boxes appear in the
+areas - walk up to one and open it. Off (the default), no GBA is connected,
+as on a console without one. The GBA's buttons: R zooms in, L zooms out, A
+makes the picture brighter, B darker - numpad 9 / 7 / 3 / 1 on the keyboard,
+or hold Back on a controller and press the right / left shoulder (or
+trigger), A or B (Back alone still opens the settings menu). Corner, size,
+opacity, the window, the sound and the buttons can be changed in the
+settings menu (Gameplay, Controls). The radar's pictures and sounds are read
+from your game data.
 
 Discord
 -------

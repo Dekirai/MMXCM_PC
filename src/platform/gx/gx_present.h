@@ -27,6 +27,13 @@ struct PresentOptions {
 // Draws the last display copy into the window's default framebuffer (or into `target`, a
 // framebuffer of the window's size made by gx_offscreen_target).
 void gx_present(int windowW, int windowH, const PresentOptions& options, unsigned target = 0);
+// Where the last gx_present put the picture: x, y from the window's top left, in window pixels.
+void gx_present_rect(int& x, int& y, int& w, int& h);
+// Draws a top-down RGBA8 image (width x height) over the window output at (x, y, w, h) (window
+// pixels from the top left, the window's size windowW x windowH) with `opacity` (0..1) and nearest
+// or bilinear sampling, into `target` (0 = the window). The GBA radar's corner picture.
+void gx_draw_image(const u8* rgba, int width, int height, int x, int y, int w, int h, int windowW, int windowH,
+                   float opacity, bool nearest, unsigned target = 0);
 // Reads the last display copy (bottom-up rows, RGBA8).
 void gx_screenshot_xfb(std::vector<u8>& rgba, int& w, int& h);
 // Draws a top-down RGBA8 image into the EFB rectangle (x, y, w, h) in

@@ -44,6 +44,13 @@ MMX_BSS(s32, g_resetState, 0x804A3908);
 MMX_BSS(s32, g_word390C, 0x804A390C);
 MMX_BSS(s32, g_word3910, 0x804A3910);
 MMX_BSS(s32, g_word3914, 0x804A3914);
+// gbaradar.o: the Game Boy Advance treasure radar on a controller port (menu_manual.cpp)
+MMX_BSS(s32, g_gbaStatus, 0x804A3918);   // 0 off, 1 sending the program, 2 just activated, 3 was on (on: >= 2)
+MMX_BSS(s32, g_gbaPort, 0x804A391C);     // channel 1..3 (sockets 2..4), -1 none; 4 ends a search
+MMX_BSS(s32, g_gbaSearch, 0x804A3920);   // frames on the socket being searched (100 each)
+MMX_BSS(s32, g_gbaLost, 0x804A3924);     // frames without a working link (25: off)
+MMX_BSS(s32, g_gbaRequest, 0x804A3928);  // 0 keep the link, 1 the menu asks to start, 2 searching
+MMX_BSS(s32, g_gbaNoProbe, 0x804A392C);  // 1: an idle channel is not probed
 MMX_BSS(s32, g_discError, 0x804A3930);
 MMX_BSS(s32, g_language, 0x804A3934);      // 0 English, 1 French, 2 German, -1 ask
 MMX_BSS(s32, g_mode60Hz, 0x804A3938);

@@ -2,6 +2,7 @@
 #include "platform/sdk/dolphin.h"
 
 #include "common/log.h"
+#include "platform/gba.h"
 #include "platform/host.h"
 
 #include <algorithm>
@@ -273,6 +274,7 @@ void retrace() {
     }
     dvd_process();
     card_process();
+    gba::process();  // the virtual GBA's frames (nothing while none is connected)
     host_frame();
     ++g_retraceCount;
 }

@@ -26,8 +26,17 @@ struct Queue {
     std::deque<s16> pcm;  // interleaved stereo
 };
 
+// A GBA sound (audio::gba_*).
+struct GbaVoice {
+    std::vector<float> pcm;
+    double step = 0.0;  // source samples per output frame
+    double pos = -1.0;  // < 0: not playing
+    float gain = 0.0f;
+};
+
 std::mutex g_lock;
 Queue g_queue;
+GbaVoice g_gba[2];
 std::deque<s16> g_output;  // DSP output, interleaved stereo at kRate
 SDL_AudioStream* g_out = nullptr;
 std::vector<float> g_mix;
@@ -58,6 +67,22 @@ void mix(float* out, int frames) {
                 g_queue.pcm.pop_front();
                 g_queue.pos -= 1.0;
             }
+        }
+    }
+    for (GbaVoice& v : g_gba) {
+        // (the GBA's mono speaker on both channels, linearly interpolated)
+        const size_t n = v.pcm.size();
+        for (int i = 0; i < frames && v.pos >= 0.0; ++i) {
+            const size_t k = static_cast<size_t>(v.pos);
+            if (k + 1 >= n) {
+                v.pos = -1.0;
+                break;
+            }
+            const float f = static_cast<float>(v.pos - static_cast<double>(k));
+            const float s = (v.pcm[k] + (v.pcm[k + 1] - v.pcm[k]) * f) * v.gain;
+            out[2 * i] += s;
+            out[2 * i + 1] += s;
+            v.pos += v.step;
         }
     }
     for (int i = 0; i < frames * 2; ++i) out[i] = std::clamp(out[i], -1.0f, 1.0f);
@@ -186,6 +211,34 @@ void queue_push(const s16* stereo, u32 frames) {
 void queue_stop() {
     std::lock_guard<std::mutex> guard(g_lock);
     g_queue = Queue{};
+}
+
+void gba_sample(int voice, const s8* pcm, u32 samples, u32 rate) {
+    if (voice < 0 || voice > 1) return;
+    std::lock_guard<std::mutex> guard(g_lock);
+    GbaVoice& v = g_gba[voice];
+    v.pcm.resize(samples);
+    for (u32 i = 0; i < samples; ++i) v.pcm[i] = pcm[i] / 128.0f;
+    v.step = static_cast<double>(rate) / kRate;
+    v.pos = -1.0;
+}
+
+void gba_play(int voice, float gain) {
+    if (voice < 0 || voice > 1) return;
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_gba[voice].pos = 0.0;
+    g_gba[voice].gain = gain;
+}
+
+void gba_gain(int voice, float gain) {
+    if (voice < 0 || voice > 1) return;
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_gba[voice].gain = gain;
+}
+
+void gba_stop() {
+    std::lock_guard<std::mutex> guard(g_lock);
+    for (GbaVoice& v : g_gba) v.pos = -1.0;
 }
 
 }  // namespace audio

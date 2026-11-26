@@ -7,6 +7,7 @@
 #include "platform/audio.h"
 #include "platform/disc_image.h"
 #include "platform/discord_presence.h"
+#include "platform/gba.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_glyphs.h"
 #include "platform/gx/gx_present.h"
@@ -55,6 +56,8 @@ int g_requestedMsaa = 1;
 int g_testMenuFrame = -1;  // --open-settings: paused menu frames so far (-1: not running)
 bool g_pauseKey = false;   // paused with the pause key
 bool g_focused = true;     // the window has the keyboard focus (as far as focus events said)
+bool g_backHeld = false;   // Back is held as the GBA radar's layer button (the menu opens on release)
+bool g_backUsed = false;   // ... and another button was pressed meanwhile
 bool g_cursorHidden = false;
 u64 g_mouseMoved = 0;      // SDL_GetTicks of the last mouse motion (hide_cursor)
 SDL_Rect g_windowRect{kNoWindowPos, kNoWindowPos, 0, 0};  // last normal window position and size
@@ -110,6 +113,7 @@ bool save_window_shot(const std::string& path) {
     if (w <= 0 || h <= 0) return false;
     const unsigned target = gx_offscreen_target(w, h);
     gx_present(w, h, present_options(), target);
+    gba::draw_overlay(w, h, target);
     overlay::frame();
     overlay::render(target);
     std::vector<u8> rgba;
@@ -141,6 +145,7 @@ void shutdown() {
     // (a start that fails before the renderer exists has nothing to save)
     if (!g_config.screenshotPath.empty() && g_context) save_screenshot(g_config.screenshotPath);
     if (!g_config.windowShot.empty() && g_context) save_window_shot(g_config.windowShot);
+    gba::shutdown();  // (the radar window's place for settings.ini, the GBA test shots)
     remember_window();
     if (settings::dirty()) {
         std::string error;
@@ -219,10 +224,12 @@ void present_window() {
     int w = 0, h = 0;
     SDL_GetWindowSizeInPixels(g_window, &w, &h);
     gx_present(w, h, present_options());
+    gba::draw_overlay(w, h, 0);  // the GBA radar's corner picture, under the settings menu
     overlay::frame();
     overlay::render(0);
     update_swap_interval();
     SDL_GL_SwapWindow(g_window);
+    gba::present_window();
 }
 
 // host_msaa_level, and a level below wanted is logged (prefix: where it came from).
@@ -392,12 +399,19 @@ void key_down(const SDL_Event& ev) {
     }
 }
 
-// The window got or lost the keyboard focus: pause_on_focus_loss, mute_in_background, hide_cursor.
+// The game's window or the GBA radar's window has the keyboard focus.
+bool app_focused() { return g_focused || gba::window_focused(); }
+
+// The game's window (`focused`) or the GBA radar's window got or lost the keyboard focus:
+// pause_on_focus_loss and mute_in_background follow either window, hide_cursor the game's window
+// only (over the radar window the cursor stays visible).
 void focus_changed(bool focused) {
     g_focused = focused;
     g_mouseMoved = SDL_GetTicks();
-    // (a held fast-forward key can miss its release while another window has the focus)
-    if (g_config.ffMode == 0 && g_ffActive) g_ffActive = focused && input::hotkey_held(input::kHotkeyFastForward, 0);
+    // (a held fast-forward key can miss its release while another program has the focus; a focus
+    // moving between the game's and the radar's window does not end it here, but SDL releases every
+    // held key when a window loses the focus, so there it resumes with the key's repeat)
+    if (g_config.ffMode == 0 && g_ffActive) g_ffActive = app_focused() && input::hotkey_held(input::kHotkeyFastForward, 0);
 }
 
 // The last size and position of the window while it was neither fullscreen, maximized nor
@@ -412,7 +426,7 @@ void note_window_rect() {
 // The output volume and speed: volume, mute_in_background, mute_fast_forward, ff_speed. At the
 // defaults nothing is called (audio.cpp).
 void update_audio() {
-    const bool mute = (g_config.muteInBackground && !g_focused) || (g_config.muteFastForward && g_ffActive);
+    const bool mute = (g_config.muteInBackground && !app_focused()) || (g_config.muteFastForward && g_ffActive);
     const float volume = g_config.volume / 100.0f;
     audio::set_gain(mute ? 0.0f : volume * volume);  // (squared: even steps of loudness)
     audio::set_speed(g_ffActive && g_config.ffSpeed >= 2 && !g_config.turbo ? static_cast<float>(g_config.ffSpeed)
@@ -429,14 +443,20 @@ void update_cursor() {
     else SDL_ShowCursor();
 }
 
-bool game_paused() { return overlay::paused() || g_pauseKey || (g_config.pauseOnFocusLoss && !g_focused); }
+bool game_paused() { return overlay::paused() || g_pauseKey || (g_config.pauseOnFocusLoss && !app_focused()); }
 
 void pump_events() {
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
         input::note_event(ev);  // the device used last (it drives player 1 and names the prompts)
+        if (gba::handle_event(ev)) {  // the GBA radar's window
+            if (ev.type == SDL_EVENT_WINDOW_FOCUS_GAINED || ev.type == SDL_EVENT_WINDOW_FOCUS_LOST) focus_changed(g_focused);
+            continue;
+        }
         switch (ev.type) {
         case SDL_EVENT_QUIT: g_quit = true; break;
+        // (with the GBA radar's window open SDL sends no quit when the game's window closes)
+        case SDL_EVENT_WINDOW_CLOSE_REQUESTED: g_quit = true; break;
         case SDL_EVENT_GAMEPAD_ADDED: {
             SDL_Gamepad* pad = input::pad_added(ev.gdevice.which);
             overlay::handle_event(ev);
@@ -453,9 +473,36 @@ void pump_events() {
             break;
         }
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-            // Back opens and closes the settings menu (the GameCube controller has no such button)
-            if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK) overlay::toggle_menu();
-            else overlay::capture_event(ev);
+            // Back opens and closes the settings menu (the GameCube controller has no such button).
+            // As the GBA radar's layer button it opens the menu when released alone: no other
+            // button, trigger or stick pushed meanwhile and no input of the layer held.
+            if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK) {
+                if (!overlay::menu_open() && gba::state() != gba::State::kUnplugged &&
+                    input::gba_layer_is_back(ev.gbutton.which)) {
+                    g_backHeld = true;
+                    g_backUsed = false;
+                    input::gba_layer_used();  // (forgets an earlier hold)
+                } else {
+                    overlay::toggle_menu();
+                }
+            } else {
+                if (g_backHeld) g_backUsed = true;
+                overlay::capture_event(ev);
+            }
+            break;
+        case SDL_EVENT_GAMEPAD_BUTTON_UP:
+            if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK && g_backHeld) {
+                g_backHeld = false;
+                if (input::gba_layer_used()) g_backUsed = true;
+                if (!g_backUsed) overlay::toggle_menu();
+            } else if (!overlay::capture_event(ev)) {
+                overlay::handle_event(ev);
+            }
+            break;
+        case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+            // (the triggers are axes: the GBA layer's L and R by default)
+            if (g_backHeld && std::abs(static_cast<int>(ev.gaxis.value)) >= input::kCaptureThreshold) g_backUsed = true;
+            if (!overlay::capture_event(ev)) overlay::handle_event(ev);
             break;
         case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: overlay::display_scale_changed(); break;
         case SDL_EVENT_KEY_DOWN: key_down(ev); break;
@@ -540,19 +587,21 @@ void test_menu_frame() {
     case 78: shot("gameplay"); break;
     case 80: settings_menu::test_action("gameplay_end"); break;
     case 88: shot("gameplay_end"); break;
-    case 90: settings_menu::test_action("about"); break;
-    case 98: shot("about"); break;
-    case 100: settings_menu::test_action("about_end"); break;
+    case 90: settings_menu::test_action("gameplay_gba"); break;
+    case 98: shot("gameplay_gba"); break;
+    case 100: settings_menu::test_action("about"); break;
+    case 108: shot("about"); break;
+    case 110: settings_menu::test_action("about_end"); break;
     // --discord-test: Rich Presence switched off and on again as its checkbox does
-    case 102:
-    case 105:
+    case 112:
+    case 115:
         if (g_config.discordTest) {
-            settings::set("discord_presence", frame == 102 ? "0" : "1");
+            settings::set("discord_presence", frame == 112 ? "0" : "1");
             discord_presence::apply_settings();
         }
         break;
-    case 108: shot("about_end"); break;
-    case 110:
+    case 118: shot("about_end"); break;
+    case 120:
         // (an automated run never saves these)
         settings::set("screenshot_43", "1");
         settings::set("hotkey_pause", "Pause");
@@ -561,9 +610,9 @@ void test_menu_frame() {
         push_key(SDL_SCANCODE_PAUSE, SDLK_PAUSE, true);
         log_info("test: pause key and fast-forward key pressed");
         break;
-    case 116: push_key(SDL_SCANCODE_F12, SDLK_F12, true); break;
-    case 119: shot("paused"); break;
-    case 120:
+    case 126: push_key(SDL_SCANCODE_F12, SDLK_F12, true); break;
+    case 129: shot("paused"); break;
+    case 130:
         push_key(SDL_SCANCODE_F12, SDLK_F12, false);
         push_key(SDL_SCANCODE_TAB, SDLK_TAB, false);
         push_key(SDL_SCANCODE_PAUSE, SDLK_PAUSE, false);
@@ -652,7 +701,7 @@ bool host_fast_forward() { return g_ffActive; }
 
 HostPause host_player_pause() {
     if (g_pauseKey) return kPausedByKey;
-    if (g_config.pauseOnFocusLoss && !g_focused) return kPausedInBackground;
+    if (g_config.pauseOnFocusLoss && !app_focused()) return kPausedInBackground;
     return kNotPaused;
 }
 
@@ -1224,6 +1273,18 @@ int main(int argc, char** argv) {
         else if (a == "--discord-pipe") g_config.discordPipe = next();
         else if (a == "--discord-test") g_config.discordTest = true;
         else if (a == "--discord-interval") g_config.discordInterval = std::atoi(next().c_str());
+        // test switches for the GBA radar (gba_view.cpp)
+        else if (a == "--gba-radar") {
+            const std::string v = next();
+            g_config.gbaTestMode = v == "overlay" ? 1 : v == "window" ? 2 : v == "headless" ? 3 : 0;
+        }
+        else if (a == "--gba-port") g_config.gbaTestPort = std::atoi(next().c_str());
+        else if (a == "--gba-connect") g_config.gbaConnectFrame = std::atoi(next().c_str());
+        else if (a == "--gba-boot-frames") g_config.gbaBootFrames = std::atoi(next().c_str());
+        else if (a == "--gba-shot") g_config.gbaShot = next();
+        else if (a == "--gba-shot-every") g_config.gbaShotEvery = std::atoi(next().c_str());
+        else if (a == "--gba-window-shot") g_config.gbaWindowShot = next();
+        else if (a == "--gba-log") g_config.gbaLog = true;
     }
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
     // Scripted, hidden or measuring runs: no settings menu, settings.ini is never written, and the
@@ -1336,6 +1397,7 @@ int main(int argc, char** argv) {
     if (g_config.anisotropy > 1) gx_set_anisotropy(g_config.anisotropy);
     if (!g_config.hidden) audio::init();
     if (!g_config.automated || g_config.testSettings) overlay::init(g_window, g_context);
+    gba::init();
     discord_presence::init();
     log_info("starting game (data: %s)", utf8(g_config.gameRoot).c_str());
     game_main();

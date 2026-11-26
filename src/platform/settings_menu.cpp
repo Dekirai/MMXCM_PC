@@ -548,10 +548,14 @@ void closed() {
 bool confirm_open() { return g_confirmOpen; }
 
 void test_action(const char* action) {
-    // "<tab>_end": the tab scrolled to its end
+    // "<tab>_end": the tab scrolled to its end; "gameplay_gba": to the GBA radar's section
     std::string name = action;
     const bool end = name.size() > 4 && name.compare(name.size() - 4, 4, "_end") == 0;
     if (end) name.resize(name.size() - 4);
+    if (name == "gameplay_gba") {
+        name = "gameplay";
+        settings_tabs::scroll_to_gba();
+    }
     for (int i = 0; i < kTabCount; ++i)
         if (i != kControlsTab && SDL_strcasecmp(name.c_str(), kTabs[i].name) == 0) {
             g_selectTab = i;

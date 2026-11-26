@@ -23,9 +23,17 @@ enum Control : int {
     kStickUp, kStickDown, kStickLeft, kStickRight,
     kCStickUp, kCStickDown, kCStickLeft, kCStickRight,
     kWalk,  // keyboard only: the control stick at half tilt while held
+    // keyboard only: the buttons of the Game Boy Advance radar (gba.h), not GameCube inputs
+    kGbaA, kGbaB, kGbaL, kGbaR,
     kControlCount
 };
 constexpr int kPadControlCount = kDpadRight + 1;
+
+// The GBA radar's controller layer (pad_gba_*, pad_gc_gba_*): while the layer button is held on
+// player 1's controller, these inputs press the GBA's buttons instead of the game's (each stays
+// away from the game until released). The layer button itself is never a game input by default
+// (Back, which then opens the settings menu when released without another button).
+enum GbaPadControl : int { kGbaLayer, kGbaPadA, kGbaPadB, kGbaPadL, kGbaPadR, kGbaPadCount };
 
 enum Hotkey : int { kHotkeyFastForward, kHotkeyScreenshot, kHotkeyFullscreen, kHotkeyPause, kHotkeyCount };
 
@@ -76,6 +84,7 @@ struct PadBindings {
     std::array<std::array<PadSource, kPadSlots>, kPadControlCount> pad{};
     int stick = kLeftStick;
     int cstick = kRightStick;
+    std::array<std::array<PadSource, kPadSlots>, kGbaPadCount> gba{};  // the GBA layer (only slot 0 of the layer)
 };
 
 // button_prompts: which button images the game shows (the glyph code).
@@ -109,12 +118,16 @@ inline constexpr const char* kKeySettings[kControlCount] = {
     "key_a", "key_b", "key_x", "key_y", "key_start", "key_z", "key_l", "key_r",
     "key_dpad_up", "key_dpad_down", "key_dpad_left", "key_dpad_right",
     "key_stick_up", "key_stick_down", "key_stick_left", "key_stick_right",
-    "key_cstick_up", "key_cstick_down", "key_cstick_left", "key_cstick_right", "key_walk"};
+    "key_cstick_up", "key_cstick_down", "key_cstick_left", "key_cstick_right", "key_walk",
+    "gba_key_a", "gba_key_b", "gba_key_l", "gba_key_r"};
 inline constexpr const char* kPadSettings[kProfileCount][kPadControlCount] = {
     {"pad_a", "pad_b", "pad_x", "pad_y", "pad_start", "pad_z", "pad_l", "pad_r", "pad_dpad_up", "pad_dpad_down",
      "pad_dpad_left", "pad_dpad_right"},
     {"pad_gc_a", "pad_gc_b", "pad_gc_x", "pad_gc_y", "pad_gc_start", "pad_gc_z", "pad_gc_l", "pad_gc_r",
      "pad_gc_dpad_up", "pad_gc_dpad_down", "pad_gc_dpad_left", "pad_gc_dpad_right"}};
+inline constexpr const char* kGbaPadSettings[kProfileCount][kGbaPadCount] = {
+    {"pad_gba_layer", "pad_gba_a", "pad_gba_b", "pad_gba_l", "pad_gba_r"},
+    {"pad_gc_gba_layer", "pad_gc_gba_a", "pad_gc_gba_b", "pad_gc_gba_l", "pad_gc_gba_r"}};
 inline constexpr const char* kStickSettings[kProfileCount][2] = {{"pad_stick", "pad_cstick"},
                                                                  {"pad_gc_stick", "pad_gc_cstick"}};
 inline constexpr const char* kHotkeySettings[kHotkeyCount] = {"hotkey_fast_forward", "hotkey_screenshot",
@@ -139,6 +152,9 @@ std::string format_keys(const u16* keys, int slots);
 // for the settings menu.
 bool parse_pad(const std::string& text, PadSource* sources, int slots);
 std::string format_pad(const PadSource* sources, int slots);
+// The GBA layer button: one input, which may also be Back ("back"); empty: no layer.
+bool parse_gba_layer(const std::string& text, PadSource& source);
+std::string format_gba_layer(PadSource source);
 bool parse_guid(const std::string& text);
 
 // ---- labels for the menu
@@ -213,6 +229,19 @@ u32 glyph_generation();
 std::string glyph_label(GlyphSet set, PadSource source);
 // The prompt state a device of `family` gets with the current bindings (--glyph-sheet).
 GlyphState glyph_state_for(Family family);
+
+// ---- the GBA radar's buttons (gba.h)
+// Once per frame while the GBA is connected: its buttons held (gba::Key bits) from the keyboard,
+// the --input script (GBA_A, GBA_B, GBA_L, GBA_R) and player 1's controller layer; the layer's
+// inputs pressed now are kept from the game until released.
+u16 gba_buttons(u32 frame);
+// Back is the GBA layer button of this controller's bindings (then the settings menu opens when
+// Back is released without another button pressed meanwhile).
+bool gba_layer_is_back(u32 joystickId);
+// An input of the GBA layer pressed a GBA button since the last call, which clears it (a trigger
+// is an axis, and an input already held when the layer button went down sends no event): Back
+// then opens no settings menu.
+bool gba_layer_used();
 
 // ---- hotkeys
 bool is_hotkey(int hotkey, u16 scancode);
