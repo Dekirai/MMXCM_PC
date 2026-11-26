@@ -42,8 +42,9 @@ int g_hint = GX_WS_HINT_NONE;  // gx_ws_hint
 // 2D over a 3D view (over_3d): EFB colour clears so far (the copies' clears: a frame, or a pass drawn
 // for a texture), the count at the last perspective 3D draw in the full viewport (kWide), and at the
 // last opaque cover of the whole screen (a menu's background, a fade at its end: a 2D screen until
-// the next clear, even with 3D drawn after it)
-u32 g_clears = 0, g_wideDrawn = 0xFFFFFFFFu, g_screen2d = 0xFFFFFFFFu;
+// the next clear, even with 3D drawn after it); and the count at the last draw that can reach the
+// side columns (any placement but kCenter), so a menu's background can blank them (blank_sides)
+u32 g_clears = 0, g_wideDrawn = 0xFFFFFFFFu, g_screen2d = 0xFFFFFFFFu, g_sidesDrawn = 0xFFFFFFFFu;
 
 bool over_3d() { return g_wideDrawn == g_clears && g_screen2d != g_clears; }
 
@@ -344,6 +345,7 @@ struct Placement {
     int sc[4];
     f32 proj[16];
     int cls;
+    bool blank;  // the side columns go back to the clear colour first (blank_sides)
 };
 std::vector<Vertex> g_wideVertices;
 std::vector<f32> g_wideX, g_wideY;
@@ -575,6 +577,7 @@ void place_draw(int primitive, const Vertex*& v, int count, Placement& p) {
     const bool screen2d = ortho && std::fabs(g.proj[0] - 0.003125f) < 1e-7f && std::fabs(g.proj[3] + 1.0f) < 1e-6f;
     const bool fullView = g.viewport[0] == 0.0f && g.viewport[1] == 0.0f && g.viewport[2] == 640.0f &&
                           g.viewport[3] == 448.0f;
+    p.blank = false;
     int cls;
     if (!screen2d) {
         cls = fullView ? kWide : kCenter;
@@ -593,8 +596,14 @@ void place_draw(int primitive, const Vertex*& v, int count, Placement& p) {
             // edge goes on over the side columns instead of ending at an invisible line. On a 2D
             // screen (menus, title and chapter cards, movies) it stays clipped to the 4:3 picture.
             if (over_3d()) cls = kUnclipped;
-            // an opaque textured quad over the whole screen (blending off): a 2D screen's background
-            if (kind == 2 && g.blendType == 0 && whole_screen_quad(primitive, v, count)) g_screen2d = g_clears;
+            // an opaque textured quad over the whole screen (blending off): a 2D screen's background.
+            // In the 4:3 picture it hides everything drawn before it; the side columns, which it
+            // does not reach, go back to the clear colour, as on a 2D screen without 3D (the field
+            // that keeps being drawn under the save menu of a save point).
+            if (kind == 2 && g.blendType == 0 && whole_screen_quad(primitive, v, count)) {
+                p.blank = g_sidesDrawn == g_clears && g.colorUpdate;
+                g_screen2d = g_clears;
+            }
         } else if (cls == kStretch && kind == 0 && whole_screen_quad(primitive, v, count)) {
             // a panel covering the whole screen opaquely (a fade at its end): the 3D view is gone,
             // what follows is a 2D screen (blending off, or alpha blending at full vertex alpha)
@@ -607,6 +616,7 @@ void place_draw(int primitive, const Vertex*& v, int count, Placement& p) {
         }
     }
     p.cls = cls;
+    if (cls != kCenter) g_sidesDrawn = g_clears;
     const f32 off = static_cast<f32>(g_off), wide = static_cast<f32>(g_efbW);
     if (cls == kCenter || cls == kUnclipped) {
         p.vp[0] += off;
@@ -623,6 +633,20 @@ void place_draw(int primitive, const Vertex*& v, int count, Placement& p) {
         }
     }
     place_scissor(cls, p.sc);
+}
+
+// The side columns of the wide EFB back to the copy clear's colour (Placement::blank), colour only:
+// the game's EFB has no alpha channel (apply_pixel_state). The EFB must be bound.
+void blank_sides() {
+    const int s = g_scale, right = g_off + kEfbW;
+    glEnable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
+    glClearColor(g.clearColor.r / 255.0f, g.clearColor.g / 255.0f, g.clearColor.b / 255.0f, 1.0f);
+    glScissor(0, 0, g_off * s, kEfbH * s);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glScissor(right * s, 0, (g_efbW - right) * s, kEfbH * s);
+    glClear(GL_COLOR_BUFFER_BIT);
+    g_msDirty = true;
 }
 
 GLuint copy_shader(GLenum type, const char* src) {
@@ -898,6 +922,7 @@ void render_draw(int primitive, const Vertex* v, int count) {
         f32 width = static_cast<f32>(g.lineWidth) * static_cast<f32>(g_scale) / 6.0f;
         glLineWidth(width < 1.0f ? 1.0f : width);
     }
+    if (g_off && placed.blank) blank_sides();
     const ShaderProgram& p = shader_for_state();
     gl.UseProgram(p.program);
     upload_uniforms(p, proj, vp);

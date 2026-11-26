@@ -2,11 +2,15 @@
 // express them); work/tools/gen_module.py skips the addresses listed here.
 #include "game/efc/efc.h"
 
+#include "game/field.h"
 #include "game/game.h"
+#include "game/gimmick.h"
 #include "game/mdlware.h"
 #include "game/memory.h"
+#include "game/snd/snd.h"
 #include "platform/gx/gx.h"
 
+#include <cstdint>
 #include <cstdlib>
 #include <initializer_list>
 
@@ -413,4 +417,72 @@ s32 lens_flare() {
     }
   }
   return result;
+}
+
+// 80044388 moyamoya__FP7task_st
+// Heat haze over the furnace of stage 5 area 3 (gadget 57): 64 diamonds of the frame copy drift up
+// the screen, each showing the diamond 16 pixels smaller (a slight magnification); their alpha
+// grows towards the bottom and with the haze level, which rises to 32 while the player stands in
+// the gadget's square (x and z, half its y each way) and falls back outside. Work (from +24):
+// +0 state, +20/+28 centre x/z, +24 square size, +32 64 x s16 x/y screen positions, +288 64
+// rise speeds, +352 the quads (archive memory), +356 the haze level.
+// (port: the quads live in archive memory, which the port keeps big-endian, while draw_poly reads
+// POLY_DIRECT natively; the draft translation wrote them big-endian, so every vertex came out as a
+// denormal near 0 and the haze was never seen. They are written as native structures here.)
+void moyamoya(task_st* t) {
+    u8* w = &t->at<u8>(24);
+    if (w[0] == 1) {
+        f32& level = *reinterpret_cast<f32*>(w + 356);
+        if (!g_pauseCount) {
+            const f32 x = at<f32>(w, 20), size = at<f32>(w, 24), z = at<f32>(w, 28);
+            if (check_on((f32)(x - (f32)(size * 0.5f)), (f32)(z - (f32)(size * 0.5f)), (f32)(x + (f32)(size * 0.5f)),
+                         (f32)(z + (f32)(size * 0.5f)))) {
+                const bool top = (f32)(level + 0.5f) > 32.0;
+                level = level + 0.5f;
+                if (top) level = 32.0f;
+            } else {
+                const bool bottom = (f32)(level - 0.5f) < 0.0;
+                level = level - 0.5f;
+                if (bottom) level = 0.0f;
+            }
+            for (s32 i = 0; i < 64; ++i) {
+                s16& y = *reinterpret_cast<s16*>(w + 34 + 4 * i);
+                y = static_cast<s16>(y - w[288 + i]);
+                if (y < 74) y = 560;
+            }
+        }
+        auto* q = reinterpret_cast<POLY_DIRECT*>(static_cast<std::uintptr_t>(at<u32>(w, 352)));
+        const f32 k = (f32)(level / 486.0f);
+        for (s32 i = 0; i < 64; ++i, q += 4) {
+            const s32 x = *reinterpret_cast<const s16*>(w + 32 + 4 * i);
+            const s32 y = *reinterpret_cast<const s16*>(w + 34 + 4 * i);
+            const u32 color = static_cast<u32>(static_cast<s32>((f32)(k * static_cast<f32>(y - 74)))) | 0xFFFFFF00u;
+            // top, right, left, bottom (draw_poly draws them as 0, 1, 3, 2)
+            q[0] = {static_cast<f32>(x), static_cast<f32>(y - 112), 0.0f, color, static_cast<f32>(x) / 639.0f,
+                    static_cast<f32>(y - 96) / 447.0f};
+            q[1] = {static_cast<f32>(x + 112), static_cast<f32>(y), 0.0f, color, static_cast<f32>(x + 96) / 639.0f,
+                    static_cast<f32>(y) / 447.0f};
+            q[2] = {static_cast<f32>(x - 112), static_cast<f32>(y), 0.0f, color, static_cast<f32>(x - 96) / 639.0f,
+                    static_cast<f32>(y) / 447.0f};
+            q[3] = {static_cast<f32>(x), static_cast<f32>(y + 112), 0.0f, color, static_cast<f32>(x) / 639.0f,
+                    static_cast<f32>(y + 96) / 447.0f};
+            if (!g_gameDisp2) disp_free_sprite(q, 1, 123456789, 18, 12);
+        }
+    } else if (!w[0]) {
+        at<u32>(w, 352) = static_cast<u32>(reinterpret_cast<std::uintptr_t>(alloc_arc_memory(g_word21CE++, 6144)));
+        for (s32 i = 0; i < 64; ++i) {
+            const u32 r = static_cast<u32>(game_rand());
+            *reinterpret_cast<s16*>(w + 32 + 4 * i) =
+                static_cast<s16>(static_cast<s16>(i * (rol32((r << 26) - (r >> 31), 6) + (r >> 31))) % 640);
+            *reinterpret_cast<s16*>(w + 34 + 4 * i) = static_cast<s16>(game_rand() % 486 + 74);
+            w[288 + i] = static_cast<u8>(2 * (game_rand() % 3) + 6);
+        }
+        at<f32>(w, 356) = 0.0f;
+        Se_On(0, 502, nullptr);
+        ++w[0];
+    }
+    if (g_pauseCount)
+        Se_Change(0, 502, 0, 64, 64);
+    else
+        Se_Change(0, 502, static_cast<s16>(static_cast<s32>(3.4375 * at<f32>(w, 356))), 64, 64);
 }

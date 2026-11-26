@@ -216,7 +216,12 @@ change):
   background; a snap panel over the whole screen at full alpha, a fade at its
   end), so menus, loading and title screens keep the clip even when 3D is
   drawn into their frame. A `gx_ws_hint(GX_WS_HINT_UNCLIPPED)` drops it too
-  (the lens flare, which follows the sun into the side columns).
+  (the lens flare, which follows the sun into the side columns). A menu's
+  background (the textured cover) also blanks the side columns, back to the
+  copy clear's black, when anything was drawn into them before it since the
+  clear (`blank_sides`): in the 4:3 picture it hides all of that (the field
+  that keeps being drawn under a save point's save menu), so such a menu gets
+  the black sides of a 2D screen.
 - snap: untextured 2D and 2D whose textures are all tagged as full-screen
   layers by their TPL chunk name in `gx_tag_texture`, always ("white", the
   panel texture of every fade, flash, letterbox bar and shade; "fwin_00", the
@@ -237,7 +242,10 @@ change):
 - copy: 2D sampling an EFB copy (blur, glare, focus, heat haze): as snap, and
   the texture coordinates of the copy's stages move with the vertices so the
   copy stays screen-locked; full-width layers drawn a few pixels off (glare 8,
-  focus 2) keep that offset from the wide edge (a 16 pixel edge zone). A
+  focus 2) keep that offset from the wide edge (a 16 pixel edge zone); a
+  corner past a screen edge stays where it is in the wide EFB, so the heat
+  haze's diamonds at the 4:3 edges (`moyamoya`, `efc_manual.cpp`) stretch over
+  the side columns with their sampling still screen-locked. A
   single quad showing the whole copy turned (texture coordinates 0 and 1 at
   its corners; the encounter swirl, `btl_enc.cpp`) is drawn as the whole wide
   copy turned: each corner moves away from its partner on the other side by
@@ -261,9 +269,13 @@ x + 107 (the lens flare's range check in `efc_manual.cpp` admits the side
 columns); movie frames (`gx_draw_rgba`) go into the centre, the display copy's
 clear leaves black beside them. Game code that maps the screen into the frame
 copy asks `gx_ws_on()` / `gx_ws_width()` / `gx_ws_off()` (gx.h): the sea
-refraction (`mdl2mdl`, `draw_eob_light`, `draw_eob_light_cube`), the fish-eye
+refraction (`mdl2mdl`, stage 3 areas 5 and 19), the see-through models
+(`draw_eob_light`: Axl's Stealth Mode, enemy E19 fading in, `em19_appear_task`;
+`draw_eob_light_cube`, which no game code selects), the fish-eye
 lens of effects 165/166 (`draw_mdl_gyogan`: its model's texture coordinates
-into the frame copy go through a texture matrix, s' = (640 s + 107) / 854)
+into the frame copy go through a texture matrix, s' = (640 s + 107) / 854;
+never drawn in the game: its lens models "ou"/"totu" are only in
+`data/effect/ef165.arc`, which nothing loads)
 and both shadow lookups (`setup_shadow_projection`: the battle light
 frustum's x range times 854/640; the field shadow's texture matrix x scale
 times 640/854), each behind `if (gx_ws_on())` with the original code in the
