@@ -225,20 +225,16 @@ void present_window() {
     SDL_GL_SwapWindow(g_window);
 }
 
-// The MSAA level for wanted samples at internal resolution scale, out of the levels the settings
-// menu offers: the largest power of two up to wanted that the graphics card supports and whose
-// render targets fit next to the internal resolution in the memory the menu allows
-// (kGxTargetBudget); 1 (off) if none. A level below wanted is logged (prefix: where it came from).
-int allowed_msaa(const char* prefix, int wanted, int scale) {
-    int n = 1;
-    while (n * 2 <= std::min(wanted, gx_caps().maxMsaa)) n *= 2;
-    while (n > 1 && gx_target_bytes(scale, n) > kGxTargetBudget) n /= 2;
+// host_msaa_level, and a level below wanted is logged (prefix: where it came from).
+int allowed_msaa(const char* prefix, int wanted, int scale, bool wide) {
+    const int n = host_msaa_level(wanted, scale, wide);
     if (n < wanted) {
         char level[8] = "off";
         if (n > 1) std::snprintf(level, sizeof(level), "%dx", n);
-        log_warn("%sMSAA %dx is not possible at internal resolution %dx on this graphics card (up to %dx, %u MB of "
+        log_warn("%sMSAA %dx is not possible at internal resolution %dx%s on this graphics card (up to %dx, %u MB of "
                  "render targets at most): MSAA %s",
-                 prefix, wanted, scale, gx_caps().maxMsaa, static_cast<unsigned>(kGxTargetBudget >> 20), level);
+                 prefix, wanted, scale, wide ? " with native widescreen" : "", gx_caps().maxMsaa,
+                 static_cast<unsigned>(kGxTargetBudget >> 20), level);
     }
     return n;
 }
@@ -247,7 +243,7 @@ int allowed_msaa(const char* prefix, int wanted, int scale) {
 // the next lower one. The menu shows the level in use; settings.ini keeps its value unless the
 // menu changes it.
 void start_msaa() {
-    int n = allowed_msaa("", g_config.msaa, gx_scale());
+    int n = allowed_msaa("", g_config.msaa, gx_scale(), gx_widescreen());
     while (n > 1 && !gx_set_msaa(n)) n /= 2;
 }
 
@@ -260,28 +256,48 @@ void apply_pending_actions() {
         if (SDL_GetWindowFlags(g_window) & SDL_WINDOW_MAXIMIZED) SDL_RestoreWindow(g_window);
         SDL_SetWindowSize(g_window, g_config.windowWidth, g_config.windowHeight);
     }
-    // the internal resolution and MSAA: one reallocation of the render targets
-    if (r & (kRequestScale | kRequestMsaa)) {
-        const bool scale = (r & kRequestScale) != 0, msaa = (r & kRequestMsaa) != 0;
-        const int s = scale ? g_requestedScale : gx_scale(), n = msaa ? g_requestedMsaa : gx_msaa();
-        char what[96], level[8] = "off";
+    // the internal resolution, MSAA and native widescreen: one reallocation of the render targets
+    if (r & (kRequestScale | kRequestMsaa | kRequestWidescreen)) {
+        const bool scale = (r & kRequestScale) != 0, wide = g_config.widescreen;
+        const bool wideChange = (r & kRequestWidescreen) && wide != gx_widescreen();
+        const bool msaaRequest = (r & kRequestMsaa) != 0;
+        const int s = scale ? g_requestedScale : gx_scale();
+        int n = msaaRequest ? g_requestedMsaa : gx_msaa();
+        // Native widescreen switched: the level settings.ini asks for (or the one requested with
+        // it) as far as it fits next to the new targets (the wider ones can leave less room). As at
+        // start, a level lowered for that is not written, so it comes back with the 4:3 picture.
+        if (wideChange) n = allowed_msaa("native widescreen: ", msaaRequest ? n : g_config.msaa, s, wide);
+        const bool msaa = n != gx_msaa();
+        char what[128] = "", level[8] = "off";
         if (n > 1) std::snprintf(level, sizeof(level), "%dx", n);
-        if (scale && msaa) std::snprintf(what, sizeof(what), "Internal resolution %dx, MSAA %s", s, level);
-        else if (scale) std::snprintf(what, sizeof(what), "Internal resolution %dx", s);
-        else std::snprintf(what, sizeof(what), "MSAA %s", level);
-        if (gx_set_targets(s, n)) {
+        auto add = [&what](const char* text) {
+            if (what[0]) std::strncat(what, ", ", sizeof(what) - std::strlen(what) - 1);
+            std::strncat(what, text, sizeof(what) - std::strlen(what) - 1);
+        };
+        char part[48];
+        if (wideChange) add(wide ? "16:9 widescreen" : "4:3 picture");
+        if (scale) {
+            std::snprintf(part, sizeof(part), "Internal resolution %dx", s);
+            add(part);
+        }
+        if (msaa || msaaRequest) {
+            std::snprintf(part, sizeof(part), "MSAA %s", level);
+            add(part);
+        }
+        if (gx_set_targets(s, n, wide)) {
             if (scale) {
                 g_config.renderScale = s;
                 settings::changed("scale");
             }
-            if (msaa) {
+            if (msaaRequest) {
                 g_config.msaa = n;
                 settings::changed("msaa");
             }
             std::string error;
-            if (!settings::save(error)) log_warn("%s", error.c_str());
-            overlay::notify("%s", what);
+            if (what[0] && !settings::save(error)) log_warn("%s", error.c_str());
+            if (what[0]) overlay::notify("%s", what);
         } else {
+            g_config.widescreen = gx_widescreen();  // (the menu shows what is in use)
             overlay::notify("%s is not possible on this graphics card", what);
         }
     }
@@ -323,7 +339,8 @@ void take_screenshot() {
     int w = 0, h = 0;
     gx_screenshot_xfb(rgba, w, h);
     if (g_config.screenshot43) {
-        const int dw = h * 4 / 3;  // the 4:3 shape the window shows (640x448 is not 4:3 in pixels)
+        // the 4:3 shape the window shows (640x448 is not 4:3 in pixels; native widescreen: 16:9)
+        const int dw = gx_widescreen() ? h * 4 * kGxWideWidth / (3 * 640) : h * 4 / 3;
         rgba = scale_width(rgba, w, h, dw);
         w = dw;
     }
@@ -615,6 +632,13 @@ void host_request_scale(int scale) {
     g_requests |= kRequestScale;
 }
 
+int host_msaa_level(int wanted, int scale, bool wide) {
+    int n = 1;
+    while (n * 2 <= std::min(wanted, gx_caps().maxMsaa)) n *= 2;
+    while (n > 1 && gx_target_bytes(scale, n, wide) > kGxTargetBudget) n /= 2;
+    return n;
+}
+
 void host_request_msaa(int samples) {
     g_requestedMsaa = samples;
     g_requests |= kRequestMsaa;
@@ -681,13 +705,18 @@ void host_frame() {
     discord_presence::frame();
     input::test_pad_frame(g_frames);  // --test-pad: the virtual controller's presses of this frame
     pump_events();
-    // test switches: a live internal resolution or MSAA change, the settings menu in a hidden run
+    // test switches: a live internal resolution, MSAA or widescreen change, the settings menu in a
+    // hidden run
     if (g_config.testRescaleFrame >= 0 && g_frames == static_cast<u32>(g_config.testRescaleFrame))
         host_request_scale(g_config.testRescaleScale);
     if (g_config.testMsaaFrame >= 0 && g_frames == static_cast<u32>(g_config.testMsaaFrame)) {
         // a level the menu offers at the internal resolution after this frame (--test-rescale)
         const int scale = (g_requests & kRequestScale) ? g_requestedScale : gx_scale();
-        host_request_msaa(allowed_msaa("--test-msaa: ", g_config.testMsaaSamples, scale));
+        host_request_msaa(allowed_msaa("--test-msaa: ", g_config.testMsaaSamples, scale, g_config.widescreen));
+    }
+    if (g_config.testWidescreenFrame >= 0 && g_frames == static_cast<u32>(g_config.testWidescreenFrame)) {
+        g_config.widescreen = !g_config.widescreen;
+        host_request(kRequestWidescreen);
     }
     if (g_config.openSettingsFrame >= 0 && g_frames == static_cast<u32>(g_config.openSettingsFrame) &&
         overlay::enabled()) {
@@ -1130,7 +1159,7 @@ int main(int argc, char** argv) {
         g_logDir = std::filesystem::current_path(ec);  // mmxcm.log goes there (common/log.cpp)
     }
     settings::load();
-    bool show = false, testSaveAll = false;
+    bool show = false, testSaveAll = false, widescreen = false;
     int aniso = 0, msaa = 0;
     std::string extractImage, extractTo;
     for (int i = 1; i < argc; ++i) {
@@ -1182,6 +1211,8 @@ int main(int argc, char** argv) {
         }
         else if (a == "--aniso") aniso = std::atoi(next().c_str());
         else if (a == "--msaa") msaa = std::atoi(next().c_str());
+        else if (a == "--widescreen") widescreen = true;
+        else if (a == "--test-widescreen") g_config.testWidescreenFrame = std::atoi(next().c_str());
         // test switches for the controller detection and the button prompts (input.cpp)
         else if (a == "--glyphs") g_config.glyphs = next();
         else if (a == "--glyph-sheet") g_config.glyphSheet = next();
@@ -1197,7 +1228,7 @@ int main(int argc, char** argv) {
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
     // Scripted, hidden or measuring runs: no settings menu, settings.ini is never written, and the
     // keys added with the menu keep their defaults (--test-settings / --open-settings use them,
-    // --aniso and --msaa set one explicitly). The older keys (scale, stretch, deflicker, language,
+    // --aniso, --msaa and --widescreen set one explicitly). The older keys (scale, stretch, deflicker, language,
     // dvd_timing, fullscreen, width, height) apply as before: comparison folders use deflicker=1.
     g_config.automated = g_config.hidden || g_config.autoExitFrames > 0 || !g_config.inputScript.empty() ||
                          g_config.turbo || g_config.shotEvery > 0 || !g_config.screenshotPath.empty() ||
@@ -1208,6 +1239,7 @@ int main(int argc, char** argv) {
     if (testSaveAll) settings::change_all();
     if (aniso > 0) g_config.anisotropy = aniso;
     if (msaa > 0) g_config.msaa = msaa;
+    if (widescreen) g_config.widescreen = true;
     if (g_config.hidden) crash_quiet_errors();
     if (!extractImage.empty()) return extract_disc_command(extractImage, extractTo);
     // Controllers: SDL's Wii driver (off by default) for the Wii U Pro Controller; the DolphinBar
@@ -1298,7 +1330,7 @@ int main(int argc, char** argv) {
     SDL_GL_MakeCurrent(g_window, g_context);
     SDL_GL_SetSwapInterval(0);
     if (!gl_load()) host_fatal("OpenGL 3.3 is required");
-    gx_init(g_config.renderScale);
+    gx_init(g_config.renderScale, g_config.widescreen);
     if (g_config.msaa > 1) start_msaa();
     gx_set_display_filter(g_config.deflicker);
     if (g_config.anisotropy > 1) gx_set_anisotropy(g_config.anisotropy);

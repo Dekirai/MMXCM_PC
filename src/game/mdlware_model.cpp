@@ -406,7 +406,14 @@ void draw_eob_light(cmd_st* c) {
     f32 tt = ppc_fadds(0.5f, ppc_fdivs(static_cast<f32>(static_cast<s8>(extra[2])), 480.0f));
     f32 ts = ppc_fadds(0.5f, ppc_fdivs(static_cast<f32>(static_cast<s8>(extra[1])), 640.0f));
     MATRIX proj, view, tmp;
-    C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, ts, tt);
+    if (gx_ws_on()) {
+        // (port, native widescreen: the frame copy holds the wider view, gx.h)
+        const f32 w = gx_ws_width(), x = ppc_fmuls(80.0f, w / 640.0f);
+        ts = ppc_fadds(0.5f, ppc_fdivs(static_cast<f32>(static_cast<s8>(extra[1])), w));
+        C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -x, x, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, ts, tt);
+    } else {
+        C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, ts, tt);
+    }
     make_view_matrix(&g_camera, &view);
     mul_matrix(&proj, &view, &tmp);
     mul_matrix(&tmp, c->at<MATRIX*>(16), &proj);
@@ -944,7 +951,13 @@ namespace {
 void setup_shadow_projection(cmd_st* c, s32 stages) {
     set_current_texture2(123456789, 0, 1);
     MATRIX proj, tmp;
-    C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, 0.5f, 0.5f);
+    if (gx_ws_on()) {
+        // (port, native widescreen: the shadow pass drew the wider view, gx.h)
+        const f32 x = ppc_fmuls(80.0f, gx_ws_width() / 640.0f);
+        C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -x, x, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, 0.5f, 0.5f);
+    } else {
+        C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, 0.5f, 0.5f);
+    }
     mul_matrix(&proj, &g_battleShadow, &tmp);
     mul_matrix(&tmp, c->at<MATRIX*>(16), &proj);
     GXLoadTexMtxImm(proj.m, GX_TEXMTX0 + 3, GX_MTX3x4);
@@ -1029,8 +1042,10 @@ void draw_mdl(cmd_st* c) {
         if (g_shadowMode) {
             MATRIX s, inv, t;
             unit_matrix(&s);
-            scale_matrix(ppc_fdivs(6.25000029685907e-05f, g_shadowScale),
-                         ppc_fdivs(-8.928569877753034e-05f, g_shadowScale), 0.0f, &s);
+            f32 sx = ppc_fdivs(6.25000029685907e-05f, g_shadowScale);
+            // (port, native widescreen: the shadow pass drew the wider view, gx.h)
+            if (gx_ws_on()) sx = ppc_fmuls(sx, 640.0f / gx_ws_width());
+            scale_matrix(sx, ppc_fdivs(-8.928569877753034e-05f, g_shadowScale), 0.0f, &s);
             trans_matrix(0.5f, 0.5f, 1.0f, &s);
             inverse_matrix(c->at<MATRIX*>(16), &inv);
             mul_matrix(&inv, &g_shadowCam, &t);
@@ -1107,8 +1122,8 @@ void draw_mdl_gyogan(cmd_st* c) {
             set_render_state(proj ? 22 : layer_state(0x802AA838, layer));
             set_render_state(mat_alpha_test(mat) ? 2 : 1);
             u32 flags = mat_flags(mat);
+            f32 u = 0.0f, v = 0.0f;
             if (flags & 0x8000) {
-                f32 u, v;
                 get_ts_offset(static_cast<s16>((flags >> 8) & 0x7F), &u, &v);
                 set_texel_offset(u, v);
             } else {
@@ -1116,6 +1131,20 @@ void draw_mdl_gyogan(cmd_st* c) {
             }
             if (proj || !(flags & 0x800000)) {
                 set_current_texture(123456789, 0);
+                if (gx_ws_on()) {
+                    // (port, native widescreen: the frame copy holds the wider view and the lens stays
+                    // over the centred 640 columns, so the model's s coordinates, made for a 640 wide
+                    // copy, map to s' = (640 (s + u) + side) / width; gx.h)
+                    const f32 w = gx_ws_width();
+                    MATRIX t;
+                    unit_matrix(&t);
+                    t.m[0][0] = 640.0f / w;
+                    t.m[0][3] = (640.0f * u + gx_ws_off()) / w;
+                    t.m[1][3] = v;
+                    GXLoadTexMtxImm(t.m, GX_TEXMTX0 + 3, GX_MTX2x4);
+                    GXSetTexCoordGen2(0, GX_MTX2x4, 4, GX_TEXMTX0 + 3, 0, GX_PTIDENTITY);
+                    G<s32>(0x805ABBBC) = 1;  // set_texel_offset's mode (g_texelOffsetMode): matrix in use
+                }
             } else {
                 s16 frame;
                 get_ta_offset(static_cast<s16>((flags >> 16) & 0x7F), &frame);

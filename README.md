@@ -112,13 +112,14 @@ exclusive fullscreen with its resolution and a 15 second "keep this mode?"
 check), window size presets, VSync, the internal resolution (1x to 8x,
 switched live with Apply or when the menu closes), multisample anti-aliasing
 (MSAA off, 2x, 4x or 8x; switched live together with the internal resolution),
-the aspect ratio (4:3, stretched, or 4:3 at an
-integer multiple of the internal height), the screen filter (bilinear,
+the aspect ratio (4:3 or native 16:9 widescreen, each kept in shape,
+stretched to the window or at an integer multiple of the internal height),
+the screen filter (bilinear,
 nearest, or area for clean downscaling), brightness and gamma of the window
 picture, anisotropic filtering and the console display filter. Their
 `settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`),
 `fullscreen_resolution` (`1920x1080@60`, empty = desktop), `msaa` (1 = off,
-2, 4 or 8), `integer_scale`,
+2, 4 or 8), `integer_scale`, `widescreen` (0 / 1),
 `screen_filter` (`bilinear` / `nearest` / `area`), `brightness` and `gamma`
 (percent), `anisotropy` (1 = off, 2 … 16), `vsync` (0 off, 1 on, 2
 adaptive). Every default is the original presentation; the screen filter,
@@ -135,6 +136,27 @@ missing, and a `settings.ini` value beyond that is lowered at start with a
 note in the log). Supersampling, an internal resolution larger
 than the window with the Area screen filter (for example 3x or 4x on a 1080p
 display), smooths everything and combines with MSAA.
+
+Native 16:9 (`widescreen=1`, the 16:9 entries of the aspect ratio) draws the
+3D scene wider instead of stretching it: the same height, more of the scene
+at the sides (Hor+; the picture is 854x448 times the internal resolution).
+The game itself still sees its 640x448 screen, so game logic, input, saves
+and Action Replay codes are unaffected. Menus, the HUD, text, movies, logos
+and the title and chapter cards stay 4:3 in the centre; full-screen panels
+(fades, flashes, letterbox bars, the battle's dimming, the Action Trigger
+frame's bars, the battle's message bands) reach across the whole width, and
+the screen effects made from the picture (blur, glare, focus, heat haze, the
+encounter zoom and swirl) cover it as well. Over the 3D view, 2D that slides
+past the 4:3 edge goes on over the sides; on 2D screens (menus, loading,
+title and chapter cards) it ends at the 4:3 edge as on the console. It
+switches at once, between two frames. The wider picture needs a third
+more video memory, so in 16:9 the 512 MB render target limit allows less MSAA
+at high internal resolutions (every level up to 4x, 4x MSAA at 5x, 2x at 6x,
+none at 7x and 8x; 16:9 uses the highest level that fits, `settings.ini`
+keeps the chosen one, which comes back with the 4:3 picture). The sides show
+what the 4:3 picture hid: cut-scene actors waiting just off screen, a backdrop
+or room edge that ends there, 2D effects anchored to 3D positions that stop at
+the 4:3 edge (damage numbers, markers).
 
 The Audio tab has the master volume (`volume`, percent), mute in the
 background (`mute_in_background`) and mute during fast-forward
@@ -240,7 +262,8 @@ itself:
   `MMXCM_PC_<date>_<time>.png` into `screenshots/` next to the executable
   or into `screenshot_folder` (a relative folder is next to the executable
   as well), at the internal resolution or, with `screenshot_43`, scaled to
-  the 4:3 shape the window shows (1194×896 at 2x).
+  the 4:3 shape the window shows (1194×896 at 2x; with native widescreen the
+  16:9 shape, 1594×896).
 - Window and on-screen display: the frame rate display (`show_fps`),
   notifications (`notifications`; screenshot saved, controller connected,
   the fast-forward mark), hiding the mouse cursor over the game after two
@@ -377,8 +400,10 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--console-boot` | boot in PAL 50 Hz like the console until the 60 Hz question, so the boot takes as long as there (comparison runs; without the question, held B at boot, the game stays at 50 Hz) |
 | `--aniso N` | anisotropic filtering N (also in automated runs) |
 | `--msaa N` | MSAA with N samples (2, 4 or 8; also in automated runs; lowered like the `settings.ini` value when the card or the 512 MB limit does not allow it) |
+| `--widescreen` | native 16:9 (as `widescreen=1`; also in automated runs, whose screenshots are then 854x448 times the internal resolution) |
 | `--test-rescale F:S` | switch the internal resolution to S after frame F (the live change of the settings menu) |
 | `--test-msaa F:N` | switch MSAA to N samples (1 = off) after frame F (the live change of the settings menu; with `--test-rescale` at the same frame both change in one step, as with Apply; N is lowered like `--msaa` to a level the menu offers) |
+| `--test-widescreen F` | switch native widescreen on (off with `--widescreen`) after frame F (the live change of the settings menu) |
 | `--test-settings` | an automated run that still uses the settings menu keys of `settings.ini` and the overlay (never writes the file) |
 | `--test-save` | as `--test-settings`, but the menu and the exit write `settings.ini` as in a played run (to test the file round trip in a scratch folder) |
 | `--test-save-all` | as `--test-save`, and every key counts as changed: the exit writes each one as it was read (the whole file's round trip) |

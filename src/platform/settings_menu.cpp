@@ -123,8 +123,8 @@ std::string mode_text(const SDL_DisplayMode& m) {
 // ---- Graphics
 
 const char* const kGraphicsKeys[] = {"fullscreen", "fullscreen_mode", "fullscreen_resolution", "width", "height",
-                                     "vsync", "scale", "stretch", "integer_scale", "screen_filter", "brightness",
-                                     "gamma", "anisotropy", "msaa", "deflicker"};
+                                     "vsync", "scale", "stretch", "integer_scale", "widescreen", "screen_filter",
+                                     "brightness", "gamma", "anisotropy", "msaa", "deflicker"};
 
 void reset_graphics() {
     HostConfig& c = host_config();
@@ -137,7 +137,7 @@ void reset_graphics() {
     g_pendingMsaa = std::atoi(settings::find("msaa")->defaultValue);
     g_pendingMode = host_display_mode();
     g_pendingRes = c.fullscreenRes;
-    host_request(kRequestDisplayMode | kRequestWindowSize);
+    host_request(kRequestDisplayMode | kRequestWindowSize | kRequestWidescreen);
     gx_set_anisotropy(c.anisotropy);
     gx_set_display_filter(c.deflicker);
 }
@@ -186,7 +186,11 @@ void draw_display() {
         const char* sizeTip = "The window size (also the size the next start opens with). The window can be "
                               "resized freely as well.";
         row("Window size", sizeTip);
-        static const int sizes[][2] = {{640, 480}, {960, 720}, {1280, 960}, {1600, 1200}, {1920, 1440}, {2560, 1920}};
+        // (the picture's shape: 4:3, or 16:9 with native widescreen)
+        static const int sizes43[][2] = {{640, 480}, {960, 720}, {1280, 960}, {1600, 1200}, {1920, 1440}, {2560, 1920}};
+        static const int sizes169[][2] = {{854, 480},   {1280, 720},  {1600, 900},
+                                          {1920, 1080}, {2560, 1440}, {3840, 2160}};
+        const auto& sizes = c.widescreen ? sizes169 : sizes43;
         int cw = 0, ch = 0;
         SDL_GetWindowSize(window, &cw, &ch);
         SDL_Rect usable{0, 0, 1 << 16, 1 << 16};
@@ -236,20 +240,26 @@ void draw_picture() {
     const GxCaps caps = gx_caps();
     if (!begin_options("picture")) return;
 
-    const char* scaleTip = "The resolution the game is drawn at, as a multiple of the console's 640x448. Higher "
-                           "is sharper and needs more of the graphics card. Changes with the Apply button.";
+    // (native widescreen applies at once: its wider render targets count for every level below)
+    const bool wide = c.widescreen;
+    const int efbW = wide ? kGxWideWidth : 640, maxScale = wide ? caps.maxScaleWide : caps.maxScale;
+    const char* scaleTip = "The resolution the game is drawn at, as a multiple of the console's 640x448 (854x448 "
+                           "with 16:9 widescreen). Higher is sharper and needs more of the graphics card. Changes "
+                           "with the Apply button.";
     row("Internal resolution", scaleTip);
     char preview[64];
-    std::snprintf(preview, sizeof(preview), "%dx (%d x %d)", g_pendingScale, 640 * g_pendingScale, 448 * g_pendingScale);
+    std::snprintf(preview, sizeof(preview), "%dx (%d x %d)", g_pendingScale, efbW * g_pendingScale,
+                  448 * g_pendingScale);
     if (ImGui::BeginCombo("##scale", preview)) {
         for (int s = 1; s <= 8; ++s) {
             char text[64];
-            std::snprintf(text, sizeof(text), "%dx (%d x %d)%s", s, 640 * s, 448 * s, s == 1 ? ", original" : "");
-            const bool fits = s <= caps.maxScale && gx_target_bytes(s) <= kGxTargetBudget;
+            std::snprintf(text, sizeof(text), "%dx (%d x %d)%s", s, efbW * s, 448 * s, s == 1 ? ", original" : "");
+            const bool fits = s <= maxScale && gx_target_bytes(s, 1, wide) <= kGxTargetBudget;
             if (ImGui::Selectable(text, s == g_pendingScale, fits ? 0 : ImGuiSelectableFlags_Disabled)) {
                 g_pendingScale = s;
                 // (MSAA comes down to what fits next to it; the note under MSAA says so)
-                while (g_pendingMsaa > 1 && gx_target_bytes(s, g_pendingMsaa) > kGxTargetBudget) g_pendingMsaa /= 2;
+                while (g_pendingMsaa > 1 && gx_target_bytes(s, g_pendingMsaa, wide) > kGxTargetBudget)
+                    g_pendingMsaa /= 2;
             }
             if (s == g_pendingScale) ImGui::SetItemDefaultFocus();
         }
@@ -270,7 +280,8 @@ void draw_picture() {
         if (ImGui::BeginCombo("##msaa", levels[index])) {
             for (int i = 0; i < 4; ++i) {
                 const int n = 1 << i;
-                const bool supported = n <= caps.maxMsaa, fits = gx_target_bytes(g_pendingScale, n) <= kGxTargetBudget;
+                const bool supported = n <= caps.maxMsaa,
+                           fits = gx_target_bytes(g_pendingScale, n, wide) <= kGxTargetBudget;
                 char text[64];
                 std::snprintf(text, sizeof(text), "%s%s", levels[i],
                               !supported ? " (not supported)" : !fits ? " (too much video memory)" : "");
@@ -290,33 +301,67 @@ void draw_picture() {
         // the levels the render target budget leaves out at this internal resolution
         int largest = 1;
         while (largest * 2 <= caps.maxMsaa) largest *= 2;
-        if (gx_target_bytes(g_pendingScale, largest) > kGxTargetBudget) {
-            char text[200];
+        if (gx_target_bytes(g_pendingScale, largest, wide) > kGxTargetBudget) {
+            char text[240];
             std::snprintf(text, sizeof(text),
-                          "%dx MSAA would need about %u MB of video memory at %dx internal resolution (the limit is "
-                          "%u MB): a lower internal resolution allows more.",
-                          largest, static_cast<unsigned>(gx_target_bytes(g_pendingScale, largest) >> 20),
-                          g_pendingScale, static_cast<unsigned>(kGxTargetBudget >> 20));
+                          "%dx MSAA would need about %u MB of video memory at %dx internal resolution%s (the limit "
+                          "is %u MB): a lower internal resolution%s allows more.",
+                          largest, static_cast<unsigned>(gx_target_bytes(g_pendingScale, largest, wide) >> 20),
+                          g_pendingScale, wide ? " in 16:9" : "", static_cast<unsigned>(kGxTargetBudget >> 20),
+                          wide ? " or the 4:3 picture" : "");
             warning_row(text);
         }
     }
     ImGui::TableNextRow();
     ImGui::TableSetColumnIndex(1);
     ImGui::TextDisabled("About %u MB of video memory",
-                        static_cast<unsigned>(gx_target_bytes(g_pendingScale, g_pendingMsaa) >> 20));
+                        static_cast<unsigned>(gx_target_bytes(g_pendingScale, g_pendingMsaa, wide) >> 20));
 
-    const char* aspectTip = "4:3 like the console's display, stretched to the window, or 4:3 at a whole multiple "
-                            "of the internal height (even scaling of every line; the picture can be smaller than "
-                            "the window).";
+    // The picture's shape (4:3 or native 16:9) and how it fills the window. 16:9 renders more of the
+    // 3D scene at the sides (the same height, Hor+); menus, the HUD, movies and title cards stay 4:3
+    // in the centre. It switches at once (the render targets change width between frames).
+    const char* aspectTip = "4:3 like the console's display, or native 16:9 widescreen: the 3D scene is drawn wider "
+                            "(more at the sides, the same height) while menus, the HUD and movies stay 4:3 in the "
+                            "centre. Each can be stretched to the window or shown at a whole multiple of the "
+                            "internal height (even scaling of every line; the picture can be smaller than the "
+                            "window).";
     row("Aspect ratio", aspectTip);
-    static const char* const aspects[] = {"4:3 (original)", "Stretch to window", "4:3, integer scale"};
-    int aspect = c.stretch ? 1 : (c.integerScale ? 2 : 0);
-    if (combo("##aspect", aspect, aspects, 3, aspectTip)) {
-        if (c.stretch != (aspect == 1)) settings::changed("stretch");
-        if (c.integerScale != (aspect == 2)) settings::changed("integer_scale");
-        c.stretch = aspect == 1;
-        c.integerScale = aspect == 2;
+    static const char* const aspects[] = {"4:3 (original)", "4:3, stretch to window", "4:3, integer scale",
+                                          "16:9 widescreen (Hor+)", "16:9, stretch to window", "16:9, integer scale"};
+    const int fit = c.stretch ? 1 : (c.integerScale ? 2 : 0);
+    const int aspect = (c.widescreen ? 3 : 0) + fit;
+    // 16:9 needs its wider render targets at the internal resolution in use and the one chosen
+    const int scaleNeeded = std::max(gx_scale(), g_pendingScale);
+    const bool wideFits = scaleNeeded <= caps.maxScaleWide && gx_target_bytes(scaleNeeded, 1, true) <= kGxTargetBudget;
+    if (ImGui::BeginCombo("##aspect", aspects[aspect])) {
+        for (int i = 0; i < 6; ++i) {
+            const bool possible = i < 3 || c.widescreen || wideFits;
+            char text[96];
+            std::snprintf(text, sizeof(text), "%s%s", aspects[i], possible ? "" : " (lower the internal resolution)");
+            if (ImGui::Selectable(text, i == aspect, possible ? 0 : ImGuiSelectableFlags_Disabled) && i != aspect) {
+                const bool stretch = i % 3 == 1, integer = i % 3 == 2, widescreen = i >= 3;
+                if (c.stretch != stretch) settings::changed("stretch");
+                if (c.integerScale != integer) settings::changed("integer_scale");
+                c.stretch = stretch;
+                c.integerScale = integer;
+                if (c.widescreen != widescreen) {
+                    settings::changed("widescreen");
+                    c.widescreen = widescreen;
+                    host_request(kRequestWidescreen);
+                    // (MSAA follows the host: without another level chosen and not applied yet, the
+                    // one settings.ini asks for as far as it fits next to the new targets, so a level
+                    // 16:9 lowered comes back with 4:3; a chosen one comes down to what fits)
+                    if (g_pendingMsaa == gx_msaa()) g_pendingMsaa = host_msaa_level(c.msaa, gx_scale(), widescreen);
+                    while (g_pendingMsaa > 1 &&
+                           gx_target_bytes(g_pendingScale, g_pendingMsaa, widescreen) > kGxTargetBudget)
+                        g_pendingMsaa /= 2;
+                }
+            }
+            if (i == aspect) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
     }
+    tip(aspectTip);
 
     const char* filterTip = "How the picture is scaled to the window. Bilinear is smooth, Nearest keeps sharp "
                             "pixel edges, Area averages all covered pixels. For anti-aliasing use Area with an "

@@ -119,7 +119,8 @@ TV mode of the game's `VIConfigure` calls until the EuRGB60 question.
 vertex formats and immediate vertex submission, transforms and lighting, TEV
 stages (generated shaders), texture formats and TLUTs, EFB copies and
 render-to-texture, fog and the final presentation (`gx_present`, scaled to
-the window, 4:3 unless `stretch` is set). Internal resolution is a multiple
+the window, 4:3 (16:9 with native widescreen) unless `stretch` is set).
+Internal resolution is a multiple
 of the original (`scale`). Hardware details the game relies on follow the
 console: the EFB has no alpha channel (GX_PF_RGB8_Z24), point sizes and line
 widths are sixths of a pixel with texture offsets across point sprites,
@@ -186,6 +187,93 @@ at most) from the display copies of the first 600 frames after a change of the
 render targets and after each MSAA Z peek's readback, not every frame:
 `glGetError` waits for the driver's thread (NVIDIA's threaded optimisation).
 
+Native widescreen (`widescreen`, `--widescreen`) is Hor+ inside the GX layer
+only: the game keeps drawing and reading back a 640x448 screen
+(`GXGetViewportv`, `GXGetProjectionv` and `GXProject` return its own values),
+while the EFB, the display copy and full-screen EFB copies are
+`kGxWideWidth` = 854 wide (2 x round(240 x 16/9)) and the game's 640 columns
+sit at x 107 in them. The 3D view keeps its vertical field of view and focal
+length in pixels, so a point the game projects to x lands at x + 107 and 2D
+placed there with `GXProject` stays aligned. `render_draw` gives every draw a
+placement (`place_draw`) from the projection, the viewport and, for 2D, its
+textures, and draws it with that viewport, scissor and projection instead of
+the game's (`apply_pixel_state`, `upload_uniforms`; the shaders do not
+change):
+
+- wide: 3D in the full viewport (and the field shadow pass's centred ortho):
+  the viewport spans the wide EFB and row 0 of the projection is scaled by
+  640/854; scissor edges near the screen's move to the wide EFB's (the battle
+  shadow pass's 2..638 becomes 2..852).
+- center: 2D with an ordinary texture (menus, HUD, text, logos, title and
+  chapter cards) and 3D in a sub viewport (the minimap window): moved by 107,
+  scissored to the centre columns like a 4:3 screen, so UI parked off screen
+  stays hidden. Over a 3D view the clip is dropped (unclipped), so 2D that
+  slides past the 4:3 edge (the Action Trigger's "Ready" lettering, windows
+  zooming open) goes on over the side columns instead of ending at an
+  invisible line. "Over a 3D view": a perspective 3D draw in the full viewport
+  since the last EFB colour clear (a copy's clear), and no opaque cover of the
+  whole screen since (a textured full-screen quad without blending, a menu's
+  background; a snap panel over the whole screen at full alpha, a fade at its
+  end), so menus, loading and title screens keep the clip even when 3D is
+  drawn into their frame. A `gx_ws_hint(GX_WS_HINT_UNCLIPPED)` drops it too
+  (the lens flare, which follows the sun into the side columns).
+- snap: untextured 2D and 2D whose textures are all tagged as full-screen
+  layers by their TPL chunk name in `gx_tag_texture`, always ("white", the
+  panel texture of every fade, flash, letterbox bar and shade; "fwin_00", the
+  stage name band; "gnoise"/"gnoise2", the transmission noise) or over a 3D
+  view only ("obi_00"/"obi_01"/"obi_02", the battle's help, tutorial, defeat
+  and attack name bands, which on the menus' 2D screens stay with the 4:3
+  background; "black1", the cover of the ending's epilogue): each vertex
+  within a pixel of a screen edge moves to the wide EFB's edge, every other
+  one by 107 (on a copy of the vertices, before quads are split, so shared
+  vertices stay watertight; the position matrix must keep x separate, else
+  center). Only upright rectangles reach out that way (each corner of a quad
+  or triangle on its box's sides, horizontal and vertical lines: bars,
+  frames); the corners of other shapes (diagonal lines and streaks, chevrons,
+  the chapter card's shutters) move by 107 like the rest, so they keep the
+  4:3 picture's shape. A panel that reaches past an edge (sliding in or out,
+  the chapter card's opening shutters and light streak) is center: the 4:3
+  picture's composition, clipped to it (unclipped over a 3D view).
+- copy: 2D sampling an EFB copy (blur, glare, focus, heat haze): as snap, and
+  the texture coordinates of the copy's stages move with the vertices so the
+  copy stays screen-locked; full-width layers drawn a few pixels off (glare 8,
+  focus 2) keep that offset from the wide edge (a 16 pixel edge zone). A
+  single quad showing the whole copy turned (texture coordinates 0 and 1 at
+  its corners; the encounter swirl, `btl_enc.cpp`) is drawn as the whole wide
+  copy turned: each corner moves away from its partner on the other side by
+  107/640 of the side between them, then by 107. Its centre 640 columns then
+  match the 4:3 picture pixel for pixel; stretching it would shear it.
+- stretch: a single upright quad from edge to edge (fades, flashes, letterbox
+  bars, the encounter zoom before it turns) is left as it is and stretched by
+  the wide viewport.
+
+Limits: the snap rules decide per draw and frame, so an upright panel that
+slides out over an edge stays with the 4:3 picture while it reaches past the
+edge, but reaches out to the wide edge in a frame where its side lands
+exactly on the screen edge (within the pixel). The test for a 3D view is a
+heuristic (an opaque cover is only seen when it is a single quad over the
+whole screen), and 2D anchored to the 3D view that the game itself culls at
+the 4:3 edge (damage numbers, markers) still stops there.
+
+`GXCopyTex` of the whole screen copies the whole wide EFB (every copy this
+game makes), another rectangle the matching centre columns; `GXPeekZ` reads at
+x + 107 (the lens flare's range check in `efc_manual.cpp` admits the side
+columns); movie frames (`gx_draw_rgba`) go into the centre, the display copy's
+clear leaves black beside them. Game code that maps the screen into the frame
+copy asks `gx_ws_on()` / `gx_ws_width()` / `gx_ws_off()` (gx.h): the sea
+refraction (`mdl2mdl`, `draw_eob_light`, `draw_eob_light_cube`), the fish-eye
+lens of effects 165/166 (`draw_mdl_gyogan`: its model's texture coordinates
+into the frame copy go through a texture matrix, s' = (640 s + 107) / 854)
+and both shadow lookups (`setup_shadow_projection`: the battle light
+frustum's x range times 854/640; the field shadow's texture matrix x scale
+times 640/854), each behind `if (gx_ws_on())` with the original code in the
+other branch. `--trace-gx` prints each texture's TPL name (chunk/image).
+`gx_set_targets(scale, samples, wide)` switches the width live between frames
+like a scale change (the centre columns both widths have are kept, black
+beside them; the frame copy is laid out again the same way). With the option
+off `place_draw` is never reached and every path is the original one, bit for
+bit.
+
 ## Host, settings and the overlay
 
 `host_frame` is the frame boundary: it presents, pumps events and paces.
@@ -194,7 +282,7 @@ game is paused with the pause key or in the background, the game
 waits inside `host_frame`, so nothing of the emulated machine runs (its
 clock, sound interrupts and drive callbacks all run on the main thread); the
 audio device is paused and pacing restarts afterwards. Changes that need GL
-or window work (display mode, window size, internal resolution, MSAA) are requested
+or window work (display mode, window size, internal resolution, MSAA, widescreen) are requested
 by the menu and carried out there between frames. Inputs held when the menu
 closes stay ignored by `host_read_pad` until released, so the key that
 closed it does not reach the game. `settings.cpp` holds one table of keys:

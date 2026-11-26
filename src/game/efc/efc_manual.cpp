@@ -235,3 +235,182 @@ void efc_static_init() {
         mem<s16>(e.sinAddr) = static_cast<s16>(static_cast<s32>(ppc_fmuls(2000.0f, get_sin(static_cast<s16>(e.angle)))));
     }
 }
+
+// 80165284 lens_flare__Fv
+// The lens flare of efc_lens_flare.o (the draft translation, moved here for the port's native
+// widescreen range: the sun counts as on screen in the side columns of the wider view as well).
+s32 lens_flare() {
+    alignas(8) u8 frame_[2560] = {};  // original stack layout
+    u8 (&v34)[28] = *reinterpret_cast<u8 (*)[28]>(frame_ + 8);
+    u8 (&v35)[24] = *reinterpret_cast<u8 (*)[24]>(frame_ + 36);
+    MATRIX (&v36)[52] = *reinterpret_cast<MATRIX (*)[52]>(frame_ + 60);
+    s32& v38 = *reinterpret_cast<s32*>(frame_ + 116);
+    s32& v40 = *reinterpret_cast<s32*>(frame_ + 124);
+    s32& v42 = *reinterpret_cast<s32*>(frame_ + 132);
+    s32& v44 = *reinterpret_cast<s32*>(frame_ + 140);
+    f64& v45 = *reinterpret_cast<f64*>(frame_ + 144);
+    f64& v46 = *reinterpret_cast<f64*>(frame_ + 152);
+    s32 result = 0;
+    f64 v4 = 0;
+    f64 v5 = 0;
+    f64 v6 = 0;
+    f64 v7 = 0;
+    f64 v8 = 0;
+    f64 v9 = 0;
+    f64 v10 = 0;
+    f64 v11 = 0;
+    f64 v12 = 0;
+    f64 v13 = 0;
+    f32* v14 = nullptr;
+    u16* v15 = nullptr;
+    f64 v16 = 0;
+    f64 v17 = 0;
+    f64 v18 = 0;
+    f64 v19 = 0;
+    s32 v20 = 0;
+    f64 v21 = 0;
+    f64 v22 = 0;
+    f64 v23 = 0;
+    f64 v24 = 0;
+    s32 v25 = 0;
+    f32* v26 = nullptr;
+    s16* v27 = nullptr;
+    s32 v28 = 0;
+    s16 v29 = 0;
+    f64 v30 = 0;
+
+  result = (s32)&g_frameCount;
+  if ( !g_gameDisp2 )
+  {
+    if ( !g_pauseCount )
+    {
+      v4 = G<f32>(0x80564060);
+      v5 = G<f32>(0x8056405C);
+      v6 = G<f32>(0x80564058);
+      set_projection(g_persp);
+      GXGetProjectionv(P(v34));
+      GXGetViewportv(P(v35));
+      unit_matrix(P(v36));
+      mul_matrix(P(&G<u8>(0x804A40D0)), P(v36), P(v36));
+      GXProject(v6, v5, v4, reinterpret_cast<const float(*)[4]>(v36), reinterpret_cast<const f32*>(v34), reinterpret_cast<const f32*>(v35), reinterpret_cast<f32*>(&G<f32>(0x80564064)), reinterpret_cast<f32*>(&G<f32>(0x80564068)), reinterpret_cast<f32*>(&G<f32>(0x8056406C)));
+      set_projection(0.0f);
+      v7 = G<f32>(0x80564064);
+      G<u8>(0x805640A0) = 0;
+      G<u8>(0x805640A1) = 0;
+      // (port, native widescreen: the sun shines from the side columns as well, gx.h; the flare's
+      // sprites are drawn unclipped there, draw_section)
+      const f32 wsOff = gx_ws_on() ? gx_ws_off() : 0.0f;
+      if ( (f32)(1.0f - wsOff) < (f64)G<f32>(0x80564064) && v7 < (f32)(638.0f + wsOff) )
+      {
+        v8 = G<f32>(0x80564068);
+        if ( 1.0f < (f64)G<f32>(0x80564068) && v8 < 446.0f )
+        {
+          G<f32>(0x805ABE2C) = 1.0f;
+          v38 = (s32)v7;
+          v40 = (s32)v8;
+          GXPeekZ((s32)v7, (s32)v8, P(&G<s32>(0x8056409C)));
+          if ( (u32)G<s32>(0x8056409C) >= 0xFF0000 )
+          {
+            G<u8>(0x805640A0) = 1;
+            G<u8>(0x805640A1) = 1;
+            G<s16>(0x80564098) += 30;
+            if ( G<s16>(0x80564098) > 255 )
+              G<s16>(0x80564098) = 255;
+          }
+          else
+          {
+            G<u8>(0x805640A0) = 0;
+            G<u8>(0x805640A1) = 0;
+          }
+        }
+      }
+      v9 = (f32)(223.0f - G<f32>(0x80564068));
+      if ( v9 < 0.0f )
+        v10 = -v9;
+      else
+        v10 = (f32)(223.0f - G<f32>(0x80564068));
+      if ( v9 < 0.0f )
+        v9 = -v9;
+      v11 = (f32)(319.0f - G<f32>(0x80564064));
+      if ( v11 < 0.0f )
+        v12 = -v11;
+      else
+        v12 = (f32)(319.0f - G<f32>(0x80564064));
+      if ( v11 < 0.0f )
+        v11 = -v11;
+      v13 = (f32)ppc_fmadds((f32)v11, (f32)v12, (f32)((f32)v9 * (f32)v10));
+      v14 = P((f32*)(gc<u8>(0x80374FD8)));
+      v15 = P(&G<u8>(0x80564048));
+      v16 = 320.0f;
+      G<f32>(0x805ABE20) = v13;
+      G<f32>(0x805ABE24) = 151490.0f;
+      v18 = 100.0f;
+      v19 = 224.0f;
+      G<f32>(0x805ABE28) = ppc_fnmsubs(0.4f, (f32)((f32)v13 / 151490.0f), 1.2f);
+      v17 = 2.0f;
+      v20 = 3;
+      do
+      {
+        v21 = (f32)((f32)v17 * mem<f32>(v14 + (1)));
+        v22 = (f32)((f32)v17 * mem<f32>(v14 + (4)));
+        v23 = (f32)((f32)v17 * mem<f32>(v14 + (7)));
+        v24 = (f32)(G<f32>(0x80564064) + (f32)((f32)((f32)((f32)v16 - G<f32>(0x80564064)) * (f32)((f32)v17 * mem<f32>(v14 + (1)))) / (f32)v18));
+        v14 += 9;
+        v40 = (s32)v24;
+        mem<u16>(v15 + (22)) = P((s32)v24);
+        v38 = (s32)(f32)(G<f32>(0x80564068) + (f32)((f32)((f32)((f32)v19 - G<f32>(0x80564068)) * (f32)v21) / (f32)v18));
+        mem<u16>(v15 + (31)) = P(v38);
+        v42 = (s32)(f32)(G<f32>(0x80564064) + (f32)((f32)((f32)((f32)v16 - G<f32>(0x80564064)) * (f32)v22) / (f32)v18));
+        mem<u16>(v15 + (23)) = P(v42);
+        v44 = (s32)(f32)(G<f32>(0x80564068) + (f32)((f32)((f32)((f32)v19 - G<f32>(0x80564068)) * (f32)v22) / (f32)v18));
+        mem<u16>(v15 + (32)) = P(v44);
+        v45 = (s32)(f32)(G<f32>(0x80564064) + (f32)((f32)((f32)((f32)v16 - G<f32>(0x80564064)) * (f32)v23) / (f32)v18));
+        mem<u16>(v15 + (24)) = P((u16)(s64)(v45));
+        v46 = (s32)(f32)(G<f32>(0x80564068) + (f32)((f32)((f32)((f32)v19 - G<f32>(0x80564068)) * (f32)v23) / (f32)v18));
+        mem<u16>(v15 + (33)) = P((u16)(s64)(v46));
+        v15 += 3;
+        --v20;
+      }
+      while ( v20 );
+      if ( !G<u8>(0x805640A1) )
+      {
+        G<s16>(0x80564098) -= 13;
+        if ( G<s16>(0x80564098) < 0 )
+          G<s16>(0x80564098) = 0;
+      }
+    }
+    result = (s32)&G<u8>(0x80560000);
+    if ( G<f32>(0x8056406C) < (f64)1.0f )
+    {
+      if ( G<u8>(0x805640A0) )
+      {
+        v46 = (s32)(f32)(255.0f * G<f32>(0x805ABE2C));
+        draw_sprite_custom( G<f32>(0x80564064), G<f32>(0x80564068), (f32)(mem<f32>(gc<u8>(0x8037504C)) * G<f32>(0x805ABE2C)), mem<s32>(gc<u8>(0x80375044)), (u8)(s64)(v46) | ((u32)(s64)(v46) << 8) & 0xFF00 | ((u32)(s64)(v46) << 24) | ((u32)(s64)(v46) << 16) & 0xFF0000, 20);
+      }
+      v25 = 0;
+      v26 = P((f32*)(gc<u8>(0x80374FD8)));
+      v27 = P((s16*)&G<u8>(0x80564048));
+      do
+      {
+        v28 = mem<s16>(v27 + (31));
+        v46 = mem<s16>(v27 + (22)) ^ 0x80000000;
+        v29 = mem<u32>(v26);
+        v45 = v28 ^ 0x80000000;
+        if ( v25 )
+        {
+          v30 = mem<f32>(v26 + (2));
+          result = draw_sprite_custom( (f32)((f64)(s32)(((u32)(s64)(v46)) ^ 0x80000000)), (f32)((f64)(s32)(((u32)(s64)(v45)) ^ 0x80000000)), v30, v29, (u8)G<s16>(0x80564098) | (G<s16>(0x80564098) << 8) & 0xFF00 | (G<s16>(0x80564098) << 24) | (G<s16>(0x80564098) << 16) & 0xFF0000, 20);
+        }
+        else
+        {
+          result = draw_sprite_custom( (f32)((f64)(s32)(((u32)(s64)(v46)) ^ 0x80000000)), (f32)((f64)(s32)(((u32)(s64)(v45)) ^ 0x80000000)), (f32)(G<f32>(0x805ABE28) * mem<f32>(v26 + (2))), v29, (u8)G<s16>(0x80564098) | (G<s16>(0x80564098) << 8) & 0xFF00 | (G<s16>(0x80564098) << 24) | (G<s16>(0x80564098) << 16) & 0xFF0000, 20);
+        }
+        ++v25;
+        ++v27;
+        v26 += 3;
+      }
+      while ( v25 < 9 );
+    }
+  }
+  return result;
+}

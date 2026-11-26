@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -37,6 +39,14 @@ struct Entry {
 
 std::unordered_map<const u8*, Entry> g_cache;
 u32 g_frame = 1;
+// The TPL images by their chunk's name (gx_tag_texture; --trace-gx prints it) and whether native
+// widescreen's snap placement (render_draw) treats them as a full-screen 2D layer's texture
+// (TextureSnap).
+struct Named {
+    std::string name;
+    int snap;
+};
+std::map<const u8*, Named> g_named;
 // Forced anisotropic filtering (settings menu). The parameter is only ever written once it was
 // switched on in this run, so the original sampling stays untouched by default.
 int g_anisotropy = 1;
@@ -383,22 +393,39 @@ void texture_decode(const u8* src, int fmt, int w, int h, const u8* lut, int lut
 
 void texture_new_frame() { ++g_frame; }
 
-void texture_rescale_efb_copies(int, int newScale) {
+void texture_rescale_efb_copies(int, int newScale, int oldWidth, int newWidth) {
     static GLuint fbo[2] = {};
     if (!fbo[0]) gl.GenFramebuffers(2, fbo);
     glDisable(GL_SCISSOR_TEST);
     for (auto& [address, e] : g_cache) {
-        if (!e.efbCopy || !e.texture || e.scale == newScale) continue;
+        // (native widescreen switched: a copy of the whole EFB, the frame copy)
+        const bool relayout = oldWidth != newWidth && e.width == oldWidth && e.height == 448;
+        if (!e.efbCopy || !e.texture || (e.scale == newScale && !relayout)) continue;
         const int ow = e.width * e.scale, oh = e.height * e.scale, w = e.width * newScale, h = e.height * newScale;
         GLuint t = 0;
         glGenTextures(1, &t);
         glBindTexture(GL_TEXTURE_2D, t);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
         gl.BindFramebuffer(GL_READ_FRAMEBUFFER, fbo[0]);
         gl.FramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, e.texture, 0);
         gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[1]);
-        gl.FramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
-        gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        if (relayout) {
+            // the old picture's centre columns (as many as both widths have) in the new copy's centre,
+            // black beside it
+            const int cw = std::min(oldWidth, newWidth), tw = newWidth * newScale;
+            const int sx = (oldWidth - cw) / 2 * e.scale, dx = (newWidth - cw) / 2 * newScale;
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, tw, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+            gl.FramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
+            glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+            glClearColor(0, 0, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            gl.BlitFramebuffer(sx, 0, sx + cw * e.scale, oh, dx, 0, dx + cw * newScale, h, GL_COLOR_BUFFER_BIT,
+                               GL_LINEAR);
+            e.width = static_cast<u16>(newWidth);
+        } else {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+            gl.FramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
+            gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        }
         gl.FramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
         gl.FramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
         glDeleteTextures(1, &e.texture);
@@ -407,6 +434,30 @@ void texture_rescale_efb_copies(int, int newScale) {
     }
     glBindTexture(GL_TEXTURE_2D, 0);
     efb_bind();
+}
+
+bool texture_is_efb_copy(const void* image) {
+    const auto it = g_cache.find(static_cast<const u8*>(image));
+    return it != g_cache.end() && it->second.efbCopy;
+}
+
+int texture_snap(const void* image) {
+    const auto it = g_named.find(static_cast<const u8*>(image));
+    return it != g_named.end() ? it->second.snap : kSnapNever;
+}
+
+const char* texture_name(const void* image) {
+    const auto it = g_named.find(static_cast<const u8*>(image));
+    return it != g_named.end() ? it->second.name.c_str() : "";
+}
+
+void texture_tag_name(const void* image, std::string name, int snap) {
+    g_named[static_cast<const u8*>(image)] = {std::move(name), snap};
+}
+
+void texture_untag_names(const void* start, u32 size) {
+    const u8* lo = static_cast<const u8*>(start);
+    g_named.erase(g_named.lower_bound(lo), g_named.lower_bound(lo + size));
 }
 
 }  // namespace gxi

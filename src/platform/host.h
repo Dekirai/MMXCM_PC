@@ -49,6 +49,7 @@ struct HostConfig {
     int gamma = 100;             // window output, percent of 1.0 (50..200)
     int anisotropy = 1;          // forced anisotropic texture filtering (1 = off)
     int msaa = 1;                // multisample anti-aliasing of the EFB: 1 (off), 2, 4 or 8 samples
+    bool widescreen = false;     // native 16:9 (Hor+): the 3D view wider, the 2D centred (gx_present.h)
     int vsync = 0;               // 0 off, 1 on, 2 adaptive (late frames are not held back)
     bool showFps = false;        // frame rate on screen
     bool notifications = true;   // short on-screen messages (screenshot saved, controller connected...)
@@ -82,6 +83,7 @@ struct HostConfig {
     int testRescaleScale = 0;
     int testMsaaFrame = -1;      // --test-msaa F:N: switch MSAA to N samples after frame F
     int testMsaaSamples = 1;
+    int testWidescreenFrame = -1;  // --test-widescreen F: switch native widescreen on/off after frame F
     std::string glyphs;          // --glyphs SET|FAMILY: the button prompts (also in automated runs)
     std::string glyphSheet;      // --glyph-sheet DIR: write the patched prompt images and quit
     std::string testPadFamily;   // --test-pad-family F: the device used last reads as family F
@@ -124,11 +126,18 @@ enum HostRequest : u32 {
     kRequestWindowSize = 1u << 1,   // windowWidth x windowHeight (windowed)
     kRequestScale = 1u << 2,        // internal resolution: host_request_scale
     kRequestMsaa = 1u << 3,         // MSAA samples: host_request_msaa
+    kRequestWidescreen = 1u << 4,   // native widescreen as HostConfig::widescreen says
 };
 void host_request(u32 requests);
 void host_request_scale(int scale);
-// (a scale and an MSAA request of the same frame are carried out together: gx_set_targets)
+// (a scale, an MSAA and a widescreen request of the same frame are carried out together:
+// gx_set_targets)
 void host_request_msaa(int samples);
+// The MSAA level for wanted samples at internal resolution scale (wide: with native widescreen's
+// wider render targets), out of the levels the settings menu offers: the largest power of two up to
+// wanted that the graphics card supports and whose render targets fit next to the internal
+// resolution in the memory the menu allows (kGxTargetBudget); 1 (off) if none.
+int host_msaa_level(int wanted, int scale, bool wide);
 // Every key and controller input held right now is ignored by host_read_pad until it was released
 // once (the key or button that closed the settings menu must not reach the game).
 void host_mask_held_inputs();

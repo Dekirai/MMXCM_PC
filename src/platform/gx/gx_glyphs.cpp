@@ -2709,6 +2709,22 @@ void frame() {
 
 void gx_tag_texture(const void* image, u64 name, int index, int width, int height, int language) {
     using namespace glyphs;
+    // Native widescreen (render_draw): 2D drawn with these spans the wide screen: "white" (fades,
+    // flashes, letterbox bars, shades and every other panel), the stage name's band (fwin_00) and
+    // the transmission noise of the cut scenes (gnoise, gnoise2); over a 3D view also the bands
+    // (obi_00: battle help, tutorials, "Your party was defeated", top bands; obi_01: the bottom band
+    // that goes with it; obi_02: attack names) and the black cover of the ending's epilogue
+    // (black1), which stay 4:3 on 2D screens (the menus' bands). Every image keeps its name for
+    // --trace-gx.
+    {
+        const std::string n = name_of(name);
+        int snap = gxi::kSnapNever;
+        if (index == 0 && (n == "white" || n == "fwin_00" || n == "gnoise" || n == "gnoise2"))
+            snap = gxi::kSnapAlways;
+        else if (index == 0 && (n == "obi_00" || n == "obi_01" || n == "obi_02" || n == "black1"))
+            snap = gxi::kSnapOver3d;
+        gxi::texture_tag_name(image, index == 0 ? n : n + "/" + std::to_string(index), snap);
+    }
     const Page* page = index == 0 ? find_page(name_of(name), width, height) : nullptr;
     if (!page) {
         g_tags.erase(image);

@@ -9,6 +9,7 @@
 #include <SDL3/SDL_video.h>
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 #ifndef GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
@@ -32,6 +33,20 @@ GLuint g_efbFbo = 0, g_efbColor = 0, g_efbDepth = 0;
 GLuint g_xfbFbo = 0, g_xfbColor = 0;
 GLuint g_vao = 0, g_vbo = 0;
 int g_scale = 2;
+// Native widescreen (gx_set_targets): the logical width of the EFB, the display copy and full-screen
+// EFB copies (kEfbW, or kGxWideWidth), and the left edge of the game's centred 640 columns in it.
+// The game keeps drawing a 640x448 screen; render_draw places each draw in the wider EFB.
+int g_efbW = kEfbW;
+int g_off = 0;
+int g_hint = GX_WS_HINT_NONE;  // gx_ws_hint
+// 2D over a 3D view (over_3d): EFB colour clears so far (the copies' clears: a frame, or a pass drawn
+// for a texture), the count at the last perspective 3D draw in the full viewport (kWide), and at the
+// last opaque cover of the whole screen (a menu's background, a fade at its end: a 2D screen until
+// the next clear, even with 3D drawn after it)
+u32 g_clears = 0, g_wideDrawn = 0xFFFFFFFFu, g_screen2d = 0xFFFFFFFFu;
+
+bool over_3d() { return g_wideDrawn == g_clears && g_screen2d != g_clears; }
+
 bool g_xfbValid = false;
 bool g_displayFilter = false;
 std::vector<Vertex> g_triangles;
@@ -77,7 +92,7 @@ void delete_ms(MsTargets& t) {
 // most drivers, not on all: every channel is written so a copy made while the game has colour
 // updates off still sees the picture.
 void resolve(GLbitfield buffers) {
-    const int w = kEfbW * g_scale, h = kEfbH * g_scale;
+    const int w = g_efbW * g_scale, h = kEfbH * g_scale;
     glDisable(GL_SCISSOR_TEST);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     if (buffers & GL_DEPTH_BUFFER_BIT) glDepthMask(GL_TRUE);
@@ -104,7 +119,7 @@ void check_gl_errors() {
 }
 
 void create_targets() {
-    int w = kEfbW * g_scale, h = kEfbH * g_scale;
+    int w = g_efbW * g_scale, h = kEfbH * g_scale;
     if (!g_efbFbo) {
         gl.GenFramebuffers(1, &g_efbFbo);
         glGenTextures(1, &g_efbColor);
@@ -156,15 +171,16 @@ GLenum logic_op(int op) {
     return ops[op & 15];
 }
 
-void apply_pixel_state() {
+// vp / sc / proj: the draw's viewport, scissor and projection (the game's own, or with native
+// widescreen the ones render_draw placed it with)
+void apply_pixel_state(const f32* vp, const int* sc) {
     int s = g_scale;
-    const f32* vp = g.viewport;
     glViewport(static_cast<GLint>((vp[0] - kGuardBand) * s),
                static_cast<GLint>((kEfbH - (vp[1] + vp[3]) - kGuardBand) * s),
                static_cast<GLsizei>((vp[2] + 2.0f * kGuardBand) * s), static_cast<GLsizei>((vp[3] + 2.0f * kGuardBand) * s));
     glDepthRange(vp[4], vp[5]);
     glEnable(GL_SCISSOR_TEST);
-    glScissor(g.scissor[0] * s, (kEfbH - (g.scissor[1] + g.scissor[3])) * s, g.scissor[2] * s, g.scissor[3] * s);
+    glScissor(sc[0] * s, (kEfbH - (sc[1] + sc[3])) * s, sc[2] * s, sc[3] * s);
 
     if (g.zEnable) {
         glEnable(GL_DEPTH_TEST);
@@ -217,11 +233,11 @@ void apply_pixel_state() {
     }
 }
 
-void upload_uniforms(const ShaderProgram& p) {
+void upload_uniforms(const ShaderProgram& p, const f32* proj, const f32* vp) {
     gl.Uniform4fv(p.uPosMtx, 30, &g.posMtx[0][0]);
     gl.Uniform4fv(p.uNrmMtx, 30, &g.nrmMtx[0][0]);
     gl.Uniform4fv(p.uTexMtx, 30, &g.texMtx[0][0]);
-    gl.Uniform4fv(p.uProj, 4, g.proj);
+    gl.Uniform4fv(p.uProj, 4, proj);
     gl.Uniform4fv(p.uTevColor, 4, &g.tevColor[0][0]);
     gl.Uniform4fv(p.uKColor, 4, &g.kColor[0][0]);
     gl.Uniform4fv(p.uAmb, 2, &g.ambColor[0][0]);
@@ -242,8 +258,7 @@ void upload_uniforms(const ShaderProgram& p) {
     gl.Uniform4f(p.uAlphaRef, static_cast<f32>(g.alphaRef0), static_cast<f32>(g.alphaRef1), 0, 0);
     gl.Uniform4f(p.uFog, g.fogA, g.fogB, g.fogC, 0.0f);
     gl.Uniform4fv(p.uFogColor, 1, g.fogColor);
-    gl.Uniform4f(p.uGuard, g.viewport[2] / (g.viewport[2] + 2.0f * kGuardBand),
-                 g.viewport[3] / (g.viewport[3] + 2.0f * kGuardBand), 0.0f, 0.0f);
+    gl.Uniform4f(p.uGuard, vp[2] / (vp[2] + 2.0f * kGuardBand), vp[3] / (vp[3] + 2.0f * kGuardBand), 0.0f, 0.0f);
 }
 
 // GXInit loads the render mode's copy filter (GXSetCopyFilter with vfilter
@@ -298,6 +313,317 @@ void main() {
     o = vec4(z, 0.0, 0.0, 1.0);
 }
 )";
+
+// ---- native widescreen: where render_draw puts a draw in the wider EFB
+//
+// The game draws a 640x448 screen. With native widescreen the EFB is g_efbW wide and the game's
+// centred 640 columns start at g_off. Hor+: the 3D view keeps its vertical field of view and its
+// focal length in pixels, so a 3D point the game projects to x (GXProject: the game never sees the
+// wider EFB) lands at x + g_off, and 2D drawn at x stays aligned with it there. Each draw gets one
+// placement, from the projection, the viewport and (2D) its textures:
+//   wide       3D in the full viewport: the whole wide EFB, the same view widened at the sides
+//   center     2D with a texture (menus, HUD, logos, title and chapter cards), snap panels that
+//              reach past a screen edge, and 3D in a sub viewport (the minimap window): moved into
+//              the centre, clipped to it like a 4:3 screen
+//   unclipped  as center, not clipped to it: 2D over a 3D view (over_3d; what slides past the 4:3
+//              edge goes on over the side columns) and gx_ws_hint (2D anchored to the 3D view)
+//   snap       2D panels of the game's "white" texture, untextured 2D and the full-screen textured
+//              layers named in gx_tag_texture (fades, flashes, letterbox bars, shades): a vertex
+//              at a screen edge moves to the wide EFB's edge, every other one into the centre; the
+//              corners of shapes that are not upright rectangles move into the centre as well
+//   copy       2D sampling an EFB copy (blur, glare, focus, heat haze): as snap, and the texture
+//              coordinates follow so the copy stays screen-locked; the whole copy turned on a quad
+//              (the encounter swirl) is drawn as the whole wide copy turned
+//   stretch    a single upright quad from edge to edge of either kind: stretched over the wide EFB
+// (Reached only with the option on: off, every draw goes through the original path.)
+enum WideClass { kWide, kCenter, kUnclipped, kSnap, kCopy, kStretch };
+const char* const kWideClassNames[] = {"wide", "center", "unclipped", "snap", "copy", "stretch"};
+
+struct Placement {
+    f32 vp[6];
+    int sc[4];
+    f32 proj[16];
+    int cls;
+};
+std::vector<Vertex> g_wideVertices;
+std::vector<f32> g_wideX, g_wideY;
+std::vector<u8> g_wideKeep;
+
+// The textures a 2D draw samples: 0 none or only snap textures, 1 an EFB copy as well, 2 another one.
+int texture_kind() {
+    int kind = 0;
+    for (int i = 0; i < g.numTevStages; ++i) {
+        const TevStage& st = g.tev[i];
+        if (st.texMap == 0xFF || !g.texMapValid[st.texMap & 7]) continue;
+        const u8* image = g.texMaps[st.texMap & 7].image;
+        if (!image) continue;
+        const int snap = texture_snap(image);
+        if (texture_is_efb_copy(image))
+            kind = 1;
+        else if (snap != kSnapAlways && !(snap == kSnapOver3d && over_3d()))
+            return 2;
+    }
+    return kind;
+}
+
+// The shapes of a draw: f(first, n, fan) for each quad (n = 4 vertices from first), triangle (3;
+// strips and fans as their triangles, a fan's (fan = true) as vertex 0, first and first + 1) and
+// line (2; strips as their lines). Points are not shapes here.
+template <typename F>
+void for_each_shape(int primitive, int count, F f) {
+    switch (primitive & 0xF8) {
+    case GX_QUADS:
+        for (int i = 0; i + 3 < count; i += 4) f(i, 4, false);
+        break;
+    case GX_TRIANGLES:
+        for (int i = 0; i + 2 < count; i += 3) f(i, 3, false);
+        break;
+    case GX_TRIANGLESTRIP:
+        for (int i = 0; i + 2 < count; ++i) f(i, 3, false);
+        break;
+    case GX_TRIANGLEFAN:
+        for (int i = 1; i + 1 < count; ++i) f(i, 3, true);
+        break;
+    case GX_LINES:
+        for (int i = 0; i + 1 < count; i += 2) f(i, 2, false);
+        break;
+    case GX_LINESTRIP:
+        for (int i = 0; i + 1 < count; ++i) f(i, 2, false);
+        break;
+    default: break;
+    }
+}
+
+// A single quad over the whole 640x448 screen (2D in the full viewport).
+bool whole_screen_quad(int primitive, const Vertex* v, int count) {
+    if ((primitive & 0xF8) != GX_QUADS || count != 4) return false;
+    f32 x0 = 1e30f, x1 = -1e30f, y0 = 1e30f, y1 = -1e30f;
+    for (int i = 0; i < count; ++i) {
+        const int m = static_cast<int>(v[i].mtxIdx + 0.5f);
+        if (m < 0 || m >= 10) return false;
+        const f32* r = g.posMtx[m];
+        const f32 x = r[0] * v[i].pos[0] + r[1] * v[i].pos[1] + r[2] * v[i].pos[2] + r[3];
+        const f32 y = r[4] * v[i].pos[0] + r[5] * v[i].pos[1] + r[6] * v[i].pos[2] + r[7];
+        const f32 gx = (g.proj[0] * x + g.proj[3] + 1.0f) * 320.0f;
+        const f32 gy = (1.0f - (g.proj[5] * y + g.proj[7])) * 224.0f;
+        x0 = std::min(x0, gx);
+        x1 = std::max(x1, gx);
+        y0 = std::min(y0, gy);
+        y1 = std::max(y1, gy);
+    }
+    return x0 <= 1.0f && x1 >= 639.0f && y0 <= 1.0f && y1 >= 447.0f;
+}
+
+// snap / copy: the vertices moved so that the wide viewport puts each where it belongs (a copy in
+// g_wideVertices). Returns the placement: kStretch (vertices kept), kCenter for a panel that reaches
+// past a screen edge (one sliding in or out, the chapter card's shutters and light streaks: the 4:3
+// picture's composition), or when a position matrix rotates x into y or z (a moved x would move the
+// others as well).
+int snap_vertices(int primitive, const Vertex*& v, int count, int cls) {
+    const f32 off = static_cast<f32>(g_off), wide = static_cast<f32>(g_efbW);
+    g_wideX.resize(static_cast<size_t>(count));
+    g_wideY.resize(static_cast<size_t>(count));
+    f32 minX = 1e30f, maxX = -1e30f;
+    for (int i = 0; i < count; ++i) {
+        const int m = static_cast<int>(v[i].mtxIdx + 0.5f);
+        if (m < 0 || m >= 10) return kCenter;
+        const f32* r = g.posMtx[m];
+        if (r[0] == 0.0f || r[4] != 0.0f || r[8] != 0.0f) return kCenter;
+        // the game's screen position (the 2D projection in the full 640x448 viewport)
+        const f32 x = r[0] * v[i].pos[0] + r[1] * v[i].pos[1] + r[2] * v[i].pos[2] + r[3];
+        const f32 y = r[5] * v[i].pos[1] + r[6] * v[i].pos[2] + r[7];
+        const f32 gx = (g.proj[0] * x + g.proj[3] + 1.0f) * 320.0f;
+        g_wideX[static_cast<size_t>(i)] = gx;
+        g_wideY[static_cast<size_t>(i)] = (1.0f - (g.proj[5] * y + g.proj[7])) * 224.0f;
+        minX = std::min(minX, gx);
+        maxX = std::max(maxX, gx);
+    }
+    // Shapes that are not upright rectangles (diagonal lines and streaks, chevrons, the chapter
+    // card's shutters, a turned picture) keep the 4:3 picture's shape: their vertices never move to
+    // the wide EFB's edge. Upright: each corner of a quad or triangle on its box's sides, a line
+    // horizontal or vertical.
+    g_wideKeep.assign(static_cast<size_t>(count), 0);
+    bool upright = true;
+    for_each_shape(primitive, count, [&](int first, int n, bool fan) {
+        int ix[4];
+        for (int k = 0; k < n; ++k) ix[k] = fan && k == 0 ? 0 : fan ? first + k - 1 : first + k;
+        f32 x0 = 1e30f, x1 = -1e30f, y0 = 1e30f, y1 = -1e30f;
+        for (int k = 0; k < n; ++k) {
+            const f32 x = g_wideX[static_cast<size_t>(ix[k])], y = g_wideY[static_cast<size_t>(ix[k])];
+            x0 = std::min(x0, x);
+            x1 = std::max(x1, x);
+            y0 = std::min(y0, y);
+            y1 = std::max(y1, y);
+        }
+        bool box = true;
+        if (n == 2) {
+            box = x1 - x0 <= 0.5f || y1 - y0 <= 0.5f;
+        } else {
+            for (int k = 0; k < n; ++k) {
+                const f32 x = g_wideX[static_cast<size_t>(ix[k])], y = g_wideY[static_cast<size_t>(ix[k])];
+                if ((x - x0 > 0.5f && x1 - x > 0.5f) || (y - y0 > 0.5f && y1 - y > 0.5f)) box = false;
+            }
+        }
+        if (box) return;
+        upright = false;
+        for (int k = 0; k < n; ++k) g_wideKeep[static_cast<size_t>(ix[k])] = 1;
+    });
+    // a single upright quad from edge to edge (fades, flashes, letterbox bars, the encounter zoom
+    // before it turns): the wide viewport stretches it as it is
+    const bool single = (primitive & 0xF8) == GX_QUADS && count == 4;
+    if (single && upright && minX <= 1.0f && maxX >= 639.0f) return kStretch;
+    // copy: the texture coordinates (vertex attributes TEX0..7) of the stages sampling an EFB copy
+    u32 fixTex = 0;
+    if (cls == kCopy)
+        for (int i = 0; i < g.numTevStages; ++i) {
+            const TevStage& st = g.tev[i];
+            if (st.texMap == 0xFF || !g.texMapValid[st.texMap & 7] || st.texCoord >= g.numTexGens) continue;
+            if (!texture_is_efb_copy(g.texMaps[st.texMap & 7].image)) continue;
+            const int src = g.texGens[st.texCoord].src;  // GX_TG_TEX0..7 = 4..11
+            if (src >= 4 && src <= 11) fixTex |= 1u << (src - 4);
+        }
+    g_wideVertices.assign(v, v + count);
+    // A single quad showing the whole frame copy turned (the encounter swirl): Hor+ turns the whole
+    // wide copy. Each vertex moves away from its partner on the other side (texture s 0 and 1) by
+    // the side columns' share, the copy's coordinates stay.
+    if (cls == kCopy && single && !upright && fixTex) {
+        int k = 0;
+        while (!(fixTex & (1u << k))) ++k;
+        auto corner = [](f32 c) { return std::fabs(c) <= 1e-4f || std::fabs(c - 1.0f) <= 1e-4f; };
+        bool whole = true;
+        int partner[4] = {-1, -1, -1, -1};
+        for (int i = 0; i < 4; ++i) {
+            const f32 s = v[i].tex[k][0], t = v[i].tex[k][1];
+            // (y moves too: the position matrix must keep y separate as well)
+            const f32* r = g.posMtx[static_cast<int>(v[i].mtxIdx + 0.5f)];
+            if (!corner(s) || !corner(t) || r[1] != 0.0f || r[5] == 0.0f) whole = false;
+            for (int j = 0; j < 4; ++j)
+                if (j != i && std::fabs(v[j].tex[k][1] - t) <= 1e-4f && std::fabs(v[j].tex[k][0] - s) > 0.5f)
+                    partner[i] = j;
+            if (partner[i] < 0) whole = false;
+        }
+        if (whole) {
+            for (int i = 0; i < 4; ++i) {
+                Vertex& o = g_wideVertices[static_cast<size_t>(i)];
+                const size_t a = static_cast<size_t>(i), b = static_cast<size_t>(partner[i]);
+                const f32 ex = g_wideX[a] + (g_wideX[a] - g_wideX[b]) * (off / 640.0f) + off;
+                const f32 ey = g_wideY[a] + (g_wideY[a] - g_wideY[b]) * (off / 640.0f);
+                const f32* r = g.posMtx[static_cast<int>(o.mtxIdx + 0.5f)];
+                o.pos[0] += (ex * 640.0f / wide - g_wideX[a]) / (g.proj[0] * r[0] * 320.0f);
+                o.pos[1] -= (ey - g_wideY[a]) / (g.proj[5] * r[5] * 224.0f);
+            }
+            v = g_wideVertices.data();
+            return cls;
+        }
+    }
+    // The edge zone: 1 pixel (a UI panel near an edge stays with the centred UI); full-width frame
+    // copy layers drawn a few pixels off (glare: up to 8, focus: 2) keep that offset from the edge.
+    const f32 edge = (cls == kCopy && minX <= 16.0f && maxX >= 624.0f) ? 16.0f : 1.0f;
+    // A panel reaching past an edge slides in or out (or is a shutter or streak of the chapter
+    // card): the 4:3 picture's composition, clipped to it like a 4:3 screen.
+    if (cls == kSnap && (minX < -edge || maxX > 640.0f + edge)) return kCenter;
+    for (int i = 0; i < count; ++i) {
+        Vertex& o = g_wideVertices[static_cast<size_t>(i)];
+        const f32 gx = g_wideX[static_cast<size_t>(i)];
+        const bool keep = cls == kSnap && g_wideKeep[static_cast<size_t>(i)];
+        const f32 ex = keep ? gx + off : gx <= edge ? gx : gx >= 640.0f - edge ? gx + 2.0f * off : gx + off;
+        // the wide viewport maps the game's x to x * wide / 640: x moves to ex * 640 / wide
+        const f32* r = g.posMtx[static_cast<int>(o.mtxIdx + 0.5f)];
+        o.pos[0] += (ex * 640.0f / wide - gx) / (g.proj[0] * r[0] * 320.0f);
+        // the copy's texel under the vertex: the copy is the wide EFB
+        for (int k = 0; k < 8; ++k)
+            if (fixTex & (1u << k)) o.tex[k][0] = (640.0f * o.tex[k][0] + (ex - gx)) / wide;
+    }
+    v = g_wideVertices.data();
+    return cls;
+}
+
+// The scissor's x range placed: kWide keeps edges near the screen's at the wide EFB's; the centred
+// kinds move it into the centre (kCenter: clipped to the centre columns); the others make the whole
+// screen the whole wide EFB.
+void place_scissor(int cls, int* sc) {
+    const int off = g_off, x0 = sc[0], x1 = sc[0] + sc[2];
+    int n0 = x0 + off, n1 = x1 + off;
+    switch (cls) {
+    case kWide:  // (the battle shadow pass: 2..638 -> 2..W-2)
+        n0 = x0 <= 8 ? x0 : x0 + off;
+        n1 = x1 >= 632 ? x1 + 2 * off : x1 + off;
+        break;
+    case kCenter:
+        n0 = std::max(n0, off);
+        n1 = std::min(n1, off + kEfbW);
+        break;
+    default:
+        if (x0 <= 0 && x1 >= kEfbW) {
+            n0 = x0;
+            n1 = x1 + 2 * off;
+        }
+        break;
+    }
+    sc[0] = n0;
+    sc[2] = std::max(0, n1 - n0);
+}
+
+// The placement of the current draw (v: its vertices, replaced by moved ones for snap and copy).
+void place_draw(int primitive, const Vertex*& v, int count, Placement& p) {
+    std::memcpy(p.vp, g.viewport, sizeof(p.vp));
+    std::memcpy(p.sc, g.scissor, sizeof(p.sc));
+    std::memcpy(p.proj, g.proj, sizeof(p.proj));
+    const bool ortho = g.projType == GX_ORTHOGRAPHIC;
+    // set_projection(0): C_MTXOrtho(0, 448, 0, 640) (with the identity position matrix); the game's
+    // only other projections are its 3D frustums and the field shadow pass's centred ortho
+    const bool screen2d = ortho && std::fabs(g.proj[0] - 0.003125f) < 1e-7f && std::fabs(g.proj[3] + 1.0f) < 1e-6f;
+    const bool fullView = g.viewport[0] == 0.0f && g.viewport[1] == 0.0f && g.viewport[2] == 640.0f &&
+                          g.viewport[3] == 448.0f;
+    int cls;
+    if (!screen2d) {
+        cls = fullView ? kWide : kCenter;
+        // (a 3D view: the field shadow pass's ortho draws its shadow blobs in menu frames too)
+        if (cls == kWide && !ortho) g_wideDrawn = g_clears;
+    } else if (!fullView) {
+        cls = kCenter;
+    } else if (g_hint == GX_WS_HINT_UNCLIPPED) {
+        cls = kUnclipped;
+    } else {
+        const int kind = g_hint == GX_WS_HINT_SNAP ? 0 : texture_kind();
+        cls = kind == 2 ? kCenter : kind == 1 ? kCopy : kSnap;
+        if (cls != kCenter) cls = snap_vertices(primitive, v, count, cls);
+        if (cls == kCenter) {
+            // Over a 3D view the screen is the whole wide EFB: 2D that slides past the 4:3 picture's
+            // edge goes on over the side columns instead of ending at an invisible line. On a 2D
+            // screen (menus, title and chapter cards, movies) it stays clipped to the 4:3 picture.
+            if (over_3d()) cls = kUnclipped;
+            // an opaque textured quad over the whole screen (blending off): a 2D screen's background
+            if (kind == 2 && g.blendType == 0 && whole_screen_quad(primitive, v, count)) g_screen2d = g_clears;
+        } else if (cls == kStretch && kind == 0 && whole_screen_quad(primitive, v, count)) {
+            // a panel covering the whole screen opaquely (a fade at its end): the 3D view is gone,
+            // what follows is a 2D screen (blending off, or alpha blending at full vertex alpha)
+            bool opaque = g.blendType == 0;
+            if (g.blendType == 1 && g.blendSrc == 4 && g.blendDst == 5) {  // GX_BL_SRCALPHA, GX_BL_INVSRCALPHA
+                opaque = true;
+                for (int i = 0; i < count; ++i) opaque = opaque && v[i].clr[0][3] >= 0.999f;
+            }
+            if (opaque) g_screen2d = g_clears;
+        }
+    }
+    p.cls = cls;
+    const f32 off = static_cast<f32>(g_off), wide = static_cast<f32>(g_efbW);
+    if (cls == kCenter || cls == kUnclipped) {
+        p.vp[0] += off;
+    } else {
+        p.vp[2] = wide;
+        if (cls == kWide) {
+            // the same focal length over the wider viewport: row 0 of the projection times 640/W
+            const f32 k = 640.0f / wide;
+            p.proj[0] *= k;
+            if (ortho)
+                p.proj[3] *= k;
+            else
+                p.proj[2] *= k;
+        }
+    }
+    place_scissor(cls, p.sc);
+}
 
 GLuint copy_shader(GLenum type, const char* src) {
     GLuint sh = gl.CreateShader(type);
@@ -361,6 +687,9 @@ void render_init() {
 
 GLuint efb_framebuffer() { return g_efbFbo; }
 int efb_scale() { return g_scale; }
+int efb_width() { return g_efbW; }
+int ws_off() { return g_off; }
+void efb_cleared() { ++g_clears; }
 int efb_samples() { return g_samples; }
 void efb_bind() { gl.BindFramebuffer(GL_FRAMEBUFFER, g_samples > 1 ? g_ms.fbo : g_efbFbo); }
 
@@ -504,7 +833,7 @@ void trace_draw(int primitive, const Vertex* v, int count) {
                  s.aa, s.ab, s.ac, s.ad, s.aop, s.aout, s.kcsel, s.kasel);
         if (s.texMap != 0xFF && g.texMapValid[s.texMap & 7]) {
             const TexObjData& t = g.texMaps[s.texMap & 7];
-            log_info("       tex %ux%u fmt %u", t.width, t.height, t.format);
+            log_info("       tex %ux%u fmt %u %s", t.width, t.height, t.format, texture_name(t.image));
         }
     }
     log_info("  tevreg (%.3f %.3f %.3f %.3f) (%.3f %.3f %.3f %.3f) k0 (%.3f %.3f %.3f %.3f)", g.tevColor[1][0],
@@ -514,8 +843,23 @@ void trace_draw(int primitive, const Vertex* v, int count) {
 
 void render_draw(int primitive, const Vertex* v, int count) {
     if (count <= 0) return;
-    if (host_config().traceGx >= 0 && static_cast<u32>(host_config().traceGx) == host_frame_count())
-        trace_draw(primitive, v, count);
+    const bool trace = host_config().traceGx >= 0 && static_cast<u32>(host_config().traceGx) == host_frame_count();
+    if (trace) trace_draw(primitive, v, count);
+    // the viewport, scissor and projection the draw is made with: the game's, or with native
+    // widescreen its placement in the wider EFB
+    const f32* vp = g.viewport;
+    const int* sc = g.scissor;
+    const f32* proj = g.proj;
+    Placement placed;
+    if (g_off) {
+        place_draw(primitive, v, count, placed);
+        vp = placed.vp;
+        sc = placed.sc;
+        proj = placed.proj;
+        if (trace)
+            log_info("  widescreen: %s, viewport x %.1f w %.1f, scissor x %d w %d", kWideClassNames[placed.cls], vp[0],
+                     vp[2], sc[0], sc[2]);
+    }
     GLenum mode;
     const Vertex* data = v;
     int n = count;
@@ -556,7 +900,7 @@ void render_draw(int primitive, const Vertex* v, int count) {
     }
     const ShaderProgram& p = shader_for_state();
     gl.UseProgram(p.program);
-    upload_uniforms(p);
+    upload_uniforms(p, proj, vp);
     for (int i = 0; i < g.numTevStages; ++i) {
         const TevStage& s = g.tev[i];
         if (s.texMap == 0xFF || !g.texMapValid[s.texMap & 7]) continue;
@@ -564,7 +908,7 @@ void render_draw(int primitive, const Vertex* v, int count) {
         texture_get(s.texMap & 7);
     }
     gl.ActiveTexture(GL_TEXTURE0);
-    apply_pixel_state();
+    apply_pixel_state(vp, sc);
     gl.BindVertexArray(g_vao);
     gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
     gl.BufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * n), data, GL_STREAM_DRAW);
@@ -586,9 +930,9 @@ void GXCopyDisp(void*, int clear) {
     if (g_displayFilter) {
         // the console's display copy with its deflicker filter (setting; resolves the EFB first
         // with MSAA)
-        efb_copy_pass(g_xfbFbo, 0, 0, kEfbW, kEfbH, false, -1, true);
+        efb_copy_pass(g_xfbFbo, 0, 0, g_efbW, kEfbH, false, -1, true);
     } else {
-        int w = kEfbW * g_scale, h = kEfbH * g_scale;
+        int w = g_efbW * g_scale, h = kEfbH * g_scale;
         glDisable(GL_SCISSOR_TEST);
         // MSAA: the multisampled EFB resolved straight into the display copy (every channel, see
         // resolve())
@@ -609,6 +953,7 @@ void GXCopyDisp(void*, int clear) {
         glClearDepth(static_cast<f64>(g.clearZ) / 16777215.0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         g_msDirty = true;
+        if (g.colorUpdate) efb_cleared();
     }
     if (g_samples > 1 && g_errorChecks > 0) {
         --g_errorChecks;
@@ -617,10 +962,21 @@ void GXCopyDisp(void*, int clear) {
     texture_new_frame();
 }
 
-void gx_init(int scale) {
+void gx_init(int scale, bool wide) {
     g_scale = scale < 1 ? 1 : scale;
+    if (wide) {
+        g_efbW = kGxWideWidth;
+        g_off = (kGxWideWidth - kEfbW) / 2;
+        log_info("native widescreen: %dx%d logical EFB, the game's 640 columns at %d", g_efbW, kEfbH, g_off);
+    }
     render_init();
 }
+
+bool gx_ws_on() { return g_off != 0; }
+f32 gx_ws_width() { return static_cast<f32>(g_efbW); }
+f32 gx_ws_off() { return static_cast<f32>(g_off); }
+void gx_ws_hint(int hint) { g_hint = hint; }
+bool gx_widescreen() { return g_off != 0; }
 
 void gx_set_display_filter(bool on) { g_displayFilter = on; }
 
@@ -687,8 +1043,9 @@ void present_pass(int dx, int dy, int dw, int dh, const PresentOptions& o) {
 }
 
 // integer_scale: the height is a whole multiple of the internal height (or the internal height
-// divided by a whole number when the window is smaller) and the width follows 4:3. The 640 pixel
-// wide picture has non-square pixels, so the columns cannot be whole multiples as well.
+// divided by a whole number when the window is smaller) and the width follows 4:3 (native
+// widescreen: 4:3 * W / 640). The 640 pixel wide picture has non-square pixels, so the columns
+// cannot be whole multiples as well.
 bool integer_rect(int windowW, int windowH, int& dw, int& dh) {
     const int srcH = kEfbH * g_scale;
     int h = 0;
@@ -701,7 +1058,7 @@ bool integer_rect(int windowW, int windowH, int& dw, int& dh) {
                 break;
             }
     }
-    const int w = h * 4 / 3;
+    const int w = g_off ? h * 4 * g_efbW / (3 * kEfbW) : h * 4 / 3;
     if (h <= 0 || w > windowW) return false;
     dw = w;
     dh = h;
@@ -724,7 +1081,17 @@ void gx_present(int windowW, int windowH, const PresentOptions& o, unsigned targ
     // The original picture is 640x448 shown on a 4:3 display.
     int dw = windowW, dh = windowH;
     if (!o.stretch && !(o.integer && integer_rect(windowW, windowH, dw, dh))) {
-        if (windowW * 3 > windowH * 4) {
+        if (g_off) {
+            // native widescreen: the same pixel shape, W/640 times as wide (854: 1.779, 16:9 is
+            // 1.778); a window within 0.5 % of that shape is filled
+            const double shape = 4.0 * g_efbW / (3.0 * kEfbW), window = static_cast<double>(windowW) / windowH;
+            if (std::fabs(window / shape - 1.0) > 0.005) {
+                if (window > shape)
+                    dw = static_cast<int>(std::lround(windowH * shape));
+                else
+                    dh = static_cast<int>(std::lround(windowW / shape));
+            }
+        } else if (windowW * 3 > windowH * 4) {
             dw = windowH * 4 / 3;
         } else {
             dh = windowW * 3 / 4;
@@ -735,7 +1102,7 @@ void gx_present(int windowW, int windowH, const PresentOptions& o, unsigned targ
         present_pass(dx, dy, dw, dh, o);
     } else {
         gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
-        gl.BlitFramebuffer(0, 0, kEfbW * g_scale, kEfbH * g_scale, dx, dy, dx + dw, dy + dh, GL_COLOR_BUFFER_BIT,
+        gl.BlitFramebuffer(0, 0, g_efbW * g_scale, kEfbH * g_scale, dx, dy, dx + dw, dy + dh, GL_COLOR_BUFFER_BIT,
                            o.filter == 1 ? GL_NEAREST : GL_LINEAR);
         gl.BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
     }
@@ -754,6 +1121,8 @@ GxCaps gx_caps() {
     // the viewport is widened by the guard band on both sides
     const int byViewport = std::min(vp[0], vp[1]) / (kEfbW + 2 * static_cast<int>(kGuardBand));
     caps.maxScale = std::max(1, std::min({8, tex / kEfbW, rb / kEfbW, byViewport}));
+    const int byViewportWide = std::min(vp[0], vp[1]) / (kGxWideWidth + 2 * static_cast<int>(kGuardBand));
+    caps.maxScaleWide = std::max(1, std::min({8, tex / kGxWideWidth, rb / kGxWideWidth, byViewportWide}));
     if (SDL_GL_ExtensionSupported("GL_EXT_texture_filter_anisotropic") ||
         SDL_GL_ExtensionSupported("GL_ARB_texture_filter_anisotropic")) {
         GLfloat maxAniso = 0;
@@ -791,12 +1160,14 @@ GxCaps gx_caps() {
     return caps;
 }
 
-u64 gx_target_bytes(int scale, int msaa) {
+u64 gx_target_bytes(int scale, int msaa, bool wide) {
     // EFB colour, EFB depth (24 bits, usually stored in 32), display copy, and one full-screen EFB copy
     // texture; MSAA adds the multisampled colour and depth (4 + 4 bytes per sample)
-    const u64 pixels = static_cast<u64>(kEfbW) * kEfbH * scale * scale;
+    const u64 pixels = static_cast<u64>(wide ? kGxWideWidth : kEfbW) * kEfbH * scale * scale;
     return pixels * 16 + (msaa > 1 ? pixels * 8 * static_cast<u64>(msaa) : 0);
 }
+
+u64 gx_target_bytes(int scale, int msaa) { return gx_target_bytes(scale, msaa, g_off != 0); }
 
 int gx_scale() { return g_scale; }
 
@@ -808,11 +1179,14 @@ bool gx_set_scale(int scale) { return gx_set_targets(scale, g_samples); }
 
 bool gx_set_msaa(int samples) { return gx_set_targets(g_scale, samples); }
 
-bool gx_set_targets(int scale, int samples) {
+bool gx_set_targets(int scale, int samples) { return gx_set_targets(scale, samples, g_off != 0); }
+
+bool gx_set_targets(int scale, int samples, bool wide) {
     if (scale < 1 || samples < 1) return false;
-    if (scale == g_scale && samples == g_samples) return true;
-    const bool rescale = scale != g_scale;
-    const int ow = kEfbW * g_scale, oh = kEfbH * g_scale, w = kEfbW * scale, h = kEfbH * scale;
+    const int efbW = wide ? kGxWideWidth : kEfbW;
+    if (scale == g_scale && samples == g_samples && efbW == g_efbW) return true;
+    const bool rescale = scale != g_scale || efbW != g_efbW;
+    const int ow = g_efbW * g_scale, oh = kEfbH * g_scale, w = efbW * scale, h = kEfbH * scale;
     while (glGetError() != GL_NO_ERROR) {
     }
     GLuint color = 0, depth = 0, xfb = 0, fbo[2] = {};
@@ -867,7 +1241,7 @@ bool gx_set_targets(int scale, int samples) {
     glDepthMask(GL_TRUE);
     // (MSAA: the multisampled EFB resolved into the single-sample one first, colour and depth)
     if (g_samples > 1) resolve(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    if (rescale) {
+    if (rescale && efbW == g_efbW) {
         gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
         gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[0]);
         gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
@@ -875,6 +1249,23 @@ bool gx_set_targets(int scale, int samples) {
         gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
         gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[1]);
         gl.BlitFramebuffer(0, 0, ow, oh, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    } else if (rescale) {
+        // native widescreen switched: the centre columns both widths have, black (far) beside them
+        const int cw = std::min(g_efbW, efbW);
+        const int sx = (g_efbW - cw) / 2 * g_scale, sw = cw * g_scale, dx = (efbW - cw) / 2 * scale, dw = cw * scale;
+        glClearColor(0, 0, 0, 1);
+        glClearDepth(1.0);
+        gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[0]);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_efbFbo);
+        gl.BlitFramebuffer(sx, 0, sx + sw, oh, dx, 0, dx + dw, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        gl.BlitFramebuffer(sx, 0, sx + sw, oh, dx, 0, dx + dw, h, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+        gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo[1]);
+        glClear(GL_COLOR_BUFFER_BIT);
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
+        gl.BlitFramebuffer(sx, 0, sx + sw, oh, dx, 0, dx + dw, h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    }
+    if (rescale) {
         // the EFB and display copy framebuffers keep their names (other code holds them)
         gl.BindFramebuffer(GL_FRAMEBUFFER, g_efbFbo);
         gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
@@ -888,9 +1279,12 @@ bool gx_set_targets(int scale, int samples) {
         g_efbColor = color;
         g_efbDepth = depth;
         g_xfbColor = xfb;
-        const int old = g_scale;
+        const int old = g_scale, oldW = g_efbW;
         g_scale = scale;
-        texture_rescale_efb_copies(old, scale);
+        g_efbW = efbW;
+        g_off = (efbW - kEfbW) / 2;
+        texture_rescale_efb_copies(old, scale, oldW, efbW);
+        if (oldW != efbW) log_info("native widescreen %s", g_off ? "on" : "off");
     }
     // MSAA: the new multisampled EFB starts with those contents, each pixel's value in all of its
     // samples (a blit into a multisampled framebuffer replicates the source sample)
@@ -912,7 +1306,7 @@ bool gx_set_targets(int scale, int samples) {
             log_warn("OpenGL error 0x%04X while setting up the render targets", e);
         if (samples > 1)
             log_info("MSAA %dx at %dx%d: render targets about %u MB", samples, w, h,
-                     static_cast<unsigned>(gx_target_bytes(scale, samples) >> 20));
+                     static_cast<unsigned>(gx_target_bytes(scale, samples, g_off != 0) >> 20));
         else
             log_info("MSAA off");
     }
@@ -967,6 +1361,7 @@ void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, in
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
     // rows are top-down: flip while blitting into the bottom-up EFB
     const int s = g_scale;
+    x += g_off;  // (native widescreen: in the centre, black beside it)
     glDisable(GL_SCISSOR_TEST);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     gl.BindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
@@ -986,7 +1381,7 @@ void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, in
 }
 
 void gx_screenshot_xfb(std::vector<u8>& rgba, int& w, int& h) {
-    w = kEfbW * g_scale;
+    w = g_efbW * g_scale;
     h = kEfbH * g_scale;
     rgba.resize(static_cast<size_t>(w) * h * 4);
     gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);

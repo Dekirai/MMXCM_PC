@@ -652,12 +652,20 @@ void GXEnableTexOffsets(int coord, int lineEnable, int pointEnable) {
 void GXPeekZ(u16 x, u16 y, u32* z) {
     if (!z) return;
     *z = 0xFFFFFF;
-    if (x >= 640 || y >= 448) return;
+    int px = x;
+    if (ws_off()) {
+        // native widescreen: the game's x is a centred 640x448 position (left of the centre
+        // columns: negative)
+        px = static_cast<s16>(x) + ws_off();
+        if (px < 0 || px >= efb_width() || y >= 448) return;
+    } else if (x >= 640 || y >= 448) {
+        return;
+    }
     // 24-bit Z of the EFB pixel (0xFFFFFF = far plane) like the hardware's
     // Z peek. The EFB is stored bottom-up at efb_scale() times the size (with MSAA: the nearest of
     // the pixel's depth samples, see efb_depth).
     const int s = efb_scale();
-    const f32 depth = efb_depth(x * s + s / 2, (447 - y) * s + s / 2);
+    const f32 depth = efb_depth(px * s + s / 2, (447 - y) * s + s / 2);
     *z = static_cast<u32>(depth * 16777215.0f + 0.5f);
 }
 
@@ -739,8 +747,18 @@ void GXSetTexCopyDst(u16 width, u16 height, int format, int) {
     g.texCopyFmt = static_cast<u8>(format);
 }
 void GXCopyTex(void* dest, int clear) {
-    texture_copy_efb(dest, g.texCopySrc[0], g.texCopySrc[1], g.texCopySrc[2], g.texCopySrc[3], g.texCopyDst[0],
-                     g.texCopyDst[1], g.texCopyFmt);
+    int srcX = g.texCopySrc[0], srcW = g.texCopySrc[2], dstW = g.texCopyDst[0];
+    if (ws_off()) {
+        // native widescreen: a copy of the whole screen (every copy of this game, the frame copy)
+        // takes the whole wide EFB; another rectangle is one of the centred 640 columns
+        if (srcX == 0 && g.texCopySrc[1] == 0 && srcW == 640 && g.texCopySrc[3] == 448 && dstW == 640 &&
+            g.texCopyDst[1] == 448) {
+            srcW = dstW = efb_width();
+        } else {
+            srcX += ws_off();
+        }
+    }
+    texture_copy_efb(dest, srcX, g.texCopySrc[1], srcW, g.texCopySrc[3], dstW, g.texCopyDst[1], g.texCopyFmt);
     if (clear) {
         // The copy clear goes through the current color and Z update enables
         // (pixel engine; Dolphin BPStructs.cpp PE_copy.clear). The EFB has no
@@ -754,6 +772,7 @@ void GXCopyTex(void* dest, int clear) {
         glClearDepth(static_cast<f64>(g.clearZ) / 16777215.0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         efb_changed();
+        if (g.colorUpdate) efb_cleared();
     }
 }
 void GXSetDispCopySrc(u16 left, u16 top, u16 width, u16 height) {
@@ -771,4 +790,5 @@ void GXFlush() {}
 void gx_invalidate_memory(const void* start, u32 size) {
     texture_invalidate(start, size);
     glyphs::untag(start, size);
+    texture_untag_names(start, size);
 }

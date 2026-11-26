@@ -184,6 +184,21 @@ void GXFlush();
 
 // Port specific: memory ranges overwritten by file loads drop cached textures.
 void gx_invalidate_memory(const void* start, u32 size);
+// Port specific, native widescreen (gx_present.h gx_set_targets): the game keeps drawing a 640x448
+// screen and reading it back as such (GXGetViewportv, GXGetProjectionv, GXProject); the GX layer
+// draws the 3D view wider (Hor+, the same vertical view) into a wider EFB and keeps the 2D centred.
+// gx_ws_on() is false without the option, gx_ws_width() its logical EFB width (640 without it),
+// gx_ws_off() the left edge of the centred 640 columns in it ((width - 640) / 2). Game code that
+// maps the screen into an EFB copy (the frame copy) asks for these.
+bool gx_ws_on();
+f32 gx_ws_width();
+f32 gx_ws_off();
+// Hints for the draws that follow, until gx_ws_hint(GX_WS_HINT_NONE), for 2D the GX layer cannot
+// tell apart by itself: a textured full-screen layer that spans the whole wide screen (SNAP), or
+// 2D anchored to the 3D view that may reach into the side columns (UNCLIPPED). Nothing without the
+// option.
+enum { GX_WS_HINT_NONE = 0, GX_WS_HINT_SNAP = 1, GX_WS_HINT_UNCLIPPED = 2 };
+void gx_ws_hint(int hint);
 // Port specific, the button prompts (gx_glyphs.h): set_texture names every TPL image (its chunk's
 // name2id name, the image index, its size and the language of the archives loaded), and the
 // archive loader offers every message chunk for the one text patch.

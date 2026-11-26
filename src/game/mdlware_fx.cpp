@@ -62,7 +62,14 @@ void draw_eob_light_cube(cmd_st* c) {
     f32 ts = ppc_fadds(0.5f, ppc_fdivs(static_cast<f32>(static_cast<s8>(extra[1])), 640.0f));
     f32 tt = ppc_fadds(0.5f, ppc_fdivs(static_cast<f32>(static_cast<s8>(extra[2])), 480.0f));
     MATRIX proj, view, tmp;
-    C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, ts, tt);
+    if (gx_ws_on()) {
+        // (port, native widescreen: the frame copy holds the wider view, gx.h)
+        const f32 w = gx_ws_width(), x = ppc_fmuls(80.0f, w / 640.0f);
+        ts = ppc_fadds(0.5f, ppc_fdivs(static_cast<f32>(static_cast<s8>(extra[1])), w));
+        C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -x, x, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, ts, tt);
+    } else {
+        C_MTXLightFrustum(proj.m, -60.0f, 60.0f, -80.0f, 80.0f, ppc_fmuls(g_persp, 0.25f), 0.5f, 0.5f, ts, tt);
+    }
     make_view_matrix(&g_camera, &view);
     mul_matrix(&proj, &view, &tmp);
     mul_matrix(&tmp, c->at<MATRIX*>(16), &proj);
@@ -117,11 +124,18 @@ void mdl2mdl(u64 src, u64 dst) {
         GXGetViewportv(vp);
         f32 sx, sy, sz;
         GXProject(rdf32(p), rdf32(p + 4), rdf32(p + 8), g_view.m, proj, vp, &sx, &sy, &sz);
+        f32 width = 640.0f;
+        if (gx_ws_on()) {
+            // (port, native widescreen: the frame copy holds the wider view; the game's x is a centred
+            // one, gx.h)
+            sx = ppc_fadds(sx, gx_ws_off());
+            width = gx_ws_width();
+        }
         if (sx < 0.0f) sx = 0.0f;
         if (sy < 0.0f) sy = 0.0f;
-        if (sx > 640.0f) sx = 640.0f;
+        if (sx > width) sx = width;
         if (sy > 448.0f) sy = 448.0f;
-        f32 u = ppc_fdivs(sx, 640.0f), v = ppc_fdivs(sy, 448.0f);
+        f32 u = ppc_fdivs(sx, width), v = ppc_fdivs(sy, 448.0f);
         if (u < 0.0f) u = ppc_fmuls(u, -1.0f);
         if (v < 0.0f) v = ppc_fmuls(v, -1.0f);
         if (u > 1.0f) u = ppc_fmuls(u, -1.0f);

@@ -614,7 +614,10 @@ static void draw_section(cmd_st* c) {
         set_projection(0.0f);
         if (g_lensFlare) {
             GXDrawDone();
+            // (port, native widescreen: the flare follows the sun into the side columns, gx.h)
+            if (gx_ws_on()) gx_ws_hint(GX_WS_HINT_UNCLIPPED);
             lens_flare();
+            if (gx_ws_on()) gx_ws_hint(GX_WS_HINT_NONE);
         }
         break;
     case 10: set_projection(g_persp); break;

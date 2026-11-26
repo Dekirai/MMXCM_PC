@@ -161,7 +161,13 @@ void efb_changed();
 // Depth (0..1) of the EFB pixel (x, y) in GL coordinates at the internal resolution (GXPeekZ). With
 // MSAA the nearest of the pixel's samples.
 f32 efb_depth(int x, int y);
-// Copies the EFB rectangle (x, y, w, h; 640x448 coordinates) into dstFbo through the
+// Native widescreen: the logical EFB width (640 without it, kGxWideWidth with it) and the left edge
+// of the centred 640 columns in it.
+int efb_width();
+int ws_off();
+// The EFB's colour was cleared (a copy's clear): native widescreen's test for 2D over a 3D view.
+void efb_cleared();
+// Copies the EFB rectangle (x, y, w, h; logical EFB coordinates) into dstFbo through the
 // hardware's copy path: optional vertical copy filter and the copy format's quantisation
 // (fmt = GXTexFmt, -1 for the display copy); flip puts the top row at texture row 0. Resolves
 // the EFB first with MSAA.
@@ -188,6 +194,20 @@ void texture_tagged(const void* image);
 void texture_decode(const u8* src, int fmt, int w, int h, const u8* lut, int lutFmt, std::vector<u32>& out);
 void texture_new_frame();
 // gx_set_scale: every EFB copy texture is reallocated at the new scale with its old contents.
-void texture_rescale_efb_copies(int oldScale, int newScale);
+// Native widescreen switched (oldWidth != newWidth, logical EFB widths): a copy of the whole old
+// EFB becomes one of the whole new EFB with the old picture in its centre.
+void texture_rescale_efb_copies(int oldScale, int newScale, int oldWidth, int newWidth);
+// Native widescreen (render_draw): the image is an EFB copy, or the texture of a full-screen 2D layer
+// that spans the wide screen (the game's "white" panels and the few textured layers gx_tag_texture
+// names): always, or only over a 3D view (gx_render.cpp over_3d; on a 2D screen the layer stays
+// with the 4:3 picture). set_texture tags every TPL
+// image with its chunk's name and image index (texture_name, "" for other images; --trace-gx prints
+// it).
+enum TextureSnap { kSnapNever, kSnapAlways, kSnapOver3d };
+bool texture_is_efb_copy(const void* image);
+int texture_snap(const void* image);
+const char* texture_name(const void* image);
+void texture_tag_name(const void* image, std::string name, int snap);
+void texture_untag_names(const void* start, u32 size);
 
 }  // namespace gxi
