@@ -6,6 +6,7 @@
 #include "common/log.h"
 #include "platform/audio.h"
 #include "platform/disc_image.h"
+#include "platform/discord_presence.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_glyphs.h"
 #include "platform/gx/gx_present.h"
@@ -145,6 +146,7 @@ void shutdown() {
         std::string error;
         if (!settings::save(error)) log_warn("%s", error.c_str());
     }
+    discord_presence::shutdown();  // (its thread must end before std::exit)
     overlay::shutdown();
     audio::shutdown();
     if (g_context) SDL_GL_DestroyContext(g_context);
@@ -524,6 +526,14 @@ void test_menu_frame() {
     case 90: settings_menu::test_action("about"); break;
     case 98: shot("about"); break;
     case 100: settings_menu::test_action("about_end"); break;
+    // --discord-test: Rich Presence switched off and on again as its checkbox does
+    case 102:
+    case 105:
+        if (g_config.discordTest) {
+            settings::set("discord_presence", frame == 102 ? "0" : "1");
+            discord_presence::apply_settings();
+        }
+        break;
     case 108: shot("about_end"); break;
     case 110:
         // (an automated run never saves these)
@@ -668,6 +678,7 @@ void host_frame() {
             std::fclose(out);
         }
     }
+    discord_presence::frame();
     input::test_pad_frame(g_frames);  // --test-pad: the virtual controller's presses of this frame
     pump_events();
     // test switches: a live internal resolution or MSAA change, the settings menu in a hidden run
@@ -1178,6 +1189,10 @@ int main(int argc, char** argv) {
         else if (a == "--test-family-switch") g_config.testFamilySwitch = next();
         else if (a == "--test-pad") g_config.testPad = next();
         else if (a == "--test-pad-input") g_config.testPadInput = next();
+        // test switches for Discord Rich Presence (discord_presence.cpp): a test server's pipe
+        else if (a == "--discord-pipe") g_config.discordPipe = next();
+        else if (a == "--discord-test") g_config.discordTest = true;
+        else if (a == "--discord-interval") g_config.discordInterval = std::atoi(next().c_str());
     }
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
     // Scripted, hidden or measuring runs: no settings menu, settings.ini is never written, and the
@@ -1289,6 +1304,7 @@ int main(int argc, char** argv) {
     if (g_config.anisotropy > 1) gx_set_anisotropy(g_config.anisotropy);
     if (!g_config.hidden) audio::init();
     if (!g_config.automated || g_config.testSettings) overlay::init(g_window, g_context);
+    discord_presence::init();
     log_info("starting game (data: %s)", utf8(g_config.gameRoot).c_str());
     game_main();
     shutdown();

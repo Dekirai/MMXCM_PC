@@ -66,6 +66,9 @@ struct HostConfig {
     bool rememberWindow = false; // the window size, position and fullscreen are saved at exit
     int windowX = kNoWindowPos;  // window position at start (remember_window); kNoWindowPos = centered
     int windowY = kNoWindowPos;
+    bool discordPresence = true;         // Discord Rich Presence (discord_presence.h; never in automated runs)
+    int discordNames = 0;                // names in the presence: 0 English, 1 the language the game runs in
+    bool discordCharacterImages = false; // small image of the party leader (art assets the player uploaded)
 
     // Run kind and test switches (command line only).
     bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
@@ -85,6 +88,12 @@ struct HostConfig {
     std::string testFamilySwitch;  // --test-family-switch N:F,...: ... and changes to F at frame N
     std::string testPad;         // --test-pad F: a virtual controller of family F (input.cpp)
     std::string testPadInput;    // --test-pad-input FILE: its presses
+    std::string discordPipe;     // --discord-pipe NAME: the Discord client uses the pipes NAME0..NAME9
+                                 // (a test server) instead of Discord's discord-ipc-0..9
+    bool discordTest = false;    // --discord-test: the Discord client runs in an automated run (only
+                                 // together with --discord-pipe: tests never reach the real Discord)
+    int discordInterval = 0;     // --discord-interval MS: least time between two activities sent to a
+                                 // test pipe (0: Discord's 5 s; ignored without --discord-pipe)
 };
 
 HostConfig& host_config();

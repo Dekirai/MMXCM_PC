@@ -4,6 +4,7 @@
 // the old value (settings::set). Nothing here changes the game itself.
 #include "common/log.h"
 #include "platform/audio.h"
+#include "platform/discord_presence.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_present.h"
 #include "platform/host.h"
@@ -394,11 +395,43 @@ void draw_gameplay() {
         if (languageNext || dvdNext) warning_row("Applies the next time you start the game.");
         ImGui::EndTable();
     }
+
+    ImGui::SeparatorText("Discord");
+    if (begin_options("discord")) {
+        const char* presenceTip = "While Discord runs on this PC, your Discord profile shows what you do in the game: "
+                                  "area, chapter, party, battles and cutscenes, with the time since the game started.";
+        row("Rich Presence", presenceTip);
+        if (ImGui::Checkbox("##discord", &c.discordPresence)) {
+            settings::changed("discord_presence");
+            discord_presence::apply_settings();  // connects or disconnects at once
+        }
+        tip(presenceTip);
+        const char* namesTip = "The language of the area, character and boss names and the chapter titles: English, or "
+                               "the language the game runs in. The other words stay English.";
+        row("Names", namesTip);
+        static const char* const names[] = {"English", "Game language"};
+        if (combo("##discordnames", c.discordNames, names, 2, namesTip)) settings::changed("discord_names");
+        checkbox("Character images", "##discordimages", c.discordCharacterImages, "discord_character_images",
+                 "A small image of the party leader next to the logo. Discord shows it only once the game's Discord "
+                 "application has the images x, zero, axl, spider, massimo, marino and cinnamon.");
+        const char* statusTip = "Connected: Discord shows the presence. Discord not running: the game connects as soon "
+                                "as Discord starts.";
+        row("Status", statusTip);
+        const ImVec4 green(0.45f, 0.85f, 0.45f, 1.0f);
+        if (discord_presence::connected()) ImGui::TextColored(green, "%s", discord_presence::status_text());
+        else ImGui::TextUnformatted(discord_presence::status_text());
+        tip(statusTip);
+        ImGui::EndTable();
+    }
+    note("Visible on your Discord profile while activity sharing is on (Discord: User Settings, Activity Privacy, "
+         "Share my activity). Turn Rich Presence off here to hide it.");
 }
 
 void reset_gameplay() {
     reset_keys({"ff_mode", "ff_speed", "pause_on_focus_loss", "screenshot_folder", "screenshot_43", "show_fps",
-                "notifications", "hide_cursor", "remember_window", "language", "dvd_timing"});
+                "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",
+                "discord_names", "discord_character_images"});
+    discord_presence::apply_settings();
 }
 
 // ---- About

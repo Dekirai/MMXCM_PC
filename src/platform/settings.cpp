@@ -394,6 +394,23 @@ const Entry kEntries[] = {
     {{"window_y", "", "", Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_position(v, c.windowY); },
      [](const HostConfig& c) { return format_position(c.windowY); }},
+    // ---- Discord Rich Presence (discord_presence.cpp)
+    {{"discord_presence", "1",
+      "Discord Rich Presence: area, chapter and party on your Discord profile while Discord runs and its activity "
+      "sharing is on.",
+      Apply::Live, true},
+     BOOL_KEY(discordPresence)},
+    {{"discord_names", "english",
+      "Names in the Discord presence (areas, characters, bosses, chapter titles): english or game (the language "
+      "the game runs in).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"english", "game"}, c.discordNames); },
+     [](const HostConfig& c) { return std::string(c.discordNames == 1 ? "game" : "english"); }},
+    {{"discord_character_images", "0",
+      "Discord presence: a small image of the party leader (upload the art assets x, zero, axl, spider, massimo, "
+      "marino and cinnamon to the Discord application first).",
+      Apply::Live, true},
+     BOOL_KEY(discordCharacterImages)},
     {{"dvd_timing", "0",
       "Loading takes as long as on the console: disc drive, memory card, sound uploads (default: near instant).",
       Apply::Restart, false},

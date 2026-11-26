@@ -90,11 +90,26 @@ closes it and saves the changes in settings.ini.
   2x/3x/4x (the sound plays faster then instead of skipping); pause in the
   background; the screenshot folder and picture size; a frame rate display,
   notifications, hiding the mouse cursor, remembering the window; the
-  language and the console's loading times (both apply at the next start).
-  None of these change the game itself.
+  language and the console's loading times (both apply at the next start);
+  Discord Rich Presence (below). None of these change the game itself.
   About: version, graphics card, buttons that open the game data, save,
   screenshot and log folders and settings.ini, and the current controls.
 All keys are also explained in settings.ini itself.
+
+Discord
+-------
+While Discord runs on this PC, your Discord profile shows that you play
+Mega Man X Command Mission and what you do: the area (for example "Lagrano
+Ruins - Entrance Hall"), the chapter, the party and the leader's level,
+battles and boss battles, cutscenes, the menu, the map, shops, with the time
+since the game started. The game talks only to the Discord app on your PC;
+it connects by itself when Discord starts later or restarts.
+It is visible on your Discord profile while activity sharing is on
+(Discord: User Settings, Activity Privacy, "Share my activity"). To turn it
+off, untick Rich Presence in the settings menu (Gameplay, Discord) or set
+discord_presence=0 in settings.ini. The same section shows the status
+(Connected, Discord not running, Off), and Names switches the area, boss
+and chapter names to the language the game runs in.
 
 Saves, screenshots and logs
 ---------------------------

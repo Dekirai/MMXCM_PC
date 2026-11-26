@@ -250,6 +250,9 @@ itself:
 - Game: the language and the console loading times (`language`,
   `dvd_timing`). The game reads both while it runs, so a change applies the
   next time it starts.
+- Discord: Rich Presence on or off (`discord_presence`), the language of the
+  names in it (`discord_names`), the party leader's small image
+  (`discord_character_images`) and the connection status; see below.
 
 The About tab shows the version, the graphics card and OpenGL version, opens
 the game data, save, screenshot and log folders and `settings.ini`, and lists
@@ -263,6 +266,71 @@ and ignore the keys added with the menu. The older keys (`scale`, `width`,
 that way), and the menu writes some of them (Apply saves `scale` at once),
 so play from another folder than the one of comparison runs. The log of an
 automated run names each of these keys that differs from its default.
+
+### Discord Rich Presence
+
+While the Discord desktop app runs on the same PC, the game shows on the
+player's Discord profile as "Playing Mega Man X Command Mission" with what
+happens in it and the time since the game started. It talks to Discord
+directly over Discord's local pipe (`\\.\pipe\discord-ipc-0` … `9`, no
+Discord library, no network access of its own), connects when Discord starts
+later and again after Discord was restarted (it tries again 2 s after a
+failed try, then twice as long each time up to once a minute), and sends a new text only when
+it changed, at most every 5 seconds. Examples (details, then state; the large
+image is the application's `logo` with the chapter as its hover text, for
+example "Chapter 1: Infiltrate Giga City!"):
+
+| Where | Details | State |
+| --- | --- | --- |
+| Logos, title | Starting the game / Title screen | |
+| Opening movie | Watching the opening movie | |
+| Field | Lagrano Ruins - Entrance Hall | Chapter 1 · X Lv 12 · X, Zero, Axl |
+| Field menu, map, shop, save | Central Tower - Command Room | In the menu · Chapter 5 (Looking at the map, Shopping, Saving the game) |
+| Battle | In battle - Lagrano Ruins | Chapter 1 · X Lv 12 · X, Zero, Axl |
+| Boss battle | Boss battle vs. Silver Horn | Chapter 3 · X Lv 20 · X, Zero, Massimo |
+| Cutscene | Watching a cutscene | Chapter 1 · Lagrano Ruins |
+| Chapter title / clear | Chapter 3: The Paper Hero / Chapter 3 cleared | X Lv 20 · X, Zero, Massimo |
+| Other | On the world map, Watching the ending, Watching the credits, Game over | |
+
+The area and stage names are the ones of the game's own area banner, the
+boss is the event battle's boss, the party is the active battle party (the
+first three) with the leader's level. Loads and transitions shorter than
+about a second keep the previous text. `settings.ini` keys (Gameplay tab,
+Discord):
+
+- `discord_presence` (1, default): 0 switches it off; the menu connects and
+  disconnects at once and shows the status (Connected, Discord not running,
+  Off).
+- `discord_names` (`english`, default, or `game`): the area, stage and boss
+  names and the chapter titles in English or in the language the game runs
+  in. The other words are always English.
+- `discord_character_images` (0, default): 1 adds a small round image of the
+  party leader. Discord shows it only once the application has those images
+  (below).
+
+The presence is visible on the Discord profile while Discord's activity
+sharing is on (Discord: User Settings, Activity Privacy, "Share my
+activity"); `discord_presence=0` hides it. Automated runs (`--frames`,
+`--hidden`, `--input`, `--turbo`, ...) never connect, so tests do not change
+anybody's Discord profile; `--discord-test --discord-pipe NAME` runs the
+client against a test server instead (Command line).
+
+The Discord application (ID `1575242104056184992`, named "Mega Man X Command
+Mission" in the Developer Portal) has one art asset, `logo`. For the
+character images its owner uploads them once:
+
+1. Open https://discord.com/developers/applications/1575242104056184992/rich-presence/assets
+   (Rich Presence, Art Assets) signed in with the account that owns the
+   application.
+2. Add each image (PNG, JPEG or WebP; 1024×1024 recommended, 512×512 at
+   least) with its key as the name: `x`, `zero`, `axl`, `spider`, `massimo`,
+   `marino`, `cinnamon` (keys are lower case; the game sends these names).
+3. Save. New assets can take a few minutes until Discord shows them.
+4. Set `discord_character_images=1` (or tick "Character images" in the
+   Gameplay tab).
+
+Nothing else is needed: Rich Presence over the local pipe needs no OAuth,
+redirect URL or approval.
 
 ### Controls
 
@@ -322,6 +390,9 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-family-switch N:F[,N:F...]` | from frame N on the device used last reads as family F (switches the automatic button prompts during a run: `--glyphs automatic`) |
 | `--test-pad F` | attaches a virtual SDL controller of family F with the USB IDs and name of the real one, so it goes through the same detection and binding set; every change of player 1's controller state is logged (`test controller: frame N: buttons ...`). `F@D,F@D...`: several controllers, each pressing the `--test-pad-input` script D frames late (D 0: one controller seen twice, as with DS4Windows; a larger D: a hand-over) |
 | `--test-pad-input FILE` | presses for the `--test-pad` controller: `FRAME INPUT[+INPUT] DURATION` per line with SDL names (`a b x y` = south east west north, `start`, `rightshoulder`, `misc3`, `dpup` …, `lefttrigger` fully pulled or `lefttrigger=16384`, `leftx=-32768`); with the presses of an `--input` script at the same frames the run is bit-identical to it |
+| `--discord-pipe NAME` | Discord Rich Presence uses the pipes `\\.\pipe\NAME0` … `NAME9` (a test server such as `work/discord/fake_discord.py`) instead of Discord's `discord-ipc-N`; names starting with `discord-ipc` are refused |
+| `--discord-test` | starts the Discord client in an automated run, only together with `--discord-pipe`; without it the client stays off in every run, interactive ones included, so a test never reaches the real Discord; every presence text is logged |
+| `--discord-interval MS` | the least time between two activities sent to a `--discord-pipe` server (default 5000, Discord's limit) |
 
 Saves go to `save/cardA/` next to the executable and the screenshot key's
 pictures to `screenshots/`; the log is written to

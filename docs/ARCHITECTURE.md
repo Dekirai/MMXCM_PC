@@ -27,6 +27,8 @@ src/platform   native platform layer
   movie.cpp      THP movie player (jpeg.cpp: THP's JPEG frames)
   disc_image.cpp first-run extraction of the user's disc image; disc_reader.h
                  reads plain, RVZ/WIA (disc_wia.cpp), GCZ and CISO images
+  discord_rpc.cpp      Discord Rich Presence: IPC client of the Discord app
+  discord_presence.cpp what the game shows, read for the presence
 ```
 
 ## Memory model
@@ -330,6 +332,58 @@ to skip", gets the START icon code instead of the word while another set is
 shown (`gx_tag_messages` from the archive loader; checked against the
 original codes before every write, restored for the GameCube set). File
 loads drop the tags of the memory they overwrite (`gx_invalidate_memory`).
+
+## Discord Rich Presence
+
+`discord_rpc.cpp` is a small client of the Discord desktop app's local IPC
+(no Discord library): frames of a little-endian u32 opcode and u32 length
+followed by UTF-8 JSON, each written in one `WriteFile` to the first of
+`\\.\pipe\discord-ipc-0` … `9` that opens. One worker thread owns the
+pipe: handshake `{"v":1,"client_id":…}`, READY, then `SET_ACTIVITY` with the
+process ID; PING is answered with PONG. Every failure (no pipe, a CLOSE, a
+broken pipe or failed write, no READY within 10 s) drops the connection and
+the thread tries again after a backoff that doubles with each failure, 2 s
+up to 60 s (60 s at once after CLOSE 4000 "invalid client ID"). READY alone
+does not reset it, only a connection that stayed ready for 30 s does (so a
+Discord that closes right after READY is not reconnected every 2 s), and so
+does switching Rich Presence on again. The log tells each kind of failure
+once until then; one that comes again after a "connected" or activity line
+is told once more as "again", and the loop stays quiet from there, its
+connected lines and unchanged activities included, until a connection holds.
+A new connection gets the current activity again. The handle is synchronous and only that thread uses
+it; it peeks before every read, so a read never blocks a write, and the
+game thread only hands over a copy under a mutex (`discord::set`). An
+activity is sent only when its JSON changed, at most once per 5 seconds
+(Discord allows 5 updates in 20 s; the newest wins), texts are clamped to
+128 UTF-8 bytes and padded below 2 characters, as Discord refuses the whole
+update otherwise. `discord::stop` (host `shutdown`, before `std::exit`)
+clears the activity, closes the pipe and joins the thread.
+
+`discord_presence.cpp` samples the game state every 30 frames from
+`host_frame` and hands a new text over once three samples in a row agree
+(about a second), so loads and short transitions keep the previous one. It
+only reads: the task list (gamemain, title, logos, opening movie, the shop
+and save screen tasks by their function), `g_gameMode` / `g_gameMode2`
+(chapter title, chapter clear, cutscene with its own stage from the demo
+table, world map, field, battle, ending, credits, game over), `g_pauseCount`
+(field menu, map), the area banner's stage/area table (`0x802EF474`, as
+`disp_stage_name`), `g_scenario`, the party list (`0x804A3294`) with the
+leader's level from the status block, and an event battle's boss (the battle
+table at `0x803242E8`, as `btl_boss_out`). Area, stage and boss names come
+from the `namstage`, `nammap` and `namenemy` dictionaries of
+`files/data/common{E,F,G}.arc`, read from the disc files once (English, or the
+game's language with `discord_names=game`); the chapter titles exist only as
+textures and are written out in the source. Labels such as "In battle" are
+always English. Automated runs never start the client (a run would change
+the player's public Discord profile); `--discord-test` enables it only
+together with `--discord-pipe NAME` (a test server's pipe, never
+`discord-ipc-*`; without one the client stays off in any run, interactive
+ones included), and `--discord-interval MS` shortens the send interval for
+such a server. `work/discord/fake_discord.py` (local, not in the repository)
+is that server: it answers the handshake with READY, a CLOSE or nothing,
+logs every frame, sends PING, ERROR replies, and drops and reopens the pipe
+like a Discord restart. A `--discord-test` run of the intro script gives the same
+screenshot as without it.
 
 ## Sound
 
