@@ -18,7 +18,8 @@ Trigger and result screens), menus, shops, the map and cut scenes, and the
 Game Boy Advance treasure radar with its hidden items. Music,
 voices and sound effects run through the game's own sound driver and the
 MusyX sound library; THP movies play with sound. Memory card saves are
-stored as files next to the executable.
+stored as files next to the executable; a quick save slot and an autosave
+slot of their own come on top of them.
 
 ## Requirements
 
@@ -192,7 +193,7 @@ controllers, see below), `pad_deadzone` (percent), `rumble`,
 `rumble_strength` (50 = the original), `pad_device` (SDL GUID, empty = the
 controller used last), `nintendo_buttons`, `button_prompts`;
 `hotkey_fast_forward`, `hotkey_screenshot`, `hotkey_fullscreen`,
-`hotkey_pause`. With the defaults the controller state the game reads is the
+`hotkey_pause`, `hotkey_quick_save`, `hotkey_quick_load`. With the defaults the controller state the game reads is the
 same as with the fixed mapping before. The rumble stops while the menu is
 open and continues afterwards.
 
@@ -257,8 +258,8 @@ letters on them). The Switch 2 Pro Controller and the adapters need
 adapters in "Wii U" mode also need the WinUSB driver (Zadig, as for Dolphin;
 not for Mayflash's "PC" mode), and only one program can use them at a time.
 
-The Gameplay tab holds comfort options; none of them changes the game
-itself:
+The Gameplay tab holds comfort options; none of them changes how the game
+plays:
 
 - Battle speed (`battle_speed` = `1`, `1.5`, `2` or `3`): the game runs that
   many times faster while a battle is on screen, from the encounter to the
@@ -298,6 +299,12 @@ itself:
 - Pause: the pause key (Pause by default) stops the game at the next frame
   and continues it; `pause_on_focus_loss` pauses while the window is in the
   background. A "Paused" box shows which.
+- Quick save: the quick save key (F5), the quick load key (F9), the two
+  slots with their chapter, area, play time and date and a Load button each,
+  Save now, the autosave (`autosave` = `off` / `area`, at least
+  `autosave_interval` minutes apart, 0 to 30, 0 = every area) and where a
+  quick load starts (`quick_load_position` = `exact` / `entrance`); see
+  below.
 - Screenshots: the screenshot key (F12) saves the game picture as
   `MMXCM_PC_<date>_<time>.png` into `screenshots/` next to the executable
   or into `screenshot_folder` (a relative folder is next to the executable
@@ -373,6 +380,52 @@ same. A file is read and opened on a thread of its own when its song starts
 is ready), and an MP3 gets a seek table, so a loop jumps to `loop_start` at
 once. Automated runs never load a music pack unless `--music-pack DIR` names
 one, and they open a file at once (the same sound every run).
+
+### Quick save and autosave
+
+Besides the game's save points, which save to the memory card, the port has
+two slots of its own: the quick save and the autosave. They are files in
+`save/quick/` next to the executable (`quick.sav`, `auto.sav`), and nothing
+of this ever reads or writes the memory card (`save/cardA/`). A slot holds
+what a memory card save holds, in the same form the game's save code
+prepares it: the chapter, the area, the party with its status, the items
+and equipment, the event flags, the play time, the options and the game's
+records. A quick save does not count as a save for the game's own records
+(the save count).
+
+- The quick save key (F5) saves while Mega Man X walks freely in the field.
+  Everywhere else a notification says why not: during a battle, a cut
+  scene, an event, a conversation, with a menu, a shop or the save screen
+  open, during a transition between areas, during the timed escape of
+  chapter 2, on the world map, the title screen or in the debug menus.
+  Saving only reads the game's memory; the game goes on exactly as without
+  it.
+- The quick load key (F9) loads the quick save. On the title screen (Press
+  START or its menu, also after the options or the memory card screen) it
+  loads at once; while the title fades in or out, or the options or the
+  memory card screen are open, a notification says so. In the field a
+  confirmation comes first (Load / Cancel: Enter, Space or A load; once
+  the arrow keys or the D-pad highlighted a button they press that one, so
+  on Cancel they cancel; Esc or B cancel), then the game goes back through
+  the title the way a game over's Continue does and loads it there, the
+  way the memory card screen loads a save. Elsewhere it is refused like a
+  quick save.
+- Autosave (`autosave=area`, off by default): when you enter another area
+  and can walk there (after a cut scene that starts there, once it ended),
+  the game is saved into the autosave slot, at most every
+  `autosave_interval` minutes (default 2; 0: every area). The first area
+  after a start or a load does not count.
+- A quick load puts Mega Man X where he stood when the game was saved, with
+  the camera as it was (`quick_load_position=exact`, the default), or at the
+  entrance he came into the area by (`entrance`), as the game's own saves
+  start at the save point's entrance. A saved position without floor under
+  it falls back to the entrance.
+
+The settings menu's Gameplay tab shows both slots (chapter, area, play time,
+when they were saved) with a Load button each (in the field after the same
+confirmation; Esc or B cancel it, and closing the menu drops it) and a Save
+now button for controllers. A slot whose file is damaged or belongs to
+another game is refused with a notification.
 
 ### Game Boy Advance treasure radar
 
@@ -524,7 +577,7 @@ redirect URL or approval.
 F1 (or the controller's Back button, or Z + Start held on a GameCube
 controller) opens the settings menu, F11 or Alt+Enter toggles fullscreen,
 F12 saves a screenshot into `screenshots/`, holding Tab fast-forwards, Pause
-pauses. These are the defaults; everything but F1, Back, the GameCube
+pauses, F5 quick saves and F9 quick loads. These are the defaults; everything but F1, Back, the GameCube
 chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 `nintendo_buttons=label` for A on the right).
 
@@ -584,8 +637,15 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--gba-shot FILE`, `--gba-shot-every N` | write the GBA screen (240×160) when the run ends / every N frames as `shots/gba_<frame>.png` |
 | `--gba-window-shot FILE` | write the radar window's picture (`gba_window_width` × `gba_window_height`) when the run ends; with `gba_radar=window` an automated run then opens the window hidden and reads the picture back from its renderer |
 | `--gba-log` | every link cable transfer, beep and zoom of the GBA in `mmxcm.log` |
+| `--test-quicksave F[,F...]` | test switch: the quick save key after frame F (saved, or the reason it is refused, in `mmxcm.log` with the state saved: chapter, stage, area, entrance, position, play time, party, and CRCs of the event flags, the status block and the rest of the save data) |
+| `--test-quickload F[:auto][,...]` | test switch: a confirmed quick load of the quick save (`:auto`: the autosave) after frame F; on the title screen at once, in the field back through the title; the state at the first free frame in the field is logged (`quick save: back in the field`) |
+| `--test-quickload-dialog F[:KEYS]` | as `--test-settings`, and after frame F the quick load key: in the field the confirmation opens, its window picture is written as `quickload_dialog.png` and the keys KEYS answer it, one every 4 frames (`+` between them: `return`, `space`, `escape`, `left`, `right`; default `return`; `right+return` moves to Cancel and presses Return there); still open 20 frames later, it is closed |
+| `--test-load-popup F` | as `--test-settings`, and after frame F the settings menu opens at Gameplay and the quick save slot's Load button asks for its confirmation (`load_popup.png`); Escape answers it, the menu stays open (`load_popup_escape.png`); asked again, F1 closes the menu; a frame later the menu opens at Gameplay again without it (`load_popup_reopened.png`) and closes |
+| `--test-autosave M` | autosave on area change in this run, at least M minutes apart (automated runs otherwise keep `autosave=off`) |
+| `--test-load-entrance` | quick loads start at the area's entrance (`quick_load_position=entrance`) |
 
-Saves go to `save/cardA/` next to the executable and the screenshot key's
+Saves go to `save/cardA/` next to the executable (the quick save and the
+autosave to `save/quick/`) and the screenshot key's
 pictures to `screenshots/`; the log is written to
 `mmxcm.log`.
 

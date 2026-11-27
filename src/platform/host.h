@@ -102,6 +102,12 @@ struct HostConfig {
     bool gbaWindowOnTop = false;
     bool gbaSound = true;
     int gbaVolume = 100;
+    // Quick save and autosave (quicksave.h): autosave 0 off, 1 when an area is entered (at most every
+    // autosaveInterval minutes; 0: every time); a quick load puts Mega Man X where he was saved (0)
+    // or at the area's entrance (1).
+    int autosave = 0;
+    int autosaveInterval = 2;
+    int quickLoadPosition = 0;
 
     // Run kind and test switches (command line only).
     bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
@@ -152,6 +158,13 @@ struct HostConfig {
     // runs open them at once); --test-music-rescan F: the folder is read again at frame F (Rescan)
     bool musicThread = false;
     int testMusicRescanFrame = -1;
+    // Quick save test switches (quicksave.cpp)
+    std::vector<std::string> testQuickSave;  // --test-quicksave F[,F...]: the quick save key after frame F
+    std::vector<std::string> testQuickLoad;  // --test-quickload F[:auto][,...]: a confirmed quick load after F
+    int testQuickLoadDialog = -1;  // --test-quickload-dialog F[:KEYS]: the quick load key and its confirmation
+    std::string testQuickLoadKeys = "return";  // (KEYS: the keys that answer it, '+' between them)
+    int testLoadPopup = -1;        // --test-load-popup F: the Gameplay tab's Load confirmation, Esc, F1
+    int testAutosave = -1;         // --test-autosave M: autosave on area change, at least M minutes apart
 };
 
 HostConfig& host_config();

@@ -29,6 +29,14 @@ void close_menu();  // saves the changed settings, masks the inputs held right n
 void toggle_menu();
 // Asked from inside the menu (Close button): the menu closes once this frame is built.
 void request_close();
+// A small window of its own over the paused game instead of the settings menu (the quick load's
+// confirmation): `draw` builds it every frame and answers with request_close(); Esc, the
+// controller's B and F1 close it as well. `closed` runs whenever it closes. menu_open() and
+// paused() are true meanwhile.
+void open_dialog(void (*draw)(float dpi), void (*closed)());
+// Escape or the controller's B button was pressed this menu frame (they close the menu, and the
+// modal popups that ImGui does not close by itself).
+bool cancel_pressed();
 // The game waits at the frame boundary (host_frame) while this is true.
 bool paused();
 
@@ -64,6 +72,8 @@ void draw_gameplay();
 void reset_gameplay();
 void draw_about();
 void scroll_to_gba();  // --open-settings: the Gameplay page scrolls to the GBA radar's section
+void closed();         // the menu closed: an unanswered Load confirmation is dropped
+void test_load_popup();  // --test-load-popup: the quick save slot's Load button asks for its confirmation
 }  // namespace settings_tabs
 
 // The Controls tab (controls_menu.cpp).

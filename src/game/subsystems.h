@@ -44,6 +44,11 @@ void make_kaiwawin2(u64 id, s16 index, task_st* parent, s16 prio);
 void make_framewin(u8 style, s16 x, s16 y, s16 w, s16 h, u8* state, s16 prio, u32 taskPrio, task_st* parent);
 void disp_mask();
 void disp_caption(u64 id, s16 index);
+// Port: what a task is, for the quick save's checks (platform/quicksave.cpp): the field task, an
+// event script, a message window (kaiwawin, framewin).
+bool is_field_task(const task_st* t);
+bool is_script_task(const task_st* t);
+bool is_message_task(const task_st* t);
 
 // minimap.o / cockpit.o / subwindow.o / dbgwin.o
 void make_lockon(task_st* parent);

@@ -35,7 +35,15 @@ constexpr int kPadControlCount = kDpadRight + 1;
 // (Back, which then opens the settings menu when released without another button).
 enum GbaPadControl : int { kGbaLayer, kGbaPadA, kGbaPadB, kGbaPadL, kGbaPadR, kGbaPadCount };
 
-enum Hotkey : int { kHotkeyFastForward, kHotkeyScreenshot, kHotkeyFullscreen, kHotkeyPause, kHotkeyCount };
+enum Hotkey : int {
+    kHotkeyFastForward,
+    kHotkeyScreenshot,
+    kHotkeyFullscreen,
+    kHotkeyPause,
+    kHotkeyQuickSave,
+    kHotkeyQuickLoad,
+    kHotkeyCount
+};
 
 constexpr int kKeySlots = 3;     // keys per GameCube input
 constexpr int kPadSlots = 2;     // controller inputs per GameCube input
@@ -131,7 +139,8 @@ inline constexpr const char* kGbaPadSettings[kProfileCount][kGbaPadCount] = {
 inline constexpr const char* kStickSettings[kProfileCount][2] = {{"pad_stick", "pad_cstick"},
                                                                  {"pad_gc_stick", "pad_gc_cstick"}};
 inline constexpr const char* kHotkeySettings[kHotkeyCount] = {"hotkey_fast_forward", "hotkey_screenshot",
-                                                              "hotkey_fullscreen", "hotkey_pause"};
+                                                              "hotkey_fullscreen", "hotkey_pause",
+                                                              "hotkey_quick_save", "hotkey_quick_load"};
 // The other keys of the Gamepad page (shared by both profiles).
 inline constexpr const char* kPadOtherSettings[] = {"pad_deadzone", "rumble",           "rumble_strength",
                                                     "pad_device",   "nintendo_buttons", "button_prompts"};

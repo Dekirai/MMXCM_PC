@@ -2126,6 +2126,9 @@ void script(task_st* t) {
     script10(t);
 }
 
+// Port: the quick save waits until no event script runs.
+bool is_script_task(const task_st* t) { return t->func == script; }
+
 void make_script(s16 id, task_st* parent) {
     task_st* t = make_task(script, parent, parent->prio + 1);
     t->at<s16>(40) = id;

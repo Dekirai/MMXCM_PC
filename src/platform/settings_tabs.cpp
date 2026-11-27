@@ -2,7 +2,7 @@
 // (the host reads them each frame), except the language and the console loading times: the game
 // reads both while it runs, so a change is saved for the next start and the running game keeps
 // the old value (settings::set). Nothing here changes the game itself, except the GBA radar (a GBA
-// on a controller socket, as on a console).
+// on a controller socket, as on a console) and loading a quick save or autosave (quicksave.h).
 #include "common/log.h"
 #include "platform/audio.h"
 #include "platform/discord_presence.h"
@@ -14,6 +14,7 @@
 #include "platform/menu_ui.h"
 #include "platform/music_pack.h"
 #include "platform/overlay.h"
+#include "platform/quicksave.h"
 #include "platform/settings.h"
 
 #include <SDL3/SDL.h>
@@ -251,6 +252,8 @@ void draw_controls_overview() {
     hotkey_row("Fast-forward", hotkey_text(kHotkeyFastForward) +
                                    (host_config().ffMode == 1 ? " (press to switch on and off)" : " (hold)"));
     hotkey_row("Pause", hotkey_text(kHotkeyPause));
+    hotkey_row("Quick save", hotkey_text(kHotkeyQuickSave));
+    hotkey_row("Quick load", hotkey_text(kHotkeyQuickLoad));
     ImGui::EndTable();
 }
 
@@ -354,6 +357,136 @@ void reset_audio() {
 namespace {
 
 int g_scrollGba = 0;  // --open-settings: menu frames that scroll the page to the GBA radar's section
+int g_confirmSlot = -1;  // the slot whose Load button asks for a confirmation (-1: none)
+
+// A quick save slot: what it holds, when it was saved, and its Load button.
+void slot_row(const char* label, quicksave::Slot slot, const std::string& loadBlocker, const char* tooltip) {
+    const quicksave::Info info = quicksave::info(slot);
+    row(label, tooltip);
+    ImGui::PushID(label);
+    ImGui::BeginDisabled(!info.valid || !loadBlocker.empty());
+    if (ImGui::SmallButton("Load")) {
+        if (quicksave::load_needs_confirmation()) {
+            g_confirmSlot = slot;
+        } else {
+            quicksave::request_load(slot, true);
+            overlay::request_close();
+        }
+    }
+    ImGui::EndDisabled();
+    if (!info.valid) ImGui::SetItemTooltip("Nothing to load yet.");
+    else if (!loadBlocker.empty()) ImGui::SetItemTooltip("Loading is %s.", loadBlocker.c_str());
+    else ImGui::SetItemTooltip("Loads it (in the field after a confirmation).");
+    ImGui::PopID();
+    ImGui::SameLine();
+    if (info.valid) {
+        ImGui::TextWrapped("%s", info.text.c_str());
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(1);
+        ImGui::TextDisabled("%s", info.when.c_str());
+    } else {
+        ImGui::TextDisabled("%s", info.text.c_str());
+    }
+}
+
+// The confirmation of a Load button while the game runs (progress since then is lost).
+void draw_load_popup() {
+    const char* const kPopup = "Load the saved game?";
+    if (g_confirmSlot >= 0 && !ImGui::IsPopupOpen(kPopup)) {
+        ImGui::OpenPopup(kPopup);
+        log_info("quick save: the %s slot's Load button asks for a confirmation",
+                 g_confirmSlot == quicksave::kAuto ? "autosave" : "quick save");
+    }
+    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    if (ImGui::BeginPopupModal(kPopup, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
+        if (g_confirmSlot < 0) {  // (left open by ImGui after the menu closed: closed() dropped it)
+            ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+            return;
+        }
+        const quicksave::Slot slot = g_confirmSlot == quicksave::kAuto ? quicksave::kAuto : quicksave::kQuick;
+        const quicksave::Info info = quicksave::info(slot);
+        ImGui::TextUnformatted(slot == quicksave::kAuto ? "Load the autosave?" : "Load the quick save?");
+        ImGui::TextUnformatted(info.text.c_str());
+        ImGui::TextDisabled("%s", info.when.c_str());
+        ImGui::TextUnformatted("Progress since then is lost. The memory card is not changed.");
+        if (ImGui::Button("Load")) {
+            log_info("quick save: the Load button's confirmation answered with Load");
+            quicksave::request_load(slot, true);
+            g_confirmSlot = -1;
+            ImGui::CloseCurrentPopup();
+            overlay::request_close();
+        }
+        ImGui::SameLine();
+        // (ImGui closes no modal popup with Esc or B by itself, and the menu does not close while a
+        // popup is open: both cancel here)
+        if (ImGui::Button("Cancel") || (g_confirmSlot >= 0 && overlay::cancel_pressed())) {
+            log_info("quick save: the Load button's confirmation cancelled");
+            g_confirmSlot = -1;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SetItemTooltip("Esc or the controller's B button cancel as well.");
+        ImGui::EndPopup();
+    } else {
+        g_confirmSlot = -1;  // (closed by ImGui itself)
+    }
+}
+
+// Quick save and autosave (quicksave.h).
+void draw_quicksave(HostConfig& c) {
+    ImGui::SeparatorText("Quick save");
+    const std::string saveBlocker = quicksave::save_blocker();
+    const std::string loadBlocker = quicksave::load_blocker();
+    if (begin_options("quicksave")) {
+        const char* saveTip = "Saves the game into the quick save slot, separate from the memory card, while Mega Man "
+                              "X walks in the field (not during events, conversations, menus, battles or "
+                              "transitions). The key is set in Controls, Hotkeys.";
+        row("Quick save key", saveTip);
+        ImGui::TextUnformatted(hotkey_text(input::kHotkeyQuickSave).c_str());
+        tip(saveTip);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!saveBlocker.empty());
+        if (ImGui::SmallButton("Save now")) quicksave::request_save();
+        ImGui::EndDisabled();
+        if (!saveBlocker.empty()) ImGui::SetItemTooltip("Saving is %s.", saveBlocker.c_str());
+        else ImGui::SetItemTooltip("Saves into the quick save slot now.");
+        const char* loadTip = "Loads the quick save: on the title screen at once, in the field after a "
+                              "confirmation (the game goes back through the title, as after a game over's "
+                              "Continue). The key is set in Controls, Hotkeys.";
+        row("Quick load key", loadTip);
+        ImGui::TextUnformatted(hotkey_text(input::kHotkeyQuickLoad).c_str());
+        tip(loadTip);
+        slot_row("Quick save slot", quicksave::kQuick, loadBlocker, "The game saved with the quick save key.");
+        slot_row("Autosave slot", quicksave::kAuto, loadBlocker, "The game saved when you last entered an area.");
+        const char* autoTip = "Saves into the autosave slot when you enter another area, once Mega Man X can walk "
+                              "there (after a cut scene that starts there). The memory card is not changed.";
+        row("Autosave", autoTip);
+        static const char* const modes[] = {"Off", "When entering an area"};
+        if (combo("##autosave", c.autosave, modes, 2, autoTip)) settings::changed("autosave");
+        ImGui::BeginDisabled(c.autosave == 0);
+        const char* intervalTip = "The least time between two autosaves: an area entered sooner is not saved (0: "
+                                  "every area).";
+        row("Autosave at most every", intervalTip);
+        if (ImGui::SliderInt("##autosaveinterval", &c.autosaveInterval, 0, 30,
+                             c.autosaveInterval == 0 ? "every area" : "%d min", ImGuiSliderFlags_AlwaysClamp))
+            settings::changed("autosave_interval");
+        tip(intervalTip);
+        ImGui::EndDisabled();
+        const char* positionTip = "Where a quick load puts Mega Man X: where he stood when the game was saved, or at "
+                                  "the entrance he came into the area by (as the game's own saves do with the save "
+                                  "point's).";
+        row("Quick load starts", positionTip);
+        static const char* const positions[] = {"Where he was saved", "At the area's entrance"};
+        if (combo("##quickloadposition", c.quickLoadPosition, positions, 2, positionTip))
+            settings::changed("quick_load_position");
+        ImGui::EndTable();
+    }
+    note("Quick saves and autosaves are files of their own (save\\quick next to MMXCM_PC.exe): they never change "
+         "the memory card, and the game's save points still save to it. They hold what a memory card save holds "
+         "(chapter, area, party, items, events, play time).");
+    draw_load_popup();
+}
 
 // The Game Boy Advance radar's section, the last one of the tab (gba.h).
 void draw_gba(HostConfig& c) {
@@ -464,6 +597,14 @@ void draw_gba(HostConfig& c) {
 
 void scroll_to_gba() { g_scrollGba = 4; }
 
+void closed() {
+    if (g_confirmSlot < 0) return;
+    g_confirmSlot = -1;
+    log_info("quick save: the Load button's confirmation dropped (the menu closed)");
+}
+
+void test_load_popup() { g_confirmSlot = quicksave::kQuick; }
+
 void draw_gameplay() {
     poll_folder();
     HostConfig& c = host_config();
@@ -527,6 +668,8 @@ void draw_gameplay() {
                  "front again.");
         ImGui::EndTable();
     }
+
+    draw_quicksave(c);
 
     ImGui::SeparatorText("Screenshots");
     if (begin_options("screenshots")) {
@@ -650,8 +793,8 @@ void draw_gameplay() {
 }
 
 void reset_gameplay() {
-    reset_keys({"battle_speed", "text_speed", "ff_mode", "ff_speed", "pause_on_focus_loss", "screenshot_folder",
-                "screenshot_43", "show_fps",
+    reset_keys({"battle_speed", "text_speed", "ff_mode", "ff_speed", "pause_on_focus_loss", "autosave",
+                "autosave_interval", "quick_load_position", "screenshot_folder", "screenshot_43", "show_fps",
                 "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",
                 "discord_names", "discord_character_images", "gba_radar", "gba_port", "gba_overlay_corner",
                 "gba_overlay_scale", "gba_overlay_opacity", "gba_overlay_anchor", "gba_overlay_field_only",
@@ -701,7 +844,9 @@ void draw_about() {
     ImGui::SeparatorText("Folders");
     if (begin_options("folders")) {
         path_row("Game data", c.gameRoot, true, "The extracted game (path= in settings.ini).");
-        path_row("Saves", host_save_dir(), true, "Memory card saves: cardA holds the files of memory card slot A.");
+        path_row("Saves", host_save_dir(), true,
+                 "Memory card saves: cardA holds the files of memory card slot A, quick the quick save and the "
+                 "autosave.");
         path_row("Screenshots", host_screenshot_dir(), true, "Pictures of the screenshot key.");
         path_row("Log", host_log_dir(), true,
                  "mmxcm.log: what the game did in its last run; please include it in a bug report.");

@@ -405,6 +405,8 @@ const Entry kEntries[] = {
     HOTKEY(kHotkeyScreenshot, "F12", "Hotkey: screenshot."),
     HOTKEY(kHotkeyFullscreen, "F11", "Hotkey: fullscreen on or off (Alt+Enter always works as well)."),
     HOTKEY(kHotkeyPause, "Pause", "Hotkey: pause and continue the game."),
+    HOTKEY(kHotkeyQuickSave, "F5", "Hotkey: quick save (while walking in the field)."),
+    HOTKEY(kHotkeyQuickLoad, "F9", "Hotkey: quick load (on the title screen, or in the field after a confirmation)."),
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
       Apply::Live, true},
@@ -473,6 +475,21 @@ const Entry kEntries[] = {
     {{"window_y", "", "", Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_position(v, c.windowY); },
      [](const HostConfig& c) { return format_position(c.windowY); }},
+    // ---- quick save and autosave (quicksave.cpp; separate from the memory card)
+    {{"autosave", "off",
+      "Autosave: off, or area (the game is saved into the autosave slot when you enter another area and can "
+      "walk again).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "area"}, c.autosave); },
+     [](const HostConfig& c) { return std::string(c.autosave == 1 ? "area" : "off"); }},
+    {{"autosave_interval", "2", "Autosave: at least this many minutes apart (0 to 30; 0: every area).", Apply::Live,
+      true},
+     RANGE_KEY(autosaveInterval, 0, 30)},
+    {{"quick_load_position", "exact",
+      "Quick load: Mega Man X starts where he was saved (exact) or at the entrance he came in by (entrance).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"exact", "entrance"}, c.quickLoadPosition); },
+     [](const HostConfig& c) { return std::string(c.quickLoadPosition == 1 ? "entrance" : "exact"); }},
     // ---- Discord Rich Presence (discord_presence.cpp)
     {{"discord_presence", "1",
       "Discord Rich Presence: area, chapter and party on your Discord profile while Discord runs and its activity "

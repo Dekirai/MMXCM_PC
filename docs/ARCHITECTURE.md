@@ -32,6 +32,7 @@ src/platform   native platform layer
                  reads plain, RVZ/WIA (disc_wia.cpp), GCZ and CISO images
   discord_rpc.cpp      Discord Rich Presence: IPC client of the Discord app
   discord_presence.cpp what the game shows, read for the presence
+  quicksave.cpp  quick save and autosave slots beside the memory card (Saves)
 ```
 
 ## Memory model
@@ -645,6 +646,54 @@ game keeps playing and reading its own stream; nothing it sees changes.
 
 The CARD library (`sdk/card.cpp`) stores the files of memory card slot A in
 `save/cardA/` next to the executable; slot B is empty.
+
+What the game saves is its master work area: the 0x1898 bytes from
+`g_frameCount` (`0x804A2060`), with the location (`g_stage`, `g_area`,
+`g_startPos`, `g_scenario`), `g_gameMode` / `g_gameMode2`, the event flags,
+the options, the records (`check_target_data`), X's room and dispatch
+state, the status block and the party list. `set_save_data` (`memcard.cpp`)
+copies it into the card buffer's slot (`+0x4000`), clears the frame, error
+and pause counters and the display mode, sets `g_prevStage` to -1, appends
+the CRC-32 of the table at `0x8031255C` and XORs the 6300 bytes with 0x5A; it
+also counts the save (`g_word21B8`), resets a battle counter
+(`0x804A38CC`) and checks the "50 saves" record. A save point sets
+`g_gameMode2` to its own entrance (stage << 16 | area << 8 | start
+position) first, so a loaded save enters the field there: `mc_load` undoes
+the XOR, checks the CRC and calls `set_load_data`, which copies the area
+back and applies the sound mode, the effect volume and the rumble option;
+the title then goes on into `gamemain`, which builds the field from
+`g_gameMode2` (field mode 0 places X at that start position).
+
+The quick save and the autosave (`platform/quicksave.cpp`) use the same
+data in slots of their own (`save/quick/quick.sav`, `auto.sav`: a small
+header with the chapter, area, play time and the exact position, the slot
+image exactly as `set_save_data` prepares it, a CRC-32 of the file; written
+to a temporary file and renamed). Saving happens between two frames, reads
+memory only (the save count, the battle counter and the records stay as
+they are) and is allowed only while X walks freely in the field: the field
+task in its running mode 4 and not ending, no `g_pauseCount` (menus), a
+display mode below 2, `g_plMode` free or dashing, no event camera, no fade,
+no script task (`is_script_task`), message window (`is_message_task`:
+`kaiwawin`, `framewin`), shop or memory card task, no area loading
+(`g_word2090`), not during the stage 2 escape countdown, and the entrance
+`g_startPos` must be in the area's start list. The slot's `g_gameMode` is 7
+and its `g_gameMode2` the entrance the area was entered by. Loading takes
+the game's own path: on the title screen (`title_task` modes 1 and 3, faded
+in; its `child_done` stays set after the options or the memory card screen
+returned to mode 3 and means nothing there) the hook in `title_task` calls
+`heya_status_init` and `set_load_data` as the title's Load and `mc_load` do
+and continues as after the memory card screen (mode 5); in the field (`gamemain` under `game_task`), after the overlay's
+confirmation, `field` mode 4 ends the field with `g_gameMode` 11 and
+`g_gameMode2` -2 as a game over's Continue does (`field` mode 5 keeps them
+against a door or an encounter of the same frame), `gamemain` returns to
+`game_task`, which opens the title at its load step (mode 0xFF), where the
+same hook loads the slot instead of opening the memory card screen. With
+`quick_load_position=exact`, `field` mode 3 then puts X at the saved
+position, yaw, camera yaw and height and scl sections (the way the field is
+rebuilt after every battle keeps them), unless the static collision has no
+floor there. The autosave watches the free field frames: a different stage
+and area than at the last one (none after the title or a load) saves into
+the autosave slot, at most every `autosave_interval` minutes of frames.
 
 ## Testing
 

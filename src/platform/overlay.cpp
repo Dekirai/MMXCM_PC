@@ -34,6 +34,8 @@ bool g_closeRequested = false;
 bool g_built = false;       // frame() built draw data for this present
 bool g_couldClose = false;  // the last menu frame had no open popup or active item: Escape / B close
 float g_dpi = 1.0f;
+void (*g_dialogDraw)(float) = nullptr;  // open_dialog: a window of its own instead of the settings menu
+void (*g_dialogClosed)() = nullptr;
 
 struct Toast {
     std::string text;
@@ -248,6 +250,10 @@ void open_menu() {
     float x = 0.0f, y = 0.0f;
     SDL_GetMouseState(&x, &y);
     io.AddMousePosEvent(x, y);
+    if (g_dialogDraw) {
+        log_info("dialog opened");
+        return;
+    }
     HostConfig& c = host_config();
     if (c.menuHint) {
         c.menuHint = false;
@@ -263,7 +269,11 @@ void close_menu() {
     if (!g_menuOpen) return;
     g_menuOpen = false;
     g_closeRequested = false;
-    settings_menu::closed();
+    void (*dialogClosed)() = g_dialogClosed;
+    const bool dialog = g_dialogDraw != nullptr;
+    g_dialogDraw = nullptr;
+    g_dialogClosed = nullptr;
+    if (!dialog) settings_menu::closed();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange;
     io.ConfigFlags &= ~(ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad);
@@ -271,12 +281,17 @@ void close_menu() {
     io.ClearInputMouse();
     // the key or button that closed the menu must not reach the game
     host_mask_held_inputs();
+    g_lastFrame = 0;  // the pause is no frame time
+    if (dialog) {
+        log_info("dialog closed");
+        if (dialogClosed) dialogClosed();
+        return;
+    }
     std::string error;
     if (!settings::save(error)) {
         log_warn("%s", error.c_str());
         notify("Could not save settings.ini: %s", error.c_str());
     }
-    g_lastFrame = 0;  // the pause is no frame time
     log_info("settings menu closed");
 }
 
@@ -285,7 +300,22 @@ void toggle_menu() {
     else open_menu();
 }
 
+void open_dialog(void (*draw)(float dpi), void (*closed)()) {
+    if (!g_enabled || g_menuOpen || !draw) return;
+    g_dialogDraw = draw;
+    g_dialogClosed = closed;
+    open_menu();
+}
+
 void request_close() { g_closeRequested = true; }
+
+bool cancel_pressed() {
+    // (B is the east button; on a GameCube controller the west one)
+    const bool gamecubeB =
+        input::active_family() == input::Family::kGameCube && ImGui::IsKeyPressed(ImGuiKey_GamepadFaceLeft, false);
+    return ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false) ||
+           gamecubeB;
+}
 
 bool paused() { return g_menuOpen; }
 
@@ -314,22 +344,18 @@ void frame() {
                    g_toasts.end());
     const bool status = host_player_pause() != kNotPaused || (host_fast_forward() && host_config().notifications);
     if (!g_menuOpen && !host_config().showFps && g_toasts.empty() && !status) return;
-    if (g_menuOpen) controls_menu::before_frame();
+    if (g_menuOpen && !g_dialogDraw) controls_menu::before_frame();
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
     if (g_menuOpen) {
-        // Escape or the controller's B (east) button closes the menu unless they close a popup or
-        // leave a widget (the state of the last frame: ImGui handles both while starting this one)
-        // (on a GameCube controller B is the west button)
-        const bool gamecubeB = input::active_family() == input::Family::kGameCube &&
-                               ImGui::IsKeyPressed(ImGuiKey_GamepadFaceLeft, false);
-        if (g_couldClose && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) ||
-                             ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false) || gamecubeB))
-            g_closeRequested = true;
+        // Escape or the controller's B button closes the menu unless they close a popup or leave a
+        // widget (the state of the last frame: ImGui handles both while starting this one)
+        if (g_couldClose && cancel_pressed()) g_closeRequested = true;
         const ImVec2 display = ImGui::GetIO().DisplaySize;
         ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0, 0), display, IM_COL32(0, 0, 0, 110));
-        settings_menu::draw(g_dpi);
+        if (g_dialogDraw) g_dialogDraw(g_dpi);
+        else settings_menu::draw(g_dpi);
         g_couldClose = !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
     }
     draw_fps();

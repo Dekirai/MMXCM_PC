@@ -7,6 +7,7 @@
 #include "game/sound.h"
 #include "game/gimmick.h"
 #include "game/subsystems.h"
+#include "platform/quicksave.h"
 
 f32 fov_persp(s32 fov) {
     s16 half = static_cast<s16>(static_cast<s32>(static_cast<f64>((fov / 2) << 16) / 360.0));
@@ -728,6 +729,7 @@ void field(task_st* t) {
         break;
     case 3: {
         if (g_word2090) break;
+        quicksave::place_player();  // port: a quick load's exact position instead of the entrance
         clear_chr_info();
         clear_clg_rect();
         clear_clg_circle();
@@ -792,6 +794,8 @@ void field(task_st* t) {
         break;
     }
     case 4:
+        // port: a confirmed quick load ends the field the way a game over's Continue does
+        if (quicksave::leave_field()) t->child_done = 1;
         if (t->child_done) {
             g_pauseCount = 1;
             if (g_gameMode != 8 && get_fade_alpha() < 255) set_fade_out();
@@ -813,6 +817,7 @@ void field(task_st* t) {
         }
         break;
     case 5:
+        quicksave::leaving_field();  // port: (a door or an encounter of the same frame does not win)
         if (!check_fade()) {
             set_fog(300000.0f, 300000.0f, 0, 1);
             g_pauseCount = 0;
@@ -832,6 +837,8 @@ void field(task_st* t) {
     }
 }
 }  // namespace
+
+bool is_field_task(const task_st* t) { return t->func == field; }
 
 void make_field(task_st* parent) {
     task_st* t = make_task(field, parent, 0x24200000u);

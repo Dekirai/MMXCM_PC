@@ -41,7 +41,7 @@ Controls
   F1 or the controller's Back button: settings menu
   (GameCube controller: hold Z, then Start, for a second)
   F11 or Alt+Enter: fullscreen    F12: screenshot    Pause: pause
-  hold Tab: fast forward
+  hold Tab: fast forward          F5: quick save     F9: quick load
 
   These are the defaults: every key, controller button and hotkey can be
   changed in the settings menu (F1, Controls).
@@ -96,11 +96,13 @@ closes it and saves the changes in settings.ini.
   quicker; Action Triggers and Final Strikes stay at 1x, so their timing is
   the original one, while holding a direction in a battle menu repeats
   faster; 2x and 3x need a fast CPU, a slower PC runs the battle as fast as
-  it can, the sound following without gaps), the text speed of dialogue windows (normal as the game's own
-  option, fast, or instant: the whole page at once; A still turns the
-  page); fast-forward held or switched on and off, at full speed or
-  2x/3x/4x (the sound plays faster then instead of skipping); pause in the
-  background; the screenshot folder and picture size; a frame rate display,
+  it can, the sound following without gaps), the text speed of dialogue
+  windows (normal as the game's own option, fast, or instant: the whole
+  page at once; A still turns the page); fast-forward held or switched on
+  and off, at full speed or 2x/3x/4x (the sound plays faster then instead
+  of skipping); pause in the background; the quick save and autosave slots
+  with Load buttons, the autosave and where a quick load starts (below);
+  the screenshot folder and picture size; a frame rate display,
   notifications, hiding the mouse cursor, remembering the window; the
   language and the console's loading times (both apply at the next start);
   Discord Rich Presence and the Game Boy Advance radar (below). Only the
@@ -159,9 +161,24 @@ discord_presence=0 in settings.ini. The same section shows the status
 (Connected, Discord not running, Off), and Names switches the area, boss
 and chapter names to the language the game runs in.
 
+Quick save and autosave
+-----------------------
+Besides the save points (memory card), F5 saves the game into a quick save
+slot of its own while Mega Man X walks in the field; during battles, cut
+scenes, events, conversations, menus and transitions it says why not. F9
+loads it: on the title screen at once, in the field after a confirmation
+(the game goes back through the title, as after a game over's Continue).
+Mega Man X starts where he was saved (or at the area's entrance, settings
+menu, Gameplay). The autosave (off by default; Gameplay: "When entering an
+area") saves into a second slot when you enter another area, at most every
+2 minutes (adjustable). Both slots can be loaded from the settings menu
+(Gameplay). They hold what a memory card save holds and are files in
+save\quick\; they never change the memory card.
+
 Saves, screenshots and logs
 ---------------------------
-Memory card saves are files in save\cardA\ next to the executable.
+Memory card saves are files in save\cardA\ next to the executable, the
+quick save and the autosave in save\quick\.
 Screenshots (F12) go to the folder screenshots next to the executable as
 MMXCM_PC_<date>_<time>.png (another folder can be chosen in the settings
 menu, Gameplay). The log is mmxcm.log; if the game ever stops with an

@@ -692,6 +692,11 @@ void draw_hotkeys() {
         {kHotkeyScreenshot, "Screenshot", "Saves the game picture as a PNG file in the screenshot folder (Gameplay tab)."},
         {kHotkeyFullscreen, "Fullscreen", "Switches between the window and fullscreen (for this session)."},
         {kHotkeyPause, "Pause", "Pauses the game; pressing it again continues."},
+        {kHotkeyQuickSave, "Quick save",
+         "Saves the game into the quick save slot while Mega Man X walks in the field (not in the memory card's "
+         "slots; Gameplay tab)."},
+        {kHotkeyQuickLoad, "Quick load",
+         "Loads the quick save: on the title screen at once, in the field after a confirmation."},
     };
     slot_section("Hotkeys", "##hotkeys", Kind::Hotkey, hotkeys, static_cast<int>(std::size(hotkeys)));
     ImGui::SeparatorText("Fixed");
@@ -700,7 +705,7 @@ void draw_hotkeys() {
     ImGui::TextDisabled("Alt+Enter: fullscreen");
     ImGui::Spacing();
     if (ImGui::Button("Reset hotkeys")) reset_hotkeys();
-    ImGui::SetItemTooltip("Tab, F12, F11 and Pause.");
+    ImGui::SetItemTooltip("Tab, F12, F11, Pause, F5 and F9.");
 }
 
 }  // namespace

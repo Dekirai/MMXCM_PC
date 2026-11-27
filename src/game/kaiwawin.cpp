@@ -406,6 +406,9 @@ void kaiwawin(task_st* t) {
 }
 }  // namespace
 
+// Port: the quick save waits until no message window is open.
+bool is_message_task(const task_st* t) { return t->func == kaiwawin || t->func == framewin; }
+
 void make_framewin(u8 style, s16 x, s16 y, s16 w, s16 h, u8* state, s16 prio, u32 taskPrio, task_st* parent) {
     task_st* t = make_task(framewin, parent, taskPrio);
     t->at<u8>(106) = style;

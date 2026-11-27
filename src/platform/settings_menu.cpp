@@ -543,6 +543,7 @@ void closed() {
     if (g_pendingMsaa != gx_msaa()) host_request_msaa(g_pendingMsaa);
     if (exclusive_pending()) overlay::notify("Exclusive fullscreen was not applied");
     controls_menu::closed();
+    settings_tabs::closed();  // (an unanswered Load confirmation does not come back by itself)
 }
 
 bool confirm_open() { return g_confirmOpen; }

@@ -18,6 +18,7 @@
 #include "platform/crash.h"
 #include "platform/overlay.h"
 #include "platform/png.h"
+#include "platform/quicksave.h"
 #include "platform/sdk/dolphin.h"
 #include "platform/settings.h"
 
@@ -66,6 +67,8 @@ u32 g_requests = 0;        // HostRequest bits for the next frame boundary
 int g_requestedScale = 0;
 int g_requestedMsaa = 1;
 int g_testMenuFrame = -1;  // --open-settings: paused menu frames so far (-1: not running)
+int g_testDialogFrame = -1;  // --test-quickload-dialog: paused frames of the confirmation so far
+int g_testPopupFrame = -1;   // --test-load-popup: paused frames of the settings menu so far
 bool g_pauseKey = false;   // paused with the pause key
 bool g_focused = true;     // the window has the keyboard focus (as far as focus events said)
 bool g_backHeld = false;   // Back is held as the GBA radar's layer button (the menu opens on release)
@@ -408,6 +411,10 @@ void key_down(const SDL_Event& ev) {
             g_pauseKey = !g_pauseKey;
             log_info(g_pauseKey ? "paused" : "continued");
         }
+    } else if (input::is_hotkey(input::kHotkeyQuickSave, sc)) {
+        if (!ev.key.repeat) quicksave::request_save();  // (between two frames: the game waits)
+    } else if (input::is_hotkey(input::kHotkeyQuickLoad, sc)) {
+        if (!ev.key.repeat) quicksave::request_load(quicksave::kQuick, false);
     }
 }
 
@@ -751,6 +758,96 @@ void test_menu_frame() {
     }
 }
 
+// --test-quickload-dialog F[:KEYS]: after frame F the quick load key is pressed (host_frame); in
+// the field its confirmation opens over the paused game: its window picture (quickload_dialog.png),
+// then the keys KEYS answer it, one every 4 frames ('+' between them; return, space, escape, left,
+// right; default return: "right+return" moves to Cancel and presses Return there). Still open 20
+// frames after the last key, it closes as with Esc (a hidden run would wait forever).
+void test_dialog_frame() {
+    struct Key {
+        const char* name;
+        SDL_Scancode sc;
+        SDL_Keycode key;
+    };
+    static const Key kKeys[] = {{"return", SDL_SCANCODE_RETURN, SDLK_RETURN},
+                                {"space", SDL_SCANCODE_SPACE, SDLK_SPACE},
+                                {"escape", SDL_SCANCODE_ESCAPE, SDLK_ESCAPE},
+                                {"left", SDL_SCANCODE_LEFT, SDLK_LEFT},
+                                {"right", SDL_SCANCODE_RIGHT, SDLK_RIGHT}};
+    std::vector<std::string> keys;
+    const std::string& list = g_config.testQuickLoadKeys;
+    for (size_t pos = 0; pos <= list.size();) {
+        const size_t plus = std::min(list.find('+', pos), list.size());
+        if (plus > pos) keys.push_back(list.substr(pos, plus - pos));
+        pos = plus + 1;
+    }
+    const int frame = g_testDialogFrame++;
+    const int last = 8 + 4 * static_cast<int>(keys.size());
+    if (frame == 6) {
+        save_window_shot("quickload_dialog.png");
+        log_info("test: quickload_dialog.png written");
+    } else if (frame >= 8 && frame < last && (frame - 8) % 4 == 0) {
+        const std::string& name = keys[static_cast<size_t>((frame - 8) / 4)];
+        for (const Key& k : kKeys)
+            if (name == k.name) {
+                push_key(k.sc, k.key, true);
+                push_key(k.sc, k.key, false);
+                log_info("test: %s pressed in the confirmation", k.name);
+                return;
+            }
+        log_warn("test: unknown key \"%s\" for --test-quickload-dialog", name.c_str());
+    } else if (frame >= last + 20) {
+        if (overlay::menu_open()) {
+            log_info("test: the confirmation is still open; closed");
+            overlay::close_menu();
+        }
+        g_testDialogFrame = -1;
+    }
+}
+
+// --test-load-popup F: after frame F the settings menu opens at Gameplay (host_frame) and the quick
+// save slot's Load button asks for its confirmation (window picture load_popup.png); Escape answers
+// it and the menu stays open (load_popup_escape.png); asked again, F1 closes the menu. One frame
+// later the menu opens at Gameplay again without the confirmation (load_popup_reopened.png), and
+// closes.
+void test_popup_frame() {
+    const int frame = g_testPopupFrame++;
+    switch (frame) {
+    case 2:
+    case 18: settings_tabs::test_load_popup(); break;
+    case 8: save_window_shot("load_popup.png"); break;
+    case 10:
+        push_key(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, true);
+        push_key(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, false);
+        log_info("test: Escape pressed in the Load confirmation");
+        break;
+    case 16:
+        save_window_shot("load_popup_escape.png");
+        log_info("test: the settings menu is %s", overlay::menu_open() ? "open" : "closed");
+        break;
+    case 24:
+        push_key(SDL_SCANCODE_F1, SDLK_F1, true);
+        push_key(SDL_SCANCODE_F1, SDLK_F1, false);
+        log_info("test: F1 pressed with the Load confirmation open");
+        break;
+    case 108: save_window_shot("load_popup_reopened.png"); break;
+    case 110:
+        overlay::close_menu();
+        g_testPopupFrame = -1;
+        break;
+    default: break;
+    }
+}
+
+// The first key bound to a hotkey, pressed and released (test switches).
+void press_hotkey(int hotkey) {
+    const u16 sc = g_config.controls.hotkeys[hotkey][0];
+    if (!sc) return;
+    const SDL_Scancode code = static_cast<SDL_Scancode>(sc);
+    push_key(code, SDL_GetKeyFromScancode(code, SDL_KMOD_NONE, false), true);
+    push_key(code, SDL_GetKeyFromScancode(code, SDL_KMOD_NONE, false), false);
+}
+
 // While the settings menu is open, or the game is paused with the pause key or in the background,
 // the game waits here, at the frame boundary: nothing of the emulated machine runs (its clock,
 // sound interrupts and drive callbacks all run on this thread).
@@ -766,6 +863,8 @@ void pause_loop() {
         update_cursor();
         present_window();
         if (g_testMenuFrame >= 0) test_menu_frame();
+        if (g_testDialogFrame >= 0) test_dialog_frame();
+        if (g_testPopupFrame >= 0) test_popup_frame();
         // about 60 Hz while paused (with VSync the swap waits already, a minimized window does
         // not), slower while in the background
         const u64 target = overlay::menu_open() || g_pauseKey ? 16 : 50;
@@ -885,7 +984,13 @@ void host_frame() {
     }
     discord_presence::frame();
     input::test_pad_frame(g_frames);  // --test-pad: the virtual controller's presses of this frame
+    if (g_config.testQuickLoadDialog >= 0 && g_frames == static_cast<u32>(g_config.testQuickLoadDialog)) {
+        log_info("test: quick load key pressed");
+        press_hotkey(input::kHotkeyQuickLoad);
+        g_testDialogFrame = 0;
+    }
     pump_events();
+    quicksave::frame();  // (between two frames: test switches, the autosave, a quick load on its way)
     // test switches: a live internal resolution, MSAA or widescreen change, the settings menu in a
     // hidden run
     if (g_config.testRescaleFrame >= 0 && g_frames == static_cast<u32>(g_config.testRescaleFrame))
@@ -908,11 +1013,18 @@ void host_frame() {
         overlay::open_menu();
         g_testMenuFrame = 0;
     }
+    if (g_config.testLoadPopup >= 0 && overlay::enabled() &&
+        g_frames - static_cast<u32>(g_config.testLoadPopup) <= 1u) {
+        overlay::open_menu();
+        settings_menu::test_action("gameplay");
+        g_testPopupFrame = g_frames == static_cast<u32>(g_config.testLoadPopup) ? 0 : 100;
+    }
     apply_pending_actions();
     update_battle();
     update_audio();
     update_cursor();
     if (game_paused()) pause_loop();
+    g_testDialogFrame = -1;  // (its confirmation is over, or did not open)
     if (g_quit || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
         if (g_config.battleSpeed != 100) log_battle_state("run ends", SDL_GetPerformanceCounter());
         shutdown();
@@ -1347,7 +1459,7 @@ int main(int argc, char** argv) {
         g_logDir = std::filesystem::current_path(ec);  // mmxcm.log goes there (common/log.cpp)
     }
     settings::load();
-    bool show = false, testSaveAll = false, widescreen = false;
+    bool show = false, testSaveAll = false, widescreen = false, loadEntrance = false;
     int aniso = 0, msaa = 0;
     std::string extractImage, extractTo;
     std::vector<std::pair<const char*, std::string>> optionSwitches;  // settings keys set by test switches
@@ -1443,6 +1555,29 @@ int main(int argc, char** argv) {
         else if (a == "--null-audio") g_config.nullAudio = true;
         else if (a == "--music-thread") g_config.musicThread = true;
         else if (a == "--test-music-rescan") g_config.testMusicRescanFrame = std::atoi(next().c_str());
+        // test switches for the quick save and autosave (quicksave.cpp)
+        else if (a == "--test-quicksave" || a == "--test-quickload") {
+            std::vector<std::string>& list = a == "--test-quicksave" ? g_config.testQuickSave : g_config.testQuickLoad;
+            const std::string v = next();
+            for (size_t pos = 0; pos <= v.size();) {
+                const size_t comma = std::min(v.find(',', pos), v.size());
+                if (comma > pos) list.push_back(v.substr(pos, comma - pos));
+                pos = comma + 1;
+            }
+        }
+        else if (a == "--test-quickload-dialog") {
+            const std::string v = next();
+            const size_t colon = v.find(':');
+            g_config.testQuickLoadDialog = std::atoi(v.c_str());
+            if (colon != std::string::npos) g_config.testQuickLoadKeys = v.substr(colon + 1);
+            g_config.testSettings = true;  // (the confirmation is part of the overlay)
+        }
+        else if (a == "--test-load-popup") {
+            g_config.testLoadPopup = std::atoi(next().c_str());
+            g_config.testSettings = true;  // (the settings menu)
+        }
+        else if (a == "--test-autosave") g_config.testAutosave = std::max(0, std::atoi(next().c_str()));
+        else if (a == "--test-load-entrance") loadEntrance = true;
     }
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
     // Scripted, hidden or measuring runs: no settings menu, settings.ini is never written, and the
@@ -1463,6 +1598,7 @@ int main(int argc, char** argv) {
         if (settings::apply(key, value)) log_info("test switch: %s=%s", key, value.c_str());
         else log_warn("test switch: invalid value \"%s\" for %s", value.c_str(), key);
     }
+    if (loadEntrance) g_config.quickLoadPosition = 1;
     if (g_config.hidden) crash_quiet_errors();
     if (!extractImage.empty()) return extract_disc_command(extractImage, extractTo);
     // Controllers: SDL's Wii driver (off by default) for the Wii U Pro Controller; the DolphinBar
@@ -1574,6 +1710,7 @@ int main(int argc, char** argv) {
     if (!g_config.automated || g_config.testSettings) overlay::init(g_window, g_context);
     gba::init();
     discord_presence::init();
+    quicksave::init();
     log_info("starting game (data: %s)", utf8(g_config.gameRoot).c_str());
     game_main();
     shutdown();

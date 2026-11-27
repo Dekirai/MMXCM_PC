@@ -23,8 +23,9 @@ void shutdown();
 const char* status_text();
 // The client is connected (the status line is drawn green then).
 bool connected();
-// The English names of the game's area banner (also used by --list-music): "Stage - Area" of a
-// field area, and a stage's own name; empty when the dictionaries cannot be read.
+// The English names of the game's area banner (--list-music, the quick save slots in the settings
+// menu): "Stage - Area" of a field area, and a stage's own name; empty when the dictionaries
+// cannot be read.
 std::string location(int stage, int area);
 std::string stage_name(int stage);
 // The boss of event battle `battle` (the battle table at 0x803242E8; empty: none).
