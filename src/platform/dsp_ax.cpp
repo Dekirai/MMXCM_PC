@@ -135,8 +135,28 @@ s16 next_sample(u16* pb) {
     return static_cast<s16>(value);
 }
 
-// One millisecond of a voice into the mix buffers at `offset`.
-void process_ms(u16* pb, int offset) {
+// ax_set_voice_options for the next command list (none: the original mix).
+constexpr int kMaxOptions = 256;
+AxVoiceOption g_options[kMaxOptions];
+int g_optionCount = 0;
+AxTap g_taps[2];
+
+const AxVoiceOption* find_option(u32 pbAddr) {
+    for (int i = 0; i < g_optionCount; ++i)
+        if (g_options[i].pb == pbAddr) return &g_options[i];
+    return nullptr;
+}
+
+// A voice's volume on the main left (bus 0) or right (bus 1) bus right now: envelope times mixer.
+float main_volume(const u16* pb, int bus) {
+    const MixTarget& m = kMix[bus];  // MAIN_L, MAIN_R
+    if (!(pb[PB_MIXER_CONTROL] & m.enable)) return 0.0f;
+    return static_cast<float>(pb[PB_VOL]) / 32768.0f * (static_cast<float>(pb[m.volWord]) / 32768.0f);
+}
+
+// One millisecond of a voice into the mix buffers at `offset`; `gain` (Q15) scales its samples
+// before the mixer (the port's volume options; 0x8000 leaves them as they are).
+void process_ms(u16* pb, int offset, u16 gain) {
     s32 out[kPerMs];
     // sample rate conversion over the last four input samples
     const u32 ratio = hilo(pb, PB_RATIO_HI);
@@ -170,6 +190,10 @@ void process_ms(u16* pb, int offset) {
     }
     pb[PB_VOL] = static_cast<u16>(vol);
 
+    // the port's music, sound effect or voice volume
+    if (gain != 0x8000)
+        for (int i = 0; i < kPerMs; ++i) out[i] = (out[i] * static_cast<s32>(gain)) >> 15;
+
     // one-pole low pass
     if (pb[PB_LPF_ON]) {
         s32 y = static_cast<s16>(pb[PB_LPF_YN1]);
@@ -202,14 +226,24 @@ void process_pb_list(u32 pbAddr) {
     u16 pb[PB_WORDS];
     for (int guard = 0; pbAddr && guard < 256; ++guard) {
         for (int i = 0; i < PB_WORDS; ++i) pb[i] = mem<u16>(pbAddr + 2 * i);
+        const AxVoiceOption* option = g_optionCount ? find_option(pbAddr) : nullptr;
+        const u16 gain = option ? option->gain : 0x8000;
+        AxTap* tap = option && option->tap >= 0 && option->tap < 2 ? &g_taps[option->tap] : nullptr;
         u32 upd = hilo(pb, PB_UPDATE_HI);
         for (int ms = 0; ms < 5; ++ms) {
             for (u32 n = pb[PB_UPDATES + ms]; n; --n, upd += 4) {
                 const u16 idx = mem<u16>(upd), value = mem<u16>(upd + 2);
                 if (idx < PB_WORDS) pb[idx] = value;
             }
-            if (pb[PB_RUNNING]) process_ms(pb, ms * kPerMs);
+            if (tap && ms == 0)
+                for (int bus = 0; bus < 2; ++bus) tap->start[bus] = pb[PB_RUNNING] ? main_volume(pb, bus) : 0.0f;
+            if (pb[PB_RUNNING]) {
+                process_ms(pb, ms * kPerMs, gain);
+                if (tap) tap->running = true;
+            }
         }
+        if (tap)
+            for (int bus = 0; bus < 2; ++bus) tap->end[bus] = pb[PB_RUNNING] ? main_volume(pb, bus) : 0.0f;
         for (int i = 0; i < PB_WORDS; ++i) mem<u16>(pbAddr + 2 * i) = pb[i];
         pbAddr = hilo(pb, PB_NEXT_HI);
     }
@@ -276,7 +310,20 @@ void output(u32 surroundAddr, u32 lrAddr) {
 
 void ax_reset() { std::memset(g_buf, 0, sizeof(g_buf)); }
 
+void ax_set_voice_options(const AxVoiceOption* options, int count) {
+    g_optionCount = std::clamp(count, 0, kMaxOptions);
+    std::copy(options, options + g_optionCount, g_options);
+}
+
+const AxTap& ax_tap(int tap) { return g_taps[tap & 1]; }
+
 void ax_run_command_list(u32 addr) {
+    // (the options apply to this command list only; the taps describe it)
+    struct Consume {
+        ~Consume() { g_optionCount = 0; }
+    } consume;
+    g_taps[0] = AxTap{};
+    g_taps[1] = AxTap{};
     u32 pbAddr = 0;
     auto word = [&]() -> u16 {
         const u16 w = mem<u16>(addr);

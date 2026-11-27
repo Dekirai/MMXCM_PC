@@ -559,4 +559,13 @@ const char* status_text() {
 
 bool connected() { return g_allowed && discord::status() == discord::Status::Connected; }
 
+std::string location(int stage, int area) { return location_text(names_for(0), stage, area); }
+
+std::string stage_name(int stage) {
+    const Names& n = names_for(0);
+    return stage >= 1 && stage <= 11 ? n.get(kStages, stage) : std::string();
+}
+
+std::string event_boss(int battle) { return boss_name(names_for(0), 0x10000000 | battle); }
+
 }  // namespace discord_presence

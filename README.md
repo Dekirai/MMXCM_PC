@@ -159,10 +159,18 @@ what the 4:3 picture hid: cut-scene actors waiting just off screen, a backdrop
 or room edge that ends there, 2D effects anchored to 3D positions that stop at
 the 4:3 edge (damage numbers, markers).
 
-The Audio tab has the master volume (`volume`, percent), mute in the
-background (`mute_in_background`) and mute during fast-forward
-(`mute_fast_forward`). The sound pauses with the game and continues where it
-was.
+The Audio tab has the master volume (`volume`, percent), the volumes of the
+parts of the sound on top of it (`music_volume`, `sfx_volume`,
+`voice_volume`, `movie_volume`, percent; 100 = as the game mixes them), mute
+in the background (`mute_in_background`), mute during fast-forward
+(`mute_fast_forward`) and replacement music (`music_pack`, `music_folder`;
+see [Music packs](#music-packs)). The sound pauses with the game and continues
+where it was. The parts are told apart per MusyX voice: the music is the
+game's stereo BGM streams, the voices its mono streams (the spoken lines of
+battles and cut scenes), the sound effects every other voice (the game plays
+no MusyX sequences), the movies the THP sound; the scaling acts on a voice's
+samples before the mixer, so its reverb follows. At 100 the mix is
+bit-identical to the original.
 
 The Controls tab rebinds the keyboard (up to three keys per GameCube input,
 keys for the C stick, and a walk key that tilts the control stick halfway
@@ -252,6 +260,37 @@ not for Mayflash's "PC" mode), and only one program can use them at a time.
 The Gameplay tab holds comfort options; none of them changes the game
 itself:
 
+- Battle speed (`battle_speed` = `1`, `1.5`, `2` or `3`): the game runs that
+  many times faster while a battle is on screen, from the encounter to the
+  end of the results screen (the mode switch `g_gameMode` 8 under
+  `gamemain`; in the debug battle of `--boot 4`, while the battle core task
+  runs). Only the real-time pacing changes: the battle computes exactly the
+  same frames as at 1x (a run's pictures are bit-identical), only quicker.
+  The picture keeps 59.94 Hz: the frame nearest to each field is presented,
+  the frames in between are computed only (VSync does not hold the game
+  back). The sound plays faster and higher, at the speed the battle really
+  reaches. While an Action Trigger or a Final Strike runs, the battle plays
+  at 1x: their press windows, gauges, roulettes and time limits count
+  frames, so they keep the original time to react (`game_state.cpp` finds
+  the `pl00_act_trg` … `pl09_act_trg` or `b_final_strike` task). Menus are
+  not slowed: holding a direction in a battle menu repeats faster. With a
+  fixed fast-forward speed held as well the speeds multiply; unlimited
+  fast-forward stays unlimited. The speed is at most what the PC computes:
+  battle frames cost more than field frames (on the test PC 90 to 170
+  battle frames per second, depending on the load), so 2x and 3x need a
+  fast CPU; when the PC falls short the battle runs as fast as it can, with
+  the picture at 59.94 Hz and the sound at the speed reached, without gaps.
+- Text speed (`text_speed` = `normal`, `fast`, `instant`): how dialogue and
+  message windows (the game's `kaiwawin`: the conversations of the field,
+  the cut scenes and battle events) write a page. `normal` is the game's own letter-by-letter
+  speed (its Options menu, Message Speed); `fast` writes 3 letters a frame;
+  `instant` shows the whole page at once. A turns the page as in the game
+  (pressing A while a page is written completes it), and nothing turns by
+  itself; pages the game turns on its own after they are written keep the
+  game's timing. Battle messages (the band at the top) and the texts of
+  menus and help pages are shown at once by the game already. Unlike the
+  options around it, `fast` and `instant` change the game's own timing: a
+  page is complete sooner, so a recorded input plays differently.
 - Fast-forward: the key held or switched on and off (`ff_mode` = `hold` /
   `toggle`), and its speed (`ff_speed`: 0 = as fast as possible, where the
   sound skips; 2, 3 or 4 = that many times the normal speed, the sound plays
@@ -294,6 +333,46 @@ and ignore the keys added with the menu. The older keys (`scale`, `width`,
 that way), and the menu writes some of them (Apply saves `scale` at once),
 so play from another folder than the one of comparison runs. The log of an
 automated run names each of these keys that differs from its default.
+
+### Music packs
+
+Your own music files can play instead of the game's songs. Nothing of the
+kind comes with the port: the files are yours and stay on your PC.
+
+1. `MMXCM_PC.exe --list-music` prints the song ids (a song is an entry of the
+   game's BGM table), each song's name and where it plays: the field areas,
+   the event battles and their bosses, random battles, title, chapter title,
+   game over, staff roll and so on (songs without a place listed are started
+   by the cut scenes' scripts).
+2. Put a file per song into the folder `music` next to `MMXCM_PC.exe` (or the
+   folder `music_folder` in `settings.ini` names), named by the song id
+   (`013.ogg`, `13.ogg`) or by its name (`zako_battle.ogg`; a name covers
+   every id that plays that stream, a numbered file wins over a named one).
+   Ogg Vorbis, FLAC, WAV and MP3 work, mono or stereo, at any sample rate.
+3. By default a file loops as a whole. An optional text file of the same
+   name (`013.txt`) sets the loop and a volume:
+
+   ```
+   loop_start = 441000      ; samples of the file, or seconds: 10.0s
+   loop_end = 5292000       ; default: the end of the file
+   loop = off               ; play once (default: on)
+   volume = 80              ; percent
+   ```
+
+The replacement starts when the game's song starts and follows that song at
+every moment: the game still plays its own stream, muted, so it runs exactly
+as with its music, and the file plays with the stream's volume, so fade-ins,
+fade-outs, stops, the game's Options music volume and `music_volume` all
+apply. A song without a file, or with a file that cannot be read (the log
+says why), plays as in the game. Settings menu, Audio, Replacement music:
+the switch (`music_pack`), the folder with Open and Rescan (after adding
+files) and how many songs it replaces; Open creates the folder if needed,
+and a song that plays goes on through Rescan as long as its file stays the
+same. A file is read and opened on a thread of its own when its song starts
+(the game's frames go on meanwhile; the muted stream plays until the file
+is ready), and an MP3 gets a seek table, so a loop jumps to `loop_start` at
+once. Automated runs never load a music pack unless `--music-pack DIR` names
+one, and they open a file at once (the same sound every run).
 
 ### Game Boy Advance treasure radar
 
@@ -463,6 +542,13 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--input FILE` | play a recorded input script (`FRAME BUTTON DURATION` per line; `GBA_A`, `GBA_B`, `GBA_L`, `GBA_R` press the GBA radar's buttons) |
 | `--shot-every N`, `--shot-from N`, `--screenshot FILE` | write screenshots (to `shots/`; `--shot-from` skips the frames before N) |
 | `--dump-audio FILE.wav` | record the mixed sound output |
+| `--list-music` | print the song ids for music packs with their names and where they play, and quit |
+| `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |
+| `--null-audio` | test switch: a hidden run gets SDL's silent `dummy` sound device, which takes the sound at about the real rate (for the sound statistics of `--battle-speed`) |
+| `--music-volume N`, `--sfx-volume N`, `--voice-volume N`, `--movie-volume N` | test switches: the volume of that part of the sound for this run, also in automated runs |
+| `--music-pack DIR` | test switch: replacement music from DIR, also in automated runs (which otherwise never load one; the log gives the time each file took to open and, in automated runs, each loop jump) |
+| `--music-thread`, `--test-music-rescan F` | test switches: music pack files open on their loader thread as in a played game; the music folder is read again at frame F (Rescan) |
+| `--dump-movie-audio FILE.wav` | record the movies' sound as the output mixes it (with `movie_volume`) |
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |
 | `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |
 | `--ar FILE` | Action Replay codes in Dolphin's text format (`$Name`, then `XXXXXXXX YYYYYYYY` lines), run every frame like Dolphin does; for comparison runs against Dolphin |
@@ -480,7 +566,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-settings` | an automated run that still uses the settings menu keys of `settings.ini` and the overlay (never writes the file) |
 | `--test-save` | as `--test-settings`, but the menu and the exit write `settings.ini` as in a played run (to test the file round trip in a scratch folder) |
 | `--test-save-all` | as `--test-save`, and every key counts as changed: the exit writes each one as it was read (the whole file's round trip) |
-| `--open-settings N` | as `--test-settings`, and opens the settings menu after frame N for 120 paused frames: shows each page and writes its window picture as `settings_menu_<page>.png` (graphics, capture, keyboard, gamepad, hotkeys, audio, gameplay, gameplay_end, gameplay_gba, about, about_end; `_end` is the page scrolled down, `gameplay_gba` the Gameplay page scrolled to the GBA radar), binds Tab to Walk and a controller's left shoulder to Z from synthetic events on the way (logged), then closes it. Then the pause key pauses the game with the fast-forward key held, the screenshot key saves a 4:3 picture into the screenshot folder, `settings_menu_paused.png` shows the "Paused" box, the fast-forward mark and the notification, and the pause key continues the game |
+| `--open-settings N` | as `--test-settings`, and opens the settings menu after frame N for 120 paused frames: shows each page and writes its window picture as `settings_menu_<page>.png` (graphics, capture, keyboard, gamepad, hotkeys, audio, audio_end, gameplay, gameplay_end, gameplay_gba, about, about_end; `_end` is the page scrolled down, `gameplay_gba` the Gameplay page scrolled to the GBA radar), binds Tab to Walk and a controller's left shoulder to Z from synthetic events on the way (logged), then closes it. Then the pause key pauses the game with the fast-forward key held, the screenshot key saves a 4:3 picture into the screenshot folder, `settings_menu_paused.png` shows the "Paused" box, the fast-forward mark and the notification, and the pause key continues the game |
 | `--window-shot FILE` | write the window picture (picture options and overlay included) when the run ends |
 | `--glyphs SET` | the button prompt set for this run, also in automated runs (which otherwise always keep the game's own images): `automatic`, `gamecube`, `xbox`, `playstation`, `nintendo`, `keyboard`, or a controller family (`ps4`, `ps5`, `switch`, `switch2`, `wiiu`, ... as for `--test-pad-family`): that family's automatic prompts as the device used last |
 | `--glyph-sheet DIR` | writes every button image page (`gx_glyphs.cpp`) patched for every controller family with the default bindings, cropped and 4x (the help controller pages whole), as `DIR/<family>/<texture>[_<language>].png` (a file per language where the language's image or entries differ; `gamecube/` holds the originals), and quits |

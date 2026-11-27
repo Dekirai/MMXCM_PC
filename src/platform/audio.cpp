@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -42,6 +43,45 @@ SDL_AudioStream* g_out = nullptr;
 std::vector<float> g_mix;
 float g_gain = 1.0f;   // set_gain
 float g_speed = 1.0f;  // set_speed
+float g_movieGain = 1.0f;  // set_movie_volume (under g_lock)
+// set_speed: the game's sound waiting for the output after a frame (frames at kRate), smoothed
+// over about 10 frames (< 0: not followed, the speed is 1), and the playing time it is held near
+double g_waiting = -1.0;
+constexpr double kWaitingTarget = 0.04;  // seconds
+// stats (under g_lock): output frames mixed, frames the game's sound did not fill, frames dropped
+u64 g_mixed = 0;
+u64 g_gaps = 0;
+u64 g_dropped = 0;
+
+// --dump-movie-audio: the movie sound as the mixer scales it, a WAV at the movie's own rate.
+FILE* g_movieDump = nullptr;
+
+void close_movie_dump() {
+    if (!g_movieDump) return;
+    const long size = std::ftell(g_movieDump);
+    const u32 riff = static_cast<u32>(size - 8), data = static_cast<u32>(size - 44);
+    std::fseek(g_movieDump, 4, SEEK_SET);
+    std::fwrite(&riff, 4, 1, g_movieDump);
+    std::fseek(g_movieDump, 40, SEEK_SET);
+    std::fwrite(&data, 4, 1, g_movieDump);
+    std::fclose(g_movieDump);
+    g_movieDump = nullptr;
+}
+
+void open_movie_dump(u32 rate) {
+    if (g_movieDump || host_config().dumpMovieAudio.empty()) return;
+    if (fopen_s(&g_movieDump, host_config().dumpMovieAudio.c_str(), "wb") || !g_movieDump) return;
+    const u32 bytesPerSecond = rate * 4;
+    const u8 hdr[44] = {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ', 16, 0, 0, 0, 1, 0, 2, 0,
+                        static_cast<u8>(rate), static_cast<u8>(rate >> 8), static_cast<u8>(rate >> 16), 0,
+                        static_cast<u8>(bytesPerSecond), static_cast<u8>(bytesPerSecond >> 8),
+                        static_cast<u8>(bytesPerSecond >> 16), 0, 4, 0, 16, 0, 'd', 'a', 't', 'a', 0, 0, 0, 0};
+    std::fwrite(hdr, 1, sizeof(hdr), g_movieDump);
+    std::atexit([] {
+        std::lock_guard<std::mutex> guard(g_lock);
+        close_movie_dump();
+    });
+}
 
 void mix(float* out, int frames) {
     std::fill(out, out + frames * 2, 0.0f);
@@ -50,10 +90,12 @@ void mix(float* out, int frames) {
         const size_t n = std::min<size_t>(static_cast<size_t>(frames) * 2, g_output.size() & ~size_t(1));
         for (size_t i = 0; i < n; ++i) out[i] += g_output[i] / 32768.0f;
         g_output.erase(g_output.begin(), g_output.begin() + static_cast<std::ptrdiff_t>(n));
+        g_mixed += static_cast<u64>(frames);
+        g_gaps += static_cast<u64>(frames) - n / 2;
     }
     if (g_queue.active) {
         const double step = static_cast<double>(g_queue.rate) / kRate;
-        const float vol = g_queue.volume;
+        const float vol = g_queue.volume * g_movieGain;
         for (int i = 0; i < frames && g_queue.pcm.size() >= 4; ++i) {
             // interpolate between the two front frames: the original fed the
             // sound to MusyX streams, i.e. through the DSP's sample rate
@@ -130,6 +172,13 @@ void init() {
         return;
     }
     SDL_ResumeAudioStreamDevice(g_out);
+    if (host_config().nullAudio) {
+        SDL_AudioSpec device{};
+        int frames = 0;
+        SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(g_out), &device, &frames);
+        log_info("audio: --null-audio: SDL driver %s, %d Hz, %d frames a period", SDL_GetCurrentAudioDriver(),
+                 device.freq, frames);
+    }
 }
 
 void shutdown() {
@@ -146,10 +195,40 @@ void set_gain(float gain) {
     if (!SDL_SetAudioStreamGain(g_out, gain)) log_warn("audio: cannot set the volume: %s", SDL_GetError());
 }
 
-void set_speed(float ratio) {
-    if (!g_out || ratio == g_speed) return;
+void set_speed(float wanted, float reached) {
+    if (!g_out) return;
+    float ratio = 1.0f;
+    if (wanted > 1.0f) {
+        double waiting = 0.0;
+        {
+            std::lock_guard<std::mutex> guard(g_lock);
+            waiting = static_cast<double>(g_output.size() / 2);
+        }
+        g_waiting = g_waiting < 0.0 ? waiting : g_waiting + (waiting - g_waiting) * 0.1;
+        // up to 5 % faster while more than 40 ms of playing waits, up to 5 % slower while less does
+        // (so a start from the field rate, while the measured speed rises, and an output device
+        // whose clock runs a little slow drop no blocks; never below the speed 1)
+        const double target = kWaitingTarget * kRate * std::max(g_speed, 1.0f);
+        const double nudge = 0.05 * std::clamp((g_waiting - target) / target, -1.0, 1.0);
+        ratio = std::max(1.0f, static_cast<float>(std::clamp(reached, 1.0f, wanted) * (1.0 + nudge)));
+    } else {
+        g_waiting = -1.0;
+    }
+    // (changes below 0.2 % wait: no call every frame)
+    if (ratio == g_speed || (ratio != 1.0f && std::fabs(ratio - g_speed) < 0.002f)) return;
     g_speed = ratio;
     if (!SDL_SetAudioStreamFrequencyRatio(g_out, ratio)) log_warn("audio: cannot set the speed: %s", SDL_GetError());
+}
+
+Stats stats() {
+    Stats s;
+    s.waiting = static_cast<float>(std::max(g_waiting, 0.0));
+    s.speed = g_speed;
+    std::lock_guard<std::mutex> guard(g_lock);
+    s.mixed = g_mixed;
+    s.gaps = g_gaps;
+    s.dropped = g_dropped;
+    return s;
 }
 
 void set_paused(bool paused) {
@@ -187,8 +266,13 @@ void output_push(const s16* stereo, u32 frames) {
     if (dump) std::fwrite(stereo, sizeof(s16), 2 * frames, dump);
     std::lock_guard<std::mutex> guard(g_lock);
     if (!g_out) return;
-    // more than 100 ms ahead (fast-forward): drop
-    if (g_output.size() / 2 > kRate / 10) return;
+    // more than 100 ms of playing ahead (fast-forward): drop (the output plays g_speed times as
+    // many frames in that time; at the speed 1 it is 1/10 s of frames)
+    const size_t limit = g_speed > 1.0f ? static_cast<size_t>(kRate / 10 * g_speed) : static_cast<size_t>(kRate / 10);
+    if (g_output.size() / 2 > limit) {
+        g_dropped += frames;
+        return;
+    }
     g_output.insert(g_output.end(), stereo, stereo + 2 * frames);
 }
 
@@ -198,11 +282,19 @@ void queue_start(u32 rate, float volume) {
     g_queue.active = true;
     g_queue.rate = rate ? rate : kRate;
     g_queue.volume = volume;
+    open_movie_dump(g_queue.rate);
 }
 
 void queue_push(const s16* stereo, u32 frames) {
     std::lock_guard<std::mutex> guard(g_lock);
     if (!g_queue.active) return;
+    if (g_movieDump) {
+        const float vol = g_queue.volume * g_movieGain;
+        for (u32 i = 0; i < 2 * frames; ++i) {
+            const s16 s = static_cast<s16>(std::clamp(std::lrint(stereo[i] * vol), -32768L, 32767L));
+            std::fwrite(&s, sizeof(s), 1, g_movieDump);
+        }
+    }
     // keep at most two seconds queued (e.g. while fast-forwarding)
     if (g_queue.pcm.size() / 2 > g_queue.rate * 2) return;
     g_queue.pcm.insert(g_queue.pcm.end(), stereo, stereo + 2 * frames);
@@ -211,6 +303,12 @@ void queue_push(const s16* stereo, u32 frames) {
 void queue_stop() {
     std::lock_guard<std::mutex> guard(g_lock);
     g_queue = Queue{};
+}
+
+void set_movie_volume(int percent) {
+    const float v = std::clamp(percent, 0, 100) / 100.0f;
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_movieGain = v * v;
 }
 
 void gba_sample(int voice, const s8* pcm, u32 samples, u32 rate) {

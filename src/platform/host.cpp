@@ -8,11 +8,13 @@
 #include "platform/audio.h"
 #include "platform/disc_image.h"
 #include "platform/discord_presence.h"
+#include "platform/game_state.h"
 #include "platform/gba.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_glyphs.h"
 #include "platform/gx/gx_present.h"
 #include "platform/input.h"
+#include "platform/music_pack.h"
 #include "platform/crash.h"
 #include "platform/overlay.h"
 #include "platform/png.h"
@@ -50,6 +52,15 @@ bool g_quit = false;
 u32 g_frames = 0;
 u64 g_nextFrame = 0;
 bool g_ffActive = false;   // the fast-forward key is held or switched on (separate from --turbo)
+bool g_inBattle = false;   // battle_speed is not 1 and a battle is on screen (update_battle)
+bool g_timedInput = false; // ... and an Action Trigger or a Final Strike runs: the speed is 1
+u32 g_battleFrom = 0;      // ... since this frame
+u64 g_battleSince = 0;     // ... and this performance counter (0: not followed yet)
+u64 g_frameStart = 0;      // performance counter at the start of this frame (host_frame)
+u64 g_frameTime = 0;       // ... minus the one of the frame before (0: no frame before)
+u64 g_presentAt = 0;       // battle_speed: when the next frame is to be shown (present_due; 0: now)
+double g_reachedTime = 0;  // ff_speed/battle_speed: the frame time reached, smoothed (reached_speed; 0: not followed)
+u32 g_presented = 0;       // frames shown (present_due), for the battle speed logs
 int g_swapInterval = 0;    // the SDL_GL_SetSwapInterval value in use
 u32 g_requests = 0;        // HostRequest bits for the next frame boundary
 int g_requestedScale = 0;
@@ -424,14 +435,126 @@ void note_window_rect() {
         g_windowRect = r;
 }
 
-// The output volume and speed: volume, mute_in_background, mute_fast_forward, ff_speed. At the
-// defaults nothing is called (audio.cpp).
+// battle_speed: the speed in percent this frame runs at (100: the original). It applies while a
+// battle is on screen (game_state.h), on top of a fixed fast-forward speed; not while an Action
+// Trigger or a Final Strike runs (the player's presses are timed in frames there: they keep the
+// original time), and not with --turbo or unlimited fast-forward, which run unpaced anyway.
+int battle_percent() {
+    if (!g_inBattle || g_timedInput || g_config.turbo || (g_ffActive && g_config.ffSpeed < 2)) return 100;
+    return g_config.battleSpeed;
+}
+
+// Follows the battle state while battle_speed is not 1 (the game's memory is only read then). Each
+// change is logged with the frames and the time of the state before it: the frame rate the pacing
+// gave (the evidence for the speed).
+void log_battle_state(const char* what, u64 now) {
+    if (!g_battleSince) return;
+    const double s = static_cast<double>(now - g_battleSince) / static_cast<double>(SDL_GetPerformanceFrequency());
+    const u32 frames = g_frames - g_battleFrom;
+    log_info("battle speed: %s at frame %u (%u frames %s in %.2f s: %.1f frames per second)", what, g_frames, frames,
+             g_inBattle ? "of battle" : "outside battles", s, s > 0 ? frames / s : 0.0);
+}
+
+void update_battle() {
+    const game_state::Battle state = g_config.battleSpeed != 100 ? game_state::battle() : game_state::Battle::None;
+    const bool battle = state != game_state::Battle::None;
+    const bool timed = state == game_state::Battle::TimedInput;
+    if (!g_battleSince && g_config.battleSpeed != 100) {
+        g_battleSince = SDL_GetPerformanceCounter();
+        g_battleFrom = g_frames;
+    }
+    // automated runs: every 120 battle frames at the battle speed (none of an Action Trigger or a
+    // Final Strike) as well, with the frames shown and the sound output (--null-audio): loading
+    // frames at the start of a battle take longer than a frame, so the whole battle's rate is lower
+    static u32 windowFrom = 0, windowShown = 0;
+    static u64 windowSince = 0;
+    static audio::Stats windowSound;
+    const auto start_window = [](u64 now) {
+        windowFrom = g_frames;
+        windowShown = g_presented;
+        windowSince = now;
+        windowSound = audio::stats();
+    };
+    if (g_inBattle && battle && !g_timedInput && !timed && g_config.automated && g_frames - windowFrom >= 120) {
+        const u64 now = SDL_GetPerformanceCounter();
+        const double s = static_cast<double>(now - windowSince) / static_cast<double>(SDL_GetPerformanceFrequency());
+        char sound[160] = "";
+        if (audio::active()) {
+            const audio::Stats a = audio::stats();
+            const u64 mixed = a.mixed - windowSound.mixed;
+            // (the output took the game's sound at this speed: frames at the DSP's 32028 Hz)
+            const double took = s > 0 ? static_cast<double>(mixed) / s / 32028.0 : 0.0;
+            std::snprintf(sound, sizeof(sound),
+                          "; sound at %.2fx (taken at %.2fx): %.1f %% gaps, %llu frames dropped, %.0f waiting", a.speed,
+                          took, mixed ? 100.0 * static_cast<double>(a.gaps - windowSound.gaps) / mixed : 0.0,
+                          static_cast<unsigned long long>(a.dropped - windowSound.dropped), a.waiting);
+        }
+        log_info("battle speed: battle frames %u-%u: %.1f frames per second, %.1f shown%s", windowFrom, g_frames,
+                 s > 0 ? (g_frames - windowFrom) / s : 0.0, s > 0 ? (g_presented - windowShown) / s : 0.0, sound);
+        start_window(now);
+    }
+    if (timed != g_timedInput) {
+        if (battle && g_inBattle)
+            log_info("battle speed: %s at frame %u", timed ? "Action Trigger or Final Strike: speed 1" : "timed presses over",
+                     g_frames);
+        g_timedInput = timed;
+        start_window(SDL_GetPerformanceCounter());
+    }
+    if (battle == g_inBattle) return;
+    const u64 now = SDL_GetPerformanceCounter();
+    log_battle_state(battle ? "battle on screen" : "battle over", now);
+    g_inBattle = battle;
+    g_battleFrom = g_frames;
+    g_battleSince = now;
+    start_window(now);
+}
+
+// The frames shown: while battle_speed runs the game faster, the picture keeps the field rate. The
+// frame nearest to each field (59.94 a second) is shown, the others are computed only (no tearing,
+// and VSync does not hold the game back); a PC that does not reach the speed still shows one frame
+// a field (every frame below the field rate). Fast-forward presents every frame as before.
+bool present_due() {
+    if (battle_percent() <= 100 || g_ffActive) {
+        g_presentAt = 0;
+        return true;
+    }
+    // (the next frame comes about one frame time later: this one is nearer to the field's time
+    // unless it is more than half a frame early)
+    if (g_presentAt && g_frameStart + g_frameTime / 2 < g_presentAt) return false;
+    const u64 field = SDL_GetPerformanceFrequency() * vi_field_ticks() / OS_TIMER_CLOCK;
+    g_presentAt = g_presentAt && g_frameStart < g_presentAt + field ? g_presentAt + field : g_frameStart + field;
+    return true;
+}
+
+// ff_speed and battle_speed: the speed the frames actually come at (1: the field rate), smoothed
+// over about the last 10 frames (a stall, such as loading, counts as 4 fields at most). The game
+// makes its sound in step with its frames, so the output plays it at this speed (audio::set_speed);
+// it starts from the field rate and follows the frames.
+float reached_speed(float wanted) {
+    if (wanted <= 1.0f || !g_frameTime) {
+        g_reachedTime = 0.0;
+        return 1.0f;
+    }
+    const double field = static_cast<double>(vi_field_ticks()) / OS_TIMER_CLOCK;
+    const double t = std::min(static_cast<double>(g_frameTime) / static_cast<double>(SDL_GetPerformanceFrequency()),
+                              4.0 * field);
+    if (g_reachedTime <= 0.0) g_reachedTime = field;
+    g_reachedTime += (t - g_reachedTime) * 0.1;
+    return static_cast<float>(field / g_reachedTime);
+}
+
+// The output volume and speed: volume, mute_in_background, mute_fast_forward, ff_speed,
+// battle_speed. At the defaults nothing is called (audio.cpp).
 void update_audio() {
     const bool mute = (g_config.muteInBackground && !app_focused()) || (g_config.muteFastForward && g_ffActive);
     const float volume = g_config.volume / 100.0f;
     audio::set_gain(mute ? 0.0f : volume * volume);  // (squared: even steps of loudness)
-    audio::set_speed(g_ffActive && g_config.ffSpeed >= 2 && !g_config.turbo ? static_cast<float>(g_config.ffSpeed)
-                                                                           : 1.0f);
+    // (the game makes the sound that much faster: the output plays it that much faster and higher,
+    // as far as the PC reaches the speed)
+    float speed = g_ffActive && g_config.ffSpeed >= 2 && !g_config.turbo ? static_cast<float>(g_config.ffSpeed) : 1.0f;
+    speed *= battle_percent() / 100.0f;
+    audio::set_speed(speed, reached_speed(speed));
+    audio::set_movie_volume(g_config.movieVolume);
 }
 
 // hide_cursor: the cursor hides over the game 2 s after the mouse last moved; the settings menu
@@ -583,7 +706,9 @@ void test_menu_frame() {
     case 50: settings_menu::test_action("hotkeys"); break;
     case 58: shot("hotkeys"); break;
     case 60: settings_menu::test_action("audio"); break;
-    case 68: shot("audio"); break;
+    case 63: shot("audio"); break;
+    case 64: settings_menu::test_action("audio_end"); break;
+    case 69: shot("audio_end"); break;
     case 70: settings_menu::test_action("gameplay"); break;
     case 78: shot("gameplay"); break;
     case 80: settings_menu::test_action("gameplay_end"); break;
@@ -729,7 +854,13 @@ void host_fatal(const char* fmt, ...) {
 
 void host_frame() {
     crash_note_frame();
-    present_window();
+    const u64 frameStart = SDL_GetPerformanceCounter();
+    g_frameTime = g_frameStart ? frameStart - g_frameStart : 0;
+    g_frameStart = frameStart;
+    if (present_due()) {
+        present_window();
+        ++g_presented;
+    }
     overlay::note_frame();
     ++g_frames;
     if (g_config.shotEvery && g_frames >= static_cast<u32>(g_config.shotFrom) &&
@@ -764,6 +895,10 @@ void host_frame() {
         const int scale = (g_requests & kRequestScale) ? g_requestedScale : gx_scale();
         host_request_msaa(allowed_msaa("--test-msaa: ", g_config.testMsaaSamples, scale, g_config.widescreen));
     }
+    if (g_config.testMusicRescanFrame >= 0 && g_frames == static_cast<u32>(g_config.testMusicRescanFrame)) {
+        log_info("--test-music-rescan: frame %u", g_frames);
+        music_pack::rescan();
+    }
     if (g_config.testWidescreenFrame >= 0 && g_frames == static_cast<u32>(g_config.testWidescreenFrame)) {
         g_config.widescreen = !g_config.widescreen;
         host_request(kRequestWidescreen);
@@ -774,20 +909,23 @@ void host_frame() {
         g_testMenuFrame = 0;
     }
     apply_pending_actions();
+    update_battle();
     update_audio();
     update_cursor();
     if (game_paused()) pause_loop();
     if (g_quit || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
+        if (g_config.battleSpeed != 100) log_battle_state("run ends", SDL_GetPerformanceCounter());
         shutdown();
         std::exit(0);
     }
     // Pacing at the video field rate: 59.94 Hz (EuRGB60), or 50 Hz while a
     // --console-boot run is still in the PAL mode it boots in. Fast-forward runs unpaced, or at
-    // ff_speed times the rate.
+    // ff_speed times the rate; battle_speed multiplies the rate in battles.
     const u64 freq = SDL_GetPerformanceFrequency();
     u64 period = freq * vi_field_ticks() / OS_TIMER_CLOCK;
     const bool unlimited = g_ffActive && g_config.ffSpeed < 2;
     if (g_ffActive && !unlimited) period /= static_cast<u64>(g_config.ffSpeed);
+    if (const int percent = battle_percent(); percent != 100) period = period * 100 / static_cast<u64>(percent);
     u64 now = SDL_GetPerformanceCounter();
     if (g_config.turbo || unlimited || g_nextFrame == 0 || now > g_nextFrame + period * 4) {
         g_nextFrame = now + period;
@@ -1212,6 +1350,7 @@ int main(int argc, char** argv) {
     bool show = false, testSaveAll = false, widescreen = false;
     int aniso = 0, msaa = 0;
     std::string extractImage, extractTo;
+    std::vector<std::pair<const char*, std::string>> optionSwitches;  // settings keys set by test switches
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : std::string(); };
@@ -1287,6 +1426,23 @@ int main(int argc, char** argv) {
         else if (a == "--gba-shot-every") g_config.gbaShotEvery = std::atoi(next().c_str());
         else if (a == "--gba-window-shot") g_config.gbaWindowShot = next();
         else if (a == "--gba-log") g_config.gbaLog = true;
+        // test switches for the speed and sound options (applied after an automated run's defaults)
+        else if (a == "--battle-speed") optionSwitches.emplace_back("battle_speed", next());
+        else if (a == "--text-speed") optionSwitches.emplace_back("text_speed", next());
+        else if (a == "--music-volume") optionSwitches.emplace_back("music_volume", next());
+        else if (a == "--sfx-volume") optionSwitches.emplace_back("sfx_volume", next());
+        else if (a == "--voice-volume") optionSwitches.emplace_back("voice_volume", next());
+        else if (a == "--movie-volume") optionSwitches.emplace_back("movie_volume", next());
+        else if (a == "--music-pack") {
+            optionSwitches.emplace_back("music_folder", next());
+            optionSwitches.emplace_back("music_pack", "1");
+            g_config.musicPackTest = true;
+        }
+        else if (a == "--dump-movie-audio") g_config.dumpMovieAudio = next();
+        else if (a == "--list-music") g_config.listMusic = true;
+        else if (a == "--null-audio") g_config.nullAudio = true;
+        else if (a == "--music-thread") g_config.musicThread = true;
+        else if (a == "--test-music-rescan") g_config.testMusicRescanFrame = std::atoi(next().c_str());
     }
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
     // Scripted, hidden or measuring runs: no settings menu, settings.ini is never written, and the
@@ -1303,6 +1459,10 @@ int main(int argc, char** argv) {
     if (aniso > 0) g_config.anisotropy = aniso;
     if (msaa > 0) g_config.msaa = msaa;
     if (widescreen) g_config.widescreen = true;
+    for (const auto& [key, value] : optionSwitches) {
+        if (settings::apply(key, value)) log_info("test switch: %s=%s", key, value.c_str());
+        else log_warn("test switch: invalid value \"%s\" for %s", value.c_str(), key);
+    }
     if (g_config.hidden) crash_quiet_errors();
     if (!extractImage.empty()) return extract_disc_command(extractImage, extractTo);
     // Controllers: SDL's Wii driver (off by default) for the Wii U Pro Controller; the DolphinBar
@@ -1319,6 +1479,12 @@ int main(int argc, char** argv) {
     }
     // (--test-pad: a hidden window never has the focus, and SDL drops controller input without it)
     if (!g_config.testPad.empty()) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    // --null-audio: SDL's silent device, which takes the sound at about the real rate (it waits
+    // whole milliseconds a period: 441 frames at its 44.1 kHz are 10 ms)
+    if (g_config.nullAudio) {
+        SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
+        SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "441");
+    }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO)) {
         std::fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return 1;
@@ -1347,6 +1513,13 @@ int main(int argc, char** argv) {
     // the game starts: from here on the main thread presents frames (the setup above did not)
     crash_watch_frames(true);
     if (!dol::load(g_config.gameRoot / "sys" / "main.dol", error)) host_fatal("%s", error.c_str());
+    // --list-music: the song ids for music packs, from the game's tables
+    if (g_config.listMusic) {
+        const int rc = music_pack::list_command();
+        shutdown();
+        return rc;
+    }
+    music_pack::init();
     if (!g_config.inputScript.empty()) input::load_script(g_config.inputScript);
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
@@ -1397,7 +1570,7 @@ int main(int argc, char** argv) {
     if (g_config.msaa > 1) start_msaa();
     gx_set_display_filter(g_config.deflicker);
     if (g_config.anisotropy > 1) gx_set_anisotropy(g_config.anisotropy);
-    if (!g_config.hidden) audio::init();
+    if (!g_config.hidden || g_config.nullAudio) audio::init();
     if (!g_config.automated || g_config.testSettings) overlay::init(g_window, g_context);
     gba::init();
     discord_presence::init();

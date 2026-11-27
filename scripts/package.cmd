@@ -81,6 +81,25 @@ if "%HAVE_LIBUSB%"=="1" (
 >> "%N%" echo Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use,
 >> "%N%" echo copy, modify, and distribute this software is freely granted, provided
 >> "%N%" echo that this notice is preserved.
+>> "%N%" echo.
+>> "%N%" echo === miniaudio 0.11.23 (public domain or MIT No Attribution; decodes replacement music) ===
+if exist "third_party\miniaudio\LICENSE" (type "third_party\miniaudio\LICENSE" >> "%N%") else (echo miniaudio license file not found & exit /b 1)
+>> "%N%" echo.
+>> "%N%" echo === stb_vorbis 1.22 (public domain or MIT; decodes Ogg Vorbis replacement music) ===
+>> "%N%" echo stb_vorbis.c by Sean Barrett, http://nothings.org/stb_vorbis/ - available under 2 licenses,
+>> "%N%" echo choose whichever you prefer: MIT License, Copyright (c) 2017 Sean Barrett, or public domain
+>> "%N%" echo (www.unlicense.org). Both license texts are at the end of third_party\stb_vorbis\stb_vorbis.c.
+>> "%N%" echo MIT License: Permission is hereby granted, free of charge, to any person obtaining a copy of this
+>> "%N%" echo software and associated documentation files (the "Software"), to deal in the Software without
+>> "%N%" echo restriction, including without limitation the rights to use, copy, modify, merge, publish,
+>> "%N%" echo distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+>> "%N%" echo Software is furnished to do so, subject to the following conditions: The above copyright notice
+>> "%N%" echo and this permission notice shall be included in all copies or substantial portions of the
+>> "%N%" echo Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+>> "%N%" echo INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE
+>> "%N%" echo AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+>> "%N%" echo DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+>> "%N%" echo OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 powershell -NoProfile -Command "Compress-Archive -Force -Path '%OUT%\*' -DestinationPath 'dist\%NAME%.zip'"
 if errorlevel 1 exit /b 1

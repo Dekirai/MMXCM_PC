@@ -3,6 +3,7 @@
 #include "game/mdlware.h"
 
 #include "game/game.h"
+#include "platform/host.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -367,7 +368,13 @@ void print_mes2_dummy(s16, s16, s16, s16, s16, u64, s16, s16) {}
 s32 print_mes(PRINT_INFO* p, u64 id, s16 index, s16 prio) {
     MMX_BE_CHECK("print_mes(info)", p, sizeof(PRINT_INFO), "xxxxxx", kBeRead);
     auto* t = static_cast<TagResult*>(make_tag2(p->x, p->y, p->lineStep, p->centerX, p->centerY, id, index, 24));
-    if (p->shown >= 0) {
+    // port: text_speed (host.h) on the pages that wait for A: fast writes kFastLetters letters a
+    // frame, instant the whole page at once. Pages the game turns by itself (waitKey: the page
+    // turns once it is written) keep the game's timing, and A works as in the game.
+    constexpr s16 kFastLetters = 3;
+    const int textSpeed = host_config().textSpeed;
+    const auto quick_page = [&] { return textSpeed != 0 && !t->lines[p->page].waitKey; };
+    if (p->shown >= 0 && !quick_page()) {
         s16 v = p->timer++;
         if (v == p->wait) {
             p->timer = 0;
@@ -388,6 +395,10 @@ s32 print_mes(PRINT_INFO* p, u64 id, s16 index, s16 prio) {
         } else {
             p->shown = -1;
         }
+    }
+    if (p->shown >= 0 && quick_page()) {
+        p->timer = 0;
+        p->shown = textSpeed == 2 ? -1 : static_cast<s16>(p->shown + kFastLetters);
     }
     TagLine* line = &t->lines[p->page];
     TagGlyph* g = t->glyphs + line->first;

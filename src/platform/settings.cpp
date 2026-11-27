@@ -291,6 +291,28 @@ const Entry kEntries[] = {
     {{"mute_in_background", "0", "No sound while the game window is in the background.", Apply::Live, true},
      BOOL_KEY(muteInBackground)},
     {{"mute_fast_forward", "0", "No sound while fast-forwarding.", Apply::Live, true}, BOOL_KEY(muteFastForward)},
+    {{"music_volume", "100", "Music volume in percent (0 to 100, on top of the master volume).", Apply::Live, true},
+     RANGE_KEY(musicVolume, 0, 100)},
+    {{"sfx_volume", "100", "Sound effects volume in percent (0 to 100).", Apply::Live, true},
+     RANGE_KEY(sfxVolume, 0, 100)},
+    {{"voice_volume", "100", "Voices volume in percent (0 to 100): the spoken lines of battles and cut scenes.",
+      Apply::Live, true},
+     RANGE_KEY(voiceVolume, 0, 100)},
+    {{"movie_volume", "100", "Movie volume in percent (0 to 100): the sound of the opening and ending movies.",
+      Apply::Live, true},
+     RANGE_KEY(movieVolume, 0, 100)},
+    {{"music_pack", "1",
+      "Replacement music: a song whose file is in music_folder (named by its song id, for example 013.ogg, or by "
+      "its stream name; see README) plays instead of the game's own.",
+      Apply::Live, true},
+     BOOL_KEY(musicPack)},
+    {{"music_folder", "", "Folder of the replacement music (empty: the folder music next to MMXCM_PC.exe).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         c.musicFolder = v;
+         return true;
+     },
+     [](const HostConfig& c) { return c.musicFolder; }},
     // ---- controls: the defaults are the original fixed mapping
     KEYS(kStickUp, "Up,W", "Keyboard, control stick up (up to 3 keys, comma-separated; US layout key names)."),
     KEYS(kStickDown, "Down,S", "Keyboard, control stick down."),
@@ -398,6 +420,35 @@ const Entry kEntries[] = {
          return true;
      },
      [](const HostConfig& c) { return std::to_string(c.ffSpeed); }},
+    {{"battle_speed", "1",
+      "Game speed while a battle is on screen (encounter to results): 1 (original), 1.5, 2 or 3 (times; the sound "
+      "plays faster). Action Triggers and Final Strikes stay at 1; 2 and 3 need a fast CPU (a slower PC runs the "
+      "battle as fast as it can). Works together with fast-forward.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         static const char* const names[] = {"1", "1.5", "2", "3"};
+         static const int percents[] = {100, 150, 200, 300};
+         std::string s = lower(v);
+         if (!s.empty() && s.back() == 'x') s.pop_back();
+         for (int i = 0; i < 4; ++i)
+             if (s == names[i] || s == std::to_string(percents[i]) + "%") {
+                 c.battleSpeed = percents[i];
+                 return true;
+             }
+         return false;
+     },
+     [](const HostConfig& c) {
+         return std::string(c.battleSpeed >= 300 ? "3" : c.battleSpeed >= 200 ? "2" : c.battleSpeed >= 150 ? "1.5" : "1");
+     }},
+    {{"text_speed", "normal",
+      "Message windows: normal (as the game's own Message Speed option), fast (3 letters a frame) or instant (the "
+      "whole page at once). A still turns the page; pages that turn by themselves keep their timing.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"normal", "fast", "instant"}, c.textSpeed); },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"normal", "fast", "instant"};
+         return std::string(names[std::clamp(c.textSpeed, 0, 2)]);
+     }},
     {{"pause_on_focus_loss", "0", "Pause the game while its window is in the background.", Apply::Live, true},
      BOOL_KEY(pauseOnFocusLoss)},
     {{"screenshot_folder", "", "Folder of the screenshot key's pictures (empty: screenshots next to MMXCM_PC.exe).",
@@ -712,6 +763,11 @@ bool set(const char* key, const std::string& value) {
     }
     g_dirty[i] = true;
     return true;
+}
+
+bool apply(const char* key, const std::string& value) {
+    const int i = index_of(key);
+    return i >= 0 && kEntries[i].parse(host_config(), value);
 }
 
 void reset(const char* key) {

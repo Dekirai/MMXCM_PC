@@ -110,8 +110,14 @@ target_include_directories(mmxcm_bzip2 PUBLIC ${bzip2_SOURCE_DIR})
 target_compile_definitions(mmxcm_bzip2 PRIVATE _CRT_SECURE_NO_WARNINGS)
 add_library(mmxcm_lzma STATIC ${lzmasdk_SOURCE_DIR}/C/LzmaDec.c ${lzmasdk_SOURCE_DIR}/C/Lzma2Dec.c)
 target_include_directories(mmxcm_lzma PUBLIC ${lzmasdk_SOURCE_DIR}/C)
+# Decoders of music packs (music_pack.cpp): miniaudio 0.11.23 (public domain or MIT No Attribution;
+# its built-in dr_wav, dr_flac and dr_mp3) and stb_vorbis 1.22 (public domain or MIT), vendored in
+# third_party/. Only their decoders are compiled (src/platform/audio_decoders.h).
+add_library(mmxcm_audiodec STATIC ${CMAKE_SOURCE_DIR}/src/platform/audio_decoders.c)
+target_include_directories(mmxcm_audiodec PUBLIC ${CMAKE_SOURCE_DIR}/third_party/miniaudio
+                           PRIVATE ${CMAKE_SOURCE_DIR}/third_party/stb_vorbis ${CMAKE_SOURCE_DIR}/src)
 if(MSVC)
-  foreach(lib mmxcm_zstd mmxcm_zlib mmxcm_bzip2 mmxcm_lzma)
+  foreach(lib mmxcm_zstd mmxcm_zlib mmxcm_bzip2 mmxcm_lzma mmxcm_audiodec)
     target_compile_options(${lib} PRIVATE /w)
   endforeach()
 endif()
@@ -144,7 +150,8 @@ option(MMXCM_WIDTH_CHECK "Report mixed-size accesses to native game memory (debu
 if(MMXCM_WIDTH_CHECK)
   target_compile_definitions(mmxcm PRIVATE MMXCM_WIDTH_CHECK)
 endif()
-target_link_libraries(mmxcm PRIVATE SDL3::SDL3-static OpenGL::GL mmxcm_imgui mmxcm_zstd mmxcm_zlib mmxcm_bzip2 mmxcm_lzma)
+target_link_libraries(mmxcm PRIVATE SDL3::SDL3-static OpenGL::GL mmxcm_imgui mmxcm_zstd mmxcm_zlib mmxcm_bzip2 mmxcm_lzma
+                      mmxcm_audiodec)
 if(MSVC)
   target_compile_options(mmxcm PRIVATE /W3 /permissive- /utf-8 /bigobj /wd4244 /wd4267 /wd4305 /Zi /Oy-)
   target_link_options(mmxcm PRIVATE /LARGEADDRESSAWARE /SUBSYSTEM:CONSOLE /DEBUG /OPT:REF /OPT:ICF)

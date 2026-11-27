@@ -5,6 +5,8 @@
 // profile); --discord-test --discord-pipe NAME runs the client against a test server instead.
 #pragma once
 
+#include <string>
+
 namespace discord_presence {
 
 // After the command line and settings are read: starts the client when discord_presence=1 and the
@@ -21,5 +23,11 @@ void shutdown();
 const char* status_text();
 // The client is connected (the status line is drawn green then).
 bool connected();
+// The English names of the game's area banner (also used by --list-music): "Stage - Area" of a
+// field area, and a stage's own name; empty when the dictionaries cannot be read.
+std::string location(int stage, int area);
+std::string stage_name(int stage);
+// The boss of event battle `battle` (the battle table at 0x803242E8; empty: none).
+std::string event_boss(int battle);
 
 }  // namespace discord_presence

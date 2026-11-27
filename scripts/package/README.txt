@@ -80,7 +80,9 @@ closes it and saves the changes in settings.ini.
   3D scene at the sides while menus, the HUD and movies stay 4:3 in the
   centre), screen filter, brightness, gamma, anisotropic filtering, the
   console's display filter.
-  Audio: volume, mute in the background, mute during fast-forward.
+  Audio: volume, the volumes of music, sound effects, voices and movies,
+  mute in the background, mute during fast-forward, replacement music
+  (below).
   Controls: up to three keys per GameCube button, two controller inputs
   per button (a trigger or stick direction works too), a walk key (half
   tilt while held), keys for the C stick, which stick or the D-pad moves
@@ -89,7 +91,14 @@ closes it and saves the changes in settings.ini.
   buttons by position or label, the button prompts, a stick deadzone, rumble
   strength, the controller for player 1, and the hotkeys. Click a slot,
   then press the key or button; inputs bound twice are shown in orange.
-  Gameplay: fast-forward held or switched on and off, at full speed or
+  Gameplay: the battle speed (1.5x, 2x or 3x while a battle is on screen,
+  from the encounter to the results; the battle itself plays as at 1x, only
+  quicker; Action Triggers and Final Strikes stay at 1x, so their timing is
+  the original one, while holding a direction in a battle menu repeats
+  faster; 2x and 3x need a fast CPU, a slower PC runs the battle as fast as
+  it can, the sound following without gaps), the text speed of dialogue windows (normal as the game's own
+  option, fast, or instant: the whole page at once; A still turns the
+  page); fast-forward held or switched on and off, at full speed or
   2x/3x/4x (the sound plays faster then instead of skipping); pause in the
   background; the screenshot folder and picture size; a frame rate display,
   notifications, hiding the mouse cursor, remembering the window; the
@@ -117,6 +126,23 @@ trigger), A or B (Back alone still opens the settings menu). Corner, size,
 opacity, the window, the sound and the buttons can be changed in the
 settings menu (Gameplay, Controls). The radar's pictures and sounds are read
 from your game data.
+
+Replacement music
+-----------------
+Your own music files can play instead of the game's songs (none come with
+the game). Run MMXCM_PC.exe --list-music in a command prompt: it prints
+each song id, its name and where it plays. Put a file per song into the
+folder music next to MMXCM_PC.exe, named by the id (013.ogg) or by the name
+(zako_battle.ogg); Ogg Vorbis, FLAC, WAV and MP3 work. A file loops as a
+whole; a text file of the same name (013.txt) can set the loop:
+    loop_start = 441000   ; samples of the file, or seconds: 10.0s
+    loop_end = 5292000    ; default: the end of the file
+    loop = off            ; play once
+    volume = 80           ; percent
+The replacement starts, fades, pauses and stops where the game's song does
+and follows the music volumes. A song without a file plays as in the game.
+Settings menu, Audio: switch it off, open the folder, Rescan after adding
+files (a song that plays goes on if its file stays the same).
 
 Discord
 -------

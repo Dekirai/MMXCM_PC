@@ -12,6 +12,7 @@
 #include "platform/host.h"
 #include "platform/input.h"
 #include "platform/menu_ui.h"
+#include "platform/music_pack.h"
 #include "platform/overlay.h"
 #include "platform/settings.h"
 
@@ -282,6 +283,21 @@ void draw_audio() {
         if (!audio::active())
             warning_row(c.hidden ? "There is no sound output in a hidden run."
                                  : "No sound output device was found: the game runs without sound.");
+        // the parts of the sound, on top of the master volume (100 %: as the game mixes them)
+        const auto part = [](const char* label, const char* id, int& value, const char* key, const char* tooltip) {
+            row(label, tooltip);
+            if (ImGui::SliderInt(id, &value, 0, 100, "%d %%", ImGuiSliderFlags_AlwaysClamp)) settings::changed(key);
+            tip(tooltip);
+        };
+        part("Music", "##musicvolume", c.musicVolume, "music_volume",
+             "The background music (and replacement music), on top of the master volume. The game's own Options "
+             "menu has a music volume as well.");
+        part("Sound effects", "##sfxvolume", c.sfxVolume, "sfx_volume",
+             "Shots, hits, menu sounds and every other sound effect, on top of the master volume.");
+        part("Voices", "##voicevolume", c.voiceVolume, "voice_volume",
+             "The spoken lines of battles and cut scenes, on top of the master volume.");
+        part("Movies", "##movievolume", c.movieVolume, "movie_volume",
+             "The sound of the opening and ending movies, on top of the master volume.");
         checkbox("Mute in the background", "##mutebg", c.muteInBackground, "mute_in_background",
                  "No sound while another window has the focus.");
         checkbox("Mute during fast-forward", "##muteff", c.muteFastForward, "mute_fast_forward",
@@ -289,12 +305,49 @@ void draw_audio() {
         ImGui::EndTable();
     }
     ImGui::Spacing();
-    note("Fast-forward at 2x, 3x or 4x plays the sound that much faster (and higher); unlimited fast-forward "
-         "skips parts of it (speed: Gameplay tab). The sound stops while the game is paused and continues where "
-         "it was.");
+    note("Fast-forward at 2x to 4x and the battle speed play the sound faster and higher; unlimited fast-forward "
+         "skips parts of it. The sound pauses with the game.");
+
+    ImGui::SeparatorText("Replacement music");
+    if (begin_options("musicpack")) {
+        const char* packTip = "Your own music files play instead of the game's songs: put them into the folder below, "
+                              "named by the song id (013.ogg) or the song's name (zako_battle.ogg); Ogg Vorbis, FLAC, "
+                              "WAV or MP3. A song without a file plays as in the game. MMXCM_PC.exe --list-music "
+                              "prints the song ids and where they play; README explains the loop files.";
+        row("Replacement music", packTip);
+        if (ImGui::Checkbox("##musicpack", &c.musicPack)) {
+            settings::changed("music_pack");
+            music_pack::rescan();
+        }
+        tip(packTip);
+        const char* folderTip = "The folder of the replacement music (music_folder in settings.ini; empty: the folder "
+                                "music next to MMXCM_PC.exe).";
+        row("Folder", folderTip);
+        ImGui::PushID("musicfolder");
+        if (ImGui::SmallButton("Open")) {
+            open_folder(music_pack::folder());
+            music_pack::rescan();  // (a folder it created changes the status)
+        }
+        tip("Opens the folder (and creates it if it is not there yet).");
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Rescan")) music_pack::rescan();
+        tip("Reads the folder again after you added or renamed files (a song that plays goes on if its file stays "
+            "the same).");
+        ImGui::PopID();
+        ImGui::SameLine();
+        ImGui::TextWrapped("%s", utf8(music_pack::folder()).c_str());
+        row("Status", nullptr);
+        ImGui::TextWrapped("%s", music_pack::status().c_str());
+        ImGui::EndTable();
+    }
+    note("A replacement starts, fades and stops where the game's song does; the game plays as with its own music.");
 }
 
-void reset_audio() { reset_keys({"volume", "mute_in_background", "mute_fast_forward"}); }
+void reset_audio() {
+    reset_keys({"volume", "music_volume", "sfx_volume", "voice_volume", "movie_volume", "mute_in_background",
+                "mute_fast_forward", "music_pack", "music_folder"});
+    music_pack::rescan();
+}
 
 // ---- Gameplay
 
@@ -414,6 +467,33 @@ void scroll_to_gba() { g_scrollGba = 4; }
 void draw_gameplay() {
     poll_folder();
     HostConfig& c = host_config();
+
+    ImGui::SeparatorText("Battles and messages");
+    if (begin_options("speed")) {
+        const char* battleTip = "The game runs this much faster while a battle is on screen, from the encounter to the "
+                                "end of the results screen; the sound plays faster too. The battle itself plays as at "
+                                "1x, only quicker. Action Triggers and Final Strikes run at 1x, so their timing stays "
+                                "the original one; holding a direction in a battle menu repeats faster. 2x and 3x need "
+                                "a fast CPU: a slower PC runs the battle as fast as it can (the picture stays smooth, "
+                                "the sound follows the speed reached). With the fast-forward key held the speeds "
+                                "multiply.";
+        row("Battle speed", battleTip);
+        static const char* const battleSpeeds[] = {"1x (original)", "1.5x", "2x", "3x"};
+        static const int percents[] = {100, 150, 200, 300};
+        int battle = c.battleSpeed >= 300 ? 3 : c.battleSpeed >= 200 ? 2 : c.battleSpeed >= 150 ? 1 : 0;
+        if (combo("##battlespeed", battle, battleSpeeds, 4, battleTip)) {
+            c.battleSpeed = percents[battle];
+            settings::changed("battle_speed");
+        }
+        const char* textTip = "How dialogue and message windows write their text. Normal: letter by letter at the "
+                              "speed of the game's own Message Speed option. Fast: 3 letters a frame. Instant: the "
+                              "whole page at once. A still turns the page (nothing turns by itself); pages the game "
+                              "turns on its own keep their timing. Battle messages always show at once.";
+        row("Text speed", textTip);
+        static const char* const textSpeeds[] = {"Normal (game option)", "Fast", "Instant"};
+        if (combo("##textspeed", c.textSpeed, textSpeeds, 3, textTip)) settings::changed("text_speed");
+        ImGui::EndTable();
+    }
 
     ImGui::SeparatorText("Fast-forward");
     if (begin_options("fastforward")) {
@@ -570,7 +650,8 @@ void draw_gameplay() {
 }
 
 void reset_gameplay() {
-    reset_keys({"ff_mode", "ff_speed", "pause_on_focus_loss", "screenshot_folder", "screenshot_43", "show_fps",
+    reset_keys({"battle_speed", "text_speed", "ff_mode", "ff_speed", "pause_on_focus_loss", "screenshot_folder",
+                "screenshot_43", "show_fps",
                 "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",
                 "discord_names", "discord_character_images", "gba_radar", "gba_port", "gba_overlay_corner",
                 "gba_overlay_scale", "gba_overlay_opacity", "gba_overlay_anchor", "gba_overlay_field_only",

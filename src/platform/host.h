@@ -56,10 +56,22 @@ struct HostConfig {
     bool menuHint = true;        // "F1: settings" at start until the menu was opened once
     input::Bindings controls;    // keyboard, controller and hotkey bindings (input.h)
     int volume = 100;            // master volume, percent (0..100)
+    // Volumes of the parts of the game's sound, percent (0..100) on top of the master volume
+    // (snd_manual.cpp sets them per MusyX voice): the music (the BGM streams, and music packs),
+    // the sound effects, the voices (the spoken streams of battles and cut scenes) and the THP
+    // movies' sound (audio.cpp). At 100 the mix is the original one.
+    int musicVolume = 100;
+    int sfxVolume = 100;
+    int voiceVolume = 100;
+    int movieVolume = 100;
+    bool musicPack = true;       // replacement music from musicFolder (music_pack.h; not in automated runs)
+    std::string musicFolder;     // empty: "music" beside the exe
     bool muteInBackground = false;   // no sound while the window does not have the focus
     bool muteFastForward = false;    // no sound while fast-forwarding
     int ffMode = 0;              // the fast-forward key: 0 hold, 1 toggle
     int ffSpeed = 0;             // fast-forward speed: 0 unlimited, else 2, 3 or 4 times
+    int battleSpeed = 100;       // the game's speed while a battle is on screen, percent: 100, 150, 200 or 300
+    int textSpeed = 0;           // message windows: 0 as the game sets it, 1 fast, 2 instant (mdlware_text.cpp)
     bool pauseOnFocusLoss = false;   // the game pauses while the window does not have the focus
     std::string screenshotFolder;    // screenshot key's folder; empty = "screenshots" beside the exe
     bool screenshot43 = false;   // screenshot key's pictures scaled to the 4:3 shape shown
@@ -125,6 +137,21 @@ struct HostConfig {
     int gbaShotEvery = 0;        // --gba-shot-every N: shots/gba_<frame>.png every N frames
     std::string gbaWindowShot;   // --gba-window-shot FILE: what the radar window shows, at exit
     bool gbaLog = false;         // --gba-log: every JOY bus transfer in the log
+    // Test switches for the speed and sound options: --battle-speed X, --text-speed NAME,
+    // --music-volume / --sfx-volume / --voice-volume / --movie-volume N and --music-pack DIR set
+    // the option of that name in an automated run; --dump-movie-audio FILE writes the movies' sound
+    // as the output mixes it (with the movie volume); --list-music prints the song ids and quits.
+    std::string dumpMovieAudio;
+    bool listMusic = false;
+    bool musicPackTest = false;  // --music-pack: replacement music in an automated run as well
+    // --null-audio: a hidden run gets a sound output after all, SDL's silent "dummy" device that
+    // takes the sound at the real rate; the log then shows the output's speed and its gaps of
+    // silence (battle_speed, fixed fast-forward speeds).
+    bool nullAudio = false;
+    // --music-thread: music pack files open on their loader thread as in a played game (automated
+    // runs open them at once); --test-music-rescan F: the folder is read again at frame F (Rescan)
+    bool musicThread = false;
+    int testMusicRescanFrame = -1;
 };
 
 HostConfig& host_config();

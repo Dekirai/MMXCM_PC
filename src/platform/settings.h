@@ -38,6 +38,9 @@ std::string next(const char* key);
 // value is invalid. A key that applies after a restart keeps its running value in host_config():
 // the new one is only saved (the game reads language and dvd_timing while it runs).
 bool set(const char* key, const std::string& value);
+// Parses `value` into host_config() for this run only (a test switch on the command line): the key
+// is not marked for saving. False when the key or the value is invalid.
+bool apply(const char* key, const std::string& value);
 // Sets the key to its default and marks it for saving (Apply::Restart keys: for the next start).
 void reset(const char* key);
 // Marks a key whose HostConfig field was changed directly.

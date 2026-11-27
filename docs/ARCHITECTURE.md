@@ -24,6 +24,9 @@ src/platform   native platform layer
   sdk/           Dolphin SDK subset: OS, DVD, CARD, PAD, MTX, AR/ARQ
   audio.cpp      SDL audio output
   dsp_ax.cpp     AX DSP microcode, high-level emulation
+  music_pack.cpp music packs: the player's files instead of the game's songs
+                 (audio_decoders.c: miniaudio and stb_vorbis from third_party/)
+  game_state.cpp what the game shows (battle_speed's battle state), read only
   movie.cpp      THP movie player (jpeg.cpp: THP's JPEG frames)
   disc_image.cpp first-run extraction of the user's disc image; disc_reader.h
                  reads plain, RVZ/WIA (disc_wia.cpp), GCZ and CISO images
@@ -356,7 +359,24 @@ the audio stream's frequency ratio follows, so the sound plays faster
 instead of overflowing), the master volume and the mutes are the output
 stream's gain (nothing is called at the defaults; `--dump-audio` records
 before it), and the screenshot key reads the display copy like
-`--screenshot` does.
+`--screenshot` does. `battle_speed` is the same pacing gated on the battle
+state (`game_state.cpp`: the battle core task, or `g_gameMode` 8 under
+`gamemain`), so the game computes the very same frames, only faster: the
+period shrinks by the factor, except while a task of an Action Trigger
+(`pl00_act_trg` … `pl09_act_trg`, started by `b_act_trg` from the table at
+`0x8032B8FC`) or a Final Strike (`b_final_strike`) runs, which count their
+press windows in frames. `present_due` presents the frame nearest to each
+field by the clock (59.94 a second, whatever rate the PC reaches). The game
+makes its sound in step with its frames (the AI timer counts emulated
+time), so the output's frequency ratio is the speed reached, not the one
+asked for (fixed fast-forward speeds as well): `reached_speed` smooths the
+frame time over about 10 frames, and `audio::set_speed` takes it (up to the
+speed asked for) and nudges it by up to 5 % toward 40 ms of waiting sound,
+never below 1 (the drop limit of `output_push` is 100 ms of playing time).
+`text_speed` is the one option inside the game code: `print_mes`
+(`mdlware_text.cpp`) reveals 3 glyphs a frame or the whole page on pages that wait for A, which changes
+when a page is complete. The volumes of music, sound effects and voices act
+per AX voice (see Sound), the movie volume on the movie queue.
 
 `input.cpp` turns the keyboard, the controllers and the input script into
 `PADStatus` through binding tables (`key_*`, `pad_*`, `hotkey_*` in
@@ -599,6 +619,27 @@ is native (`snd/snd_manual.cpp`):
 The mixed output goes to SDL (`platform/audio.cpp`); `--dump-audio` records
 it. THP movies (`platform/movie.cpp`) decode their JPEG frames and queue
 their sound directly.
+
+The game's music is streamed: slib's `Stream_*_Stereo` play an entry of the
+BGM table at `0x803D48F0` (32 bytes per song id; the stereo entries are
+music, the mono ones spoken lines) through its stream slots (`smgr*`) as
+MusyX streams. Before each command list `salCtrlDsp` sorts the voices into
+music (the stream voices of a stereo slot pair: `streamInfo` at `0x80588F90`
+gives each stream's voice at +76 and its slot at +80, whose +8 / +12 link
+the left and right slot), voices (mono streams) and sound effects (the
+rest), and hands `dsp_ax.cpp` a Q15 gain per parameter block
+(`ax_set_voice_options`; none at the defaults, so the mix is bit-identical).
+A music pack (`music_pack.cpp`) mutes the BGM stream's voices and taps their
+envelope times main-bus volume at the start and end of the 5 ms block; the
+replacement file (decoded at 32028 Hz by miniaudio) is mixed into the output
+block with those volumes, so it starts, fades, pauses and stops with the
+game's stream, and a new stream (its id at `streamInfo` +4) starts the file
+again. A file is read in one block and its decoder opened on a loader thread
+(`start_load`; automated runs open it at once, so their sound is the same
+every run), and MP3s get a seek table (`seekPointCount`), so a loop jump does
+not decode the file from its start; only the 5 ms blocks and the loop jumps
+run on the game thread. Rescan keeps a player whose song keeps its file. The
+game keeps playing and reading its own stream; nothing it sees changes.
 
 ## Saves
 

@@ -2186,7 +2186,7 @@ s32 sw_set_config(u8* a1, s32 a2) {
     else if ( a2 == 2 )
     {
       v14 = g_vibrationOff ^ 0x80000000;
-      g_textSpeed = (u32)(s32)at<f32>(a1, 128) >> 24;
+      g_textSpeed = (u8)(s32)at<f32>(a1, 128);
       v4 = at<f32>(a1, 132);
       g_vibrationOff = (s32)v4;
       if ( (f32)((f64)(s32)(((u32)(s64)(v14)) ^ 0x80000000)) != v4 )

@@ -9,11 +9,15 @@
 #include "game/memory.h"
 #include "platform/audio.h"
 #include "platform/dsp_ax.h"
+#include "platform/host.h"
+#include "platform/music_pack.h"
 #include "platform/sdk/dolphin.h"
 
+#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstring>
+#include <iterator>
 #include <map>
 
 std::uintptr_t g_beSndBase = 0;
@@ -141,10 +145,90 @@ s32 salInitDsp(s32) {
 // 80228CEC salExitDsp
 s32 salExitDsp() { return 1; }
 
+namespace {
+// ---- The port's sound options at the voice level: music_volume, sfx_volume, voice_volume and
+// music packs (host.h, music_pack.h). The game plays its music only as stereo streams (slib
+// Stream_*_Stereo, the BGM table at 0x803D48F0), the spoken lines as mono streams (Stream_*_Mono)
+// and everything else as MusyX sound effects (sndFXStartEx; it plays no MusyX sequences). A stream
+// (sndStreamAllocEx: streamInfo, 64 entries of 104 bytes; +4 its id, +12 its state) records the
+// voice it plays on (+76, from voiceBlock) and its user data (+80): the sound library's stream
+// slot, which a stereo stream links to its partner (smgrAllocateStereo: +8 in the left slot, +12
+// in the right one; getFree clears both). Only game memory is read here: the game runs as without
+// the options.
+constexpr u32 kStreamInfo = 0x80588F90u;
+constexpr u32 kStreamInfoSize = 104;
+constexpr int kStreamCount = 64;
+constexpr u32 kDspVoices = 0x805AC3D0u;  // DSPvoice array (248 bytes each, +0 the voice's PB)
+constexpr u32 kDspVoiceSize = 248;
+constexpr u32 kVoiceCount = 0x805AC402u;  // u8
+constexpr u32 kBgmSong = 0x805AC4FAu;     // s16: the BGM table entry of the stereo stream (-1: none)
+
+u16 volume_q15(int percent) {
+    const float v = static_cast<float>(std::clamp(percent, 0, 100)) / 100.0f;
+    return static_cast<u16>(std::lround(v * v * 32768.0f));  // (squared, like the master volume)
+}
+
+// (the DSPvoice array lies in the sound heap, host memory outside the GameCube RAM window)
+bool pointer(u32 a) { return a != 0 && a != 0xFFFFFFFFu; }
+
+// The options of this command list (ax_set_voice_options). True when a music pack plays the BGM
+// stream's song instead (its voices are then muted and tapped, `instance` names the stream).
+bool set_voice_options(s16& song, u32& instance) {
+    const HostConfig& c = host_config();
+    song = mem<s16>(kBgmSong);
+    instance = 0;
+    const bool replace = music_pack::replaces(song);
+    if (!replace && c.musicVolume == 100 && c.sfxVolume == 100 && c.voiceVolume == 100) return false;
+    const u32 voices = mem<u32>(kDspVoices);
+    const int count = mem<u8>(kVoiceCount);
+    if (!pointer(voices) || !count) return false;
+    enum Kind : u8 { kEffect, kMusic, kVoice };
+    Kind kind[256] = {};
+    s8 tap[256];
+    std::fill(std::begin(tap), std::end(tap), static_cast<s8>(-1));
+    for (int i = 0; i < kStreamCount; ++i) {
+        const u32 s = kStreamInfo + kStreamInfoSize * static_cast<u32>(i);
+        if (!mem<u8>(s + 12)) continue;  // a free entry
+        const u32 voice = mem<u32>(s + 76);
+        if (voice >= static_cast<u32>(count)) continue;  // -1: no voice (not playing)
+        const u32 slot = mem<u32>(s + 80);
+        const bool left = pointer(slot) && mem<u32>(slot + 8) != 0;
+        const bool right = pointer(slot) && mem<u32>(slot + 12) != 0;
+        kind[voice] = left || right ? kMusic : kVoice;
+        if (left || right) tap[voice] = left ? 0 : 1;
+        if (left) instance = mem<u32>(s + 4) + 1;  // (stream ids skip -1: never 0)
+    }
+    const u16 gains[3] = {volume_q15(c.sfxVolume), replace ? u16{0} : volume_q15(c.musicVolume),
+                          volume_q15(c.voiceVolume)};
+    AxVoiceOption options[256];
+    int n = 0;
+    for (int v = 0; v < count; ++v) {
+        const s8 t = replace && kind[v] == kMusic ? tap[v] : static_cast<s8>(-1);
+        if (gains[kind[v]] == 0x8000 && t < 0) continue;
+        options[n++] = {mem<u32>(voices + kDspVoiceSize * static_cast<u32>(v)), gains[kind[v]], t};
+    }
+    ax_set_voice_options(options, n);
+    return replace;
+}
+}  // namespace
+
 // 80228D3C salCtrlDsp: build this frame's command list and run it
 s32 salCtrlDsp(u32 dest) {
     salBuildCommandList(dest, salGetStartDelay());
+    s16 song = -1;
+    u32 instance = 0;
+    const bool replace = set_voice_options(song, instance);
     ax_run_command_list(mem<u32>(0x805AC3B8u));
+    if (replace) {
+        // the music pack's file into the output block (interleaved stereo PCM16, as the AI plays it)
+        s16 block[2 * 160];
+        for (int i = 0; i < 2 * 160; ++i) block[i] = mem<s16>(dest + 2 * static_cast<u32>(i));
+        const float v = static_cast<float>(std::clamp(host_config().musicVolume, 0, 100)) / 100.0f;
+        music_pack::mix(song, instance, ax_tap(0), ax_tap(1), v * v, block, 160);
+        for (int i = 0; i < 2 * 160; ++i) mem<s16>(dest + 2 * static_cast<u32>(i)) = block[i];
+    } else {
+        music_pack::idle();
+    }
     return 0;
 }
 
