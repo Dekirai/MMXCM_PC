@@ -6,6 +6,7 @@
 
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 constexpr int kNoWindowPos = -0x7FFFFFFF;  // window_x / window_y not set
@@ -108,6 +109,13 @@ struct HostConfig {
     int autosave = 0;
     int autosaveInterval = 2;
     int quickLoadPosition = 0;
+    // Achievements and statistics (achievements.h): tracked (read-only) and the unlock popup; the
+    // boss rush (bossrush.h): the party of the quick save (0) or autosave slot (1), healing between
+    // two bosses.
+    bool achievements = true;
+    bool achievementPopups = true;
+    int bossRushParty = 0;
+    bool bossRushHeal = true;
 
     // Run kind and test switches (command line only).
     bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
@@ -165,6 +173,15 @@ struct HostConfig {
     std::string testQuickLoadKeys = "return";  // (KEYS: the keys that answer it, '+' between them)
     int testLoadPopup = -1;        // --test-load-popup F: the Gameplay tab's Load confirmation, Esc, F1
     int testAutosave = -1;         // --test-autosave M: autosave on area change, at least M minutes apart
+    // Achievements, statistics and the boss rush (achievements.cpp, bossrush.cpp)
+    bool testAchievements = false;  // --test-achievements: written and shown in an automated run, debug
+                                    // battles count, the log names every count
+    int testBossRush = -1;          // --test-bossrush F[:all][:win]: a boss rush from the title after frame F
+    bool testBossRushAll = false;   // ... with every boss, whatever the slot's chapter
+    bool testBossRushWin = false;   // ... with the enemies kept at 1 life energy (tests only)
+    int testBossRushCount = 0;      // ... :count=N: only the first N bosses (0: the whole list)
+    int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
+    std::vector<std::pair<int, std::string>> windowShotsAt;  // --window-shot-at F:FILE: window pictures
 };
 
 HostConfig& host_config();
@@ -225,6 +242,8 @@ HostPause host_player_pause();
 std::filesystem::path host_screenshot_dir();
 // The working directory at start: mmxcm.log is written there.
 std::filesystem::path host_log_dir();
+// The window picture with the overlay (--window-shot), for test switches of other modules.
+bool host_window_shot(const std::string& path);
 // Opens a folder in Explorer or a file with its program (host_shell.cpp).
 bool host_open(const std::filesystem::path& path);
 

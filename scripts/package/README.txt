@@ -107,6 +107,7 @@ closes it and saves the changes in settings.ini.
   language and the console's loading times (both apply at the next start);
   Discord Rich Presence and the Game Boy Advance radar (below). Only the
   radar changes the game itself, as a GBA on a console does.
+  Extras: achievements and play statistics, and the boss rush (below).
   About: version, graphics card, buttons that open the game data, save,
   screenshot and log folders and settings.ini, and the current controls.
 All keys are also explained in settings.ini itself.
@@ -175,10 +176,28 @@ area") saves into a second slot when you enter another area, at most every
 (Gameplay). They hold what a memory card save holds and are files in
 save\quick\; they never change the memory card.
 
+Achievements, statistics and boss rush
+--------------------------------------
+While you play, the port counts what happens (time per chapter, battles,
+enemies and bosses defeated, Action Triggers, Hyper Modes, Final Strikes,
+levels, zenny, the GBA radar's hidden treasures...) and unlocks 51
+achievements; a small notice shows when one unlocks. It only watches the
+game, never changes it, and keeps everything on this PC in
+save\achievements.json. Settings menu, Extras: the list (hidden ones stay
+masked until they unlock, boss names show once you beat the boss), the
+statistics, switches, and a reset.
+The boss rush (Extras, from the title screen) fights the story bosses in
+story order back to back with the party of your quick save or autosave
+(make one with F5 in the field), the bosses of the chapters that save has
+cleared, with a timer per boss, a results window and best times
+(save\bossrush.json). It never touches the memory card, the quick saves or
+your story; afterwards the title screen comes back.
+
 Saves, screenshots and logs
 ---------------------------
 Memory card saves are files in save\cardA\ next to the executable, the
-quick save and the autosave in save\quick\.
+quick save and the autosave in save\quick\, achievements and boss rush
+times in save\achievements.json and save\bossrush.json.
 Screenshots (F12) go to the folder screenshots next to the executable as
 MMXCM_PC_<date>_<time>.png (another folder can be chosen in the settings
 menu, Gameplay). The log is mmxcm.log; if the game ever stops with an

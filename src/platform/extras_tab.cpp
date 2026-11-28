@@ -1,0 +1,54 @@
+// The Extras tab of the settings menu: the achievements with their tracking options, the play
+// statistics and the boss rush (achievements.h, bossrush.h). Watching the game never changes it;
+// only the boss rush's Start button does, from the title screen.
+#include "platform/achievements.h"
+#include "platform/bossrush.h"
+#include "platform/overlay.h"
+#include "platform/settings.h"
+
+#include <imgui.h>
+
+namespace settings_tabs {
+namespace {
+
+int g_scrollTo = -1;  // --open-settings / --test-extras: 0 statistics, 1 boss rush, 2 the list's end,
+                      // 3 the story bosses' achievements
+int g_scrollFrames = 0;
+
+void anchor(int section, float ratio = 0.0f) {
+    if (g_scrollTo != section || g_scrollFrames <= 0) return;
+    ImGui::SetScrollHereY(ratio);
+    if (--g_scrollFrames == 0) g_scrollTo = -1;
+}
+
+}  // namespace
+
+void draw_extras() {
+    // (an anchor follows its section's title: SetScrollHereY scrolls to the item before it)
+    ImGui::SeparatorText("Achievements");
+    achievements::draw_achievements();
+    if (g_scrollTo == 3 && g_scrollFrames > 0) {
+        ImGui::SetScrollFromPosY(achievements::boss_rows_y() - ImGui::GetScrollY(), 0.0f);
+        if (--g_scrollFrames == 0) g_scrollTo = -1;
+    }
+    ImGui::SeparatorText("Statistics");
+    anchor(0);
+    anchor(2, 1.0f);
+    achievements::draw_statistics();
+    ImGui::SeparatorText("Boss rush");
+    anchor(1);
+    bossrush::draw_extras();
+}
+
+void reset_extras() {
+    for (const char* key : {"achievements", "achievement_popups", "boss_rush_party", "boss_rush_heal"})
+        settings::reset(key);
+    achievements::apply_settings();
+}
+
+void scroll_extras(int section) {
+    g_scrollTo = section;
+    g_scrollFrames = 4;
+}
+
+}  // namespace settings_tabs

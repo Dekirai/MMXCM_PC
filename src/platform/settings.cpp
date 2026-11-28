@@ -490,6 +490,21 @@ const Entry kEntries[] = {
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"exact", "entrance"}, c.quickLoadPosition); },
      [](const HostConfig& c) { return std::string(c.quickLoadPosition == 1 ? "entrance" : "exact"); }},
+    // ---- achievements, statistics and the boss rush (achievements.cpp, bossrush.cpp)
+    {{"achievements", "1",
+      "Achievements and play statistics, counted while you play (they only watch the game and never change it; "
+      "save/achievements.json).",
+      Apply::Live, true},
+     BOOL_KEY(achievements)},
+    {{"achievement_popups", "1", "A small notice for a few seconds when an achievement unlocks.", Apply::Live, true},
+     BOOL_KEY(achievementPopups)},
+    {{"boss_rush_party", "quick",
+      "Boss rush: the party, levels, equipment and items of the quick save slot (quick) or the autosave slot (auto).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"quick", "auto"}, c.bossRushParty); },
+     [](const HostConfig& c) { return std::string(c.bossRushParty == 1 ? "auto" : "quick"); }},
+    {{"boss_rush_heal", "1", "Boss rush: life and weapon energy refilled between two bosses.", Apply::Live, true},
+     BOOL_KEY(bossRushHeal)},
     // ---- Discord Rich Presence (discord_presence.cpp)
     {{"discord_presence", "1",
       "Discord Rich Presence: area, chapter and party on your Discord profile while Discord runs and its activity "

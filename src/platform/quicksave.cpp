@@ -696,6 +696,20 @@ bool load_needs_confirmation() { return !title_idle(scan_tasks()); }
 
 bool busy() { return g_load != Load::kNone; }
 
+bool title_idle() { return title_idle(scan_tasks()); }
+
+bool read_master(Slot slot, std::vector<u8>& master, s32& chapter, std::string& text, std::string& error) {
+    Image img;
+    if (!read_file(slot, img, error)) return false;
+    if (!open_slot(img.slot.data(), master)) {
+        error = "damaged";
+        return false;
+    }
+    chapter = img.h.scenario;
+    text = summary(img.h);
+    return true;
+}
+
 // ---------------------------------------------------------------- hooks in the game code
 
 bool title_load() {

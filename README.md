@@ -19,7 +19,8 @@ Game Boy Advance treasure radar with its hidden items. Music,
 voices and sound effects run through the game's own sound driver and the
 MusyX sound library; THP movies play with sound. Memory card saves are
 stored as files next to the executable; a quick save slot and an autosave
-slot of their own come on top of them.
+slot of their own come on top of them. Local achievements, play statistics
+and a boss rush mode are extras of the port.
 
 ## Requirements
 
@@ -328,6 +329,13 @@ plays:
   it changes the game as a GBA on a controller socket does on the console:
   with it on, the field menu's Treasure Radar finds a GBA.
 
+The Extras tab lists the achievements (unlocked with their date, locked
+ones with a progress bar where there is something to count, hidden ones
+masked until they unlock) and the play statistics, switches the tracking
+(`achievements`) and the unlock popup (`achievement_popups`) on and off,
+resets both after a confirmation, and starts the boss rush
+(`boss_rush_party`, `boss_rush_heal`) with its best times; see below.
+
 The About tab shows the version, the graphics card and OpenGL version, opens
 the game data, save, screenshot and log folders and `settings.ini`, and lists
 the current controls.
@@ -426,6 +434,74 @@ when they were saved) with a Load button each (in the field after the same
 confirmation; Esc or B cancel it, and closing the menu drops it) and a Save
 now button for controllers. A slot whose file is damaged or belongs to
 another game is refused with a notification.
+
+### Achievements and statistics
+
+While you play, the port watches the game and counts what happens; it only
+reads the game's memory, so the game runs exactly as without it
+(`achievements=0` stops the counting). Everything stays on this PC in
+`save/achievements.json` next to the executable (written through a
+temporary file, so it is never half written).
+
+- Statistics: time played (while a game runs: not the logos, the intro
+  movie or the title screen) and time per chapter, battles fought, won, fled
+  and lost, enemies and bosses defeated (with each boss's fastest win),
+  game overs, Action Triggers (per character), Hyper Modes, Final Strikes,
+  Axl's DNA changes, the highest level of each character, zenny earned and
+  spent, the hidden treasures of the GBA radar and the item boxes opened
+  (the best game so far, out of the ones the area data holds), the largest
+  party and the distance walked in the field.
+- 51 achievements with this port's own names: every chapter cleared, every
+  story boss, battle, party, level and zenny milestones, firsts of Action
+  Triggers, Hyper Mode, Final Strike and DNA change, a story boss without
+  damage and one in less than 90 seconds, the radar's treasures, play
+  time, the boss rush, and a few hidden ones. The bosses' names come from
+  the game's own enemy names at run time; a locked boss achievement only
+  names the boss's chapter, so the list tells nothing of the story ahead.
+- Story progress counts from any save you play: a save in chapter 5 has
+  chapters 1 to 4 and their bosses behind it. An achievement never locks
+  again, so loading an older save takes nothing away.
+- When one unlocks, a small notice shows in the top right corner for a
+  few seconds (`achievement_popups=0`: none). It is drawn into the window
+  only, never into screenshots.
+- Battles of the debug menus and of the boss rush do not count for the
+  story statistics; the boss rush has its own achievements and times.
+- Automated runs count in memory but never write the file or show a popup
+  (unless `--test-achievements`).
+
+### Boss rush
+
+The Extras tab starts a boss rush from the title screen (elsewhere the
+button says why it is not possible): the story bosses in story order, back
+to back, 18 battles from the first boss of chapter 1 to the last one of the
+final chapter (a boss that turns into another in the same fight is one
+battle; the two battles against the last enemy are two).
+
+- The party, levels, equipment and items are those of the quick save slot
+  or the autosave slot (`boss_rush_party` = `quick` / `auto`). The game has
+  no table of the party a boss is meant to be fought with; a saved game
+  holds exactly what you built. The rush holds the bosses of the chapters
+  the slot's save has cleared (all of them for a cleared game; a save still
+  in chapter 1 has none yet), so it never shows a boss the save has not
+  reached yet. The list of best times names a boss once you have met it (in
+  a boss rush, behind the chosen save, or in the story as far as the
+  statistics know); until then it shows the boss's chapter.
+- Each boss is fought as in the story: the game's own battle, result screen
+  and, after a loss, its own retry. Giving up ends the run.
+  `boss_rush_heal=1` (default) refills life and weapon energy between two
+  bosses with the game's own recovery, as at a chapter's end.
+- A small timer at the top left of the window (below the frame rate while
+  `show_fps=1`) shows the boss, its time and the total. The time counts the
+  game frames of each battle from its start to the last blow, without
+  pauses (the pause key, the settings menu, the game's own pause in
+  battle).
+- Afterwards the title screen comes back and a results window lists every
+  boss with its time and the best time, the total, and Retry / Close. The
+  best times per boss and per run length are kept in `save/bossrush.json`.
+- Nothing of the rush reaches the memory card, the quick save slots or the
+  story: the game state from before the rush (the master work area the
+  memory card saves) is copied when it starts and put back at the title,
+  also after a reset (B + X + Start) during the rush or on its way back.
 
 ### Game Boy Advance treasure radar
 
@@ -643,9 +719,15 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-load-popup F` | as `--test-settings`, and after frame F the settings menu opens at Gameplay and the quick save slot's Load button asks for its confirmation (`load_popup.png`); Escape answers it, the menu stays open (`load_popup_escape.png`); asked again, F1 closes the menu; a frame later the menu opens at Gameplay again without it (`load_popup_reopened.png`) and closes |
 | `--test-autosave M` | autosave on area change in this run, at least M minutes apart (automated runs otherwise keep `autosave=off`) |
 | `--test-load-entrance` | quick loads start at the area's entrance (`quick_load_position=entrance`) |
+| `--test-achievements` | as `--test-settings`; achievements and statistics are written to `save/achievements.json` and unlocks show their popup in an automated run (each popup's window picture is written as `achievement_<id>.png`), battles of the debug menus count, and `mmxcm.log` names every battle's end, Action Trigger, Hyper Mode and Final Strike |
+| `--test-bossrush F[:all][:win][:count=N]` | as `--test-settings`; after frame F, once the title screen waits, a boss rush starts with the party of `boss_rush_party` (`:all` every boss, whatever chapters the slot's save has cleared; `:win` keeps every enemy at 1 life energy, so one hit defeats it, for tests only; `:count=N` the first N bosses); each boss, the result and the splits are logged, the results window's picture is written as `bossrush_results.png` and the window closes |
+| `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), then it closes |
+| `--window-shot-at F:FILE` | the window picture with the overlay after frame F (repeatable) |
 
 Saves go to `save/cardA/` next to the executable (the quick save and the
-autosave to `save/quick/`) and the screenshot key's
+autosave to `save/quick/`, the achievements and statistics to
+`save/achievements.json`, the boss rush's best times to
+`save/bossrush.json`) and the screenshot key's
 pictures to `screenshots/`; the log is written to
 `mmxcm.log`.
 

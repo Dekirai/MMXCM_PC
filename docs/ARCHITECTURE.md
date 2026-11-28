@@ -33,6 +33,9 @@ src/platform   native platform layer
   discord_rpc.cpp      Discord Rich Presence: IPC client of the Discord app
   discord_presence.cpp what the game shows, read for the presence
   quicksave.cpp  quick save and autosave slots beside the memory card (Saves)
+  achievements.cpp achievements and play statistics, read only (Extras)
+  bossrush.cpp   boss rush: story bosses back to back from a saved party (Extras)
+  extras_tab.cpp the settings menu's Extras tab; mini_json.h their files
 ```
 
 ## Memory model
@@ -694,6 +697,74 @@ rebuilt after every battle keeps them), unless the static collision has no
 floor there. The autosave watches the free field frames: a different stage
 and area than at the last one (none after the title or a load) saves into
 the autosave slot, at most every `autosave_interval` minutes of frames.
+
+## Extras: achievements, statistics, boss rush
+
+`platform/achievements.cpp` runs once per game frame from `host_frame` and
+only reads memory. A battle is the battle core task (prio `0x24200001`);
+its function tells how it goes: `battle_event_die` is a loss (followed by
+`battle_core_init`: the game's retry, a new attempt), `battle_event_boss_out`,
+`_result_fin`, `_fin`, `_s08_01` and `_s10_09` end it: a loss if no party
+member (units 0..2 of the battle work at `G<s32>(0x805ABDF8)`, 43896 bytes
+each: +0 flags, bit 0 present; +336 life energy) is alive, fled if one has
+state 11 at +6 (what condition 4/6 of `b_choice_event_check` looks for), a
+win otherwise. Enemies (units 3..6) going from alive to present with no life
+energy are defeated; a party member's life energy going down marks damage.
+`+614544` names the battle of the table in use (event battle 20 becomes 21
+when the boss transforms), `+614712` the acting unit. Action Triggers are
+the `pl00_act_trg`..`pl09_act_trg` tasks starting (pl06 is Axl's DNA
+change, pl07..pl09 X's armours), Final Strikes `b_final_strike`, a Hyper
+Mode `b_player_turn` entering phase 0x41 (`b_hyper_mode`, the core task's
+byte +25) for a party member. Outside battles it samples `g_scenario`, the
+games-cleared count `g_word21BC` (chapter K is cleared once `g_scenario` is
+above K; the last one once the count is above 0), the party list, the
+levels, zenny (each change between two samples of one game: a new
+`gamemain` starts the baseline over), the event flags of the item boxes of
+every area (part type 2 of the area table at `0x802BDD08`; kind 3 is a
+hidden item the GBA radar shows: 71 of them) and X's position while he walks
+in the field. Only the story counts: no `--boot` debug menus, not during a
+boss rush; play time is the frames `gamemain` runs (not the logos, the movie
+or the title), shown at 59.94 Hz like every other time. The item box lists
+are read once at start (`main.dol` is loaded by then), so the statistics
+show their totals before any game ran. A locked boss achievement shows a
+text without the boss's name (`Def::locked`); the name from the dictionary
+shows once it unlocks. The file `save/achievements.json` holds the unlock
+dates and the counters; it is written on an unlock, at most once a minute
+otherwise and at exit, never in automated runs (`--test-achievements`
+aside).
+
+`platform/bossrush.cpp` starts from the title like a quick load: the
+Extras tab's button asks for it, the `title_task` hook (modes 1 and 3)
+copies the master work area (to restore later), applies the master work
+area of the chosen quick save slot with `heya_status_init` and
+`set_load_data`, sets `g_gameMode` 8 and `g_gameMode2`
+`0x10000000 | event battle` and goes on as after the memory card screen.
+`gamemain` then runs `make_battle` as for a story boss, with the game's
+result screen and its retry after a loss. The story bosses and their order
+come from the event battle table (`0x803242E8`, a boss slot at +17, the
+end events at +64) and the cutscenes starting them (demo table
+`0x802C3958`, next mode at +48/+52). When `battle_in_fin` handed its next
+mode to `gamemain` (`gamemain` back in mode 1 with `child_done` set, the
+battle core gone), the frame boundary replaces it: the next boss (after
+`b_pl_recover_bed` when healing is on), or `g_gameMode` 11 /
+`g_gameMode2` -2 after the last boss or a loss. `game_task` then opens the
+title at its load step, where the second hook restores the copied master
+work area with `set_load_data` and shows the title menu instead of the
+memory card screen; the results window (overlay dialog) opens once the
+title waits. A reset during the rush (the title without `gamemain`) or on
+its way back (`game_task` sets `g_gameMode2` 0 and goes through the logo
+and the movie, so the load step never sees -2) restores the copy as well,
+as soon as the title task is up without `gamemain`; nothing is restored
+while `gamemain` runs. A run holds the bosses of the chapters the slot's
+save has cleared (`g_scenario` is the chapter being played; a cleared game,
+`g_word21BC` at +0x15C of the master work area, has all of them). The
+Extras tab's list of best times names a boss only once the player met it:
+a best time, a step of the chosen slot's run, or the statistics
+(`achievements::story_boss_seen`: defeated in the story, or a game got past
+its chapter); otherwise "Boss of chapter N". The live timer shows only
+while `gamemain` runs, below the frame rate display (overlay
+`osd_bottom_left`; the unlock popup uses `osd_bottom_right`, the
+fast-forward mark). Best times go to `save/bossrush.json`.
 
 ## Testing
 

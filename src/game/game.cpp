@@ -5,6 +5,7 @@
 #include "game/sound.h"
 #include "game/subsystems.h"
 #include "game/field.h"
+#include "platform/bossrush.h"
 #include "platform/quicksave.h"
 
 s32 check_flag(s16 flag) { return (g_flags[flag / 32] & (1u << (flag % 32))) != 0; }
@@ -222,9 +223,10 @@ void start_new_game() {
 void title_task(task_st* t) {
     s16& sel = t->ref<s16>(40);
     s32& timer = t->ref<s32>(32);
-    // port: a quick load (platform/quicksave.h) on the title screen goes into the game the way the
-    // title's Load does after the memory card screen loaded a save (mode 5)
-    if ((t->mode == 1 || t->mode == 3) && quicksave::title_load()) {
+    // port: a quick load (platform/quicksave.h) or a boss rush (platform/bossrush.h) on the title
+    // screen goes into the game the way the title's Load does after the memory card screen loaded a
+    // save (mode 5)
+    if ((t->mode == 1 || t->mode == 3) && (quicksave::title_load() || bossrush::title_start())) {
         Stream_FadeOut_Stereo(500);
         set_fade_out();
         t->mode = 5;
@@ -240,6 +242,14 @@ void title_task(task_st* t) {
                 // port: a quick load from the field came back here as a game over's Continue does;
                 // the loaded save data set g_gameMode and g_gameMode2
                 t->mode = 5;
+            } else if (g_gameMode2 == -2 && bossrush::title_return()) {
+                // port: a boss rush came back as a game over's Continue does; the title shows its
+                // menu again instead of the memory card's load screen
+                g_gameMode2 = 0;
+                sel = 0;
+                ++t->mode;
+                Stream_Start(16);
+                set_fade_in();
             } else if (g_gameMode2 == -2) {
                 g_gameMode2 = 0;
                 sel = 1;

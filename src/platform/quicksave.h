@@ -18,7 +18,10 @@
 // save/quick/auto.sav (written to a temporary file first, then renamed).
 #pragma once
 
+#include "common/types.h"
+
 #include <string>
+#include <vector>
 
 struct task_st;
 
@@ -50,6 +53,13 @@ std::string save_blocker();  // why saving is not possible right now (empty: it 
 std::string load_blocker();  // why loading is not possible right now (empty: it is)
 bool load_needs_confirmation();  // loading now leaves a running game (in the field)
 bool busy();                     // a quick load is on its way
+
+// The title screen waits for Start or a menu choice (the boss rush starts from there as well).
+bool title_idle();
+// A slot's game state for other modes that start from it (the boss rush): the master work area as
+// set_load_data takes it (XOR undone, CRC checked), the slot's chapter and its summary line. False
+// when there is no valid slot (`error` says why; empty: there is none).
+bool read_master(Slot slot, std::vector<u8>& master, s32& chapter, std::string& summary, std::string& error);
 
 // Hooks in the game code (port additions, inert unless a quick load runs).
 // title_task: a quick load waiting at the title applies the slot (heya_status_init and

@@ -433,6 +433,7 @@ const Tab kTabs[] = {
     // (Reset tab: only the page shown, Keyboard, Gamepad or Hotkeys)
     {"Controls", draw_controls, controls_menu::reset_page, controls_menu::reset},
     {"Gameplay", settings_tabs::draw_gameplay, settings_tabs::reset_gameplay, settings_tabs::reset_gameplay},
+    {"Extras", settings_tabs::draw_extras, settings_tabs::reset_extras, settings_tabs::reset_extras},
     {"About", settings_tabs::draw_about, nullptr, nullptr},
 };
 constexpr int kTabCount = static_cast<int>(sizeof(kTabs) / sizeof(kTabs[0]));
@@ -556,6 +557,13 @@ void test_action(const char* action) {
     if (name == "gameplay_gba") {
         name = "gameplay";
         settings_tabs::scroll_to_gba();
+    }
+    if (name == "extras_stats" || name == "extras_rush" || name == "extras_list" || name == "extras_bosses") {
+        settings_tabs::scroll_extras(name == "extras_stats"    ? 0
+                                     : name == "extras_rush"   ? 1
+                                     : name == "extras_list"   ? 2
+                                                               : 3);
+        name = "extras";
     }
     for (int i = 0; i < kTabCount; ++i)
         if (i != kControlsTab && SDL_strcasecmp(name.c_str(), kTabs[i].name) == 0) {

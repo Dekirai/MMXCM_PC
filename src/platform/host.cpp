@@ -5,7 +5,9 @@
 #include "common/dol.h"
 #include "common/log.h"
 #include "game/be_check.h"
+#include "platform/achievements.h"
 #include "platform/audio.h"
+#include "platform/bossrush.h"
 #include "platform/disc_image.h"
 #include "platform/discord_presence.h"
 #include "platform/game_state.h"
@@ -69,6 +71,7 @@ int g_requestedMsaa = 1;
 int g_testMenuFrame = -1;  // --open-settings: paused menu frames so far (-1: not running)
 int g_testDialogFrame = -1;  // --test-quickload-dialog: paused frames of the confirmation so far
 int g_testPopupFrame = -1;   // --test-load-popup: paused frames of the settings menu so far
+int g_testExtrasFrame = -1;  // --test-extras: paused frames of the settings menu so far
 bool g_pauseKey = false;   // paused with the pause key
 bool g_focused = true;     // the window has the keyboard focus (as far as focus events said)
 bool g_backHeld = false;   // Back is held as the GBA radar's layer button (the menu opens on release)
@@ -167,6 +170,7 @@ void shutdown() {
         if (!settings::save(error)) log_warn("%s", error.c_str());
     }
     discord_presence::shutdown();  // (its thread must end before std::exit)
+    achievements::shutdown();
     overlay::shutdown();
     audio::shutdown();
     if (g_context) SDL_GL_DestroyContext(g_context);
@@ -839,6 +843,36 @@ void test_popup_frame() {
     }
 }
 
+// --test-extras F: after frame F the settings menu opens at the Extras tab (host_frame): window
+// pictures of its top (achievements), the statistics, the boss rush section and its end, the end
+// of the achievement list and its story bosses, then it closes.
+void test_extras_frame() {
+    const int frame = g_testExtrasFrame++;
+    auto shot = [](const char* name) {
+        save_window_shot(std::string("extras_") + name + ".png");
+        log_info("test: extras_%s.png written", name);
+    };
+    switch (frame) {
+    case 0: settings_menu::test_action("extras"); break;
+    case 8: shot("top"); break;
+    case 10: settings_menu::test_action("extras_stats"); break;
+    case 18: shot("statistics"); break;
+    case 20: settings_menu::test_action("extras_rush"); break;
+    case 28: shot("bossrush"); break;
+    case 30: settings_menu::test_action("extras_end"); break;
+    case 38: shot("end"); break;
+    case 40: settings_menu::test_action("extras_list"); break;
+    case 48: shot("list_end"); break;
+    case 50: settings_menu::test_action("extras_bosses"); break;
+    case 58: shot("bosses"); break;
+    case 60:
+        overlay::close_menu();
+        g_testExtrasFrame = -1;
+        break;
+    default: break;
+    }
+}
+
 // The first key bound to a hotkey, pressed and released (test switches).
 void press_hotkey(int hotkey) {
     const u16 sc = g_config.controls.hotkeys[hotkey][0];
@@ -865,6 +899,8 @@ void pause_loop() {
         if (g_testMenuFrame >= 0) test_menu_frame();
         if (g_testDialogFrame >= 0) test_dialog_frame();
         if (g_testPopupFrame >= 0) test_popup_frame();
+        if (g_testExtrasFrame >= 0) test_extras_frame();
+        bossrush::test_paused_frame();
         // about 60 Hz while paused (with VSync the swap waits already, a minimized window does
         // not), slower while in the background
         const u64 target = overlay::menu_open() || g_pauseKey ? 16 : 50;
@@ -938,6 +974,8 @@ std::filesystem::path host_screenshot_dir() {
 
 std::filesystem::path host_log_dir() { return g_logDir.empty() ? std::filesystem::current_path() : g_logDir; }
 
+bool host_window_shot(const std::string& path) { return g_window && g_context && save_window_shot(path); }
+
 void host_fatal(const char* fmt, ...) {
     char buf[2048];
     va_list args;
@@ -991,6 +1029,10 @@ void host_frame() {
     }
     pump_events();
     quicksave::frame();  // (between two frames: test switches, the autosave, a quick load on its way)
+    achievements::frame();  // (reads the game state of the frame that ran)
+    bossrush::frame();      // (between two frames: a boss rush's next boss)
+    for (const auto& [at, file] : g_config.windowShotsAt)
+        if (static_cast<u32>(at) == g_frames && save_window_shot(file)) log_info("test: %s written", file.c_str());
     // test switches: a live internal resolution, MSAA or widescreen change, the settings menu in a
     // hidden run
     if (g_config.testRescaleFrame >= 0 && g_frames == static_cast<u32>(g_config.testRescaleFrame))
@@ -1018,6 +1060,10 @@ void host_frame() {
         overlay::open_menu();
         settings_menu::test_action("gameplay");
         g_testPopupFrame = g_frames == static_cast<u32>(g_config.testLoadPopup) ? 0 : 100;
+    }
+    if (g_config.testExtras >= 0 && g_frames == static_cast<u32>(g_config.testExtras) && overlay::enabled()) {
+        overlay::open_menu();
+        g_testExtrasFrame = 0;
     }
     apply_pending_actions();
     update_battle();
@@ -1578,6 +1624,26 @@ int main(int argc, char** argv) {
         }
         else if (a == "--test-autosave") g_config.testAutosave = std::max(0, std::atoi(next().c_str()));
         else if (a == "--test-load-entrance") loadEntrance = true;
+        // test switches for the achievements, statistics and the boss rush (achievements.cpp, bossrush.cpp)
+        else if (a == "--test-achievements") g_config.testAchievements = g_config.testSettings = true;
+        else if (a == "--test-bossrush") {
+            const std::string v = next();
+            g_config.testBossRush = std::max(0, std::atoi(v.c_str()));
+            g_config.testBossRushAll = v.find(":all") != std::string::npos;
+            g_config.testBossRushWin = v.find(":win") != std::string::npos;
+            if (const size_t n = v.find(":count="); n != std::string::npos)
+                g_config.testBossRushCount = std::max(0, std::atoi(v.c_str() + n + 7));
+            g_config.testSettings = true;  // (the results window is part of the overlay)
+        }
+        else if (a == "--test-extras") {
+            g_config.testExtras = std::atoi(next().c_str());
+            g_config.testSettings = true;
+        }
+        else if (a == "--window-shot-at") {
+            const std::string v = next();
+            const size_t colon = v.find(':');
+            if (colon != std::string::npos) g_config.windowShotsAt.emplace_back(std::atoi(v.c_str()), v.substr(colon + 1));
+        }
     }
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
     // Scripted, hidden or measuring runs: no settings menu, settings.ini is never written, and the
@@ -1711,6 +1777,8 @@ int main(int argc, char** argv) {
     gba::init();
     discord_presence::init();
     quicksave::init();
+    achievements::init();
+    bossrush::init();
     log_info("starting game (data: %s)", utf8(g_config.gameRoot).c_str());
     game_main();
     shutdown();

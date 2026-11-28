@@ -50,6 +50,12 @@ void render(unsigned target);
 // A short message at the bottom left (notifications=1).
 void notify(const char* fmt, ...);
 
+// The lower edge (pixels) of the frame rate display at the top left and of the fast-forward mark
+// at the top right in the overlay frame being built, 0 when it does not show: windows of other
+// modules in those corners start below it (they are drawn after both, from overlay::frame).
+float osd_bottom_left();
+float osd_bottom_right();
+
 }  // namespace overlay
 
 namespace settings_menu {
@@ -58,13 +64,15 @@ void draw(float dpi);
 void closed();
 // The "keep this display mode?" confirmation runs (the fullscreen hotkeys wait meanwhile).
 bool confirm_open();
-// --open-settings: "graphics", "audio", "keyboard", "gamepad", "hotkeys", "gameplay", "about" select
-// a page ("<page>_end" scrolled to its end, "gameplay_gba" to the GBA radar's section);
+// --open-settings: "graphics", "audio", "keyboard", "gamepad", "hotkeys", "gameplay", "extras", "about"
+// select a page ("<page>_end" scrolled to its end, "gameplay_gba" to the GBA radar's section,
+// "extras_stats" / "extras_rush" / "extras_list" / "extras_bosses" to the statistics / the boss rush /
+// the end of the achievement list / its story bosses);
 // "capture_walk" and "capture_pad_z" also start waiting for a binding (controls_menu.cpp).
 void test_action(const char* action);
 }  // namespace settings_menu
 
-// The Audio, Gameplay and About tabs (settings_tabs.cpp).
+// The Audio, Gameplay and About tabs (settings_tabs.cpp) and the Extras tab (extras_tab.cpp).
 namespace settings_tabs {
 void draw_audio();
 void reset_audio();
@@ -74,6 +82,10 @@ void draw_about();
 void scroll_to_gba();  // --open-settings: the Gameplay page scrolls to the GBA radar's section
 void closed();         // the menu closed: an unanswered Load confirmation is dropped
 void test_load_popup();  // --test-load-popup: the quick save slot's Load button asks for its confirmation
+void draw_extras();      // achievements, statistics, boss rush
+void reset_extras();
+void scroll_extras(int section);  // test: the Extras page scrolls to 0 the statistics, 1 the boss rush, 2 the
+                                  // end of the achievement list, 3 its story bosses
 }  // namespace settings_tabs
 
 // The Controls tab (controls_menu.cpp).

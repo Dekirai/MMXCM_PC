@@ -3,6 +3,8 @@
 #include "platform/overlay.h"
 
 #include "common/log.h"
+#include "platform/achievements.h"
+#include "platform/bossrush.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_present.h"
 #include "platform/host.h"
@@ -73,6 +75,11 @@ void add_toast(const char* text, u64 ms, bool hint) {
     g_toasts.push_back({text, SDL_GetTicks() + ms, hint});
 }
 
+// The lower edges of the frame rate display and the fast-forward mark this frame (0: not shown).
+float g_osdLeft = 0.0f, g_osdRight = 0.0f;
+
+float window_bottom() { return ImGui::GetWindowPos().y + ImGui::GetWindowSize().y; }
+
 void draw_fps() {
     if (!host_config().showFps || g_fps <= 0.0f) return;
     const float pad = 10.0f * g_dpi;
@@ -83,6 +90,7 @@ void draw_fps() {
                                    ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
     if (ImGui::Begin("##fps", nullptr, flags))
         ImGui::Text("%.1f FPS \xC2\xB7 %.1f ms \xC2\xB7 %.0f %%", g_fps, g_frameMs, g_fps / 59.94f * 100.0f);
+    g_osdLeft = window_bottom();
     ImGui::End();
 }
 
@@ -139,6 +147,7 @@ void draw_status() {
             if (speed >= 2) ImGui::Text("\xC2\xBB Fast-forward %dx", speed);
             else ImGui::TextUnformatted("\xC2\xBB Fast-forward");
         }
+        g_osdRight = window_bottom();
         ImGui::End();
     }
 }
@@ -343,7 +352,8 @@ void frame() {
     g_toasts.erase(std::remove_if(g_toasts.begin(), g_toasts.end(), [&](const Toast& t) { return t.until <= now; }),
                    g_toasts.end());
     const bool status = host_player_pause() != kNotPaused || (host_fast_forward() && host_config().notifications);
-    if (!g_menuOpen && !host_config().showFps && g_toasts.empty() && !status) return;
+    const bool extra = achievements::popup_visible() || bossrush::hud_visible();
+    if (!g_menuOpen && !host_config().showFps && g_toasts.empty() && !status && !extra) return;
     if (g_menuOpen && !g_dialogDraw) controls_menu::before_frame();
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
@@ -358,8 +368,11 @@ void frame() {
         else settings_menu::draw(g_dpi);
         g_couldClose = !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
     }
+    g_osdLeft = g_osdRight = 0.0f;
     draw_fps();
     draw_status();
+    if (bossrush::hud_visible()) bossrush::draw_hud(g_dpi);
+    if (achievements::popup_visible()) achievements::draw_popup(g_dpi);
     draw_toasts(now);
     ImGui::Render();
     g_built = true;
@@ -384,5 +397,8 @@ void notify(const char* fmt, ...) {
     va_end(args);
     add_toast(text, kToastMs, false);
 }
+
+float osd_bottom_left() { return g_osdLeft; }
+float osd_bottom_right() { return g_osdRight; }
 
 }  // namespace overlay
