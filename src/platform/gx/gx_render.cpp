@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #ifndef GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
@@ -31,6 +33,10 @@ constexpr f32 kGuardBand = 64.0f;
 
 GLuint g_efbFbo = 0, g_efbColor = 0, g_efbDepth = 0;
 GLuint g_xfbFbo = 0, g_xfbColor = 0;
+// Frame interpolation: the display copy of an in-between frame, and whether gx_present shows it
+GLuint g_interpFbo = 0, g_interpColor = 0;
+int g_interpW = 0, g_interpH = 0;
+bool g_presentInterp = false;
 GLuint g_vao = 0, g_vbo = 0;
 int g_scale = 2;
 // Native widescreen (gx_set_targets): the logical width of the EFB, the display copy and full-screen
@@ -51,6 +57,48 @@ bool over_3d() { return g_wideDrawn == g_clears && g_screen2d != g_clears; }
 bool g_xfbValid = false;
 bool g_displayFilter = false;
 std::vector<Vertex> g_triangles;
+
+// Frame interpolation: while frames are recorded, every draw puts its GL vertices into the buffer of
+// its frame (three in turn: the frame being recorded, the last one and the one before it, which the
+// replays between the last two frames draw from), so a replay uploads no vertices of its own (only
+// the 2D draws it blends on the CPU), and a mesh found in both frames blends its positions and
+// normals on the GPU. Capacity and use in vertices; a frame that needs more than its buffer holds
+// draws the rest as usual (the next frames' buffers are a quarter larger than it needed).
+struct FrameBuffer {
+    GLuint vbo = 0;
+    size_t cap = 0, used = 0;
+};
+FrameBuffer g_frameBufs[3];
+int g_frameBuf = 0;
+size_t g_frameCap = 0, g_frameWanted = 0;
+GLuint g_interpVao = 0;
+
+// The interpolation vertex array's attributes: the Vertex layout from vbo at vertex first and, with
+// prevVbo, the positions and normals of prevVbo at prevFirst as attributes 13 and 14 (the blended
+// vertex shader, gx_shader.cpp).
+void interp_layout(GLuint vbo, u32 first, GLuint prevVbo, u32 prevFirst) {
+    const GLsizei stride = sizeof(Vertex);
+    const auto at = [](u32 v, size_t offset) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(v) * sizeof(Vertex) + offset); };
+    gl.BindVertexArray(g_interpVao);
+    gl.BindBuffer(GL_ARRAY_BUFFER, vbo);
+    gl.VertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, at(first, offsetof(Vertex, pos)));
+    gl.VertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, at(first, offsetof(Vertex, nrm)));
+    gl.VertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride, at(first, offsetof(Vertex, clr)));
+    gl.VertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, stride, at(first, offsetof(Vertex, clr) + 16));
+    for (int i = 0; i < 8; ++i)
+        gl.VertexAttribPointer(4 + i, 2, GL_FLOAT, GL_FALSE, stride, at(first, offsetof(Vertex, tex) + i * 8));
+    gl.VertexAttribPointer(12, 1, GL_FLOAT, GL_FALSE, stride, at(first, offsetof(Vertex, mtxIdx)));
+    if (prevVbo) {
+        gl.BindBuffer(GL_ARRAY_BUFFER, prevVbo);
+        gl.VertexAttribPointer(13, 3, GL_FLOAT, GL_FALSE, stride, at(prevFirst, offsetof(Vertex, pos)));
+        gl.VertexAttribPointer(14, 3, GL_FLOAT, GL_FALSE, stride, at(prevFirst, offsetof(Vertex, nrm)));
+        gl.EnableVertexAttribArray(13);
+        gl.EnableVertexAttribArray(14);
+    } else {
+        gl.DisableVertexAttribArray(13);
+        gl.DisableVertexAttribArray(14);
+    }
+}
 
 // MSAA (msaa > 1): every draw and clear goes to a multisampled EFB of the same size; the EFB above
 // (g_efbFbo) then holds its resolve, made before each read of the EFB: texture copies
@@ -701,12 +749,8 @@ GLuint copy_shader(GLenum type, const char* src) {
 
 namespace gxi {
 
-void render_init() {
-    create_targets();
-    gl.GenVertexArrays(1, &g_vao);
-    gl.GenBuffers(1, &g_vbo);
-    gl.BindVertexArray(g_vao);
-    gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
+// The Vertex layout's attribute pointers for the bound vertex array and buffer.
+void vertex_layout() {
     GLsizei stride = sizeof(Vertex);
     gl.VertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(Vertex, pos)));
     gl.VertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(Vertex, nrm)));
@@ -717,6 +761,15 @@ void render_init() {
                                reinterpret_cast<void*>(offsetof(Vertex, tex) + i * 8));
     gl.VertexAttribPointer(12, 1, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<void*>(offsetof(Vertex, mtxIdx)));
     for (int i = 0; i <= 12; ++i) gl.EnableVertexAttribArray(i);
+}
+
+void render_init() {
+    create_targets();
+    gl.GenVertexArrays(1, &g_vao);
+    gl.GenBuffers(1, &g_vbo);
+    gl.BindVertexArray(g_vao);
+    gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
+    vertex_layout();
     // Defaults the SDK establishes in GXInit.
     GXClearVtxDesc();
     for (int i = 0; i < 8; ++i) GXSetTevOrder(i, i, i, 4);
@@ -901,7 +954,9 @@ void trace_draw(int primitive, const Vertex* v, int count) {
 
 void render_draw(int primitive, const Vertex* v, int count) {
     if (count <= 0) return;
-    const bool trace = host_config().traceGx >= 0 && static_cast<u32>(host_config().traceGx) == host_frame_count();
+    if (g_interpRecord && !g_interpReplay) interp_draw(primitive, v, count);  // (frame interpolation)
+    const bool trace = !g_interpReplay && host_config().traceGx >= 0 &&
+                       static_cast<u32>(host_config().traceGx) == host_frame_count();
     if (trace) trace_draw(primitive, v, count);
     // the viewport, scissor and projection the draw is made with: the game's, or with native
     // widescreen its placement in the wider EFB
@@ -909,6 +964,7 @@ void render_draw(int primitive, const Vertex* v, int count) {
     const int* sc = g.scissor;
     const f32* proj = g.proj;
     Placement placed;
+    const Vertex* const given = v;
     if (g_off) {
         place_draw(primitive, v, count, placed);
         vp = placed.vp;
@@ -918,11 +974,19 @@ void render_draw(int primitive, const Vertex* v, int count) {
             log_info("  widescreen: %s%s, viewport x %.1f w %.1f, scissor x %d w %d", kWideClassNames[placed.cls],
                      placed.shift < 0 ? " left" : placed.shift > 0 ? " right" : "", vp[0], vp[2], sc[0], sc[2]);
     }
+    // (frame interpolation: a replayed draw's GL vertices are in a frame buffer already, unless the
+    // widescreen placement moved them)
+    const ReplaySource* src = g_interpReplay && g_replaySource && v == given ? g_replaySource : nullptr;
     GLenum mode;
     const Vertex* data = v;
     int n = count;
     switch (primitive & 0xF8) {
     case GX_QUADS:
+        if (src) {
+            n = src->n;
+            mode = GL_TRIANGLES;
+            break;
+        }
         g_triangles.clear();
         for (int i = 0; i + 3 < count; i += 4) {
             g_triangles.push_back(v[i]);
@@ -957,9 +1021,12 @@ void render_draw(int primitive, const Vertex* v, int count) {
         glLineWidth(width < 1.0f ? 1.0f : width);
     }
     if (g_off && placed.blank) blank_sides();
+    g_vertexBlend = src && src->prevBuf >= 0;  // (the blended vertex shader)
     const ShaderProgram& p = shader_for_state();
+    g_vertexBlend = false;
     gl.UseProgram(p.program);
     upload_uniforms(p, proj, vp);
+    if (p.uVertBlend >= 0) gl.Uniform1f(p.uVertBlend, src ? src->t : 1.0f);
     for (int i = 0; i < g.numTevStages; ++i) {
         const TevStage& s = g.tev[i];
         if (s.texMap == 0xFF || !g.texMapValid[s.texMap & 7]) continue;
@@ -968,9 +1035,26 @@ void render_draw(int primitive, const Vertex* v, int count) {
     }
     gl.ActiveTexture(GL_TEXTURE0);
     apply_pixel_state(vp, sc);
-    gl.BindVertexArray(g_vao);
-    gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
-    gl.BufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * n), data, GL_STREAM_DRAW);
+    FrameBuffer* fb = g_interpRecord && !g_interpReplay && g_interpVao ? &g_frameBufs[g_frameBuf] : nullptr;
+    if (src) {
+        // a replay: from the last frame's buffer (blended with the frame before's)
+        interp_layout(g_frameBufs[src->buf].vbo, src->first, src->prevBuf >= 0 ? g_frameBufs[src->prevBuf].vbo : 0,
+                      src->prevFirst);
+    } else if (fb && fb->used + static_cast<size_t>(n) <= fb->cap) {
+        // recording: into the frame's buffer, where its replays find it
+        gl.BindBuffer(GL_ARRAY_BUFFER, fb->vbo);
+        gl.BufferSubData(GL_ARRAY_BUFFER, static_cast<GLintptr>(sizeof(Vertex) * fb->used),
+                         static_cast<GLsizeiptr>(sizeof(Vertex) * n), data);
+        interp_uploaded(g_frameBuf, static_cast<u32>(fb->used), n, v != given);
+        interp_layout(fb->vbo, static_cast<u32>(fb->used), 0, 0);
+        fb->used += static_cast<size_t>(n);
+        g_frameWanted += static_cast<size_t>(n);
+    } else {
+        if (fb) g_frameWanted += static_cast<size_t>(n);
+        gl.BindVertexArray(g_vao);
+        gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
+        gl.BufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * n), data, GL_STREAM_DRAW);
+    }
     // MSAA: lines are rasterised single-sample (every sample of a pixel the line covers). Multisampled
     // wide lines are rectangles with the width across the line, so diagonal ones come out up to 41 %
     // wider than the GX width and the bars of the Action Trigger frame half-covered rows; the
@@ -983,13 +1067,49 @@ void render_draw(int primitive, const Vertex* v, int count) {
     g_msDirty = true;
 }
 
+const ReplaySource* g_replaySource = nullptr;
+bool g_vertexBlend = false;
+
+int frame_buffer_begin() {
+    if (!g_interpVao) {
+        gl.GenVertexArrays(1, &g_interpVao);
+        for (FrameBuffer& b : g_frameBufs) gl.GenBuffers(1, &b.vbo);
+        gl.BindVertexArray(g_interpVao);
+        for (int i = 0; i <= 12; ++i) gl.EnableVertexAttribArray(i);
+    }
+    // (the frame before needed more than the buffers hold: room for a quarter more than that)
+    if (g_frameWanted > g_frameCap) g_frameCap = g_frameWanted + g_frameWanted / 4;
+    g_frameWanted = 0;
+    g_frameBuf = (g_frameBuf + 1) % 3;
+    FrameBuffer& b = g_frameBufs[g_frameBuf];
+    // (a new store: replays of the frame two before may still be drawing from the old one)
+    if (g_frameCap) {
+        gl.BindBuffer(GL_ARRAY_BUFFER, b.vbo);
+        gl.BufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * g_frameCap), nullptr, GL_STREAM_DRAW);
+    }
+    b.cap = g_frameCap;
+    b.used = 0;
+    return g_frameBuf;
+}
+
+void frame_buffers_free() {
+    for (FrameBuffer& b : g_frameBufs) {
+        if (b.vbo) gl.DeleteBuffers(1, &b.vbo);
+        b = FrameBuffer{};
+    }
+    if (g_interpVao) gl.DeleteVertexArrays(1, &g_interpVao);
+    g_interpVao = 0;
+    g_frameCap = g_frameWanted = 0;
+}
+
 }  // namespace gxi
 
-void GXCopyDisp(void*, int clear) {
+namespace gxi {
+void display_copy(GLuint dstFbo) {
     if (g_displayFilter) {
         // the console's display copy with its deflicker filter (setting; resolves the EFB first
         // with MSAA)
-        efb_copy_pass(g_xfbFbo, 0, 0, g_efbW, kEfbH, false, -1, true);
+        efb_copy_pass(dstFbo, 0, 0, g_efbW, kEfbH, false, -1, true);
     } else {
         int w = g_efbW * g_scale, h = kEfbH * g_scale;
         glDisable(GL_SCISSOR_TEST);
@@ -997,9 +1117,146 @@ void GXCopyDisp(void*, int clear) {
         // resolve())
         if (g_samples > 1) glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_samples > 1 ? g_ms.fbo : g_efbFbo);
-        gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_xfbFbo);
+        gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, dstFbo);
         gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
     }
+}
+
+RenderCounters render_counters() { return {g_clears, g_wideDrawn, g_screen2d, g_sidesDrawn, g_hint}; }
+
+void set_render_counters(const RenderCounters& c) {
+    g_clears = c.clears;
+    g_wideDrawn = c.wideDrawn;
+    g_screen2d = c.screen2d;
+    g_sidesDrawn = c.sidesDrawn;
+    g_hint = c.hint;
+}
+
+void efb_snapshot_free(EfbSnapshot& s) {
+    if (s.fbo) gl.DeleteFramebuffers(1, &s.fbo);
+    if (s.color) gl.DeleteRenderbuffers(1, &s.color);
+    if (s.depth) gl.DeleteRenderbuffers(1, &s.depth);
+    s = EfbSnapshot{};
+}
+
+void efb_save(EfbSnapshot& s, bool cleared) {
+    const int w = g_efbW * g_scale, h = kEfbH * g_scale;
+    if (s.fbo && (s.w != w || s.h != h || s.samples != g_samples)) efb_snapshot_free(s);
+    if (cleared) {
+        // (no copy of the EFB: with MSAA reading the multisampled EFB every frame cost bandwidth, and
+        // changed the rounding of the next frame's pixels in places by 1)
+        s.w = w;
+        s.h = h;
+        s.samples = g_samples;
+        s.cleared = true;
+        s.clearColor = g.clearColor;
+        s.clearZ = g.clearZ;
+        s.valid = true;
+        return;
+    }
+    s.cleared = false;
+    if (!s.fbo) {
+        // renderbuffers of the EFB's formats and sample count (a blit between them copies every sample)
+        gl.GenFramebuffers(1, &s.fbo);
+        gl.GenRenderbuffers(1, &s.color);
+        gl.GenRenderbuffers(1, &s.depth);
+        gl.BindRenderbuffer(GL_RENDERBUFFER, s.color);
+        if (g_samples > 1) gl.RenderbufferStorageMultisample(GL_RENDERBUFFER, g_samples, GL_RGBA8, w, h);
+        else gl.RenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, w, h);
+        gl.BindRenderbuffer(GL_RENDERBUFFER, s.depth);
+        if (g_samples > 1) gl.RenderbufferStorageMultisample(GL_RENDERBUFFER, g_samples, GL_DEPTH_COMPONENT24, w, h);
+        else gl.RenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+        gl.BindFramebuffer(GL_FRAMEBUFFER, s.fbo);
+        gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, s.color);
+        gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, s.depth);
+        if (gl.CheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+            log_warn("frame interpolation: the EFB snapshot framebuffer is incomplete");
+            efb_snapshot_free(s);
+            efb_bind();
+            return;
+        }
+        s.w = w;
+        s.h = h;
+        s.samples = g_samples;
+    }
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthMask(GL_TRUE);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_samples > 1 ? g_ms.fbo : g_efbFbo);
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, s.fbo);
+    gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    s.valid = true;
+    efb_bind();
+}
+
+bool efb_load(const EfbSnapshot& s) {
+    const int w = g_efbW * g_scale, h = kEfbH * g_scale;
+    if (!s.valid || s.w != w || s.h != h || s.samples != g_samples) return false;
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthMask(GL_TRUE);
+    if (s.cleared) {
+        // GXCopyDisp's clear of the whole EFB (alpha 1)
+        efb_bind();
+        glClearColor(s.clearColor.r / 255.0f, s.clearColor.g / 255.0f, s.clearColor.b / 255.0f, 1.0f);
+        glClearDepth(static_cast<f64>(s.clearZ) / 16777215.0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        g_msDirty = true;
+        return true;
+    }
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, s.fbo);
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_samples > 1 ? g_ms.fbo : g_efbFbo);
+    gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    g_msDirty = true;
+    efb_bind();
+    return true;
+}
+
+GLuint interp_xfb_framebuffer() {
+    const int w = g_efbW * g_scale, h = kEfbH * g_scale;
+    if (!g_interpFbo) {
+        gl.GenFramebuffers(1, &g_interpFbo);
+        glGenTextures(1, &g_interpColor);
+    }
+    if (g_interpW != w || g_interpH != h) {
+        glBindTexture(GL_TEXTURE_2D, g_interpColor);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        gl.BindFramebuffer(GL_FRAMEBUFFER, g_interpFbo);
+        gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_interpColor, 0);
+        efb_bind();
+        g_interpW = w;
+        g_interpH = h;
+    }
+    return g_interpFbo;
+}
+
+void interp_targets_free() {
+    if (g_interpFbo) gl.DeleteFramebuffers(1, &g_interpFbo);
+    if (g_interpColor) glDeleteTextures(1, &g_interpColor);
+    g_interpFbo = g_interpColor = 0;
+    g_interpW = g_interpH = 0;
+    g_presentInterp = false;
+}
+}  // namespace gxi
+
+void gx_present_interp(bool on) { g_presentInterp = on && g_interpFbo && g_interpW == g_efbW * g_scale; }
+
+void gx_interp_read(std::vector<u8>& rgba, int& w, int& h) {
+    w = g_interpW;
+    h = g_interpH;
+    rgba.assign(static_cast<size_t>(w) * h * 4, 0);
+    if (!g_interpFbo || w <= 0 || h <= 0) return;
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_interpFbo);
+    glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    efb_bind();
+}
+
+void GXCopyDisp(void*, int clear) {
+    display_copy(g_xfbFbo);
     g_xfbValid = true;
     efb_bind();
     if (clear) {
@@ -1018,6 +1275,8 @@ void GXCopyDisp(void*, int clear) {
         --g_errorChecks;
         check_gl_errors();
     }
+    // (frame interpolation: the frame's record is complete)
+    if (g_interpRecord) interp_frame_end(clear && g.colorUpdate && g.zUpdate);
     texture_new_frame();
 }
 
@@ -1086,7 +1345,7 @@ void present_pass(int dx, int dy, int dw, int dh, const PresentOptions& o) {
     gl.Uniform4f(uRect, static_cast<f32>(dx), static_cast<f32>(dy), static_cast<f32>(dw), static_cast<f32>(dh));
     gl.Uniform4f(uLevel, o.brightness / 100.0f, 100.0f / static_cast<f32>(o.gamma), 0.0f, 0.0f);
     gl.ActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, g_xfbColor);
+    glBindTexture(GL_TEXTURE_2D, g_presentInterp ? g_interpColor : g_xfbColor);
     if (o.filter == 2) {
         gl.GenerateMipmap(GL_TEXTURE_2D);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
@@ -1176,7 +1435,7 @@ void gx_present(int windowW, int windowH, const PresentOptions& o, unsigned targ
     if (o.filter == 2 || o.brightness != 100 || o.gamma != 100) {
         present_pass(dx, dy, dw, dh, o);
     } else {
-        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
+        gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_presentInterp ? g_interpFbo : g_xfbFbo);
         gl.BlitFramebuffer(0, 0, g_efbW * g_scale, kEfbH * g_scale, dx, dy, dx + dw, dy + dh, GL_COLOR_BUFFER_BIT,
                            o.filter == 1 ? GL_NEAREST : GL_LINEAR);
         gl.BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
@@ -1369,6 +1628,7 @@ bool gx_set_targets(int scale, int samples, bool wide) {
         gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     }
     const bool msaaChange = samples != g_samples;
+    interp_reset();  // (frame interpolation: frames recorded with the old targets are not drawn again)
     delete_ms(g_ms);
     g_ms = ms;
     g_samples = samples;
@@ -1416,6 +1676,7 @@ void gx_read_target(unsigned target, int w, int h, std::vector<u8>& rgba) {
 }
 
 void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, int h) {
+    if (g_interpRecord) interp_movie();  // (frame interpolation: a movie frame is not drawn again)
     static GLuint tex = 0, fbo = 0;
     static int texW = 0, texH = 0;
     if (!tex) {

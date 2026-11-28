@@ -35,10 +35,59 @@ struct Entry {
     // texture was built for (0: the original pixels)
     bool glyphPage = false;
     u32 glyphKey = 0;
+    // Frame interpolation: an EFB copy's texture as it was before the first copy into it in texture
+    // frame backupFrame (draws of that frame before the copy sampled it so; a replay of the frame does
+    // the same), at backupW x backupH texels.
+    GLuint backup = 0;
+    u32 backupFrame = 0;
+    int backupW = 0, backupH = 0;
 };
 
 std::unordered_map<const u8*, Entry> g_cache;
 u32 g_frame = 1;
+// Frame interpolation: the EFB copies a replay makes go to their own textures (the game's copies keep
+// what the recorded frame put there); gen is the replay that made the copy (g_replayGen).
+struct ReplayCopy {
+    GLuint texture = 0;
+    int w = 0, h = 0;
+    u32 gen = 0;
+};
+std::unordered_map<const u8*, ReplayCopy> g_replayCopies;
+u32 g_replayGen = 0, g_replayFrame = 0;
+GLuint g_copyFbo[2] = {};
+
+// A texture of w x h RGBA8 texels (made or reallocated when the size differs).
+void alloc_rgba(GLuint& texture, int& curW, int& curH, int w, int h) {
+    if (!texture) glGenTextures(1, &texture);
+    if (curW == w && curH == h) return;
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    curW = w;
+    curH = h;
+}
+
+// The copy texture before the frame's first copy into it (frame interpolation).
+void backup_copy(Entry& e) {
+    const int w = e.width * e.scale, h = e.height * e.scale;
+    alloc_rgba(e.backup, e.backupW, e.backupH, w, h);
+    if (!g_copyFbo[0]) gl.GenFramebuffers(2, g_copyFbo);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_copyFbo[0]);
+    gl.FramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, e.texture, 0);
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, g_copyFbo[1]);
+    gl.FramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, e.backup, 0);
+    glDisable(GL_SCISSOR_TEST);
+    gl.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    e.backupFrame = g_frame;
+}
+
+// The texture a replay samples for the EFB copy `image`: its own copy once it made one, before
+// that the copy as the recorded frame found it.
+GLuint replay_texture(const u8* image, const Entry& e) {
+    const auto it = g_replayCopies.find(image);
+    if (it != g_replayCopies.end() && it->second.gen == g_replayGen) return it->second.texture;
+    if (e.backup && e.backupFrame == g_replayFrame) return e.backup;
+    return e.texture;
+}
 // The TPL images by their chunk's name (gx_tag_texture; --trace-gx prints it) and whether native
 // widescreen's snap placement (render_draw) treats them as a full-screen 2D layer's texture
 // (TextureSnap).
@@ -264,7 +313,9 @@ GLuint texture_get(int map) {
     bool mip = t.mipmap && t.maxLod > 0.0f;
     if (!e.efbCopy) {
         bool rebuild = e.texture == 0 || e.width != t.width || e.height != t.height || e.format != t.format;
-        if (!rebuild && e.frameChecked != g_frame) {
+        // (frame interpolation: a replay between two frames samples the texture as the frame drew it;
+        // it never marks it checked, or the next frame would miss what the game writes into it)
+        if (!rebuild && e.frameChecked != g_frame && !g_interpReplay) {
             e.frameChecked = g_frame;
             if (data_hash(t.image, e.byteSize) != e.hash) rebuild = true;
             if (tl && (tl->lut != e.tlut || fnv(tl->lut, tl->entries * 2u, 4) != e.tlutHash)) rebuild = true;
@@ -280,7 +331,7 @@ GLuint texture_get(int map) {
             e.hash = data_hash(t.image, e.byteSize);
             e.tlut = tl ? tl->lut : nullptr;
             e.tlutHash = tl && tl->lut ? fnv(tl->lut, tl->entries * 2u, 4) : 0;
-            e.frameChecked = g_frame;
+            e.frameChecked = g_interpReplay ? 0 : g_frame;
             std::vector<u32> pixels;
             glBindTexture(GL_TEXTURE_2D, e.texture);
             glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
@@ -314,7 +365,9 @@ GLuint texture_get(int map) {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, maxLevel);
         }
     }
-    glBindTexture(GL_TEXTURE_2D, e.texture);
+    // (frame interpolation: a replay samples its own EFB copies, gx_interp.cpp)
+    const GLuint texture = g_interpReplay && e.efbCopy ? replay_texture(t.image, e) : e.texture;
+    glBindTexture(GL_TEXTURE_2D, texture);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap_mode(t.wrapS));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap_mode(t.wrapT));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, min_filter(t.minFilter, mip && !e.efbCopy));
@@ -330,27 +383,39 @@ GLuint texture_get(int map) {
         glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT,
                         (linear && !e.efbCopy) ? static_cast<f32>(g_anisotropy) : 1.0f);
     }
-    return e.texture;
+    return texture;
 }
 
 void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int dstW, int dstH, int fmt) {
     efb_resolve();  // (MSAA: both copy paths read the resolved EFB)
-    Entry& e = g_cache[static_cast<const u8*>(dest)];
     int scale = efb_scale();
     int texW = dstW * scale, texH = dstH * scale;
-    if (!e.texture) glGenTextures(1, &e.texture);
-    if (!e.efbCopy || e.width != dstW || e.height != dstH || e.scale != scale) {
-        glBindTexture(GL_TEXTURE_2D, e.texture);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, texW, texH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    GLuint target = 0;
+    if (g_interpReplay) {
+        // frame interpolation: a replay's copy goes to its own texture (replay_texture)
+        ReplayCopy& r = g_replayCopies[static_cast<const u8*>(dest)];
+        alloc_rgba(r.texture, r.w, r.h, texW, texH);
+        r.gen = g_replayGen;
+        target = r.texture;
+    } else {
+        Entry& e = g_cache[static_cast<const u8*>(dest)];
+        // (frame interpolation: the copy as this frame's draws before it found it)
+        if (g_interpRecord && e.efbCopy && e.texture && e.backupFrame != g_frame) backup_copy(e);
+        if (!e.texture) glGenTextures(1, &e.texture);
+        if (!e.efbCopy || e.width != dstW || e.height != dstH || e.scale != scale) {
+            glBindTexture(GL_TEXTURE_2D, e.texture);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, texW, texH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        }
+        e.efbCopy = true;
+        e.scale = static_cast<u8>(scale);
+        e.width = static_cast<u16>(dstW);
+        e.height = static_cast<u16>(dstH);
+        target = e.texture;
     }
-    e.efbCopy = true;
-    e.scale = static_cast<u8>(scale);
-    e.width = static_cast<u16>(dstW);
-    e.height = static_cast<u16>(dstH);
     static GLuint fbo = 0;
     if (!fbo) gl.GenFramebuffers(1, &fbo);
     gl.BindFramebuffer(GL_FRAMEBUFFER, fbo);
-    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, e.texture, 0);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target, 0);
     if (dstW == srcW && dstH == srcH) {
         // 1:1 (the game's only copy, 640x448 RGB5A3): the hardware's copy
         // filter and format encoding, top row at t = 0
@@ -373,6 +438,7 @@ void texture_invalidate(const void* start, u32 size) {
     for (auto it = g_cache.begin(); it != g_cache.end();) {
         if (it->first >= lo && it->first < hi) {
             if (it->second.texture) glDeleteTextures(1, &it->second.texture);
+            if (it->second.backup) glDeleteTextures(1, &it->second.backup);
             it = g_cache.erase(it);
         } else {
             ++it;
@@ -392,6 +458,27 @@ void texture_decode(const u8* src, int fmt, int w, int h, const u8* lut, int lut
 }
 
 void texture_new_frame() { ++g_frame; }
+
+u32 texture_frame() { return g_frame; }
+
+void texture_replay_begin(u32 frame) {
+    g_replayFrame = frame;
+    ++g_replayGen;
+}
+
+void texture_replay_end() {}
+
+void texture_interp_free() {
+    for (auto& [image, e] : g_cache) {
+        if (e.backup) glDeleteTextures(1, &e.backup);
+        e.backup = 0;
+        e.backupW = e.backupH = 0;
+        e.backupFrame = 0;
+    }
+    for (auto& [image, r] : g_replayCopies)
+        if (r.texture) glDeleteTextures(1, &r.texture);
+    g_replayCopies.clear();
+}
 
 void texture_rescale_efb_copies(int, int newScale, int oldWidth, int newWidth) {
     static GLuint fbo[2] = {};

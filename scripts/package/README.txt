@@ -74,7 +74,10 @@ Press F1 (or Back on a controller, Z + Start held on a GameCube controller)
 for the settings menu. The game pauses while it is open; F1, Esc, Back or B
 closes it and saves the changes in settings.ini.
   Graphics: display mode (windowed, borderless or exclusive fullscreen),
-  window size, VSync, internal resolution, anti-aliasing (MSAA 2x, 4x or
+  window size, VSync, frame interpolation (smooth motion on 120, 144 or
+  240 Hz displays: in-between pictures of the game's 60 frames a second,
+  the picture up to one frame later; off by default), internal
+  resolution, anti-aliasing (MSAA 2x, 4x or
   8x: smoother polygon edges, applied together with the internal
   resolution), aspect ratio (4:3, or native 16:9 widescreen: more of the
   3D scene at the sides while menus and movies stay 4:3 in the centre),

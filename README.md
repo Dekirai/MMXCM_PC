@@ -112,7 +112,8 @@ Back or the controller's B button close it again, and
 the changed options are saved in `settings.ini` (comments and other lines
 stay). The Graphics tab has the display mode (windowed, borderless or
 exclusive fullscreen with its resolution and a 15 second "keep this mode?"
-check), window size presets, VSync, the internal resolution (1x to 8x,
+check), window size presets, VSync, frame interpolation for displays faster
+than 60 Hz (see below), the internal resolution (1x to 8x,
 switched live with Apply or when the menu closes), multisample anti-aliasing
 (MSAA off, 2x, 4x or 8x; switched live together with the internal resolution),
 the aspect ratio (4:3 or native 16:9 widescreen, each kept in shape,
@@ -125,7 +126,8 @@ picture, anisotropic filtering and the console display filter. Their
 2, 4 or 8), `integer_scale`, `widescreen` (0 / 1), `widescreen_hud`
 (`center` / `edges`), `screen_filter` (`bilinear` / `nearest` / `area`),
 `brightness` and `gamma` (percent), `anisotropy` (1 = off, 2 … 16), `vsync`
-(0 off, 1 on, 2 adaptive). Every default is the original presentation; the screen filter,
+(0 off, 1 on, 2 adaptive), `frame_interpolation` (0 / 1) and
+`frame_interpolation_rate` (`auto`, `120`, `144`, `240`). Every default is the original presentation; the screen filter,
 aspect ratio, brightness and gamma act on the window only, never on
 screenshots (MSAA, the internal resolution and anisotropic filtering change
 the rendered picture, so screenshots show them). MSAA smooths polygon edges
@@ -186,6 +188,37 @@ switches at once and does not change the 4:3 picture. With `edges` the corners o
 is, so the GBA radar's corner picture covers the minimap (bottom right) and
 the battle display as it does in 4:3; with `center` they are mostly beside the
 HUD.
+
+Frame interpolation (`frame_interpolation=1`, off by default) is for
+displays faster than 60 Hz. The game runs at 59.94 frames a second (field,
+battles, cut scenes and menus alike: every frame is a new picture, nothing is
+drawn at half rate); between two of its frames the window shows in-between
+pictures at the display's refresh rate (`frame_interpolation_rate=auto`) or
+at 120, 144 or 240 a second: the camera, the characters (their matrices and
+the meshes the game skins on the CPU), the models, lights and texture
+scrolling move smoothly from the frame before to the last one. 2D that slides
+(panels with their text, scrolling) is blended from its second frame of
+motion on, while it moves at most about twice as far as in the frame before;
+a menu cursor stepping to the next entry, colours and flashes, the next image
+of an animated texture, particles and other effects the CPU builds keep the
+game's 60 steps a second (particles follow the camera's blend, and particles
+and billboards that only move are blended too). Camera cuts (a turn of more
+than 30 degrees, a jump far beyond the camera's speed, most models gone, or
+the models on the screen jumping), movies, fast-forward and a `battle_speed`
+that reaches the picture rate show the game's own frames, as without the
+option. The game itself is untouched: it computes and draws each frame once,
+reads the controller as before, and screenshots are its frames (bit for bit
+without MSAA; with MSAA single pixels can come out 1 of 255 brighter or
+darker, which MSAA's output also does between two runs without the option);
+the in-between pictures are drawn again from a record of the frame's draws.
+The price is latency: each frame is reached one game frame (16.7 ms) later
+than without the option, the motion towards it starts at the next picture
+(also during Action Triggers and Final Strikes, whose presses are timed). An
+in-between picture that would still be drawn or shown when the game's next
+frame is due is left out (with VSync one refresh of the display is kept free
+for it), so the game keeps its own pace. On a 60 Hz display (`auto` with
+VSync, or a rate at or below the game's) the option shows nothing more than
+the game's frames. The frame rate display adds the pictures shown a second.
 
 The Audio tab has the master volume (`volume`, percent), the volumes of the
 parts of the sound on top of it (`music_volume`, `sfx_volume`,
@@ -721,6 +754,10 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-rescale F:S` | switch the internal resolution to S after frame F (the live change of the settings menu) |
 | `--test-msaa F:N` | switch MSAA to N samples (1 = off) after frame F (the live change of the settings menu; with `--test-rescale` at the same frame both change in one step, as with Apply; N is lowered like `--msaa` to a level the menu offers) |
 | `--test-widescreen F` | switch native widescreen on (off with `--widescreen`) after frame F (the live change of the settings menu) |
+| `--frame-interp RATE` | test switch: `frame_interpolation=1` with `frame_interpolation_rate=RATE` (`auto`, `120`, `144`, `240`) in an automated run (paced runs only: not with `--turbo`); every 2 seconds `mmxcm.log` gives the game frames and the pictures shown a second, the in-between ones, the time a game frame and an in-between picture took and the gaps between two pictures (`frame interpolation:`) |
+| `--interp-shots F0:F1:K` | test switch: for each game frame F of F0..F1 the K - 1 in-between pictures before it (`shots/ip_<F-1>_<k>.png`, k / K of the way from frame F-1 to F; the frame's own picture where the two cannot be blended, as the window shows it) and the frame itself (`shots/ip_<F>_0.png`), with the frame's interpolation counts in `mmxcm.log` (`interp frame F:` draws found, jumped, blended, camera turn and move, cut, movie...); K = 1: the counts only. Works in any run, `--turbo` too, and does not change the game's frames (without MSAA bit for bit; with MSAA single pixels by 1, as between two runs without it) |
+| `--interp-log FILE` | test switch: every picture shown with frame interpolation as CSV (time in ms, frame, blend position, in-between or not) |
+| `--test-ff F0:F1` | test switch: the fast-forward key held for frames F0..F1 |
 | `--test-settings` | an automated run that still uses the settings menu keys of `settings.ini` and the overlay (never writes the file) |
 | `--test-save` | as `--test-settings`, but the menu and the exit write `settings.ini` as in a played run (to test the file round trip in a scratch folder) |
 | `--test-save-all` | as `--test-save`, and every key counts as changed: the exit writes each one as it was read (the whole file's round trip) |

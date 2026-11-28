@@ -65,6 +65,29 @@ u64 g_presentAt = 0;       // battle_speed: when the next frame is to be shown (
 double g_reachedTime = 0;  // ff_speed/battle_speed: the frame time reached, smoothed (reached_speed; 0: not followed)
 u32 g_presented = 0;       // frames shown (present_due), for the battle speed logs
 int g_swapInterval = 0;    // the SDL_GL_SetSwapInterval value in use
+// Frame interpolation (frame_interpolation, gx_present.h gx_interp_*): between two game frames the
+// window shows in-between pictures of the last two at the present clock's rate; the picture shown
+// at time t blends them at (t - the newest frame's release) / its frame time, so it reaches the
+// newest frame when the game is let go for the next one (one game frame of added latency at most).
+bool g_interpOn = false;      // in-between pictures are shown (interp_update)
+double g_interpHz = 0.0;      // ... at most this many a second
+u64 g_interpRelease = 0;      // performance counter when the game was let go for its next frame
+u64 g_interpFrom = 0;         // ... for the newest frame: its in-between pictures start there (0: none)
+u64 g_interpSpan = 0;         // ... and the game's frame time they span (counter ticks)
+u64 g_nextPresent = 0;        // when the next picture is due (0: now, kNoPresent: at the next game frame)
+constexpr u64 kNoPresent = ~0ull;
+double g_pictureTicks = 0.0;  // the time an in-between picture takes to draw and show, smoothed (counter ticks)
+double g_displayHz = 60.0;    // the display's refresh rate (interp_rate)
+std::FILE* g_interpCsv = nullptr;  // --interp-log
+// automated runs: the pictures shown, summed up every 2 seconds in the log (interp_note)
+struct InterpWindow {
+    u64 since = 0, last = 0;
+    u32 frames = 0, shown = 0, blended = 0;
+    std::vector<float> gaps;  // ms between two pictures shown
+    double gameMs = 0.0;      // the game's frames: from its release to the frame's end
+    double pictureMs = 0.0;   // the in-between pictures: drawing and showing one
+};
+InterpWindow g_interpWindow;
 u32 g_requests = 0;        // HostRequest bits for the next frame boundary
 int g_requestedScale = 0;
 int g_requestedMsaa = 1;
@@ -238,8 +261,10 @@ void update_swap_interval() {
     }
 }
 
-// The window output: the display copy with the picture options, then the overlay.
-void present_window() {
+// The window output: the display copy (or an in-between picture: gx_present_interp) with the
+// picture options, then the overlay; the GBA radar's own window too unless gbaWindow is false (the
+// in-between pictures of frame interpolation: it shows the GBA's frames).
+void present_window(bool gbaWindow = true) {
     int w = 0, h = 0;
     SDL_GetWindowSizeInPixels(g_window, &w, &h);
     gx_present(w, h, present_options());
@@ -248,7 +273,7 @@ void present_window() {
     overlay::render(0);
     update_swap_interval();
     SDL_GL_SwapWindow(g_window);
-    gba::present_window();
+    if (gbaWindow) gba::present_window();
 }
 
 // host_msaa_level, and a level below wanted is logged (prefix: where it came from).
@@ -535,6 +560,175 @@ bool present_due() {
     const u64 field = SDL_GetPerformanceFrequency() * vi_field_ticks() / OS_TIMER_CLOCK;
     g_presentAt = g_presentAt && g_frameStart < g_presentAt + field ? g_presentAt + field : g_frameStart + field;
     return true;
+}
+
+// The game's frame time at its current speed in performance counter ticks: the video field
+// (59.94 Hz, or 50 Hz while a --console-boot run is still in the PAL mode it boots in), divided by a
+// fixed fast-forward speed and multiplied out by battle_speed. unlimited: fast-forward without a
+// speed limit (no pacing).
+u64 frame_period(bool& unlimited) {
+    u64 period = SDL_GetPerformanceFrequency() * vi_field_ticks() / OS_TIMER_CLOCK;
+    unlimited = g_ffActive && g_config.ffSpeed < 2;
+    if (g_ffActive && !unlimited) period /= static_cast<u64>(g_config.ffSpeed);
+    if (const int percent = battle_percent(); percent != 100) period = period * 100 / static_cast<u64>(percent);
+    return period;
+}
+
+// The most pictures a second frame interpolation shows: frame_interpolation_rate, or the display's
+// refresh rate (auto); with VSync never more than the display's rate (the swap waits for it).
+double interp_rate() {
+    const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_window));
+    const double display = mode && mode->refresh_rate > 0.0f ? mode->refresh_rate : 60.0;
+    g_displayHz = display;
+    double hz = g_config.interpRate > 0 ? g_config.interpRate : display;
+    if (g_swapInterval != 0) hz = std::min(hz, display);
+    return hz;
+}
+
+// Whether this frame shows in-between pictures: frame_interpolation is on and the picture rate is
+// above the game's frame rate (a 60 Hz display, battle_speed above the rate, fast-forward and --turbo
+// show the game's frames as before). The game's frames are recorded while the option is on (not while
+// fast-forwarding) and for --interp-shots.
+void interp_update(u64 period, bool unlimited) {
+    const bool option = g_config.frameInterpolation;
+    // (the option switched off: everything it holds is dropped, the in-between display copy too;
+    // fast-forward drops the record only)
+    if (!option && g_config.interpShotSteps <= 0) gx_interp_release();
+    else gx_interp_enable(g_config.interpShotSteps > 0 || !g_ffActive);
+    bool on = false;
+    double hz = 0.0;
+    if (option && !g_ffActive && !unlimited && !g_config.turbo) {
+        hz = interp_rate();
+        const double gameHz = static_cast<double>(SDL_GetPerformanceFrequency()) / static_cast<double>(period);
+        on = hz > gameHz * 1.1;
+    }
+    if (on != g_interpOn || (on && std::fabs(hz - g_interpHz) > 0.5)) {
+        if (on)
+            log_info("frame interpolation: on, up to %.0f pictures a second", hz);
+        else if (option)
+            log_info("frame interpolation: off for now (%s)", g_ffActive ? "fast-forward"
+                                                              : g_config.turbo ? "--turbo"
+                                                                               : "the game's frames reach the picture rate");
+        else
+            log_info("frame interpolation: off");
+        g_nextPresent = 0;
+        g_presentAt = 0;
+        g_interpWindow = InterpWindow{};  // (the 2-second log starts again)
+    }
+    g_interpOn = on;
+    g_interpHz = on ? hz : 0.0;
+}
+
+// Automated runs: the pictures shown in the last 2 seconds (in-between ones, the game's frames and the
+// gaps between two pictures) in the log; flush: the rest at the end of the run.
+// workMs: the game frame's time (newFrame) or the picture's (shown).
+void interp_note(u64 now, bool shown, bool blended, bool newFrame, bool flush = false, double workMs = 0.0) {
+    if (!g_config.automated || (!g_interpOn && !flush)) return;
+    InterpWindow& w = g_interpWindow;
+    const double freq = static_cast<double>(SDL_GetPerformanceFrequency());
+    if (!w.since) w.since = now;
+    if (newFrame) {
+        ++w.frames;
+        w.gameMs += workMs;
+    }
+    if (shown) {
+        if (w.last) w.gaps.push_back(static_cast<float>(static_cast<double>(now - w.last) * 1000.0 / freq));
+        w.last = now;
+        ++w.shown;
+        if (blended) {
+            ++w.blended;
+            w.pictureMs += workMs;
+        }
+    }
+    const double s = static_cast<double>(now - w.since) / freq;
+    if ((s < 2.0 && !flush) || s <= 0.0 || !w.shown) return;
+    std::vector<float> gaps = w.gaps;
+    std::sort(gaps.begin(), gaps.end());
+    double sum = 0.0;
+    for (float gap : gaps) sum += gap;
+    const auto pct = [&](double p) {
+        return gaps.empty() ? 0.0 : static_cast<double>(gaps[std::min(gaps.size() - 1, static_cast<size_t>(p * gaps.size()))]);
+    };
+    log_info("frame interpolation: %.2f s, %u game frames (%.2f a second, %.2f ms each), %u pictures shown (%.2f a "
+             "second, %u in-between, %.2f ms each); ms between two pictures: min %.2f, mean %.2f, 99th percentile "
+             "%.2f, max %.2f",
+             s, w.frames, w.frames / s, w.frames ? w.gameMs / w.frames : 0.0, w.shown, w.shown / s, w.blended,
+             w.blended ? w.pictureMs / w.blended : 0.0, pct(0.0), gaps.empty() ? 0.0 : sum / gaps.size(), pct(0.99),
+             gaps.empty() ? 0.0 : static_cast<double>(gaps.back()));
+    const u64 last = w.last;
+    w = InterpWindow{};
+    w.since = now;
+    w.last = last;
+}
+
+// One picture of frame interpolation at time now: the in-between picture of the last two game frames
+// at its place in the newest frame's frame time, or the display copy once that is reached (or when the
+// two frames cannot be blended: gx_interp_render).
+void interp_present(u64 now) {
+    const double alpha = g_interpFrom && g_interpSpan
+                             ? static_cast<double>(now - g_interpFrom) / static_cast<double>(g_interpSpan)
+                             : 1.0;
+    const u64 start = SDL_GetPerformanceCounter();
+    const bool blended = alpha < 0.999 && gx_interp_render(static_cast<float>(alpha));
+    gx_present_interp(blended);
+    present_window(false);
+    gx_present_interp(false);
+    ++g_presented;
+    overlay::note_present();
+    const u64 freq = SDL_GetPerformanceFrequency();
+    const u64 step = static_cast<u64>(static_cast<double>(freq) / g_interpHz);
+    // (behind by more than a picture, after a slow frame or a VSync wait: from now on)
+    const u64 due = g_nextPresent == kNoPresent ? 0 : g_nextPresent;
+    g_nextPresent = due && now < due + step ? due + step : now + step;
+    const u64 shownAt = SDL_GetPerformanceCounter();
+    // (the whole picture: drawing it, the overlay and the swap, which waits for the display with VSync)
+    if (blended) g_pictureTicks += (static_cast<double>(shownAt - start) - g_pictureTicks) * 0.2;
+    interp_note(shownAt, true, blended, false, false, static_cast<double>(shownAt - start) * 1000.0 / static_cast<double>(freq));
+    if (g_interpCsv)
+        std::fprintf(g_interpCsv, "%.3f,%u,%.3f,%d\n", static_cast<double>(shownAt) * 1000.0 / static_cast<double>(freq),
+                     g_frames, std::min(alpha, 1.0), blended ? 1 : 0);
+}
+
+// --interp-shots F0:F1:K: the game frame that was just completed gets number n (host_frame counts it
+// below, as --shot-every names it): for n in F0..F1 the K - 1 in-between pictures between frame n - 1
+// and frame n (shots/ip_<n - 1>_<k>.png; the display copy of frame n where the two cannot be
+// blended, as the window would show it) and frame n itself (shots/ip_<n>_0.png), and the frame's
+// interpolation counts in the log (K = 1: the counts only).
+void interp_shots() {
+    const u32 n = g_frames + 1;
+    if (n < static_cast<u32>(g_config.interpShotFrom) || n > static_cast<u32>(g_config.interpShotTo)) return;
+    const GxInterpStats s = gx_interp_stats();
+    std::vector<u8> rgba;
+    int w = 0, h = 0, blended = 0;
+    const int steps = g_config.interpShotSteps;
+    std::error_code ec;
+    if (steps > 1) std::filesystem::create_directories("shots", ec);
+    for (int k = 1; k < steps; ++k) {
+        const bool ok = gx_interp_render(static_cast<float>(k) / static_cast<float>(steps));
+        if (ok) gx_interp_read(rgba, w, h);
+        else gx_screenshot_xfb(rgba, w, h);
+        blended += ok ? 1 : 0;
+        char name[64];
+        std::snprintf(name, sizeof(name), "shots/ip_%05u_%d.png", n - 1, k);
+        write_png_flipped(name, rgba, w, h);
+    }
+    if (steps > 1) {
+        gx_screenshot_xfb(rgba, w, h);
+        char name[64];
+        std::snprintf(name, sizeof(name), "shots/ip_%05u_0.png", n);
+        write_png_flipped(name, rgba, w, h);
+    } else {
+        blended = gx_interp_blendable() ? 1 : 0;
+    }
+    log_info("interp frame %u: %s; %u draws (%u by commands), %u found in the frame before (%u of %u perspective, "
+             "%u of %u models), %u jumped, %u moving, vertices blended in %u meshes and %u 2D draws, %u 2D held, %u texture "
+             "matrices held, %u EFB copies, %u states, %u vertices, camera turned %.2f degrees and moved %.1f, %u models on "
+             "the screen moved %.3f and scaled %.3f%s%s%s%s",
+             n, blended ? "blended" : "display copy only", s.draws, s.inCommands, s.matched,
+             s.perspMatched, s.persp, s.meshMatched, s.meshes, s.jumps, s.moving, s.skinned, s.moved2d, s.held2d, s.texHeld,
+             s.copies, s.states, s.vertices, s.camTurn, s.camMove, s.screenModels, s.screenMove, s.screenScale,
+             s.cut ? ", camera cut / other scene" : "", s.movie ? ", movie frame" : "",
+             s.overflow ? ", too many vertices" : "", s.still ? ", same picture as before" : "");
 }
 
 // ff_speed and battle_speed: the speed the frames actually come at (1: the field rate), smoothed
@@ -994,7 +1188,42 @@ void host_frame() {
     const u64 frameStart = SDL_GetPerformanceCounter();
     g_frameTime = g_frameStart ? frameStart - g_frameStart : 0;
     g_frameStart = frameStart;
-    if (present_due()) {
+    {
+        // frame interpolation: a game frame completed since the last retrace starts the in-between
+        // pictures towards it (from the time the game was let go for it), shown by the present clock
+        // here and in the pacing below
+        bool unlimited = false;
+        const u64 period = frame_period(unlimited);
+        const bool newFrame = gx_interp_new_frame();
+        interp_update(period, unlimited);
+        if (newFrame) {
+            g_interpFrom = g_interpRelease;
+            g_interpSpan = period;
+            if (g_config.interpShotSteps > 0) interp_shots();
+        }
+        interp_note(frameStart, false, false, newFrame, false,
+                    static_cast<double>(frameStart - g_interpRelease) * 1000.0 / static_cast<double>(SDL_GetPerformanceFrequency()));
+        if (g_interpOn && newFrame) {
+            // a frame that cannot be blended with the one before (a camera cut, a movie frame...) is
+            // shown at once and stays until the next frame, as without frame interpolation
+            if (!gx_interp_blendable()) {
+                g_interpFrom = 0;
+                interp_present(frameStart);
+                g_nextPresent = kNoPresent;
+            } else if (g_nextPresent == kNoPresent) {
+                g_nextPresent = 0;
+            }
+        } else if (g_interpOn && g_nextPresent == kNoPresent) {
+            // a retrace without a new frame (the game loading, waiting for the disc) after a frame
+            // that is held: the pictures go on (the display copy, alpha 1: the overlay's messages,
+            // the frame rate and the GBA corner keep their time)
+            g_nextPresent = 0;
+        }
+    }
+    if (g_interpOn) {
+        if (frameStart >= g_nextPresent) interp_present(frameStart);
+        gba::present_window();  // (the radar window shows the GBA's frames)
+    } else if (present_due()) {
         present_window();
         ++g_presented;
     }
@@ -1073,27 +1302,49 @@ void host_frame() {
     g_testDialogFrame = -1;  // (its confirmation is over, or did not open)
     if (g_quit || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
         if (g_config.battleSpeed != 100) log_battle_state("run ends", SDL_GetPerformanceCounter());
+        interp_note(SDL_GetPerformanceCounter(), false, false, false, true);
+        if (g_interpCsv) std::fclose(g_interpCsv);
+        g_interpCsv = nullptr;
         shutdown();
         std::exit(0);
     }
+    // --test-ff F0:F1: the fast-forward key held for frames F0..F1 (frame interpolation tests)
+    if (g_config.testFfFrom >= 0) {
+        const bool ff = g_frames >= static_cast<u32>(g_config.testFfFrom) && g_frames <= static_cast<u32>(g_config.testFfTo);
+        if (ff != g_ffActive) log_info("--test-ff: fast-forward %s at frame %u", ff ? "on" : "off", g_frames);
+        g_ffActive = ff;
+    }
     // Pacing at the video field rate: 59.94 Hz (EuRGB60), or 50 Hz while a
     // --console-boot run is still in the PAL mode it boots in. Fast-forward runs unpaced, or at
-    // ff_speed times the rate; battle_speed multiplies the rate in battles.
+    // ff_speed times the rate; battle_speed multiplies the rate in battles. With frame interpolation
+    // the in-between pictures are shown while the game waits (the game's clock stays the same).
     const u64 freq = SDL_GetPerformanceFrequency();
-    u64 period = freq * vi_field_ticks() / OS_TIMER_CLOCK;
-    const bool unlimited = g_ffActive && g_config.ffSpeed < 2;
-    if (g_ffActive && !unlimited) period /= static_cast<u64>(g_config.ffSpeed);
-    if (const int percent = battle_percent(); percent != 100) period = period * 100 / static_cast<u64>(percent);
+    bool unlimited = false;
+    const u64 period = frame_period(unlimited);
     u64 now = SDL_GetPerformanceCounter();
     if (g_config.turbo || unlimited || g_nextFrame == 0 || now > g_nextFrame + period * 4) {
         g_nextFrame = now + period;
+        g_interpRelease = now;
         return;
     }
+    const bool interp = g_interpOn;
+    // (a picture that would still be drawn or shown when the game's next frame is due waits for that
+    // frame: it would hold the game back. With VSync the swap may wait for the display's next refresh
+    // on top of the time a picture took on average: one refresh period more.)
+    const u64 pictureTicks = static_cast<u64>(g_pictureTicks) + freq / 2000 +
+                             (g_swapInterval != 0 ? static_cast<u64>(static_cast<double>(freq) / g_displayHz) : 0);
     while (now < g_nextFrame) {
-        u64 remain = g_nextFrame - now;
+        if (interp && now >= g_nextPresent && now + pictureTicks <= g_nextFrame) {
+            interp_present(now);
+            now = SDL_GetPerformanceCounter();
+            continue;
+        }
+        const u64 until = interp && g_nextPresent > now ? std::min(g_nextFrame, g_nextPresent) : g_nextFrame;
+        u64 remain = until - now;
         if (remain * 1000 / freq > 2) SDL_Delay(static_cast<u32>(remain * 1000 / freq - 1));
         now = SDL_GetPerformanceCounter();
     }
+    g_interpRelease = g_nextFrame;
     g_nextFrame += period;
 }
 
@@ -1562,6 +1813,23 @@ int main(int argc, char** argv) {
         else if (a == "--widescreen") widescreen = true;
         else if (a == "--widescreen-hud") optionSwitches.emplace_back("widescreen_hud", next());
         else if (a == "--test-widescreen") g_config.testWidescreenFrame = std::atoi(next().c_str());
+        // frame interpolation (host.h): on in an automated run at RATE pictures a second (or auto),
+        // the in-between pictures of frames F0..F1 as PNGs, every picture shown as CSV
+        else if (a == "--frame-interp") {
+            optionSwitches.emplace_back("frame_interpolation", "1");
+            optionSwitches.emplace_back("frame_interpolation_rate", next());
+        }
+        else if (a == "--interp-shots") {
+            const std::string v = next();
+            if (std::sscanf(v.c_str(), "%d:%d:%d", &g_config.interpShotFrom, &g_config.interpShotTo,
+                            &g_config.interpShotSteps) != 3 || g_config.interpShotSteps < 1)
+                g_config.interpShotSteps = 0;
+        }
+        else if (a == "--interp-log") g_config.interpLog = next();
+        else if (a == "--test-ff") {
+            const std::string v = next();
+            if (std::sscanf(v.c_str(), "%d:%d", &g_config.testFfFrom, &g_config.testFfTo) != 2) g_config.testFfFrom = -1;
+        }
         // test switches for the controller detection and the button prompts (input.cpp)
         else if (a == "--glyphs") g_config.glyphs = next();
         else if (a == "--glyph-sheet") g_config.glyphSheet = next();
@@ -1780,6 +2048,11 @@ int main(int argc, char** argv) {
     quicksave::init();
     achievements::init();
     bossrush::init();
+    if (!g_config.interpLog.empty()) {
+        g_interpCsv = std::fopen(g_config.interpLog.c_str(), "w");
+        if (g_interpCsv) std::fprintf(g_interpCsv, "time_ms,frame,alpha,blended\n");
+        else log_warn("--interp-log: cannot write %s", g_config.interpLog.c_str());
+    }
     log_info("starting game (data: %s)", utf8(g_config.gameRoot).c_str());
     game_main();
     shutdown();

@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 using namespace gxi;
 
@@ -58,6 +59,7 @@ std::string make_key() {
     put(g.drawingPoints ? g.pointTexEnable : static_cast<u8>(0));
     put(g.drawingPoints ? g.pointTexOff : static_cast<u8>(0));
     put(static_cast<u8>(efb_samples() > 1));  // MSAA: centroid interpolation (use_centroid)
+    put(static_cast<u8>(g_vertexBlend));      // frame interpolation: positions blended from two frames
     return key;
 }
 
@@ -219,6 +221,20 @@ std::string build_vertex() {
             s += "    vTex[" + std::to_string(i) + "] = vec3(0.0, 0.0, 1.0);\n";
     }
     s += "}\n";
+    if (g_vertexBlend) {
+        // frame interpolation: the positions and normals between the frame before (attributes 13 and
+        // 14) and the last frame (aPos, aNrm) at uVertBlend, in place of aPos and aNrm
+        const std::string mainLine = "void main() {\n";
+        const size_t at = s.find(mainLine);
+        std::string body = s.substr(at + mainLine.size());
+        for (const auto& [from, to] : {std::pair<std::string, std::string>{"aPos", "bPos"}, {"aNrm", "bNrm"}})
+            for (size_t i = body.find(from); i != std::string::npos; i = body.find(from, i + to.size()))
+                body.replace(i, from.size(), to);
+        s = s.substr(0, at) +
+            "layout(location = 13) in vec3 aPos0;\nlayout(location = 14) in vec3 aNrm0;\nuniform float uVertBlend;\n" +
+            mainLine + "    vec3 bPos = mix(aPos0, aPos, uVertBlend);\n    vec3 bNrm = mix(aNrm0, aNrm, uVertBlend);\n" +
+            body;
+    }
     return s;
 }
 
@@ -516,6 +532,7 @@ ShaderProgram build_program() {
     p.uFog = loc("uFog");
     p.uFogColor = loc("uFogColor");
     p.uGuard = loc("uGuard");
+    p.uVertBlend = loc("uVertBlend");
     for (int i = 0; i < 8; ++i) {
         char name[32];
         std::snprintf(name, sizeof(name), "uSampler[%d]", i);

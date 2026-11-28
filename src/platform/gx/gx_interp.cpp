@@ -1,0 +1,1022 @@
+// Frame interpolation (frame_interpolation): in-between pictures for displays faster than the game's
+// 59.94 frames a second. The game computes and draws each frame once; while the option is on, the GX
+// layer keeps a record of the frame (every draw with its GX state and assembled vertices, every EFB
+// copy) and draws it again for the pictures shown between two game frames, with the matrices of the
+// draws it finds in both frames blended (and the vertices of meshes skinned on the CPU and of 2D
+// pictures that slide). The game, its display copy and screenshots never see any of this: a replay
+// starts from a saved EFB, makes its EFB copies into textures of its own, ends in its own display copy
+// and gives every piece of state back.
+//
+// A model of the 3D view (positions from arrays) is found again by its identity: the draw command
+// that made it (exec_cmd: the command's function and the game memory its parameter block points to,
+// such as the object's matrix, and the how-many-th command of that kind it is), its kind and size,
+// the model data it reads its texture coordinates from, and the how-many-th draw of that signature in
+// its command. Every other draw (2D, and 3D the CPU builds: particles, billboards, trails) is found by
+// its look and its place: the same kind and size, textures and texture coordinates (a glyph, an
+// image of an atlas, an animation step), nearest to where it was and clearly nearer than any other
+// draw of that look; 2D of one draw command that moved together (a panel with its text) also where
+// the command's common motion puts it. (The parameter blocks of these commands point to work areas
+// the game fills anew each frame, so their identity moves to another draw when one more is drawn
+// before them.) A draw found in both frames whose matrix did not jump gets the blend; any other draw
+// of a perspective 3D view (newly made particles, objects that just appeared) gets the camera's blend
+// only; everything else (2D that jumps, draws of another kind or size) is drawn as the last frame drew
+// it. A camera cut, a movie frame, a frame of another scene or too many vertices make the whole
+// picture the last frame's display copy.
+#include "platform/gx/gx_internal.h"
+#include "platform/gx/gx_present.h"
+
+#include "common/log.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <limits>
+#include <unordered_map>
+#include <vector>
+
+namespace gxi {
+bool g_interpRecord = false;
+bool g_interpReplay = false;
+}  // namespace gxi
+
+using namespace gxi;
+
+namespace {
+
+enum : u8 { kOpDraw = 0, kOpCopy = 1 };
+// Op::flags
+enum : u8 {
+    kPersp = 1,         // perspective projection
+    kFullView = 2,      // the full 640x448 viewport
+    kIndexed = 4,       // positions from an array (a mesh; skinned meshes are skinned into one each frame)
+    kInCommand = 8,     // made by a draw command (exec_cmd)
+    kBlendVerts = 16,   // match(): the vertex positions are blended as well
+    kLoose = 32,        // found again by its look and place (2D, 3D the CPU builds), not by its identity
+    kMesh = kPersp | kFullView | kIndexed,  // a model of the 3D view
+};
+
+// A frame holds at most this many vertices (124 bytes each, about 31 MB); a larger one is not
+// interpolated.
+constexpr size_t kMaxVertices = 250000;
+// 2D draws: vertex positions are blended while no vertex moved further than this (EFB pixels).
+constexpr f32 kMax2dMove = 32.0f;
+// A cut the camera test missed: the models on the screen moved by more than this in one frame (half
+// of them; screen widths of 2), or grew or shrank by more than this factor.
+constexpr f32 kCutScreenMove = 1.0f;  // (the field camera turning fast moves them by up to 0.5)
+constexpr f32 kCutScale = 1.5f;
+// ... counting the models whose centre is on the screen (normalised device coordinates within this)
+// in both frames: one beside the camera (a wall of a corridor) moves far off the screen with a small
+// turn.
+constexpr f32 kOnScreen = 1.2f;
+// ... or the camera moved further than kCutCameraMove units (turned by more than kCutCameraTurn
+// degrees) and kCutSpeedUp times as far as in the frame before.
+constexpr f32 kCutCameraMove = 300.0f;
+constexpr f32 kCutCameraTurn = 10.0f;
+constexpr f32 kCutSpeedUp = 6.0f;
+// Draws found by their look and place: places closer than kSamePlace are the same (a draw drawn
+// twice); the nearest draw of the look in the frame before is taken while it is nearer than
+// kNearer times the next nearest place, both ways; a look drawn more than kMaxLookGroup times in a
+// frame (rain) is not looked for; steps of 2D that agree within kSameStep EFB pixels are the same
+// (find_by_neighbours).
+constexpr f32 kSamePlace = 0.5f;
+constexpr f32 kNearer = 0.5f;
+constexpr size_t kMaxLookGroup = 128;
+constexpr f32 kSameStep = 1.0f;
+constexpr f32 kFar = std::numeric_limits<f32>::max();
+
+struct Op {
+    u8 type = kOpDraw;
+    u8 flags = 0;
+    int primitive = 0;
+    int count = 0;
+    int hint = 0;    // gx_ws_hint at the draw
+    u32 state = 0;   // Frame::states
+    u32 first = 0;   // Frame::verts
+    u64 key = 0;     // identity of the draw across frames (not kLoose)
+    u64 group = 0;   // the draw command that made it (draws of one command move together; this frame only)
+    u64 look = 0;    // kLoose: its kind, size, textures and texture coordinates (look_of)
+    f32 at[3] = {};  // kLoose: its place, the centre of its vertices in view space (2D: EFB pixels)
+    s32 match = -1;  // the same draw in the frame before (its Op index), -1: none
+    u16 texBlend = 0x3FF;  // match: the texture matrices (bits 0..9) that are blended (tex_blend)
+    // its GL vertices in the frame's vertex buffer (gx_internal.h interp_uploaded; glBuf -1: not
+    // there, placed: moved by the widescreen placement)
+    int glBuf = -1;
+    u32 glFirst = 0;
+    int glCount = 0;
+    bool placed = false;
+    bool moved = false;  // found in the frame before, and its matrices or vertices changed
+    f32 step = 0.0f;     // 2D: how far it moved since the frame before (move_2d)
+    void* dest = nullptr;  // copy
+    int clear = 0;
+};
+
+// A kLoose draw of a frame by its look (Frame::looks, sorted).
+struct LookRef {
+    u64 look;
+    u32 op;
+    bool operator<(const LookRef& o) const { return look != o.look ? look < o.look : op < o.op; }
+};
+
+struct Frame {
+    std::vector<Op> ops;
+    std::vector<State> states;
+    std::vector<Vertex> verts;
+    std::unordered_map<u64, u32> byKey;
+    std::vector<LookRef> looks;
+    RenderCounters start;  // gx_render.cpp's counters when the frame began
+    f32 view[12] = {};     // the camera (g_view) at the frame's end
+    f32 proj[16] = {};     // the projection of the frame's last perspective draw in the full viewport
+    bool hasView = false;
+    bool hasProj = false;
+    bool movie = false;
+    bool overflow = false;
+    bool complete = false;
+    bool cut = false;
+    u32 texFrame = 0;
+    EfbSnapshot end;  // the EFB after the frame's display copy: the next frame starts from it
+    GxInterpStats stats;
+};
+
+Frame g_frames[2];
+int g_rec = 0;          // the frame being recorded
+int g_last = -1;        // the last complete frame (the one before it: g_last ^ 1)
+bool g_pending = true;  // the next record starts with the next draw, copy or camera
+bool g_newFrame = false;
+RenderCounters g_nextStart;
+// The identity of the draw command running (exec_cmd), its occurrences in this frame, and the draws
+// it made so far by their signature.
+u64 g_cmdKey = 0;
+bool g_inCmd = false;
+std::unordered_map<u64, u32> g_cmdSeen;
+struct SigCount {
+    u64 sig;
+    u32 n;
+};
+std::vector<SigCount> g_sigs;
+std::vector<Vertex> g_blended;
+bool g_opUploading = false;  // interp_draw added an op whose GL vertices interp_uploaded places
+
+u64 mix(u64 h, u64 v) {
+    h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2);
+    h *= 0xFF51AFD7ED558CCDull;
+    return h ^ (h >> 33);
+}
+
+void begin_frame() {
+    if (!g_pending) return;
+    g_pending = false;
+    Frame& f = g_frames[g_rec];
+    f.ops.clear();
+    f.states.clear();
+    f.verts.clear();
+    f.byKey.clear();
+    f.looks.clear();
+    f.hasView = f.hasProj = f.movie = f.overflow = f.complete = f.cut = false;
+    f.stats = GxInterpStats{};
+    f.start = g_nextStart;
+    frame_buffer_begin();
+    g_cmdSeen.clear();
+    g_cmdKey = mix(0, 0x5EC7);
+    g_inCmd = false;
+    g_sigs.clear();
+}
+
+u32 push_state(Frame& f) {
+    if (!f.states.empty() && std::memcmp(&f.states.back(), &g, sizeof(State)) == 0)
+        return static_cast<u32>(f.states.size() - 1);
+    f.states.push_back(g);
+    return static_cast<u32>(f.states.size() - 1);
+}
+
+f32 len3(f32 x, f32 y, f32 z) { return std::sqrt(x * x + y * y + z * z); }
+
+// The matrix (3x4, rows) of a draw moved too far between two frames to be blended: another object
+// with the same identity, a teleport, a camera cut. Perspective: the translation (the position in
+// front of the camera) changed by more than a quarter of its distance, or an axis turned by more than
+// 40 degrees; 2D: moved by more than 64 pixels.
+bool matrix_jump(const f32* a, const f32* b, bool persp) {
+    const f32 dx = b[3] - a[3], dy = b[7] - a[7], dz = b[11] - a[11];
+    const f32 d = len3(dx, dy, dz);
+    if (persp) {
+        const f32 r = std::max(len3(a[3], a[7], a[11]), len3(b[3], b[7], b[11]));
+        if (d > 0.25f * r + 1.0f) return true;
+    } else if (d > 64.0f) {
+        return true;
+    }
+    for (int c = 0; c < 3; ++c) {
+        const f32 la = len3(a[c], a[4 + c], a[8 + c]), lb = len3(b[c], b[4 + c], b[8 + c]);
+        if (la < 1e-6f || lb < 1e-6f) continue;
+        const f32 cosine = (a[c] * b[c] + a[4 + c] * b[4 + c] + a[8 + c] * b[8 + c]) / (la * lb);
+        if (cosine < 0.766f) return true;
+    }
+    return false;
+}
+
+// How far the camera turned (degrees, the largest of its three axes) and moved (world units) between
+// two views (3x4 rows). Camera cut: turned by more than 30 degrees, or moved further than 1500 units
+// (about the width of a room) in one frame.
+void camera_change(const f32* a, const f32* b, f32& turn, f32& move) {
+    f32 cosine = 1.0f;
+    for (int c = 0; c < 3; ++c) {
+        const f32 la = len3(a[c], a[4 + c], a[8 + c]), lb = len3(b[c], b[4 + c], b[8 + c]);
+        const f32 k = la < 1e-6f || lb < 1e-6f ? -1.0f : (a[c] * b[c] + a[4 + c] * b[4 + c] + a[8 + c] * b[8 + c]) / (la * lb);
+        cosine = std::min(cosine, k);
+    }
+    turn = std::acos(std::clamp(cosine, -1.0f, 1.0f)) * 57.29578f;
+    // the camera position: -R^T t
+    f32 ea[3], eb[3];
+    for (int i = 0; i < 3; ++i) {
+        ea[i] = -(a[i] * a[3] + a[4 + i] * a[7] + a[8 + i] * a[11]);
+        eb[i] = -(b[i] * b[3] + b[4 + i] * b[7] + b[8 + i] * b[11]);
+    }
+    move = len3(eb[0] - ea[0], eb[1] - ea[1], eb[2] - ea[2]);
+}
+
+bool camera_cut(f32 turn, f32 move) { return turn > 30.0f || move > 1500.0f; }
+
+// The field of view changed by more than a fifth in one frame (a cut to another shot; a zoom of the
+// game takes longer).
+bool zoom_cut(const f32* a, const f32* b) {
+    for (int i : {0, 5}) {
+        if (std::fabs(a[i]) < 1e-6f || std::fabs(b[i]) < 1e-6f) return true;
+        const f32 r = b[i] / a[i];
+        if (r < 0.8f || r > 1.25f) return true;
+    }
+    return false;
+}
+
+// A vertex in front of the camera: its position through its position matrix (view space).
+void view_point(const State& s, const Vertex& v, f32* e) {
+    const int m = std::clamp(static_cast<int>(v.mtxIdx + 0.5f), 0, 9);
+    const f32* r = s.posMtx[m];
+    for (int i = 0; i < 3; ++i) e[i] = r[i * 4] * v.pos[0] + r[i * 4 + 1] * v.pos[1] + r[i * 4 + 2] * v.pos[2] + r[i * 4 + 3];
+}
+
+// Where a model is on the screen and how large it looks: the centre of three of its vertices
+// (first, middle, last) through the projection (normalised device coordinates, screen widths of
+// 2) and their spread over their distance. False for a model that is close to the camera for its
+// size (the floor and walls around it: their projection changes wildly with small moves) or whose
+// centre is off the screen.
+bool screen_place(const State& s, const Vertex* v, int count, f32& x, f32& y, f32& size) {
+    const int idx[3] = {0, count / 2, count - 1};
+    f32 e[3][3], c[3] = {0.0f, 0.0f, 0.0f};
+    for (int k = 0; k < 3; ++k) {
+        view_point(s, v[idx[k]], e[k]);
+        for (int i = 0; i < 3; ++i) c[i] += e[k][i] / 3.0f;
+    }
+    f32 extent = 0.0f;
+    for (int k = 0; k < 3; ++k) extent = std::max(extent, len3(e[k][0] - c[0], e[k][1] - c[1], e[k][2] - c[2]));
+    const f32 depth = -c[2];  // (the camera looks down -z)
+    if (depth <= 1e-3f || depth < 2.0f * extent) return false;
+    f32 clip[4];
+    for (int i = 0; i < 4; ++i) clip[i] = s.proj[i * 4] * c[0] + s.proj[i * 4 + 1] * c[1] + s.proj[i * 4 + 2] * c[2] + s.proj[i * 4 + 3];
+    if (clip[3] < 1e-4f) return false;
+    x = clip[0] / clip[3];
+    y = clip[1] / clip[3];
+    size = extent / depth;
+    return std::fabs(x) <= kOnScreen && std::fabs(y) <= kOnScreen;
+}
+
+// How a model found in both frames moved on the screen (screen widths of 2) and how its size changed
+// (last frame / frame before). False when it is too close to the camera or off the screen in either
+// frame.
+bool screen_motion(const State& a, const Vertex* va, const State& b, const Vertex* vb, int count, f32& move, f32& scale) {
+    f32 xa, ya, sa, xb, yb, sb;
+    if (!screen_place(a, va, count, xa, ya, sa) || !screen_place(b, vb, count, xb, yb, sb)) return false;
+    move = std::hypot(xb - xa, yb - ya);
+    scale = sa > 1e-6f && sb > 1e-6f ? sb / sa : 1.0f;
+    return true;
+}
+
+f32 median(std::vector<f32>& v, f32 none) {
+    if (v.empty()) return none;
+    std::nth_element(v.begin(), v.begin() + static_cast<std::ptrdiff_t>(v.size() / 2), v.end());
+    return v[v.size() / 2];
+}
+
+std::vector<f32> g_moves, g_scales;
+
+// How far a 2D draw moved between two frames (EFB pixels): its matrix's translation and its
+// furthest vertex.
+f32 move_2d(const State& a, const Vertex* va, const State& b, const Vertex* vb, int count) {
+    const u32 m = b.currentMtx < 10 ? b.currentMtx : 0;
+    f32 d = 0.0f;
+    for (int i = 0; i < count; ++i)
+        d = std::max(d, std::hypot(vb[i].pos[0] - va[i].pos[0], vb[i].pos[1] - va[i].pos[1]));
+    return d + std::hypot(b.posMtx[m][3] - a.posMtx[m][3], b.posMtx[m][7] - a.posMtx[m][7]);
+}
+
+bool same_viewport(const State& a, const State& b) {
+    return std::memcmp(a.viewport, b.viewport, sizeof(a.viewport)) == 0 &&
+           std::memcmp(a.scissor, b.scissor, sizeof(a.scissor)) == 0;
+}
+
+// Whether the vertex positions of a draw found in both frames can be blended: meshes (positions from
+// an array, such as a model skinned on the CPU) while no vertex moved further than half the mesh's
+// size, 2D draws while none moved further than kMax2dMove. Positions of other 3D draws (particles,
+// trails, billboards built on the CPU) are not: which of them is which can change between frames.
+bool vertices_blend(const Vertex* a, const Vertex* b, int count, bool persp, bool indexed) {
+    if (persp && !indexed) return false;
+    f32 lo[3] = {b[0].pos[0], b[0].pos[1], b[0].pos[2]}, hi[3] = {lo[0], lo[1], lo[2]};
+    f32 maxMove = 0.0f;
+    for (int i = 0; i < count; ++i) {
+        const f32* p = b[i].pos;
+        const f32* q = a[i].pos;
+        for (int k = 0; k < 3; ++k) {
+            lo[k] = std::min(lo[k], p[k]);
+            hi[k] = std::max(hi[k], p[k]);
+        }
+        maxMove = std::max(maxMove, len3(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+    }
+    if (maxMove == 0.0f) return false;
+    if (!persp) return maxMove <= kMax2dMove;
+    return maxMove <= 0.5f * len3(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+}
+
+// The look of a kLoose draw (the current GX state): its kind and size, the textures its TEV stages
+// read and the texture coordinates of its vertices; not its colours and positions.
+u64 look_of(int primitive, const Vertex* v, int count) {
+    u64 h = mix(mix(static_cast<u64>(primitive), static_cast<u64>(count)), 0x100C);
+    for (int i = 0; i < g.numTevStages && i < kMaxTevStages; ++i) {
+        const TevStage& s = g.tev[i];
+        if (s.texMap == 0xFF || !g.texMapValid[s.texMap & 7]) continue;
+        h = mix(h, static_cast<u64>(reinterpret_cast<std::uintptr_t>(g.texMaps[s.texMap & 7].image)));
+    }
+    for (int k = 0; k < 8; ++k) {
+        if (g.vtxDesc[GX_VA_TEX0 + k] == GX_NONE) continue;
+        for (int i = 0; i < count; ++i) {
+            u32 bits[2];
+            std::memcpy(bits, v[i].tex[k], sizeof(bits));
+            h = mix(h, (static_cast<u64>(bits[0]) << 32) | bits[1]);
+        }
+    }
+    return h;
+}
+
+// The place of a kLoose draw (the current GX state): the centre of its vertices (up to 64 of them)
+// in view space; 2D in EFB pixels (depth left out).
+void place_of(const Vertex* v, int count, bool persp, f32* at) {
+    const int stride = std::max(1, count / 64);
+    f32 sum[3] = {0.0f, 0.0f, 0.0f};
+    int n = 0;
+    for (int i = 0; i < count; i += stride, ++n) {
+        f32 e[3];
+        view_point(g, v[i], e);
+        for (int k = 0; k < 3; ++k) sum[k] += e[k];
+    }
+    for (int k = 0; k < 3; ++k) at[k] = sum[k] / static_cast<f32>(n);
+    if (!persp) at[2] = 0.0f;
+}
+
+f32 place_distance(const f32* a, const f32* b) { return len3(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+
+// The draws of frame f with this look (f.looks).
+struct LookRange {
+    const LookRef* lo;
+    const LookRef* hi;
+    size_t size() const { return static_cast<size_t>(hi - lo); }
+};
+LookRange looks_of(const Frame& f, u64 look) {
+    const auto r = std::equal_range(f.looks.begin(), f.looks.end(), LookRef{look, 0},
+                                    [](const LookRef& a, const LookRef& b) { return a.look < b.look; });
+    return {f.looks.data() + (r.first - f.looks.begin()), f.looks.data() + (r.second - f.looks.begin())};
+}
+
+// The draw of range r nearest to `at` (-1: none) and its distance, and the distance to the nearest
+// draw of the range at another place than it (kFar: none).
+struct Nearest {
+    s32 op = -1;
+    f32 d = kFar, other = kFar;
+};
+Nearest nearest(const Frame& f, LookRange r, const f32* at) {
+    Nearest n;
+    for (const LookRef* p = r.lo; p < r.hi; ++p) {
+        const f32 d = place_distance(f.ops[p->op].at, at);
+        if (d < n.d) {
+            n.d = d;
+            n.op = static_cast<s32>(p->op);
+        }
+    }
+    if (n.op < 0) return n;
+    const f32* best = f.ops[static_cast<size_t>(n.op)].at;
+    for (const LookRef* p = r.lo; p < r.hi; ++p) {
+        const f32* q = f.ops[p->op].at;
+        if (place_distance(q, best) > kSamePlace) n.other = std::min(n.other, place_distance(q, at));
+    }
+    return n;
+}
+
+// A kLoose draw of `cur` in `prev`: the draw of its look nearest to its place, while that is clearly
+// nearer than any other place of the look in `prev` and it is the nearest to that draw in `cur`
+// too (-1: none, or not sure which one). certain: it is where it was, or the only draw of its look in
+// both frames.
+s32 find_by_look(const Frame& cur, const Frame& prev, u32 i, bool& certain) {
+    const Op& op = cur.ops[i];
+    certain = false;
+    const LookRange inPrev = looks_of(prev, op.look), inCur = looks_of(cur, op.look);
+    if (inPrev.size() == 0 || inPrev.size() > kMaxLookGroup || inCur.size() > kMaxLookGroup) return -1;
+    const Nearest p = nearest(prev, inPrev, op.at);
+    certain = p.d <= kSamePlace || (inPrev.size() == 1 && inCur.size() == 1);
+    if (p.d <= kSamePlace) return p.op;  // (where it was)
+    const Nearest c = nearest(cur, inCur, prev.ops[static_cast<size_t>(p.op)].at);
+    if (place_distance(cur.ops[static_cast<size_t>(c.op)].at, op.at) > kSamePlace) return -1;
+    if (p.d > kNearer * p.other || p.d > kNearer * c.other) return -1;
+    return p.op;
+}
+
+// 2D found by its look and place (cand) moves with the 2D around it (a panel sliding in with its
+// text; a glyph is often a draw command of its own): a 2D draw that is not certain (a letter or digit
+// that is there more than once, near the others of its look for the panel's speed) is taken at the
+// step most of the found 2D within kNeighbourhood EFB pixels moved by (at least two of them, two
+// thirds of them within kSameStep of it), or not at all when no draw of its look was there.
+constexpr f32 kNeighbourhood = 48.0f;
+constexpr int kGridW = 32, kGridH = 16;  // cells of kNeighbourhood pixels, from (-8, -4) cells on
+struct Vote {
+    f32 x, y, dx, dy;
+    u32 op;
+};
+std::vector<Vote> g_votes;
+std::vector<std::vector<u32>> g_grid(static_cast<size_t>(kGridW * kGridH));
+std::vector<u8> g_certain;
+std::vector<f32> g_dx, g_dy, g_sortX, g_sortY;
+
+int grid_cell(f32 x, f32 y) {
+    const int cx = std::clamp(static_cast<int>(std::floor(x / kNeighbourhood)) + 8, 0, kGridW - 1);
+    const int cy = std::clamp(static_cast<int>(std::floor(y / kNeighbourhood)) + 4, 0, kGridH - 1);
+    return cy * kGridW + cx;
+}
+
+void find_by_neighbours(const Frame& cur, const Frame& prev, std::vector<s32>& cand) {
+    for (std::vector<u32>& c : g_grid) c.clear();
+    g_votes.clear();
+    const auto loose2d = [&](u32 i) {
+        const Op& op = cur.ops[i];
+        return op.type == kOpDraw && (op.flags & kLoose) && !(op.flags & kPersp);
+    };
+    bool unsure = false;
+    for (u32 i = 0; i < cur.ops.size(); ++i) {
+        if (!loose2d(i)) continue;
+        if (!g_certain[i]) unsure = true;
+        if (cand[i] < 0) continue;
+        const f32* a = prev.ops[static_cast<size_t>(cand[i])].at;
+        const f32* b = cur.ops[i].at;
+        g_grid[static_cast<size_t>(grid_cell(b[0], b[1]))].push_back(static_cast<u32>(g_votes.size()));
+        g_votes.push_back({b[0], b[1], b[0] - a[0], b[1] - a[1], i});
+    }
+    if (!unsure || g_votes.empty()) return;
+    for (u32 i = 0; i < cur.ops.size(); ++i) {
+        if (!loose2d(i) || g_certain[i]) continue;
+        const Op& op = cur.ops[i];
+        g_dx.clear();
+        g_dy.clear();
+        const int cx = grid_cell(op.at[0], op.at[1]) % kGridW, cy = grid_cell(op.at[0], op.at[1]) / kGridW;
+        for (int y = std::max(0, cy - 1); y <= std::min(kGridH - 1, cy + 1); ++y)
+            for (int x = std::max(0, cx - 1); x <= std::min(kGridW - 1, cx + 1); ++x)
+                for (const u32 v : g_grid[static_cast<size_t>(y * kGridW + x)]) {
+                    const Vote& w = g_votes[v];
+                    if (w.op == i || std::hypot(w.x - op.at[0], w.y - op.at[1]) > kNeighbourhood) continue;
+                    g_dx.push_back(w.dx);
+                    g_dy.push_back(w.dy);
+                }
+        const size_t n = g_dx.size();
+        if (n < 2) continue;
+        g_sortX.assign(g_dx.begin(), g_dx.end());
+        g_sortY.assign(g_dy.begin(), g_dy.end());
+        const f32 sx = median(g_sortX, 0.0f), sy = median(g_sortY, 0.0f);
+        size_t same = 0;
+        for (size_t k = 0; k < n; ++k)
+            if (std::hypot(g_dx[k] - sx, g_dy[k] - sy) <= kSameStep) ++same;
+        if (same < 2 || same * 3 < n * 2) continue;
+        if (cand[i] >= 0) {
+            const f32* a = prev.ops[static_cast<size_t>(cand[i])].at;
+            if (std::hypot(op.at[0] - a[0] - sx, op.at[1] - a[1] - sy) <= kSameStep) continue;
+        }
+        const LookRange inPrev = looks_of(prev, op.look);
+        if (inPrev.size() > kMaxLookGroup) {
+            cand[i] = -1;
+            continue;
+        }
+        const f32 was[3] = {op.at[0] - sx, op.at[1] - sy, 0.0f};
+        const Nearest p = nearest(prev, inPrev, was);
+        cand[i] = p.op >= 0 && p.d <= kSameStep ? p.op : -1;
+    }
+}
+
+// The texture matrices (bits 0..9) of a draw found in both frames that are blended: not one that
+// stepped through an atlas (the next image of an animation: blended, the draw shows parts of two
+// images) or wrapped around in a scroll. A matrix of texture coordinates may move them by a quarter
+// of the draw's extent in texture space at most (and by 0.25), other matrices (sphere maps,
+// projected light) change by 0.25 per element at most.
+u16 tex_blend(const State& a, const State& b, const Vertex* v, int count) {
+    u16 mask = 0x3FF;
+    for (int k = 0; k < b.numTexGens && k < kMaxTexGens; ++k) {
+        const TexGen& tg = b.texGens[k];
+        if (tg.mtx < GX_TEXMTX0 || tg.mtx >= GX_IDENTITY) continue;
+        const int m = (tg.mtx - GX_TEXMTX0) / 3;
+        const f32* ma = a.texMtx[m];
+        const f32* mb = b.texMtx[m];
+        if (std::memcmp(ma, mb, sizeof(a.texMtx[m])) == 0) continue;
+        bool blend = true;
+        for (int e = 0; e < 12 && blend; ++e) blend = std::fabs(ma[e] - mb[e]) <= 0.25f;
+        if (blend && tg.src >= 4 && tg.src <= 11 && (tg.type == GX_MTX3x4 || tg.type == GX_MTX2x4)) {
+            const int c = tg.src - 4;
+            f32 lo[2] = {kFar, kFar}, hi[2] = {-kFar, -kFar}, step[2] = {0.0f, 0.0f};
+            const int stride = std::max(1, count / 64);
+            for (int j = 0; j < count; j += stride) {
+                const f32 s = v[j].tex[c][0], t = v[j].tex[c][1];
+                for (int r = 0; r < 2; ++r) {
+                    const f32 ub = mb[r * 4] * s + mb[r * 4 + 1] * t + mb[r * 4 + 2] + mb[r * 4 + 3];
+                    const f32 ua = ma[r * 4] * s + ma[r * 4 + 1] * t + ma[r * 4 + 2] + ma[r * 4 + 3];
+                    lo[r] = std::min(lo[r], ub);
+                    hi[r] = std::max(hi[r], ub);
+                    step[r] = std::max(step[r], std::fabs(ub - ua));
+                }
+            }
+            for (int r = 0; r < 2; ++r)
+                if (step[r] > 0.0f && step[r] > 0.25f * (hi[r] - lo[r])) blend = false;
+        }
+        if (!blend) mask = static_cast<u16>(mask & ~(1u << m));
+    }
+    return mask;
+}
+
+std::vector<s32> g_cand;
+
+// Finds each draw of `cur` in `prev` (by identity or look and place, the same kind of draw, a matrix
+// that did not jump) and tells a frame that cannot be blended with the one before (a camera cut,
+// another scene).
+void match(Frame& cur, const Frame& prev) {
+    GxInterpStats& st = cur.stats;
+    cur.byKey.reserve(cur.ops.size());
+    cur.looks.clear();
+    for (u32 i = 0; i < cur.ops.size(); ++i) {
+        const Op& op = cur.ops[i];
+        if (op.type != kOpDraw) {
+            ++st.copies;
+            continue;
+        }
+        if (op.flags & kLoose) cur.looks.push_back({op.look, i});
+        else cur.byKey.emplace(op.key, i);
+        ++st.draws;
+        if (op.flags & kInCommand) ++st.inCommands;
+        if ((op.flags & (kPersp | kFullView)) == (kPersp | kFullView)) ++st.persp;
+        if ((op.flags & kMesh) == kMesh) ++st.meshes;
+    }
+    std::sort(cur.looks.begin(), cur.looks.end());
+    st.states = static_cast<unsigned>(cur.states.size());
+    st.vertices = static_cast<unsigned>(cur.verts.size());
+    st.movie = cur.movie;
+    st.overflow = cur.overflow;
+    if (!prev.complete || prev.overflow || cur.overflow) return;
+    if (cur.hasView && prev.hasView) {
+        camera_change(prev.view, cur.view, st.camTurn, st.camMove);
+        if (camera_cut(st.camTurn, st.camMove)) cur.cut = true;
+        // a jump far beyond the camera's speed of the frame before (a cut to a shot nearer or
+        // further along the same line of sight; a moving camera speeds up over several frames)
+        const GxInterpStats& ps = prev.stats;
+        if ((st.camMove > kCutCameraMove && st.camMove > kCutSpeedUp * ps.camMove) ||
+            (st.camTurn > kCutCameraTurn && st.camTurn > kCutSpeedUp * ps.camTurn))
+            cur.cut = true;
+    }
+    if (cur.hasProj && prev.hasProj && zoom_cut(prev.proj, cur.proj)) cur.cut = true;
+    // each draw's candidate in the frame before: by identity (models) or by look and place
+    g_cand.assign(cur.ops.size(), -1);
+    g_certain.assign(cur.ops.size(), 0);
+    for (u32 i = 0; i < cur.ops.size(); ++i) {
+        const Op& op = cur.ops[i];
+        if (op.type != kOpDraw) continue;
+        if (op.flags & kLoose) {
+            bool certain = false;
+            g_cand[i] = find_by_look(cur, prev, i, certain);
+            g_certain[i] = certain ? 1 : 0;
+        } else if (const auto it = prev.byKey.find(op.key); it != prev.byKey.end()) {
+            g_cand[i] = static_cast<s32>(it->second);
+        }
+    }
+    find_by_neighbours(cur, prev, g_cand);
+    unsigned meshCandidates = 0, meshJumps = 0;
+    g_moves.clear();
+    g_scales.clear();
+    for (u32 i = 0; i < cur.ops.size(); ++i) {
+        Op& op = cur.ops[i];
+        if (op.type != kOpDraw || g_cand[i] < 0) continue;
+        const Op& p = prev.ops[static_cast<size_t>(g_cand[i])];
+        if (p.primitive != op.primitive || p.count != op.count ||
+            ((p.flags ^ op.flags) & (kPersp | kFullView | kIndexed | kLoose)))
+            continue;
+        const State& a = prev.states[p.state];
+        const State& b = cur.states[op.state];
+        if (a.projType != b.projType || a.currentMtx != b.currentMtx || !same_viewport(a, b)) continue;
+        const bool persp = (op.flags & kPersp) != 0, mesh = (op.flags & kMesh) == kMesh;
+        if (mesh) ++meshCandidates;
+        const u32 m = b.currentMtx < 10 ? b.currentMtx : 0;
+        if (matrix_jump(a.posMtx[m], b.posMtx[m], persp)) {
+            ++st.jumps;
+            if (mesh) ++meshJumps;
+            continue;
+        }
+        op.match = g_cand[i];
+        ++st.matched;
+        if ((op.flags & (kPersp | kFullView)) == (kPersp | kFullView)) ++st.perspMatched;
+        const Vertex* va = &prev.verts[p.first];
+        const Vertex* vb = &cur.verts[op.first];
+        if (mesh) {
+            ++st.meshMatched;
+            f32 move = 0.0f, scale = 1.0f;
+            if (screen_motion(a, va, b, vb, op.count, move, scale)) {
+                g_moves.push_back(move);
+                g_scales.push_back(scale);
+            }
+        }
+        bool moving = std::memcmp(a.posMtx, b.posMtx, sizeof(a.posMtx)) != 0 || std::memcmp(a.proj, b.proj, sizeof(a.proj)) != 0;
+        const bool vertsChanged = std::memcmp(va, vb, sizeof(Vertex) * static_cast<size_t>(op.count)) != 0;
+        moving = moving || vertsChanged;
+        op.moved = moving;
+        if (moving) ++st.moving;
+        // 2D that did not move between the two frames before, or moved much further now (a menu
+        // cursor stepping to the next entry, also one that pulses; a text box that appears): drawn
+        // as the last frame drew it, where a blend would slide it; 2D that keeps moving (panels
+        // sliding in, scrolling) is blended from its second frame of motion on
+        if (!persp && moving) op.step = move_2d(a, va, b, vb, op.count);
+        if (!persp && moving && (!p.moved || op.step > 2.0f * p.step + 2.0f)) {
+            op.match = -1;
+            --st.matched;
+            ++st.held2d;
+            continue;
+        }
+        if (std::memcmp(a.texMtx, b.texMtx, sizeof(a.texMtx)) != 0) {
+            op.texBlend = tex_blend(a, b, vb, op.count);
+            if (op.texBlend != 0x3FF) ++st.texHeld;
+        }
+        if (vertsChanged && vertices_blend(va, vb, op.count, persp, (op.flags & kIndexed) != 0)) {
+            op.flags |= kBlendVerts;
+            if (persp) ++st.skinned;
+            else ++st.moved2d;
+        }
+    }
+    // most of the 3D models moved too far, or are not in the frame before: a cut the camera test
+    // missed (a shot with a camera of its own), another scene. (Models only: particles and rain,
+    // drawn from vertices the CPU builds, are found again in another order from frame to frame.)
+    if (st.meshes >= 4 && (meshJumps * 2 > meshCandidates || st.meshMatched * 4 < st.meshes)) cur.cut = true;
+    // the models on the screen found in both frames jumped across it or grew or shrank at once (a
+    // cut to another shot along the same line of sight: models skinned on the CPU sit in world space,
+    // their matrices are only the camera's)
+    st.screenModels = static_cast<unsigned>(g_moves.size());
+    st.screenMove = median(g_moves, 0.0f);
+    st.screenScale = median(g_scales, 1.0f);
+    if (g_moves.size() >= 2 && (st.screenMove > kCutScreenMove || st.screenScale > kCutScale || st.screenScale < 1.0f / kCutScale))
+        cur.cut = true;
+    st.cut = cur.cut;
+    // nothing moved and nothing came or went: the game showed the same picture again
+    st.still = !cur.cut && st.moving == 0 && st.matched == st.draws && st.draws == prev.stats.draws;
+}
+
+inline f32 lerp(f32 a, f32 b, f32 t) { return a + (b - a) * t; }
+
+void lerp_array(f32* out, const f32* a, const f32* b, int n, f32 t) {
+    for (int i = 0; i < n; ++i) out[i] = lerp(a[i], b[i], t);
+}
+
+// A 3x4 matrix (rows) between a and b: the elements blended, then each axis (column) scaled to the
+// blended length of its two axes, so a turning object keeps its size (a plain blend shrinks it).
+void blend_affine(f32* out, const f32* a, const f32* b, f32 t) {
+    if (std::memcmp(a, b, 12 * sizeof(f32)) == 0) return;  // (out holds b already)
+    lerp_array(out, a, b, 12, t);
+    for (int c = 0; c < 3; ++c) {
+        const f32 la = len3(a[c], a[4 + c], a[8 + c]), lb = len3(b[c], b[4 + c], b[8 + c]);
+        const f32 lo = len3(out[c], out[4 + c], out[8 + c]);
+        if (lo < 1e-12f) continue;
+        const f32 s = lerp(la, lb, t) / lo;
+        out[c] *= s;
+        out[4 + c] *= s;
+        out[8 + c] *= s;
+    }
+}
+
+// The GX state of an in-between draw: the recorded one (out = b) with the matrices, the projection
+// and the lights blended from the frame before (a); of the texture matrices (sphere maps, projected
+// light, scrolling) those in texBlend (tex_blend).
+void blend_state(State& out, const State& a, const State& b, f32 t, u16 texBlend) {
+    for (int i = 0; i < 10; ++i) {
+        blend_affine(out.posMtx[i], a.posMtx[i], b.posMtx[i], t);
+        blend_affine(out.nrmMtx[i], a.nrmMtx[i], b.nrmMtx[i], t);
+    }
+    for (int i = 0; i < 10; ++i) {
+        bool nearby = (texBlend >> i) & 1;
+        for (int k = 0; k < 12 && nearby; ++k) nearby = std::fabs(a.texMtx[i][k] - b.texMtx[i][k]) <= 0.25f;
+        if (nearby) lerp_array(out.texMtx[i], a.texMtx[i], b.texMtx[i], 12, t);
+    }
+    if (a.projType == b.projType) lerp_array(out.proj, a.proj, b.proj, 16, t);
+    for (int i = 0; i < kMaxLights; ++i) {
+        lerp_array(out.lights[i].pos, a.lights[i].pos, b.lights[i].pos, 4, t);
+        lerp_array(out.lights[i].dir, a.lights[i].dir, b.lights[i].dir, 4, t);
+    }
+}
+
+// m = c * m for 3x4 affine matrices (rows)
+void apply_affine(const f32* c, f32* m) {
+    f32 r[12];
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 4; ++j)
+            r[i * 4 + j] = c[i * 4] * m[j] + c[i * 4 + 1] * m[4 + j] + c[i * 4 + 2] * m[8 + j] + (j == 3 ? c[i * 4 + 3] : 0.0f);
+    std::memcpy(m, r, sizeof(r));
+}
+
+// The inverse of a 3x4 affine matrix (false: singular).
+bool invert_affine(const f32* m, f32* out) {
+    const f32 a = m[0], b = m[1], c = m[2], d = m[4], e = m[5], f = m[6], g_ = m[8], h = m[9], i = m[10];
+    const f32 A = e * i - f * h, B = -(d * i - f * g_), C = d * h - e * g_;
+    const f32 det = a * A + b * B + c * C;
+    if (std::fabs(det) < 1e-12f) return false;
+    const f32 k = 1.0f / det;
+    out[0] = A * k;
+    out[1] = -(b * i - c * h) * k;
+    out[2] = (b * f - c * e) * k;
+    out[4] = B * k;
+    out[5] = (a * i - c * g_) * k;
+    out[6] = -(a * f - c * d) * k;
+    out[8] = C * k;
+    out[9] = -(a * h - b * g_) * k;
+    out[10] = (a * e - b * d) * k;
+    for (int r = 0; r < 3; ++r)
+        out[r * 4 + 3] = -(out[r * 4] * m[3] + out[r * 4 + 1] * m[7] + out[r * 4 + 2] * m[11]);
+    return true;
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------- recording
+
+namespace gxi {
+
+void interp_draw(int primitive, const Vertex* v, int count) {
+    begin_frame();
+    Frame& f = g_frames[g_rec];
+    g_opUploading = false;
+    if (f.overflow) return;
+    if (f.verts.size() + static_cast<size_t>(count) > kMaxVertices) {
+        f.overflow = true;
+        return;
+    }
+    Op op;
+    op.type = kOpDraw;
+    op.primitive = primitive;
+    op.count = count;
+    op.hint = render_counters().hint;
+    op.state = push_state(f);
+    op.first = static_cast<u32>(f.verts.size());
+    op.group = g_cmdKey;
+    f.verts.insert(f.verts.end(), v, v + count);
+    const bool indexed = g.vtxDesc[GX_VA_POS] >= GX_INDEX8;
+    const bool persp = g.projType == GX_PERSPECTIVE;
+    if (persp) op.flags |= kPersp;
+    if (g.viewport[0] == 0.0f && g.viewport[1] == 0.0f && g.viewport[2] == 640.0f && g.viewport[3] == 448.0f)
+        op.flags |= kFullView;
+    if (indexed) op.flags |= kIndexed;
+    if (g_inCmd) op.flags |= kInCommand;
+    if ((op.flags & (kPersp | kFullView)) == (kPersp | kFullView)) {
+        std::memcpy(f.proj, g.proj, sizeof(f.proj));
+        f.hasProj = true;
+    }
+    if (!(persp && indexed)) {
+        // 2D and 3D built on the CPU: found again by its look and place (find_by_look)
+        op.flags |= kLoose;
+        op.look = look_of(primitive, v, count);
+        place_of(v, count, persp, op.at);
+    } else {
+        // a model: its signature, its kind and size and its texture coordinates' array (model data,
+        // the same for every frame of the model); the n-th draw of a signature in its command
+        u64 sig = mix(mix(static_cast<u64>(primitive), static_cast<u64>(count)), 1);
+        if (g.vtxDesc[GX_VA_TEX0] >= GX_INDEX8)
+            sig = mix(sig, static_cast<u64>(reinterpret_cast<std::uintptr_t>(g.arrays[GX_VA_TEX0].base)));
+        u32 n = 0;
+        bool seen = false;
+        for (SigCount& s : g_sigs)
+            if (s.sig == sig) {
+                n = ++s.n;
+                seen = true;
+                break;
+            }
+        if (!seen) g_sigs.push_back({sig, 0});
+        op.key = mix(mix(g_cmdKey, sig), n);
+    }
+    f.ops.push_back(op);
+    g_opUploading = true;
+}
+
+void interp_uploaded(int buf, u32 first, int n, bool placed) {
+    if (!g_opUploading) return;
+    g_opUploading = false;
+    Op& op = g_frames[g_rec].ops.back();
+    op.glBuf = buf;
+    op.glFirst = first;
+    op.glCount = n;
+    op.placed = placed;
+}
+
+void interp_copy(void* dest, int clear) {
+    begin_frame();
+    Frame& f = g_frames[g_rec];
+    Op op;
+    op.type = kOpCopy;
+    op.state = push_state(f);
+    op.dest = dest;
+    op.clear = clear;
+    f.ops.push_back(op);
+}
+
+void interp_movie() {
+    begin_frame();
+    g_frames[g_rec].movie = true;
+}
+
+void interp_frame_end(bool cleared) {
+    begin_frame();
+    Frame& f = g_frames[g_rec];
+    f.texFrame = texture_frame();
+    efb_save(f.end, cleared);
+    f.complete = true;
+    match(f, g_frames[g_rec ^ 1]);
+    g_last = g_rec;
+    g_rec ^= 1;
+    g_pending = true;
+    g_newFrame = true;
+    g_nextStart = render_counters();
+    g_opUploading = false;
+}
+
+void interp_reset() {
+    for (Frame& f : g_frames) f.complete = false;
+    g_last = -1;
+    g_pending = true;
+    g_newFrame = false;
+}
+
+}  // namespace gxi
+
+void gx_interp_cmd(const void* func, const void* data) {
+    if (!g_interpRecord || g_interpReplay) return;
+    begin_frame();
+    if (func) {
+        // the command's function and the game memory its parameters point to (the object's
+        // matrices, model and work areas); the n-th command of that identity in the frame
+        u64 h = mix(0xC0DE, static_cast<u64>(reinterpret_cast<std::uintptr_t>(func)));
+        u32 words[14];
+        std::memcpy(words, data, sizeof(words));
+        for (int i = 0; i < 14; ++i)
+            if (words[i] >= 0x80000000u && words[i] < 0x81800000u) h = mix(h, (static_cast<u64>(i) << 32) | words[i]);
+        const u32 occurrence = g_cmdSeen[h]++;
+        g_cmdKey = mix(h, occurrence);
+        g_inCmd = true;
+    } else {
+        g_cmdKey = mix(g_cmdKey, 0xAF7E);  // draws after the command, outside commands
+        g_inCmd = false;
+    }
+    g_sigs.clear();
+}
+
+void gx_interp_camera(const f32 (*view)[4]) {
+    if (!g_interpRecord || g_interpReplay) return;
+    begin_frame();
+    Frame& f = g_frames[g_rec];
+    std::memcpy(f.view, view, sizeof(f.view));
+    f.hasView = true;
+}
+
+// ---------------------------------------------------------------- host side
+
+void gx_interp_enable(bool on) {
+    if (on == g_interpRecord) return;
+    g_interpRecord = on;
+    interp_reset();
+    if (on) return;
+    for (Frame& f : g_frames) {
+        f.ops = {};
+        f.states = {};
+        f.verts = {};
+        f.byKey = {};
+        f.looks = {};
+        efb_snapshot_free(f.end);
+    }
+    g_blended = {};
+    g_cand = {};
+    g_certain = {};
+    g_votes = {};
+    for (std::vector<u32>& c : g_grid) c = {};
+    frame_buffers_free();
+    texture_interp_free();
+}
+
+void gx_interp_release() {
+    gx_interp_enable(false);
+    interp_targets_free();
+}
+
+bool gx_interp_enabled() { return g_interpRecord; }
+
+bool gx_interp_new_frame() {
+    const bool n = g_newFrame;
+    g_newFrame = false;
+    return n;
+}
+
+GxInterpStats gx_interp_stats() { return g_last >= 0 ? g_frames[g_last].stats : GxInterpStats{}; }
+
+bool gx_interp_blendable() {
+    // (between two frames only: the next record reuses the older frame's buffers)
+    if (!g_interpRecord || g_last < 0 || !g_pending) return false;
+    const Frame& cur = g_frames[g_last];
+    const Frame& prev = g_frames[g_last ^ 1];
+    return cur.complete && prev.complete && !cur.movie && !cur.cut && !cur.overflow && !prev.overflow;
+}
+
+bool gx_interp_render(float alpha) {
+    if (!gx_interp_blendable()) return false;
+    const Frame& cur = g_frames[g_last];
+    const Frame& prev = g_frames[g_last ^ 1];
+    const f32 t = std::clamp(alpha, 0.0f, 1.0f);
+    const GLuint dst = interp_xfb_framebuffer();
+    const State saved = g;
+    const RenderCounters counters = render_counters();
+    // the EFB as the frame found it
+    if (!efb_load(prev.end)) return false;
+    g_interpReplay = true;
+    texture_replay_begin(cur.texFrame);
+    set_render_counters(cur.start);
+    // draws only in the last frame: the camera's blend applied to them (world space: newly made
+    // particles, objects that just appeared): camera = blended view * inverse(last view)
+    f32 camera[12];
+    bool cameraFix = false;
+    if (cur.hasView && prev.hasView && std::memcmp(cur.view, prev.view, sizeof(cur.view)) != 0) {
+        f32 inv[12], v[12];
+        if (invert_affine(cur.view, inv)) {
+            std::memcpy(v, cur.view, sizeof(v));
+            blend_affine(v, prev.view, cur.view, t);
+            apply_affine(v, inv);
+            std::memcpy(camera, inv, sizeof(camera));
+            cameraFix = true;
+        }
+    }
+    for (size_t i = 0; i < cur.ops.size(); ++i) {
+        const Op& op = cur.ops[i];
+        g = cur.states[op.state];
+        if (op.type == kOpCopy) {
+            copy_tex(op.dest, op.clear);
+            continue;
+        }
+        const Vertex* v = &cur.verts[op.first];
+        // the draw's GL vertices from the last frame's vertex buffer (none uploaded); a mesh's
+        // positions blended on the GPU from the frame before's, 2D ones on the CPU (and uploaded)
+        ReplaySource src;
+        bool fromBuffer = op.glBuf >= 0 && !op.placed;
+        src.buf = op.glBuf;
+        src.first = op.glFirst;
+        src.n = op.glCount;
+        src.t = t;
+        if (op.match >= 0) {
+            const Op& p = prev.ops[static_cast<size_t>(op.match)];
+            blend_state(g, prev.states[p.state], cur.states[op.state], t, op.texBlend);
+            if ((op.flags & kBlendVerts) && (op.flags & kPersp) && fromBuffer && p.glBuf >= 0 && !p.placed &&
+                p.glCount == op.glCount) {
+                src.prevBuf = p.glBuf;
+                src.prevFirst = p.glFirst;
+            } else if (op.flags & kBlendVerts) {
+                fromBuffer = false;
+                const Vertex* a = &prev.verts[p.first];
+                g_blended.assign(v, v + op.count);
+                const bool normals = (op.flags & kPersp) != 0;
+                for (int j = 0; j < op.count; ++j) {
+                    Vertex& o = g_blended[static_cast<size_t>(j)];
+                    for (int k = 0; k < 3; ++k) o.pos[k] = lerp(a[j].pos[k], v[j].pos[k], t);
+                    if (normals)
+                        for (int k = 0; k < 3; ++k) o.nrm[k] = lerp(a[j].nrm[k], v[j].nrm[k], t);
+                }
+                v = g_blended.data();
+            }
+        } else if (cameraFix && (op.flags & (kPersp | kFullView)) == (kPersp | kFullView)) {
+            for (int m = 0; m < 10; ++m) {
+                apply_affine(camera, g.posMtx[m]);
+                f32 n[12];
+                std::memcpy(n, g.nrmMtx[m], sizeof(n));
+                n[3] = n[7] = n[11] = 0.0f;
+                apply_affine(camera, n);
+                n[3] = n[7] = n[11] = 0.0f;
+                std::memcpy(g.nrmMtx[m], n, sizeof(n));
+            }
+        }
+        gx_ws_hint(op.hint);
+        g_replaySource = fromBuffer ? &src : nullptr;
+        render_draw(op.primitive, v, op.count);
+    }
+    g_replaySource = nullptr;
+    display_copy(dst);
+    efb_load(cur.end);  // the EFB as the next frame starts from it
+    set_render_counters(counters);
+    g = saved;
+    texture_replay_end();
+    g_interpReplay = false;
+    efb_bind();
+    return true;
+}

@@ -351,6 +351,120 @@ beside them; the frame copy is laid out again the same way). With the option
 off `place_draw` is never reached and every path is the original one, bit for
 bit.
 
+### Frame interpolation
+
+`frame_interpolation` shows in-between pictures between two game frames on
+displays faster than 60 Hz (`gx_interp.cpp`, host side in `host.cpp`). Facts
+it builds on: the game's main loop (`game_main`) runs one `task_loop` and
+draws one frame (`disp_section`, `exec_cmd`, `vsync`) per `VIWaitForRetrace`
+at 59.94 Hz in the field, in battles, cut scenes, menus and on the title
+(the PAL 50 Hz path, which computes every sixth frame without drawing it,
+only runs with `--console-boot`: until the 60 Hz question, or throughout
+when it is answered with 50 Hz); a frame takes more than one field only while
+the CPU waits for a load (`os_cpu_wait`), and the only drawing at half rate is
+one model kind of `disp_scl_mdl` (kind 8, drawn every second frame) and the
+THP movies (at the rate in their header, about 30 frames a second). A frame
+is drawn by the deferred draw commands of `exec_cmd` (64-byte `cmd_st`,
+priorities 34 down to 0), presented by `vsync` → `GXCopyDisp` and
+`VIWaitForRetrace` → `host_frame`.
+
+Recording (only while the option is on, not while fast-forwarding): every
+`render_draw` keeps its GX `State` (deduplicated), its assembled vertices and
+an identity; every `GXCopyTex` its parameters; `vsync` hands over the camera
+(`g_view`, `0x804A40D0`); at the display copy the EFB the next frame starts
+from is kept (the clear colour and depth when `GXCopyDisp` cleared the whole
+EFB, as `vsync` does; otherwise a copy of colour and depth, with MSAA
+multisampled) and the frame is matched against the one before. A model of
+the 3D view (perspective, positions from arrays) is found again by its
+identity: its draw command (the command function and the words of its
+parameter block that point into the game's memory, such as the object's
+matrix, plus the how-many-th command of that identity), its kind and size,
+the texture coordinate array it reads (model data), and the how-many-th draw
+of that signature in its command. Every other draw (2D, and 3D the CPU
+builds: particles, billboards, trails) is found by its look and its place,
+because the parameter blocks of those commands point to work areas the game
+fills anew each frame (one more draw before them, a damage number or a new
+explosion, hands their identities on to the next draws: the LE bar of one
+HUD row to the next row, an explosion to the next enemy). Its look is its
+kind and size, the textures its TEV stages read and the texture coordinates
+of its vertices (a glyph, an image of an atlas, an animation step); its place
+is the centre of its vertices in view space (2D: EFB pixels). It is the draw
+of its look in the frame before nearest to its place, while that is at the
+same place or at most half as far as any other place of the look, both ways;
+2D whose look is there more than once (a letter or digit) and that does not
+move with the 2D around it (within 48 pixels; two thirds of it moved by the
+same step within a pixel: a panel sliding with its text, each glyph often a
+command of its own) is taken at that step, or not at all. While recording,
+each draw's GL vertices go into a vertex buffer of its frame (three in turn),
+so the replays draw them without uploading.
+
+A replay (`gx_interp_render(alpha)`, between two frames only) starts from the
+EFB the last frame started from, sets the render counters of native
+widescreen back to the frame's start and runs the last frame's draws and
+copies again: draws found in the frame before (same identity, kind, size,
+viewport and projection type, a matrix that did not jump: more than a quarter
+of its distance or 40 degrees in perspective, 64 pixels in 2D) get their
+position, normal and texture matrices, projection and lights blended (each
+axis scaled to the blended length, so turning models keep their size; a
+texture matrix of texture coordinates only while it moves them by at most a
+quarter of the draw's extent in texture space and 0.25: a step through an
+atlas, such as the charge shot's streaks moving 1/8 of their texture a frame,
+keeps the last frame's image instead of showing parts of two); meshes
+whose vertices changed (skinned on the CPU, in world space) blend their
+positions and normals in the vertex shader from both frames' buffers (a
+shader variant only replays use); 2D whose vertices moved up to 32 pixels is
+blended on the CPU; 2D (matrices and vertices) only from its second frame of
+motion on and while it moves at most twice as far (plus 2 pixels) as in the
+frame before (a menu cursor stepping to the next entry, a pulsing one too,
+keeps the step); other perspective draws
+of the full view get the camera's blend (`blended view × inverse(last
+view)`: new particles, objects that just appeared); everything else is drawn
+as recorded. EFB copies of a replay go to textures of its own; a copy texture
+the frame overwrote is sampled as it was before the frame's first copy into
+it (kept at that copy) until the replay makes its own. The replay ends in its
+own display copy, the EFB is put back as the frame left it, and `g` and the
+counters are restored. Textures are not hash-checked in a replay (a replay
+must not mark a texture checked for the next frame). So the game, its display
+copy and screenshots stay as they are: with the option on (`--frame-interp`,
+`--interp-shots`) the game's frames are bit-identical without MSAA. With MSAA
+single pixels of some frames differ by 1 of 255 (the GPU's multisample
+results; two runs without the option already differ that way, so MSAA
+pictures are not compared bit for bit). Keeping only the clear values at the
+display copy spares a copy of the (multisampled) EFB each frame.
+
+No blend (the plain display copy) for a frame after a camera cut (the view
+turned by more than 30 degrees or moved more than 1500 units, the field of
+view changed by a fifth, the camera moved more than 300 units or turned more
+than 10 degrees and six times as far as in the frame before, more than half
+of the models jumped or three quarters are not in the frame before, the
+models found whose centre is on the screen in both frames moved a screen half
+across or grew or shrank by half on the screen: models beside the camera, such
+as the walls of a corridor, project far off the screen and move far there with
+a small turn), a movie frame (`gx_draw_rgba`), more than 250000 vertices, other
+render targets (`gx_set_targets` resets the record). Such a frame is shown at
+once and held until the next one.
+
+Host side: the picture at time t blends the last two frames at (t − the
+newest frame's release) / its frame time (`frame_period`, with battle_speed),
+where the release is the scheduled time the game was let go to compute it, so
+the newest frame is reached when the game is let go for the next one: one
+game frame of added latency (16.7 ms at the most, the motion towards a frame
+starts with the next picture). Pictures come from a present clock at
+`frame_interpolation_rate` (auto: the display's refresh rate, with VSync never
+above it) while `host_frame` waits for the next frame; a picture that would
+still be drawn or shown when the next frame is due waits (it would hold the
+game back): the smoothed time of a whole picture (drawing, overlay, swap),
+with VSync one refresh period more (the swap may wait for the next refresh).
+A frame that cannot be blended is shown at once and held; retraces without a
+new frame after it (the game loading or waiting for the disc) show the
+display copy again at the present clock, so the overlay's messages, the
+frame rate and the GBA corner keep running. The game's own clock and input
+are unchanged (Action Triggers and Final Strikes too: their pictures come one
+frame later as well). Off while fast-forwarding (the record is dropped and
+starts again after it), with `--turbo`, and when the game's rate reaches the picture rate (battle_speed
+300 at 144 Hz); switching the option off drops the record, its buffers and
+the in-between display copy.
+
 ## Host, settings and the overlay
 
 `host_frame` is the frame boundary: it presents, pumps events and paces.
@@ -804,7 +918,11 @@ Runs are scripted: `--input FILE` replays button presses
 writes screenshots (`--shot-from N`: only from frame N on) and `--dump-audio` the sound. `--boot 1` starts in the
 debug stage select and `--boot 4` in the debug battle menu. Comparing
 screenshots and audio of fixed scripts before and after a change is the
-regression test.
+regression test. `--interp-shots F0:F1:K` writes frame interpolation's
+in-between pictures of frames F0..F1 with each frame's counts,
+`--frame-interp RATE` turns it on in a paced automated run (the shown rate in
+the log), `--interp-log FILE` writes every picture shown, `--test-ff F0:F1`
+holds fast-forward.
 
 The original game running in Dolphin serves as the reference: the same
 input scripts are replayed there as input movies (the debug boot targets set

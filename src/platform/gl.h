@@ -12,8 +12,10 @@
     X(PFNGLDELETEBUFFERSPROC, DeleteBuffers)                                                   \
     X(PFNGLGENVERTEXARRAYSPROC, GenVertexArrays)                                               \
     X(PFNGLBINDVERTEXARRAYPROC, BindVertexArray)                                               \
+    X(PFNGLDELETEVERTEXARRAYSPROC, DeleteVertexArrays)                                         \
     X(PFNGLVERTEXATTRIBPOINTERPROC, VertexAttribPointer)                                       \
     X(PFNGLENABLEVERTEXATTRIBARRAYPROC, EnableVertexAttribArray)                               \
+    X(PFNGLDISABLEVERTEXATTRIBARRAYPROC, DisableVertexAttribArray)                             \
     X(PFNGLCREATESHADERPROC, CreateShader)                                                     \
     X(PFNGLSHADERSOURCEPROC, ShaderSource)                                                     \
     X(PFNGLCOMPILESHADERPROC, CompileShader)                                                   \
@@ -46,6 +48,7 @@
     X(PFNGLGENRENDERBUFFERSPROC, GenRenderbuffers)                                             \
     X(PFNGLBINDRENDERBUFFERPROC, BindRenderbuffer)                                             \
     X(PFNGLRENDERBUFFERSTORAGEPROC, RenderbufferStorage)                                       \
+    X(PFNGLRENDERBUFFERSTORAGEMULTISAMPLEPROC, RenderbufferStorageMultisample)                 \
     X(PFNGLFRAMEBUFFERRENDERBUFFERPROC, FramebufferRenderbuffer)                               \
     X(PFNGLCHECKFRAMEBUFFERSTATUSPROC, CheckFramebufferStatus)                                 \
     X(PFNGLBLITFRAMEBUFFERPROC, BlitFramebuffer)                                               \

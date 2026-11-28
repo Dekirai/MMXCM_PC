@@ -42,6 +42,8 @@ bool paused();
 
 // A game frame was presented (frame rate display).
 void note_frame();
+// A picture of frame interpolation was shown (the frame rate display adds the pictures a second).
+void note_present();
 // Builds the overlay of this present (only when something is shown) ...
 void frame();
 // ... and draws it into `target` (0 = the window).

@@ -172,6 +172,72 @@ void efb_cleared();
 // (fmt = GXTexFmt, -1 for the display copy); flip puts the top row at texture row 0. Resolves
 // the EFB first with MSAA.
 void efb_copy_pass(GLuint dstFbo, int x, int y, int w, int h, bool flip, int fmt, bool filter);
+// The display copy of the EFB into the framebuffer dstFbo (GXCopyDisp without its clear; the
+// deflicker filter when it is on).
+void display_copy(GLuint dstFbo);
+
+// Frame interpolation (gx_interp.cpp): the render state of gx_render.cpp that decides how a draw is
+// placed (native widescreen), which a replayed frame starts from and gives back.
+struct RenderCounters {
+    u32 clears = 0, wideDrawn = 0, screen2d = 0, sidesDrawn = 0;
+    int hint = 0;
+};
+RenderCounters render_counters();
+void set_render_counters(const RenderCounters& c);
+// The EFB (colour and depth, multisampled with MSAA) saved at a frame boundary and put back. A frame
+// whose display copy cleared the whole EFB (colour and depth: vsync's usual copy) keeps the clear
+// values only and is put back with the same clear; any other is copied into renderbuffers of the
+// EFB's formats and sample count.
+struct EfbSnapshot {
+    GLuint fbo = 0, color = 0, depth = 0;
+    int w = 0, h = 0, samples = 0;
+    bool valid = false;
+    bool cleared = false;
+    GXColor clearColor = {0, 0, 0, 255};
+    u32 clearZ = 0xFFFFFF;
+};
+void efb_save(EfbSnapshot& s, bool cleared);
+bool efb_load(const EfbSnapshot& s);  // false: saved at another size or sample count
+void efb_snapshot_free(EfbSnapshot& s);
+// The display copy of an in-between frame (its own framebuffer of the display copy's size), and the
+// framebuffer dropped (frame interpolation switched off).
+GLuint interp_xfb_framebuffer();
+void interp_targets_free();
+
+// gx_interp.cpp: recording of each frame's draws and copies while frame interpolation is on
+// (g_interpRecord), and their replay for an in-between frame (g_interpReplay: render_draw and the
+// copies record nothing, EFB copies go to replay textures, gx_texture.cpp).
+extern bool g_interpRecord;
+extern bool g_interpReplay;
+void interp_draw(int primitive, const Vertex* v, int count);
+void interp_copy(void* dest, int clear);
+// The frame's display copy was made; cleared: it cleared the whole EFB (colour and depth).
+void interp_frame_end(bool cleared);
+void interp_movie();
+void interp_reset();
+// gx.cpp: GXCopyTex without the recording
+void copy_tex(void* dest, int clear);
+// gx_render.cpp, frame interpolation's vertex buffers: frame_buffer_begin starts the buffer of the
+// frame recorded next (returns its index, 0..2); while recording, render_draw puts each draw's GL
+// vertices into it and tells interp_uploaded where (first and count in GL vertices, after GX_QUADS
+// became triangles; placed: the widescreen placement moved them, a replay cannot use them). A
+// replayed draw passes its vertices' place in g_replaySource (nullptr: render_draw uploads the
+// vertices it is given): drawn from that buffer and, with prevBuf >= 0, its positions and normals
+// blended on the GPU from the frame before's (t: 0 the frame before, 1 the last; the blended vertex
+// shader is the one built while g_vertexBlend is set, gx_shader.cpp).
+struct ReplaySource {
+    int buf = -1;
+    u32 first = 0;
+    int n = 0;
+    int prevBuf = -1;
+    u32 prevFirst = 0;
+    f32 t = 1.0f;
+};
+extern const ReplaySource* g_replaySource;
+extern bool g_vertexBlend;
+int frame_buffer_begin();
+void frame_buffers_free();
+void interp_uploaded(int buf, u32 first, int n, bool placed);
 
 // gx_shader.cpp
 struct ShaderProgram {
@@ -180,6 +246,7 @@ struct ShaderProgram {
     GLint uTevColor = -1, uKColor = -1, uAmb = -1, uMat = -1;
     GLint uLightPos = -1, uLightDir = -1, uLightColor = -1, uLightCos = -1, uLightDist = -1;
     GLint uAlphaRef = -1, uFog = -1, uFogColor = -1, uTexMtxIdx = -1, uGuard = -1;
+    GLint uVertBlend = -1;  // the blended vertex shader (frame interpolation, g_vertexBlend)
     GLint uSampler[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
 };
 const ShaderProgram& shader_for_state();
@@ -193,6 +260,13 @@ void texture_tagged(const void* image);
 // A GX texture (level 0) as RGBA, rows top-down (the cache's decoder; --glyph-sheet).
 void texture_decode(const u8* src, int fmt, int w, int h, const u8* lut, int lutFmt, std::vector<u32>& out);
 void texture_new_frame();
+// Frame interpolation: the texture frame counter (texture_new_frame), the start and end of a replay
+// (EFB copies then go to replay textures; a copy texture the recorded frame overwrote is sampled as
+// it was before that copy until the replay makes its own), and the textures made for it dropped.
+u32 texture_frame();
+void texture_replay_begin(u32 frame);
+void texture_replay_end();
+void texture_interp_free();
 // gx_set_scale: every EFB copy texture is reallocated at the new scale with its old contents.
 // Native widescreen switched (oldWidth != newWidth, logical EFB widths): a copy of the whole old
 // EFB becomes one of the whole new EFB with the old picture in its centre.

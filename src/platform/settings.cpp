@@ -288,6 +288,25 @@ const Entry kEntries[] = {
     {{"vsync", "0", "VSync: 0 off, 1 on, 2 adaptive (the game keeps its own 59.94 Hz timing).", Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "on", "adaptive"}, c.vsync); },
      [](const HostConfig& c) { return std::to_string(c.vsync); }},
+    {{"frame_interpolation", "0",
+      "Frame interpolation: in-between pictures on displays faster than 60 Hz (smoother motion, about one "
+      "frame of added latency; the game still runs at 59.94 Hz).",
+      Apply::Live, true},
+     BOOL_KEY(frameInterpolation)},
+    {{"frame_interpolation_rate", "auto",
+      "Most pictures a second with frame_interpolation=1: auto (the display's refresh rate), 120, 144 or 240.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         if (lower(v) == "auto") {
+             c.interpRate = 0;
+             return true;
+         }
+         int n = 0;
+         if (!parse_int(v, n) || n < 0) return false;
+         c.interpRate = n == 0 ? 0 : std::clamp(n, 61, 360);
+         return true;
+     },
+     [](const HostConfig& c) { return c.interpRate > 0 ? std::to_string(c.interpRate) : std::string("auto"); }},
     {{"show_fps", "0", "Show the frame rate in the top left corner.", Apply::Live, true}, BOOL_KEY(showFps)},
     {{"notifications", "1", "Short on-screen messages (screenshot saved, controller connected...).", Apply::Live, true},
      BOOL_KEY(notifications)},

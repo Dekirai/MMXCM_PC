@@ -79,6 +79,49 @@ void gx_set_anisotropy(int level);
 // Binds the EFB again after a draw outside the GX path (the overlay).
 void gx_rebind();
 
+// Frame interpolation (frame_interpolation, gx_interp.cpp): with recording on, every game frame's
+// draws and EFB copies are kept with their GX state; gx_interp_render draws an in-between picture
+// of the last two frames (alpha 0: the frame before the last, 1: the last) into its own display
+// copy, with the matrices (and mesh and 2D vertices) of the draws found in both frames blended. The
+// game, its display copy and screenshots stay as they are. Recording off drops what was recorded.
+void gx_interp_enable(bool on);
+// Recording off, and the in-between picture's display copy dropped as well (the option switched off;
+// gx_interp_enable(false) keeps it for the next time fast-forward ends).
+void gx_interp_release();
+bool gx_interp_enabled();
+// A game frame was completed (its display copy made) since the last call.
+bool gx_interp_new_frame();
+// Whether the last two frames can be blended (not: fewer than two, a movie frame, a camera cut or
+// another scene, too many vertices, between two frames only).
+bool gx_interp_blendable();
+// Draws the in-between picture at alpha (0..1). False when the last two frames cannot be blended
+// (gx_interp_blendable, or the render targets changed): show the display copy then.
+bool gx_interp_render(float alpha);
+// gx_present shows the in-between picture (on) or the display copy (off).
+void gx_present_interp(bool on);
+// The in-between picture's pixels (bottom-up RGBA8, the display copy's size).
+void gx_interp_read(std::vector<u8>& rgba, int& w, int& h);
+// Counts of the last completed frame (logged by the test switches): its draws and EFB copies, the
+// draws made by draw commands, found in the frame before, of a perspective view in the full viewport
+// (and of those found), models among them (positions from arrays, and of those found), found but
+// moved too far (jumps), with blended mesh (skinned) or 2D (moved2d) vertices, that moved at all, 2D
+// that started to move (held2d: not blended, counted as not found), found with a texture matrix
+// that is not blended (texHeld: an atlas step); the GX states and vertices kept. cut: a camera cut or
+// another scene, movie: a movie frame, overflow: too many vertices (none of them is blended), still:
+// the same picture as the frame before.
+struct GxInterpStats {
+    unsigned draws = 0, copies = 0, inCommands = 0, matched = 0, persp = 0, perspMatched = 0, meshes = 0,
+             meshMatched = 0, jumps = 0, skinned = 0, moved2d = 0, moving = 0, held2d = 0, texHeld = 0,
+             states = 0, vertices = 0;
+    float camTurn = 0.0f, camMove = 0.0f;  // the camera's turn (degrees) and move (units) since the frame before
+    // the models found in both frames whose centre is on the screen (screenModels of them): how far
+    // they moved on it (median; screen widths of 2) and how their size changed (median factor)
+    unsigned screenModels = 0;
+    float screenMove = 0.0f, screenScale = 1.0f;
+    bool cut = false, movie = false, overflow = false, still = false;
+};
+GxInterpStats gx_interp_stats();
+
 // An offscreen framebuffer of the given size for window captures, and its pixels (bottom-up RGBA8).
 unsigned gx_offscreen_target(int w, int h);
 void gx_read_target(unsigned target, int w, int h, std::vector<u8>& rgba);

@@ -785,6 +785,12 @@ void GXSetTexCopyDst(u16 width, u16 height, int format, int) {
     g.texCopyFmt = static_cast<u8>(format);
 }
 void GXCopyTex(void* dest, int clear) {
+    if (g_interpRecord) interp_copy(dest, clear);  // (frame interpolation, gx_interp.cpp)
+    copy_tex(dest, clear);
+}
+
+namespace gxi {
+void copy_tex(void* dest, int clear) {
     int srcX = g.texCopySrc[0], srcW = g.texCopySrc[2], dstW = g.texCopyDst[0];
     if (ws_off()) {
         // native widescreen: a copy of the whole screen (every copy of this game, the frame copy)
@@ -813,6 +819,7 @@ void GXCopyTex(void* dest, int clear) {
         if (g.colorUpdate) efb_cleared();
     }
 }
+}  // namespace gxi
 void GXSetDispCopySrc(u16 left, u16 top, u16 width, u16 height) {
     g.dispCopySrc[0] = left;
     g.dispCopySrc[1] = top;

@@ -123,8 +123,9 @@ std::string mode_text(const SDL_DisplayMode& m) {
 // ---- Graphics
 
 const char* const kGraphicsKeys[] = {"fullscreen", "fullscreen_mode", "fullscreen_resolution", "width", "height",
-                                     "vsync", "scale", "stretch", "integer_scale", "widescreen", "widescreen_hud",
-                                     "screen_filter", "brightness", "gamma", "anisotropy", "msaa", "deflicker"};
+                                     "vsync", "frame_interpolation", "frame_interpolation_rate", "scale", "stretch",
+                                     "integer_scale", "widescreen", "widescreen_hud", "screen_filter", "brightness",
+                                     "gamma", "anisotropy", "msaa", "deflicker"};
 
 void reset_graphics() {
     HostConfig& c = host_config();
@@ -231,6 +232,51 @@ void draw_display() {
                       "This display runs at %.2f Hz: with VSync the game runs slower and the sound can crackle.",
                       current->refresh_rate);
         warning_row(text);
+    }
+
+    const char* interpTip =
+        "In-between pictures for displays faster than 60 Hz (120, 144, 240 Hz): the camera, the characters and "
+        "sliding menus move smoothly between two of the game's frames. The game itself keeps its 59.94 frames a "
+        "second and reads the controller as before; the picture shows each frame up to one game frame (16.7 ms) "
+        "later. Camera cuts, movies and fast-forward show the game's frames as without it.";
+    row("Frame interpolation", interpTip);
+    static const char* const interpModes[] = {"Off", "On"};
+    int interp = c.frameInterpolation ? 1 : 0;
+    if (combo("##interp", interp, interpModes, 2, interpTip)) {
+        c.frameInterpolation = interp == 1;
+        settings::changed("frame_interpolation");
+    }
+    if (c.frameInterpolation) {
+        const float hz = current && current->refresh_rate > 0.0f ? current->refresh_rate : 60.0f;
+        const char* rateTip = "The most pictures a second frame interpolation shows. Auto: the display's refresh rate. "
+                              "With VSync on it never shows more than the display does; with VSync off a fixed rate "
+                              "above the display's tears like any picture without VSync.";
+        row("Interpolation rate", rateTip);
+        static const int kRates[] = {0, 120, 144, 240};
+        char autoText[32], customText[32];
+        std::snprintf(autoText, sizeof(autoText), "Auto (%.0f Hz)", hz);
+        std::snprintf(customText, sizeof(customText), "%d Hz", c.interpRate);
+        int rate = -1;
+        for (int i = 0; i < 4; ++i)
+            if (kRates[i] == c.interpRate) rate = i;
+        // (a rate set in settings.ini that the list does not have shows as a fifth entry)
+        const char* rates[] = {autoText, "120 Hz", "144 Hz", "240 Hz", customText};
+        const int count = rate < 0 ? 5 : 4;
+        if (rate < 0) rate = 4;
+        if (combo("##interprate", rate, rates, count, rateTip) && rate < 4) {
+            c.interpRate = kRates[rate];
+            settings::changed("frame_interpolation_rate");
+        }
+        float shown = c.interpRate > 0 ? static_cast<float>(c.interpRate) : hz;
+        if (c.vsync != 0) shown = std::min(shown, hz);
+        if (shown < 66.0f) {
+            char text[200];
+            std::snprintf(text, sizeof(text),
+                          "This display runs at %.0f Hz: frame interpolation shows nothing more than the game's own "
+                          "frames there (it needs a faster display, or VSync off and a fixed rate).",
+                          hz);
+            warning_row(text);
+        }
     }
     ImGui::EndTable();
 }

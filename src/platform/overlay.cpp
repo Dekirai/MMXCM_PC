@@ -50,6 +50,9 @@ std::vector<Toast> g_toasts;
 u64 g_lastFrame = 0, g_accum = 0;
 int g_accumFrames = 0;
 float g_fps = 0.0f, g_frameMs = 0.0f;
+// frame interpolation: its pictures shown in the same half second (0: none, not shown)
+int g_accumPresents = 0;
+float g_shownFps = 0.0f;
 
 void apply_style() {
     ImGuiStyle& style = ImGui::GetStyle();
@@ -88,8 +91,13 @@ void draw_fps() {
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
                                    ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
                                    ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
-    if (ImGui::Begin("##fps", nullptr, flags))
-        ImGui::Text("%.1f FPS \xC2\xB7 %.1f ms \xC2\xB7 %.0f %%", g_fps, g_frameMs, g_fps / 59.94f * 100.0f);
+    if (ImGui::Begin("##fps", nullptr, flags)) {
+        if (g_shownFps > 0.0f)
+            ImGui::Text("%.1f FPS \xC2\xB7 %.1f ms \xC2\xB7 %.0f %% \xC2\xB7 %.0f shown", g_fps, g_frameMs,
+                        g_fps / 59.94f * 100.0f, g_shownFps);
+        else
+            ImGui::Text("%.1f FPS \xC2\xB7 %.1f ms \xC2\xB7 %.0f %%", g_fps, g_frameMs, g_fps / 59.94f * 100.0f);
+    }
     g_osdLeft = window_bottom();
     ImGui::End();
 }
@@ -338,12 +346,16 @@ void note_frame() {
             const double seconds = static_cast<double>(g_accum) / static_cast<double>(freq);
             g_fps = static_cast<float>(g_accumFrames / seconds);
             g_frameMs = static_cast<float>(seconds * 1000.0 / g_accumFrames);
+            g_shownFps = static_cast<float>(g_accumPresents / seconds);
             g_accum = 0;
             g_accumFrames = 0;
+            g_accumPresents = 0;
         }
     }
     g_lastFrame = now;
 }
+
+void note_present() { ++g_accumPresents; }
 
 void frame() {
     g_built = false;

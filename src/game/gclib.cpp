@@ -193,8 +193,11 @@ void exec_cmd(s32 mode) {
                         g_hudEdge = edge;
                         gx_ws_hint(edge == kHudLeft ? GX_WS_HINT_LEFT : GX_WS_HINT_RIGHT);
                     }
+                    // (port: frame interpolation finds the command's draws again in the next frame)
+                    gx_interp_cmd(reinterpret_cast<const void*>(c->func), c->data);
                     c->func(c);
                     x87_drop_results();
+                    gx_interp_cmd(nullptr, nullptr);
                     if (edge != kHudNone) {
                         g_hudEdge = kHudNone;
                         gx_ws_hint(GX_WS_HINT_NONE);
@@ -566,6 +569,7 @@ void vsync() {
     g_stateTev = g_stateChan = g_stateZ = g_stateCull = g_stateBlend = g_stateAlpha = -1;
     g_currentTexture = 0;
     GXDrawDone();
+    gx_interp_camera(G<MATRIX>(0x804A40D0).m);  // (port: frame interpolation, the frame's camera g_view)
     if (g_copyClearDisp) {
         GXCopyDisp(g_xfbCurrent, 1);
     } else {

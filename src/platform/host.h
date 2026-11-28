@@ -53,6 +53,10 @@ struct HostConfig {
     bool widescreen = false;     // native 16:9 (Hor+): the 3D view wider, the 2D centred (gx_present.h)
     int widescreenHud = 0;       // 16:9 HUD: 0 centred in the 4:3 picture, 1 at the screen edges (gx.h)
     int vsync = 0;               // 0 off, 1 on, 2 adaptive (late frames are not held back)
+    // Frame interpolation (gx_present.h gx_interp_*): in-between pictures of the last two game frames
+    // on displays faster than 60 Hz, at most interpRate a second (0: the display's refresh rate)
+    bool frameInterpolation = false;
+    int interpRate = 0;
     bool showFps = false;        // frame rate on screen
     bool notifications = true;   // short on-screen messages (screenshot saved, controller connected...)
     bool menuHint = true;        // "F1: settings" at start until the menu was opened once
@@ -131,6 +135,19 @@ struct HostConfig {
     int testMsaaFrame = -1;      // --test-msaa F:N: switch MSAA to N samples after frame F
     int testMsaaSamples = 1;
     int testWidescreenFrame = -1;  // --test-widescreen F: switch native widescreen on/off after frame F
+    // Frame interpolation test switches (host.cpp; --frame-interp RATE sets frame_interpolation=1 and
+    // frame_interpolation_rate=RATE in an automated run): --interp-shots F0:F1:K writes, for each game
+    // frame F0..F1, the K - 1 in-between pictures before it (shots/ip_<frame before>_<k>.png, at
+    // k / K of the way) and the frame itself (shots/ip_<frame>_0.png), with the interpolation counts
+    // of the frame in mmxcm.log (any run, also with --turbo); --interp-log FILE writes every picture
+    // shown (time, game frame, blend position, blended or the display copy) as CSV. (K = 1: the
+    // counts only, no pictures.)
+    int interpShotFrom = -1;
+    int interpShotTo = -1;
+    int interpShotSteps = 0;
+    std::string interpLog;
+    int testFfFrom = -1;         // --test-ff F0:F1: the fast-forward key held for frames F0..F1
+    int testFfTo = -1;
     std::string glyphs;          // --glyphs SET|FAMILY: the button prompts (also in automated runs)
     std::string glyphSheet;      // --glyph-sheet DIR: write the patched prompt images and quit
     std::string testPadFamily;   // --test-pad-family F: the device used last reads as family F
