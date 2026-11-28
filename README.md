@@ -117,15 +117,15 @@ switched live with Apply or when the menu closes), multisample anti-aliasing
 (MSAA off, 2x, 4x or 8x; switched live together with the internal resolution),
 the aspect ratio (4:3 or native 16:9 widescreen, each kept in shape,
 stretched to the window or at an integer multiple of the internal height),
-the screen filter (bilinear,
+the 16:9 HUD (centred or at the screen edges), the screen filter (bilinear,
 nearest, or area for clean downscaling), brightness and gamma of the window
 picture, anisotropic filtering and the console display filter. Their
 `settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`),
 `fullscreen_resolution` (`1920x1080@60`, empty = desktop), `msaa` (1 = off,
-2, 4 or 8), `integer_scale`, `widescreen` (0 / 1),
-`screen_filter` (`bilinear` / `nearest` / `area`), `brightness` and `gamma`
-(percent), `anisotropy` (1 = off, 2 … 16), `vsync` (0 off, 1 on, 2
-adaptive). Every default is the original presentation; the screen filter,
+2, 4 or 8), `integer_scale`, `widescreen` (0 / 1), `widescreen_hud`
+(`center` / `edges`), `screen_filter` (`bilinear` / `nearest` / `area`),
+`brightness` and `gamma` (percent), `anisotropy` (1 = off, 2 … 16), `vsync`
+(0 off, 1 on, 2 adaptive). Every default is the original presentation; the screen filter,
 aspect ratio, brightness and gamma act on the window only, never on
 screenshots (MSAA, the internal resolution and anisotropic filtering change
 the rendered picture, so screenshots show them). MSAA smooths polygon edges
@@ -145,7 +145,8 @@ Native 16:9 (`widescreen=1`, the 16:9 entries of the aspect ratio) draws the
 at the sides (Hor+; the picture is 854x448 times the internal resolution).
 The game itself still sees its 640x448 screen, so game logic, input, saves
 and Action Replay codes are unaffected. Menus, the HUD, text, movies, logos
-and the title and chapter cards stay 4:3 in the centre; full-screen panels
+and the title and chapter cards stay 4:3 in the centre (the HUD can move to
+the screen edges instead, see below); full-screen panels
 (fades, flashes, letterbox bars, the battle's dimming, the Action Trigger
 frame's bars, the battle's message bands) reach across the whole width, and
 the screen effects made from the picture (blur, glare, focus, heat haze, the
@@ -160,6 +161,31 @@ keeps the chosen one, which comes back with the 4:3 picture). The sides show
 what the 4:3 picture hid: cut-scene actors waiting just off screen, a backdrop
 or room edge that ends there, 2D effects anchored to 3D positions that stop at
 the 4:3 edge (damage numbers, markers).
+
+The 16:9 HUD (`widescreen_hud`) is `center` by default: the HUD stays in the
+4:3 middle as on the console, the picture exactly as before. With `edges` the
+HUD parts that belong to a screen edge move outward with it by the width of
+the side (107 pixels of the 854 wide picture), so the HUD frames the wider 3D
+view: in battles the party status panel (and the back-up members and the
+"change" label above it) to the left, the turn order bar with its cursors to
+the right, the command navigator (with its Action Trigger entry) to the top
+right, and in a Final Strike its navigator to the top right and the title,
+timer, hit and damage counters to the top left; in the field the minimap
+(frame, map and marks) to the bottom right and the area name, right-aligned,
+to the right edge of its full-width band. Everything drawn over a character
+or enemy (damage numbers, gauges, cursors, lock-on marks) stays with the 3D
+view; dialogue and message windows, the battle and field menus, the item and
+member lists, shops, the area map, the analyzer, the Action Trigger screens,
+results, title, cut scenes and their subtitles and every other full-screen 2D
+screen stay centred, and full-width bands (the attack names, help bands,
+fades) keep spanning the picture. The battle command menu and the Sub Tank
+box below it are menus too and stay centred: in 4:3 and with `center` they
+sit flush above the status panel, with `edges` the panel moves out to the
+left edge and they stay where they were, 107 pixels further right. It
+switches at once and does not change the 4:3 picture. With `edges` the corners of the 16:9 picture are where the HUD
+is, so the GBA radar's corner picture covers the minimap (bottom right) and
+the battle display as it does in 4:3; with `center` they are mostly beside the
+HUD.
 
 The Audio tab has the master volume (`volume`, percent), the volumes of the
 parts of the sound on top of it (`music_volume`, `sfx_volume`,
@@ -540,7 +566,9 @@ controller layer in the Controls tab):
   is not seen by the game while the GBA is there).
 - `gba_overlay_corner` (`top_left`, `top_right` (default), `bottom_left`,
   `bottom_right`; in the field the bottom right corner covers the minimap,
-  in battles every corner covers part of the battle display),
+  in battles every corner covers part of the battle display; in 16:9 the
+  same with `widescreen_hud=edges`, with `center` the 16:9 corners are mostly
+  beside the HUD),
   `gba_overlay_scale` (0: automatic, the largest whole multiple up to a
   quarter of the picture height, at least 1x; 1 to 4; every size is at most
   half the picture's width and height, so 3x needs a 1440×960 picture and 4x
@@ -689,6 +717,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--aniso N` | anisotropic filtering N (also in automated runs) |
 | `--msaa N` | MSAA with N samples (2, 4 or 8; also in automated runs; lowered like the `settings.ini` value when the card or the 512 MB limit does not allow it) |
 | `--widescreen` | native 16:9 (as `widescreen=1`; also in automated runs, whose screenshots are then 854x448 times the internal resolution) |
+| `--widescreen-hud MODE` | test switch: `widescreen_hud` for this run (`center` or `edges`), also in automated runs |
 | `--test-rescale F:S` | switch the internal resolution to S after frame F (the live change of the settings menu) |
 | `--test-msaa F:N` | switch MSAA to N samples (1 = off) after frame F (the live change of the settings menu; with `--test-rescale` at the same frame both change in one step, as with Apply; N is lowered like `--msaa` to a level the menu offers) |
 | `--test-widescreen F` | switch native widescreen on (off with `--widescreen`) after frame F (the live change of the settings menu) |

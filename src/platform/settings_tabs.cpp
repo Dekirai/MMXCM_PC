@@ -533,7 +533,9 @@ void draw_gba(HostConfig& c) {
         }
         const char* cornerTip = "Where the radar picture sits. In the field the bottom right corner covers the "
                                 "minimap; in battles (with Only in the field off) every corner covers part of the "
-                                "battle display. In exclusive fullscreen the window's radar shows here as well.";
+                                "battle display. In 16:9 that holds with the HUD at the screen edges; with the centred "
+                                "HUD the corners of the 16:9 picture lie mostly beside it. In exclusive fullscreen the "
+                                "window's radar shows here as well.";
         row("Corner", cornerTip);
         static const char* const corners[] = {"Top left", "Top right", "Bottom left", "Bottom right"};
         if (combo("##gbacorner", c.gbaCorner, corners, 4, cornerTip)) settings::changed("gba_overlay_corner");

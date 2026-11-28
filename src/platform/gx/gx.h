@@ -195,9 +195,12 @@ f32 gx_ws_width();
 f32 gx_ws_off();
 // Hints for the draws that follow, until gx_ws_hint(GX_WS_HINT_NONE), for 2D the GX layer cannot
 // tell apart by itself: a textured full-screen layer that spans the whole wide screen (SNAP), or
-// 2D anchored to the 3D view that may reach into the side columns (UNCLIPPED). Nothing without the
-// option.
-enum { GX_WS_HINT_NONE = 0, GX_WS_HINT_SNAP = 1, GX_WS_HINT_UNCLIPPED = 2 };
+// 2D anchored to the 3D view that may reach into the side columns (UNCLIPPED), and HUD that belongs
+// to the left or right screen edge (LEFT, RIGHT; game code tags draw commands with hud_edge,
+// engine.h): with widescreen_hud=edges moved outward with that edge by the side columns' width (2D
+// spanning the whole screen and 3D in the full viewport excepted), with widescreen_hud=center as
+// NONE. Nothing without the option.
+enum { GX_WS_HINT_NONE = 0, GX_WS_HINT_SNAP = 1, GX_WS_HINT_UNCLIPPED = 2, GX_WS_HINT_LEFT = 3, GX_WS_HINT_RIGHT = 4 };
 void gx_ws_hint(int hint);
 // Port specific, the button prompts (gx_glyphs.h): set_texture names every TPL image (its chunk's
 // name2id name, the image index, its size and the language of the archives loaded), and the

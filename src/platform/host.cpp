@@ -1560,6 +1560,7 @@ int main(int argc, char** argv) {
         else if (a == "--aniso") aniso = std::atoi(next().c_str());
         else if (a == "--msaa") msaa = std::atoi(next().c_str());
         else if (a == "--widescreen") widescreen = true;
+        else if (a == "--widescreen-hud") optionSwitches.emplace_back("widescreen_hud", next());
         else if (a == "--test-widescreen") g_config.testWidescreenFrame = std::atoi(next().c_str());
         // test switches for the controller detection and the button prompts (input.cpp)
         else if (a == "--glyphs") g_config.glyphs = next();

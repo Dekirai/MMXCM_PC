@@ -122,7 +122,10 @@ void stage_name(task_st* t) {
         break;
     default: break;
     }
+    // (port, widescreen_hud=edges: the name, right-aligned, with the right screen edge)
+    hud_edge(kHudRight);
     disp_stage_name(160.0f, 24.0f, 0.0f, 48.0f, alpha);
+    hud_edge(kHudNone);
     // a full-width band behind the name, fading in from the left
     const s32 h = height;
     const f32 top = static_cast<f32>(60 - h), bottom = static_cast<f32>(h + 60);

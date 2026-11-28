@@ -123,8 +123,8 @@ std::string mode_text(const SDL_DisplayMode& m) {
 // ---- Graphics
 
 const char* const kGraphicsKeys[] = {"fullscreen", "fullscreen_mode", "fullscreen_resolution", "width", "height",
-                                     "vsync", "scale", "stretch", "integer_scale", "widescreen", "screen_filter",
-                                     "brightness", "gamma", "anisotropy", "msaa", "deflicker"};
+                                     "vsync", "scale", "stretch", "integer_scale", "widescreen", "widescreen_hud",
+                                     "screen_filter", "brightness", "gamma", "anisotropy", "msaa", "deflicker"};
 
 void reset_graphics() {
     HostConfig& c = host_config();
@@ -318,13 +318,14 @@ void draw_picture() {
                         static_cast<unsigned>(gx_target_bytes(g_pendingScale, g_pendingMsaa, wide) >> 20));
 
     // The picture's shape (4:3 or native 16:9) and how it fills the window. 16:9 renders more of the
-    // 3D scene at the sides (the same height, Hor+); menus, the HUD, movies and title cards stay 4:3
-    // in the centre. It switches at once (the render targets change width between frames).
+    // 3D scene at the sides (the same height, Hor+); menus, movies and title cards stay 4:3 in the
+    // centre, the HUD too or at the screen edges (widescreen_hud). It switches at once (the render
+    // targets change width between frames).
     const char* aspectTip = "4:3 like the console's display, or native 16:9 widescreen: the 3D scene is drawn wider "
-                            "(more at the sides, the same height) while menus, the HUD and movies stay 4:3 in the "
-                            "centre. Each can be stretched to the window or shown at a whole multiple of the "
-                            "internal height (even scaling of every line; the picture can be smaller than the "
-                            "window).";
+                            "(more at the sides, the same height) while menus and movies stay 4:3 in the centre "
+                            "(the HUD as set below). Each can be stretched to the window or shown at a whole "
+                            "multiple of the internal height (even scaling of every line; the picture can be smaller "
+                            "than the window).";
     row("Aspect ratio", aspectTip);
     static const char* const aspects[] = {"4:3 (original)", "4:3, stretch to window", "4:3, integer scale",
                                           "16:9 widescreen (Hor+)", "16:9, stretch to window", "16:9, integer scale"};
@@ -362,6 +363,18 @@ void draw_picture() {
         ImGui::EndCombo();
     }
     tip(aspectTip);
+
+    // 16:9 only: the HUD in the centred 4:3 picture as on the console, or moved outward with its screen
+    // edge so the wider 3D view is framed by it (gx.h gx_ws_hint, engine.h hud_edge). Live.
+    const char* hudTip = "16:9 only. Centred keeps the HUD in the 4:3 middle as on the console. At the screen "
+                         "edges moves the battle status panel, the turn order bar, the command and Final Strike "
+                         "navigators, the area name and the field minimap outward to the edges of the 16:9 "
+                         "picture. Menus, messages, shops, results and cut scenes stay centred either way.";
+    row("16:9 HUD", hudTip);
+    static const char* const huds[] = {"Centred (4:3)", "At the screen edges"};
+    ImGui::BeginDisabled(!c.widescreen);
+    if (combo("##widescreenhud", c.widescreenHud, huds, 2, hudTip)) settings::changed("widescreen_hud");
+    ImGui::EndDisabled();
 
     const char* filterTip = "How the picture is scaled to the window. Bilinear is smooth, Nearest keeps sharp "
                             "pixel edges, Area averages all covered pixels. For anti-aliasing use Area with an "

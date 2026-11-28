@@ -119,7 +119,6 @@ s32 minimap_flag_on2(s16 a1, s16 a2);
 s32 minimap_flag_on(s16 a1);
 s32 disp_minimap_2d_cocpit(u8* a1);
 s32 disp_minimap_3d(u8* a1);
-void minimap(task_st* a1);
 void make_minimap(task_st* a1);
 s32 last_door_flg_clear();
 f32 last_door_flg_seton(s32 a1);

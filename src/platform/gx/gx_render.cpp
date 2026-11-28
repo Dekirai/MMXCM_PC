@@ -336,6 +336,11 @@ void main() {
 //              coordinates follow so the copy stays screen-locked; the whole copy turned on a quad
 //              (the encounter swirl) is drawn as the whole wide copy turned
 //   stretch    a single upright quad from edge to edge of either kind: stretched over the wide EFB
+// HUD anchored to a screen edge (gx_ws_hint LEFT / RIGHT, honoured with widescreen_hud=edges only):
+// a 2D draw that does not span the whole screen is placed unclipped and moved with its edge by the
+// side columns' width (shift: -g_off left, so the game's x 0 is the wide EFB's x 0; +g_off right);
+// a sub viewport (the minimap window) moves the same way, clipped to the moved 640 columns. Draws
+// that span the whole screen (fades, bands) and 3D in the full viewport keep the placements above.
 // (Reached only with the option on: off, every draw goes through the original path.)
 enum WideClass { kWide, kCenter, kUnclipped, kSnap, kCopy, kStretch };
 const char* const kWideClassNames[] = {"wide", "center", "unclipped", "snap", "copy", "stretch"};
@@ -345,6 +350,7 @@ struct Placement {
     int sc[4];
     f32 proj[16];
     int cls;
+    int shift;   // HUD anchored to a screen edge: logical pixels added to the centred placement
     bool blank;  // the side columns go back to the clear colour first (blank_sides)
 };
 std::vector<Vertex> g_wideVertices;
@@ -394,6 +400,22 @@ void for_each_shape(int primitive, int count, F f) {
         break;
     default: break;
     }
+}
+
+// The draw reaches both edges of the 640x448 screen (2D in the full viewport): a full width panel,
+// which a HUD anchor does not move.
+bool spans_screen(const Vertex* v, int count) {
+    f32 x0 = 1e30f, x1 = -1e30f;
+    for (int i = 0; i < count; ++i) {
+        const int m = static_cast<int>(v[i].mtxIdx + 0.5f);
+        if (m < 0 || m >= 10) return false;
+        const f32* r = g.posMtx[m];
+        const f32 x = r[0] * v[i].pos[0] + r[1] * v[i].pos[1] + r[2] * v[i].pos[2] + r[3];
+        const f32 gx = (g.proj[0] * x + g.proj[3] + 1.0f) * 320.0f;
+        x0 = std::min(x0, gx);
+        x1 = std::max(x1, gx);
+    }
+    return x0 <= 1.0f && x1 >= 639.0f;
 }
 
 // A single quad over the whole 640x448 screen (2D in the full viewport).
@@ -541,19 +563,19 @@ int snap_vertices(int primitive, const Vertex*& v, int count, int cls) {
 }
 
 // The scissor's x range placed: kWide keeps edges near the screen's at the wide EFB's; the centred
-// kinds move it into the centre (kCenter: clipped to the centre columns); the others make the whole
-// screen the whole wide EFB.
-void place_scissor(int cls, int* sc) {
+// kinds move it into the centre (kCenter: clipped to the centre columns), HUD anchored to a screen
+// edge by shift more (Placement::shift); the others make the whole screen the whole wide EFB.
+void place_scissor(int cls, int* sc, int shift) {
     const int off = g_off, x0 = sc[0], x1 = sc[0] + sc[2];
-    int n0 = x0 + off, n1 = x1 + off;
+    int n0 = x0 + off + shift, n1 = x1 + off + shift;
     switch (cls) {
     case kWide:  // (the battle shadow pass: 2..638 -> 2..W-2)
         n0 = x0 <= 8 ? x0 : x0 + off;
         n1 = x1 >= 632 ? x1 + 2 * off : x1 + off;
         break;
     case kCenter:
-        n0 = std::max(n0, off);
-        n1 = std::min(n1, off + kEfbW);
+        n0 = std::max(n0, off + shift);
+        n1 = std::min(n1, off + shift + kEfbW);
         break;
     default:
         if (x0 <= 0 && x1 >= kEfbW) {
@@ -578,13 +600,24 @@ void place_draw(int primitive, const Vertex*& v, int count, Placement& p) {
     const bool fullView = g.viewport[0] == 0.0f && g.viewport[1] == 0.0f && g.viewport[2] == 640.0f &&
                           g.viewport[3] == 448.0f;
     p.blank = false;
+    // HUD anchored to a screen edge (gx_ws_hint): -1 left, 1 right; 0 none, or widescreen_hud=center
+    const int edge = host_config().widescreenHud != 1 ? 0
+                     : g_hint == GX_WS_HINT_LEFT  ? -1
+                     : g_hint == GX_WS_HINT_RIGHT ? 1
+                                                  : 0;
+    bool anchored = false;
     int cls;
     if (!screen2d) {
         cls = fullView ? kWide : kCenter;
+        anchored = edge != 0 && cls == kCenter;
         // (a 3D view: the field shadow pass's ortho draws its shadow blobs in menu frames too)
         if (cls == kWide && !ortho) g_wideDrawn = g_clears;
     } else if (!fullView) {
         cls = kCenter;
+        anchored = edge != 0;
+    } else if (edge != 0 && !spans_screen(v, count)) {
+        cls = kUnclipped;
+        anchored = true;
     } else if (g_hint == GX_WS_HINT_UNCLIPPED) {
         cls = kUnclipped;
     } else {
@@ -616,10 +649,11 @@ void place_draw(int primitive, const Vertex*& v, int count, Placement& p) {
         }
     }
     p.cls = cls;
-    if (cls != kCenter) g_sidesDrawn = g_clears;
+    p.shift = anchored ? edge * g_off : 0;
+    if (cls != kCenter || anchored) g_sidesDrawn = g_clears;
     const f32 off = static_cast<f32>(g_off), wide = static_cast<f32>(g_efbW);
     if (cls == kCenter || cls == kUnclipped) {
-        p.vp[0] += off;
+        p.vp[0] += off + static_cast<f32>(p.shift);
     } else {
         p.vp[2] = wide;
         if (cls == kWide) {
@@ -632,7 +666,7 @@ void place_draw(int primitive, const Vertex*& v, int count, Placement& p) {
                 p.proj[2] *= k;
         }
     }
-    place_scissor(cls, p.sc);
+    place_scissor(cls, p.sc, p.shift);
 }
 
 // The side columns of the wide EFB back to the copy clear's colour (Placement::blank), colour only:
@@ -881,8 +915,8 @@ void render_draw(int primitive, const Vertex* v, int count) {
         sc = placed.sc;
         proj = placed.proj;
         if (trace)
-            log_info("  widescreen: %s, viewport x %.1f w %.1f, scissor x %d w %d", kWideClassNames[placed.cls], vp[0],
-                     vp[2], sc[0], sc[2]);
+            log_info("  widescreen: %s%s, viewport x %.1f w %.1f, scissor x %d w %d", kWideClassNames[placed.cls],
+                     placed.shift < 0 ? " left" : placed.shift > 0 ? " right" : "", vp[0], vp[2], sc[0], sc[2]);
     }
     GLenum mode;
     const Vertex* data = v;

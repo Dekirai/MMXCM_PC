@@ -289,6 +289,37 @@ change):
   bars, the encounter zoom before it turns) is left as it is and stretched by
   the wide viewport.
 
+HUD at the screen edges (`widescreen_hud=edges`; `center`, the default, never
+reaches this): HUD parts that belong to a screen edge are tagged by game code
+with `hud_edge(kHudLeft / kHudRight / kHudNone)` (engine.h) around the calls
+that queue their draw commands. `alloc_cmd` keeps the tag of each pool
+command in a port side table (not game memory; tags are only set with the
+option on and `edges`), and `exec_cmd` draws a tagged command with
+`gx_ws_hint(GX_WS_HINT_LEFT / RIGHT)` (commands it queues while running
+inherit the tag). `place_draw` then gives a 2D draw in the full viewport that
+does not reach both screen edges the unclipped placement moved by -107 (left:
+the game's x 0 is the wide EFB's x 0) or +107 (right) on top of the centring,
+and a draw in a sub viewport (the minimap's 3D window) the center placement
+moved the same way, its scissor clipped to the moved 640 columns. 2D that
+spans the screen (the stage name band, fades) and 3D in the full viewport keep
+their placements, so a tag never stretches or shifts a full-width layer. The
+tagged parts: `battle_cockpit` (btl_cockpit_manual.cpp: the party status panel
+and the back-up members left, the turn order bar right), `disp_navi` (the
+command navigator right, the "change" label over the status panel left),
+`xorder_cursor_disp` (the turn order cursors, also drawn by the battle menus
+and the analyzer: right, restoring the caller's tag), `disp_fs_navi` (the
+Final Strike navigator right, its title, timer and counters left, the marks
+over the characters untagged), the field minimap task (`minimap`,
+minimap_manual.cpp: frame, 3D map and marks right) and the area name of
+`stage_name` (cockpit.cpp: the name right, the band untagged). These generated
+functions moved into `*_manual.cpp` files with the translator's bodies and the
+tags added, so `gen_module.py` skips them. Menus, messages, shops, results,
+the analyzer and the Action Trigger screens are not tagged and stay centred;
+that includes the battle menu tasks (`b_menu_main`, `b_menu_sub_tank`,
+`b_menu_item`), so with `edges` the command menu and the Sub Tank box no
+longer sit flush above the status panel but 107 pixels right of it (tagging
+them left would need those tasks moved into a `btl_menu_manual.cpp`).
+
 Limits: the snap rules decide per draw and frame, so an upright panel that
 slides out over an edge stays with the 4:3 picture while it reaches past the
 edge, but reaches out to the wide edge in a frame where its side lands

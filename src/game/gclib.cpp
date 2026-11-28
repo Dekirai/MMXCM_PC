@@ -168,15 +168,37 @@ namespace {
 MMX_BSS(cmd_st[576], g_cmdPool, 0x804785EC);
 MMX_BSS(cmd_st* [35], g_cmdList, 0x804815EC);
 MMX_BSS(u16, g_cmdCount, 0x805ABBD0);
+// Port: widescreen_hud=edges (hud_edge, engine.h): the screen edge each pool command belongs to,
+// and the edge commands allocated now get (port state, not game memory).
+u8 g_cmdEdge[576];
+s32 g_hudEdge = kHudNone;
 }  // namespace
+
+s32 hud_edge(s32 edge) {
+    const s32 before = g_hudEdge;
+    g_hudEdge = gx_ws_on() && host_config().widescreenHud == 1 ? edge : kHudNone;
+    return before;
+}
 
 void exec_cmd(s32 mode) {
     if (mode) {
+        const cmd_st* pool = &g_cmdPool[0];
         for (int prio = 34; prio >= 0; --prio) {
             for (cmd_st* c = g_cmdList[prio]; c; c = c->next) {
                 if (mode != 2 || prio >= 31 || prio <= 9) {
+                    // (port: HUD at a screen edge; what the command allocates inherits the edge)
+                    const ptrdiff_t i = c - pool;
+                    const s32 edge = i >= 0 && i < 576 ? g_cmdEdge[i] : kHudNone;
+                    if (edge != kHudNone) {
+                        g_hudEdge = edge;
+                        gx_ws_hint(edge == kHudLeft ? GX_WS_HINT_LEFT : GX_WS_HINT_RIGHT);
+                    }
                     c->func(c);
                     x87_drop_results();
+                    if (edge != kHudNone) {
+                        g_hudEdge = kHudNone;
+                        gx_ws_hint(GX_WS_HINT_NONE);
+                    }
                 }
             }
         }
@@ -191,6 +213,7 @@ void entry_cmd(cmd_st* cmd, s16 prio) {
 }
 
 cmd_st* alloc_cmd() {
+    g_cmdEdge[g_cmdCount] = static_cast<u8>(g_hudEdge);
     cmd_st* c = &g_cmdPool[g_cmdCount++];
     if (g_cmdCount >= 576) g_cmdCount = 575;
     return c;

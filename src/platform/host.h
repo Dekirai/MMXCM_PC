@@ -51,6 +51,7 @@ struct HostConfig {
     int anisotropy = 1;          // forced anisotropic texture filtering (1 = off)
     int msaa = 1;                // multisample anti-aliasing of the EFB: 1 (off), 2, 4 or 8 samples
     bool widescreen = false;     // native 16:9 (Hor+): the 3D view wider, the 2D centred (gx_present.h)
+    int widescreenHud = 0;       // 16:9 HUD: 0 centred in the 4:3 picture, 1 at the screen edges (gx.h)
     int vsync = 0;               // 0 off, 1 on, 2 adaptive (late frames are not held back)
     bool showFps = false;        // frame rate on screen
     bool notifications = true;   // short on-screen messages (screenshot saved, controller connected...)

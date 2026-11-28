@@ -105,6 +105,14 @@ void exec_cmd(s32 mode);
 void entry_cmd(cmd_st* cmd, s16 prio);
 cmd_st* alloc_cmd();
 void init_cmd();
+// Port specific, native widescreen with widescreen_hud=edges: the commands allocated from here on
+// belong to the HUD at that screen edge (kHudLeft, kHudRight; kHudNone ends the group). exec_cmd
+// draws them with gx_ws_hint LEFT / RIGHT (gx.h), which moves them outward by the side columns'
+// width. A port side table, not game memory; commands allocated while a tagged one runs inherit
+// its tag. Without the option, or with widescreen_hud=center, nothing is tagged. Returns the edge
+// in effect before (for helpers that draw for several callers: restore it afterwards).
+enum { kHudNone = 0, kHudLeft = 1, kHudRight = 2 };
+s32 hud_edge(s32 edge);
 
 // ---------------------------------------------------------------- controls
 

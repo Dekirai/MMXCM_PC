@@ -229,9 +229,16 @@ const Entry kEntries[] = {
       Apply::Live, true},
      BOOL_KEY(integerScale)},
     {{"widescreen", "0",
-      "Native 16:9 picture (Hor+): more of the scene at the sides; menus, HUD and movies stay 4:3 in the centre.",
+      "Native 16:9 picture (Hor+): more of the scene at the sides; menus and movies stay 4:3 in the centre, the "
+      "HUD as set by widescreen_hud.",
       Apply::Live, true},
      BOOL_KEY(widescreen)},
+    {{"widescreen_hud", "center",
+      "HUD with widescreen=1: center (in the 4:3 centre) or edges (battle status, turn order, command help and "
+      "minimap at the screen edges).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"center", "edges"}, c.widescreenHud); },
+     [](const HostConfig& c) { return std::string(c.widescreenHud == 1 ? "edges" : "center"); }},
     {{"screen_filter", "bilinear",
       "Scaling of the picture to the window: bilinear, nearest (sharp pixels) or area (smooth downscaling).",
       Apply::Live, true},
