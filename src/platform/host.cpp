@@ -8,6 +8,7 @@
 #include "platform/achievements.h"
 #include "platform/audio.h"
 #include "platform/bossrush.h"
+#include "platform/cheats.h"
 #include "platform/difficulty.h"
 #include "platform/disc_image.h"
 #include "platform/discord_presence.h"
@@ -114,6 +115,7 @@ int g_testMenuFrame = -1;  // --open-settings: paused menu frames so far (-1: no
 int g_testDialogFrame = -1;  // --test-quickload-dialog: paused frames of the confirmation so far
 int g_testPopupFrame = -1;   // --test-load-popup: paused frames of the settings menu so far
 int g_testExtrasFrame = -1;  // --test-extras: paused frames of the settings menu so far
+int g_testCheatsFrame = -1;  // --test-cheats: paused frames of the settings menu so far
 bool g_pauseKey = false;   // paused with the pause key
 bool g_focused = true;     // the window has the keyboard focus (as far as focus events said)
 bool g_backHeld = false;   // Back is held as the GBA radar's layer button (the menu opens on release)
@@ -1111,6 +1113,40 @@ void test_extras_frame() {
     }
 }
 
+// --test-cheats F: after frame F the settings menu opens at the Cheats tab (host_frame): window
+// pictures of its top, middle and end, of the Extras tab's notes (achievements, boss rush), then
+// every code is switched off (All off) and the page shown again before the menu closes.
+void test_cheats_frame() {
+    const int frame = g_testCheatsFrame++;
+    auto shot = [](const char* name) {
+        save_window_shot(std::string("cheats_") + name + ".png");
+        log_info("test: cheats_%s.png written", name);
+    };
+    switch (frame) {
+    case 0: settings_menu::test_action("cheats"); break;
+    case 8: shot("top"); break;
+    case 10: settings_menu::test_action("cheats_mid"); break;
+    case 18: shot("middle"); break;
+    case 20: settings_menu::test_action("cheats_end"); break;
+    case 28: shot("end"); break;
+    case 30: settings_menu::test_action("extras"); break;
+    case 38: shot("extras"); break;
+    case 40: settings_menu::test_action("extras_rush"); break;
+    case 48: shot("bossrush"); break;
+    case 50:
+        // "All off" (with --test-save: enabled.ini is written)
+        cheats::reset();
+        settings_menu::test_action("cheats");
+        break;
+    case 58: shot("off"); break;
+    case 60:
+        overlay::close_menu();
+        g_testCheatsFrame = -1;
+        break;
+    default: break;
+    }
+}
+
 // The first key bound to a hotkey, pressed and released (test switches).
 void press_hotkey(int hotkey) {
     const u16 sc = g_config.controls.hotkeys[hotkey][0];
@@ -1138,6 +1174,7 @@ void pause_loop() {
         if (g_testDialogFrame >= 0) test_dialog_frame();
         if (g_testPopupFrame >= 0) test_popup_frame();
         if (g_testExtrasFrame >= 0) test_extras_frame();
+        if (g_testCheatsFrame >= 0) test_cheats_frame();
         bossrush::test_paused_frame();
         // about 60 Hz while paused (with VSync the swap waits already, a minimized window does
         // not), slower while in the background
@@ -1342,6 +1379,10 @@ void host_frame() {
     if (g_config.testExtras >= 0 && g_frames == static_cast<u32>(g_config.testExtras) && overlay::enabled()) {
         overlay::open_menu();
         g_testExtrasFrame = 0;
+    }
+    if (g_config.testCheats >= 0 && g_frames == static_cast<u32>(g_config.testCheats) && overlay::enabled()) {
+        overlay::open_menu();
+        g_testCheatsFrame = 0;
     }
     apply_pending_actions();
     update_battle();
@@ -2007,6 +2048,11 @@ int main(int argc, char** argv) {
             g_config.testExtras = std::atoi(next().c_str());
             g_config.testSettings = true;
         }
+        else if (a == "--cheats") g_config.cheatsDir = next();
+        else if (a == "--test-cheats") {
+            g_config.testCheats = std::atoi(next().c_str());
+            g_config.testSettings = true;
+        }
         else if (a == "--window-shot-at") {
             const std::string v = next();
             const size_t colon = v.find(':');
@@ -2147,6 +2193,7 @@ int main(int argc, char** argv) {
     quicksave::init();
     achievements::init();
     bossrush::init();
+    cheats::init();
     if (!g_config.interpLog.empty()) {
         g_interpCsv = std::fopen(g_config.interpLog.c_str(), "w");
         if (g_interpCsv) std::fprintf(g_interpCsv, "time_ms,frame,alpha,blended,shows_ms\n");

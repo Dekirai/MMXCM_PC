@@ -4,6 +4,7 @@
 // changed. Changed keys are saved when the menu closes.
 #include "common/log.h"
 #include "platform/gx/gx_present.h"
+#include "platform/cheats.h"
 #include "platform/host.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
@@ -493,6 +494,7 @@ const Tab kTabs[] = {
     {"Controls", draw_controls, controls_menu::reset_page, controls_menu::reset},
     {"Gameplay", settings_tabs::draw_gameplay, settings_tabs::reset_gameplay, settings_tabs::reset_gameplay},
     {"Extras", settings_tabs::draw_extras, settings_tabs::reset_extras, settings_tabs::reset_extras},
+    {"Cheats", cheats::draw_tab, cheats::reset, cheats::reset},
     {"About", settings_tabs::draw_about, nullptr, nullptr},
 };
 constexpr int kTabCount = static_cast<int>(sizeof(kTabs) / sizeof(kTabs[0]));
@@ -623,6 +625,10 @@ void test_action(const char* action) {
                                      : name == "extras_list"   ? 2
                                                                : 3);
         name = "extras";
+    }
+    if (name == "cheats_mid") {
+        cheats::test_scroll(0.45f);
+        name = "cheats";
     }
     for (int i = 0; i < kTabCount; ++i)
         if (i != kControlsTab && SDL_strcasecmp(name.c_str(), kTabs[i].name) == 0) {

@@ -66,10 +66,11 @@ void draw(float dpi);
 void closed();
 // The "keep this display mode?" confirmation runs (the fullscreen hotkeys wait meanwhile).
 bool confirm_open();
-// --open-settings: "graphics", "audio", "keyboard", "gamepad", "hotkeys", "gameplay", "extras", "about"
+// --open-settings: "graphics", "audio", "keyboard", "gamepad", "hotkeys", "gameplay", "extras", "cheats", "about"
 // select a page ("<page>_end" scrolled to its end, "gameplay_gba" to the GBA radar's section,
 // "extras_stats" / "extras_rush" / "extras_list" / "extras_bosses" to the statistics / the boss rush /
-// the end of the achievement list / its story bosses);
+// the end of the achievement list / its story bosses; "cheats", "cheats_mid", "cheats_end" the
+// Cheats tab at its top, middle and end);
 // "capture_walk" and "capture_pad_z" also start waiting for a binding (controls_menu.cpp).
 void test_action(const char* action);
 }  // namespace settings_menu

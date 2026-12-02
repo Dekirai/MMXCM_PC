@@ -27,6 +27,7 @@
 #include "game/game.h"
 #include "game/memory.h"
 #include "game/subsystems.h"
+#include "platform/cheats.h"
 #include "platform/discord_presence.h"
 #include "platform/host.h"
 #include "platform/menu_ui.h"
@@ -354,6 +355,7 @@ struct Battle {
     TaskFunc lastFunc = nullptr;
     u8 lastPhase = 0;
     int battleId = -1;  // event battle (current table), -1 none
+    bool cheated = false;  // a cheat was on during the battle: its feats do not count
 };
 Battle g_battle;
 bool g_hadGamemain = false;
@@ -578,7 +580,8 @@ void measure(const Def& d, double& value, double& target) {
 }
 
 void check_unlocks() {
-    if (!tracking()) return;
+    // (while a cheat is on nothing unlocks; the statistics keep counting)
+    if (!tracking() || cheats::active()) return;
     bool unlocked = false;
     for (int i = 0; i < kDefCount; ++i) {
         if (!g_unlocked[i].empty()) continue;
@@ -649,7 +652,7 @@ void battle_decide(u32 work, bool partyFell) {
     if (r.first.empty()) r.first = now_text();
     if (r.bestFrames <= 0 || b.frames < r.bestFrames) r.bestFrames = b.frames;
     g_stats.bosses += 1;
-    if (kBosses[boss].chapter) {
+    if (kBosses[boss].chapter && !b.cheated) {
         if (!b.damaged) g_flawlessSeen = true;
         if (b.frames < 90.0 * kFrameRate) g_fastSeen = true;
     }
@@ -659,6 +662,7 @@ void battle_decide(u32 work, bool partyFell) {
 void battle_frame(const Scan& k, bool count) {
     Battle& b = g_battle;
     if (!b.active) battle_start(count);
+    if (cheats::active()) g_battle.cheated = true;
     const u32 work = battle_work();
     if (!work) return;
     task_st* core = k.core;
@@ -980,6 +984,8 @@ void draw_achievements() {
     draw_options();
     if (!host_config().achievements)
         ImGui::TextColored(kWarnColor, "Tracking is off: nothing new is counted or unlocked.");
+    else if (cheats::active())
+        ImGui::TextColored(kWarnColor, "A cheat is on (Cheats tab): nothing unlocks until every code is off.");
     if (!ImGui::BeginTable("achievements", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) return;
     ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 1.0f);
     ImGui::TableSetupColumn("state", ImGuiTableColumnFlags_WidthFixed, 190.0f * dpi);

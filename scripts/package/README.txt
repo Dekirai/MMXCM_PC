@@ -116,6 +116,7 @@ closes it and saves the changes in settings.ini.
   difficulty and the radar change the game itself (the radar as a GBA on a
   console does).
   Extras: achievements and play statistics, and the boss rush (below).
+  Cheats: Action Replay and Gecko codes from the cheats folder (below).
   About: version, graphics card, buttons that open the game data, save,
   screenshot and log folders and settings.ini, and the current controls.
 All keys are also explained in settings.ini itself.
@@ -216,9 +217,28 @@ The boss rush (Extras, from the title screen) fights the story bosses in
 story order back to back with the party of your quick save or autosave
 (make one with F5 in the field), the bosses of the chapters that save has
 cleared, with a timer per boss, a results window and best times
-(save\bossrush.json; kept only at Normal difficulty). It never touches
-the memory card, the quick saves or your story; afterwards the title screen
-comes back.
+(save\bossrush.json; kept only at Normal difficulty and without cheats). It
+never touches the memory card, the quick saves or your story; afterwards the
+title screen comes back.
+
+Cheats
+------
+Settings menu, Cheats: Action Replay and Gecko codes, run as Dolphin runs
+them. No codes come with the game: put code files into the folder cheats
+next to the executable (Open folder creates it, Reload reads it again):
+- a Dolphin game INI such as GXRP08.ini (Dolphin's GameSettings folder) with
+  [ActionReplay] and [Gecko] codes, or
+- a .txt file: a line "$Name" for each code, its lines "XXXXXXXX YYYYYYYY"
+  below it (Action Replay).
+The codes must be for the European version of the game (GXRP08). Only
+decrypted codes run; encrypted Action Replay codes (XXXX-XXXX-XXXXX), master
+codes and Gecko codes with PowerPC assembly (C2, F2...) are listed as not
+supported. Tick a code to switch it on; the ticks are kept in
+cheats\enabled.ini. Cheats can break save files and the story's progress:
+keep a copy of the save folder and save to another slot while you try a
+code. While any code is on, achievements do not unlock and the boss rush
+keeps no best times. Codes that reach the battle's data through a pointer do
+nothing in this port.
 
 Saves, screenshots and logs
 ---------------------------

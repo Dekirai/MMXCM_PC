@@ -1,6 +1,7 @@
 // main.o: startup, main loop, soft reset and disc error handling.
 #include "game/ar_codes.h"
 #include "game/game.h"
+#include "platform/cheats.h"
 #include "platform/host.h"
 #include "platform/perf.h"
 
@@ -265,5 +266,7 @@ int game_main() {
             static bool loaded = ar_load(host_config().arFile);
             if (loaded) ar_run();
         }
+        // the codes switched on in the settings menu's Cheats tab, at the same point
+        if (cheats::active()) cheats::run();
     }
 }

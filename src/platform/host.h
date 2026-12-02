@@ -216,6 +216,11 @@ struct HostConfig {
     int testDifficultyFrame = -1;
     std::string testDifficultyName;
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
+    // Cheats (cheats.cpp): --cheats DIR reads the codes from DIR instead of cheats/ beside the
+    // executable, and in an automated run uses the codes DIR/enabled.ini switches on (else automated
+    // runs never run a remembered code); --test-cheats F opens the Cheats tab after frame F (pictures).
+    std::string cheatsDir;
+    int testCheats = -1;
     std::vector<std::pair<int, std::string>> windowShotsAt;  // --window-shot-at F:FILE: window pictures
 };
 

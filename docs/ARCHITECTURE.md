@@ -997,6 +997,60 @@ while `gamemain` runs, below the frame rate display (overlay
 `osd_bottom_left`; the unlock popup uses `osd_bottom_right`, the
 fast-forward mark). Best times go to `save/bossrush.json`.
 
+## Cheats
+
+`platform/cheats.cpp` reads the `.ini` and `.txt` files of `cheats/` beside
+the executable (`--cheats DIR` for tests): Dolphin game INI sections
+`[ActionReplay]` and `[Gecko]` (other sections, `_Enabled` lists and
+`[OnFrame]` patches are skipped), `$Name [author]`, `*` notes and
+`XXXXXXXX YYYYYYYY` lines; a `.txt` file starts in the Action Replay
+section, as `--ar` files. Each code is checked once (`ar_check`,
+`gecko_check`): encrypted lines, bad lines and code types the engine does
+not run make it "not supported" and its checkbox disabled. The codes
+switched on are kept as `[file]` + `AR: name` / `Gecko: name` lines in
+`cheats/enabled.ini` (written through a temporary file at every change;
+never in automated runs, except `--test-save` with `--cheats`). Automated
+runs read the folder but switch nothing on, unless `--cheats DIR` names it.
+
+`game_main` (`main.cpp`) runs them after `vsync()`, where the `--ar` codes
+run and Dolphin's patch engine runs both kinds at the VI interrupt: one
+call per drawn frame, only while a code is on (`cheats::active()`), so
+without cheats nothing of it runs. The engine is `game/ar_codes.cpp`:
+
+- Action Replay with Dolphin's semantics (`ar_run_code`, shared with
+  `--ar`).
+- Gecko (`gecko_run_code`) with the code handler's semantics for the types
+  that need no PowerPC code: 00/02/04 writes and fills, 06 string and 08
+  serial writes, 20..2E conditions (16-bit ones with their mask, address
+  bit 0 = an endif first), 40..4C base address and pointer loads, sets and
+  stores (without Gecko registers), CE/DE range checks, E0 / E2 / F0. Bit
+  0x10 of a write or condition makes it relative to the pointer. Every code
+  starts with base address and pointer at 0x80000000 and no open
+  condition (Dolphin runs all Gecko codes as one list; a code that relies
+  on another code's base address does not exist in practice).
+
+All accesses go through `mem<T>`, valid only inside the console's RAM
+window (0x80000000..0x817FFFFF): the battle work, a host buffer, is outside
+it, so pointer codes into it change nothing. The MASTER_WORK header
+(`0x804A2060..0x804A2C94`) is native memory with fields of mixed size; for
+the parts whose sizes are known (the 32-bit words up to `0x804A21A8`, then
+the 16/32-bit fields and option bytes of `game.h` / `field.h` up to
+`0x804A21C7`, and `0x804A21CE`) every access is carried out byte by byte,
+each console byte at the place the port keeps it (byte `k` of a field of
+`n` bytes at `start + n - 1 - k`), so an 8-bit write to an event flag word
+or a 16-bit condition on `g_scenario` act as on the console (`--ar` gets
+the same; 32-bit accesses there are unchanged). An 8/16-bit access to the
+rest of the header (`ar_header_caveat` / `gecko_header_caveat`, found from
+the code's static addresses) is carried out natively and marked in the
+tab. The status block (`0x804A2C94`, big-endian) and DOL data keep the
+console's byte order anyway.
+
+While a code is on, `achievements::check_unlocks` returns at once (the
+statistics keep counting), a battle with a code on marks itself
+(`Battle::cheated`: no flawless / fast boss feat), and a boss rush with a
+code on at any point keeps no best times and reports nothing to the
+achievements (`Run::cheated`).
+
 ## Testing
 
 Runs are scripted: `--input FILE` replays button presses

@@ -22,6 +22,7 @@
 #include "game/sound.h"
 #include "game/subsystems.h"
 #include "platform/achievements.h"
+#include "platform/cheats.h"
 #include "platform/difficulty.h"
 #include "platform/discord_presence.h"
 #include "platform/host.h"
@@ -131,6 +132,9 @@ struct Run {
     // The difficulty changed the fights (difficulty::fights_original false) at some point of the
     // run: its times are not kept as best times.
     bool notOriginal = false;
+    // A cheat was on at some point of the run: no best times, and its feats do not count towards
+    // the achievements.
+    bool cheated = false;
 };
 
 State g_state = State::kIdle;
@@ -285,7 +289,9 @@ void conclude() {
     for (u32 s : r.splits) total += s;
     r.newBest.assign(r.splits.size(), false);
     if (r.notOriginal) log_info("boss rush: not at normal difficulty, the times are not kept as best times");
-    for (size_t i = 0; i < r.splits.size() && i < static_cast<size_t>(defeated) && !r.notOriginal; ++i) {
+    if (r.cheated) log_info("boss rush: a cheat was on, the times are not kept as best times");
+    const bool keep = !r.notOriginal && !r.cheated;
+    for (size_t i = 0; i < r.splits.size() && i < static_cast<size_t>(defeated) && keep; ++i) {
         const int battle = kSteps[r.steps[i]].battle;
         const auto it = g_best.find(battle);
         if (it == g_best.end() || r.splits[i] < it->second) {
@@ -293,7 +299,7 @@ void conclude() {
             r.newBest[i] = true;
         }
     }
-    if (r.finished && !r.notOriginal) {
+    if (r.finished && keep) {
         const auto it = g_bestTotal.find(count);
         r.previousBestTotal = it == g_bestTotal.end() ? 0 : it->second;
         if (it == g_bestTotal.end() || total < it->second) {
@@ -311,7 +317,7 @@ void conclude() {
     a.healed = r.opt.heal;
     a.retries = r.retries;
     a.frames = total;
-    achievements::boss_rush_progress(a);
+    if (!r.cheated) achievements::boss_rush_progress(a);
     log_info("boss rush: %s after %d of %s, %s (frame %u)",
              r.finished ? "finished" : r.aborted ? "ended by a reset" : "lost", defeated,
              bosses_text(static_cast<size_t>(count)).c_str(), time_text(total).c_str(), host_frame_count());
@@ -368,7 +374,7 @@ void battle_over() {
             achievements::RushResult a;
             a.bosses = static_cast<int>(r.current);
             a.listSize = static_cast<int>(r.steps.size());
-            achievements::boss_rush_progress(a);
+            if (!r.cheated) achievements::boss_rush_progress(a);
             return;
         }
         r.finished = true;
@@ -388,6 +394,10 @@ void running_frame() {
         log_info("boss rush: difficulty %s (enemy life energy %d %%, damage %d %%): no best times for this run",
                  difficulty::level_name(host_config().difficulty), difficulty::percent(difficulty::kEnemyHp),
                  difficulty::percent(difficulty::kEnemyDamage));
+    }
+    if (!r.cheated && cheats::active()) {
+        r.cheated = true;
+        log_info("boss rush: a cheat is on: no best times for this run");
     }
     const Tasks k = scan_tasks();
     r.inGame = k.gamemain != nullptr;
@@ -516,6 +526,8 @@ void draw_results(float dpi) {
         ImGui::TextDisabled("Battle time only: from each battle's start to its last blow, without pauses.");
         if (r.notOriginal)
             ImGui::TextColored(menu_ui::kWarnColor, "Not at Normal difficulty: these times are not kept as best times.");
+        if (r.cheated)
+            ImGui::TextColored(menu_ui::kWarnColor, "A cheat was on: these times are not kept as best times.");
         ImGui::Spacing();
         const ImVec2 button(120.0f * dpi, 0.0f);
         if (ImGui::Button("Retry", button)) {
@@ -744,6 +756,9 @@ void draw_extras() {
         ImGui::TextColored(kWarnColor, "Difficulty: %s. Best times are only kept at Normal difficulty (enemy life "
                            "energy and damage at 100 %%; Gameplay, Difficulty).",
                            difficulty::level_name(c.difficulty));
+    if (cheats::active())
+        ImGui::TextColored(kWarnColor, "A cheat is on (Cheats tab): a boss rush keeps no best times and unlocks no "
+                           "achievements while any code is on.");
     ImGui::PopTextWrapPos();
 
     if (ImGui::BeginTable("bossrushbest", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {

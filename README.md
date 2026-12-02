@@ -422,6 +422,10 @@ masked until they unlock) and the play statistics, switches the tracking
 resets both after a confirmation, and starts the boss rush
 (`boss_rush_party`, `boss_rush_heal`) with its best times; see below.
 
+The Cheats tab lists the Action Replay and Gecko codes of the `cheats/`
+folder beside the executable with a checkbox each (kept in
+`cheats/enabled.ini`, not in `settings.ini`); see Cheats below.
+
 The About tab shows the version, the graphics card and OpenGL version, opens
 the game data, save, screenshot and log folders and `settings.ini`, and lists
 the current controls.
@@ -586,12 +590,74 @@ battle; the two battles against the last enemy are two).
   best times per boss and per run length are kept in `save/bossrush.json`,
   only for runs fought entirely with the original enemy life energy and
   damage (`difficulty=normal`, or `custom` with `enemy_hp` and
-  `enemy_damage` at 100; EXP and zenny do not matter). At another
-  difficulty the Extras tab says so and the results window marks the run.
+  `enemy_damage` at 100; EXP and zenny do not matter) and without cheats.
+  At another difficulty, or with a cheat on, the Extras tab says so and the
+  results window marks the run.
 - Nothing of the rush reaches the memory card, the quick save slots or the
   story: the game state from before the rush (the master work area the
   memory card saves) is copied when it starts and put back at the title,
   also after a reset (B + X + Start) during the rush or on its way back.
+
+### Cheats
+
+The Cheats tab (F1) runs Action Replay and Gecko codes, as Dolphin does.
+No codes come with the port: put code files into the folder `cheats/`
+beside the executable (the tab's Open folder button creates and opens it,
+Reload reads the files again):
+
+- a Dolphin game INI, for example `GXRP08.ini` from Dolphin's
+  `GameSettings` folder (Dolphin: right-click the game, Properties, the AR
+  Codes and Gecko Codes tabs, or the user folder `User/GameSettings`), with
+  its `[ActionReplay]` and `[Gecko]` sections: `$Name` lines (a name may end
+  in `[author]`), `*` note lines and the code lines `XXXXXXXX YYYYYYYY`.
+  `[ActionReplay_Enabled]`, `[Gecko_Enabled]` and `[OnFrame]` are ignored:
+  the port's own checkboxes decide;
+- or a text file (`.txt`) with a `$Name` line for each code and its lines
+  below it, as for `--ar` (Action Replay; a `[Gecko]` line switches to
+  Gecko codes).
+
+The codes must be made for this release of the game, the European one
+(`GXRP08`); a file named after another release (`GXRE08.ini`,
+`GXRJ08.ini`) is marked. You can also write your own codes, for example
+`044A2C94 0098967F` sets the zenny to 9,999,999 (the zenny are at
+`0x804A2C94`, the status of character N at `0x804A2CA8 + 212 * N`, X 0 ...
+Axl 6: level, EXP, ..., life energy at +0x0C, weapon energy at +0x18).
+
+The tab lists the codes per file with their author and notes and a
+checkbox each. Codes switched on are kept in `cheats/enabled.ini` and run
+once a frame at the point Dolphin runs them (after the retrace), also
+after the next start. Not supported, and shown so (they cannot be switched
+on): encrypted Action Replay codes (`XXXX-XXXX-XXXXX`; only decrypted
+ones run), Action Replay master codes and zero codes other than "end" and
+"back to normal execution", and Gecko codes that need PowerPC code or the
+code handler (C0, C2, F2/F4 assembly, branches, the on/off switch,
+repeat/goto/subroutines, Gecko registers, memory search). Gecko RAM writes
+and fills, string and serial writes, 16/32-bit conditions, base address
+and pointer codes, address range checks, endif / else and terminators run.
+
+Cheats can break save files and the story's progress (event flags): keep a
+copy of `save/` and save to another slot while you try a code. While any
+code is on, achievements do not unlock (the statistics keep counting; a
+boss beaten without damage or within 90 seconds with a cheat on does not
+count for those two achievements later), and a boss rush during which a
+code was on keeps no best times and counts for no achievement; the Extras
+and Cheats tabs say so. Reset tab, All off and Reset all switch every code
+off.
+
+The port keeps most of the memory the game creates at run time in the PC's
+byte order, so a code works as on the console when it writes a field with
+the field's own size (as codes made for the game usually do). In the
+memory card data's first part (`0x804A2060` … `0x804A2C93`) 8- and 16-bit
+codes act as on the console where the port knows the field sizes
+(`0x804A2060` … `0x804A21C7`: the frame counters, location, game mode,
+event flags and options); elsewhere in that part the tab marks such a code
+("may not act as on the console"). The battle's own data lies outside the
+console's memory window in the port, so codes that reach it through a
+pointer change nothing there.
+
+Automated runs (`--frames`, `--input`, `--turbo`, ...) never run the
+remembered codes, so tests stay the same; `--cheats DIR` reads the codes of
+DIR and its `enabled.ini` for such a run.
 
 ### Game Boy Advance treasure radar
 
@@ -760,6 +826,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |
 | `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |
 | `--ar FILE` | Action Replay codes in Dolphin's text format (`$Name`, then `XXXXXXXX YYYYYYYY` lines), run every frame like Dolphin does; for comparison runs against Dolphin |
+| `--cheats DIR` | test switch: the Cheats tab reads its code files from DIR instead of `cheats/`, and the codes `DIR/enabled.ini` switches on run, also in automated runs (`enabled.ini` is only written in a `--test-save` run); the log names each code that is on (`cheats:`) |
+| `--test-cheats F` | as `--test-settings`; after frame F the settings menu opens at the Cheats tab: window pictures `cheats_top.png`, `cheats_middle.png`, `cheats_end.png`, the Extras tab's notes `cheats_extras.png` and `cheats_bossrush.png`, then All off and `cheats_off.png`, then it closes |
 | `--debug-text`, `--trace-tasks N`, `--trace-draw N`, `--trace-gx N` | development diagnostics (`--trace-gx`: every GX draw of frame N with its blend, TEV and colour state in `mmxcm.log`) |
 | `--check-be` | test switch: logs (`be-check:` in `mmxcm.log`) every native consumer (`draw_poly`, the `disp_*` draw helpers, the matrix and vector library, GX matrix, array, light and texture calls) handed memory the port keeps big-endian (DOL data, archive memory, ...) or a big-endian reader handed native memory (`draw_poly`'s quads and lines: words that look byte-swapped for the order they are read in), once per consumer and caller, with the region, the scene, the callers and the first values read both ways; a summary when the run ends (docs/ARCHITECTURE.md, memory model) |
 | `--force-seed N` | the game's random state is reset to N every frame (comparisons with other runs) |
