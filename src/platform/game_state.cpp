@@ -23,17 +23,43 @@ const TaskFunc kTimedInput[] = {pl00_act_trg, pl01_act_trg, pl02_act_trg, pl03_a
                                 pl05_act_trg, pl06_act_trg, pl07_act_trg, pl08_act_trg,  pl09_act_trg,
                                 b_final_strike};
 
+// The input phases of those tasks (frame_interpolation_timed_inputs): the steps (task +0x18) in which
+// they read the controller, not the intro before them (the camera moving in, the mini game's frame
+// sliding in) and not the attack after them. Action Triggers: X waits for A (step 2) and charges
+// while A is held (3), Zero's commands (4), Axl's target presses (3), Spider's cards (3), Massimo's
+// gauge (3), Marino's stick (4), Cinnamon's buttons (4), the armour forms of X (pl07: 2 and 3,
+// pl08: 3) and Zero (pl09: 3). The Final Strike: target choice and attack presses while its timer
+// runs (step 1; step 2 counts the results).
+struct InputPhase {
+    TaskFunc func;
+    s8 from, ends;  // the first step with presses and the first one after them
+};
+const InputPhase kInputPhases[] = {{pl00_act_trg, 2, 4}, {pl01_act_trg, 4, 5}, {pl02_act_trg, 3, 4},
+                                   {pl03_act_trg, 3, 4}, {pl04_act_trg, 3, 4}, {pl05_act_trg, 4, 5},
+                                   {pl06_act_trg, 4, 5}, {pl07_act_trg, 2, 4}, {pl08_act_trg, 3, 4},
+                                   {pl09_act_trg, 3, 4}, {b_final_strike, 1, 2}};
+
+bool in_pool(const task_st* t) {
+    const std::uintptr_t a = reinterpret_cast<std::uintptr_t>(t);
+    return a >= kTaskPool && a < kTaskPoolEnd;
+}
+const task_st* const kListEnd = reinterpret_cast<const task_st*>(static_cast<std::uintptr_t>(0xFFFFFFFFu));
+
 }  // namespace
 
+bool input_phase() {
+    const task_st* t = G<task_st>(kTaskPool).next;
+    for (int n = 0; n < 256 && in_pool(t) && t->next != kListEnd; ++n, t = t->next) {
+        for (const InputPhase& p : kInputPhases)
+            if (t->func == p.func && t->mode >= p.from && t->mode < p.ends) return true;
+    }
+    return false;
+}
+
 Battle battle() {
-    const auto in_pool = [](const task_st* t) {
-        const std::uintptr_t a = reinterpret_cast<std::uintptr_t>(t);
-        return a >= kTaskPool && a < kTaskPoolEnd;
-    };
-    const task_st* const end = reinterpret_cast<const task_st*>(static_cast<std::uintptr_t>(0xFFFFFFFFu));
     bool gamemain = false, core = false, timed = false;
     const task_st* t = G<task_st>(kTaskPool).next;
-    for (int n = 0; n < 256 && in_pool(t) && t->next != end; ++n, t = t->next) {
+    for (int n = 0; n < 256 && in_pool(t) && t->next != kListEnd; ++n, t = t->next) {
         if (t->prio == kBattleCorePrio) core = true;
         if (t->prio == kGamemainPrio) gamemain = true;
         for (TaskFunc f : kTimedInput)

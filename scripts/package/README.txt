@@ -77,7 +77,9 @@ closes it and saves the changes in settings.ini.
   Graphics: display mode (windowed, borderless or exclusive fullscreen),
   window size, VSync, frame interpolation (smooth motion on 120, 144 or
   240 Hz displays: in-between pictures of the game's 60 frames a second,
-  the picture up to one frame later; off by default), internal
+  the picture up to one frame later; off by default; during the timed
+  presses of Action Triggers and Final Strikes each frame is shown at
+  once unless its "Action Triggers" row is set to On), internal
   resolution, anti-aliasing (MSAA 2x, 4x or
   8x: smoother polygon edges, applied together with the internal
   resolution), aspect ratio (4:3, or native widescreen in 16:9, 21:9,

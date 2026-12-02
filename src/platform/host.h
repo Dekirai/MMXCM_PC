@@ -72,6 +72,9 @@ struct HostConfig {
     // on displays faster than 60 Hz, at most interpRate a second (0: the display's refresh rate)
     bool frameInterpolation = false;
     int interpRate = 0;
+    // ... also during the input phases of Action Triggers and Final Strikes (game_state.h
+    // input_phase); off: the newest frame is shown at once there, as without frame interpolation
+    bool interpTimedInputs = false;
     bool showFps = false;        // frame rate on screen
     bool notifications = true;   // short on-screen messages (screenshot saved, controller connected...)
     bool menuHint = true;        // "F1: settings" at start until the menu was opened once

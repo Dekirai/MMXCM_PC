@@ -592,8 +592,35 @@ A frame that cannot be blended is shown at once and held; retraces without a
 new frame after it (the game loading or waiting for the disc) show the
 display copy again at the present clock, so the overlay's messages, the
 frame rate and the GBA corner keep running. The game's own clock and input
-are unchanged (Action Triggers and Final Strikes too: their pictures come one
-frame later as well). Off while fast-forwarding (the record is dropped and
+are unchanged.
+
+Timed presses (`frame_interpolation_timed_inputs=off`, the default): while an
+Action Trigger or a Final Strike reads the controller
+(`game_state::input_phase`, read-only: a task of the table whose step, task
++0x18, is in its input range; the steps were read off the task functions'
+controller reads: `pl00_act_trg` 2..3 (wait for A, charge while held),
+`pl01_act_trg` 4, `pl02`..`pl04` 3, `pl05`/`pl06` 4, `pl07` 2..3, `pl08`/`pl09`
+3, `b_final_strike` 1, the target choice and the attack presses while its
+timer at battle work +0x1D91A4 runs; the intro steps before and the attack
+or the results after are not part of it), `interp_update` turns the pictures
+off for now: `host_frame` presents the newest frame at once
+(`present_due`, as without the option) and keeps recording, so the frame
+before is always the neighbouring one. Checked at `host_frame`, after the
+frame's tasks ran: the frame whose task entered the input step is the first
+one shown at once, the frame that left it the first one blended again
+(`--interp-log` writes the pictures shown at once too; with `--trace-tasks 1`
+the task's steps line up with the `off for now ... at frame N` / `on ...
+(timed presses over) at frame N` lines). Going off drops the latency at once
+(the newest frame replaces a picture about 0.9 of the way to the frame
+before). Coming back, the picture would have to stand still for a frame to
+get its frame of latency back; instead `g_interpEase` starts at 1 and falls
+by 1/8 with each new frame, and each picture's blend position a becomes
+ease + (1 - ease) × a: the first frame is shown at once and held as before,
+the next ones move at 7/8 of their speed towards their frame until the
+latency is back (in the X test the picture's time on the frames' time line
+grew 14.6, then 0.9 ms a picture, evening out to 6.9 ms within 8 frames, never
+backwards). The pacing is untouched: no early release while off, the clock and
+the frames' times stay as scheduled. Off while fast-forwarding (the record is dropped and
 starts again after it), with `--turbo`, and when the game's rate reaches the picture rate (battle_speed
 300 at 144 Hz); switching the option off drops the record, its buffers and
 the in-between display copy.

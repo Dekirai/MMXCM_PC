@@ -84,6 +84,14 @@ u64 g_interpRelease = 0;      // performance counter when the game is scheduled 
 u64 g_interpFrom = 0;         // ... for the newest frame: its in-between pictures start there (0: none)
 u64 g_interpSpan = 0;         // ... and the game's frame time they span (counter ticks)
 u64 g_nextPresent = 0;        // when the next picture is due (0: now, kNoPresent: at the next game frame)
+// frame_interpolation_timed_inputs=off: off while an Action Trigger or a Final Strike reads timed presses
+// (game_state::input_phase), the newest frame shown at once as without frame interpolation. After
+// such a phase the frame of latency comes back over kEaseFrames game frames instead of the picture
+// standing still for one: the newest frame's blend position a starts at g_interpEase + (1 -
+// g_interpEase) * a, from 1 (the frame at once) down to 0 (as usual) by 1 / kEaseFrames a frame.
+bool g_interpTimedOff = false;  // off for now for such a phase
+double g_interpEase = 0.0;
+constexpr int kEaseFrames = 8;
 constexpr u64 kNoPresent = ~0ull;
 double g_pictureTicks = 0.0;  // the time an in-between picture takes to draw and show, smoothed (counter ticks)
 double g_displayHz = 60.0;    // the display's refresh rate (interp_rate)
@@ -710,28 +718,41 @@ void interp_update(u64 period, bool unlimited) {
     const bool photo = photo_mode::recording();
     if (!option && g_config.interpShotSteps <= 0 && !photo) gx_interp_release();
     else gx_interp_enable(photo || g_config.interpShotSteps > 0 || !g_ffActive);
-    bool on = false;
+    bool on = false, timed = false;
     double hz = 0.0;
     if (option && !g_ffActive && !unlimited && !g_config.turbo) {
         hz = interp_rate();
         const double gameHz = static_cast<double>(SDL_GetPerformanceFrequency()) / static_cast<double>(period);
         on = hz > gameHz * 1.1;
+        // (the timed presses of Action Triggers and Final Strikes: the newest frame at once)
+        if (on && !g_config.interpTimedInputs && game_state::input_phase()) {
+            on = false;
+            timed = true;
+        }
     }
     if (on != g_interpOn || (on && std::fabs(hz - g_interpHz) > 0.5)) {
         if (on)
-            log_info("frame interpolation: on, up to %.0f pictures a second", hz);
+            log_info("frame interpolation: on, up to %.0f pictures a second%s at frame %u", hz,
+                     g_interpTimedOff ? " (timed presses over)" : "", g_frames);
         else if (option)
-            log_info("frame interpolation: off for now (%s)", g_ffActive ? "fast-forward"
-                                                              : g_config.turbo ? "--turbo"
-                                                                               : "the game's frames reach the picture rate");
+            log_info("frame interpolation: off for now (%s) at frame %u",
+                     g_ffActive       ? "fast-forward"
+                     : g_config.turbo ? "--turbo"
+                     : timed          ? "an Action Trigger or a Final Strike reads timed presses"
+                                      : "the game's frames reach the picture rate",
+                     g_frames);
         else
             log_info("frame interpolation: off");
         g_nextPresent = 0;
         g_presentAt = 0;
         g_interpWindow = InterpWindow{};  // (the 2-second log starts again)
+        // (back after the timed presses: the newest frame is still shown at once, see kEaseFrames;
+        // one step more, the first new frame takes it)
+        g_interpEase = on && g_interpTimedOff ? 1.0 + 1.0 / kEaseFrames : 0.0;
     }
     g_interpOn = on;
     g_interpHz = on ? hz : 0.0;
+    g_interpTimedOff = timed;
 }
 
 // Automated runs: the pictures shown in the last 2 seconds (in-between ones, the game's frames and the
@@ -781,9 +802,14 @@ void interp_note(u64 now, bool shown, bool blended, bool newFrame, bool flush = 
 // two frames cannot be blended: gx_interp_render). Before the newest frame's time (the game was let go
 // early, host_frame) the frame before it.
 void interp_present(u64 now) {
-    const double alpha = g_interpFrom && g_interpSpan
-                             ? static_cast<double>(static_cast<s64>(now - g_interpFrom)) / static_cast<double>(g_interpSpan)
-                             : 1.0;
+    double alpha = g_interpFrom && g_interpSpan
+                       ? static_cast<double>(static_cast<s64>(now - g_interpFrom)) / static_cast<double>(g_interpSpan)
+                       : 1.0;
+    // (after the timed presses of an Action Trigger or a Final Strike: g_interpEase)
+    if (g_interpEase > 0.0) {
+        const double ease = std::min(1.0, g_interpEase);
+        alpha = std::min(1.0, ease + (1.0 - ease) * alpha);
+    }
     const u64 start = SDL_GetPerformanceCounter();
     const perf::Phase phaseBefore = perf::phase(perf::kPicture);
     bool blended = false;
@@ -1516,6 +1542,7 @@ void host_frame() {
         if (newFrame) {
             g_interpFrom = g_interpRelease;
             g_interpSpan = period;
+            if (g_interpEase > 0.0) g_interpEase = std::max(0.0, g_interpEase - 1.0 / kEaseFrames);
             if (g_interpOn && g_letGo) g_work[g_workCount++ % 32] = frameStart - g_letGo;
             if (g_config.interpShotSteps > 0) interp_shots();
         }
@@ -1546,6 +1573,14 @@ void host_frame() {
     } else if (present_due()) {
         present_window();
         ++g_presented;
+        // (--interp-log: the frames shown at once while frame interpolation is off for now, the
+        // newest frame's time as shown)
+        if (g_interpCsv && g_config.frameInterpolation) {
+            const double freq = static_cast<double>(SDL_GetPerformanceFrequency());
+            std::fprintf(g_interpCsv, "%.3f,%u,1.000,0,%.3f\n",
+                         static_cast<double>(SDL_GetPerformanceCounter()) * 1000.0 / freq, g_frames,
+                         static_cast<double>(g_interpFrom + g_interpSpan) * 1000.0 / freq);
+        }
     }
     overlay::note_frame();
     ++g_frames;
@@ -2208,6 +2243,7 @@ int main(int argc, char** argv) {
                 g_config.interpShotSteps = 0;
         }
         else if (a == "--interp-log") g_config.interpLog = next();
+        else if (a == "--interp-timed-inputs") optionSwitches.emplace_back("frame_interpolation_timed_inputs", next());
         // profiling (perf.h): per-frame timings as CSV, a sampling profile, the frames measured
         else if (a == "--perf-log") perfLog = next();
         else if (a == "--perf-sample") perfSample = next();

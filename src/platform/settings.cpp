@@ -373,6 +373,18 @@ const Entry kEntries[] = {
          return true;
      },
      [](const HostConfig& c) { return c.interpRate > 0 ? std::to_string(c.interpRate) : std::string("auto"); }},
+    {{"frame_interpolation_timed_inputs", "off",
+      "Frame interpolation during the timed presses of Action Triggers and Final Strikes: off (the game's newest "
+      "frame is shown at once there, without the added latency; in-between pictures resume after the presses) or "
+      "on.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         int on = 0;
+         if (!parse_choice(v, {"off", "on"}, on)) return false;
+         c.interpTimedInputs = on == 1;
+         return true;
+     },
+     [](const HostConfig& c) { return std::string(c.interpTimedInputs ? "on" : "off"); }},
     {{"show_fps", "0", "Show the frame rate in the top left corner.", Apply::Live, true}, BOOL_KEY(showFps)},
     {{"notifications", "1", "Short on-screen messages (screenshot saved, controller connected...).", Apply::Live, true},
      BOOL_KEY(notifications)},

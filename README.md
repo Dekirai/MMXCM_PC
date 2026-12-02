@@ -131,7 +131,8 @@ below). Their `settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`
 `screen_filter` (`bilinear` / `nearest` / `area`),
 `brightness` and `gamma` (percent), `anisotropy` (1 = off, 2 … 16), `vsync`
 (0 off, 1 on, 2 adaptive), `frame_interpolation` (0 / 1),
-`frame_interpolation_rate` (`auto`, `120`, `144`, `240`), `texture_pack`
+`frame_interpolation_rate` (`auto`, `120`, `144`, `240`),
+`frame_interpolation_timed_inputs` (`off` / `on`), `texture_pack`
 (0 / 1), `texture_folder` (empty = `textures` next to the exe) and
 `texture_dump` (0 / 1). Every default is the original presentation; the screen filter,
 aspect ratio, brightness and gamma act on the window only, never on
@@ -246,8 +247,17 @@ without MSAA; with MSAA single pixels can come out 1 of 255 brighter or
 darker, which MSAA's output also does between two runs without the option);
 the in-between pictures are drawn again from a record of the frame's draws.
 The price is latency: each frame is reached one game frame (16.7 ms) later
-than without the option, the motion towards it starts at the next picture
-(also during Action Triggers and Final Strikes, whose presses are timed). An
+than without the option, the motion towards it starts at the next picture.
+Where that matters most, it is not paid: while an Action Trigger's mini game
+or a Final Strike reads your timed presses (X's charge, Zero's commands,
+Axl's, Spider's, Massimo's, Marino's and Cinnamon's mini games, the armour
+forms, and the Final Strike from the target choice to the end of its timer;
+not the intro before the presses or the attack after them), each of the
+game's frames is shown at once, as without the option. In-between pictures
+resume after the presses; the frame of latency comes back over 8 frames,
+so the picture neither jumps nor stands still. The menu's "Action Triggers"
+row under Frame interpolation (`frame_interpolation_timed_inputs`, `off` by
+default) set to On keeps them on there too. An
 in-between picture that would still be drawn or shown when the game's next
 frame is due is left out (with VSync one refresh of the display is kept free
 for it), so the game keeps its own pace. On a 60 Hz display (`auto` with
@@ -1109,7 +1119,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-widescreen F[:SHAPE]` | switch native widescreen on (16:9; off with `--widescreen`), or to SHAPE (`0`, `16:9`, `21:9`, `32:9`, `auto`), after frame F (the live change of the settings menu) |
 | `--frame-interp RATE` | test switch: `frame_interpolation=1` with `frame_interpolation_rate=RATE` (`auto`, `120`, `144`, `240`) in an automated run (paced runs only: not with `--turbo`); every 2 seconds `mmxcm.log` gives the game frames and the pictures shown a second, the in-between ones, the time a game frame and an in-between picture took and the gaps between two pictures (`frame interpolation:`) |
 | `--interp-shots F0:F1:K` | test switch: for each game frame F of F0..F1 the K - 1 in-between pictures before it (`shots/ip_<F-1>_<k>.png`, k / K of the way from frame F-1 to F; the frame's own picture where the two cannot be blended, as the window shows it) and the frame itself (`shots/ip_<F>_0.png`), with the frame's interpolation counts in `mmxcm.log` (`interp frame F:` draws found, jumped, blended, camera turn and move, cut, movie...); K = 1: the counts only. Works in any run, `--turbo` too, and does not change the game's frames (without MSAA bit for bit; with MSAA single pixels by 1, as between two runs without it) |
-| `--interp-log FILE` | test switch: every picture shown with frame interpolation as CSV (time in ms, frame, blend position, in-between or not, the time on the game frames' time line the picture shows in ms) |
+| `--interp-log FILE` | test switch: every picture shown with frame interpolation as CSV (time in ms, frame, blend position, in-between or not, the time on the game frames' time line the picture shows in ms; while it is off for now, such as in the timed presses of an Action Trigger, the frames shown at once with blend position 1) |
+| `--interp-timed-inputs off\|on` | test switch: `frame_interpolation_timed_inputs` for this run; `mmxcm.log` names the frames where frame interpolation stops and resumes around the timed presses (`off for now (an Action Trigger or a Final Strike reads timed presses) at frame N`, `on ... (timed presses over) at frame N`) |
 | `--perf-log FILE` | test switch: one CSV row per game frame with the time of its phases (task loop, draw commands and GX backend, display copy, alarms and sound, `host_frame`, in-between pictures, waiting) and of the GX backend's parts (shader lookup, uniforms, texture checks, vertex upload, draw calls, EFB copies, Z peeks, frame interpolation's record and matching, replays, present, overlay, swap) in ms, and counters (draws, vertices, programs, texture checks...), for the game's frame and its in-between pictures |
 | `--perf-sample FILE` | test switch: a sampling profile of the main thread (about 1000 samples a second): functions by exclusive and inclusive samples and the time in libraries and the driver by caller, overall and per phase (needs `MMXCM_PC.pdb` beside the executable) |
 | `--perf-range F0:F1` | test switch: `--perf-log` and `--perf-sample` only for game frames F0..F1 |

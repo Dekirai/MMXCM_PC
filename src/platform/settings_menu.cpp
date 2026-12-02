@@ -127,7 +127,8 @@ std::string mode_text(const SDL_DisplayMode& m) {
 // ---- Graphics
 
 const char* const kGraphicsKeys[] = {"fullscreen", "fullscreen_mode", "fullscreen_resolution", "width", "height",
-                                     "vsync", "frame_interpolation", "frame_interpolation_rate", "scale", "stretch",
+                                     "vsync", "frame_interpolation", "frame_interpolation_rate",
+                                     "frame_interpolation_timed_inputs", "scale", "stretch",
                                      "integer_scale", "widescreen", "widescreen_hud", "screen_filter", "brightness",
                                      "gamma", "anisotropy", "msaa", "deflicker", "color_filter",
                                      "color_filter_strength", "menu_scale", "reduce_flashing"};
@@ -285,6 +286,17 @@ void draw_display() {
         if (combo("##interprate", rate, rates, count, rateTip) && rate < 4) {
             c.interpRate = kRates[rate];
             settings::changed("frame_interpolation_rate");
+        }
+        const char* timedTip = "Action Triggers and Final Strikes: while their mini game reads your timed presses "
+                               "(not the intro before it or the attack after it), Off shows each of the game's "
+                               "frames at once, without the latency of the in-between pictures; they resume after "
+                               "the presses. On keeps them on there too.";
+        row("Action Triggers", timedTip);
+        static const char* const timedModes[] = {"Off (newest frame)", "On (interpolated)"};
+        int timed = c.interpTimedInputs ? 1 : 0;
+        if (combo("##interptimed", timed, timedModes, 2, timedTip)) {
+            c.interpTimedInputs = timed == 1;
+            settings::changed("frame_interpolation_timed_inputs");
         }
         float shown = c.interpRate > 0 ? static_cast<float>(c.interpRate) : hz;
         if (c.vsync != 0) shown = std::min(shown, hz);
