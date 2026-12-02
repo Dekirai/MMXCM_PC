@@ -1595,6 +1595,17 @@ walked: the executable keeps frame pointers) and writes the functions by
 exclusive and inclusive samples, time in libraries and the driver by the
 executable's caller, overall and per phase, resolved with the PDB beside the
 executable (DbgHelp). `--perf-range F0:F1` limits both to game frames F0..F1.
+The matching thread of frame interpolation is not sampled; `--perf-log` shows
+the main thread's wait for it (`match_wait`).
+
+Where a game frame's time goes with frame interpolation at 144 Hz (field,
+real time, perf log, Ryzen 7 7800X3D): the draw commands with the vertex
+assembly and the GX backend about 2.0 ms, the task loop 0.17, the alarms and
+sound 0.23 (the matching runs beside them), the wait for the matching 0.16,
+2.4 in-between pictures of 0.2 ms each; 2.6 ms of game frame work in all,
+4.5 ms before the fused multiply-add instruction, the matching thread and the
+indexed vertex batches (each kept the pictures, the frame interpolation counts
+and the sound the same to the bit).
 
 The original game running in Dolphin serves as the reference: the same
 input scripts are replayed there as input movies (the debug boot targets set
