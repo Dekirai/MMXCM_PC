@@ -318,8 +318,8 @@ letters on them). The Switch 2 Pro Controller and the adapters need
 adapters in "Wii U" mode also need the WinUSB driver (Zadig, as for Dolphin;
 not for Mayflash's "PC" mode), and only one program can use them at a time.
 
-The Gameplay tab holds comfort options; none of them changes how the game
-plays:
+The Gameplay tab holds comfort options; apart from the Difficulty section
+none of them changes how the game plays:
 
 - Battle speed (`battle_speed` = `1`, `1.5`, `2` or `3`): the game runs that
   many times faster while a battle is on screen, from the encounter to the
@@ -352,6 +352,34 @@ plays:
   menus and help pages are shown at once by the game already. Unlike the
   options around it, `fast` and `instant` change the game's own timing: a
   page is complete sooner, so a recorded input plays differently.
+- Difficulty (this section changes the game; the defaults are the original):
+  - Random encounters (`encounter_rate`, percent of the original rate, 0 to
+    200; the menu offers Off, 25 … 200 in steps of 25): how often a random
+    battle starts while you walk in the field. The game rolls for an
+    encounter once you walked a stretch since the last roll, and only after a
+    least distance since the last battle; both distances are divided by the
+    rate, so at 200 % the way between two random battles is half as long and
+    at 50 % twice as long (a walk of 12000 frames in stage 1 area 4 met 26
+    random battles at 100 %, 13 at 50 % and 48 at 200 %). `0` means no random
+    battles at all. Story, event and boss battles start as in the game.
+    Applies at once.
+  - Difficulty (`difficulty` = `easy`, `normal`, `hard`, `custom`) and its
+    four values in percent of the original: the enemies' life energy (story
+    bosses included), the damage enemies deal to the party, and the EXP and
+    zenny of a won battle. `easy` = life energy 75, damage 50, EXP and zenny
+    150 (shorter, forgiving fights and a party that levels faster); `hard` =
+    life energy 150, damage 150, EXP and zenny 100 (longer fights with harder
+    hits, and no extra EXP, so the party does not simply out-level them);
+    `normal` is the original game; `custom` uses `enemy_hp` and
+    `enemy_damage` (25 to 400) and `exp` and `zenny` (0 to 500). Life energy
+    is set when the enemies appear (also those called in during a battle and
+    the game's retry after a loss), so a change applies from the next battle
+    on; a battle under way keeps its enemies. Damage applies from the next
+    hit: every hit on a party member, at least 1 and at most 9999 (the
+    damage numbers show what is taken). EXP and zenny change on the results
+    screen as shown and as credited; the game's limits stay (999,999 for a
+    battle, 9,999,999 zenny, level 99). The boss rush keeps best times only
+    with enemy life energy and damage at 100 % (Extras tab).
 - Fast-forward: the key held or switched on and off (`ff_mode` = `hold` /
   `toggle`), and its speed (`ff_speed`: 0 = as fast as possible, where the
   sound skips; 2, 3 or 4 = that many times the normal speed, the sound plays
@@ -555,7 +583,11 @@ battle; the two battles against the last enemy are two).
   battle).
 - Afterwards the title screen comes back and a results window lists every
   boss with its time and the best time, the total, and Retry / Close. The
-  best times per boss and per run length are kept in `save/bossrush.json`.
+  best times per boss and per run length are kept in `save/bossrush.json`,
+  only for runs fought entirely with the original enemy life energy and
+  damage (`difficulty=normal`, or `custom` with `enemy_hp` and
+  `enemy_damage` at 100; EXP and zenny do not matter). At another
+  difficulty the Extras tab says so and the results window marks the run.
 - Nothing of the rush reaches the memory card, the quick save slots or the
   story: the game state from before the rush (the master work area the
   memory card saves) is copied when it starts and put back at the title,
@@ -717,6 +749,9 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--list-music` | print the song ids for music packs with their names and where they play, and quit |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |
+| `--encounter-rate N`, `--difficulty NAME`, `--enemy-hp N`, `--enemy-damage N`, `--exp N`, `--zenny N` | test switches: `encounter_rate`, `difficulty`, `enemy_hp`, `enemy_damage`, `exp`, `zenny` for this run, also in automated runs (`mmxcm.log` names each enemy's life energy, each hit on the party in automated runs and the results' EXP and zenny when they are changed: `difficulty:`) |
+| `--test-encounter-count` | test switch: every random encounter of the field is logged (`test: random encounter N`) and the walk goes on instead of starting the battle (the encounter counters reset as at a battle) |
+| `--test-difficulty F:NAME` | test switch: the difficulty becomes NAME after frame F (a change in the middle of a battle) |
 | `--null-audio` | test switch: a hidden run gets SDL's silent `dummy` sound device, which takes the sound at about the real rate (for the sound statistics of `--battle-speed`) |
 | `--music-volume N`, `--sfx-volume N`, `--voice-volume N`, `--movie-volume N` | test switches: the volume of that part of the sound for this run, also in automated runs |
 | `--music-pack DIR` | test switch: replacement music from DIR, also in automated runs (which otherwise never load one; the log gives the time each file took to open and, in automated runs, each loop jump) |

@@ -18,3 +18,9 @@ void battle_cockpit(task_st* t);
 s32 disp_fs_navi(u8* a1);
 s32 disp_navi(u8* a1);
 s32 xorder_cursor_disp(s32 a1);
+
+// btl_difficulty_manual.cpp: the difficulty options (platform/difficulty.h); fixups.py inserts the
+// calls into the translated functions
+void difficulty_enemy_setup(u32 unit);          // b_enemy_add, em24_skill185: life energy set up
+s32 difficulty_damage(s32 target, s32 damage);  // btl_damage: the damage of a hit or heal
+void difficulty_results();                      // make_result: EXP and zenny of the battle

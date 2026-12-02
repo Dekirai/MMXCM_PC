@@ -78,6 +78,16 @@ struct HostConfig {
     int ffSpeed = 0;             // fast-forward speed: 0 unlimited, else 2, 3 or 4 times
     int battleSpeed = 100;       // the game's speed while a battle is on screen, percent: 100, 150, 200 or 300
     int textSpeed = 0;           // message windows: 0 as the game sets it, 1 fast, 2 instant (mdlware_text.cpp)
+    // Random encounters and difficulty (difficulty.h): the random field encounter rate in percent
+    // (0 none, 100 the original; field.cpp check_encount), the difficulty (0 easy, 1 normal, 2 hard,
+    // 3 custom) and the custom percents of the enemies' life energy, the damage they deal to the
+    // party, the EXP and the zenny of a battle (btl_difficulty_manual.cpp).
+    int encounterRate = 100;
+    int difficulty = 1;
+    int customEnemyHp = 100;
+    int customEnemyDamage = 100;
+    int customExp = 100;
+    int customZenny = 100;
     bool pauseOnFocusLoss = false;   // the game pauses while the window does not have the focus
     std::string screenshotFolder;    // screenshot key's folder; empty = "screenshots" beside the exe
     bool screenshot43 = false;   // screenshot key's pictures scaled to the 4:3 shape shown
@@ -198,6 +208,13 @@ struct HostConfig {
     bool testBossRushWin = false;   // ... with the enemies kept at 1 life energy (tests only)
     int testBossRushCount = 0;      // ... :count=N: only the first N bosses (0: the whole list)
     int testWin = -1;               // --test-win F: from frame F on, enemies keep at most 1 life energy (tests)
+    // Encounter rate and difficulty test switches (--encounter-rate, --difficulty, --enemy-hp,
+    // --enemy-damage, --exp, --zenny set the settings keys): --test-encounter-count logs every
+    // random encounter of the field and walks on instead of starting the battle; --test-difficulty
+    // F:NAME switches the difficulty after frame F (a change in the middle of a battle).
+    bool testEncounterCount = false;
+    int testDifficultyFrame = -1;
+    std::string testDifficultyName;
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
     std::vector<std::pair<int, std::string>> windowShotsAt;  // --window-shot-at F:FILE: window pictures
 };

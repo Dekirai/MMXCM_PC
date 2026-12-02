@@ -433,6 +433,35 @@ const Entry kEntries[] = {
     HOTKEY(kHotkeyPause, "Pause", "Hotkey: pause and continue the game."),
     HOTKEY(kHotkeyQuickSave, "F5", "Hotkey: quick save (while walking in the field)."),
     HOTKEY(kHotkeyQuickLoad, "F9", "Hotkey: quick load (on the title screen, or in the field after a confirmation)."),
+    // ---- encounters and difficulty (these change the game; the defaults are the original one)
+    {{"encounter_rate", "100",
+      "Random field encounters in percent of the original rate: 0 (none at all), 25, 50, 75, 100 (original), 125, "
+      "150 or 200 (any whole number from 0 to 200). Story, event and boss battles are not changed.",
+      Apply::Live, true},
+     RANGE_KEY(encounterRate, 0, 200)},
+    {{"difficulty", "normal",
+      "Difficulty: easy (enemy life energy 75 %, enemy damage 50 %, EXP and zenny 150 %), normal (original), hard "
+      "(enemy life energy and damage 150 %, EXP and zenny as in the original) or custom (enemy_hp, enemy_damage, "
+      "exp and zenny below). Boss rush best times are only kept with original enemy life energy and damage.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"easy", "normal", "hard", "custom"}, c.difficulty);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"easy", "normal", "hard", "custom"};
+         return std::string(names[std::clamp(c.difficulty, 0, 3)]);
+     }},
+    {{"enemy_hp", "100",
+      "difficulty=custom: the enemies' life energy in percent (25 to 400), from the next battle on.", Apply::Live,
+      true},
+     RANGE_KEY(customEnemyHp, 25, 400)},
+    {{"enemy_damage", "100", "difficulty=custom: the damage enemies deal to the party in percent (25 to 400).",
+      Apply::Live, true},
+     RANGE_KEY(customEnemyDamage, 25, 400)},
+    {{"exp", "100", "difficulty=custom: the EXP of a won battle in percent (0 to 500).", Apply::Live, true},
+     RANGE_KEY(customExp, 0, 500)},
+    {{"zenny", "100", "difficulty=custom: the zenny of a won battle in percent (0 to 500).", Apply::Live, true},
+     RANGE_KEY(customZenny, 0, 500)},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
       Apply::Live, true},

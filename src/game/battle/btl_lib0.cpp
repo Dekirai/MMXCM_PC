@@ -2939,6 +2939,7 @@ s32 b_enemy_add(task_st* t, s32 a2, s32 a3) {
   mem<u16>(v7 + 42790) = -1;
   mem<u16>(v7 + 42792) = -1;
   mem<u16>(v7 + 42794) = -1;
+  difficulty_enemy_setup((u32)v7);  // port: difficulty
   b_make_enemy_task(mem<s16>(v7 + 12), a3, P(t));
   result = mem<u32>(G<s32>(0x805ABDF8) + 614696);
   mem<u32>(G<s32>(0x805ABDF8) + 614696) = P(result + 1);

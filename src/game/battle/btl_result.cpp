@@ -1379,6 +1379,7 @@ void make_result(task_st* t) {
     s32* v3 = nullptr;
     s32 i = 0;
 
+  difficulty_results();  // port: difficulty
   b_make_task(battle_result, P(t), 0x242B0000u);
   g_word2090 = 1;
   mem<s32>(gc<u8>(0x804A380C)) += mem<s32>(gc<u8>(0x804A3838));

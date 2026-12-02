@@ -7,6 +7,8 @@
 #include "game/sound.h"
 #include "game/gimmick.h"
 #include "game/subsystems.h"
+#include "common/log.h"
+#include "platform/host.h"
 #include "platform/quicksave.h"
 
 f32 fov_persp(s32 fov) {
@@ -882,6 +884,14 @@ void check_encount(task_st* t, s32 force) {
         minWalk2 = static_cast<f32>(b_get_range(static_cast<s32>(rdf32(e + 24))));
         rate = rds32(e + 28);
         battle = rds16(e) | (g_stage << 16) | (g_area << 8);
+        // port: encounter_rate (host.h) other than 100 scales the distances walked before a random
+        // encounter roll (the least one since the last encounter and the one between two rolls) by
+        // 100 / rate: at twice the rate half the way lies between two encounters (0: no rolls, below)
+        const int encounterRate = host_config().encounterRate;
+        if (encounterRate != 100 && encounterRate > 0) {
+            minWalk = minWalk * 100.0f / static_cast<f32>(encounterRate);
+            minWalk2 = minWalk2 * 100.0f / static_cast<f32>(encounterRate);
+        }
     }
     if (i == count) {
         g_encRate = 0;
@@ -894,7 +904,7 @@ void check_encount(task_st* t, s32 force) {
         g_gameMode = 8;
         g_gameMode2 = battle;
         t->parent->child_done = 1;
-    } else if (g_encWalk >= minWalk && g_encWalk2 >= minWalk2) {
+    } else if (host_config().encounterRate != 0 && g_encWalk >= minWalk && g_encWalk2 >= minWalk2) {
         if (!rate) g_encRate = -1;
         g_encRate += rate;
         g_encWalk2 = 0.0f;
@@ -902,7 +912,12 @@ void check_encount(task_st* t, s32 force) {
             g_encWalk = 0.0f;
             g_encWalk2 = 0.0f;
             g_encRate = 0;
-            if (g_word21A0) {
+            if (g_word21A0 && host_config().testEncounterCount) {
+                // port: --test-encounter-count: the encounter is counted and the walk goes on
+                static int encounters = 0;
+                log_info("test: random encounter %d (battle %06X) after frame %u", ++encounters,
+                         static_cast<unsigned>(battle), host_frame_count());
+            } else if (g_word21A0) {
                 g_gameMode2 = battle;
                 g_gameMode = 8;
                 t->parent->child_done = 1;

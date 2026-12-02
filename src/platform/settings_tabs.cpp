@@ -5,6 +5,7 @@
 // on a controller socket, as on a console) and loading a quick save or autosave (quicksave.h).
 #include "common/log.h"
 #include "platform/audio.h"
+#include "platform/difficulty.h"
 #include "platform/discord_presence.h"
 #include "platform/gba.h"
 #include "platform/gl.h"
@@ -595,6 +596,88 @@ void draw_gba(HostConfig& c) {
          "controller layer (hold Back) are set in Controls.");
 }
 
+// The Difficulty section (difficulty.h): the random encounter rate, the difficulty and its four
+// values (sliders at Custom; the other levels show their preset's values greyed out).
+void draw_difficulty(HostConfig& c) {
+    ImGui::SeparatorText("Difficulty");
+    if (!begin_options("difficulty")) return;
+    const char* encounterTip = "How often random battles start while you walk in the field, in percent of the "
+                               "original rate: at 200 % the way between two random battles is half as long, at "
+                               "50 % twice as long. Off: no random battles at all (the party then gains less EXP "
+                               "and zenny on the way). Story, event and boss battles always start as in the game. "
+                               "Applies at once.";
+    row("Random encounters", encounterTip);
+    static const int rates[] = {0, 25, 50, 75, 100, 125, 150, 175, 200};
+    static const char* const rateNames[] = {"Off (none)", "25 %",  "50 %",  "75 %", "100 % (original)",
+                                            "125 %",      "150 %", "175 %", "200 %"};
+    constexpr int kRates = 9;
+    int rate = kRates;
+    for (int i = 0; i < kRates; ++i)
+        if (rates[i] == c.encounterRate) rate = i;
+    // a value of settings.ini between the steps shows as an entry of its own
+    char other[48];
+    std::snprintf(other, sizeof(other), "%d %% (settings.ini)", c.encounterRate);
+    const char* items[kRates + 1];
+    for (int i = 0; i < kRates; ++i) items[i] = rateNames[i];
+    items[kRates] = other;
+    if (combo("##encounterrate", rate, items, rate == kRates ? kRates + 1 : kRates, encounterTip) && rate < kRates) {
+        c.encounterRate = rates[rate];
+        settings::changed("encounter_rate");
+    }
+
+    const char* levelTip = "Easy: enemies have 75 % of their life energy and deal half the damage; a won battle gives "
+                           "1.5 times the EXP and zenny. Normal: the original game. Hard: enemies have 1.5 times the "
+                           "life energy and deal 1.5 times the damage; EXP and zenny as in the original. Custom: the "
+                           "four values below. Every battle counts, story bosses included. Enemy life energy is set "
+                           "when the enemies appear (a battle under way keeps it); damage applies from the next hit, "
+                           "EXP and zenny on the next results screen.";
+    row("Difficulty", levelTip);
+    static const char* const levels[] = {"Easy", "Normal (original)", "Hard", "Custom"};
+    if (combo("##difficulty", c.difficulty, levels, 4, levelTip)) settings::changed("difficulty");
+
+    const bool custom = c.difficulty == difficulty::kCustom;
+    struct Value {
+        const char* label;
+        const char* id;
+        const char* key;
+        difficulty::Value value;
+        int* field;
+        const char* tooltip;
+    };
+    const Value values[] = {
+        {"Enemy life energy", "##enemyhp", "enemy_hp", difficulty::kEnemyHp, &c.customEnemyHp,
+         "The enemies' life energy in percent of the original, story bosses included. Set when the enemies appear: a "
+         "change applies from the next battle on."},
+        {"Enemy damage", "##enemydamage", "enemy_damage", difficulty::kEnemyDamage, &c.customEnemyDamage,
+         "The damage enemies deal to the party in percent of the original (at least 1 and at most 9999 a hit, as the "
+         "damage numbers show it). Applies from the next hit."},
+        {"EXP", "##exp", "exp", difficulty::kExp, &c.customExp,
+         "The EXP of a won battle in percent of the original: the results screen shows it and the party gets it (the "
+         "game's limits stay: level 99, the most EXP a battle and a character can have)."},
+        {"Zenny", "##zenny", "zenny", difficulty::kZenny, &c.customZenny,
+         "The zenny of a won battle in percent of the original: the results screen shows it and it goes into the purse "
+         "(at most 9,999,999 zenny, as in the game)."},
+    };
+    for (const Value& v : values) {
+        row(v.label, v.tooltip);
+        ImGui::BeginDisabled(!custom);
+        int shown = custom ? *v.field : difficulty::percent(c.difficulty, v.value);
+        if (ImGui::SliderInt(v.id, &shown, difficulty::min_percent(v.value), difficulty::max_percent(v.value),
+                             "%d %%", ImGuiSliderFlags_AlwaysClamp) &&
+            custom) {
+            *v.field = shown;
+            settings::changed(v.key);
+        }
+        tip(v.tooltip);
+        ImGui::EndDisabled();
+    }
+    ImGui::EndTable();
+    note(custom ? "Ctrl+click a slider to type a value. Boss rush best times are only kept with enemy life energy "
+                  "and damage at 100 %."
+                : "Choose Custom to set the four values yourself. Boss rush best times are only kept at Normal "
+                  "difficulty.");
+}
+
 }  // namespace
 
 void scroll_to_gba() { g_scrollGba = 4; }
@@ -637,6 +720,8 @@ void draw_gameplay() {
         if (combo("##textspeed", c.textSpeed, textSpeeds, 3, textTip)) settings::changed("text_speed");
         ImGui::EndTable();
     }
+
+    draw_difficulty(c);
 
     ImGui::SeparatorText("Fast-forward");
     if (begin_options("fastforward")) {
@@ -792,7 +877,8 @@ void draw_gameplay() {
 }
 
 void reset_gameplay() {
-    reset_keys({"battle_speed", "text_speed", "ff_mode", "ff_speed", "pause_on_focus_loss", "autosave",
+    reset_keys({"battle_speed", "text_speed", "encounter_rate", "difficulty", "enemy_hp", "enemy_damage", "exp",
+                "zenny", "ff_mode", "ff_speed", "pause_on_focus_loss", "autosave",
                 "autosave_interval", "quick_load_position", "screenshot_folder", "screenshot_43", "show_fps",
                 "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",
                 "discord_names", "gba_radar", "gba_port", "gba_overlay_corner",

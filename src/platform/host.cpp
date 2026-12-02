@@ -8,6 +8,7 @@
 #include "platform/achievements.h"
 #include "platform/audio.h"
 #include "platform/bossrush.h"
+#include "platform/difficulty.h"
 #include "platform/disc_image.h"
 #include "platform/discord_presence.h"
 #include "platform/game_state.h"
@@ -1307,6 +1308,7 @@ void host_frame() {
     quicksave::frame();  // (between two frames: test switches, the autosave, a quick load on its way)
     achievements::frame();  // (reads the game state of the frame that ran)
     bossrush::frame();      // (between two frames: a boss rush's next boss)
+    difficulty::test_frame(g_frames);  // --test-difficulty F:NAME
     for (const auto& [at, file] : g_config.windowShotsAt)
         if (static_cast<u32>(at) == g_frames && save_window_shot(file)) log_info("test: %s written", file.c_str());
     // test switches: a live internal resolution, MSAA or widescreen change, the settings menu in a
@@ -1930,6 +1932,20 @@ int main(int argc, char** argv) {
         // test switches for the speed and sound options (applied after an automated run's defaults)
         else if (a == "--battle-speed") optionSwitches.emplace_back("battle_speed", next());
         else if (a == "--text-speed") optionSwitches.emplace_back("text_speed", next());
+        // test switches for the encounter rate and the difficulty (as the settings keys)
+        else if (a == "--encounter-rate") optionSwitches.emplace_back("encounter_rate", next());
+        else if (a == "--difficulty") optionSwitches.emplace_back("difficulty", next());
+        else if (a == "--enemy-hp") optionSwitches.emplace_back("enemy_hp", next());
+        else if (a == "--enemy-damage") optionSwitches.emplace_back("enemy_damage", next());
+        else if (a == "--exp") optionSwitches.emplace_back("exp", next());
+        else if (a == "--zenny") optionSwitches.emplace_back("zenny", next());
+        else if (a == "--test-encounter-count") g_config.testEncounterCount = true;
+        else if (a == "--test-difficulty") {
+            const std::string v = next();
+            const size_t colon = v.find(':');
+            g_config.testDifficultyFrame = std::max(0, std::atoi(v.c_str()));
+            g_config.testDifficultyName = colon == std::string::npos ? std::string() : v.substr(colon + 1);
+        }
         else if (a == "--music-volume") optionSwitches.emplace_back("music_volume", next());
         else if (a == "--sfx-volume") optionSwitches.emplace_back("sfx_volume", next());
         else if (a == "--voice-volume") optionSwitches.emplace_back("voice_volume", next());

@@ -8239,6 +8239,7 @@ s32 btl_damage(s32 a1, s32 a2, s32 a3, s32 a4) {
     s32 v13 = 0;
     s32 v14 = 0;
 
+  a2 = difficulty_damage(a1, a2);  // port: difficulty
   v5 = a2;
   v7 = a4;
   v8 = G<s32>(0x805ABDF8) + 43896 * a1;

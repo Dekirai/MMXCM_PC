@@ -562,9 +562,9 @@ asked for (fixed fast-forward speeds as well): `reached_speed` smooths the
 frame time over about 10 frames, and `audio::set_speed` takes it (up to the
 speed asked for) and nudges it by up to 5 % toward 40 ms of waiting sound,
 never below 1 (the drop limit of `output_push` is 100 ms of playing time).
-`text_speed` is the one option inside the game code: `print_mes`
+`text_speed` is an option inside the game code: `print_mes`
 (`mdlware_text.cpp`) reveals 3 glyphs a frame or the whole page on pages that wait for A, which changes
-when a page is complete. The volumes of music, sound effects and voices act
+when a page is complete. The difficulty options are the others (below). The volumes of music, sound effects and voices act
 per AX voice (see Sound), the movie volume on the movie queue.
 
 `input.cpp` turns the keyboard, the controllers and the input script into
@@ -668,6 +668,52 @@ to skip", gets the START icon code instead of the word while another set is
 shown (`gx_tag_messages` from the archive loader; checked against the
 original codes before every write, restored for the GameCube set). File
 loads drop the tags of the memory they overwrite (`gx_invalidate_memory`).
+
+### Random encounters and difficulty
+
+`encounter_rate`, `difficulty` and its custom values live in `HostConfig`;
+`platform/difficulty.h` gives the game code the percents (the presets
+easy 75/50/150/150 and hard 150/150/100/100, custom from the keys) and
+`fights_original()` for the boss rush. At 100 each hook returns before it
+touches game memory, so the default runs are bit-identical.
+
+- Random encounters (`field.cpp` `check_encount`, hand-written): the area's
+  encounter table (36-byte entries at the area info's +16: battle at +0, a
+  box in x/z, the least distance since the last battle at +20, the distance
+  between two rolls at +24 through `b_get_range`, which the encounter Force
+  Metals double or halve, the rate added per roll at +28, the first chapter
+  at +32) is rolled when `g_encWalk` and `g_encWalk2` (the distances walked,
+  added per step by the walk and the dash) reach both distances. A rate
+  other than 100 divides both distances by rate / 100, which scales the
+  encounters per distance walked linearly and leaves the roll itself and
+  the random numbers it draws as they were; 0 skips the roll (no random
+  battles). The forced encounter (`check_encount(t, 1)`, the debug R of
+  pad 2) and every scripted battle do not go through it. In the DOL's
+  tables both distances are always above 0 (4000..40000 and 2..8000).
+- Difficulty (`battle/btl_difficulty_manual.cpp`): `work/tools/fixups.py`
+  inserts one call each into translated functions (its `HOOKS` list, which
+  applies only where `btl_difficulty_manual.cpp` exists):
+  `difficulty_enemy_setup` at the end of `b_enemy_add` (every enemy of
+  every battle, also those called in later and the game's retry) and after
+  `em24_skill185`'s form change to enemy 36 scales the unit's life energy
+  (+336) and its maximum (+344), so every ratio the game draws or checks
+  (the Final Strike bars, the AI's "below a quarter" tests) stays right;
+  the per-phase damage budgets (+43704 from the enemy data's +88) stay,
+  they measure the party's damage, not the enemy's life. `difficulty_damage`
+  at the top of `btl_damage` (the sink of every hit: main and sub damage,
+  percentage and direct damage, items, specials; it applies the damage and
+  shows its number) scales positive damage to a party unit (0..2), at least
+  1 and at most 9999. `difficulty_results` at the top of `make_result`
+  (once per won battle, before the results task reads anything) scales the
+  battle's EXP (`0x804A3838`) and zenny (`0x804A3834`), which
+  `b_enemy_bonus` summed per defeated enemy; the results screen shows and
+  `battle_result` credits those values (with the game's caps: 999,999 a
+  battle, 9,999,999 zenny and EXP, level 99), and the total EXP counter
+  (`0x804A380C`) counts them too. Life energy is set once per enemy, so a
+  change during a battle never rescales enemies that are on the field.
+- The boss rush follows `fights_original()` every frame of a run; a run
+  that was not at the original life energy and damage at some point keeps
+  no best times (its results window and the Extras tab say so).
 
 ## Discord Rich Presence
 

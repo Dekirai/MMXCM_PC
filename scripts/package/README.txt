@@ -104,19 +104,39 @@ closes it and saves the changes in settings.ini.
   faster; 2x and 3x need a fast CPU, a slower PC runs the battle as fast as
   it can, the sound following without gaps), the text speed of dialogue
   windows (normal as the game's own option, fast, or instant: the whole
-  page at once; A still turns the page); fast-forward held or switched on
-  and off, at full speed or 2x/3x/4x (the sound plays faster then instead
-  of skipping); pause in the background; the quick save and autosave slots
-  with Load buttons, the autosave and where a quick load starts (below);
-  the screenshot folder and picture size; a frame rate display,
+  page at once; A still turns the page); the difficulty (below);
+  fast-forward held or switched on and off, at full speed or 2x/3x/4x (the
+  sound plays faster then instead of skipping); pause in the background;
+  the quick save and autosave slots with Load buttons, the autosave and
+  where a quick load starts (below); the screenshot folder and picture
+  size; a frame rate display,
   notifications, hiding the mouse cursor, remembering the window; the
   language and the console's loading times (both apply at the next start);
   Discord Rich Presence and the Game Boy Advance radar (below). Only the
-  radar changes the game itself, as a GBA on a console does.
+  difficulty and the radar change the game itself (the radar as a GBA on a
+  console does).
   Extras: achievements and play statistics, and the boss rush (below).
   About: version, graphics card, buttons that open the game data, save,
   screenshot and log folders and settings.ini, and the current controls.
 All keys are also explained in settings.ini itself.
+
+Difficulty
+----------
+Settings menu, Gameplay, Difficulty (the defaults are the original game):
+- Random encounters: how often random battles start while you walk in the
+  field, 0 % (none at all) to 200 % of the original rate (encounter_rate).
+  At 200 % the way between two random battles is half as long, at 50 %
+  twice as long. Story, event and boss battles always start.
+- Difficulty: Easy (enemies with 75 % life energy dealing half the damage,
+  1.5 times the EXP and zenny), Normal (the original), Hard (enemies with
+  1.5 times the life energy and damage, EXP and zenny as in the original)
+  or Custom (enemy life energy and damage 25 to 400 %, EXP and zenny 0 to
+  500 %; difficulty, enemy_hp, enemy_damage, exp, zenny). Every battle
+  counts, story bosses included. Enemy life energy is set when the enemies
+  appear (a battle under way keeps it), damage changes from the next hit,
+  EXP and zenny on the next results screen, as shown and as credited.
+- The boss rush keeps best times only with enemy life energy and damage at
+  100 % (Normal).
 
 Game Boy Advance treasure radar
 -------------------------------
@@ -196,8 +216,9 @@ The boss rush (Extras, from the title screen) fights the story bosses in
 story order back to back with the party of your quick save or autosave
 (make one with F5 in the field), the bosses of the chapters that save has
 cleared, with a timer per boss, a results window and best times
-(save\bossrush.json). It never touches the memory card, the quick saves or
-your story; afterwards the title screen comes back.
+(save\bossrush.json; kept only at Normal difficulty). It never touches
+the memory card, the quick saves or your story; afterwards the title screen
+comes back.
 
 Saves, screenshots and logs
 ---------------------------

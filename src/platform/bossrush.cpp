@@ -22,6 +22,7 @@
 #include "game/sound.h"
 #include "game/subsystems.h"
 #include "platform/achievements.h"
+#include "platform/difficulty.h"
 #include "platform/discord_presence.h"
 #include "platform/host.h"
 #include "platform/menu_ui.h"
@@ -127,6 +128,9 @@ struct Run {
     std::vector<bool> newBest;
     bool newBestTotal = false;
     u32 previousBestTotal = 0;
+    // The difficulty changed the fights (difficulty::fights_original false) at some point of the
+    // run: its times are not kept as best times.
+    bool notOriginal = false;
 };
 
 State g_state = State::kIdle;
@@ -280,7 +284,8 @@ void conclude() {
     u32 total = 0;
     for (u32 s : r.splits) total += s;
     r.newBest.assign(r.splits.size(), false);
-    for (size_t i = 0; i < r.splits.size() && i < static_cast<size_t>(defeated); ++i) {
+    if (r.notOriginal) log_info("boss rush: not at normal difficulty, the times are not kept as best times");
+    for (size_t i = 0; i < r.splits.size() && i < static_cast<size_t>(defeated) && !r.notOriginal; ++i) {
         const int battle = kSteps[r.steps[i]].battle;
         const auto it = g_best.find(battle);
         if (it == g_best.end() || r.splits[i] < it->second) {
@@ -288,15 +293,15 @@ void conclude() {
             r.newBest[i] = true;
         }
     }
-    if (r.finished) {
+    if (r.finished && !r.notOriginal) {
         const auto it = g_bestTotal.find(count);
         r.previousBestTotal = it == g_bestTotal.end() ? 0 : it->second;
         if (it == g_bestTotal.end() || total < it->second) {
             g_bestTotal[count] = total;
             r.newBestTotal = true;
         }
-        g_finished += 1;
     }
+    if (r.finished) g_finished += 1;
     save_best();
     achievements::RushResult a;
     a.bosses = defeated;
@@ -378,6 +383,12 @@ void battle_over() {
 
 void running_frame() {
     Run& r = g_run;
+    if (!r.notOriginal && !difficulty::fights_original()) {
+        r.notOriginal = true;
+        log_info("boss rush: difficulty %s (enemy life energy %d %%, damage %d %%): no best times for this run",
+                 difficulty::level_name(host_config().difficulty), difficulty::percent(difficulty::kEnemyHp),
+                 difficulty::percent(difficulty::kEnemyDamage));
+    }
     const Tasks k = scan_tasks();
     r.inGame = k.gamemain != nullptr;
     if (!k.gamemain) {
@@ -503,6 +514,8 @@ void draw_results(float dpi) {
             ImGui::EndTable();
         }
         ImGui::TextDisabled("Battle time only: from each battle's start to its last blow, without pauses.");
+        if (r.notOriginal)
+            ImGui::TextColored(menu_ui::kWarnColor, "Not at Normal difficulty: these times are not kept as best times.");
         ImGui::Spacing();
         const ImVec2 button(120.0f * dpi, 0.0f);
         if (ImGui::Button("Retry", button)) {
@@ -727,6 +740,10 @@ void draw_extras() {
     ImGui::TextDisabled("Each boss is fought as in the story, with the game's result screen and its retry after a "
                         "loss. Giving up ends the run. Afterwards the title screen comes back; nothing of the run "
                         "reaches your memory card, your quick saves or your story.");
+    if (!difficulty::fights_original())
+        ImGui::TextColored(kWarnColor, "Difficulty: %s. Best times are only kept at Normal difficulty (enemy life "
+                           "energy and damage at 100 %%; Gameplay, Difficulty).",
+                           difficulty::level_name(c.difficulty));
     ImGui::PopTextWrapPos();
 
     if (ImGui::BeginTable("bossrushbest", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
