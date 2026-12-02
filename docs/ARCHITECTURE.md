@@ -196,9 +196,14 @@ attribute's loader in turn for each vertex as the `GX*1x16` calls would (the
 same loaders, order and end of the primitive; any other state, such as a
 vertex already begun, takes the calls one by one): one call a primitive
 instead of one per attribute and vertex, about 0.4 ms a frame less in the
-field. Draws write their GL vertices straight into persistent mapped
-buffers when the driver has them (OpenGL 4.4 / `ARB_buffer_storage`): a ring
-of 2^18 vertices in 8 segments, each with a fence waited for when the writing
+field. The six formats nearly all of those vertices have (three or four
+attributes: F32 positions in either byte order, F32 normals, RGBA8 colours,
+big-endian F32 texture coordinates; counted in the field, the intro and a
+battle) get loops with their loaders called directly
+(`index_vertices_fixed`), another 0.4 ms. Draws write their GL vertices
+straight into persistent mapped buffers when the driver has them (OpenGL 4.4
+/ `ARB_buffer_storage`): a ring of 2^18 vertices in 8 segments, each with a
+fence waited for when the writing
 comes back to it and set once every draw that reads it is queued (when the
 writing has left it; a draw that runs over segment boundaries, up to 98298
 vertices for one of quads, fences the segments it starts in and runs through

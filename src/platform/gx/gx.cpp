@@ -501,16 +501,55 @@ void GXTexCoord1x8(u8 index) { feed_index(index); }
 void GXMatrixIndex1x8(u8 index) { feed_index(index); }
 
 namespace {
+template <bool BE>
+inline u16 tuple_index(const s16& i) {
+    return BE ? rd16(&i) : static_cast<u16>(i);
+}
+
+// index_vertices for the vertex formats most vertices of a frame have (three or four attributes, F3
+// nullptr: three): the same loaders called directly.
+template <bool BE, IndexFn F0, IndexFn F1, IndexFn F2, IndexFn F3>
+void index_vertices_fixed(const s16* t, int stride, const u8* map, int vertices) {
+    const AttrLoad* d = a.load;
+    for (int v = 0; v < vertices; ++v, t += stride) {
+        Vertex& x = *a.cur;
+        F0(d[0], x, tuple_index<BE>(t[map[0]]));
+        F1(d[1], x, tuple_index<BE>(t[map[1]]));
+        F2(d[2], x, tuple_index<BE>(t[map[2]]));
+        if constexpr (F3 != nullptr) F3(d[3], x, tuple_index<BE>(t[map[3]]));
+        ++a.cur;
+        ++a.done;
+        if (--a.remaining == 0) render_draw(a.primitive, a.batch.data(), static_cast<int>(a.done));
+    }
+}
+
+constexpr IndexFn kPosBe = &load_pos<GX_F32, true, 3>, kPosLe = &load_pos<GX_F32, false, 3>;
+constexpr IndexFn kNrmBe = &load_nrm<GX_F32, true, 3>, kNrmLe = &load_nrm<GX_F32, false, 3>;
+constexpr IndexFn kClrBe = &load_clr_rgba8<true>, kClrLe = &load_clr_rgba8<false>;
+constexpr IndexFn kTexBe = &load_tex<GX_F32, true, 2>;
+
 // gx_index_vertices for whole vertices from the first attribute on: each attribute's loader in
 // turn, then the next vertex, the primitive drawn after its last one (as feed_index and advance).
 template <bool BE>
 void index_vertices(const s16* t, int stride, const u8* map, int vertices) {
     const int n = a.activeCount;
+    // (the formats of skinned models, the field's and battles' scenery and the rest of the models)
+    if (n == 3 || n == 4) {
+        const IndexFn f0 = a.load[0].fn, f1 = a.load[1].fn, f2 = a.load[2].fn, f3 = n == 4 ? a.load[3].fn : nullptr;
+        if (f3 == nullptr && f2 == kTexBe) {
+            if (f0 == kPosLe && f1 == kNrmLe) return index_vertices_fixed<BE, kPosLe, kNrmLe, kTexBe, nullptr>(t, stride, map, vertices);
+            if (f0 == kPosBe && f1 == kClrBe) return index_vertices_fixed<BE, kPosBe, kClrBe, kTexBe, nullptr>(t, stride, map, vertices);
+            if (f0 == kPosBe && f1 == kClrLe) return index_vertices_fixed<BE, kPosBe, kClrLe, kTexBe, nullptr>(t, stride, map, vertices);
+            if (f0 == kPosBe && f1 == kNrmBe) return index_vertices_fixed<BE, kPosBe, kNrmBe, kTexBe, nullptr>(t, stride, map, vertices);
+            if (f0 == kPosLe && f1 == kNrmBe) return index_vertices_fixed<BE, kPosLe, kNrmBe, kTexBe, nullptr>(t, stride, map, vertices);
+        } else if (f3 == kTexBe && f0 == kPosBe && f1 == kNrmBe && f2 == kClrBe) {
+            return index_vertices_fixed<BE, kPosBe, kNrmBe, kClrBe, kTexBe>(t, stride, map, vertices);
+        }
+    }
     for (int v = 0; v < vertices; ++v, t += stride) {
         for (int k = 0; k < n; ++k) {
             const AttrLoad& d = a.load[k];
-            const u16 index = BE ? rd16(&t[map[k]]) : static_cast<u16>(t[map[k]]);
-            d.fn(d, *a.cur, index);
+            d.fn(d, *a.cur, tuple_index<BE>(t[map[k]]));
         }
         ++a.cur;
         ++a.done;
