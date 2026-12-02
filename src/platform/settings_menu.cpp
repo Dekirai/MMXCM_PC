@@ -32,6 +32,7 @@ bool g_justOpened = false;
 int g_tab = 0;
 int g_selectTab = -1;
 int g_scrollEnd = 0;  // --open-settings: menu frames that scroll the page to its end
+int g_scrollTop = 0;  // test actions: menu frames that scroll the page to its top
 
 // Display mode as the menu shows it: 0 windowed, 1 borderless, 2 exclusive fullscreen. Exclusive
 // (and its resolution) waits for Apply, then for "Keep" in the confirmation.
@@ -560,8 +561,9 @@ void draw_accessibility() {
         overlay::menu_scale_changed();
     }
 
-    const char* flashTip = "Dims the game's full-screen flashes (white and coloured flashes, fades to white) to a "
-                           "fifth of their full strength at most, for players sensitive to flashing light. Fades to black, "
+    const char* flashTip = "The game's full-screen flashes (white and coloured flashes, fades to white) may brighten "
+                           "the picture only slowly, so sudden flashes stay dim, for players sensitive to flashing "
+                           "light. Slow fades and white screens that stay reach their full strength; fades to black, "
                            "the battle's dimming and the effects drawn on characters stay as they are.";
     row("Reduced flashing", flashTip);
     if (ImGui::Checkbox("##reduceflashing", &c.reduceFlashing)) settings::changed("reduce_flashing");
@@ -710,7 +712,8 @@ void closed() {
 bool confirm_open() { return g_confirmOpen; }
 
 void test_action(const char* action) {
-    // "<tab>_end": the tab scrolled to its end; "gameplay_gba": to the GBA radar's section
+    // "<tab>_end": the tab scrolled to its end; "gameplay_gba": to the GBA radar's section; a plain
+    // tab name: its top (a page keeps its scroll otherwise)
     std::string name = action;
     const bool end = name.size() > 4 && name.compare(name.size() - 4, 4, "_end") == 0;
     if (end) name.resize(name.size() - 4);
@@ -739,6 +742,7 @@ void test_action(const char* action) {
         if (i != kControlsTab && SDL_strcasecmp(name.c_str(), kTabs[i].name) == 0) {
             g_selectTab = i;
             g_scrollEnd = end ? 4 : 0;
+            g_scrollTop = name == action ? 2 : 0;
             return;
         }
     g_selectTab = kControlsTab;
@@ -778,6 +782,10 @@ void draw(float dpi) {
                         if (g_scrollEnd > 0 && g_selectTab < 0) {
                             ImGui::SetScrollY(ImGui::GetScrollMaxY());
                             --g_scrollEnd;
+                        }
+                        if (g_scrollTop > 0 && g_selectTab < 0) {
+                            ImGui::SetScrollY(0.0f);
+                            --g_scrollTop;
                         }
                     }
                     ImGui::EndChild();

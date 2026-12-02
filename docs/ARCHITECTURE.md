@@ -713,20 +713,37 @@ style's sizes and `FontScaleDpi` take the display scale times `menu_scale`
 
 Reduced flashing works in the game's own panel drawer: fades (`fade_proc`),
 flashes (`flash_proc`) and every `disp_panel` (the full-screen panels of
-cut-scene scripts, chapter titles, `eparts073`, `eparts289`, `effect466`...)
-end in `mdlware_draw.cpp` `draw_panel`, which draws one quad with the white
-texture under `set_render_state(blend)`. With `reduce_flashing=1`,
-`accessibility::limit_flash` lowers the colour of a panel that covers the
-whole 640x448 screen and brightens it: alpha blend (18, 19) with a colour
-whose brightest channel is at least 0x40 gets at most alpha 51; additive
-(20, 21) gets its colour scaled so its brightest channel is at most 51.
-Darkening panels (fades to black, the battle's 0xC0 dimming, blend 22/23),
-opaque ones and smaller panels keep their colour. Off, `draw_panel` reads
-the flag and nothing else, so the game's pictures are bit-identical. Effects
-made of particles or EFB copies (shots, sparks, the encounter swirl, glare)
-are not panels and stay. The opening's lightning (frames 1149..1157 of
-`work/in_intro.txt`: additive grey 0x96 falling to 0x46) is the reference
-scene.
+cut-scene scripts, chapter titles, `eparts073`, `eparts289`, `effect466`,
+the field's game over...) end in `mdlware_draw.cpp` `draw_panel`, which
+draws one quad with the white texture under `set_render_state(blend)`. The
+cut scenes' colour gradients (`demo.cpp` `do_cel`, cel types 1..3: four
+quads with eight edge colours and a clear centre, `disp_free_sprite` of
+"white" under blend 18/20/22 from the table at `0x802C3BB8`) are limited as
+one overlay with `accessibility::limit_flash_colors`. The strength of an
+overlay that covers the whole 640x448 screen and brightens it is its alpha
+for alpha blend (18, 19, a colour whose brightest channel is at least 0x40)
+and its brightest channel for additive (20, 21). With `reduce_flashing=1`
+that strength may rise by `kFlashStep` (6) a frame over the strongest one
+the frame before drew (`host_frame_count`; a frame without one starts over
+at 0); falling is free. The colour is scaled down to the allowed strength
+(alpha, or the RGB of additive). A jump to white (`flash_proc` +64 a frame)
+so stays dim and ends before it gets bright, while slow ones (the field's
+game over: +4 a frame) and screens that stay (the game over choice, an
+opaque white `disp_panel` under blend 18) reach their full strength. The
+panels of `fade_proc` have a ramp of their own with `kFadeStep` (16):
+`queue_panel` gives them `draw_fade_panel` (only with the option on), which
+marks them for `draw_panel`. The game's fades to white (`set_fade_out` +8,
+`set_fade_out2` +16 a frame) so keep their pace and the scene changes behind
+full white as in the game, while `set_fade_out_fast` (full white at once,
+cut scenes' `do_fad` 2) becomes a fade of 16 frames. Darkening panels
+(fades to black, the battle's 0xC0 dimming, blend 22/23), opaque ones and
+smaller panels keep their colour; the only fades of half the screen
+(`set_fade_shape` 1/2) are the staff roll's, to black. Off, `queue_panel`,
+`draw_panel` and `do_cel` read the flag and nothing else, so the game's
+pictures are bit-identical. Effects made of particles or EFB
+copies (shots, sparks, the encounter swirl, glare) are not panels and stay.
+The opening's lightning (frames 1149..1157 of `work/in_intro.txt`: additive
+grey 0x96 falling to 0x46, drawn at 6, 12 ... 54) is the reference scene.
 
 ### Random encounters and difficulty
 
@@ -1137,7 +1154,16 @@ meeting keeps the date and `g_stage` / `g_area` (stage -2: a boss rush).
 `save/lexicon.json` holds `{"enemies": {"<id>": {"met", "defeated", "first",
 "stage", "area"}}}`; it is written after a battle that changed it, at most
 once a minute during one and at exit, never in automated runs
-(`--test-lexicon` aside), and counting stops with `achievements=0`.
+(`--test-lexicon` aside), and counting stops with `achievements=0`. The
+lexicon deliberately has no switch of its own: like the achievements, which
+are on by default and write `save/achievements.json`, it watches the game
+from the default settings on (`lexicon::frame` scans the task list each
+frame, reads only) and writes its file after the first battle of an
+interactive run; with `achievements=0` its frame returns before the scan.
+`load_file` takes only whole enemy numbers as keys (no sign, nothing after
+the digits), counts rounded within 0..10^9, `first` cut to 32 bytes (at a
+UTF-8 letter) and stage / area within their ranges, so a hand-edited file
+cannot show nonsense.
 
 ### New Game+
 
@@ -1153,7 +1179,11 @@ adds two vending machine lines (gimmick type 2, `vender_flag_check`).
 
 `platform/new_game_plus.cpp` reads the slots of `save/cardA/RockmanX_CM.dat`
 itself (read only: `0x4000 + slot * 0x2000`, 6300 bytes XOR 0x5A, the CRC
-of `mc_load`), and offers those whose count is above 0. The Extras tab's
+of `mc_load`), and offers those whose count is above 0 and whose flag 1926
+is set. `s_result` sets the flag at every clear, also at the end of a New
+Game+ cycle (which starts with it off), so a save made in a cycle before its
+ending (count above 0, flag off) is listed greyed out ("not cleared in this
+cycle"); in the original game the two always go together. The Extras tab's
 Start button asks for one; a hook in `title_task` (modes 1 and 3, the title
 waiting) runs `start_new_game` as the title's New Game does, then `apply`,
 and goes on as from mode 5 (the same path New Game takes from mode 3). The
@@ -1185,8 +1215,11 @@ and refills X's life and weapon energy as `pl_add`'s end does.
 
 `pl_add` sets a joining character up from the table of starting values
 (`0x80327C38`, 212 bytes per id), adds its default equipment with `item_add`
-and resets its Action Trigger level; only `pl_add(17)` (Zero) and
-`pl_add(19)` keep a block whose id field (+4) is already set. Three hooks
+and resets its Action Trigger level; only `pl_add(17)` (Zero),
+`pl_add(33)` (Zero's later return, its values from the table at
+`0x80328200`) and `pl_add(19)` keep a block whose id field (+4) is already
+set (the hook below covers plain ids under 16; `pl_add(33)` keeps a carried
+Zero by itself). Three hooks
 of `work/tools/fixups.py` (`btl_ngplus_manual.cpp`) add a fourth case: in a
 New Game+ cycle (`g_word21BC` above 0 and flag 1926 off) a plain
 `pl_add(id)` of a character whose block is set up (+0 level 1 or more, +4 the

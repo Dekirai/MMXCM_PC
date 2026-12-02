@@ -6,6 +6,8 @@
 #include "game/script.h"
 #include "game/sound.h"
 #include "game/subsystems.h"
+#include "platform/accessibility.h"
+#include "platform/host.h"
 
 #include <cstdio>
 
@@ -2665,6 +2667,14 @@ s32 do_cel(u8* a1) {
       G<s32>(0x8052EE14) = G<s32>(0x80524EF0);
       G<f32>(0x8052EE18) = 0.0f;
       G<f32>(0x8052EE1C) = 1.0f;
+      // port: reduce_flashing (accessibility.h) limits the gradient (four quads of four vertices, 24 bytes
+      // each, the colour at +12) as one full-screen overlay; off, the game's colours stay
+      if (host_config().reduceFlashing) {
+        u32 colors[16];
+        for (u32 i = 0; i < 16; ++i) colors[i] = G<u32>(0x8052ECACu + 24u * i);
+        accessibility::limit_flash_colors(colors, 16, rds32(gc<u8>(0x802C3BB8) + 4 * (v2)));
+        for (u32 i = 0; i < 16; ++i) G<u32>(0x8052ECACu + 24u * i) = colors[i];
+      }
       v3 = name2id("white");
       disp_free_sprite(P((u8*)&G<f32>(0x8052ECA0)), 4, v3, rds32(gc<u8>(0x802C3BB8) + 4 * (v2)), 6);
   return 0;

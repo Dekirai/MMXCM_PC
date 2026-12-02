@@ -419,9 +419,18 @@ void init_scl() {}
 
 static void draw_panel(cmd_st* c);
 
-static void queue_panel(s16 x0, s16 x1, u32 color, s16 prio) {
+// port: reduce_flashing (accessibility.h): the panels of fade_proc are drawn through this, so
+// draw_panel limits them as fades (accessibility::kFadeStep); off, queue_panel queues draw_panel
+static bool g_fadePanel = false;
+static void draw_fade_panel(cmd_st* c) {
+    g_fadePanel = true;
+    draw_panel(c);
+    g_fadePanel = false;
+}
+
+static void queue_panel(s16 x0, s16 x1, u32 color, s16 prio, bool fade = false) {
     cmd_st* c = alloc_cmd();
-    c->func = draw_panel;
+    c->func = fade && host_config().reduceFlashing ? draw_fade_panel : draw_panel;
     c->at<s16>(8) = x0;
     c->at<s16>(10) = 0;
     c->at<s16>(12) = x1;
@@ -471,9 +480,9 @@ void fade_proc() {
                     (static_cast<u32>(g_fadeColor[1]) << 16);
         s16 prio = g_fadePrio < 0 ? 31 : (g_fadePrio == 256 ? 25 : g_fadePrio);
         switch (g_fadeShape) {
-        case 0: queue_panel(0, 640, color, prio); break;
-        case 1: queue_panel(0, 320, color, prio); break;
-        case 2: queue_panel(320, 640, color, prio); break;
+        case 0: queue_panel(0, 640, color, prio, true); break;
+        case 1: queue_panel(0, 320, color, prio, true); break;
+        case 2: queue_panel(320, 640, color, prio, true); break;
         default: break;
         }
     }
@@ -883,7 +892,8 @@ static void draw_panel(cmd_st* c) {
     u32 color = c->at<u32>(16);
     // port: reduce_flashing dims the full-screen flashes (fades, flashes and the panels of
     // disp_panel all come here); off, the panel keeps the game's colour
-    if (host_config().reduceFlashing) color = accessibility::limit_flash(x0, y0, x1, y1, color, c->at<s32>(20));
+    if (host_config().reduceFlashing)
+        color = accessibility::limit_flash(x0, y0, x1, y1, color, c->at<s32>(20), g_fadePanel);
     f32 z = 0.0f;
     if (c->at<s32>(20) == -2) {
         set_render_state(7);

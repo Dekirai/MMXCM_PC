@@ -104,7 +104,10 @@ struct Source {
     s32 chapter = 0, clears = 0, leaderLevel = 0, zenny = 0, members = 0, forceMetals = 0;
     u32 playFrames = 0;
     bool finished = false;  // flag 1926: this game reached the ending
-    bool qualifies() const { return valid && clears > 0; }
+    // A cleared game: the count above 0 and flag 1926 set. s_result sets the flag at every clear (a
+    // New Game+ cycle starts with it off), so a save made in a cycle before its ending (count above
+    // 0, flag off) is no cleared game; in the original game the two always go together.
+    bool qualifies() const { return valid && clears > 0 && finished; }
     std::string text() const;
 };
 
@@ -119,9 +122,9 @@ std::string Source::text() const {
     char buf[200];
     const std::string chapterText = chapter == 10 ? "Final Chapter" : "Chapter " + std::to_string(chapter);
     if (clears > 0)
-        std::snprintf(buf, sizeof(buf), "%s, cleared %d time%s \xC2\xB7 X Lv %d \xC2\xB7 %d of 7 characters \xC2\xB7 %d zenny \xC2\xB7 %s",
+        std::snprintf(buf, sizeof(buf), "%s, cleared %d time%s \xC2\xB7 X Lv %d \xC2\xB7 %d of 7 characters \xC2\xB7 %d zenny \xC2\xB7 %s%s",
                       chapterText.c_str(), clears, clears == 1 ? "" : "s", leaderLevel, members, zenny,
-                      play_time(playFrames).c_str());
+                      play_time(playFrames).c_str(), finished ? "" : " (not cleared in this cycle)");
     else
         std::snprintf(buf, sizeof(buf), "%s \xC2\xB7 X Lv %d \xC2\xB7 %s (not cleared)", chapterText.c_str(), leaderLevel,
                       play_time(playFrames).c_str());

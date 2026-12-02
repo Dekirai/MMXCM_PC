@@ -95,7 +95,8 @@ closes it and saves the changes in settings.ini.
   the console's display filter. Accessibility: a colour vision filter for
   protanopia, deuteranopia or tritanopia with its strength (the picture in
   the window), the size of the menu and its text (100 to 200 %), and
-  reduced flashing (the game's full-screen flashes dimmed to a fifth).
+  reduced flashing (the game's full-screen flashes brighten the picture
+  only slowly, so sudden flashes stay dim).
   Audio: volume, the volumes of music, sound effects, voices and movies,
   mute in the background, mute during fast-forward, replacement music
   (below).

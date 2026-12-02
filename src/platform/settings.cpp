@@ -318,13 +318,20 @@ const Entry kEntries[] = {
       true},
      RANGE_KEY(colorFilterStrength, 10, 100)},
     {{"menu_scale", "100",
-      "Size of the settings menu and the other on-screen boxes with their text, in percent (100 to 200) on top of "
-      "the display's own scale.",
+      "Size of the settings menu and the other on-screen boxes with their text, in percent (100 to 200 in steps of "
+      "25) on top of the display's own scale.",
       Apply::Live, true},
-     RANGE_KEY(menuScale, 100, 200)},
+     [](HostConfig& c, const std::string& v) {
+         int n = 0;
+         if (!parse_int(v, n)) return false;
+         // (the menu's steps: another value is rounded to the nearest one, so the menu shows what is used)
+         c.menuScale = 100 + (std::clamp(n, 100, 200) - 100 + 12) / 25 * 25;
+         return true;
+     },
+     [](const HostConfig& c) { return std::to_string(c.menuScale); }},
     {{"reduce_flashing", "0",
-      "Reduced flashing: the game's full-screen white and coloured flashes are dimmed to a fifth of their "
-      "full strength at most (fades to black stay).",
+      "Reduced flashing: the game's full-screen white and coloured flashes may brighten the picture only slowly, "
+      "so sudden flashes stay dim (slow fades to white reach full strength; fades to black stay).",
       Apply::Live, true},
      BOOL_KEY(reduceFlashing)},
     {{"vsync", "0", "VSync: 0 off, 1 on, 2 adaptive (the game keeps its own 59.94 Hz timing).", Apply::Live, true},

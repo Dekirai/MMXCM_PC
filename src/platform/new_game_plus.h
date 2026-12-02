@@ -9,7 +9,8 @@
 // count is above 0. A new game clears the count (start_new_game).
 //
 // The source is a memory card save (save/cardA, read only, never written) with a games-cleared
-// count above 0: the game's own clear-data save. The Extras tab's Start button asks for it on the
+// count above 0 and flag 1926 set: the game's own clear-data save (a save made in a New Game+ cycle
+// before its ending has the count but not the flag and is not offered). The Extras tab's Start button asks for it on the
 // title screen; the title then starts a new game exactly as its New Game does and, right after
 // start_new_game set up the new game's data, the carried fields are copied from the save's master
 // work area (apply). Story state (chapter, event flags, area, party, treasure, X's room, records)
@@ -19,8 +20,8 @@
 // Characters who join later keep their carried data: pl_add (battle.cpp, hooks of
 // work/tools/fixups.py, btl_ngplus_manual.cpp) sets a joining character up from the table of
 // starting values; in a New Game+ cycle a character whose status block is already set up keeps
-// it, as pl_add(19) / pl_add(17) keep a rejoining character's, and only takes its equipment from
-// the stock again.
+// it, as pl_add(19) / pl_add(17) / pl_add(33) keep a rejoining character's, and only takes its
+// equipment from the stock again.
 #pragma once
 
 #include "common/types.h"

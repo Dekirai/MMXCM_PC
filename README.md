@@ -265,19 +265,23 @@ presentation):
   in the window's output, like brightness and gamma: screenshots, the
   settings menu and the GBA radar picture keep their colours, and greys stay
   grey.
-- Menu size (`menu_scale`, 100 to 200 percent; the menu offers steps of 25):
-  the settings menu and the other on-screen boxes (frame rate, notices,
-  popups, the boss rush timer) with their font, on top of the display's own
-  scale. It changes at once; at 200 % the menu fills most of a small window
-  and its tabs show shortened names.
+- Menu size (`menu_scale`, 100 to 200 percent in steps of 25; another value
+  is rounded to the nearest step): the settings menu and the other on-screen
+  boxes (frame rate, notices, popups, the boss rush timer) with their font,
+  on top of the display's own scale. It changes at once; at 200 % the menu
+  fills most of a small window and its tabs show shortened names.
 - Reduced flashing (`reduce_flashing`): the game's full-screen white and
-  coloured flashes (the panels it lays over the whole screen: lightning and
-  explosions in cut scenes, flashes of battle effects, fades to white) are
-  dimmed to a fifth of their full strength at most; the opening's lightning,
-  for example, brightens the picture by a fifth instead of by more than half.
-  Fades to black, the battle's dimming, opaque screens and effects drawn on
-  characters (shots, sparks, the encounter's swirl) stay as they are. The
-  game itself runs as without it; screenshots show the dimmed flashes.
+  coloured overlays (the panels and colour gradients it lays over the whole
+  screen: lightning and explosions in cut scenes, flashes of battle effects,
+  fades to white) may brighten the picture only slowly, by at most 6 of 255
+  more than in the frame before (a fade to white by 16). Sudden flashes stay
+  dim: the opening's lightning, for example, brightens the picture by about
+  a fifth instead of by more than half, and a cut to white becomes a short
+  fade. The game's own fades to white and white screens that stay (the game
+  over choice) reach their full strength. Fades to black, the battle's
+  dimming, opaque screens and effects drawn on characters (shots, sparks,
+  the encounter's swirl) stay as they are. The game itself runs as without
+  it; screenshots show the dimmed flashes.
 
 Not offered: an automatic page turn for message windows (the game waits for
 A in conversations that lead into choices, battles and events; turning
@@ -673,8 +677,10 @@ English. It only reads the game's memory and data, so the game runs exactly
 as without it. A battle counts in the story and in a boss rush (not the
 debug menus); a retry after a loss is no new meeting. The counts are kept in
 `save/lexicon.json`, counted while `achievements=1` (the tracking switch of
-the Extras tab), and "Reset the lexicon..." starts it over. Automated runs
-count in memory only (unless `--test-lexicon`).
+the Extras tab), and "Reset the lexicon..." starts it over. Like
+`save/achievements.json`, the file is written with the default settings
+(after the first battle); `achievements=0` stops both. Automated runs count
+in memory only (unless `--test-lexicon`).
 
 ### Boss rush
 
@@ -725,8 +731,10 @@ Game+ section starts a new game that keeps what you built in such a cleared
 game:
 
 - The source is a memory card save made after the ending (the game's own
-  count of cleared games is above 0). The section lists the slots of the
-  memory card; slots that have not cleared the game are shown greyed out.
+  count of cleared games is above 0 and the game reached its ending; a save
+  made during a New Game+ cycle counts once that cycle reached its ending).
+  The section lists the slots of the memory card; slots that have not
+  cleared the game (or not the current cycle) are shown greyed out.
   The card is only read, never changed. "Start New Game+" works on the
   title screen (elsewhere it says why not) and needs no setting.
 - Carried over: level, EXP and stats of every character, their weapon, sub

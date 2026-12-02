@@ -57,7 +57,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <fstream>
@@ -245,16 +247,29 @@ void load_file() {
     }
     const Value* e = root.get("enemies");
     if (!e || e->kind != Value::kObject) return;
+    // (a hand-edited file: only whole enemy numbers as keys, counts 0..1e9 rounded, short texts)
+    const auto count = [](double d) { return d >= 0.0 ? std::floor(std::min(d, 1e9) + 0.5) : 0.0; };
+    const auto place = [](double d, int lo, int hi) {
+        return d >= lo && d <= hi ? static_cast<int>(d) : -1;
+    };
     for (const auto& [key, v] : e->o) {
         if (v.kind != Value::kObject) continue;
-        const int id = std::atoi(key.c_str());
-        if (id < 0 || id >= kMaxEnemies) continue;
-        Record& r = g_records[id];
-        r.seen = v.num("met");
-        r.defeated = v.num("defeated");
+        char* end = nullptr;
+        const long id = std::strtol(key.c_str(), &end, 10);
+        if (key.empty() || !std::isdigit(static_cast<unsigned char>(key[0])) || end != key.c_str() + key.size() ||
+            id < 0 || id >= kMaxEnemies)
+            continue;
+        Record& r = g_records[static_cast<int>(id)];
+        r.seen = count(v.num("met"));
+        r.defeated = count(v.num("defeated"));
         r.first = v.str("first");
-        r.stage = static_cast<int>(v.num("stage", -1));
-        r.area = static_cast<int>(v.num("area", -1));
+        if (r.first.size() > 32) {
+            size_t n = 32;
+            while (n > 0 && (static_cast<u8>(r.first[n]) & 0xC0) == 0x80) --n;  // (a whole UTF-8 letter)
+            r.first.resize(n);
+        }
+        r.stage = place(v.num("stage", -1), -2, 99);
+        r.area = place(v.num("area", -1), -1, 999);
     }
 }
 
