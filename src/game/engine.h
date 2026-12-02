@@ -113,6 +113,10 @@ void init_cmd();
 // in effect before (for helpers that draw for several callers: restore it afterwards).
 enum { kHudNone = 0, kHudLeft = 1, kHudRight = 2 };
 s32 hud_edge(s32 edge);
+// ... and tasks whose whole HUD belongs to one screen edge (the battle menus beside the party status
+// panel, btl_cockpit_manual.cpp): task_loop runs them with that edge in effect (kHudNone: untagged).
+// Only asked while HUD tags are on.
+s32 hud_task_edge(TaskFunc func);
 
 // ---------------------------------------------------------------- controls
 

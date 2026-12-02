@@ -87,8 +87,9 @@ closes it and saves the changes in settings.ini.
   menus and movies stay 4:3 in the centre), picture scaling (keep the
   shape, stretch to the window, integer scale), the widescreen HUD
   (centred as on the console, at the screen edges: the battle status
-  panel, turn order bar and command navigator, the area name and the field
-  minimap move out to the edges of the wide picture, or at the 16:9 edges:
+  panel with the battle menus above it, turn order bar and command
+  navigator, the area name and the field minimap move out to the edges of
+  the wide picture, or at the 16:9 edges:
   as far as the edges of a 16:9 picture in the middle, for 21:9 and 32:9
   displays). Without an ultrawide display, 21:9 can be tried in a 1720 x
   720 window (Window size; the tab offers only sizes that fit the screen)

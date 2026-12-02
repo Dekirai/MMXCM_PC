@@ -26,6 +26,19 @@ namespace {
 u32 cockpit_flags() { return mem<u32>(G<s32>(0x805ABDF8) + 1921536); }
 }  // namespace
 
+// Port: the battle menus belong to the left edge with the party status panel they sit over: the
+// menu task (b_menu_task: the command list of b_menu_main, the item, Sub Tank and armour lists, the
+// Sub Tank box and the help line) and the menus the battle core starts for a chosen entry (the Sub
+// Tank, item and Hyper Mode tasks). What they draw over a character (the target marks, efc 44, are
+// tasks of their own) stays with the 3D view; the turn order cursors keep the right edge
+// (xorder_cursor_disp). task_loop asks this only while HUD tags are on (engine.h).
+s32 hud_task_edge(TaskFunc func) {
+    return func == b_menu_task || func == b_menu_z_sub_tank_task || func == b_menu_z_item_task ||
+                   func == b_menu_z_hyper_task
+               ? kHudLeft
+               : kHudNone;
+}
+
 // 800F7834 battle_cockpit__FP7task_st
 // The battle HUD, once a frame. Its flags pick the parts: 1 the party status panel (disp_data) and
 // the turn order bar (disp_xorder), 0x10 the back-up members, 2 the command navigator, 4 (without

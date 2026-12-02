@@ -249,8 +249,8 @@ const Entry kEntries[] = {
          }
      }},
     {{"widescreen_hud", "center",
-      "HUD with widescreen: center (in the 4:3 centre), edges (battle status, turn order, command help and "
-      "minimap at the screen edges) or 16:9 (at the edges of a centred 16:9 area, for 21:9 and 32:9).",
+      "HUD with widescreen: center (in the 4:3 centre), edges (battle status and menus, turn order, command "
+      "help and minimap at the screen edges) or 16:9 (at the edges of a centred 16:9 area, for 21:9 and 32:9).",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"center", "edges", "16:9"}, c.widescreenHud); },
      [](const HostConfig& c) {

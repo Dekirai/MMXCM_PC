@@ -98,11 +98,16 @@ void trace_tasks() {
 
 s32 task_loop() {
     trace_tasks();
+    // (port: widescreen_hud=edges / 16:9: tasks whose HUD belongs to a screen edge, hud_task_edge)
+    const bool edges = gx_ws_on() && host_config().widescreenHud != 0;
     s32 count = 0;
     for (task_st* t = g_taskPool[0].next; t->next != kTaskEnd; t = t->next) {
         ++count;
         resolve_task_func(t);
+        const s32 edge = edges ? hud_task_edge(t->func) : kHudNone;
+        if (edge != kHudNone) hud_edge(edge);
         t->func(t);
+        if (edge != kHudNone) hud_edge(kHudNone);
         x87_drop_results();
     }
     return count;

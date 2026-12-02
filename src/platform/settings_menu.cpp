@@ -482,9 +482,9 @@ void draw_picture() {
     // Widescreen only: the HUD in the centred 4:3 picture as on the console, or moved outward with its
     // screen edge so the wider 3D view is framed by it (gx.h gx_ws_hint, engine.h hud_edge). Live.
     const char* hudTip = "Widescreen only. Centred keeps the HUD in the 4:3 middle as on the console. At the "
-                         "screen edges moves the battle status panel, the turn order bar, the command and Final "
-                         "Strike navigators, the area name and the field minimap outward to the edges of the wide "
-                         "picture; at the 16:9 edges only as far as the edges of a 16:9 picture in the middle (the "
+                         "screen edges moves the battle status panel with the battle menus above it, the turn "
+                         "order bar, the command and Final Strike navigators, the area name and the field minimap "
+                         "outward to the edges of the wide picture; at the 16:9 edges only as far as the edges of a 16:9 picture in the middle (the "
                          "same in 16:9; in 21:9 and 32:9 the HUD stays nearer the centre of a very wide display). "
                          "Menus, messages, shops, results and cut scenes stay centred either way.";
     row("Widescreen HUD", hudTip);

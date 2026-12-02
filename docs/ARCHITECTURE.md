@@ -351,12 +351,19 @@ over the characters untagged), the field minimap task (`minimap`,
 minimap_manual.cpp: frame, 3D map and marks right) and the area name of
 `stage_name` (cockpit.cpp: the name right, the band untagged). These generated
 functions moved into `*_manual.cpp` files with the translator's bodies and the
-tags added, so `gen_module.py` skips them. Menus, messages, shops, results,
-the analyzer and the Action Trigger screens are not tagged and stay centred;
-that includes the battle menu tasks (`b_menu_main`, `b_menu_sub_tank`,
-`b_menu_item`), so with `edges` the command menu and the Sub Tank box no
-longer sit flush above the status panel but 107 pixels right of it (tagging
-them left would need those tasks moved into a `btl_menu_manual.cpp`).
+tags added, so `gen_module.py` skips them. Whole tasks are tagged without
+touching their code: `task_loop` (gclib.cpp) asks `hud_task_edge(func)`
+(btl_cockpit_manual.cpp) for each task while tags are on and runs a task it
+names with that edge in effect. The battle menus are such tasks, left with
+the status panel they sit over: `b_menu_task` (the command list of
+`b_menu_main`, the item, Sub Tank and armour lists it dispatches to, the Sub
+Tank box and the help line in the help band) and the menus the battle core
+starts for a chosen entry (`b_menu_z_sub_tank_task`, `b_menu_z_item_task`,
+`b_menu_z_hyper_task`); their target marks over the characters are effect
+tasks of their own (efc 44, untagged) and the turn order cursors keep the
+right edge (`xorder_cursor_disp`). The help band spans the screen and stays.
+Menus, messages, shops, results, the analyzer and the Action Trigger screens
+are not tagged and stay centred.
 
 Limits: the snap rules decide per draw and frame, so an upright panel that
 slides out over an edge stays with the 4:3 picture while it reaches past the

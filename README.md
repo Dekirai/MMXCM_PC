@@ -198,20 +198,19 @@ the width of the side (107 pixels of the 854 wide 16:9 picture, 249 of the
 wider 3D view: in battles the party status panel (and the back-up members and the
 "change" label above it) to the left, the turn order bar with its cursors to
 the right, the command navigator (with its Action Trigger entry) to the top
-right, and in a Final Strike its navigator to the top right and the title,
+right, the battle menus that sit over the status panel (the command list,
+the Sub Tank, item and Hyper Mode lists, the Sub Tank box and the help
+line above them) to the left with it, flush above it as in 4:3, and in a
+Final Strike its navigator to the top right and the title,
 timer, hit and damage counters to the top left; in the field the minimap
 (frame, map and marks) to the bottom right and the area name, right-aligned,
 to the right edge of its full-width band. Everything drawn over a character
 or enemy (damage numbers, gauges, cursors, lock-on marks) stays with the 3D
-view; dialogue and message windows, the battle and field menus, the item and
-member lists, shops, the area map, the analyzer, the Action Trigger screens,
-results, title, cut scenes and their subtitles and every other full-screen 2D
-screen stay centred, and full-width bands (the attack names, help bands,
-fades) keep spanning the picture. The battle command menu and the Sub Tank
-box below it are menus too and stay centred: in 4:3 and with `center` they
-sit flush above the status panel, with `edges` the panel moves out to the
-left edge and they stay where they were, 107 pixels further right. It
-switches at once and does not change the 4:3 picture. With `edges` the corners of the wide picture are where the HUD
+view; dialogue and message windows, the field menus, the member lists,
+shops, the area map, the analyzer, the Action Trigger screens, results,
+title, cut scenes and their subtitles and every other full-screen 2D screen
+stay centred, and full-width bands (the attack names, help bands, fades)
+keep spanning the picture. It switches at once and does not change the 4:3 picture. With `edges` the corners of the wide picture are where the HUD
 is, so the GBA radar's corner picture covers the minimap (bottom right) and
 the battle display as it does in 4:3; with `center` they are mostly beside the
 HUD, and with `16:9` in 21:9 and 32:9 as well. `16:9` moves the same parts
