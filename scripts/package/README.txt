@@ -87,8 +87,11 @@ closes it and saves the changes in settings.ini.
   panel, turn order bar and command navigator, the area name and the field
   minimap move out to the edges of the wide picture, or at the 16:9 edges:
   as far as the edges of a 16:9 picture in the middle, for 21:9 and 32:9
-  displays). Without an ultrawide display, 21:9 can be tried in a 2560 x
-  1080 window. Screen filter, brightness, gamma, anisotropic filtering,
+  displays). Without an ultrawide display, 21:9 can be tried in a 1720 x
+  720 window (Window size; the tab offers only sizes that fit the screen)
+  or at 2560 x 1080 with width and height in settings.ini; at 7x and 8x
+  internal resolution the window's own shape is drawn narrower in a very
+  wide window. Screen filter, brightness, gamma, anisotropic filtering,
   the console's display filter.
   Audio: volume, the volumes of music, sound effects, voices and movies,
   mute in the background, mute during fast-forward, replacement music

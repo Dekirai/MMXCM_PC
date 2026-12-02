@@ -534,8 +534,9 @@ void draw_gba(HostConfig& c) {
         }
         const char* cornerTip = "Where the radar picture sits. In the field the bottom right corner covers the "
                                 "minimap; in battles (with Only in the field off) every corner covers part of the "
-                                "battle display. In widescreen that holds with the HUD at the screen edges; with the "
-                                "centred HUD the corners of the wide picture lie mostly beside it. In exclusive "
+                                "battle display. In widescreen that holds with the HUD at the screen edges (and at "
+                                "the 16:9 edges in 16:9); with the centred HUD, or the 16:9 edges in 21:9 and 32:9, "
+                                "the corners of the wide picture lie mostly beside it. In exclusive "
                                 "fullscreen the window's radar shows here as well.";
         row("Corner", cornerTip);
         static const char* const corners[] = {"Top left", "Top right", "Bottom left", "Bottom right"};

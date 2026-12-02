@@ -155,9 +155,9 @@ leaves 13 pixels at each side, `auto` fills it), 32:9 for super ultrawide
 ones (3840x1080, 5120x1440). `auto` follows the shape of the window (in
 fullscreen the display's) from 4:3 up to 32:9, for any display: a window
 being resized switches over once it kept its new size for a few frames.
-Without an ultrawide display, 21:9 can be tried in a 2560x1080 window (Window
-size in the Graphics tab, or `width=2560` and `height=1080`), larger than
-the screen if need be.
+Without an ultrawide display, 21:9 can be tried in a 1720x720 window (Window
+size in the Graphics tab, which offers only sizes that fit the screen), or at
+2560x1080 with `width=2560` and `height=1080` in `settings.ini`.
 The game itself still sees its 640x448 screen, so game logic, input, saves
 and Action Replay codes are unaffected. Menus, the HUD, text, movies, logos
 and the title and chapter cards stay 4:3 in the centre with black beside them (the
@@ -176,7 +176,10 @@ memory (a third more in 16:9, 1.8 times in 21:9, 2.7 times in 32:9), so the
 32:9 every level up to 2x, 4x MSAA at 3x, 2x at 4x, none at 5x and 6x, and
 no 7x or 8x internal resolution (the menu offers the shape only at an
 internal resolution that fits; a `scale` in `settings.ini` above it is
-lowered at start with a note in the log, not written). The widescreen
+lowered at start with a note in the log, not written). `auto` stays within
+the limit by itself: at 8x internal resolution a window wider than about
+2.44:1 (at 7x about 3.18:1) gets a narrower picture with black bars at the
+sides, and the menu shows the shape and size drawn. The widescreen
 picture uses the highest MSAA level that fits; `settings.ini` keeps the
 chosen one, which comes back with a narrower picture. The sides show
 what the 4:3 picture hid: cut-scene actors waiting just off screen, a backdrop
@@ -207,7 +210,8 @@ left edge and they stay where they were, 107 pixels further right. It
 switches at once and does not change the 4:3 picture. With `edges` the corners of the wide picture are where the HUD
 is, so the GBA radar's corner picture covers the minimap (bottom right) and
 the battle display as it does in 4:3; with `center` they are mostly beside the
-HUD. `16:9` moves the same parts only as far as the edges of a 16:9 picture
+HUD, and with `16:9` in 21:9 and 32:9 as well. `16:9` moves the same parts
+only as far as the edges of a 16:9 picture
 in the middle (107 pixels): the same as `edges` in 16:9 (and in narrower
 `auto` shapes), and in 21:9 and 32:9 a HUD that stays within a glance of the
 centre. On a 32:9 display the screen edges are a head turn apart (the status
@@ -742,8 +746,9 @@ controller layer in the Controls tab):
 - `gba_overlay_corner` (`top_left`, `top_right` (default), `bottom_left`,
   `bottom_right`; in the field the bottom right corner covers the minimap,
   in battles every corner covers part of the battle display; in widescreen
-  the same with `widescreen_hud=edges`, with `center` the wide corners are
-  mostly beside the HUD),
+  the same with `widescreen_hud=edges` (and with `16:9` in 16:9), with
+  `center`, or `16:9` in 21:9 and 32:9, the wide corners are mostly beside
+  the HUD),
   `gba_overlay_scale` (0: automatic, the largest whole multiple up to a
   quarter of the picture height, at least 1x; 1 to 4; every size is at most
   half the picture's width and height, so 3x needs a 1440×960 picture and 4x

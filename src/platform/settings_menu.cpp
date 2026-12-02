@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -197,13 +198,14 @@ void draw_display() {
                                           {3440, 1440}, {3840, 1600}, {5120, 2160}};
         static const int sizes329[][2] = {{1280, 360},  {1920, 540},  {2560, 720},
                                           {3840, 1080}, {5120, 1440}, {7680, 2160}};
-        static const int sizesAuto[][2] = {{1280, 720},  {1920, 1080}, {2560, 1080},
+        // (1720 x 720: 21:9 in a window that fits a 1080p display)
+        static const int sizesAuto[][2] = {{1280, 720},  {1720, 720},  {1920, 1080}, {2560, 1080},
                                            {3440, 1440}, {3840, 1080}, {5120, 1440}};
-        const auto& sizes = c.widescreen == kWide16x9   ? sizes169
-                            : c.widescreen == kWide21x9 ? sizes219
-                            : c.widescreen == kWide32x9 ? sizes329
-                            : c.widescreen == kWideAuto ? sizesAuto
-                                                        : sizes43;
+        std::span<const int[2]> sizes = sizes43;
+        if (c.widescreen == kWide16x9) sizes = sizes169;
+        else if (c.widescreen == kWide21x9) sizes = sizes219;
+        else if (c.widescreen == kWide32x9) sizes = sizes329;
+        else if (c.widescreen == kWideAuto) sizes = sizesAuto;
         int cw = 0, ch = 0;
         SDL_GetWindowSize(window, &cw, &ch);
         SDL_Rect usable{0, 0, 1 << 16, 1 << 16};
@@ -299,27 +301,25 @@ void draw_picture() {
     if (!begin_options("picture")) return;
 
     // (native widescreen applies at once: its wider render targets count for every level below;
-    // auto: the width the window's shape asks for)
-    const int efbW = host_wide_width(c.widescreen, 1), maxScale = gx_max_scale(efbW);
-    const bool wide = efbW > 640;
-    char wideName[24] = "";
-    std::snprintf(wideName, sizeof(wideName), " in %s", host_wide_shape(efbW).c_str());
+    // auto: the width the window's shape asks for at each internal resolution, which is narrower
+    // at 7x and 8x in a very wide window, host_wide_width)
     const char* scaleTip = "The resolution the game is drawn at, as a multiple of the console's 640x448 (wider with "
                            "native widescreen: 854x448 in 16:9, 1138x448 in 21:9, 1706x448 in 32:9). Higher is "
                            "sharper and needs more of the graphics card. Changes with the Apply button.";
     row("Internal resolution", scaleTip);
     char preview[64];
-    std::snprintf(preview, sizeof(preview), "%dx (%d x %d)", g_pendingScale, efbW * g_pendingScale,
-                  448 * g_pendingScale);
+    std::snprintf(preview, sizeof(preview), "%dx (%d x %d)", g_pendingScale,
+                  host_wide_width(c.widescreen, g_pendingScale) * g_pendingScale, 448 * g_pendingScale);
     if (ImGui::BeginCombo("##scale", preview)) {
         for (int s = 1; s <= 8; ++s) {
+            const int w = host_wide_width(c.widescreen, s);
             char text[64];
-            std::snprintf(text, sizeof(text), "%dx (%d x %d)%s", s, efbW * s, 448 * s, s == 1 ? ", original" : "");
-            const bool fits = s <= maxScale && gx_target_bytes_w(s, 1, efbW) <= kGxTargetBudget;
+            std::snprintf(text, sizeof(text), "%dx (%d x %d)%s", s, w * s, 448 * s, s == 1 ? ", original" : "");
+            const bool fits = s <= gx_max_scale(w) && gx_target_bytes_w(s, 1, w) <= kGxTargetBudget;
             if (ImGui::Selectable(text, s == g_pendingScale, fits ? 0 : ImGuiSelectableFlags_Disabled)) {
                 g_pendingScale = s;
                 // (MSAA comes down to what fits next to it; the note under MSAA says so)
-                while (g_pendingMsaa > 1 && gx_target_bytes_w(s, g_pendingMsaa, efbW) > kGxTargetBudget)
+                while (g_pendingMsaa > 1 && gx_target_bytes_w(s, g_pendingMsaa, w) > kGxTargetBudget)
                     g_pendingMsaa /= 2;
             }
             if (s == g_pendingScale) ImGui::SetItemDefaultFocus();
@@ -328,6 +328,12 @@ void draw_picture() {
     }
     tip(scaleTip);
     tag(Apply::OnApply, g_pendingScale != gx_scale());
+
+    // the picture's width at the internal resolution chosen (MSAA and the memory line count it)
+    const int efbW = host_wide_width(c.widescreen, g_pendingScale);
+    const bool wide = efbW > 640;
+    char wideName[24] = "";
+    std::snprintf(wideName, sizeof(wideName), " in %s", host_wide_shape(efbW).c_str());
 
     if (caps.maxMsaa >= 2) {
         const char* msaaTip = "Multisample anti-aliasing: smooths the edges of polygons (not the inside of textures "
@@ -386,26 +392,35 @@ void draw_picture() {
                             "(more at the sides, the same height) while menus and movies stay 4:3 in the centre "
                             "(the HUD as set below). 21:9 fits ultrawide displays (2560 x 1080, 3440 x 1440), 32:9 "
                             "super ultrawide ones (3840 x 1080, 5120 x 1440); Auto follows the shape of the window "
-                            "(in fullscreen: the display), from 4:3 up to 32:9.";
+                            "(in fullscreen: the display), from 4:3 up to 32:9 (at 7x and 8x internal resolution "
+                            "a very wide window gets a narrower picture, so the render targets fit in 512 MB).";
     row("Aspect ratio", aspectTip);
     {
         static const char* const names[] = {"4:3 (original)", "16:9 widescreen (Hor+)", "21:9 ultrawide (Hor+)",
                                             "32:9 super ultrawide (Hor+)", "Auto (the window's shape)"};
-        // auto: the shape the window asks for now
-        char autoText[64];
-        std::snprintf(autoText, sizeof(autoText), "Auto (the window's shape: %s)",
-                      host_wide_shape(host_wide_width(kWideAuto, 1)).c_str());
+        // auto: the shape the window asks for now, and the narrower one the internal resolution
+        // chosen leaves it in a very wide window; the closed field shows only the shape drawn
+        // (the long text does not fit it, the open list grows to its entries)
+        const int autoFull = host_wide_width(kWideAuto, 1), autoNow = host_wide_width(kWideAuto, g_pendingScale);
+        char autoShort[32], autoText[96];
+        std::snprintf(autoShort, sizeof(autoShort), "Auto (%s)", host_wide_shape(autoNow).c_str());
+        if (autoNow == autoFull)
+            std::snprintf(autoText, sizeof(autoText), "Auto (the window's shape: %s)",
+                          host_wide_shape(autoFull).c_str());
+        else
+            std::snprintf(autoText, sizeof(autoText), "Auto (the window's shape: %s, %s at %dx)",
+                          host_wide_shape(autoFull).c_str(), host_wide_shape(autoNow).c_str(), g_pendingScale);
         const int mode = std::clamp(c.widescreen, 0, 4);
         // a wider shape needs its wider render targets at the internal resolution in use and the one chosen
         const int scaleNeeded = std::max(gx_scale(), g_pendingScale);
-        if (ImGui::BeginCombo("##aspect", mode == kWideAuto ? autoText : names[mode])) {
+        if (ImGui::BeginCombo("##aspect", mode == kWideAuto ? autoShort : names[mode])) {
             for (int i = 0; i < 5; ++i) {
                 const int w = host_wide_width(i, 1);
                 // (auto narrows its picture to what fits instead)
                 const bool possible = i == mode || i == kWideAuto ||
                                       (scaleNeeded <= gx_max_scale(w) &&
                                        gx_target_bytes_w(scaleNeeded, 1, w) <= kGxTargetBudget);
-                char text[112];
+                char text[144];
                 std::snprintf(text, sizeof(text), "%s%s", i == kWideAuto ? autoText : names[i],
                               possible ? "" : " (lower the internal resolution)");
                 if (ImGui::Selectable(text, i == mode, possible ? 0 : ImGuiSelectableFlags_Disabled) && i != mode) {

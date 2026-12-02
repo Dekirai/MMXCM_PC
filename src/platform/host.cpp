@@ -381,6 +381,21 @@ void apply_pending_actions() {
         const bool wideRequest = (r & kRequestWidescreen) || (scale && g_config.widescreen == kWideAuto);
         const int wide = wideRequest ? host_wide_width(g_config.widescreen, s) : gx_efb_width();
         const bool wideChange = wide != gx_efb_width();
+        // A fixed widescreen shape whose render targets do not fit at this internal resolution (the
+        // graphics card's limits or the 512 MB the menu allows; the menu does not offer it, a test
+        // switch can still ask) is refused as targets that cannot be created are: the shape and
+        // internal resolution in use stay. (auto narrows itself, host_wide_width; at start a too
+        // large internal resolution comes down instead.)
+        if (wide > 640 && (s > gx_max_scale(wide) || gx_target_bytes_w(s, 1, wide) > kGxTargetBudget)) {
+            log_warn("%s at internal resolution %dx needs %u MB of render targets (at most %u MB; this graphics "
+                     "card allows up to %dx in that shape): not switched",
+                     wide_name(wide).c_str(), s, static_cast<unsigned>(gx_target_bytes_w(s, 1, wide) >> 20),
+                     static_cast<unsigned>(kGxTargetBudget >> 20), gx_max_scale(wide));
+            if (g_config.widescreen != kWideAuto) g_config.widescreen = wide_mode(gx_efb_width());
+            overlay::notify("%s at internal resolution %dx is not possible: lower the internal resolution first",
+                            wide_name(wide).c_str(), s);
+            return;
+        }
         const bool msaaRequest = (r & kRequestMsaa) != 0;
         int n = msaaRequest ? g_requestedMsaa : gx_msaa();
         // Native widescreen switched: the level settings.ini asks for (or the one requested with

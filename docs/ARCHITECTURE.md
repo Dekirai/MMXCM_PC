@@ -393,7 +393,13 @@ and 32:9 views of rooms, corridors, cut scenes and battles show no missing
 objects at the sides. Render target memory grows with W
 (`gx_target_bytes_w`, budget 512 MB) and the GL limits per width
 (`gx_max_scale`): in 32:9 no internal resolution above 6x fits, a larger
-`scale` is lowered at start (`host.cpp`, not written). With the option
+`scale` is lowered at start (`host.cpp`, not written). A live switch to a
+fixed shape (or a new internal resolution with one) that does not fit is
+refused in `apply_pending_actions` as targets that cannot be created are (the
+menu does not offer it; `--test-widescreen` can ask); `auto` narrows itself
+instead (at most 1170 wide at 8x, 1528 at 7x), and the Graphics tab counts
+each internal resolution, the memory line and the closed Aspect ratio field
+with the width `auto` draws at it (`host_wide_width(mode, scale)`). With the option
 off `place_draw` is never reached and every path is the original one, bit for
 bit.
 
