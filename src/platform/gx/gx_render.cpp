@@ -40,8 +40,9 @@ int g_interpW = 0, g_interpH = 0;
 bool g_presentInterp = false;
 GLuint g_vao = 0, g_vbo = 0;
 int g_scale = 2;
-// Native widescreen (gx_set_targets): the logical width of the EFB, the display copy and full-screen
-// EFB copies (kEfbW, or kGxWideWidth), and the left edge of the game's centred 640 columns in it.
+// Native widescreen (gx_set_targets_w): the logical width of the EFB, the display copy and
+// full-screen EFB copies (kEfbW, or a wider one: kGxWideWidth for 16:9, up to kGxMaxWideWidth), and
+// the left edge of the game's centred 640 columns in it.
 // The game keeps drawing a 640x448 screen; render_draw places each draw in the wider EFB.
 int g_efbW = kEfbW;
 int g_off = 0;
@@ -485,9 +486,10 @@ void main() {
 //              coordinates follow so the copy stays screen-locked; the whole copy turned on a quad
 //              (the encounter swirl) is drawn as the whole wide copy turned
 //   stretch    a single upright quad from edge to edge of either kind: stretched over the wide EFB
-// HUD anchored to a screen edge (gx_ws_hint LEFT / RIGHT, honoured with widescreen_hud=edges only):
-// a 2D draw that does not span the whole screen is placed unclipped and moved with its edge by the
-// side columns' width (shift: -g_off left, so the game's x 0 is the wide EFB's x 0; +g_off right);
+// HUD anchored to a screen edge (gx_ws_hint LEFT / RIGHT, honoured with widescreen_hud=edges or 16:9
+// only): a 2D draw that does not span the whole screen is placed unclipped and moved with its edge
+// by the side columns' width (shift: -g_off left, so the game's x 0 is the wide EFB's x 0; +g_off
+// right; 16:9: at most the 107 columns of a centred 16:9 area);
 // a sub viewport (the minimap window) moves the same way, clipped to the moved 640 columns. Draws
 // that span the whole screen (fades, bands) and 3D in the full viewport keep the placements above.
 // (Reached only with the option on: off, every draw goes through the original path.)
@@ -750,7 +752,8 @@ void place_draw(int primitive, const Vertex*& v, int count, Placement& p) {
                           g.viewport[3] == 448.0f;
     p.blank = false;
     // HUD anchored to a screen edge (gx_ws_hint): -1 left, 1 right; 0 none, or widescreen_hud=center
-    const int edge = host_config().widescreenHud != 1 ? 0
+    const int hud = host_config().widescreenHud;
+    const int edge = hud != 1 && hud != 2 ? 0
                      : g_hint == GX_WS_HINT_LEFT  ? -1
                      : g_hint == GX_WS_HINT_RIGHT ? 1
                                                   : 0;
@@ -798,7 +801,8 @@ void place_draw(int primitive, const Vertex*& v, int count, Placement& p) {
         }
     }
     p.cls = cls;
-    p.shift = anchored ? edge * g_off : 0;
+    // (widescreen_hud=16:9: the edges of a centred 16:9 area, the screen's own in 16:9 and narrower)
+    p.shift = !anchored ? 0 : hud == 2 ? edge * std::min(g_off, (kGxWideWidth - kEfbW) / 2) : edge * g_off;
     if (cls != kCenter || anchored) g_sidesDrawn = g_clears;
     const f32 off = static_cast<f32>(g_off), wide = static_cast<f32>(g_efbW);
     if (cls == kCenter || cls == kUnclipped) {
@@ -1478,11 +1482,16 @@ void GXCopyDisp(void*, int clear) {
     texture_new_frame();
 }
 
-void gx_init(int scale, bool wide) {
+int gx_width_for_aspect(double aspect) {
+    const long w = 2 * std::lround(240.0 * aspect);
+    return static_cast<int>(std::clamp<long>(w, kEfbW, kGxMaxWideWidth));
+}
+
+void gx_init(int scale, int width) {
     g_scale = scale < 1 ? 1 : scale;
-    if (wide) {
-        g_efbW = kGxWideWidth;
-        g_off = (kGxWideWidth - kEfbW) / 2;
+    if (width > kEfbW) {
+        g_efbW = std::min(width, kGxMaxWideWidth);
+        g_off = (g_efbW - kEfbW) / 2;
         log_info("native widescreen: %dx%d logical EFB, the game's 640 columns at %d", g_efbW, kEfbH, g_off);
     }
     render_init();
@@ -1493,6 +1502,7 @@ f32 gx_ws_width() { return static_cast<f32>(g_efbW); }
 f32 gx_ws_off() { return static_cast<f32>(g_off); }
 void gx_ws_hint(int hint) { g_hint = hint; }
 bool gx_widescreen() { return g_off != 0; }
+int gx_efb_width() { return g_efbW; }
 
 void gx_set_display_filter(bool on) { g_displayFilter = on; }
 
@@ -1611,7 +1621,8 @@ void gx_present(int windowW, int windowH, const PresentOptions& o, unsigned targ
     if (!o.stretch && !(o.integer && integer_rect(windowW, windowH, dw, dh))) {
         if (g_off) {
             // native widescreen: the same pixel shape, W/640 times as wide (854: 1.779, 16:9 is
-            // 1.778); a window within 0.5 % of that shape is filled
+            // 1.778; 1138: 2.371, 2560x1080 is 2.370; 1706: 3.554, 32:9 is 3.556); a window within
+            // 0.5 % of that shape is filled
             const double shape = 4.0 * g_efbW / (3.0 * kEfbW), window = static_cast<double>(windowW) / windowH;
             if (std::fabs(window / shape - 1.0) > 0.005) {
                 if (window > shape)
@@ -1641,6 +1652,11 @@ void gx_present(int windowW, int windowH, const PresentOptions& o, unsigned targ
     efb_bind();
 }
 
+// GL limits read by gx_caps: texture and renderbuffer size, the smaller viewport dimension
+namespace {
+int g_limitTex = 0, g_limitRb = 0, g_limitVp = 0;
+}  // namespace
+
 GxCaps gx_caps() {
     static GxCaps caps;
     static bool done = false;
@@ -1653,8 +1669,10 @@ GxCaps gx_caps() {
     // the viewport is widened by the guard band on both sides
     const int byViewport = std::min(vp[0], vp[1]) / (kEfbW + 2 * static_cast<int>(kGuardBand));
     caps.maxScale = std::max(1, std::min({8, tex / kEfbW, rb / kEfbW, byViewport}));
-    const int byViewportWide = std::min(vp[0], vp[1]) / (kGxWideWidth + 2 * static_cast<int>(kGuardBand));
-    caps.maxScaleWide = std::max(1, std::min({8, tex / kGxWideWidth, rb / kGxWideWidth, byViewportWide}));
+    g_limitTex = tex;
+    g_limitRb = rb;
+    g_limitVp = std::min(vp[0], vp[1]);
+    caps.maxScaleWide = gx_max_scale(kGxWideWidth);
     if (SDL_GL_ExtensionSupported("GL_EXT_texture_filter_anisotropic") ||
         SDL_GL_ExtensionSupported("GL_ARB_texture_filter_anisotropic")) {
         GLfloat maxAniso = 0;
@@ -1692,14 +1710,21 @@ GxCaps gx_caps() {
     return caps;
 }
 
-u64 gx_target_bytes(int scale, int msaa, bool wide) {
+int gx_max_scale(int width) {
+    gx_caps();  // (the limits)
+    // the viewport is widened by the guard band on both sides
+    const int byViewport = g_limitVp / (width + 2 * static_cast<int>(kGuardBand));
+    return std::max(1, std::min({8, g_limitTex / width, g_limitRb / width, byViewport}));
+}
+
+u64 gx_target_bytes_w(int scale, int msaa, int width) {
     // EFB colour, EFB depth (24 bits, usually stored in 32), display copy, and one full-screen EFB copy
     // texture; MSAA adds the multisampled colour and depth (4 + 4 bytes per sample)
-    const u64 pixels = static_cast<u64>(wide ? kGxWideWidth : kEfbW) * kEfbH * scale * scale;
+    const u64 pixels = static_cast<u64>(width) * kEfbH * scale * scale;
     return pixels * 16 + (msaa > 1 ? pixels * 8 * static_cast<u64>(msaa) : 0);
 }
 
-u64 gx_target_bytes(int scale, int msaa) { return gx_target_bytes(scale, msaa, g_off != 0); }
+u64 gx_target_bytes(int scale, int msaa) { return gx_target_bytes_w(scale, msaa, g_efbW); }
 
 int gx_scale() { return g_scale; }
 
@@ -1711,11 +1736,11 @@ bool gx_set_scale(int scale) { return gx_set_targets(scale, g_samples); }
 
 bool gx_set_msaa(int samples) { return gx_set_targets(g_scale, samples); }
 
-bool gx_set_targets(int scale, int samples) { return gx_set_targets(scale, samples, g_off != 0); }
+bool gx_set_targets(int scale, int samples) { return gx_set_targets_w(scale, samples, g_efbW); }
 
-bool gx_set_targets(int scale, int samples, bool wide) {
+bool gx_set_targets_w(int scale, int samples, int width) {
     if (scale < 1 || samples < 1) return false;
-    const int efbW = wide ? kGxWideWidth : kEfbW;
+    const int efbW = std::clamp(width, kEfbW, kGxMaxWideWidth);
     if (scale == g_scale && samples == g_samples && efbW == g_efbW) return true;
     const bool rescale = scale != g_scale || efbW != g_efbW;
     const int ow = g_efbW * g_scale, oh = kEfbH * g_scale, w = efbW * scale, h = kEfbH * scale;
@@ -1816,7 +1841,12 @@ bool gx_set_targets(int scale, int samples, bool wide) {
         g_efbW = efbW;
         g_off = (efbW - kEfbW) / 2;
         texture_rescale_efb_copies(old, scale, oldW, efbW);
-        if (oldW != efbW) log_info("native widescreen %s", g_off ? "on" : "off");
+        if (oldW != efbW) {
+            if (g_off)
+                log_info("native widescreen: %dx%d logical EFB, the game's 640 columns at %d", g_efbW, kEfbH, g_off);
+            else
+                log_info("native widescreen off");
+        }
     }
     // MSAA: the new multisampled EFB starts with those contents, each pixel's value in all of its
     // samples (a blit into a multisampled framebuffer replicates the source sample)
@@ -1839,7 +1869,7 @@ bool gx_set_targets(int scale, int samples, bool wide) {
             log_warn("OpenGL error 0x%04X while setting up the render targets", e);
         if (samples > 1)
             log_info("MSAA %dx at %dx%d: render targets about %u MB", samples, w, h,
-                     static_cast<unsigned>(gx_target_bytes(scale, samples, g_off != 0) >> 20));
+                     static_cast<unsigned>(gx_target_bytes(scale, samples) >> 20));
         else
             log_info("MSAA off");
     }

@@ -168,7 +168,7 @@ namespace {
 MMX_BSS(cmd_st[576], g_cmdPool, 0x804785EC);
 MMX_BSS(cmd_st* [35], g_cmdList, 0x804815EC);
 MMX_BSS(u16, g_cmdCount, 0x805ABBD0);
-// Port: widescreen_hud=edges (hud_edge, engine.h): the screen edge each pool command belongs to,
+// Port: widescreen_hud=edges / 16:9 (hud_edge, engine.h): the screen edge each pool command belongs to,
 // and the edge commands allocated now get (port state, not game memory).
 u8 g_cmdEdge[576];
 s32 g_hudEdge = kHudNone;
@@ -176,7 +176,7 @@ s32 g_hudEdge = kHudNone;
 
 s32 hud_edge(s32 edge) {
     const s32 before = g_hudEdge;
-    g_hudEdge = gx_ws_on() && host_config().widescreenHud == 1 ? edge : kHudNone;
+    g_hudEdge = gx_ws_on() && host_config().widescreenHud != 0 ? edge : kHudNone;
     return before;
 }
 

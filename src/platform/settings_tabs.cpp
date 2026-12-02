@@ -534,9 +534,9 @@ void draw_gba(HostConfig& c) {
         }
         const char* cornerTip = "Where the radar picture sits. In the field the bottom right corner covers the "
                                 "minimap; in battles (with Only in the field off) every corner covers part of the "
-                                "battle display. In 16:9 that holds with the HUD at the screen edges; with the centred "
-                                "HUD the corners of the 16:9 picture lie mostly beside it. In exclusive fullscreen the "
-                                "window's radar shows here as well.";
+                                "battle display. In widescreen that holds with the HUD at the screen edges; with the "
+                                "centred HUD the corners of the wide picture lie mostly beside it. In exclusive "
+                                "fullscreen the window's radar shows here as well.";
         row("Corner", cornerTip);
         static const char* const corners[] = {"Top left", "Top right", "Bottom left", "Bottom right"};
         if (combo("##gbacorner", c.gbaCorner, corners, 4, cornerTip)) settings::changed("gba_overlay_corner");
@@ -788,15 +788,16 @@ void draw_gameplay() {
         ImGui::EndDisabled();
         ImGui::SetItemTooltip("The folder screenshots next to MMXCM_PC.exe.");
         const char* sizeTip = "The internal resolution keeps every rendered pixel (the console's 640x448 is a little "
-                              "wider than 4:3 in pixels); 4:3 (16:9 with widescreen) scales the width to the shape the "
-                              "window shows.";
+                              "wider than 4:3 in pixels); 4:3 (with native widescreen its shape: 16:9, 21:9 or 32:9) "
+                              "scales the width to the shape the window shows.";
         row("Picture size", sizeTip);
         const bool wide = gx_widescreen();
-        const int scale = gx_scale(), w = (wide ? kGxWideWidth : 640) * scale, h = 448 * scale;
+        const int efbW = gx_efb_width(), scale = gx_scale(), w = efbW * scale, h = 448 * scale;
         char internal[64], shown[64];
         std::snprintf(internal, sizeof(internal), "Internal (%d x %d)", w, h);
         if (wide)
-            std::snprintf(shown, sizeof(shown), "16:9 (%d x %d)", h * 4 * kGxWideWidth / (3 * 640), h);
+            std::snprintf(shown, sizeof(shown), "%s (%d x %d)", host_wide_shape(efbW).c_str(),
+                          h * 4 * efbW / (3 * 640), h);
         else
             std::snprintf(shown, sizeof(shown), "4:3 (%d x %d)", h * 4 / 3, h);
         const char* const sizes[] = {internal, shown};
@@ -908,9 +909,9 @@ void draw_about() {
         text_row("Graphics card", renderer ? renderer : "?");
         text_row("OpenGL", version ? version : "?");
         char line[96];
-        std::snprintf(line, sizeof(line), "%dx (up to %dx on this graphics card)%s", gx_scale(),
-                      gx_widescreen() ? gx_caps().maxScaleWide : gx_caps().maxScale,
-                      gx_widescreen() ? ", native 16:9" : "");
+        std::snprintf(line, sizeof(line), "%dx (up to %dx on this graphics card)%s%s", gx_scale(),
+                      gx_max_scale(gx_efb_width()), gx_widescreen() ? ", native " : "",
+                      gx_widescreen() ? host_wide_shape(gx_efb_width()).c_str() : "");
         text_row("Internal resolution", line);
         if (gx_msaa() > 1)
             std::snprintf(line, sizeof(line), "%dx MSAA (up to %dx on this graphics card)", gx_msaa(), gx_caps().maxMsaa);

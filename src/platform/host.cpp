@@ -308,15 +308,21 @@ void present_window(bool gbaWindow = true) {
     if (gbaWindow) gba::present_window();
 }
 
+// The name of a picture shape for notifications and the log (logical EFB width, gx_present.h).
+std::string wide_name(int width) {
+    return width <= 640 ? std::string("4:3 picture") : host_wide_shape(width) + " widescreen";
+}
+
 // host_msaa_level, and a level below wanted is logged (prefix: where it came from).
-int allowed_msaa(const char* prefix, int wanted, int scale, bool wide) {
-    const int n = host_msaa_level(wanted, scale, wide);
+int allowed_msaa(const char* prefix, int wanted, int scale, int width) {
+    const bool wide = width > 640;
+    const int n = host_msaa_level(wanted, scale, width);
     if (n < wanted) {
         char level[8] = "off";
         if (n > 1) std::snprintf(level, sizeof(level), "%dx", n);
         log_warn("%sMSAA %dx is not possible at internal resolution %dx%s on this graphics card (up to %dx, %u MB of "
                  "render targets at most): MSAA %s",
-                 prefix, wanted, scale, wide ? " with native widescreen" : "", gx_caps().maxMsaa,
+                 prefix, wanted, scale, wide ? (" in " + wide_name(width)).c_str() : "", gx_caps().maxMsaa,
                  static_cast<unsigned>(kGxTargetBudget >> 20), level);
     }
     return n;
@@ -326,12 +332,40 @@ int allowed_msaa(const char* prefix, int wanted, int scale, bool wide) {
 // the next lower one. The menu shows the level in use; settings.ini keeps its value unless the
 // menu changes it.
 void start_msaa() {
-    int n = allowed_msaa("", g_config.msaa, gx_scale(), gx_widescreen());
+    int n = allowed_msaa("", g_config.msaa, gx_scale(), gx_efb_width());
     while (n > 1 && !gx_set_msaa(n)) n /= 2;
+}
+
+// widescreen=auto: a width the render targets could not be created at (not asked for again)
+int g_autoWideFailed = 0;
+
+// widescreen=auto: the picture follows the window's shape once the window kept its new size for a
+// few frames (a window dragged larger does not reallocate the render targets every frame).
+void track_auto_wide() {
+    static int pending = 0, frames = 0;
+    if (g_config.widescreen != kWideAuto || (g_requests & kRequestWidescreen)) {
+        frames = 0;
+        return;
+    }
+    const int w = host_wide_width();
+    if (w == gx_efb_width() || w == g_autoWideFailed) {
+        pending = w;
+        frames = 0;
+        return;
+    }
+    if (w != pending) {
+        pending = w;
+        frames = 0;
+    }
+    if (++frames >= 10) {
+        frames = 0;
+        host_request(kRequestWidescreen);
+    }
 }
 
 // Requests from the settings menu, between frames.
 void apply_pending_actions() {
+    track_auto_wide();
     const u32 r = g_requests;
     g_requests = 0;
     if (r & kRequestDisplayMode) apply_display_mode();
@@ -341,10 +375,13 @@ void apply_pending_actions() {
     }
     // the internal resolution, MSAA and native widescreen: one reallocation of the render targets
     if (r & (kRequestScale | kRequestMsaa | kRequestWidescreen)) {
-        const bool scale = (r & kRequestScale) != 0, wide = g_config.widescreen;
-        const bool wideChange = (r & kRequestWidescreen) && wide != gx_widescreen();
-        const bool msaaRequest = (r & kRequestMsaa) != 0;
+        const bool scale = (r & kRequestScale) != 0;
         const int s = scale ? g_requestedScale : gx_scale();
+        // (auto: the width the window's shape asks for, as far as the new internal resolution allows)
+        const bool wideRequest = (r & kRequestWidescreen) || (scale && g_config.widescreen == kWideAuto);
+        const int wide = wideRequest ? host_wide_width(g_config.widescreen, s) : gx_efb_width();
+        const bool wideChange = wide != gx_efb_width();
+        const bool msaaRequest = (r & kRequestMsaa) != 0;
         int n = msaaRequest ? g_requestedMsaa : gx_msaa();
         // Native widescreen switched: the level settings.ini asks for (or the one requested with
         // it) as far as it fits next to the new targets (the wider ones can leave less room). As at
@@ -358,7 +395,7 @@ void apply_pending_actions() {
             std::strncat(what, text, sizeof(what) - std::strlen(what) - 1);
         };
         char part[48];
-        if (wideChange) add(wide ? "16:9 widescreen" : "4:3 picture");
+        if (wideChange) add(wide_name(wide).c_str());
         if (scale) {
             std::snprintf(part, sizeof(part), "Internal resolution %dx", s);
             add(part);
@@ -367,7 +404,7 @@ void apply_pending_actions() {
             std::snprintf(part, sizeof(part), "MSAA %s", level);
             add(part);
         }
-        if (gx_set_targets(s, n, wide)) {
+        if (gx_set_targets_w(s, n, wide)) {
             if (scale) {
                 g_config.renderScale = s;
                 settings::changed("scale");
@@ -380,7 +417,9 @@ void apply_pending_actions() {
             if (what[0] && !settings::save(error)) log_warn("%s", error.c_str());
             if (what[0]) overlay::notify("%s", what);
         } else {
-            g_config.widescreen = gx_widescreen();  // (the menu shows what is in use)
+            // (the menu shows what is in use; auto stays auto and asks again for another width)
+            if (g_config.widescreen != kWideAuto) g_config.widescreen = wide_mode(gx_efb_width());
+            if (wideChange) g_autoWideFailed = wide;
             overlay::notify("%s is not possible on this graphics card", what);
         }
     }
@@ -422,8 +461,9 @@ void take_screenshot() {
     int w = 0, h = 0;
     gx_screenshot_xfb(rgba, w, h);
     if (g_config.screenshot43) {
-        // the 4:3 shape the window shows (640x448 is not 4:3 in pixels; native widescreen: 16:9)
-        const int dw = gx_widescreen() ? h * 4 * kGxWideWidth / (3 * 640) : h * 4 / 3;
+        // the 4:3 shape the window shows (640x448 is not 4:3 in pixels; native widescreen: its
+        // shape, 16:9 ... 32:9)
+        const int dw = gx_widescreen() ? h * 4 * gx_efb_width() / (3 * 640) : h * 4 / 3;
         rgba = scale_width(rgba, w, h, dw);
         w = dw;
     }
@@ -1217,11 +1257,56 @@ void host_request_scale(int scale) {
     g_requests |= kRequestScale;
 }
 
-int host_msaa_level(int wanted, int scale, bool wide) {
+int host_msaa_level(int wanted, int scale, int width) {
     int n = 1;
     while (n * 2 <= std::min(wanted, gx_caps().maxMsaa)) n *= 2;
-    while (n > 1 && gx_target_bytes(scale, n, wide) > kGxTargetBudget) n /= 2;
+    while (n > 1 && gx_target_bytes_w(scale, n, width) > kGxTargetBudget) n /= 2;
     return n;
+}
+
+int host_wide_width(int mode, int scale) {
+    switch (mode) {
+    case kWide16x9: return kGxWideWidth;
+    case kWide21x9: return kGxUltraWidth;
+    case kWide32x9: return kGxSuperUltraWidth;
+    case kWideAuto: {
+        // the window's shape (fullscreen: the display mode's), 4:3 to 32:9; narrower when the
+        // internal resolution does not allow render targets that wide in the memory the menu offers
+        int w = 0, h = 0;
+        if (g_window) SDL_GetWindowSizeInPixels(g_window, &w, &h);
+        if (w <= 0 || h <= 0) {
+            w = g_config.windowWidth;
+            h = g_config.windowHeight;
+        }
+        int width = h > 0 ? gx_width_for_aspect(static_cast<double>(w) / h) : 640;
+        while (width > 640 && (scale > gx_max_scale(width) || gx_target_bytes_w(scale, 1, width) > kGxTargetBudget))
+            width -= 2;
+        return width;
+    }
+    default: return 640;
+    }
+}
+
+int host_wide_width(int mode) { return host_wide_width(mode, gx_scale()); }
+
+std::string host_wide_shape(int width) {
+    if (width <= 640) return "4:3";
+    if (width == kGxWideWidth) return "16:9";
+    if (width == kGxUltraWidth) return "21:9";
+    if (width == kGxSuperUltraWidth) return "32:9";
+    char text[24];
+    std::snprintf(text, sizeof(text), "%.2f:1", 4.0 * width / (3.0 * 640));
+    return text;
+}
+
+int host_wide_width() { return host_wide_width(g_config.widescreen); }
+
+int wide_mode(int width) {
+    return width == kGxWideWidth         ? kWide16x9
+           : width == kGxUltraWidth      ? kWide21x9
+           : width == kGxSuperUltraWidth ? kWide32x9
+           : width > 640                 ? kWideAuto
+                                         : kWideOff;
 }
 
 void host_request_msaa(int samples) {
@@ -1355,14 +1440,18 @@ void host_frame() {
     if (g_config.testMsaaFrame >= 0 && g_frames == static_cast<u32>(g_config.testMsaaFrame)) {
         // a level the menu offers at the internal resolution after this frame (--test-rescale)
         const int scale = (g_requests & kRequestScale) ? g_requestedScale : gx_scale();
-        host_request_msaa(allowed_msaa("--test-msaa: ", g_config.testMsaaSamples, scale, g_config.widescreen));
+        host_request_msaa(
+            allowed_msaa("--test-msaa: ", g_config.testMsaaSamples, scale, host_wide_width(g_config.widescreen, scale)));
     }
     if (g_config.testMusicRescanFrame >= 0 && g_frames == static_cast<u32>(g_config.testMusicRescanFrame)) {
         log_info("--test-music-rescan: frame %u", g_frames);
         music_pack::rescan();
     }
     if (g_config.testWidescreenFrame >= 0 && g_frames == static_cast<u32>(g_config.testWidescreenFrame)) {
-        g_config.widescreen = !g_config.widescreen;
+        // (--test-widescreen F:MODE: that mode; F alone: 16:9 on, or off when it is on)
+        g_config.widescreen = g_config.testWidescreenMode >= 0 ? g_config.testWidescreenMode
+                              : g_config.widescreen        ? kWideOff
+                                                           : kWide16x9;
         host_request(kRequestWidescreen);
     }
     if (g_config.openSettingsFrame >= 0 && g_frames == static_cast<u32>(g_config.openSettingsFrame) &&
@@ -1921,9 +2010,23 @@ int main(int argc, char** argv) {
         }
         else if (a == "--aniso") aniso = std::atoi(next().c_str());
         else if (a == "--msaa") msaa = std::atoi(next().c_str());
-        else if (a == "--widescreen") widescreen = true;
+        else if (a == "--widescreen") {
+            // an optional shape after it (16:9, 21:9, 32:9, auto; as settings.ini's widescreen)
+            if (i + 1 < argc && std::strncmp(argv[i + 1], "--", 2) != 0)
+                optionSwitches.emplace_back("widescreen", next());
+            else
+                widescreen = true;
+        }
         else if (a == "--widescreen-hud") optionSwitches.emplace_back("widescreen_hud", next());
-        else if (a == "--test-widescreen") g_config.testWidescreenFrame = std::atoi(next().c_str());
+        else if (a == "--test-widescreen") {
+            const std::string v = next();
+            g_config.testWidescreenFrame = std::atoi(v.c_str());
+            if (const size_t colon = v.find(':'); colon != std::string::npos) {
+                g_config.testWidescreenMode = settings::parse_widescreen(v.substr(colon + 1));
+                if (g_config.testWidescreenMode < 0)
+                    log_warn("--test-widescreen: invalid shape \"%s\"", v.substr(colon + 1).c_str());
+            }
+        }
         // frame interpolation (host.h): on in an automated run at RATE pictures a second (or auto),
         // the in-between pictures of frames F0..F1 as PNGs, every picture shown as CSV
         else if (a == "--frame-interp") {
@@ -2073,7 +2176,7 @@ int main(int argc, char** argv) {
     if (testSaveAll) settings::change_all();
     if (aniso > 0) g_config.anisotropy = aniso;
     if (msaa > 0) g_config.msaa = msaa;
-    if (widescreen) g_config.widescreen = true;
+    if (widescreen) g_config.widescreen = kWide16x9;
     for (const auto& [key, value] : optionSwitches) {
         if (settings::apply(key, value)) log_info("test switch: %s=%s", key, value.c_str());
         else log_warn("test switch: invalid value \"%s\" for %s", value.c_str(), key);
@@ -2182,7 +2285,20 @@ int main(int argc, char** argv) {
     SDL_GL_MakeCurrent(g_window, g_context);
     SDL_GL_SetSwapInterval(0);
     if (!gl_load()) host_fatal("OpenGL 3.3 is required");
-    gx_init(g_config.renderScale, g_config.widescreen);
+    {
+        // native widescreen: an internal resolution whose wider render targets the graphics card or
+        // the memory the menu offers do not allow comes down to one that fits (not written)
+        const int scale = std::max(1, g_config.renderScale);
+        const int width = host_wide_width(g_config.widescreen, scale);
+        int s = scale;
+        while (width > 640 && s > 1 && (s > gx_max_scale(width) || gx_target_bytes_w(s, 1, width) > kGxTargetBudget))
+            --s;
+        if (s != scale) {
+            log_warn("internal resolution %dx is not possible in %s: %dx", scale, wide_name(width).c_str(), s);
+            g_config.renderScale = s;
+        }
+        gx_init(g_config.renderScale, width);
+    }
     if (g_config.msaa > 1) start_msaa();
     gx_set_display_filter(g_config.deflicker);
     if (g_config.anisotropy > 1) gx_set_anisotropy(g_config.anisotropy);

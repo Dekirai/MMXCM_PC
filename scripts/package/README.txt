@@ -79,13 +79,17 @@ closes it and saves the changes in settings.ini.
   the picture up to one frame later; off by default), internal
   resolution, anti-aliasing (MSAA 2x, 4x or
   8x: smoother polygon edges, applied together with the internal
-  resolution), aspect ratio (4:3, or native 16:9 widescreen: more of the
-  3D scene at the sides while menus and movies stay 4:3 in the centre),
-  the 16:9 HUD (centred as on the console, or at the screen edges: the
-  battle status panel, turn order bar and command navigator, the area name
-  and the field minimap move out to the edges of the 16:9 picture), screen
-  filter, brightness, gamma, anisotropic filtering, the console's display
-  filter.
+  resolution), aspect ratio (4:3, or native widescreen in 16:9, 21:9,
+  32:9 or the window's own shape: more of the 3D scene at the sides while
+  menus and movies stay 4:3 in the centre), picture scaling (keep the
+  shape, stretch to the window, integer scale), the widescreen HUD
+  (centred as on the console, at the screen edges: the battle status
+  panel, turn order bar and command navigator, the area name and the field
+  minimap move out to the edges of the wide picture, or at the 16:9 edges:
+  as far as the edges of a 16:9 picture in the middle, for 21:9 and 32:9
+  displays). Without an ultrawide display, 21:9 can be tried in a 2560 x
+  1080 window. Screen filter, brightness, gamma, anisotropic filtering,
+  the console's display filter.
   Audio: volume, the volumes of music, sound effects, voices and movies,
   mute in the background, mute during fast-forward, replacement music
   (below).

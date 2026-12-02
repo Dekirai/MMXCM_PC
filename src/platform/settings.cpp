@@ -229,16 +229,33 @@ const Entry kEntries[] = {
       Apply::Live, true},
      BOOL_KEY(integerScale)},
     {{"widescreen", "0",
-      "Native 16:9 picture (Hor+): more of the scene at the sides; menus and movies stay 4:3 in the centre, the "
-      "HUD as set by widescreen_hud.",
+      "Native widescreen (Hor+): 0 (off, 4:3), 1 (16:9), 21:9, 32:9 or auto (the window's shape, 4:3 to 32:9): "
+      "more of the scene at the sides; menus and movies stay 4:3 in the centre, the HUD as set by widescreen_hud.",
       Apply::Live, true},
-     BOOL_KEY(widescreen)},
+     [](HostConfig& c, const std::string& v) {
+         const int mode = parse_widescreen(v);
+         if (mode < 0) return false;
+         c.widescreen = mode;
+         return true;
+     },
+     [](const HostConfig& c) {
+         // (off and 16:9 keep the 0 / 1 of older versions)
+         switch (c.widescreen) {
+         case kWide16x9: return std::string("1");
+         case kWide21x9: return std::string("21:9");
+         case kWide32x9: return std::string("32:9");
+         case kWideAuto: return std::string("auto");
+         default: return std::string("0");
+         }
+     }},
     {{"widescreen_hud", "center",
-      "HUD with widescreen=1: center (in the 4:3 centre) or edges (battle status, turn order, command help and "
-      "minimap at the screen edges).",
+      "HUD with widescreen: center (in the 4:3 centre), edges (battle status, turn order, command help and "
+      "minimap at the screen edges) or 16:9 (at the edges of a centred 16:9 area, for 21:9 and 32:9).",
       Apply::Live, true},
-     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"center", "edges"}, c.widescreenHud); },
-     [](const HostConfig& c) { return std::string(c.widescreenHud == 1 ? "edges" : "center"); }},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"center", "edges", "16:9"}, c.widescreenHud); },
+     [](const HostConfig& c) {
+         return std::string(c.widescreenHud == 1 ? "edges" : c.widescreenHud == 2 ? "16:9" : "center");
+     }},
     {{"screen_filter", "bilinear",
       "Scaling of the picture to the window: bilinear, nearest (sharp pixels) or area (smooth downscaling).",
       Apply::Live, true},
@@ -517,7 +534,8 @@ const Entry kEntries[] = {
      },
      [](const HostConfig& c) { return c.screenshotFolder; }},
     {{"screenshot_43", "0",
-      "Screenshot key: scale the picture to the shape shown, 4:3 or 16:9 (else the internal resolution).",
+      "Screenshot key: scale the picture to the shape shown, 4:3 or the widescreen shape (else the internal "
+      "resolution).",
       Apply::Live, true},
      BOOL_KEY(screenshot43)},
     {{"hide_cursor", "0", "Hide the mouse cursor over the game after 2 seconds without movement.", Apply::Live, true},
@@ -846,6 +864,14 @@ bool set(const char* key, const std::string& value) {
     }
     g_dirty[i] = true;
     return true;
+}
+
+int parse_widescreen(const std::string& value) {
+    bool on = false;
+    if (parse_bool(value, on)) return on ? kWide16x9 : kWideOff;  // (0 / 1 of older versions)
+    int mode = 0;
+    if (parse_choice(value, {"off", "16:9", "21:9", "32:9", "auto"}, mode)) return mode;
+    return -1;
 }
 
 bool apply(const char* key, const std::string& value) {

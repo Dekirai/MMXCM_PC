@@ -6,11 +6,19 @@
 #include <vector>
 
 // Native widescreen (Hor+): the logical width of the EFB, the display copy and the frame copy with
-// the option on (16:9 at the game's 448 lines: 2 * round(240 * 16 / 9)); off they are 640 wide.
+// the option on; off they are 640 wide. A picture shape of aspect a (width / height as shown) is
+// 2 * round(240 * a) wide at the game's 448 lines (640x448 fills a 4:3 display): 16:9 854, 21:9
+// (64:27, 2560x1080) 1138, 32:9 1706. The game's 640 columns are centred in it.
 constexpr int kGxWideWidth = 854;
+constexpr int kGxUltraWidth = 1138;
+constexpr int kGxSuperUltraWidth = 1706;
+constexpr int kGxMaxWideWidth = kGxSuperUltraWidth;
+// The logical width for a picture shape (width / height), clamped to 4:3 (640) .. 32:9.
+int gx_width_for_aspect(double aspect);
 
-// Creates GL resources. `scale` is the internal resolution factor, `wide` native widescreen.
-void gx_init(int scale, bool wide = false);
+// Creates GL resources. `scale` is the internal resolution factor, `width` the logical EFB width
+// (640, or native widescreen's wider one).
+void gx_init(int scale, int width = 640);
 // Applies the console's vertical deflicker filter to the display copy.
 void gx_set_display_filter(bool on);
 
@@ -43,15 +51,18 @@ void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, in
 // Limits of the GL implementation for the settings menu.
 struct GxCaps {
     int maxScale = 1;       // internal resolution factor the texture, renderbuffer and viewport sizes allow
-    int maxScaleWide = 1;   // the same for native widescreen's wider targets
+    int maxScaleWide = 1;   // the same for native 16:9's wider targets (gx_max_scale: any width)
     int maxAnisotropy = 0;  // 0: anisotropic filtering not supported
     int maxMsaa = 1;        // MSAA samples (2, 4 or 8) the EFB's colour and depth formats allow; 1: none
 };
 GxCaps gx_caps();
+// The largest internal resolution factor the texture, renderbuffer and viewport sizes allow for
+// render targets `width` logical pixels wide.
+int gx_max_scale(int width);
 // GPU memory of the render targets at an internal resolution factor and MSAA sample count, in bytes
-// (at the current width, or 4:3 / native widescreen).
+// (at the current width, or at a logical width: 640, or native widescreen's).
 u64 gx_target_bytes(int scale, int msaa = 1);
-u64 gx_target_bytes(int scale, int msaa, bool wide);
+u64 gx_target_bytes_w(int scale, int msaa, int width);
 // Largest render target memory the settings menu offers (a 32-bit process). The start clamps the
 // MSAA level of settings.ini / --msaa to it as well.
 constexpr u64 kGxTargetBudget = 512ull << 20;
@@ -68,12 +79,14 @@ int gx_msaa();
 bool gx_set_msaa(int samples);
 // Both at once (one reallocation): the settings menu's Apply.
 bool gx_set_targets(int scale, int samples);
-// The same with native widescreen on or off (the render targets change width; the old picture
-// stays in the centre, the frame copy is laid out again the same way). False (and everything kept)
-// when the new targets cannot be created.
-bool gx_set_targets(int scale, int samples, bool wide);
+// The same at a logical width: 640 (native widescreen off) or a wider one (the render targets
+// change width; the old picture stays in the centre, the frame copy is laid out again the same
+// way). False (and everything kept) when the new targets cannot be created.
+bool gx_set_targets_w(int scale, int samples, int width);
 // Native widescreen is on (gx.h gx_ws_on).
 bool gx_widescreen();
+// The logical width of the EFB in use (640 without native widescreen).
+int gx_efb_width();
 // Forced anisotropic filtering of the game's textures (1 = off, the original sampling).
 void gx_set_anisotropy(int level);
 // Binds the EFB again after a draw outside the GX path (the overlay).

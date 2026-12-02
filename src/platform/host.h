@@ -50,8 +50,10 @@ struct HostConfig {
     int gamma = 100;             // window output, percent of 1.0 (50..200)
     int anisotropy = 1;          // forced anisotropic texture filtering (1 = off)
     int msaa = 1;                // multisample anti-aliasing of the EFB: 1 (off), 2, 4 or 8 samples
-    bool widescreen = false;     // native 16:9 (Hor+): the 3D view wider, the 2D centred (gx_present.h)
-    int widescreenHud = 0;       // 16:9 HUD: 0 centred in the 4:3 picture, 1 at the screen edges (gx.h)
+    int widescreen = 0;          // native widescreen (Hor+, HostWide): the 3D view wider, the 2D centred
+                                 // (gx_present.h); 0 off (4:3)
+    int widescreenHud = 0;       // widescreen HUD: 0 centred in the 4:3 picture, 1 at the screen edges, 2 at
+                                 // the edges of a centred 16:9 area (gx.h)
     int vsync = 0;               // 0 off, 1 on, 2 adaptive (late frames are not held back)
     // Frame interpolation (gx_present.h gx_interp_*): in-between pictures of the last two game frames
     // on displays faster than 60 Hz, at most interpRate a second (0: the display's refresh rate)
@@ -144,6 +146,7 @@ struct HostConfig {
     int testMsaaFrame = -1;      // --test-msaa F:N: switch MSAA to N samples after frame F
     int testMsaaSamples = 1;
     int testWidescreenFrame = -1;  // --test-widescreen F: switch native widescreen on/off after frame F
+    int testWidescreenMode = -1;   // --test-widescreen F:MODE: switch to this HostWide mode instead
     // Frame interpolation test switches (host.cpp; --frame-interp RATE sets frame_interpolation=1 and
     // frame_interpolation_rate=RATE in an automated run): --interp-shots F0:F1:K writes, for each game
     // frame F0..F1, the K - 1 in-between pictures before it (shots/ip_<frame before>_<k>.png, at
@@ -256,16 +259,31 @@ enum HostRequest : u32 {
     kRequestMsaa = 1u << 3,         // MSAA samples: host_request_msaa
     kRequestWidescreen = 1u << 4,   // native widescreen as HostConfig::widescreen says
 };
+// HostConfig::widescreen: the shape of native widescreen. Off and 16:9 are the old 0 / 1 of
+// settings.ini; auto follows the window's shape (fullscreen: the display's), 4:3 to 32:9.
+enum HostWide { kWideOff = 0, kWide16x9 = 1, kWide21x9 = 2, kWide32x9 = 3, kWideAuto = 4 };
+// The logical EFB width (gx_present.h) a widescreen mode asks for at an internal resolution: 640
+// off, 854 / 1138 / 1706, auto from the window's size now (narrower where the render targets would
+// not fit at that internal resolution).
+int host_wide_width(int mode, int scale);
+// The same at the internal resolution in use, and for HostConfig::widescreen.
+int host_wide_width(int mode);
+int host_wide_width();
+// The HostWide mode of a logical EFB width (kWideAuto for a width no fixed mode has).
+int wide_mode(int width);
+// The shape of a logical EFB width for the menu: "4:3", "16:9", "21:9", "32:9" or "2.37:1".
+std::string host_wide_shape(int width);
 void host_request(u32 requests);
 void host_request_scale(int scale);
 // (a scale, an MSAA and a widescreen request of the same frame are carried out together:
 // gx_set_targets)
 void host_request_msaa(int samples);
-// The MSAA level for wanted samples at internal resolution scale (wide: with native widescreen's
-// wider render targets), out of the levels the settings menu offers: the largest power of two up to
-// wanted that the graphics card supports and whose render targets fit next to the internal
-// resolution in the memory the menu allows (kGxTargetBudget); 1 (off) if none.
-int host_msaa_level(int wanted, int scale, bool wide);
+// The MSAA level for wanted samples at internal resolution scale (width: the logical width of the
+// render targets, 640 or native widescreen's), out of the levels the settings menu offers: the
+// largest power of two up to wanted that the graphics card supports and whose render targets fit
+// next to the internal resolution in the memory the menu allows (kGxTargetBudget); 1 (off) if
+// none.
+int host_msaa_level(int wanted, int scale, int width);
 // Every key and controller input held right now is ignored by host_read_pad until it was released
 // once (the key or button that closed the settings menu must not reach the game).
 void host_mask_held_inputs();

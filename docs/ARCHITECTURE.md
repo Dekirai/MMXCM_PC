@@ -153,7 +153,7 @@ TV mode of the game's `VIConfigure` calls until the EuRGB60 question.
 vertex formats and immediate vertex submission, transforms and lighting, TEV
 stages (generated shaders), texture formats and TLUTs, EFB copies and
 render-to-texture, fog and the final presentation (`gx_present`, scaled to
-the window, 4:3 (16:9 with native widescreen) unless `stretch` is set).
+the window, 4:3 (the widescreen shape with native widescreen) unless `stretch` is set).
 Internal resolution is a multiple
 of the original (`scale`). Hardware details the game relies on follow the
 console: the EFB has no alpha channel (GX_PF_RGB8_Z24), point sizes and line
@@ -249,9 +249,18 @@ render targets and after each MSAA Z peek's readback, not every frame:
 Native widescreen (`widescreen`, `--widescreen`) is Hor+ inside the GX layer
 only: the game keeps drawing and reading back a 640x448 screen
 (`GXGetViewportv`, `GXGetProjectionv` and `GXProject` return its own values),
-while the EFB, the display copy and full-screen EFB copies are
-`kGxWideWidth` = 854 wide (2 x round(240 x 16/9)) and the game's 640 columns
-sit at x 107 in them. The 3D view keeps its vertical field of view and focal
+while the EFB, the display copy and full-screen EFB copies are W wide and
+the game's 640 columns sit at x (W - 640) / 2 in them. W is 2 x round(240 x
+a) for a picture shape a (640x448 fills a 4:3 display; `gx_width_for_aspect`,
+gx_present.h): `kGxWideWidth` = 854 for 16:9 (offset 107), `kGxUltraWidth` =
+1138 for 21:9 (64:27, the shape of 2560x1080; offset 249),
+`kGxSuperUltraWidth` = 1706 for 32:9 (offset 533), and with
+`widescreen=auto` the window's shape clamped to 640..1706 (`host_wide_width`,
+host.cpp: narrower if the internal resolution does not allow render targets
+that wide; `track_auto_wide` asks for a new width once the window kept a new
+shape for 10 frames). The numbers below are those of 16:9; every placement
+works from `g_efbW` and `g_off`, so the other widths only change the
+numbers. The 3D view keeps its vertical field of view and focal
 length in pixels, so a point the game projects to x lands at x + 107 and 2D
 placed there with `GXProject` stays aligned. `render_draw` gives every draw a
 placement (`place_draw`) from the projection, the viewport and, for 2D, its
@@ -314,8 +323,8 @@ change):
   bars, the encounter zoom before it turns) is left as it is and stretched by
   the wide viewport.
 
-HUD at the screen edges (`widescreen_hud=edges`; `center`, the default, never
-reaches this): HUD parts that belong to a screen edge are tagged by game code
+HUD at the screen edges (`widescreen_hud=edges` or `16:9`; `center`, the
+default, never reaches this): HUD parts that belong to a screen edge are tagged by game code
 with `hud_edge(kHudLeft / kHudRight / kHudNone)` (engine.h) around the calls
 that queue their draw commands. `alloc_cmd` keeps the tag of each pool
 command in a port side table (not game memory; tags are only set with the
@@ -327,7 +336,10 @@ the game's x 0 is the wide EFB's x 0) or +107 (right) on top of the centring,
 and a draw in a sub viewport (the minimap's 3D window) the center placement
 moved the same way, its scissor clipped to the moved 640 columns. 2D that
 spans the screen (the stage name band, fades) and 3D in the full viewport keep
-their placements, so a tag never stretches or shifts a full-width layer. The
+their placements, so a tag never stretches or shifts a full-width layer.
+With `16:9` the move is at most 107 (the side of a centred 16:9 area:
+`Placement::shift`), the same as `edges` up to 16:9 and nearer the centre in
+21:9 and 32:9. The
 tagged parts: `battle_cockpit` (btl_cockpit_manual.cpp: the party status panel
 and the back-up members left, the turn order bar right), `disp_navi` (the
 command navigator right, the "change" label over the status panel left),
@@ -370,9 +382,18 @@ and both shadow lookups (`setup_shadow_projection`: the battle light
 frustum's x range times 854/640; the field shadow's texture matrix x scale
 times 640/854), each behind `if (gx_ws_on())` with the original code in the
 other branch. `--trace-gx` prints each texture's TPL name (chunk/image).
-`gx_set_targets(scale, samples, wide)` switches the width live between frames
+`gx_set_targets_w(scale, samples, width)` switches the width live between frames
 like a scale change (the centre columns both widths have are kept, black
-beside them; the frame copy is laid out again the same way). With the option
+beside them; the frame copy is laid out again the same way). The game patches
+(sea refraction, see-through models, fish-eye lens, shadow lookups, lens
+flare range, `GXPeekZ`, `GXCopyTex`) read `gx_ws_width()` / `gx_ws_off()`
+and need nothing per shape; no horizontal culling against the 4:3 view was
+found (NPCs are hidden only in a cone behind the camera, rooms by section),
+and 32:9 views of rooms, corridors, cut scenes and battles show no missing
+objects at the sides. Render target memory grows with W
+(`gx_target_bytes_w`, budget 512 MB) and the GL limits per width
+(`gx_max_scale`): in 32:9 no internal resolution above 6x fits, a larger
+`scale` is lowered at start (`host.cpp`, not written). With the option
 off `place_draw` is never reached and every path is the original one, bit for
 bit.
 
