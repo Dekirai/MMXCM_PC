@@ -9,6 +9,7 @@
 #include "platform/achievements.h"
 #include "platform/lexicon.h"
 #include "platform/new_game_plus.h"
+#include "platform/randomizer.h"
 #include "platform/audio.h"
 #include "platform/bossrush.h"
 #include "platform/cheats.h"
@@ -1224,7 +1225,9 @@ void test_extras_frame() {
     case 68: shot("force_metals"); break;
     case 70: settings_menu::test_action("extras_ngplus"); break;
     case 78: shot("ngplus"); break;
-    case 80:
+    case 80: settings_menu::test_action("extras_randomizer"); break;
+    case 88: shot("randomizer"); break;
+    case 90:
         overlay::close_menu();
         g_testExtrasFrame = -1;
         break;
@@ -1617,6 +1620,7 @@ void host_frame() {
     lexicon::frame();       // (the same)
     bossrush::frame();      // (between two frames: a boss rush's next boss)
     ngplus::frame();        // (between two frames: a New Game+ start on its way)
+    randomizer::frame();    // (its test switch)
     difficulty::test_frame(g_frames);  // --test-difficulty F:NAME
     photo_mode::test_frame(g_frames);  // --test-photo F:FILE
     for (const auto& [at, file] : g_config.windowShotsAt)
@@ -2377,6 +2381,23 @@ int main(int argc, char** argv) {
             g_config.testExtras = std::atoi(next().c_str());
             g_config.testSettings = true;
         }
+        else if (a == "--randomizer") g_config.testRandomizerFlags = next();
+        else if (a == "--randomizer-tables") g_config.testRandomizerTables = next();
+        else if (a == "--test-randomizer-codes") g_config.testRandomizerCodes = true;
+        else if (a == "--test-randomizer-shop") {
+            const std::string v = next();
+            g_config.testRandomizerShop = std::max(0, std::atoi(v.c_str()));
+            if (const size_t n = v.find(':'); n != std::string::npos)
+                g_config.testRandomizerShopKind = std::clamp(std::atoi(v.c_str() + n + 1), 0, 3);
+        }
+        else if (a == "--test-randomizer-box") {
+            const std::string v = next();
+            for (size_t at = 0; at < v.size();) {
+                g_config.testRandomizerBox.push_back(std::max(0, std::atoi(v.c_str() + at)));
+                const size_t comma = v.find(',', at);
+                at = comma == std::string::npos ? v.size() : comma + 1;
+            }
+        }
         else if (a == "--test-ngplus") {
             const std::string v = next();
             g_config.testNgPlus = std::max(0, std::atoi(v.c_str()));
@@ -2559,6 +2580,7 @@ int main(int argc, char** argv) {
     lexicon::init();
     bossrush::init();
     ngplus::init();
+    randomizer::init();
     cheats::init();
     if (!g_config.interpLog.empty()) {
         g_interpCsv = std::fopen(g_config.interpLog.c_str(), "w");

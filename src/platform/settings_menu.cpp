@@ -748,7 +748,8 @@ void test_action(const char* action) {
     }
     if (name == "extras" && !end) settings_tabs::scroll_extras(5);  // (the page keeps its scroll otherwise)
     if (name == "extras_stats" || name == "extras_rush" || name == "extras_list" || name == "extras_bosses" ||
-        name == "extras_fm" || name == "extras_lexicon" || name == "extras_lexicon_details" || name == "extras_ngplus") {
+        name == "extras_fm" || name == "extras_lexicon" || name == "extras_lexicon_details" || name == "extras_ngplus" ||
+        name == "extras_randomizer") {
         settings_tabs::scroll_extras(name == "extras_stats"            ? 0
                                      : name == "extras_rush"           ? 1
                                      : name == "extras_list"           ? 2
@@ -756,6 +757,7 @@ void test_action(const char* action) {
                                      : name == "extras_lexicon"        ? 6
                                      : name == "extras_lexicon_details" ? 7
                                      : name == "extras_ngplus"          ? 8
+                                     : name == "extras_randomizer"      ? 9
                                                                        : 4);
         name = "extras";
     }

@@ -509,7 +509,9 @@ masked until they unlock) and the play statistics, switches the tracking
 (`achievements`) and the unlock popup (`achievement_popups`) on and off,
 resets both after a confirmation, shows the enemy lexicon (`lexicon_names`)
 and starts the boss rush (`boss_rush_party`, `boss_rush_heal`) with its best
-times and New Game+ from a cleared game; see below.
+times and New Game+ from a cleared game, and sets up the randomizer for the
+next new game (`randomizer`, `randomizer_seed`, `randomizer_chests`,
+`randomizer_shops`, `randomizer_prices`, `randomizer_drops`); see below.
 
 The Cheats tab lists the Action Replay and Gecko codes of the `cheats/`
 folder beside the executable with a checkbox each (kept in
@@ -866,6 +868,52 @@ game:
   earned a second time); the statistics go on counting. The boss rush
   counts a New Game+ save as a cleared game (all bosses).
 
+### Randomizer
+
+The Extras tab's Randomizer section shuffles a new game: what the treasure
+boxes hold, what the shops sell and for how much, and what enemies drop.
+It is chosen for the next new game (also a New Game+) and stays with that
+playthrough: every save it makes (memory card slots, quick save, autosave)
+brings its tables back when it is loaded, and every other save and every
+new game without it is the original game. Nothing on the disc changes; the
+tables are changed in memory only.
+
+- Next new game, Randomize (`randomizer=1`; default 0, the original game).
+  Games that already run keep what they are.
+- Preset: Light (treasure boxes within their chapter only), Standard (boxes
+  within their chapter, shops, prices +-10 %, enemy drops) or Chaos (boxes
+  from anywhere, shops, prices +-50 %, enemy drops); changing an option
+  below shows Custom.
+- Treasure boxes (`randomizer_chests`: `off`, `chapter`, `anywhere`): the
+  contents of the treasure boxes are shuffled among the boxes (items,
+  weapons, Force Metals, sub weapons, special items, zenny and Force Metal
+  Energy); with `chapter` every item stays within one chapter of where it
+  was. Key items (cards, keys, armour parts, the radar), the GBA radar's
+  hidden treasures, the figure and file collectibles and the boxes story
+  scripts place keep their contents.
+- Shop inventories (`randomizer_shops`): every shop sells as many things as
+  before, drawn from everything that kind of shop (items, weapons, sub
+  weapons, Force Metals) sells in the game; every item shop keeps Cure One
+  or Cure All.
+- Prices (`randomizer_prices`: 0, 10, 25 or 50): every price of items,
+  weapons, sub weapons and Force Metals within +- that many percent (from
+  100 zenny on rounded to 10). Shops buy and sell at these prices.
+- Enemy drops (`randomizer_drops`): the items enemies drop are shuffled
+  among the enemies; each keeps its chance. Bosses keep their drops, and
+  the items that can be stolen stay.
+- Seed (`randomizer_seed`): a number or any text; empty picks a new seed
+  for every new game. The same seed and options give the same game.
+- Code: the seed and the options as one code to share, such as
+  `MMXCMR1-00005-W000C-1SK` (Standard, seed 12345); paste one and press
+  "Use code" to take its seed and options. Letters may be lower case, and
+  O, I and L are read as 0, 1 and 1; a mistyped code is refused.
+- When a randomized game starts, its spoiler log is written to
+  `save\randomizer\<seed>.txt` (every box, shop, price and drop, with what
+  it was). `save\randomizer\saves.txt` remembers which saves belong to a
+  randomized game; without it those saves load as the original game.
+- The enemies' strength, EXP and zenny are the Difficulty options of the
+  Gameplay tab. The enemy lexicon shows the drops of the original game.
+
 ### Cheats
 
 The Cheats tab (F1) runs Action Replay and Gecko codes, as Dolphin does.
@@ -1161,7 +1209,12 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-ngplus-join F:ID` | test switch: after frame F a character joins as a story script adds one (`pl_add(ID)`, 0 X ... 6 Axl), with its level, EXP and weapon logged (`new game+: test:`); in a New Game+ cycle it keeps its carried data |
 | `--test-bossrush F[:all][:win][:count=N]` | as `--test-settings`; after frame F, once the title screen waits, a boss rush starts with the party of `boss_rush_party` (`:all` every boss, whatever chapters the slot's save has cleared; `:win` keeps every enemy at 1 life energy, so one hit defeats it, for tests only; `:count=N` the first N bosses); each boss, the result and the splits are logged, the results window's picture is written as `bossrush_results.png` and the window closes |
 | `--test-win F` | test switch: from frame F on, the enemies of every battle (story, random, debug) keep at most 1 life energy, so one hit defeats them (for tests that have to get past a battle, such as an event battle followed by a cut scene; another switch in the place of F: from frame 0, with a warning in `mmxcm.log`) |
-| `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), `extras_ngplus.png` (the New Game+ section), then it closes |
+| `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), `extras_ngplus.png` (the New Game+ section), `extras_randomizer.png` (the randomizer), then it closes |
+| `--randomizer CODE` | test switch: the next new game of this run (also the debug stage select's start, `--boot 1`) is randomized with this code, or with the Standard options and a plain seed (`--randomizer 12345`) |
+| `--randomizer-tables FILE` | test switch: writes the tables of the randomizer options (with `--randomizer`) as numbers to FILE at start: two runs of one code write the same file |
+| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) at start; `mmxcm.log` names the result (`randomizer: test: codes:`) |
+| `--test-randomizer-box F[,F...]` | test switch: after frame F the treasure boxes of the area are logged with their items and the original ones, and X stands next to the first closed box (an input of B dashes into it) |
+| `--test-randomizer-shop F[:KIND]` | test switch: after frame F a shop of KIND (0 items, 1 weapons, 2 sub weapons, 3 Force Metals) opens over the field with the chapter's stock, which is logged with its prices |
 | `--color-filter NAME`, `--color-filter-strength N`, `--menu-scale N`, `--reduce-flashing` | test switches: `color_filter`, `color_filter_strength`, `menu_scale`, `reduce_flashing=1` for this run, also in automated runs (with `--reduce-flashing`, `mmxcm.log` names each full-screen flash it dims: `accessibility:`) |
 | `--test-accessibility F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its Accessibility section: window pictures `accessibility_menu.png` and `accessibility_graphics_top.png` (the tab's top), then it closes |
 | `--test-lexicon F` | as `--test-settings`; the enemy lexicon is written to `save/lexicon.json` in an automated run, battles of the debug menus count, and `mmxcm.log` names each enemy met and defeated (`lexicon:`); after frame F the settings menu opens at the Extras tab's lexicon: window pictures `lexicon_list.png` (the first enemy met selected), `lexicon_details.png` (its details), `lexicon_most_met.png` (ordered by most met) and `lexicon_search.png` (a search for "Preon"), then it closes |

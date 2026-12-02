@@ -6,6 +6,7 @@
 
 #include "common/log.h"
 #include "platform/host.h"
+#include "platform/randomizer.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -263,6 +264,7 @@ s32 CARDWriteAsync(CARDFileInfo* info, const void* addr, s32 length, s32 offset,
     if (offset < 0 || offset + length > static_cast<s32>(f->data.size())) return finish(0, CARD_RESULT_LIMIT, cb);
     std::memcpy(f->data.data() + offset, addr, static_cast<size_t>(length));
     save_file(*f);
+    randomizer::card_written(f->name, offset, addr, length);  // (a randomized game's save is recorded)
     // writes the sectors, then the directory (the file's modification time)
     return finish(0, CARD_RESULT_READY, cb, 0, round_up(static_cast<u64>(length), kBlockSize) + kBlockSize);
 }

@@ -106,6 +106,16 @@ struct HostConfig {
     int customEnemyDamage = 100;
     int customExp = 100;
     int customZenny = 100;
+    // The randomizer (randomizer.h): the next new game is randomized (false: the original game), its
+    // seed (a number or any text; empty: a new seed for every new game), the treasure boxes (0 off,
+    // 1 shuffled within the same or a neighbouring chapter, 2 anywhere), the shops, the price
+    // variance (percent: 0, 10, 25 or 50) and the enemy drops.
+    bool randomizer = false;
+    std::string randomizerSeed;
+    int randomizerChests = 1;
+    bool randomizerShops = true;
+    int randomizerPrices = 10;
+    bool randomizerDrops = true;
     // Photo mode (photo_mode.h): the camera's move and look speeds, percent.
     int photoMoveSpeed = 100;
     int photoLookSpeed = 100;
@@ -241,6 +251,12 @@ struct HostConfig {
     int testDifficultyFrame = -1;
     std::string testDifficultyName;
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
+    std::string testRandomizerFlags;   // --randomizer FLAGS: the next new game randomized with this code
+    std::string testRandomizerTables;  // --randomizer-tables FILE: the tables of the randomizer options as text
+    bool testRandomizerCodes = false;  // --test-randomizer-codes: the flags strings' self-test (log)
+    int testRandomizerShop = -1;       // --test-randomizer-shop F[:KIND]: a shop of KIND (0..3) opens after frame F
+    int testRandomizerShopKind = 0;
+    std::vector<int> testRandomizerBox;  // --test-randomizer-box F[,F...]: the area's boxes logged, X next to a closed one
     int testNgPlus = -1;            // --test-ngplus F[:SLOT]: New Game+ from memory card slot SLOT (1..8)
     int testNgPlusSlot = 0;         // ... after frame F, once the title screen waits (0-based here)
     int testNgPlusJoin = -1;        // --test-ngplus-join F:ID: pl_add(ID) between two frames after frame F

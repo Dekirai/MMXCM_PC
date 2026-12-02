@@ -289,6 +289,15 @@ who join later bring their levels and equipment along. The memory card is
 only read; save the new game in another slot to keep the cleared one.
 While it runs the Extras tab shows "New Game+ (cycle 2)" (the game's own
 count of cleared games, which also opens the vending machines' extra lines).
+The randomizer (Extras, for the next new game) shuffles what the treasure
+boxes hold, what the shops sell, the prices (+-10, 25 or 50 %) and what
+enemies drop, from a seed (empty: a new one every game) or a shared code
+such as MMXCMR1-00005-W000C-1SK. A randomized game stays randomized in its
+saves; every other game is the original. Key items, the GBA radar's hidden
+treasures, the collectibles, story items and the bosses' drops stay as they
+are. The spoiler log is save\randomizer\<seed>.txt; keep
+save\randomizer\saves.txt with your saves. Enemy strength, EXP and zenny:
+Gameplay, Difficulty.
 
 Cheats
 ------

@@ -768,4 +768,22 @@ void test_view(int enemy, const char* search, int order) {
             }
 }
 
+int enemy_count() {
+    ensure_table();
+    return g_tableOk ? static_cast<int>(g_enemies.size()) : 0;
+}
+
+bool loot(int id, Loot& out) {
+    ensure_table();
+    if (!g_tableOk || id < 0 || id >= static_cast<int>(g_enemies.size())) return false;
+    const Enemy& e = g_enemies[static_cast<size_t>(id)];
+    if (!e.valid) return false;
+    out.boss = e.boss;
+    for (int k = 0; k < 4; ++k) {
+        out.rate[k] = e.rate[k];
+        out.item[k] = e.item[k];
+    }
+    return true;
+}
+
 }  // namespace lexicon

@@ -8,6 +8,7 @@
 #include "platform/bossrush.h"
 #include "platform/new_game_plus.h"
 #include "platform/quicksave.h"
+#include "platform/randomizer.h"
 
 s32 check_flag(s16 flag) { return (g_flags[flag / 32] & (1u << (flag % 32))) != 0; }
 void flag_off(s16 flag) { g_flags[flag / 32] &= ~(1u << (flag % 32)); }
@@ -218,6 +219,7 @@ void start_new_game() {
     }
     Stream_FadeOut_Stereo(500);
     set_fade_out();
+    randomizer::new_game();  // port: the randomizer's tables for the new game (or the original ones)
 }
 }  // namespace
 
@@ -241,6 +243,7 @@ void title_task(task_st* t) {
     }
     switch (static_cast<u8>(t->mode)) {
     case 0xFE:
+        randomizer::title();  // port: the original tables until a new game starts or a save is loaded
         load_arc(g_language == 0 ? 20 : (g_language == 1 ? 21 : 22));
         ++t->mode;
         break;
@@ -482,6 +485,7 @@ void play(task_st* t) {
             g_prevStage = -1;
             g_areaTimer = 0;
             set_flag_on();
+            randomizer::new_game();  // port: a debug start is a new game for the randomizer
             if (area) {
                 g_gameMode = 7;
                 g_gameMode2 = (pos + 65) | (stage << 16) | (area << 8);

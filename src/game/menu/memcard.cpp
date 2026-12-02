@@ -515,6 +515,7 @@ LABEL_170:
 // 800B07D8 set_load_data__FP9CARD_WORK
 s32 set_load_data(u8* a1) {
   std::memcpy(P(&g_frameCount), P(a1 + 0x4000), 0x1898);
+  randomizer_loaded(a1 + 0x4000);  // port: randomizer
   g_errorCount = 0;
   g_word2198 = 0;
   g_word219C = 0;

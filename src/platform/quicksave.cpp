@@ -12,6 +12,7 @@
 #include "platform/discord_presence.h"
 #include "platform/host.h"
 #include "platform/overlay.h"
+#include "platform/randomizer.h"
 
 #include <imgui.h>
 
@@ -476,6 +477,7 @@ bool save_now(Slot kind) {
         return false;
     }
     g_info[kind].read = false;
+    randomizer::quick_saved(kind, img.slot.data());
     log_info("quick save: %s written to %s (frame %u): %s", kSlotNames[kind], utf8(slot_path(kind)).c_str(),
              host_frame_count(), state_text().c_str());
     overlay::notify("%s: %s", kind == kAuto ? "Autosaved" : "Quick saved", summary(h).c_str());

@@ -1089,8 +1089,10 @@ table, world map, field, battle, ending, credits, game over), `g_pauseCount`
 leader's level from the status block, and an event battle's boss (the battle
 table at `0x803242E8`, as `btl_boss_out`). Area, stage and boss names come
 from the `namstage`, `nammap` and `namenemy` dictionaries of
-`files/data/common{E,F,G}.arc`, read from the disc files once (English, or the
-game's language with `discord_names=game`); the chapter titles exist only as
+`files/data/common{E,F,G}.arc`, read from the disc files once by
+`platform/game_text.cpp` (every dictionary chunk of an archive, decoded to
+UTF-8; shared with the enemy lexicon and the randomizer's spoiler log) in
+English, or the game's language with `discord_names=game`; the chapter titles exist only as
 textures and are written out in the source. Labels such as "In battle" are
 always English. Automated runs never start the client (a run would change
 the player's public Discord profile); `--discord-test` enables it only
@@ -1405,8 +1407,11 @@ A boss is the kind 7, or the enemy in the boss slot of an event battle (the
 table at 0x803242E8: +17 the slot, +20 the enemy ids). Only entries with an
 English `namenemy` name are listed (115 of 137; the others are unused). The
 names (enemies, items, areas, kinds) come from the dictionaries of
-`common{E,F,G}.arc` that `discord_presence.cpp` reads (`game_name`), in the
-language `lexicon_names` asks for.
+`common{E,F,G}.arc` (`discord_presence::game_name`, which takes them from
+`platform/game_text.cpp`: every dictionary chunk of the archive decoded once
+per language), in the language `lexicon_names` asks for. `lexicon::loot`
+hands the randomizer the drops and steals of an entry and whether it is a
+boss.
 
 Meeting and defeating are read like the achievements' battles (memory only,
 once per frame from `host_frame`): while the battle core task (prio
@@ -1498,6 +1503,85 @@ original. The cycle is the count plus one while flag 1926 is off; quick
 saves and memory card saves keep both. The achievements read a count above
 0 as a cleared game (as for a loaded clear save) and the boss rush offers
 every boss for such a save.
+
+### Randomizer
+
+`platform/randomizer.cpp` changes tables the game reads, in memory only, for
+a playthrough that was started with `randomizer=1`. At start (`init`, after
+`main.dol` is loaded and before any game ran) it copies the originals:
+
+| Table | Where | What changes |
+| --- | --- | --- |
+| Treasure boxes | the area table `0x802BDD08`, part type 2: 20-byte boxes {s32 kind, f32 x, f32 z, s32 item, s16 flag}; `make_itembox` copies +12 into the box task when the area is built | the item of 308 boxes: kinds 0, 1, 2, 4 with an item of category 0..6. Kind 3 (the GBA radar's hidden items), kind -1, category 7 (key items: `flag_on(1914 + n)` abilities, cards, armour parts, the radar) and 8 (figures and files, `stage_fig_add` / Data library) stay, and so do the boxes scripts place from their own tables (`script02` figures at `0x802DC214`.., `script04` `0x802FA540`) |
+| Shops | `shop_buy_menu` / `shop_nandemo_list`: items `0x80317080`, weapons `0x80317300`, sub weapons `0x80317580`, Force Metals `0x80317800`; 10 rows of 16 s32 ids, ended by -1 | row `g_scenario - 2` (chapters 2..10) or row 9 when `make_shop`'s third argument is set; each row keeps its length |
+| Prices | `b_get_item_nedan` `0x803263E8` (36 bytes, +12), `b_get_wep_nedan` `0x80345508` (44, +12), `b_get_sub_wep_nedan` `0x80343868` (36, +12), `b_get_fm_nedan` `0x80324510` (84, +16); flag 4 of the u16 after the price: not for sale | 286 prices above 0 of things for sale (buying and selling use them) |
+| Enemy drops | `b_enc.arc` chunk 0x14, loaded into `g_enemyDat` by `set_arc` at every `make_battle`; 880 bytes per enemy, the drop chances at +200 / +204, their item codes at +216 / +220 (`b_enemy_bonus`) | the two item codes of every enemy that is no boss (kind 7, or an event battle's boss slot: `lexicon::loot`), written right after `set_arc` resolved the chunk (`battle_data_loaded`); the chances, the steals (+208 / +212, +224 / +228) and the bosses stay |
+
+Generation (`generate`): every feature has its own random stream
+(splitmix64 seeded from the seed and the feature number), so a seed gives
+the same tables on every build and switching one feature off leaves the
+others as they were. Boxes: a Fisher-Yates shuffle, or with "chapter"
+40 x N random swaps that are only taken when both items stay within one
+chapter of the box they came from (the chapter of a box is its stage, 1..10:
+the stages are numbered in story order). Shops: per kind the pool of every
+id its table sells; each row draws its length without repeats and is sorted;
+an item row without Cure One (6) or Cure All (7) gets one in a random place
+(Cure One in chapters 2..4). Prices: `price * (100 +- n) / 100`, rounded to
+10 from 100 on, at least 1. Drops: the item codes (categories 0..4) of every
+drop slot with a chance above 0 of a non-boss enemy are shuffled among those
+slots.
+
+The life cycle (`g_applied`: memory differs from the originals; at the
+defaults nothing is ever written, so the reference runs stay bit-identical):
+
+- `new_game` at the end of `start_new_game` (the title's New Game and New
+  Game+, which calls it before `ngplus::apply`) and in the debug stage
+  select's start (`play`, `--boot 1`): with `randomizer=1` the options of
+  the settings (a seed of 0 / empty: a new one from the clock and
+  `std::random_device`) are generated and written, the spoiler log
+  `save/randomizer/<seed>.txt` is written; otherwise the originals.
+- `title` in `title_task`'s first step (0xFE): the originals, whatever comes
+  next (a reset, a game over's Continue, a quick load from the field, the
+  boss rush's way back all pass there).
+- `loaded` from `set_load_data` (`work/tools/fixups.py` hook,
+  `btl_randomizer_manual.cpp`): the FNV-1a 64 of the 0x1898 bytes of the
+  master work area being loaded is looked up in `save/randomizer/saves.txt`;
+  a record gives its code, whose tables are generated and written; no record
+  gives the originals. Every load goes through `set_load_data` (`mc_load`,
+  the quick load's title hook, the boss rush's start and return).
+- `card_written` from `CARDWriteAsync` (a write of `RockmanX CM` at
+  `0x4000 + slot * 0x2000`: the slot image `set_save_data` prepared, XOR
+  0x5A) and `quick_saved` from the quick save and autosave writer: while a
+  randomized game runs the hash of the slot's master work area (XOR undone:
+  the same bytes `set_load_data` copies back) is recorded with the code
+  (`<hash> <order> <code>` per line, at most 1000, the oldest dropped, written
+  to a temporary file and renamed). Nothing is recorded for a game that is
+  not randomized, so the folder only appears once one is played.
+
+New Game+ reads its source slot directly (no `set_load_data`), so a new
+game started from a randomized save is randomized only when `randomizer=1`.
+
+The code (`encode` / `decode`): `MMXCMR1-` and 13 characters of Crockford's
+base 32 in groups of 5: 60 bits (the 32-bit seed, then 28 option bits: 0
+boxes, 1 by chapter, 2 shops, 3..4 the price variance index, 5 drops, the
+rest 0) and a check character (FNV-1a 64 of the payload mod 32, about 95 %
+of the typos fail). Decoding ignores case, spaces and dashes, reads O / I / L
+as 0 / 1 / 1, and refuses other versions (`MMXCMR2...`) and option bits this
+version does not know ("a newer version"). `--test-randomizer-codes` checks
+500 random round trips, the loose spellings, typos and the error cases;
+`--randomizer-tables` writes the generated tables as numbers (two runs of a
+code write the same file, another seed differs in every part).
+
+The Extras tab's section edits the `randomizer_*` keys (`Apply::Live`: they
+take effect at the next new game) and shows the code of the current options
+(seed 0 while it is empty: "the seed is chosen when the game starts") and
+whether the running game is randomized. Item names in the spoiler log come
+from `game_text` (`namitem`, `nambuki`, `namforce`, `namsubw`, `namspitm`,
+`namkey`, `namomake`); category 5 is Force Metal Energy and 6 zenny
+(`item_add` adds 0x50000 to `0x804A2C98` and 0x60000 to `0x804A2C94`).
+
+Not covered yet (stage 1, part 2): random encounter groups, the lexicon
+showing the randomized drops, and the boxes of script-made areas.
 
 ## Cheats
 

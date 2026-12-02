@@ -546,6 +546,50 @@ const Entry kEntries[] = {
      RANGE_KEY(customExp, 0, 500)},
     {{"zenny", "100", "difficulty=custom: the zenny of a won battle in percent (0 to 500).", Apply::Live, true},
      RANGE_KEY(customZenny, 0, 500)},
+    // ---- the randomizer (randomizer.h: the next new game; a randomized game keeps its tables in its saves)
+    {{"randomizer", "0",
+      "Randomizer: 1 randomizes the next new game (treasure boxes, shops, prices and enemy drops as the "
+      "randomizer_* keys below say); a randomized game stays randomized in its saves. 0: the original game.",
+      Apply::Live, true},
+     BOOL_KEY(randomizer)},
+    {{"randomizer_seed", "",
+      "Randomizer: the seed, a number or any text; empty: a new seed for every new game (the spoiler log "
+      "save/randomizer/<seed>.txt names it).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         if (v.size() > 60) return false;
+         c.randomizerSeed = v;
+         return true;
+     },
+     [](const HostConfig& c) { return c.randomizerSeed; }},
+    {{"randomizer_chests", "chapter",
+      "Randomizer: treasure box contents: off, chapter (shuffled among the boxes of the same or a neighbouring "
+      "chapter) or anywhere. Key items and the GBA radar's hidden treasures stay.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"off", "chapter", "anywhere"}, c.randomizerChests);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "chapter", "anywhere"};
+         return std::string(names[std::clamp(c.randomizerChests, 0, 2)]);
+     }},
+    {{"randomizer_shops", "1",
+      "Randomizer: what the shops sell, drawn anew from what each kind of shop sells (every item shop keeps Cure "
+      "One or Cure All).",
+      Apply::Live, true},
+     BOOL_KEY(randomizerShops)},
+    {{"randomizer_prices", "10", "Randomizer: every price within +- this many percent: 0, 10, 25 or 50.", Apply::Live,
+      true},
+     [](HostConfig& c, const std::string& v) {
+         int n = 0;
+         if (!parse_int(v, n) || (n != 0 && n != 10 && n != 25 && n != 50)) return false;
+         c.randomizerPrices = n;
+         return true;
+     },
+     [](const HostConfig& c) { return std::to_string(c.randomizerPrices); }},
+    {{"randomizer_drops", "1", "Randomizer: the enemies' drops shuffled among them (bosses keep theirs).",
+      Apply::Live, true},
+     BOOL_KEY(randomizerDrops)},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
       Apply::Live, true},

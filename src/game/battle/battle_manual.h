@@ -27,3 +27,7 @@ void difficulty_results();                      // make_result: EXP and zenny of
 
 // btl_ngplus_manual.cpp: New Game+ (platform/new_game_plus.h); fixups.py inserts the call into pl_add
 bool ngplus_keep_on_join(s32 id);  // pl_add: the joining character keeps its carried status block
+
+// btl_randomizer_manual.cpp: the randomizer (platform/randomizer.h); fixups.py inserts the call into
+// set_load_data (memcard.cpp)
+void randomizer_loaded(const u8* master);  // set_load_data: the master work area just loaded

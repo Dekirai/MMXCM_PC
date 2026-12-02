@@ -5,6 +5,7 @@
 #include "game/memory.h"
 
 #include "common/log.h"
+#include "platform/randomizer.h"
 #include "game/sound.h"
 
 
@@ -224,6 +225,7 @@ void set_arc() {
                     }
                 }
             }
+            randomizer::battle_data_loaded();  // port: a randomized game's enemy drops
             break;
         }
         case 0x15: {  // minimap geometry groups
