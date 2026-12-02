@@ -970,7 +970,7 @@ Mode `b_player_turn` entering phase 0x41 (`b_hyper_mode`, the core task's
 byte +25) for a party member. Outside battles it samples `g_scenario`, the
 games-cleared count `g_word21BC` (chapter K is cleared once `g_scenario` is
 above K; the last one once the count is above 0), the party list, the
-levels, zenny (each change between two samples of one game: a new
+levels, the Force Metals (below), zenny (each change between two samples of one game: a new
 `gamemain` starts the baseline over), the event flags of the item boxes of
 every area (part type 2 of the area table at `0x802BDD08`; kind 3 is a
 hidden item the GBA radar shows: 71 of them) and X's position while he walks
@@ -984,6 +984,36 @@ shows once it unlocks. The file `save/achievements.json` holds the unlock
 dates and the counters; it is written on an unlock, at most once a minute
 otherwise and at exit, never in automated runs (`--test-achievements`
 aside).
+
+Force Metals (all read only, the save's own state, so a loaded save counts at
+once). The definitions are the table at `0x80324510` in `main.dol`, 84 bytes
+per Force Metal, ids 1..92 (entry 0 is empty; `b_get_fm_caption` +0 name,
+`b_get_fm_recipe_caption` +4 recipe text (0: no recipe), `b_get_fm_sin` +8
+the load, +16 the price (`b_get_fm_nedan`, flag 4 of the u16 at +20: not
+for sale), +26 kind bits, +28 the characters who may equip it
+(`b_fm_equip_check`, -1 all), +30..+46 the stat changes, and the recipe
+`b_get_fm_recipe` reads: +46 Cinnamon's level, +48 the Force Metal Energy
+cost, +52 up to four {code, count} ingredients, code 0x0xxxx an item,
+0x2xxxx a Force Metal, 0x3xxxx a sub weapon, -1 none). The player's Force
+Metals are the list at `0x804A3328` (MASTER_WORK +4808; 100 entries of
+{u16 id, u8 in stock, u8 equipped}; `b_search_fm`, `shop_search_num` kind
+3; `item_add(id | 0x20000)` takes a free entry). Each character's status
+block (`0x804A2CA8 + 212 * id`) has the slots open at +190 (s16, the Force
+Metal menu's cursor limit in `subwin_fm_menu`; 4 for X at level 5) and
+four equipped ids at +192 (-1 empty; `pl_fm_equip_check`,
+`sw_equip_remove` kind 2 puts it back in stock). The sub weapons sit before
+them (+184, list `0x804A3698`). The Data library's bit array at `0x804A2BEC`
+(native 32-bit words, bit n in word n / 32 at 1 << n % 32:
+`dv_check_flag`) records a Force Metal obtained at 500 + id (`item_add`)
+and one made at the Force Metal Generator at 999 + id
+(`subwin_fmg_menu`, step 11: the flag, the ingredients taken with
+`sw_item_operation`, the cost off the Force Metal Energy at `0x804A2C98`
+and onto the spent total at `0x804A2AA8`, then `item_add`). The game itself
+uses the count of made ones (`recipe_open`: 30 or more set flag 1339).
+`force_metal_sample` counts the kinds obtained (the flag, or in the list
+now), the kinds made and the energy spent every half second, and whether
+every member of a party of three or more has each open slot filled; the
+statistics keep the best save's numbers.
 
 `platform/bossrush.cpp` starts from the title like a quick load: the
 Extras tab's button asks for it, the `title_task` hook (modes 1 and 3)

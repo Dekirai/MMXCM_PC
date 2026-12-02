@@ -211,8 +211,8 @@ Achievements, statistics and boss rush
 --------------------------------------
 While you play, the port counts what happens (time per chapter, battles,
 enemies and bosses defeated, Action Triggers, Hyper Modes, Final Strikes,
-levels, zenny, the GBA radar's hidden treasures...) and unlocks 51
-achievements; a small notice shows when one unlocks. It only watches the
+levels, zenny, the GBA radar's hidden treasures, Force Metals obtained and
+made...) and unlocks 58 achievements; a small notice shows when one unlocks. It only watches the
 game, never changes it, and keeps everything on this PC in
 save\achievements.json. Settings menu, Extras: the list (hidden ones stay
 masked until they unlock, boss names show once you beat the boss), the

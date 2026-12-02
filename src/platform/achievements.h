@@ -38,6 +38,7 @@ void draw_statistics();
 // --test-extras: where the story bosses' rows of the list drawn last start (window coordinates,
 // ImGui::GetCursorPosY), for the page to scroll there.
 float boss_rows_y();
+float force_metal_rows_y();  // (the same for the first Force Metal achievement)
 // Reset button of the Extras tab: every achievement locks and every statistic starts at zero.
 void reset_all();
 

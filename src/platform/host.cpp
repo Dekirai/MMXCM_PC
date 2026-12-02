@@ -1125,7 +1125,7 @@ void test_popup_frame() {
 
 // --test-extras F: after frame F the settings menu opens at the Extras tab (host_frame): window
 // pictures of its top (achievements), the statistics, the boss rush section and its end, the end
-// of the achievement list and its story bosses, then it closes.
+// of the achievement list, its story bosses and its Force Metal achievements, then it closes.
 void test_extras_frame() {
     const int frame = g_testExtrasFrame++;
     auto shot = [](const char* name) {
@@ -1145,7 +1145,9 @@ void test_extras_frame() {
     case 48: shot("list_end"); break;
     case 50: settings_menu::test_action("extras_bosses"); break;
     case 58: shot("bosses"); break;
-    case 60:
+    case 60: settings_menu::test_action("extras_fm"); break;
+    case 68: shot("force_metals"); break;
+    case 70:
         overlay::close_menu();
         g_testExtrasFrame = -1;
         break;

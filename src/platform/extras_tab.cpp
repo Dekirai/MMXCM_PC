@@ -12,7 +12,7 @@ namespace settings_tabs {
 namespace {
 
 int g_scrollTo = -1;  // --open-settings / --test-extras: 0 statistics, 1 boss rush, 2 the list's end,
-                      // 3 the story bosses' achievements, 4 the top
+                      // 3 the story bosses' achievements, 4 the Force Metal achievements, 5 the top
 int g_scrollFrames = 0;
 
 void anchor(int section, float ratio = 0.0f) {
@@ -25,14 +25,15 @@ void anchor(int section, float ratio = 0.0f) {
 
 void draw_extras() {
     // (an anchor follows its section's title: SetScrollHereY scrolls to the item before it)
-    if (g_scrollTo == 4 && g_scrollFrames > 0) {
+    if (g_scrollTo == 5 && g_scrollFrames > 0) {
         ImGui::SetScrollY(0.0f);
         if (--g_scrollFrames == 0) g_scrollTo = -1;
     }
     ImGui::SeparatorText("Achievements");
     achievements::draw_achievements();
-    if (g_scrollTo == 3 && g_scrollFrames > 0) {
-        ImGui::SetScrollFromPosY(achievements::boss_rows_y() - ImGui::GetScrollY(), 0.0f);
+    if ((g_scrollTo == 3 || g_scrollTo == 4) && g_scrollFrames > 0) {
+        const float y = g_scrollTo == 3 ? achievements::boss_rows_y() : achievements::force_metal_rows_y();
+        ImGui::SetScrollFromPosY(y - ImGui::GetScrollY(), 0.0f);
         if (--g_scrollFrames == 0) g_scrollTo = -1;
     }
     ImGui::SeparatorText("Statistics");

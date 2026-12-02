@@ -16,7 +16,11 @@
 // - the master work area: g_gameMode / g_gameMode2, g_scenario, g_word21BC (games cleared), the
 //   party list (0x804A3294), the levels (0x804A2CA8 + 212 * id), zenny (0x804A2C94), the event
 //   flags of the item boxes of every area (part type 2 of the area table at 0x802BDD08: kind 3 is
-//   a hidden item the GBA radar shows), the player's position in the field.
+//   a hidden item the GBA radar shows), the player's position in the field;
+// - the Force Metals: the save's Data library flags (0x804A2BEC: 500 + id obtained, 999 + id made
+//   at the Force Metal Generator, set by item_add and subwin_fmg_menu), the Force Metal list
+//   (0x804A3328), the generator's spent Force Metal Energy (0x804A2AA8) and each party member's Force
+//   Metal slots (status +190 the slots open, +192 four slots, -1 empty).
 // The boss names come from the game's own enemy dictionary at run time (discord_presence.h).
 #include "platform/achievements.h"
 
@@ -70,6 +74,14 @@ constexpr u32 kPartyList = 0x804A3294u;
 constexpr u32 kStatus = 0x804A2CA8u;  // + 212 * id: level, ...
 constexpr u32 kZenny = 0x804A2C94u;
 constexpr u32 kAreaTable = 0x802BDD08u;
+constexpr u32 kDvFlags = 0x804A2BECu;   // the Data library's bits (native 32-bit words): dv_check_flag
+constexpr u32 kFmList = 0x804A3328u;    // 100 x {u16 id, u8 in stock, u8 equipped}
+constexpr u32 kFmeSpent = 0x804A2AA8u;  // Force Metal Energy spent at the generator (native s32)
+constexpr int kFmCount = 92;            // Force Metal ids 1..92 (the table at 0x80324510, 84 bytes each)
+constexpr int kFlagFmObtained = 500;    // + id: item_add of a Force Metal
+constexpr int kFlagFmMade = 999;        // + id: made at the Force Metal Generator (subwin_fmg_menu)
+constexpr u32 kStatusFmSlots = 190;     // s16: the Force Metal slots open (the Force Metal menu's limit)
+constexpr u32 kStatusFm = 192;          // s16[4]: the Force Metals equipped, -1 none
 constexpr u8 kPhaseHyper = 0x41;      // b_player_turn: b_hyper_mode
 constexpr u16 kStateEscaped = 11;     // a fighter that ran away (b_choice_event_check condition 4/6)
 constexpr u32 kSampleFrames = 30;     // levels, zenny, flags: every half second
@@ -216,6 +228,8 @@ struct Stats {
     double distance = 0;  // field units
     double chapterBest = 0, clears = 0;
     double rushRuns = 0, rushFinished = 0;
+    double fmObtainedBest = 0, fmMadeBest = 0, fmeSpentBest = 0;  // (the best save seen)
+    bool fmFullParty = false;
     BossRecord boss[kBossCount];
 };
 Stats g_stats;
@@ -228,6 +242,7 @@ enum class Metric {
     kBattlesWon, kEnemies, kFled, kGameOver, kActionTriggers, kHyper, kFinalStrike, kDna,
     kFlawlessBoss, kFastBoss, kLevel, kParty, kZennyEarned, kZennySpent, kTreasures, kTreasuresAll,
     kPlayHours, kRushFirst, kRushFinish, kRushFull, kRushIron,
+    kFmObtained, kFmMade, kFmFullParty,
 };
 
 struct Def {
@@ -306,6 +321,18 @@ const Def kDefs[] = {
      Metric::kTreasures, 1, false, false},
     {"treasure_all", "Nothing Left Behind", "Find every hidden treasure of the GBA radar in one game.",
      Metric::kTreasuresAll, 0, false, true},
+    {"fm_obtain_1", "Metal Detector", "Obtain a Force Metal.", Metric::kFmObtained, 1, false, false},
+    {"fm_obtain_25", "Alloy Archive", "Obtain 25 different Force Metals.", Metric::kFmObtained, 25, false, true},
+    {"fm_obtain_50", "Heavy Metal", "Obtain 50 different Force Metals.", Metric::kFmObtained, 50, false, true},
+    {"fm_make_1", "Fresh off the Line", "Make a Force Metal at the Force Metal Generator.", Metric::kFmMade, 1, false,
+     false},
+    {"fm_make_10", "Workshop Regular", "Make 10 different Force Metals at the Force Metal Generator.",
+     Metric::kFmMade, 10, false, true},
+    {"fm_make_30", "Master Metallurgist", "Make 30 different Force Metals at the Force Metal Generator.",
+     Metric::kFmMade, 30, false, true},
+    {"fm_full_party", "Fully Loaded",
+     "Fill every open Force Metal slot of every member of a party of three or more.", Metric::kFmFullParty, 1,
+     false, false},
     {"play_1h", "Settling In", "Play for one hour (counted on this PC).", Metric::kPlayHours, 1, false, true},
     {"rush_first", "Warm-Up", "Defeat the first boss of a boss rush.", Metric::kRushFirst, 1, false, false},
     {"rush_finish", "Gauntlet", "Finish a boss rush.", Metric::kRushFinish, 1, false, false},
@@ -434,6 +461,10 @@ void save_file() {
     w.number("games_cleared", s.clears);
     w.number("boss_rush_runs", s.rushRuns);
     w.number("boss_rush_finished", s.rushFinished);
+    w.number("force_metals_obtained_best", s.fmObtainedBest);
+    w.number("force_metals_made_best", s.fmMadeBest);
+    w.number("force_metal_energy_spent_best", s.fmeSpentBest);
+    w.boolean("force_metal_full_party", s.fmFullParty);
     w.boolean("flawless_boss", g_flawlessSeen);
     w.boolean("fast_boss", g_fastSeen);
     w.boolean("rush_first", g_rushFirst);
@@ -514,6 +545,10 @@ void load_file() {
     s.clears = st->num("games_cleared");
     s.rushRuns = st->num("boss_rush_runs");
     s.rushFinished = st->num("boss_rush_finished");
+    s.fmObtainedBest = st->num("force_metals_obtained_best");
+    s.fmMadeBest = st->num("force_metals_made_best");
+    s.fmeSpentBest = st->num("force_metal_energy_spent_best");
+    s.fmFullParty = st->boolean("force_metal_full_party");
     g_flawlessSeen = st->boolean("flawless_boss");
     g_fastSeen = st->boolean("fast_boss");
     g_rushFirst = st->boolean("rush_first");
@@ -586,6 +621,9 @@ void measure(const Def& d, double& value, double& target) {
     case Metric::kRushFinish: value = g_rushFinish; break;
     case Metric::kRushFull: value = g_rushFull; break;
     case Metric::kRushIron: value = g_rushIron; break;
+    case Metric::kFmObtained: value = s.fmObtainedBest; break;
+    case Metric::kFmMade: value = s.fmMadeBest; break;
+    case Metric::kFmFullParty: value = s.fmFullParty; break;
     }
 }
 
@@ -729,6 +767,83 @@ void battle_frame(const Scan& k, bool count) {
     b.lastFunc = func;
 }
 
+bool dv_flag(int n) { return ((mem<u32>(kDvFlags + 4u * static_cast<u32>(n >> 5)) >> (n & 31)) & 1u) != 0; }
+
+// The Force Metals of the game played (every half second, read only): the kinds obtained (the Data
+// library's flag, or in the list now), the kinds made at the generator, the Force Metal Energy spent
+// there, and whether every member of a party of three or more has each open slot filled.
+void force_metal_sample() {
+    Stats& s = g_stats;
+    bool have[kFmCount + 1] = {};
+    for (int id = 1; id <= kFmCount; ++id) have[id] = dv_flag(kFlagFmObtained + id);
+    for (u32 i = 0; i < 100; ++i) {
+        const u32 e = kFmList + 4u * i;
+        const int id = mem<u16>(e);
+        if (id >= 1 && id <= kFmCount && mem<u8>(e + 2) + mem<u8>(e + 3) > 0) have[id] = true;
+    }
+    int obtained = 0, made = 0;
+    for (int id = 1; id <= kFmCount; ++id) {
+        obtained += have[id];
+        made += dv_flag(kFlagFmMade + id);
+    }
+    const s32 spent = mem<s32>(kFmeSpent);
+    const int count = mem<u8>(kPartyList);
+    bool full = count >= 3 && count <= 7;
+    for (int i = 0; full && i < count; ++i) {
+        const int id = mem<s8>(kPartyList + 1 + static_cast<u32>(i));
+        if (id < 0 || id > 6) {
+            full = false;
+            break;
+        }
+        const u32 st = kStatus + 212u * static_cast<u32>(id);
+        const s16 slots = mem<s16>(st + kStatusFmSlots);
+        if (slots < 1 || slots > 4) full = false;
+        for (s16 k = 0; full && k < slots; ++k)
+            if (mem<s16>(st + kStatusFm + 2u * static_cast<u32>(k)) <= 0) full = false;
+    }
+    if (g_test) {
+        static int lastObtained = -1, lastMade = -1;
+        static s32 lastSpent = -1;
+        static bool lastFull = false;
+        if (obtained != lastObtained || made != lastMade || spent != lastSpent || full != lastFull) {
+            std::string party;
+            for (int i = 0; i < count && i < 7; ++i) {
+                const int id = mem<s8>(kPartyList + 1 + static_cast<u32>(i));
+                if (id < 0 || id > 6) continue;
+                const u32 st = kStatus + 212u * static_cast<u32>(id);
+                char buf[96];
+                std::snprintf(buf, sizeof(buf), " %s %d slots [%d %d %d %d]", kCharacters[id],
+                              static_cast<int>(mem<s16>(st + kStatusFmSlots)), static_cast<int>(mem<s16>(st + kStatusFm)),
+                              static_cast<int>(mem<s16>(st + kStatusFm + 2)), static_cast<int>(mem<s16>(st + kStatusFm + 4)),
+                              static_cast<int>(mem<s16>(st + kStatusFm + 6)));
+                party += buf;
+            }
+            log_info("achievements: Force Metals obtained %d, made %d, energy spent %d, party full %d:%s (frame %u)",
+                     obtained, made, spent, full ? 1 : 0, party.c_str(), host_frame_count());
+            lastObtained = obtained;
+            lastMade = made;
+            lastSpent = spent;
+            lastFull = full;
+        }
+    }
+    if (obtained > s.fmObtainedBest) {
+        s.fmObtainedBest = obtained;
+        g_dirty = true;
+    }
+    if (made > s.fmMadeBest) {
+        s.fmMadeBest = made;
+        g_dirty = true;
+    }
+    if (spent > s.fmeSpentBest && spent < 100000000) {
+        s.fmeSpentBest = spent;
+        g_dirty = true;
+    }
+    if (full && !s.fmFullParty) {
+        s.fmFullParty = true;
+        g_dirty = true;
+    }
+}
+
 void story_sample(const Scan& k) {
     Stats& s = g_stats;
     // a cheat is on or was on in this game: play time and distance count, nothing that unlocks
@@ -797,6 +912,7 @@ void story_sample(const Scan& k) {
         s.boxesBest = boxes;
         g_dirty = true;
     }
+    force_metal_sample();
     (void)k;
 }
 
@@ -836,6 +952,7 @@ int unlocked_count() {
 
 bool g_confirmReset = false;
 float g_bossRowsY = 0.0f;  // the first story boss's row in the list (window coordinates; test scrolling)
+float g_fmRowsY = 0.0f;    // the first Force Metal achievement's row (the same)
 
 // The tracking options and the reset (top of the achievement list).
 void draw_options() {
@@ -1041,6 +1158,7 @@ void draw_achievements() {
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
         if (d.metric == Metric::kBoss && d.value == 0) g_bossRowsY = ImGui::GetCursorPosY();
+        if (d.metric == Metric::kFmObtained && d.value == 1) g_fmRowsY = ImGui::GetCursorPosY();
         if (!done && d.hidden) {
             ImGui::TextDisabled("Hidden achievement");
             ImGui::PushTextWrapPos(0.0f);
@@ -1127,6 +1245,9 @@ void draw_statistics() {
     };
     line("Hidden treasures (GBA radar)", number(s.treasuresBest) + of(g_boxes.hidden) + " (best game)");
     line("Item boxes opened", number(s.boxesBest) + of(g_boxes.normal) + " (best game)");
+    line("Force Metals obtained", number(s.fmObtainedBest) + " of " + number(kFmCount) + " kinds (best game)");
+    line("Force Metals made",
+         number(s.fmMadeBest) + " kinds, " + number(s.fmeSpentBest) + " Force Metal Energy spent (best game)");
     const double meters = s.distance / kUnitsPerMeter;
     char dist[48];
     if (meters < 1000.0) std::snprintf(dist, sizeof(dist), "%.0f m", meters);
@@ -1188,6 +1309,7 @@ void set_boss_rush_active(bool active) {
 }
 
 float boss_rows_y() { return g_bossRowsY; }
+float force_metal_rows_y() { return g_fmRowsY; }
 
 bool story_boss_seen(int battle, int chapter) {
     const Stats& s = g_stats;

@@ -566,13 +566,19 @@ temporary file, so it is never half written).
   game overs, Action Triggers (per character), Hyper Modes, Final Strikes,
   Axl's DNA changes, the highest level of each character, zenny earned and
   spent, the hidden treasures of the GBA radar and the item boxes opened
-  (the best game so far, out of the ones the area data holds), the largest
-  party and the distance walked in the field.
-- 51 achievements with this port's own names: every chapter cleared, every
+  (the best game so far, out of the ones the area data holds), the Force
+  Metals obtained and made at the Force Metal Generator with the Force
+  Metal Energy spent there (the best save so far), the largest party and
+  the distance walked in the field.
+- 58 achievements with this port's own names: every chapter cleared, every
   story boss, battle, party, level and zenny milestones, firsts of Action
   Triggers, Hyper Mode, Final Strike and DNA change, a story boss without
-  damage and one in less than 90 seconds, the radar's treasures, play
-  time, the boss rush, and a few hidden ones. The bosses' names come from
+  damage and one in less than 90 seconds, the radar's treasures, Force
+  Metals (1, 25 and 50 kinds obtained; 1, 10 and 30 kinds made at the
+  generator; every open Force Metal slot of a party of three or more
+  filled), play time, the boss rush, and a few hidden ones. The Force Metal
+  ones read the save's own records (the game's Data library), so a save
+  that already has them counts at once. The bosses' names come from
   the game's own enemy names at run time; a locked boss achievement only
   names the boss's chapter, so the list tells nothing of the story ahead.
 - Story progress counts from any save you play: a save in chapter 5 has
@@ -913,10 +919,10 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-load-popup F` | as `--test-settings`, and after frame F the settings menu opens at Gameplay and the quick save slot's Load button asks for its confirmation (`load_popup.png`); Escape answers it, the menu stays open (`load_popup_escape.png`); asked again, F1 closes the menu; a frame later the menu opens at Gameplay again without it (`load_popup_reopened.png`) and closes |
 | `--test-autosave M` | autosave on area change in this run, at least M minutes apart (automated runs otherwise keep `autosave=off`) |
 | `--test-load-entrance` | quick loads start at the area's entrance (`quick_load_position=entrance`) |
-| `--test-achievements` | as `--test-settings`; achievements and statistics are written to `save/achievements.json` and unlocks show their popup in an automated run (each popup's window picture is written as `achievement_<id>.png`), battles of the debug menus count, and `mmxcm.log` names every battle's end, Action Trigger, Hyper Mode and Final Strike |
+| `--test-achievements` | as `--test-settings`; achievements and statistics are written to `save/achievements.json` and unlocks show their popup in an automated run (each popup's window picture is written as `achievement_<id>.png`), battles of the debug menus count, and `mmxcm.log` names every battle's end, Action Trigger, Hyper Mode and Final Strike, and the Force Metal counts and the party's Force Metal slots whenever they change |
 | `--test-bossrush F[:all][:win][:count=N]` | as `--test-settings`; after frame F, once the title screen waits, a boss rush starts with the party of `boss_rush_party` (`:all` every boss, whatever chapters the slot's save has cleared; `:win` keeps every enemy at 1 life energy, so one hit defeats it, for tests only; `:count=N` the first N bosses); each boss, the result and the splits are logged, the results window's picture is written as `bossrush_results.png` and the window closes |
 | `--test-win F` | test switch: from frame F on, the enemies of every battle (story, random, debug) keep at most 1 life energy, so one hit defeats them (for tests that have to get past a battle, such as an event battle followed by a cut scene; another switch in the place of F: from frame 0, with a warning in `mmxcm.log`) |
-| `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), then it closes |
+| `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), then it closes |
 | `--window-shot-at F:FILE` | the window picture with the overlay after frame F (repeatable) |
 
 Saves go to `save/cardA/` next to the executable (the quick save and the
