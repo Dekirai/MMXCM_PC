@@ -349,9 +349,32 @@ std::vector<f32> g_moves, g_scales;
 // furthest vertex.
 f32 move_2d(const State& a, const Vertex* va, const State& b, const Vertex* vb, int count) {
     const u32 m = b.currentMtx < 10 ? b.currentMtx : 0;
+    // The largest std::hypot(dx, dy) of the vertices, calling it (the C runtime's, slow) only for the
+    // vertices whose squared move s (in double from the same float differences: the squares exact,
+    // the sum rounded once) is within 2^-30 of the largest s: any other vertex's true move is shorter
+    // by more than 2^-31 of it, and std::hypot is accurate to far better than 2^-52, so its result
+    // cannot be larger (rounding to float keeps the order). All moves 0: hypot(+-0, +-0) is +0.
+    // A NaN or infinite difference: every vertex as before.
+    f64 big = 0.0;
+    bool special = false;
+    for (int i = 0; i < count; ++i) {
+        const f64 dx = vb[i].pos[0] - va[i].pos[0], dy = vb[i].pos[1] - va[i].pos[1];
+        const f64 s = dx * dx + dy * dy;
+        if (!(s <= std::numeric_limits<f64>::max())) special = true;
+        else if (s > big) big = s;
+    }
     f32 d = 0.0f;
-    for (int i = 0; i < count; ++i)
-        d = std::max(d, std::hypot(vb[i].pos[0] - va[i].pos[0], vb[i].pos[1] - va[i].pos[1]));
+    if (special) {
+        for (int i = 0; i < count; ++i)
+            d = std::max(d, std::hypot(vb[i].pos[0] - va[i].pos[0], vb[i].pos[1] - va[i].pos[1]));
+    } else if (big > 0.0) {
+        const f64 from = big * (1.0 - 0x1p-30);
+        for (int i = 0; i < count; ++i) {
+            const f32 x = vb[i].pos[0] - va[i].pos[0], y = vb[i].pos[1] - va[i].pos[1];
+            const f64 dx = x, dy = y;
+            if (dx * dx + dy * dy >= from) d = std::max(d, std::hypot(x, y));
+        }
+    }
     return d + std::hypot(b.posMtx[m][3] - a.posMtx[m][3], b.posMtx[m][7] - a.posMtx[m][7]);
 }
 
@@ -370,7 +393,49 @@ bool vertices_blend(const Vertex* a, const Vertex* b, int count, bool persp, boo
     // (the largest squared move, then one square root: the root is monotonic, so it is the largest
     // move to the bit)
     f32 maxSq = 0.0f;
-    for (int i = 0; i < count; ++i) {
+    int i = 0;
+    if (count >= 8) {
+        // four vertices a step, their x, y and z in a register each: per vertex the same
+        // single-precision operations as below, so the same bits; minps/maxps with the operands in
+        // this order are std::min/std::max (a NaN keeps the value so far; lo and hi start at b[0] in
+        // every lane). The lanes may differ from one vertex at a time only in the sign of a zero in lo
+        // or hi, which hi - lo does not see.
+        __m128 loX = _mm_set1_ps(lo[0]), loY = _mm_set1_ps(lo[1]), loZ = _mm_set1_ps(lo[2]);
+        __m128 hiX = loX, hiY = loY, hiZ = loZ, sq = _mm_setzero_ps();
+        for (; i + 4 <= count; i += 4) {
+            // (pos and the normal's x of each vertex; the fourth row is not used)
+            __m128 p0 = _mm_loadu_ps(b[i].pos), p1 = _mm_loadu_ps(b[i + 1].pos);
+            __m128 p2 = _mm_loadu_ps(b[i + 2].pos), p3 = _mm_loadu_ps(b[i + 3].pos);
+            __m128 q0 = _mm_loadu_ps(a[i].pos), q1 = _mm_loadu_ps(a[i + 1].pos);
+            __m128 q2 = _mm_loadu_ps(a[i + 2].pos), q3 = _mm_loadu_ps(a[i + 3].pos);
+            _MM_TRANSPOSE4_PS(p0, p1, p2, p3);
+            _MM_TRANSPOSE4_PS(q0, q1, q2, q3);
+            loX = _mm_min_ps(p0, loX);
+            loY = _mm_min_ps(p1, loY);
+            loZ = _mm_min_ps(p2, loZ);
+            hiX = _mm_max_ps(p0, hiX);
+            hiY = _mm_max_ps(p1, hiY);
+            hiZ = _mm_max_ps(p2, hiZ);
+            const __m128 x = _mm_sub_ps(p0, q0), y = _mm_sub_ps(p1, q1), z = _mm_sub_ps(p2, q2);
+            sq = _mm_max_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(x, x), _mm_mul_ps(y, y)), _mm_mul_ps(z, z)), sq);
+        }
+        alignas(16) f32 l[3][4], h[3][4], s[4];
+        _mm_store_ps(l[0], loX);
+        _mm_store_ps(l[1], loY);
+        _mm_store_ps(l[2], loZ);
+        _mm_store_ps(h[0], hiX);
+        _mm_store_ps(h[1], hiY);
+        _mm_store_ps(h[2], hiZ);
+        _mm_store_ps(s, sq);
+        for (int j = 0; j < 4; ++j) {
+            for (int k = 0; k < 3; ++k) {
+                lo[k] = std::min(lo[k], l[k][j]);
+                hi[k] = std::max(hi[k], h[k][j]);
+            }
+            maxSq = std::max(maxSq, s[j]);
+        }
+    }
+    for (; i < count; ++i) {
         const f32* p = b[i].pos;
         const f32* q = a[i].pos;
         for (int k = 0; k < 3; ++k) {

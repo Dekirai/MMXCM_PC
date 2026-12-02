@@ -548,9 +548,23 @@ with the main thread's MXCSR and x87 control word, so it gives the same result
 as on the main thread; a job the thread has not taken yet when it is needed
 (a busy PC) is done by the main thread itself (an atomic hand-over: queued,
 running, done), and an `atexit` handler waits for a job still running at the
-exit. `--perf-log` shows the wait as the zone `match_wait`. In the field
-(turbo, recording on) the matching takes about 0.6 ms, of which the sound
-phase hides about 0.2 ms.
+exit. `--perf-log` shows the wait as the zone `match_wait`. Two of its
+loops are cheaper with the same bits: `vertices_blend` takes four vertices a
+step with SSE (their x, y and z transposed into a register each: per vertex
+the same single-precision operations; `minps`/`maxps` with the operands in
+the order of `std::min`/`std::max`, so a NaN is skipped the same way; the
+lanes can differ from one vertex at a time only in the sign of a zero in the
+bounding box, which its size does not see), and `move_2d` calls the C
+runtime's slow `std::hypot` only for the vertices whose squared move (in
+double: the squares exact, the sum rounded once) is within 2^-30 of the
+largest (the others' moves are shorter by more than 2^-31 of it, far beyond
+`hypot`'s error, so they cannot give the maximum; all moves 0 give +0; a NaN
+or infinite difference takes every vertex). A temporary self-check that ran
+the old code beside the new on every call (intro, new game, debug battle,
+field, menus: 28486 `move_2d` and 64696 `vertices_blend` calls) found no
+difference in a bit. In the field (turbo, recording on) the main thread
+waited 0.40 ms a frame for the matching with the old loops and 0.11 ms with
+the new ones (the sound phase hides about 0.2 ms of it).
 
 A replay (`gx_interp_render(alpha)`, between two frames only) starts from the
 EFB the last frame started from, sets the render counters of native
