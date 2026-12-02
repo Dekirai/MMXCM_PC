@@ -812,6 +812,7 @@ void field(task_st* t) {
             } else if (!p && (!g_plMode || g_plMode == 1) && !check_fade()) {
                 if ((g_pad[0].trig & BTN_Y) || mem<s16>(0x804A32A4u) > 120) {
                     g_pauseCount = 2;
+                    pause_ext_latch();  // port: the field menu's Extras entry (pause_ext_manual.cpp)
                     make_cockpit(t);
                 } else if (g_pad[0].trig & BTN_X) {
                     g_pauseCount = 2;

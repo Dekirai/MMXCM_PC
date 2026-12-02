@@ -96,6 +96,8 @@ struct HostConfig {
     int ffSpeed = 0;             // fast-forward speed: 0 unlimited, else 2, 3 or 4 times
     int battleSpeed = 100;       // the game's speed while a battle is on screen, percent: 100, 150, 200 or 300
     int textSpeed = 0;           // message windows: 0 as the game sets it, 1 fast, 2 instant (mdlware_text.cpp)
+    // The field menu's Extras entry (pause_ext_manual.cpp); off in automated runs but --pause-extras.
+    bool pauseMenuExtras = true;
     // Random encounters and difficulty (difficulty.h): the random field encounter rate in percent
     // (0 none, 100 the original; field.cpp check_encount), the difficulty (0 easy, 1 normal, 2 hard,
     // 3 custom) and the custom percents of the enemies' life energy, the damage they deal to the

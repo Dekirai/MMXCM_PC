@@ -177,6 +177,64 @@ u16 get_dic2(s16 dic, s16 entry) {
     return static_cast<u16>(w);
 }
 
+// port: a line of the port's own text (port_text.h), drawn as draw_dic draws a dictionary entry.
+static void draw_codes(cmd_st* c) {
+    const auto* codes = reinterpret_cast<const u16*>(static_cast<std::uintptr_t>(c->at<u32>(24)));
+    const s16 count = c->at<s16>(28), w = c->at<s16>(20), h = c->at<s16>(22), alpha = c->at<s16>(18);
+    const s16 y = c->at<s16>(10);
+    const u16 base = c->at<u16>(16);
+    u16 color = base;
+    s32 x = c->at<s16>(8);
+    for (s16 i = 0; i < count; ++i) {
+        const u16 code = codes[i];
+        if (code == 0x8B00) {
+            x = static_cast<s16>(x + w / 2);
+        } else if (code == 0x8C00) {
+            x += w;
+        } else if ((code & 0xFF00) == 0x8300) {
+            color = static_cast<u16>(code & 7);
+        } else if (code == 0x8400) {
+            color = base;
+        } else if (!(code & 0x8000)) {
+            const s32 g = sjis_to_glyph(code_table(code));
+            if (g == 4095) continue;
+            draw_moji2(static_cast<s16>(x), y, static_cast<u16>(g | (color << 12)), alpha, w, h);
+            x += glyph_width(g, w);
+        }
+    }
+}
+
+void disp_codes2(s16 x, s16 y, const u16* codes, s16 count, s16 color, s16 alpha, s16 prio, s16 w, s16 h) {
+    if (!codes || count <= 0) return;
+    cmd_st* c = alloc_cmd();
+    c->func = draw_codes;
+    c->at<s16>(8) = x;
+    c->at<s16>(10) = y;
+    c->at<s16>(16) = color;
+    c->at<s16>(18) = alpha;
+    c->at<s16>(20) = w;
+    c->at<s16>(22) = h;
+    c->at<u32>(24) = static_cast<u32>(reinterpret_cast<std::uintptr_t>(codes));
+    c->at<s16>(28) = count;
+    entry_cmd(c, prio);
+}
+
+s32 codes_width(const u16* codes, s32 count, s32 size) {
+    s32 w = 0;
+    for (s32 i = 0; codes && i < count; ++i) {
+        const u16 code = codes[i];
+        if (code == 0x8B00) {
+            w += size / 2;
+        } else if (code == 0x8C00) {
+            w += size;
+        } else if (!(code & 0x8000)) {
+            const s32 g = sjis_to_glyph(code_table(code));
+            if (g != 4095) w += glyph_width(g, size);
+        }
+    }
+    return w;
+}
+
 u8* get_dic(s16 dic, s16 entry, s16* count) {
     MMX_BE_CHECK("get_dic(count)", count, 2, nullptr, kBeWrite);
     MesEntry& d = g_dic[dic];

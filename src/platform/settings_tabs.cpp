@@ -812,6 +812,10 @@ void draw_gameplay() {
         checkbox("Pause in the background", "##pausebg", c.pauseOnFocusLoss, "pause_on_focus_loss",
                  "The game pauses while another window has the focus and continues when its window is in "
                  "front again.");
+        checkbox("Extras in the field menu", "##pauseextras", c.pauseMenuExtras, "pause_menu_extras",
+                 "The field menu (Y) gets one more entry at the end of its list, Extras, with pages of the port "
+                 "in the game's own windows, font and language. Off: the original menu. Applies the next time "
+                 "the menu opens.");
         ImGui::EndTable();
     }
 
@@ -938,7 +942,7 @@ void draw_gameplay() {
 
 void reset_gameplay() {
     reset_keys({"battle_speed", "text_speed", "encounter_rate", "difficulty", "enemy_hp", "enemy_damage", "exp",
-                "zenny", "ff_mode", "ff_speed", "pause_on_focus_loss", "autosave",
+                "zenny", "ff_mode", "ff_speed", "pause_on_focus_loss", "pause_menu_extras", "autosave",
                 "autosave_interval", "quick_load_position", "screenshot_folder", "screenshot_43", "show_fps",
                 "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",
                 "discord_names", "gba_radar", "gba_port", "gba_overlay_corner",

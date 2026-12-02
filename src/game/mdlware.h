@@ -206,6 +206,13 @@ void disp_dic2(s16 x, s16 y, s32 dic, s32 entry, s32 color, s32 a6, s32 prio, s3
 void disp_dic(s16 x, s16 y, s32 dic, s32 entry, s32 color, s32 a6, s32 prio);
 u16 get_dic2(s16 dic, s16 entry);
 u8* get_dic(s16 dic, s16 entry, s16* count);
+// port: one line of text codes in one draw command (port_text.h builds the codes): characters (their
+// colour bits are ignored: `color` and the colour codes decide), 0x8B00 / 0x8C00 half and full width
+// space, 0x83nn colour nn, 0x8400 back to `color`; other controls are skipped. The codes are read
+// when the frame is drawn, so they must stay where they are until then (static storage).
+void disp_codes2(s16 x, s16 y, const u16* codes, s16 count, s16 color, s16 alpha, s16 prio, s16 w, s16 h);
+// port: the width in pixels of such a line in the font of `size` (24 or 16) pixels.
+s32 codes_width(const u16* codes, s32 count, s32 size);
 void* make_tag2(s16 x, s16 y, s16 lineStep, s16 centerX, s16 centerY, u64 mesId, s16 index, s16 size);
 void disp_mes2(s16 x, s16 y, u64 mesId, s16 index, s16 color, s16 a6, s16 prio, s16 w, s16 h);
 void disp_mes(s16 x, s16 y, u64 mesId, s16 index, s16 color, s16 a6, s16 prio);

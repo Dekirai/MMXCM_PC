@@ -649,6 +649,12 @@ const Entry kEntries[] = {
          static const char* const names[] = {"normal", "fast", "instant"};
          return std::string(names[std::clamp(c.textSpeed, 0, 2)]);
      }},
+    {{"pause_menu_extras", "on",
+      "The field menu (Y) gets an Extras entry at the end of its list with the port's own pages, in the game's "
+      "look and language: on or off (the original menu). Applies the next time the menu opens.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_bool(v, c.pauseMenuExtras); },
+     [](const HostConfig& c) { return std::string(c.pauseMenuExtras ? "on" : "off"); }},
     {{"pause_on_focus_loss", "0", "Pause the game while its window is in the background.", Apply::Live, true},
      BOOL_KEY(pauseOnFocusLoss)},
     {{"screenshot_folder", "", "Folder of the screenshot key's pictures (empty: screenshots next to MMXCM_PC.exe).",

@@ -2840,7 +2840,7 @@ LABEL_170:
       v86 = name2id("subgamen");
       { disp_mes(408, 20, v86, 100, 0, 255, 4); return 0; }
     case 0xCu:
-      result = v96[(s8)a1[49] + (s8)a1[50]];
+      result = pause_ext_entry_at((s8)a1[49] + (s8)a1[50], v96);  // port: pause menu extras
       v8 = result + 61;
       if ( result == 10 )
       {
@@ -2849,6 +2849,8 @@ LABEL_170:
         else
           v8 = 530;
       }
+      if ( pause_ext_caption(result) )
+        v8 = 0;
       if ( (s8)a1[54] < 99 && (!a1[381] && !a1[55] && !a1[1] || at<u32>(a1, 124) == 1) )
       {
         v12 = name2id("subgamen");
@@ -3468,6 +3470,8 @@ s32 sw_set_menu(u8* a1) {
     if ( !v4 )
       mem<s32>(v2++) = P(i);
   }
+  if ( pause_ext_on() )  // port: pause menu extras
+    mem<s32>(v2++) = kPauseExtEntry;
   result = (s32)v8;
   v6 = v8[(s8)a1[49] + (s8)a1[50]];
   if ( v6 == 6 )
@@ -8987,6 +8991,8 @@ s32 subwin_main_menu(u8* a1) {
     ++v4;
   }
   while ( v4 < 11 );
+  if ( pause_ext_on() )  // port: pause menu extras
+    mem<s32>(v2++) = kPauseExtEntry;
   if ( check_flag(22) )
     v3 = 2;
   if ( check_flag(1352) )
@@ -8994,6 +9000,8 @@ s32 subwin_main_menu(u8* a1) {
   if ( check_flag(1353) )
     ++v3;
   if ( check_flag(1921) )
+    ++v3;
+  if ( pause_ext_on() )  // port: pause menu extras
     ++v3;
   disp_sprite(0, 0, 540, 0xFFFFFFFF, 18, -1, nullptr);
   v10 = (s8)a1[52];
@@ -9476,7 +9484,8 @@ LABEL_189:
     if ( mem<s32>(v45) == 6 && mem<u8>(gc<u8>(0x804A3294)) == 1 )
       v49 = 7;
     v50 = name2id("subgamen");
-    disp_mes2(v36 + 8, i, v50, v48 + 1, v49, 255, 4, 24, 24);
+    if ( !pause_ext_label(v48, v36 + 8, i) )  // port: pause menu extras
+      disp_mes2(v36 + 8, i, v50, v48 + 1, v49, 255, 4, 24, 24);
     if ( mem<s32>(v45) == 8 && see_check_help_flag() == 1 )
       disp_sprite(v46, i, 587, 0xFFFFFFFF, 18, 4, nullptr);
     if ( mem<s32>(v45) == 4 )
@@ -10042,6 +10051,9 @@ void cockpit(task_st* t) {
           break;
         case 0xBu:
           subwin_status2_menu(P(v4));
+          break;
+        case 0xDu:  // port: pause menu extras
+          pause_ext_page(t);
           break;
         case 0xCu:
           v20 = v4[74] + 1;

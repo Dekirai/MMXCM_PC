@@ -475,6 +475,15 @@ none of them changes how the game plays:
 - Pause: the pause key (Pause by default) stops the game at the next frame
   and continues it; `pause_on_focus_loss` pauses while the window is in the
   background. A "Paused" box shows which.
+- Extras in the field menu (`pause_menu_extras` = `on` / `off`, on by
+  default): the field menu (Y) gets one more entry at the end of its list,
+  Extras ("Bonus" in French), with pages of the port inside the game's own
+  menu: the game's windows, font and button icons, in the game's language.
+  It opens and closes like the game's own pages: it slides in, L and R
+  switch between its pages, B goes back to the list (the cursor stays on
+  Extras) and Y closes the menu. For now it holds one placeholder page; the
+  pages follow. `off` keeps the original menu; a change applies the next
+  time the menu opens.
 - Quick save: the quick save key (F5), the quick load key (F9), the two
   slots with their chapter, area, play time and date and a Load button each,
   Save now, the autosave (`autosave` = `off` / `area`, at least
@@ -1273,6 +1282,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--shot-every N`, `--shot-from N`, `--screenshot FILE` | write screenshots (to `shots/`; `--shot-from` skips the frames before N) |
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--list-music` | print the song ids for music packs with their names and where they play, and quit |
+| `--pause-extras` | test switch: the field menu's Extras entry (`pause_menu_extras=on`) in this run; automated runs (`--frames`, `--input`, `--turbo` ...) keep the original field menu without it |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |
 | `--encounter-rate N`, `--difficulty NAME`, `--enemy-hp N`, `--enemy-damage N`, `--exp N`, `--zenny N` | test switches: `encounter_rate`, `difficulty`, `enemy_hp`, `enemy_damage`, `exp`, `zenny` for this run, also in automated runs (`mmxcm.log` names each enemy's life energy, each hit on the party in automated runs and the results' EXP and zenny when they are changed: `difficulty:`) |
 | `--test-encounter-count` | test switch: every random encounter of the field is logged (`test: random encounter N`) and the walk goes on instead of starting the battle (the encounter counters reset as at a battle) |

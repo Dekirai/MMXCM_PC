@@ -14,3 +14,14 @@ void load_gba_image(char* state);
 
 // minimap_manual.cpp
 void minimap(task_st* t);
+
+// pause_ext_manual.cpp: the "Extras" entry of the field menu (pause_menu_extras) and its pages. The
+// hooks in subwindow.cpp (work/tools/fixups.py) call these; with the entry off each one takes the
+// game's own path.
+constexpr s32 kPauseExtEntry = 13;  // list entry id = page number (cockpit work +52), unused by the game
+void pause_ext_latch();  // the setting, read when the menu opens (field.cpp)
+bool pause_ext_on();
+s32 pause_ext_entry_at(s32 index, const u32* list);
+bool pause_ext_label(s32 entry, s16 x, s16 y);
+bool pause_ext_caption(s32 entry);
+void pause_ext_page(task_st* t);

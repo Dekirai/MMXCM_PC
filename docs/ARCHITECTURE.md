@@ -1725,6 +1725,77 @@ and away with no time left, with units and their unit records at 2, from
 the play time of that frame; then the window pictures (`dispatch_*.png`)
 and the log lines named in README's command line table.
 
+## Field menu extras
+
+`pause_menu_extras` (Gameplay tab, on by default; automated runs keep the
+original menu unless `--pause-extras` is given, `host.cpp` right after
+`use_menu_defaults`) adds the entry Extras to the field menu, with pages of
+the port in the game's own windows and font (`menu/pause_ext_manual.cpp`).
+
+The field menu is the `cockpit` task (`menu/subwindow.cpp`, work at task
++24): +52 is the page (0..11 the game's pages, 12 the main list), +49/+50
+the list's cursor row and scroll, +28 the left window's x, +55 its slide
+(1 in, -1 out), +1 the close state (100 fades out), +40 the sound that
+`cockpit` plays at the end of the frame (0 cursor, 1 decide, 2 cancel). The
+main list shows the entries 0..10 (four of them only after a story flag:
+22, 1352, 1353, 1921); an entry's id is the page it opens. Extras is id 13,
+a page the game never uses, appended at the end. Six `HOOKS` in
+`work/tools/fixups.py` (applied only where `pause_ext_manual.cpp` exists)
+take it in: `subwin_main_menu` and `sw_set_menu` append it to their lists
+(`subwin_main_menu`'s list has one spare slot, `sw_set_menu`'s three) and
+widen the scroll range by one, the list draws its label through
+`pause_ext_label`, `sw_disp_caption` reads the entry under the cursor
+through `pause_ext_entry_at` (its list has no spare slot: the helper
+returns 13 for the row after the game's entries) and lets
+`pause_ext_caption` draw the caption, and `cockpit` runs `pause_ext_page`
+for page 13. Each hook asks `pause_ext_on()`, the setting copied when the
+menu opens (`pause_ext_latch` in `field.cpp` right before `make_cockpit`):
+with it off every hook takes the game's own path, so the menu, its memory
+and its pictures are the original ones (a hidden walk through every page
+with the setting off gives the same frames as before), and changing the
+setting in F1 while the menu is open never removes the row under the cursor.
+
+Choosing Extras takes the game's generic way into a page (the left window
+slides out, `sw_leftwin_move` row 12 calls `sw_set_menu`, page 13; the
+cursor rectangle row 13 of `0x80311EE8` is all zero). The page then works
+like the Help page: it slides in with Help's row of the slide table
+(`sw_leftwin_move(w, 8, 12, 0)`; row 13 of `0x80311F74` is no page row, so
+never `sw_leftwin_move(w, 13, ...)`), its content follows the window's x
+while it slides, B returns to the list as `subwin_help_menu` does (page 12,
+x -290, slide in, cursor rectangle of row 12, sound 2; +49/+50 stay, so the
+cursor is on Extras again), Y closes the menu (+1 = 100, sound 2), L and R
+switch between the port's pages (cursor sound), and nothing reacts while
+the window slides or the menu closes. It draws the top and bottom bands,
+the page's title at (24, 20) and the game's own "{B}: Back" (`subgamen`
+360) as the Help page does. Its state (the page shown) lives in
+`pause_ext_manual.cpp`; of the cockpit work it writes only the fields the
+game's pages write. The menu is not tagged for the widescreen HUD, so the
+page stays in the 4:3 centre like the other pages at 16:9, 21:9 and 32:9.
+
+Text: `game_text::encode` (`platform/game_text.cpp`) turns the port's UTF-8
+text into the game's 16-bit text codes, the inverse of the decoding of the
+game's dictionaries: digits, A-Z, a-z, U+00C0..U+00FF and oe in the slots
+of the PAL fonts `mj01e` (24 px) / `mj02e` (16 px), their punctuation and
+symbols, a space as the game's half-width space 0x8B00; `{A}` `{B}` `{X}`
+`{Y}` `{L}` `{R}` `{Z}` `{C}` `{STICK}` `{START}` are the controller icons
+0x20B..0x214 (`icon24`, which `gx_glyphs` paints for the controller in
+use), `{c0}`..`{c7}` the game's text colours and `{/c}` back to the line's
+own. A character the fonts lack (`# @ $ [ ] { } |`, the euro sign,
+guillemets, capital OE) becomes '?' and is named in the log. `PortText`
+(`game/port_text.h`) holds one text per game language (English, French,
+German: the order of `g_language`; "not chosen yet" counts as English),
+encoded on first use and kept for the run, with the room it has where it is
+drawn (`maxWidth`: a wider text is named in the log once, so a long German
+word can be shortened). `disp_port_text` draws a line with one draw command,
+`disp_codes2` (`mdlware_text.cpp`, built like `disp_dic2`: characters,
+spaces, colour codes; at 24 or 16 px with the game's advance widths), left,
+centred or right aligned through `codes_width`. One command per line
+matters: `alloc_cmd` hands out 576 commands a frame and then reuses the
+last one, so text drawn glyph by glyph (`print_mes2`) would run out on a
+full page. The command keeps a pointer to the codes, which never move
+(static storage), and no message, dictionary or string buffer of the game
+is used.
+
 ## Cheats
 
 `platform/cheats.cpp` holds the Cheats tab's built-in cheats in one table

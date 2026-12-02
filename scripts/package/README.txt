@@ -123,6 +123,7 @@ closes it and saves the changes in settings.ini.
   page at once; A still turns the page); the difficulty (below);
   fast-forward held or switched on and off, at full speed or 2x/3x/4x (the
   sound plays faster then instead of skipping); pause in the background;
+  the Extras entry of the field menu (below);
   the quick save and autosave slots with Load buttons, the autosave and
   where a quick load starts (below); the screenshot folder and picture
   size; a frame rate display,
@@ -309,6 +310,15 @@ The spoiler log is save\randomizer\<flags>.txt, such as
 MMXCMR1-0000D-W000C-1SK.txt (also "Show spoiler log" in the section); keep
 save\randomizer\saves.txt with your saves. Enemy strength, EXP and zenny:
 Gameplay, Difficulty.
+
+Extras in the field menu
+------------------------
+The field menu (Y) has one more entry at the end of its list: Extras
+("Bonus" in French). It opens pages of the port inside the game's own menu,
+in the game's windows, font and language: L and R switch pages, B goes back
+to the list, Y closes the menu. For now it holds one placeholder page; the
+pages follow. Gameplay, "Extras in the field menu" (pause_menu_extras=off)
+gives the original menu back.
 
 Mettaur dispatch timers
 -----------------------
