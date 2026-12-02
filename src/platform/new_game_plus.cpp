@@ -5,7 +5,7 @@
 // battle_status_init). What New Game+ takes from the source save, by address:
 //
 //   0x804A2C94  s32 zenny, s32 Force Metal Energy, s32 x2 the vending machine tokens (sp_item_add 13
-//               and 14, spent by vender_sys_*), s32 Marino's Action Trigger counter (b_pl05_*)
+//               and 14, spent by vender_sys_*), s32 Cinnamon's Action Trigger counter (b_pl05_*, character id 5)
 //   0x804A2CA8  the status blocks of the seven characters, 212 bytes each (+0 level, +4 id, +8 EXP,
 //               stats, +184 weapon, +186/+188 sub weapons, +190 open Force Metal slots, +192 four
 //               equipped Force Metals)

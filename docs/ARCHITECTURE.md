@@ -1463,7 +1463,7 @@ copy, from the source's master work area (all addresses in it):
 
 | Address | Carried |
 | --- | --- |
-| `0x804A2C94..0x804A2CA7` | zenny, Force Metal Energy, the two vending machine tokens (`sp_item_add` 13/14, spent by `vender_sys_*`), Marino's Action Trigger counter (`b_pl05_act_trg_lv_init`) |
+| `0x804A2C94..0x804A2CA7` | zenny, Force Metal Energy, the two vending machine tokens (`sp_item_add` 13/14, spent by `vender_sys_*`), Cinnamon's Action Trigger counter (`b_pl05_act_trg_lv_init`, character id 5) |
 | `0x804A2CA8 + 212 * id` | the seven status blocks (level, id, EXP, stats, weapon +184, sub weapons +186/+188, open Force Metal slots +190, Force Metals +192..+198) |
 | `0x804A3274..0x804A3293` | Action Trigger levels (s16 per character), the per-character word `pl_add` clears on a join, Zero's Action Trigger counter (`0x804A3290`) |
 | `0x804A329C..0x804A329F` | sub tanks (u8 count, u8 pieces, s16 energy; `sp_item_add` 11/12) |
