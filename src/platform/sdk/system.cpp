@@ -4,6 +4,7 @@
 #include "common/log.h"
 #include "platform/gba.h"
 #include "platform/host.h"
+#include "platform/perf.h"
 
 #include <algorithm>
 #include <chrono>
@@ -288,6 +289,7 @@ void VIWaitForRetrace() {
         retrace();
         return;
     }
+    perf::phase(perf::kTimers);  // (--perf-log)
     // Retraces that came while the CPU was busy (os_cpu_wait) have passed
     // already: the picture stayed and the controller polls went on. Then
     // the one the CPU waits for, a field after the last.

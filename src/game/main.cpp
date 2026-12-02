@@ -2,6 +2,7 @@
 #include "game/ar_codes.h"
 #include "game/game.h"
 #include "platform/host.h"
+#include "platform/perf.h"
 
 #include "game/mdlware.h"
 #include "game/sound.h"
@@ -251,8 +252,10 @@ int game_main() {
             g_pad[0].trig = g_pad[0].repeat = 0;
             g_pad[1].trig = g_pad[1].repeat = 0;
         }
+        perf::phase(perf::kDraw);  // (port: --perf-log)
         disp_section();
         exec_cmd(g_dispMode < 2 ? 1 : 2);
+        perf::phase(perf::kCopyDisp);
         vsync();
         // test aid: the same random numbers every frame, like an AR code
         // writing the seed in Dolphin, so runs with different load times match

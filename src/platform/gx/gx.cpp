@@ -4,7 +4,9 @@
 
 #include "common/log.h"
 #include "game/be_check.h"
+#include "platform/perf.h"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -16,70 +18,207 @@ using namespace gxi;
 namespace {
 
 // ---------------------------------------------------------------- vertices
+//
+// The vertices of a primitive are assembled in place in `batch` (one slot per vertex, sized at
+// GXBegin) and handed to render_draw when the last one is complete. Each attribute call writes its
+// attribute's fields of the vertex in full; the fields of attributes the vertex format does not
+// have keep their defaults (position 0, normal 0,0,1, colours 1, texture coordinates 0, matrix
+// index the current matrix). Slots are reused from one primitive to the next, so only the field
+// groups an earlier primitive wrote and this one does not are put back to the defaults (`dirty`).
+// Indexed attributes are read by a loader picked at GXBegin for the attribute's format and array
+// (specialised for the component type and byte order; the same arithmetic as a generic reader).
+
+// Field groups of a Vertex.
+constexpr u32 kGroupPos = 1u << 0, kGroupNrm = 1u << 1, kGroupClr0 = 1u << 2, kGroupClr1 = 1u << 3,
+              kGroupTex0 = 1u << 4,  // ... kGroupTex0 << 7 for TEX7
+              kGroupMtx = 1u << 12;
+
+struct AttrLoad;
+using IndexFn = void (*)(const AttrLoad&, Vertex&, u32);
+struct AttrLoad {
+    int attr = 0;
+    IndexFn fn = nullptr;
+    const u8* base = nullptr;
+    u32 stride = 0;
+    f32 scale = 1.0f;
+    u8 type = 0;
+    bool bigEndian = false;
+};
 
 struct Assembly {
     int primitive = 0;
     int format = 0;
     int remaining = 0;
     int active[GX_VA_MAX_ATTR] = {};
+    AttrLoad load[GX_VA_MAX_ATTR];
     int activeCount = 0;
     int cursor = 0;
-    Vertex vertex{};
     std::vector<Vertex> batch;
+    u32 count = 0;  // vertices of the open primitive
+    u32 done = 0;   // ... complete
+    Vertex* cur = nullptr;
+    // matrix index default: the current matrix when the vertex was started (GXSetCurrentMtx inside a
+    // primitive applies from the vertex after the one in progress)
+    u32 written = 0;  // field groups the open primitive's attributes write
+    f32 mtxBegin = 0.0f, mtxNew = 0.0f;
+    u32 mtxFrom = 0xFFFFFFFFu;
+    // slots [0, filled) hold the defaults except in the groups of `dirty` (the matrix index: fillMtx
+    // unless kGroupMtx is dirty)
+    u32 filled = 0;
+    u32 dirty = 0;
+    f32 fillMtx = 0.0f;
 } a;
 
-void reset_vertex() {
-    Vertex& v = a.vertex;
+u32 group_of(int attr) {
+    if (attr == GX_VA_PNMTXIDX) return kGroupMtx;
+    if (attr == GX_VA_POS) return kGroupPos;
+    if (attr == GX_VA_NRM) return kGroupNrm;
+    if (attr == GX_VA_CLR0) return kGroupClr0;
+    if (attr == GX_VA_CLR1) return kGroupClr1;
+    if (attr >= GX_VA_TEX0 && attr <= GX_VA_TEX0 + 7) return kGroupTex0 << (attr - GX_VA_TEX0);
+    return 0;  // the texture matrix indices: nothing in the vertex
+}
+
+void init_vertex(Vertex& v, f32 mtx) {
     v = Vertex{};
     v.nrm[2] = 1.0f;
     for (int c = 0; c < 2; ++c)
         for (int k = 0; k < 4; ++k) v.clr[c][k] = 1.0f;
-    v.mtxIdx = static_cast<f32>(g.currentMtx);
+    v.mtxIdx = mtx;
 }
 
-template <typename T>
-T read_value(const u8* p, bool bigEndian) {
-    T value;
-    if (bigEndian) {
-        value = be<T>::load(p);
-    } else {
-        std::memcpy(&value, p, sizeof(T));
+void reset_groups(Vertex& v, u32 groups, f32 mtx) {
+    if (groups & kGroupPos) v.pos[0] = v.pos[1] = v.pos[2] = 0.0f;
+    if (groups & kGroupNrm) {
+        v.nrm[0] = v.nrm[1] = 0.0f;
+        v.nrm[2] = 1.0f;
     }
-    return value;
+    for (int c = 0; c < 2; ++c)
+        if (groups & (kGroupClr0 << c))
+            for (int k = 0; k < 4; ++k) v.clr[c][k] = 1.0f;
+    for (int t = 0; t < 8; ++t)
+        if (groups & (kGroupTex0 << t)) v.tex[t][0] = v.tex[t][1] = 0.0f;
+    if (groups & kGroupMtx) v.mtxIdx = mtx;
 }
 
-f32 read_component(const u8* p, int type, int frac, bool bigEndian) {
-    f32 scale = 1.0f / static_cast<f32>(1u << frac);
-    switch (type) {
-    case GX_U8: return static_cast<f32>(*p) * scale;
-    case GX_S8: return static_cast<f32>(static_cast<s8>(*p)) * scale;
-    case GX_U16: return static_cast<f32>(read_value<u16>(p, bigEndian)) * scale;
-    case GX_S16: return static_cast<f32>(read_value<s16>(p, bigEndian)) * scale;
-    default: return read_value<f32>(p, bigEndian);
+// The default matrix index of the vertex in progress.
+f32 vertex_mtx() { return a.done >= a.mtxFrom ? a.mtxNew : a.mtxBegin; }
+
+// An attribute's fields at their defaults (an attribute call that does not fit the attribute, or an
+// indexed attribute without its array: the vertex keeps the defaults there).
+void write_default(Vertex& v, int attr) { reset_groups(v, group_of(attr), vertex_mtx()); }
+
+// Slots for n vertices whose attributes write `written`.
+void prepare_slots(u32 n, u32 written) {
+    const f32 mtx = a.mtxBegin;
+    u32 need = a.dirty & ~written;
+    if (!(written & kGroupMtx) && ((a.dirty & kGroupMtx) || a.fillMtx != mtx)) need |= kGroupMtx;
+    else need &= ~kGroupMtx;
+    if (a.batch.size() < n) a.batch.resize(n);
+    const u32 keep = std::min(n, a.filled);
+    if (need) {
+        // (group by group: a few stores a vertex)
+        Vertex* v = a.batch.data();
+        if (need & kGroupPos)
+            for (u32 k = 0; k < keep; ++k) v[k].pos[0] = v[k].pos[1] = v[k].pos[2] = 0.0f;
+        if (need & kGroupNrm)
+            for (u32 k = 0; k < keep; ++k) {
+                v[k].nrm[0] = v[k].nrm[1] = 0.0f;
+                v[k].nrm[2] = 1.0f;
+            }
+        for (int c = 0; c < 2; ++c)
+            if (need & (kGroupClr0 << c))
+                for (u32 k = 0; k < keep; ++k) v[k].clr[c][0] = v[k].clr[c][1] = v[k].clr[c][2] = v[k].clr[c][3] = 1.0f;
+        for (int t = 0; t < 8; ++t)
+            if (need & (kGroupTex0 << t))
+                for (u32 k = 0; k < keep; ++k) v[k].tex[t][0] = v[k].tex[t][1] = 0.0f;
+        if (need & kGroupMtx)
+            for (u32 k = 0; k < keep; ++k) v[k].mtxIdx = mtx;
     }
+    for (u32 k = a.filled; k < n; ++k) init_vertex(a.batch[k], mtx);
+    // (the slots after n keep what they had: still counted as dirty)
+    u32 rest = 0;
+    if (n < a.filled) {
+        rest = a.dirty;
+        if (a.fillMtx != mtx) rest |= kGroupMtx;
+    }
+    a.dirty = written | rest;
+    a.fillMtx = mtx;
+    a.filled = std::max(a.filled, n);
 }
 
-int component_size(int type) {
-    switch (type) {
-    case GX_U8:
-    case GX_S8: return 1;
-    case GX_U16:
-    case GX_S16: return 2;
-    default: return 4;
+template <bool BE>
+inline u16 ld16(const u8* p) {
+    u16 v;
+    std::memcpy(&v, p, 2);
+    return BE ? bswap16(v) : v;
+}
+template <bool BE>
+inline u32 ld32(const u8* p) {
+    u32 v;
+    std::memcpy(&v, p, 4);
+    return BE ? bswap32(v) : v;
+}
+
+// One component: U8/S8/U16/S16 times the scale, anything else F32.
+template <int Type, bool BE>
+inline f32 comp(const u8* p, f32 scale) {
+    if constexpr (Type == GX_U8) return static_cast<f32>(*p) * scale;
+    else if constexpr (Type == GX_S8) return static_cast<f32>(static_cast<s8>(*p)) * scale;
+    else if constexpr (Type == GX_U16) return static_cast<f32>(ld16<BE>(p)) * scale;
+    else if constexpr (Type == GX_S16) return static_cast<f32>(static_cast<s16>(ld16<BE>(p))) * scale;
+    else {
+        const u32 v = ld32<BE>(p);
+        f32 f;
+        std::memcpy(&f, &v, 4);
+        return f;
     }
 }
+template <int Type>
+constexpr int kCompSize = Type == GX_U8 || Type == GX_S8 ? 1 : Type == GX_U16 || Type == GX_S16 ? 2 : 4;
+
+template <int Type, bool BE, int N>
+void load_pos(const AttrLoad& d, Vertex& v, u32 index) {
+    const u8* p = d.base + static_cast<size_t>(index) * d.stride;
+    v.pos[0] = comp<Type, BE>(p, d.scale);
+    v.pos[1] = comp<Type, BE>(p + kCompSize<Type>, d.scale);
+    v.pos[2] = N == 3 ? comp<Type, BE>(p + 2 * kCompSize<Type>, d.scale) : 0.0f;
+}
+template <int Type, bool BE, int N>
+void load_nrm(const AttrLoad& d, Vertex& v, u32 index) {
+    const u8* p = d.base + static_cast<size_t>(index) * d.stride;
+    v.nrm[0] = comp<Type, BE>(p, d.scale);
+    v.nrm[1] = comp<Type, BE>(p + kCompSize<Type>, d.scale);
+    v.nrm[2] = comp<Type, BE>(p + 2 * kCompSize<Type>, d.scale);
+}
+template <int Type, bool BE, int N>
+void load_tex(const AttrLoad& d, Vertex& v, u32 index) {
+    const u8* p = d.base + static_cast<size_t>(index) * d.stride;
+    f32* t = v.tex[d.attr - GX_VA_TEX0];
+    t[0] = comp<Type, BE>(p, d.scale);
+    t[1] = N == 2 ? comp<Type, BE>(p + kCompSize<Type>, d.scale) : 0.0f;
+}
+
+// i / 255.0f for each byte value (the same division, done once)
+struct UnitTable {
+    f32 v[256];
+    UnitTable() {
+        for (int i = 0; i < 256; ++i) v[i] = static_cast<f32>(i) / 255.0f;
+    }
+};
+const UnitTable kUnit;
 
 void unpack_color(u32 rgba, f32* out) {
-    out[0] = static_cast<f32>((rgba >> 24) & 0xFF) / 255.0f;
-    out[1] = static_cast<f32>((rgba >> 16) & 0xFF) / 255.0f;
-    out[2] = static_cast<f32>((rgba >> 8) & 0xFF) / 255.0f;
-    out[3] = static_cast<f32>(rgba & 0xFF) / 255.0f;
+    out[0] = kUnit.v[(rgba >> 24) & 0xFF];
+    out[1] = kUnit.v[(rgba >> 16) & 0xFF];
+    out[2] = kUnit.v[(rgba >> 8) & 0xFF];
+    out[3] = kUnit.v[rgba & 0xFF];
 }
 
 void read_color(const u8* p, int type, bool bigEndian, f32* out) {
     switch (type) {
     case GX_RGB565: {
-        u16 v = read_value<u16>(p, bigEndian);
+        const u16 v = bigEndian ? ld16<true>(p) : ld16<false>(p);
         out[0] = static_cast<f32>((v >> 11) & 31) / 31.0f;
         out[1] = static_cast<f32>((v >> 5) & 63) / 63.0f;
         out[2] = static_cast<f32>(v & 31) / 31.0f;
@@ -87,18 +226,14 @@ void read_color(const u8* p, int type, bool bigEndian, f32* out) {
         break;
     }
     case GX_RGB8:
-        out[0] = p[0] / 255.0f;
-        out[1] = p[1] / 255.0f;
-        out[2] = p[2] / 255.0f;
+        out[0] = kUnit.v[p[0]];
+        out[1] = kUnit.v[p[1]];
+        out[2] = kUnit.v[p[2]];
         out[3] = 1.0f;
         break;
-    case GX_RGBX8: {
-        u32 v = read_value<u32>(p, bigEndian);
-        unpack_color(v | 0xFF, out);
-        break;
-    }
+    case GX_RGBX8: unpack_color((bigEndian ? ld32<true>(p) : ld32<false>(p)) | 0xFF, out); break;
     case GX_RGBA4: {
-        u16 v = read_value<u16>(p, bigEndian);
+        const u16 v = bigEndian ? ld16<true>(p) : ld16<false>(p);
         out[0] = static_cast<f32>((v >> 12) & 15) / 15.0f;
         out[1] = static_cast<f32>((v >> 8) & 15) / 15.0f;
         out[2] = static_cast<f32>((v >> 4) & 15) / 15.0f;
@@ -106,107 +241,155 @@ void read_color(const u8* p, int type, bool bigEndian, f32* out) {
         break;
     }
     case GX_RGBA6: {
-        u32 v = (static_cast<u32>(p[0]) << 16) | (static_cast<u32>(p[1]) << 8) | p[2];
+        const u32 v = (static_cast<u32>(p[0]) << 16) | (static_cast<u32>(p[1]) << 8) | p[2];
         out[0] = static_cast<f32>((v >> 18) & 63) / 63.0f;
         out[1] = static_cast<f32>((v >> 12) & 63) / 63.0f;
         out[2] = static_cast<f32>((v >> 6) & 63) / 63.0f;
         out[3] = static_cast<f32>(v & 63) / 63.0f;
         break;
     }
-    default: unpack_color(read_value<u32>(p, bigEndian), out); break;
+    default: unpack_color(bigEndian ? ld32<true>(p) : ld32<false>(p), out); break;
     }
 }
 
-int color_size(int type) {
-    switch (type) {
-    case GX_RGB565:
-    case GX_RGBA4: return 2;
-    case GX_RGB8:
-    case GX_RGBA6: return 3;
-    default: return 4;
-    }
+void load_clr(const AttrLoad& d, Vertex& v, u32 index) {
+    read_color(d.base + static_cast<size_t>(index) * d.stride, d.type, d.bigEndian, v.clr[d.attr - GX_VA_CLR0]);
+}
+template <bool BE>
+void load_clr_rgba8(const AttrLoad& d, Vertex& v, u32 index) {
+    unpack_color(ld32<BE>(d.base + static_cast<size_t>(index) * d.stride), v.clr[d.attr - GX_VA_CLR0]);
+}
+void load_pnmtx(const AttrLoad&, Vertex& v, u32 index) { v.mtxIdx = static_cast<f32>(index / 3); }
+void load_nothing(const AttrLoad&, Vertex&, u32) {}
+void load_no_array(const AttrLoad& d, Vertex& v, u32) {
+    log_once("GX: indexed attribute %d without array", d.attr);
+    write_default(v, d.attr);
 }
 
-// Reads attribute `attr` of element `index` from its array into the vertex.
-void fetch_indexed(int attr, u32 index) {
+// The loader instance of a component type.
+#define MMX_GX_LOADER(name)                           \
+    template <bool BE, int N>                         \
+    IndexFn name##_of(int type) {                     \
+        switch (type) {                               \
+        case GX_U8: return &name<GX_U8, BE, N>;       \
+        case GX_S8: return &name<GX_S8, BE, N>;       \
+        case GX_U16: return &name<GX_U16, BE, N>;     \
+        case GX_S16: return &name<GX_S16, BE, N>;     \
+        default: return &name<GX_F32, BE, N>;         \
+        }                                             \
+    }
+MMX_GX_LOADER(load_pos)
+MMX_GX_LOADER(load_nrm)
+MMX_GX_LOADER(load_tex)
+#undef MMX_GX_LOADER
+
+// The indexed loader of an attribute from its format in the primitive's vertex format and its array.
+void setup_load(AttrLoad& d, int attr) {
     const ArrayDesc& arr = g.arrays[attr];
-    if (!arr.base) {
-        log_once("GX: indexed attribute %d without array", attr);
-        return;
-    }
     const VtxAttrFmt& f = g.vat[a.format][attr];
-    const u8* p = arr.base + static_cast<size_t>(index) * arr.stride;
-    Vertex& v = a.vertex;
-    if (attr == GX_VA_POS) {
-        int n = f.cnt == GX_POS_XY ? 2 : 3;
-        int sz = component_size(f.type);
-        for (int i = 0; i < n; ++i) v.pos[i] = read_component(p + i * sz, f.type, f.frac, arr.bigEndian);
-        if (n == 2) v.pos[2] = 0.0f;
+    const bool be = arr.bigEndian;
+    d.attr = attr;
+    d.base = arr.base;
+    d.stride = arr.stride;
+    d.bigEndian = be;
+    d.type = f.type;
+    d.scale = 1.0f / static_cast<f32>(1u << f.frac);
+    if (attr == GX_VA_PNMTXIDX) {
+        d.fn = &load_pnmtx;
+    } else if (attr < GX_VA_POS) {
+        d.fn = &load_nothing;
+    } else if (!arr.base) {
+        d.fn = &load_no_array;
+    } else if (attr == GX_VA_POS) {
+        const bool xy = f.cnt == GX_POS_XY;
+        d.fn = be ? (xy ? load_pos_of<true, 2>(f.type) : load_pos_of<true, 3>(f.type))
+                  : (xy ? load_pos_of<false, 2>(f.type) : load_pos_of<false, 3>(f.type));
     } else if (attr == GX_VA_NRM) {
-        int frac = f.type == GX_S8 ? 6 : f.type == GX_S16 ? 14 : 0;
-        int sz = component_size(f.type);
-        for (int i = 0; i < 3; ++i) v.nrm[i] = read_component(p + i * sz, f.type, frac, arr.bigEndian);
+        const int frac = f.type == GX_S8 ? 6 : f.type == GX_S16 ? 14 : 0;
+        d.scale = 1.0f / static_cast<f32>(1u << frac);
+        d.fn = be ? load_nrm_of<true, 3>(f.type) : load_nrm_of<false, 3>(f.type);
     } else if (attr == GX_VA_CLR0 || attr == GX_VA_CLR1) {
-        read_color(p, f.type, arr.bigEndian, v.clr[attr - GX_VA_CLR0]);
+        d.fn = f.type == GX_RGBA8 ? (be ? &load_clr_rgba8<true> : &load_clr_rgba8<false>) : &load_clr;
     } else if (attr >= GX_VA_TEX0 && attr <= GX_VA_TEX0 + 7) {
-        int n = f.cnt == GX_TEX_S ? 1 : 2;
-        int sz = component_size(f.type);
-        f32* t = v.tex[attr - GX_VA_TEX0];
-        for (int i = 0; i < n; ++i) t[i] = read_component(p + i * sz, f.type, f.frac, arr.bigEndian);
+        const bool s = f.cnt == GX_TEX_S;
+        d.fn = be ? (s ? load_tex_of<true, 1>(f.type) : load_tex_of<true, 2>(f.type))
+                  : (s ? load_tex_of<false, 1>(f.type) : load_tex_of<false, 2>(f.type));
+    } else {
+        d.fn = &load_nothing;
     }
 }
 
-void finish_attribute() {
-    if (++a.cursor < a.activeCount) return;
-    a.cursor = 0;
-    a.batch.push_back(a.vertex);
-    reset_vertex();
-    if (--a.remaining == 0) {
-        render_draw(a.primitive, a.batch.data(), static_cast<int>(a.batch.size()));
-        a.batch.clear();
-    }
+// GXSetArray / GXSetVtxAttrFmt inside a primitive: the next vertices read the new array or format.
+void refresh_loads() {
+    if (a.remaining <= 0) return;
+    for (int i = 0; i < a.activeCount; ++i) setup_load(a.load[i], a.active[i]);
 }
 
-int current_attr() {
+bool attr_open() {
     if (a.remaining <= 0 || a.activeCount == 0) {
         log_once("GX: vertex data outside GXBegin/GXEnd");
-        return -1;
+        return false;
     }
-    return a.active[a.cursor];
+    return true;
 }
 
-void feed_index(u32 index) {
-    int attr = current_attr();
-    if (attr < 0) return;
-    if (attr < GX_VA_POS) {
-        if (attr == GX_VA_PNMTXIDX) a.vertex.mtxIdx = static_cast<f32>(index / 3);
-    } else {
-        fetch_indexed(attr, index);
+// The attribute is written: the next one, or the next vertex (the primitive is drawn when its last
+// vertex is complete).
+__forceinline void advance() {
+    if (++a.cursor < a.activeCount) return;
+    a.cursor = 0;
+    ++a.cur;
+    ++a.done;
+    if (--a.remaining == 0) render_draw(a.primitive, a.batch.data(), static_cast<int>(a.done));
+}
+
+__forceinline void feed_index(u32 index) {
+    if (a.remaining <= 0 || a.activeCount == 0) {
+        attr_open();  // (logs it)
+        return;
     }
-    finish_attribute();
+    const AttrLoad& d = a.load[a.cursor];
+    d.fn(d, *a.cur, index);
+    advance();
 }
 
 void feed_direct(const f32* values, int count) {
-    int attr = current_attr();
-    if (attr < 0) return;
-    Vertex& v = a.vertex;
+    if (!attr_open()) return;
+    const int attr = a.active[a.cursor];
+    Vertex& v = *a.cur;
     if (attr == GX_VA_POS) {
         for (int i = 0; i < 3; ++i) v.pos[i] = i < count ? values[i] : 0.0f;
     } else if (attr == GX_VA_NRM) {
-        for (int i = 0; i < 3 && i < count; ++i) v.nrm[i] = values[i];
+        for (int i = 0; i < 3; ++i) v.nrm[i] = i < count ? values[i] : (i == 2 ? 1.0f : 0.0f);
     } else if (attr >= GX_VA_TEX0 && attr <= GX_VA_TEX0 + 7) {
-        for (int i = 0; i < 2 && i < count; ++i) v.tex[attr - GX_VA_TEX0][i] = values[i];
+        f32* t = v.tex[attr - GX_VA_TEX0];
+        for (int i = 0; i < 2; ++i) t[i] = i < count ? values[i] : 0.0f;
     } else if (attr == GX_VA_PNMTXIDX) {
         v.mtxIdx = values[0] / 3.0f;
+    } else {
+        write_default(v, attr);
     }
-    finish_attribute();
+    advance();
 }
 
 void feed_color(u32 rgba) {
-    int attr = current_attr();
-    if (attr < 0) return;
-    if (attr == GX_VA_CLR0 || attr == GX_VA_CLR1) unpack_color(rgba, a.vertex.clr[attr - GX_VA_CLR0]);
-    finish_attribute();
+    if (!attr_open()) return;
+    const int attr = a.active[a.cursor];
+    if (attr == GX_VA_CLR0 || attr == GX_VA_CLR1) unpack_color(rgba, a.cur->clr[attr - GX_VA_CLR0]);
+    else write_default(*a.cur, attr);
+    advance();
+}
+
+// GXSetCurrentMtx inside a primitive: the vertices after the one in progress start with the new
+// matrix index (the matrix index default of a vertex is taken when the one before is complete).
+void mtx_mid_primitive() {
+    log_once("GX: GXSetCurrentMtx inside a primitive");
+    const f32 m = static_cast<f32>(g.currentMtx);
+    a.mtxNew = m;
+    a.mtxFrom = a.done + 1;
+    if (!(a.written & kGroupMtx))
+        for (u32 k = a.done + 1; k < a.count; ++k) a.batch[k].mtxIdx = m;
+    a.dirty |= kGroupMtx;
 }
 
 void color_to_float(GXColor c, f32* out) {
@@ -230,14 +413,17 @@ void GXSetVtxDesc(int attr, int type) {
 void GXSetVtxAttrFmt(int vtxfmt, int attr, int cnt, int type, u8 frac) {
     if (vtxfmt < 0 || vtxfmt >= 8 || attr < 0 || attr >= GX_VA_MAX_ATTR) return;
     g.vat[vtxfmt][attr] = VtxAttrFmt{static_cast<u8>(cnt), static_cast<u8>(type), frac};
+    refresh_loads();
 }
 void GXSetArray(int attr, const void* base, u8 stride) {
     MMX_BE_CHECK("GXSetArray(base)", base, 4, nullptr, kBeRead);
     if (attr >= 0 && attr < GX_VA_MAX_ATTR) g.arrays[attr] = ArrayDesc{static_cast<const u8*>(base), stride, false};
+    refresh_loads();
 }
 void GXSetArrayBE(int attr, const void* base, u8 stride) {
     MMX_BE_CHECK("GXSetArrayBE(base)", base, 4, nullptr, kBeExpected);
     if (attr >= 0 && attr < GX_VA_MAX_ATTR) g.arrays[attr] = ArrayDesc{static_cast<const u8*>(base), stride, true};
+    refresh_loads();
 }
 void GXInvalidateVtxCache() {}
 
@@ -248,16 +434,25 @@ void GXBegin(int type, int vtxfmt, u16 nverts) {
     a.remaining = nverts;
     a.activeCount = 0;
     a.cursor = 0;
-    a.batch.clear();
-    for (int attr = 0; attr <= GX_VA_TEX0 + 7; ++attr)
-        if (g.vtxDesc[attr] != GX_NONE) a.active[a.activeCount++] = attr;
-    reset_vertex();
+    u32 written = 0;
+    for (int attr = 0; attr <= GX_VA_TEX0 + 7; ++attr) {
+        if (g.vtxDesc[attr] == GX_NONE) continue;
+        setup_load(a.load[a.activeCount], attr);
+        a.active[a.activeCount++] = attr;
+        written |= group_of(attr);
+    }
+    a.written = written;
+    a.mtxBegin = static_cast<f32>(g.currentMtx);
+    a.mtxFrom = 0xFFFFFFFFu;
+    prepare_slots(nverts, written);
+    a.count = nverts;
+    a.done = 0;
+    a.cur = a.batch.data();
 }
 void GXEnd() {
     if (a.remaining != 0) {
         log_once("GX: GXEnd with %d vertices missing", a.remaining);
         a.remaining = 0;
-        a.batch.clear();
     }
 }
 void GXPosition3f32(f32 x, f32 y, f32 z) {
@@ -348,7 +543,10 @@ void GXLoadTexMtxImm(const Mtx m, u32 id, int type) {
     // keeps what an earlier 3x4 load put there.
     std::memcpy(g.texMtx[i], m, sizeof(f32) * (type == GX_MTX2x4 ? 8 : 12));
 }
-void GXSetCurrentMtx(u32 id) { g.currentMtx = id / 3; }
+void GXSetCurrentMtx(u32 id) {
+    g.currentMtx = id / 3;
+    if (a.remaining > 0) mtx_mid_primitive();
+}
 void GXSetViewport(f32 x, f32 y, f32 w, f32 h, f32 nearz, f32 farz) {
     g.viewport[0] = x;
     g.viewport[1] = y;
@@ -677,6 +875,8 @@ void GXEnableTexOffsets(int coord, int lineEnable, int pointEnable) {
 void GXPeekZ(u16 x, u16 y, u32* z) {
     MMX_BE_CHECK("GXPeekZ(z)", z, 4, nullptr, kBeWrite);
     if (!z) return;
+    perf::Scope perfZone(perf::kPeekZ);
+    perf::count(perf::kPeeks);
     *z = 0xFFFFFF;
     int px = x;
     if (ws_off()) {
@@ -785,6 +985,8 @@ void GXSetTexCopyDst(u16 width, u16 height, int format, int) {
     g.texCopyFmt = static_cast<u8>(format);
 }
 void GXCopyTex(void* dest, int clear) {
+    perf::Scope perfZone(perf::kEfbCopy);
+    perf::count(perf::kEfbCopies);
     if (g_interpRecord) interp_copy(dest, clear);  // (frame interpolation, gx_interp.cpp)
     copy_tex(dest, clear);
 }

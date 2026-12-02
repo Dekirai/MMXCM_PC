@@ -57,9 +57,19 @@
     X(PFNGLGENERATEMIPMAPPROC, GenerateMipmap)                                                 \
     X(PFNGLTEXIMAGE2DMULTISAMPLEPROC, TexImage2DMultisample)
 
+// Functions used when the driver has them (nullptr otherwise): persistent mapped vertex buffers
+// (OpenGL 4.4 / ARB_buffer_storage, with the fences of OpenGL 3.2).
+#define MMX_GL_OPTIONAL_FUNCS(X)                                                               \
+    X(PFNGLBUFFERSTORAGEPROC, BufferStorage)                                                   \
+    X(PFNGLMAPBUFFERRANGEPROC, MapBufferRange)                                                 \
+    X(PFNGLFENCESYNCPROC, FenceSync)                                                           \
+    X(PFNGLCLIENTWAITSYNCPROC, ClientWaitSync)                                                 \
+    X(PFNGLDELETESYNCPROC, DeleteSync)
+
 struct GlFuncs {
 #define MMX_GL_DECLARE(type, name) type name = nullptr;
     MMX_GL_FUNCS(MMX_GL_DECLARE)
+    MMX_GL_OPTIONAL_FUNCS(MMX_GL_DECLARE)
 #undef MMX_GL_DECLARE
 };
 

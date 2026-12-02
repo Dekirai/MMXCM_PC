@@ -16,5 +16,8 @@ bool gl_load() {
     }
     MMX_GL_FUNCS(MMX_GL_LOAD)
 #undef MMX_GL_LOAD
+#define MMX_GL_LOAD_OPTIONAL(type, name) gl.name = reinterpret_cast<type>(SDL_GL_GetProcAddress("gl" #name));
+    MMX_GL_OPTIONAL_FUNCS(MMX_GL_LOAD_OPTIONAL)
+#undef MMX_GL_LOAD_OPTIONAL
     return ok;
 }

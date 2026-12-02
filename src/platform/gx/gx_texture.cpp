@@ -4,6 +4,7 @@
 #include "platform/gx/gx_present.h"
 
 #include "common/log.h"
+#include "platform/perf.h"
 
 #include <algorithm>
 #include <cmath>
@@ -125,14 +126,39 @@ u32 texture_size(int fmt, int w, int h) {
     return static_cast<u32>(tw * th * t.w * t.h * t.bpp / 8);
 }
 
+u32 fmix32(u32 h) {
+    h ^= h >> 16;
+    h *= 0x85EBCA6Bu;
+    h ^= h >> 13;
+    h *= 0xC2B2AE35u;
+    return h ^ (h >> 16);
+}
+
+// A 64-bit hash of the words at p, p + step, p + 2 * step... below size: four interleaved 32-bit
+// FNV-1a lanes (32-bit multiplies only: the 64-bit FNV this replaces called a helper for each word in
+// this 32-bit build), each final lane mixed into the result. A single changed word always changes
+// its lane (each step is a bijection of the lane's state).
 u64 fnv(const u8* p, u32 size, u32 step) {
-    u64 h = 1469598103934665603ull;
-    for (u32 i = 0; i + 4 <= size; i += step) {
+    u32 h[4] = {0x811C9DC5u, 0x2F0B3C1Du, 0x6A09E667u, 0xBB67AE85u};
+    u32 i = 0;
+    if (step == 4) {
+        for (; i + 16 <= size; i += 16) {
+            u32 v[4];
+            std::memcpy(v, p + i, 16);
+            h[0] = (h[0] ^ v[0]) * 16777619u;
+            h[1] = (h[1] ^ v[1]) * 16777619u;
+            h[2] = (h[2] ^ v[2]) * 16777619u;
+            h[3] = (h[3] ^ v[3]) * 16777619u;
+        }
+    }
+    for (int lane = 0; i + 4 <= size; i += step, lane = (lane + 1) & 3) {
         u32 v;
         std::memcpy(&v, p + i, 4);
-        h = (h ^ v) * 1099511628211ull;
+        h[lane] = (h[lane] ^ v) * 16777619u;
     }
-    return h ^ size;
+    const u32 hi = fmix32(h[0] ^ fmix32(h[1] ^ size));
+    const u32 lo = fmix32(h[2] ^ fmix32(h[3] + size));
+    return (static_cast<u64>(hi) << 32) | lo;
 }
 
 u64 data_hash(const u8* p, u32 size) {
@@ -316,6 +342,9 @@ GLuint texture_get(int map) {
         // (frame interpolation: a replay between two frames samples the texture as the frame drew it;
         // it never marks it checked, or the next frame would miss what the game writes into it)
         if (!rebuild && e.frameChecked != g_frame && !g_interpReplay) {
+            perf::Scope zone(perf::kTexHash);
+            perf::count(perf::kTexHashes);
+            perf::count(perf::kTexHashKiB, (e.byteSize <= 64 * 1024 ? e.byteSize : 16384u) >> 10);  // (larger: 4096 words read)
             e.frameChecked = g_frame;
             if (data_hash(t.image, e.byteSize) != e.hash) rebuild = true;
             if (tl && (tl->lut != e.tlut || fnv(tl->lut, tl->entries * 2u, 4) != e.tlutHash)) rebuild = true;
@@ -323,6 +352,8 @@ GLuint texture_get(int map) {
         // a button prompt page built for other prompts (never with the GameCube set: key 0)
         if (!rebuild && e.glyphPage && e.glyphKey != glyphs::key()) rebuild = true;
         if (rebuild) {
+            perf::Scope zone(perf::kTexUpload);
+            perf::count(perf::kTexUploads);
             if (!e.texture) glGenTextures(1, &e.texture);
             e.width = t.width;
             e.height = t.height;

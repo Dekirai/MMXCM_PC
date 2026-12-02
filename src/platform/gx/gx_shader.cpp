@@ -3,6 +3,7 @@
 #include "platform/gx/gx_internal.h"
 
 #include "common/log.h"
+#include "platform/perf.h"
 
 #include <cstdio>
 #include <string>
@@ -551,6 +552,8 @@ const ShaderProgram& shader_for_state() {
     std::string key = make_key();
     auto it = g_programs.find(key);
     if (it != g_programs.end()) return it->second;
+    perf::Scope zone(perf::kShaderBuild);
+    perf::count(perf::kShaderBuilds);
     auto [pos, inserted] = g_programs.emplace(std::move(key), build_program());
     return pos->second;
 }

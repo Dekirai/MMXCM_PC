@@ -139,8 +139,8 @@ struct HostConfig {
     // frame F0..F1, the K - 1 in-between pictures before it (shots/ip_<frame before>_<k>.png, at
     // k / K of the way) and the frame itself (shots/ip_<frame>_0.png), with the interpolation counts
     // of the frame in mmxcm.log (any run, also with --turbo); --interp-log FILE writes every picture
-    // shown (time, game frame, blend position, blended or the display copy) as CSV. (K = 1: the
-    // counts only, no pictures.)
+    // shown (time, game frame, blend position, blended or the display copy, the game time it shows) as
+    // CSV. (K = 1: the counts only, no pictures.)
     int interpShotFrom = -1;
     int interpShotTo = -1;
     int interpShotSteps = 0;

@@ -3,6 +3,7 @@
 #include "platform/gx/gx_internal.h"
 #include "platform/gx/gx_present.h"
 #include "platform/host.h"
+#include "platform/perf.h"
 
 #include "common/log.h"
 
@@ -64,14 +65,114 @@ std::vector<Vertex> g_triangles;
 // the 2D draws it blends on the CPU), and a mesh found in both frames blends its positions and
 // normals on the GPU. Capacity and use in vertices; a frame that needs more than its buffer holds
 // draws the rest as usual (the next frames' buffers are a quarter larger than it needed).
+// (vao: the Vertex layout from the buffer's start, draws pick their vertices with the first vertex of
+// glDrawArrays; map: the persistent mapping, see below; fence: set when the frame two after it began,
+// all its replays queued)
 struct FrameBuffer {
-    GLuint vbo = 0;
+    GLuint vbo = 0, vao = 0;
+    Vertex* map = nullptr;
     size_t cap = 0, used = 0;
+    GLsync fence = nullptr;
 };
 FrameBuffer g_frameBufs[3];
 int g_frameBuf = 0;
 size_t g_frameCap = 0, g_frameWanted = 0;
 GLuint g_interpVao = 0;
+
+// Persistent mapped vertex buffers (OpenGL 4.4 / ARB_buffer_storage, checked at render_init): draws
+// write their GL vertices straight into memory the GPU reads (the frame buffers above, and a ring for
+// every other draw), with fences so nothing a queued draw still reads is overwritten. Without them
+// glBufferData / glBufferSubData as before; the GPU gets the same vertices either way. (Large
+// glBufferSubData / glBufferData calls made the driver copy every vertex and wait for its own
+// thread.)
+bool g_persistent = false;
+constexpr GLbitfield kPersistentFlags = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
+// The ring: kRingSegments segments, each with a fence set once every draw that reads it is queued
+// (when the writing has left it) and waited for when the writing comes back (a lap holds about three
+// frames of the busiest scenes).
+constexpr u32 kRingVertices = 1u << 18;
+constexpr int kRingSegments = 8;
+constexpr u32 kSegmentVertices = kRingVertices / kRingSegments;
+struct StreamRing {
+    GLuint vbo = 0, vao = 0;
+    Vertex* map = nullptr;
+    u32 pos = 0;   // the next free vertex
+    int seg = 0;   // the segment being written
+    u32 left = 0;  // segments the last reservation ran through (bits): fenced after its draw
+    GLsync fence[kRingSegments] = {};
+};
+StreamRing g_ring;
+
+void set_fence(GLsync& f) {
+    if (f) gl.DeleteSync(f);
+    f = gl.FenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+}
+
+void wait_fence(GLsync& f) {
+    if (!f) return;
+    // (set a frame or more before: as a rule long signalled)
+    gl.ClientWaitSync(f, GL_SYNC_FLUSH_COMMANDS_BIT, 1000000000ull);
+    gl.DeleteSync(f);
+    f = nullptr;
+}
+
+void drop_fence(GLsync& f) {
+    if (f) gl.DeleteSync(f);
+    f = nullptr;
+}
+
+// The draw of the last ring reservation is queued: the fences of the segments it ran through (a fence
+// set before the draw would not cover it, and the writing would overwrite its vertices there on the
+// next lap while the GPU may still read them).
+void ring_drawn() {
+    StreamRing& r = g_ring;
+    for (int s = 0; r.left; ++s) {
+        if (!(r.left & (1u << s))) continue;
+        set_fence(r.fence[s]);
+        r.left &= ~(1u << s);
+    }
+}
+
+// Room for n (1..kRingVertices) vertices in the ring: the first of them. A draw may run over segment
+// boundaries (one of quads has up to 98298 GL vertices, almost three segments): the segments it
+// starts in and runs through get their fences after it (ring_drawn), the one it ends in when a later
+// draw leaves that.
+u32 ring_reserve(u32 n) {
+    StreamRing& r = g_ring;
+    ring_drawn();  // (a reservation that was not drawn)
+    if (r.pos + n > kRingVertices) {
+        // (the rest of the ring is left out this lap: every draw that reads this segment is queued)
+        set_fence(r.fence[r.seg]);
+        r.seg = 0;
+        r.pos = 0;
+        wait_fence(r.fence[0]);
+    }
+    const int last = static_cast<int>((r.pos + n - 1) / kSegmentVertices);
+    while (r.seg != last) {
+        r.left |= 1u << r.seg;
+        ++r.seg;
+        wait_fence(r.fence[r.seg]);
+    }
+    const u32 first = r.pos;
+    r.pos += n;
+    return first;
+}
+
+// A draw's GL vertices into dst: the vertices, or the triangles of its quads (0 1 2, 0 2 3).
+void put_vertices(Vertex* dst, const Vertex* v, int count, bool quads) {
+    if (!quads) {
+        std::memcpy(dst, v, sizeof(Vertex) * static_cast<size_t>(count));
+        return;
+    }
+    for (int i = 0; i + 3 < count; i += 4, dst += 6) {
+        dst[0] = v[i];
+        dst[1] = v[i + 1];
+        dst[2] = v[i + 2];
+        dst[3] = v[i];
+        dst[4] = v[i + 2];
+        dst[5] = v[i + 3];
+    }
+}
 
 // The interpolation vertex array's attributes: the Vertex layout from vbo at vertex first and, with
 // prevVbo, the positions and normals of prevVbo at prevFirst as attributes 13 and 14 (the blended
@@ -763,6 +864,21 @@ void vertex_layout() {
     for (int i = 0; i <= 12; ++i) gl.EnableVertexAttribArray(i);
 }
 
+// A persistent mapped buffer of `vertices` vertices (a new one in vbo; vao made once) with the Vertex
+// layout from its start in vao: its mapping (nullptr: failed).
+Vertex* create_persistent(GLuint& vbo, GLuint& vao, size_t vertices) {
+    if (!vao) gl.GenVertexArrays(1, &vao);
+    if (vbo) gl.DeleteBuffers(1, &vbo);
+    gl.GenBuffers(1, &vbo);
+    gl.BindVertexArray(vao);
+    gl.BindBuffer(GL_ARRAY_BUFFER, vbo);
+    const GLsizeiptr bytes = static_cast<GLsizeiptr>(sizeof(Vertex) * vertices);
+    gl.BufferStorage(GL_ARRAY_BUFFER, bytes, nullptr, kPersistentFlags);
+    void* p = gl.MapBufferRange(GL_ARRAY_BUFFER, 0, bytes, kPersistentFlags);
+    vertex_layout();
+    return static_cast<Vertex*>(p);
+}
+
 void render_init() {
     create_targets();
     gl.GenVertexArrays(1, &g_vao);
@@ -770,6 +886,14 @@ void render_init() {
     gl.BindVertexArray(g_vao);
     gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
     vertex_layout();
+    // persistent mapped vertex buffers when the driver has them
+    if (gl.BufferStorage && gl.MapBufferRange && gl.FenceSync && gl.ClientWaitSync && gl.DeleteSync &&
+        SDL_GL_ExtensionSupported("GL_ARB_buffer_storage")) {
+        g_ring.map = create_persistent(g_ring.vbo, g_ring.vao, kRingVertices);
+        g_persistent = g_ring.map != nullptr;
+        if (!g_persistent) log_warn("OpenGL: persistent vertex buffers could not be mapped; using glBufferData");
+    }
+    gl.BindVertexArray(g_vao);
     // Defaults the SDK establishes in GXInit.
     GXClearVtxDesc();
     for (int i = 0; i < 8; ++i) GXSetTevOrder(i, i, i, 4);
@@ -954,7 +1078,12 @@ void trace_draw(int primitive, const Vertex* v, int count) {
 
 void render_draw(int primitive, const Vertex* v, int count) {
     if (count <= 0) return;
-    if (g_interpRecord && !g_interpReplay) interp_draw(primitive, v, count);  // (frame interpolation)
+    perf::Scope perfZone(perf::kRender);
+    perf::count(perf::kDraws);
+    if (g_interpRecord && !g_interpReplay) {
+        perf::Scope zone(perf::kInterpRecord);
+        interp_draw(primitive, v, count);  // (frame interpolation)
+    }
     const bool trace = !g_interpReplay && host_config().traceGx >= 0 &&
                        static_cast<u32>(host_config().traceGx) == host_frame_count();
     if (trace) trace_draw(primitive, v, count);
@@ -966,6 +1095,7 @@ void render_draw(int primitive, const Vertex* v, int count) {
     Placement placed;
     const Vertex* const given = v;
     if (g_off) {
+        perf::Scope zone(perf::kPlace);
         place_draw(primitive, v, count, placed);
         vp = placed.vp;
         sc = placed.sc;
@@ -978,27 +1108,17 @@ void render_draw(int primitive, const Vertex* v, int count) {
     // widescreen placement moved them)
     const ReplaySource* src = g_interpReplay && g_replaySource && v == given ? g_replaySource : nullptr;
     GLenum mode;
-    const Vertex* data = v;
     int n = count;
+    bool quads = false;  // (GL gets the quads as two triangles each)
     switch (primitive & 0xF8) {
     case GX_QUADS:
+        mode = GL_TRIANGLES;
         if (src) {
             n = src->n;
-            mode = GL_TRIANGLES;
             break;
         }
-        g_triangles.clear();
-        for (int i = 0; i + 3 < count; i += 4) {
-            g_triangles.push_back(v[i]);
-            g_triangles.push_back(v[i + 1]);
-            g_triangles.push_back(v[i + 2]);
-            g_triangles.push_back(v[i]);
-            g_triangles.push_back(v[i + 2]);
-            g_triangles.push_back(v[i + 3]);
-        }
-        data = g_triangles.data();
-        n = static_cast<int>(g_triangles.size());
-        mode = GL_TRIANGLES;
+        quads = true;
+        n = count / 4 * 6;
         break;
     case GX_TRIANGLES: mode = GL_TRIANGLES; break;
     case GX_TRIANGLESTRIP: mode = GL_TRIANGLE_STRIP; break;
@@ -1022,38 +1142,83 @@ void render_draw(int primitive, const Vertex* v, int count) {
     }
     if (g_off && placed.blank) blank_sides();
     g_vertexBlend = src && src->prevBuf >= 0;  // (the blended vertex shader)
-    const ShaderProgram& p = shader_for_state();
-    g_vertexBlend = false;
-    gl.UseProgram(p.program);
-    upload_uniforms(p, proj, vp);
-    if (p.uVertBlend >= 0) gl.Uniform1f(p.uVertBlend, src ? src->t : 1.0f);
-    for (int i = 0; i < g.numTevStages; ++i) {
-        const TevStage& s = g.tev[i];
-        if (s.texMap == 0xFF || !g.texMapValid[s.texMap & 7]) continue;
-        gl.ActiveTexture(GL_TEXTURE0 + (s.texMap & 7));
-        texture_get(s.texMap & 7);
+    const ShaderProgram* pp;
+    {
+        perf::Scope zone(perf::kShader);
+        pp = &shader_for_state();
     }
-    gl.ActiveTexture(GL_TEXTURE0);
-    apply_pixel_state(vp, sc);
+    const ShaderProgram& p = *pp;
+    g_vertexBlend = false;
+    {
+        perf::Scope zone(perf::kUniforms);
+        if (perf::g_on) {
+            static GLuint lastProgram = 0;
+            if (p.program != lastProgram) perf::count(perf::kProgramBinds);
+            lastProgram = p.program;
+            perf::count(perf::kUniformCalls, 20);
+        }
+        gl.UseProgram(p.program);
+        upload_uniforms(p, proj, vp);
+        if (p.uVertBlend >= 0) gl.Uniform1f(p.uVertBlend, src ? src->t : 1.0f);
+    }
+    {
+        perf::Scope zone(perf::kTextures);
+        for (int i = 0; i < g.numTevStages; ++i) {
+            const TevStage& s = g.tev[i];
+            if (s.texMap == 0xFF || !g.texMapValid[s.texMap & 7]) continue;
+            gl.ActiveTexture(GL_TEXTURE0 + (s.texMap & 7));
+            texture_get(s.texMap & 7);
+            perf::count(perf::kTexBinds);
+        }
+        gl.ActiveTexture(GL_TEXTURE0);
+    }
+    {
+        perf::Scope zone(perf::kPixel);
+        apply_pixel_state(vp, sc);
+    }
+    const u64 uploadStart = perf::g_on ? perf::ticks() : 0;
     FrameBuffer* fb = g_interpRecord && !g_interpReplay && g_interpVao ? &g_frameBufs[g_frameBuf] : nullptr;
+    // (the GL vertices in one block for glBufferData / glBufferSubData)
+    const auto linear = [&]() -> const Vertex* {
+        if (!quads) return v;
+        g_triangles.resize(static_cast<size_t>(n));
+        put_vertices(g_triangles.data(), v, count, true);
+        return g_triangles.data();
+    };
+    GLint first = 0;
     if (src) {
         // a replay: from the last frame's buffer (blended with the frame before's)
-        interp_layout(g_frameBufs[src->buf].vbo, src->first, src->prevBuf >= 0 ? g_frameBufs[src->prevBuf].vbo : 0,
-                      src->prevFirst);
+        if (src->prevBuf >= 0) {
+            interp_layout(g_frameBufs[src->buf].vbo, src->first, g_frameBufs[src->prevBuf].vbo, src->prevFirst);
+        } else {
+            gl.BindVertexArray(g_frameBufs[src->buf].vao);
+            first = static_cast<GLint>(src->first);
+        }
     } else if (fb && fb->used + static_cast<size_t>(n) <= fb->cap) {
         // recording: into the frame's buffer, where its replays find it
-        gl.BindBuffer(GL_ARRAY_BUFFER, fb->vbo);
-        gl.BufferSubData(GL_ARRAY_BUFFER, static_cast<GLintptr>(sizeof(Vertex) * fb->used),
-                         static_cast<GLsizeiptr>(sizeof(Vertex) * n), data);
+        if (fb->map) {
+            put_vertices(fb->map + fb->used, v, count, quads);
+        } else {
+            gl.BindBuffer(GL_ARRAY_BUFFER, fb->vbo);
+            gl.BufferSubData(GL_ARRAY_BUFFER, static_cast<GLintptr>(sizeof(Vertex) * fb->used),
+                             static_cast<GLsizeiptr>(sizeof(Vertex) * n), linear());
+        }
         interp_uploaded(g_frameBuf, static_cast<u32>(fb->used), n, v != given);
-        interp_layout(fb->vbo, static_cast<u32>(fb->used), 0, 0);
+        gl.BindVertexArray(fb->vao);
+        first = static_cast<GLint>(fb->used);
         fb->used += static_cast<size_t>(n);
         g_frameWanted += static_cast<size_t>(n);
     } else {
         if (fb) g_frameWanted += static_cast<size_t>(n);
-        gl.BindVertexArray(g_vao);
-        gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
-        gl.BufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * n), data, GL_STREAM_DRAW);
+        if (g_persistent && n > 0) {
+            first = static_cast<GLint>(ring_reserve(static_cast<u32>(n)));
+            put_vertices(g_ring.map + first, v, count, quads);
+            gl.BindVertexArray(g_ring.vao);
+        } else {
+            gl.BindVertexArray(g_vao);
+            gl.BindBuffer(GL_ARRAY_BUFFER, g_vbo);
+            gl.BufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * n), linear(), GL_STREAM_DRAW);
+        }
     }
     // MSAA: lines are rasterised single-sample (every sample of a pixel the line covers). Multisampled
     // wide lines are rectangles with the width across the line, so diagonal ones come out up to 41 %
@@ -1061,8 +1226,14 @@ void render_draw(int primitive, const Vertex* v, int count) {
     // single-sample rule puts the width along the minor axis like GX, so lines match MSAA off pixel
     // for pixel (they keep their stair steps, as on the console).
     const bool singleSample = g_samples > 1 && (mode == GL_LINES || mode == GL_LINE_STRIP);
+    if (perf::g_on) {
+        perf::g_zone[perf::g_ctx][perf::kUpload] += perf::ticks() - uploadStart;
+        perf::count(perf::kVertices, static_cast<u32>(n));
+    }
+    perf::Scope drawZone(perf::kDrawCall);
     if (singleSample) glDisable(GL_MULTISAMPLE);
-    glDrawArrays(mode, 0, n);
+    glDrawArrays(mode, first, n);
+    if (g_ring.left) ring_drawn();  // (a ring draw over segment boundaries: those segments' fences)
     if (singleSample) glEnable(GL_MULTISAMPLE);
     g_msDirty = true;
 }
@@ -1073,28 +1244,51 @@ bool g_vertexBlend = false;
 int frame_buffer_begin() {
     if (!g_interpVao) {
         gl.GenVertexArrays(1, &g_interpVao);
-        for (FrameBuffer& b : g_frameBufs) gl.GenBuffers(1, &b.vbo);
         gl.BindVertexArray(g_interpVao);
         for (int i = 0; i <= 12; ++i) gl.EnableVertexAttribArray(i);
+        if (!g_persistent) {
+            for (FrameBuffer& b : g_frameBufs) {
+                gl.GenBuffers(1, &b.vbo);
+                gl.GenVertexArrays(1, &b.vao);
+                gl.BindVertexArray(b.vao);
+                gl.BindBuffer(GL_ARRAY_BUFFER, b.vbo);
+                vertex_layout();
+            }
+        }
     }
     // (the frame before needed more than the buffers hold: room for a quarter more than that)
     if (g_frameWanted > g_frameCap) g_frameCap = g_frameWanted + g_frameWanted / 4;
     g_frameWanted = 0;
+    // (the frame two before this one: its replays are queued now)
+    if (g_persistent) set_fence(g_frameBufs[(g_frameBuf + 2) % 3].fence);
     g_frameBuf = (g_frameBuf + 1) % 3;
     FrameBuffer& b = g_frameBufs[g_frameBuf];
-    // (a new store: replays of the frame two before may still be drawing from the old one)
-    if (g_frameCap) {
-        gl.BindBuffer(GL_ARRAY_BUFFER, b.vbo);
-        gl.BufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * g_frameCap), nullptr, GL_STREAM_DRAW);
+    if (g_persistent) {
+        if (g_frameCap && b.cap != g_frameCap) {
+            // a larger buffer (queued draws keep reading the old one, which GL deletes after them)
+            drop_fence(b.fence);
+            b.map = create_persistent(b.vbo, b.vao, g_frameCap);
+            b.cap = b.map ? g_frameCap : 0;
+        } else {
+            wait_fence(b.fence);  // (the replays that read the frame three before)
+        }
+    } else {
+        // (a new store: replays of the frame two before may still be drawing from the old one)
+        if (g_frameCap) {
+            gl.BindBuffer(GL_ARRAY_BUFFER, b.vbo);
+            gl.BufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * g_frameCap), nullptr, GL_STREAM_DRAW);
+        }
+        b.cap = g_frameCap;
     }
-    b.cap = g_frameCap;
     b.used = 0;
     return g_frameBuf;
 }
 
 void frame_buffers_free() {
     for (FrameBuffer& b : g_frameBufs) {
+        drop_fence(b.fence);
         if (b.vbo) gl.DeleteBuffers(1, &b.vbo);
+        if (b.vao) gl.DeleteVertexArrays(1, &b.vao);
         b = FrameBuffer{};
     }
     if (g_interpVao) gl.DeleteVertexArrays(1, &g_interpVao);
@@ -1256,6 +1450,7 @@ void gx_interp_read(std::vector<u8>& rgba, int& w, int& h) {
 }
 
 void GXCopyDisp(void*, int clear) {
+    perf::Scope perfZone(perf::kDisplayCopy);
     display_copy(g_xfbFbo);
     g_xfbValid = true;
     efb_bind();
@@ -1276,7 +1471,10 @@ void GXCopyDisp(void*, int clear) {
         check_gl_errors();
     }
     // (frame interpolation: the frame's record is complete)
-    if (g_interpRecord) interp_frame_end(clear && g.colorUpdate && g.zUpdate);
+    if (g_interpRecord) {
+        perf::Scope zone(perf::kInterpEnd);
+        interp_frame_end(clear && g.colorUpdate && g.zUpdate);
+    }
     texture_new_frame();
 }
 

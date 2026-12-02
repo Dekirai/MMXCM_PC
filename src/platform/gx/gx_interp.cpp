@@ -32,6 +32,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <emmintrin.h>
 #include <limits>
 #include <unordered_map>
 #include <vector>
@@ -158,6 +159,32 @@ std::vector<SigCount> g_sigs;
 std::vector<Vertex> g_blended;
 bool g_opUploading = false;  // interp_draw added an op whose GL vertices interp_uploaded places
 
+// memcmp(a, b, n) == 0, 64 bytes a step (the compiler's inline memcmp compares 4 bytes a step:
+// a frame compares the vertices of every model it found in the frame before).
+bool same_bytes(const void* a, const void* b, size_t n) {
+    const u8* p = static_cast<const u8*>(a);
+    const u8* q = static_cast<const u8*>(b);
+    size_t i = 0;
+    for (; i + 64 <= n; i += 64) {
+        const __m128i d0 = _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(p + i)),
+                                         _mm_loadu_si128(reinterpret_cast<const __m128i*>(q + i)));
+        const __m128i d1 = _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(p + i + 16)),
+                                         _mm_loadu_si128(reinterpret_cast<const __m128i*>(q + i + 16)));
+        const __m128i d2 = _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(p + i + 32)),
+                                         _mm_loadu_si128(reinterpret_cast<const __m128i*>(q + i + 32)));
+        const __m128i d3 = _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(p + i + 48)),
+                                         _mm_loadu_si128(reinterpret_cast<const __m128i*>(q + i + 48)));
+        const __m128i d = _mm_or_si128(_mm_or_si128(d0, d1), _mm_or_si128(d2, d3));
+        if (_mm_movemask_epi8(_mm_cmpeq_epi8(d, _mm_setzero_si128())) != 0xFFFF) return false;
+    }
+    for (; i + 16 <= n; i += 16) {
+        const __m128i d = _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(p + i)),
+                                        _mm_loadu_si128(reinterpret_cast<const __m128i*>(q + i)));
+        if (_mm_movemask_epi8(_mm_cmpeq_epi8(d, _mm_setzero_si128())) != 0xFFFF) return false;
+    }
+    return std::memcmp(p + i, q + i, n - i) == 0;
+}
+
 u64 mix(u64 h, u64 v) {
     h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2);
     h *= 0xFF51AFD7ED558CCDull;
@@ -184,7 +211,7 @@ void begin_frame() {
 }
 
 u32 push_state(Frame& f) {
-    if (!f.states.empty() && std::memcmp(&f.states.back(), &g, sizeof(State)) == 0)
+    if (!f.states.empty() && same_bytes(&f.states.back(), &g, sizeof(State)))
         return static_cast<u32>(f.states.size() - 1);
     f.states.push_back(g);
     return static_cast<u32>(f.states.size() - 1);
@@ -320,7 +347,9 @@ bool same_viewport(const State& a, const State& b) {
 bool vertices_blend(const Vertex* a, const Vertex* b, int count, bool persp, bool indexed) {
     if (persp && !indexed) return false;
     f32 lo[3] = {b[0].pos[0], b[0].pos[1], b[0].pos[2]}, hi[3] = {lo[0], lo[1], lo[2]};
-    f32 maxMove = 0.0f;
+    // (the largest squared move, then one square root: the root is monotonic, so it is the largest
+    // move to the bit)
+    f32 maxSq = 0.0f;
     for (int i = 0; i < count; ++i) {
         const f32* p = b[i].pos;
         const f32* q = a[i].pos;
@@ -328,8 +357,10 @@ bool vertices_blend(const Vertex* a, const Vertex* b, int count, bool persp, boo
             lo[k] = std::min(lo[k], p[k]);
             hi[k] = std::max(hi[k], p[k]);
         }
-        maxMove = std::max(maxMove, len3(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+        const f32 x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2];
+        maxSq = std::max(maxSq, x * x + y * y + z * z);
     }
+    const f32 maxMove = std::sqrt(maxSq);
     if (maxMove == 0.0f) return false;
     if (!persp) return maxMove <= kMax2dMove;
     return maxMove <= 0.5f * len3(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
@@ -637,8 +668,8 @@ void match(Frame& cur, const Frame& prev) {
                 g_scales.push_back(scale);
             }
         }
-        bool moving = std::memcmp(a.posMtx, b.posMtx, sizeof(a.posMtx)) != 0 || std::memcmp(a.proj, b.proj, sizeof(a.proj)) != 0;
-        const bool vertsChanged = std::memcmp(va, vb, sizeof(Vertex) * static_cast<size_t>(op.count)) != 0;
+        bool moving = !same_bytes(a.posMtx, b.posMtx, sizeof(a.posMtx)) || std::memcmp(a.proj, b.proj, sizeof(a.proj)) != 0;
+        const bool vertsChanged = !same_bytes(va, vb, sizeof(Vertex) * static_cast<size_t>(op.count));
         moving = moving || vertsChanged;
         op.moved = moving;
         if (moving) ++st.moving;

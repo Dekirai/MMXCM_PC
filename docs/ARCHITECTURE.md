@@ -166,6 +166,31 @@ lines are clipped against a guard band instead of the viewport, and texture
 copies go through the copy filter (vertical 16:32:16) and their format
 (RGB5A3). The display copy's deflicker filter is optional (`deflicker`).
 
+The game sends its vertices one attribute call at a time (`draw_poly` alone
+makes 60000 to 90000 vertices a frame in the field and in cut scenes), so the
+vertex path is built for that. `GXBegin` picks a loader for each attribute of
+the vertex format (specialised for the component type and byte order of its
+array; the same arithmetic as a generic reader) and the vertices are
+assembled in place in slots reused from one primitive to the next: each
+attribute call writes its attribute's fields in full, and only the field
+groups an earlier primitive wrote and this one does not are put back to their
+defaults. Draws write their GL vertices straight into persistent mapped
+buffers when the driver has them (OpenGL 4.4 / `ARB_buffer_storage`): a ring
+of 2^18 vertices in 8 segments, each with a fence waited for when the writing
+comes back to it and set once every draw that reads it is queued (when the
+writing has left it; a draw that runs over segment boundaries, up to 98298
+vertices for one of quads, fences the segments it starts in and runs through
+after its `glDrawArrays`), and frame interpolation's three frame buffers, each
+fenced when the frame two after it begins (all its replays queued). Draws
+pick their vertices with `glDrawArrays`' first vertex instead of a vertex
+layout per draw. Without the extension `glBufferData` /
+`glBufferSubData` as before; the GPU gets the same vertices either way
+(large uploads through those calls made the NVIDIA driver copy every vertex
+and wait for its own thread). A texture is checked for changed data once a
+frame (at its first use) with a hash of four interleaved 32-bit FNV-1a lanes
+over the same words as before (32-bit multiplies only: a 64-bit hash called a
+helper for every word in this 32-bit build).
+
 The settings menu's options only change how the display copy reaches the
 window, how textures are sampled or how polygon edges are rasterised (MSAA),
 never the game: the screen filter,
@@ -455,6 +480,21 @@ above it) while `host_frame` waits for the next frame; a picture that would
 still be drawn or shown when the next frame is due waits (it would hold the
 game back): the smoothed time of a whole picture (drawing, overlay, swap),
 with VSync one refresh period more (the swap may wait for the next refresh).
+No picture can be shown while the game computes a frame (one thread does
+both), so a picture due then would come late by up to that frame's time.
+When a game frame (the third longest of the last 32, from being let go to
+`host_frame`) and a picture fit into a picture period, the game is let go
+early instead, right after the picture before the next one would fall into
+its frame: up to a picture period before its time, so it can be done before
+that picture. Its clock, the next frame's time and the blend's time base stay
+as scheduled; that picture, due less than a picture's time before the frame's
+time, shows the frame before it (blend position below 0). With longer frames
+(a slow or busy PC, VSync) the game is let go at its time as before. It only
+helps while frames stay well under a picture period (at 144 pictures a
+second, 6.9 ms with the picture): on a busy PC it rarely applies (in one run
+under load 18 of 1801 pictures showed a frame let go early), and its gain on
+a quiet PC is not measured on its own; pictures that keep their times
+whatever a frame takes need the drawing on a thread of its own.
 A frame that cannot be blended is shown at once and held; retraces without a
 new frame after it (the game loading or waiting for the disc) show the
 display copy again at the present clock, so the overlay's messages, the
@@ -923,6 +963,22 @@ in-between pictures of frames F0..F1 with each frame's counts,
 `--frame-interp RATE` turns it on in a paced automated run (the shown rate in
 the log), `--interp-log FILE` writes every picture shown, `--test-ff F0:F1`
 holds fast-forward.
+
+Profiling (`platform/perf.h`, off unless asked for: each hook is one test of
+a flag): `--perf-log FILE` writes one CSV row per game frame with its phases
+(the task loop, `disp_section` / `exec_cmd` with the GX backend, the display
+copy, `VIWaitForRetrace`'s alarms and sound, `host_frame`, in-between
+pictures, waiting) and the GX backend's parts (state, shader lookup, uniforms,
+texture checks, vertex upload, draw calls, EFB copies, Z peeks, the record and
+matching of frame interpolation, replays, present, overlay, swap) in
+milliseconds (time stamp counter, calibrated against the performance counter),
+plus counters (draws, vertices, programs, texture checks...), separately for
+the game's frame and its in-between pictures. `--perf-sample FILE` samples the
+main thread about once a millisecond (suspended, its frame pointer chain
+walked: the executable keeps frame pointers) and writes the functions by
+exclusive and inclusive samples, time in libraries and the driver by the
+executable's caller, overall and per phase, resolved with the PDB beside the
+executable (DbgHelp). `--perf-range F0:F1` limits both to game frames F0..F1.
 
 The original game running in Dolphin serves as the reference: the same
 input scripts are replayed there as input movies (the debug boot targets set
