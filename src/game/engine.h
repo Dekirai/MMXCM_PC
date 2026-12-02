@@ -117,6 +117,10 @@ s32 hud_edge(s32 edge);
 // panel, btl_cockpit_manual.cpp): task_loop runs them with that edge in effect (kHudNone: untagged).
 // Only asked while HUD tags are on.
 s32 hud_task_edge(TaskFunc func);
+// Port specific: the field minimap's panel (minimap_manual.cpp) in the game's 640x448 screen (x0, y0,
+// x1, y1; it belongs to the right edge, hud_edge), or false when no frame of the last two drew it.
+// The GBA radar's corner picture keeps clear of it (gba_view.cpp).
+bool minimap_panel(s32 rect[4]);
 
 // ---------------------------------------------------------------- controls
 

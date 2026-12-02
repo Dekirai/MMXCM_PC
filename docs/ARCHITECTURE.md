@@ -1086,7 +1086,14 @@ two voices mixed into the output.
 `platform/gba_view.cpp` shows it: `draw_overlay` after `gx_present`, in the
 corner of the picture rectangle `gx_present` used (`gx_present_rect`) or of
 the window (`place`: a whole multiple with nearest sampling, or in the bar
-beside a 4:3 picture scaled down to it with linear sampling), as a blended
+beside a 4:3 picture scaled down to it with linear sampling; a corner
+picture over the field minimap moves above it, or beside it when that does
+not fit into its area: `avoid_minimap`, with the minimap's real panel, which
+the minimap task notes each frame it draws it (`minimap_panel`, engine.h:
+the 640x448 rectangle of its `disp_panel`, port state, valid for two frames)
+and `minimap_rect` places like the GX layer does, centred in the wide EFB
+and moved to the right edge by the side's width, or by at most 107 with
+`widescreen_hud=16:9`, then scaled into `gx_present_rect`), as a blended
 textured quad (`gx_draw_image`), before the Dear
 ImGui overlay, so the settings menu stays on top and `--window-shot`
 includes it; or a second SDL window with an SDL renderer of its own

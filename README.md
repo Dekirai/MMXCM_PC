@@ -211,8 +211,8 @@ shops, the area map, the analyzer, the Action Trigger screens, results,
 title, cut scenes and their subtitles and every other full-screen 2D screen
 stay centred, and full-width bands (the attack names, help bands, fades)
 keep spanning the picture. It switches at once and does not change the 4:3 picture. With `edges` the corners of the wide picture are where the HUD
-is, so the GBA radar's corner picture covers the minimap (bottom right) and
-the battle display as it does in 4:3; with `center` they are mostly beside the
+is, so the GBA radar's corner picture covers the battle display as it does
+in 4:3 (in the field it keeps clear of the minimap, see below); with `center` they are mostly beside the
 HUD, and with `16:9` in 21:9 and 32:9 as well. `16:9` moves the same parts
 only as far as the edges of a 16:9 picture
 in the middle (107 pixels): the same as `edges` in 16:9 (and in narrower
@@ -965,8 +965,10 @@ controller layer in the Controls tab):
   this order, about 1.7 s each; a controller of player 2 to 4 in that socket
   is not seen by the game while the GBA is there).
 - `gba_overlay_corner` (`top_left`, `top_right` (default), `bottom_left`,
-  `bottom_right`; in the field the bottom right corner covers the minimap,
-  in battles every corner covers part of the battle display; in widescreen
+  `bottom_right`; in the field a corner picture that would cover the
+  minimap moves up above it (else beside it), in any aspect ratio, HUD
+  mode, size and anchor, and goes back to its corner where the minimap is
+  not shown; in battles every corner covers part of the battle display; in widescreen
   the same with `widescreen_hud=edges` (and with `16:9` in 16:9), with
   `center`, or `16:9` in 21:9 and 32:9, the wide corners are mostly beside
   the HUD),

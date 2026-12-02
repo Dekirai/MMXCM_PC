@@ -10,6 +10,20 @@
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "game/subsystems.h"
+#include "platform/host.h"
+
+namespace {
+// Port: the minimap's panel (disp_panel below) and the host frame it was last drawn in, plus one
+// (0: never). Port state, not game memory.
+constexpr s32 kPanel[4] = {444, 264, 604, 408};
+u32 g_panelFrame = 0;
+}  // namespace
+
+bool minimap_panel(s32 rect[4]) {
+    if (!g_panelFrame || host_frame_count() + 1 - g_panelFrame > 2) return false;
+    for (int i = 0; i < 4; ++i) rect[i] = kPanel[i];
+    return true;
+}
 
 // 8006EE98 minimap__FP7task_st
 void minimap(task_st* t) {
@@ -81,7 +95,8 @@ void minimap(task_st* t) {
         trans_matrix(g_plX, (f32)((f32)v5 - 30000.0f), g_plZ, P(v2 + 16));
         set_win_camera(P(v2 + 16), 512.0f);
         hud_edge(kHudRight);  // (port: the minimap at the bottom right)
-        disp_panel(444, 264, 604, 408, 0x8000u, -2, 12);
+        g_panelFrame = host_frame_count() + 1;  // (port: the GBA radar's corner picture keeps clear of it)
+        disp_panel(kPanel[0], kPanel[1], kPanel[2], kPanel[3], 0x8000u, -2, 12);
         disp_minimap_3d(P(v2));
         result = disp_minimap_2d_cocpit(P(v2));
         hud_edge(kHudNone);

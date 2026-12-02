@@ -171,7 +171,8 @@ makes the picture brighter, B darker - numpad 9 / 7 / 3 / 1 on the keyboard,
 or hold Back on a controller and press the right / left shoulder (or
 trigger), A or B (Back alone still opens the settings menu). Corner, size,
 opacity, the window, the sound and the buttons can be changed in the
-settings menu (Gameplay, Controls). The radar's pictures and sounds are read
+settings menu (Gameplay, Controls); a corner picture that would cover the
+field minimap moves up above it. The radar's pictures and sounds are read
 from your game data.
 
 Replacement music

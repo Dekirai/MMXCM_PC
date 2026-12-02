@@ -8,6 +8,7 @@
 
 #include "common/log.h"
 #include "game/game.h"
+#include "platform/gx/gx.h"
 #include "platform/gx/gx_present.h"
 #include "platform/host.h"
 #include "platform/input.h"
@@ -86,6 +87,46 @@ struct Placement {
 };
 Placement g_placed;  // where the last window picture put it (overlay_percent)
 
+// The field minimap's panel in the window (window pixels from the top left), when the last frames drew
+// it (engine.h minimap_panel): the game's 640x448 screen in the picture's place (gx_present_rect), the
+// 640 columns centred in the wide picture and moved to the right edge with the HUD at the edges
+// (widescreen_hud edges: the side's width, 16:9: at most 107 of 854, as Placement::shift does).
+bool minimap_rect(SDL_Rect& r) {
+    s32 m[4];
+    if (!minimap_panel(m)) return false;
+    int gx = 0, gy = 0, gw = 0, gh = 0;
+    gx_present_rect(gx, gy, gw, gh);
+    if (gw <= 0 || gh <= 0) return false;
+    const double width = gx_ws_on() ? gx_ws_width() : 640.0, off = gx_ws_on() ? gx_ws_off() : 0.0;
+    const int hud = gx_ws_on() ? host_config().widescreenHud : 0;
+    const double shift = hud == 2 ? std::min(off, (kGxWideWidth - 640) / 2.0) : hud == 1 ? off : 0.0;
+    const auto at_x = [&](s32 x) { return gx + static_cast<int>((x + off + shift) * gw / width + 0.5); };
+    const auto at_y = [&](s32 y) { return gy + static_cast<int>(y * gh / 448.0 + 0.5); };
+    r.x = at_x(m[0]);
+    r.y = at_y(m[1]);
+    r.w = at_x(m[2]) - r.x;
+    r.h = at_y(m[3]) - r.y;
+    return r.w > 0 && r.h > 0;
+}
+
+// A corner picture that would cover the minimap moves clear of it, with the margin between them:
+// up above it (down below it in a top corner), or else beside it, towards the middle; it stays
+// inside the area it is placed in (the game picture, or the window with anchor window). When
+// neither fits, it stays in its corner.
+void avoid_minimap(Placement& p, int corner, int margin, int ax, int ay, int aw, int ah) {
+    SDL_Rect m{};
+    if (!minimap_rect(m)) return;
+    const SDL_Rect r{p.x, p.y, p.w, p.h};
+    if (!SDL_HasRectIntersection(&r, &m)) return;
+    const int y = (corner & 2) ? m.y - margin - p.h : m.y + m.h + margin;
+    if (y >= ay && y + p.h <= ay + ah) {
+        p.y = y;
+        return;
+    }
+    const int x = (corner & 1) ? m.x - margin - p.w : m.x + m.w + margin;
+    if (x >= ax && x + p.w <= ax + aw) p.x = x;
+}
+
 // Its size: the setting (1x to 4x) or automatic (the largest whole multiple up to a quarter of the
 // picture height), at most half the picture's width and height but at least 1x. Automatic in the
 // window's corner beside a narrower game picture (the bar beside a 4:3 picture in a wide window):
@@ -126,6 +167,7 @@ Placement place(int windowW, int windowH) {
     }
     p.x = (corner & 1) ? px + pw - p.w - marginX : px + marginX;
     p.y = (corner & 2) ? py + ph - p.h - margin : py + margin;
+    avoid_minimap(p, corner, margin, px, py, pw, ph);
     return p;
 }
 

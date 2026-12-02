@@ -677,7 +677,8 @@ const Entry kEntries[] = {
       Apply::Live, true},
      RANGE_KEY(gbaPort, 2, 4)},
     {{"gba_overlay_corner", "top_right",
-      "GBA radar picture: its corner (top_left, top_right, bottom_left, bottom_right).", Apply::Live, true},
+      "GBA radar picture: its corner (top_left, top_right, bottom_left, bottom_right); in the field a "
+      "picture that would cover the minimap moves up above it (or beside it).", Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          return parse_choice(v, {"top_left", "top_right", "bottom_left", "bottom_right"}, c.gbaCorner);
      },

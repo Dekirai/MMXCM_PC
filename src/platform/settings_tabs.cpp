@@ -590,10 +590,10 @@ void draw_gba(HostConfig& c) {
             settings::changed("gba_port");
             gba::apply_settings();
         }
-        const char* cornerTip = "Where the radar picture sits. In the field the bottom right corner covers the "
-                                "minimap; in battles (with Only in the field off) every corner covers part of the "
-                                "battle display. In widescreen that holds with the HUD at the screen edges (and at "
-                                "the 16:9 edges in 16:9); with the centred HUD, or the 16:9 edges in 21:9 and 32:9, "
+        const char* cornerTip = "Where the radar picture sits. In the field a picture that would cover the minimap "
+                                "moves up above it (or beside it); in battles (with Only in the field off) every "
+                                "corner covers part of the battle display. In widescreen that holds with the HUD at "
+                                "the screen edges (and at the 16:9 edges in 16:9); with the centred HUD, or the 16:9 edges in 21:9 and 32:9, "
                                 "the corners of the wide picture lie mostly beside it. In exclusive "
                                 "fullscreen the window's radar shows here as well.";
         row("Corner", cornerTip);
