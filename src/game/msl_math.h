@@ -2,7 +2,8 @@
 // which come from fdlibm, reconstructed from main.dol so results do not
 // depend on the host C library or compiler. Where the PowerPC code uses
 // fused multiply-add instructions (fmadd, fmsub, fnmadd, fnmsub) the
-// reconstruction uses std::fma, so values match the console bit for bit.
+// reconstruction uses a fused multiply-add (fused_madd: the FMA3 instruction
+// or std::fma), so values match the console bit for bit.
 //
 // fdlibm: Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
 // Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use,
@@ -14,6 +15,9 @@
 
 #include <cmath>
 #include <cstring>
+#if defined(_M_IX86) || defined(_M_X64)
+#include <immintrin.h>
+#endif
 
 // ------------------------------------------------------------ PowerPC helpers
 
@@ -50,16 +54,39 @@ inline f64 ppc_nan_result(f64 r, f64 a, f64 b, f64 c) {
     return dbl_make(0x7FF80000u, 0u);
 }
 
+// a*c + b with one rounding (IEEE 754 fusedMultiplyAdd). On a CPU with FMA3
+// (g_cpuFma3, checked once at start-up) the instruction: the C runtime's
+// std::fma is a software routine on 32-bit x86, about five times slower.
+// The operation is exactly defined, so both give the same bits for every
+// result that is not a NaN; the helpers below rebuild NaN results from the
+// operands (ppc_nan_result). (Before g_cpuFma3 is set, during static
+// initialisation, std::fma: the same bits.)
+extern const bool g_cpuFma3;
+inline f64 fused_madd(f64 a, f64 c, f64 b) {
+#if defined(_M_IX86) || defined(_M_X64)
+    if (g_cpuFma3) return _mm_cvtsd_f64(_mm_fmadd_sd(_mm_set_sd(a), _mm_set_sd(c), _mm_set_sd(b)));
+#endif
+    return std::fma(a, c, b);
+}
+
 // Fused multiply-add as the PowerPC computes it (one rounding):
 // fmadd = a*c + b, fmsub = a*c - b, fnmadd = -(a*c + b), fnmsub = -(a*c - b).
-inline f64 ppc_fmadd(f64 a, f64 c, f64 b) { return ppc_nan_result(std::fma(a, c, b), a, b, c); }
-inline f64 ppc_fmsub(f64 a, f64 c, f64 b) { return ppc_nan_result(std::fma(a, c, -b), a, b, c); }
+// (The NaN test inline, the NaN rules out of the way: ppc_nan_result returns
+// a result that is not a NaN unchanged.)
+inline f64 ppc_fmadd(f64 a, f64 c, f64 b) {
+    const f64 r = fused_madd(a, c, b);
+    return ppc_is_nan(r) ? ppc_nan_result(r, a, b, c) : r;
+}
+inline f64 ppc_fmsub(f64 a, f64 c, f64 b) {
+    const f64 r = fused_madd(a, c, -b);
+    return ppc_is_nan(r) ? ppc_nan_result(r, a, b, c) : r;
+}
 inline f64 ppc_fnmadd(f64 a, f64 c, f64 b) {
-    const f64 r = std::fma(a, c, b);
+    const f64 r = fused_madd(a, c, b);
     return ppc_is_nan(r) ? ppc_nan_result(r, a, b, c) : -r;
 }
 inline f64 ppc_fnmsub(f64 a, f64 c, f64 b) {
-    const f64 r = std::fma(a, c, -b);
+    const f64 r = fused_madd(a, c, -b);
     return ppc_is_nan(r) ? ppc_nan_result(r, a, b, c) : -r;
 }
 

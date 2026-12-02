@@ -6,6 +6,33 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#if defined(_M_IX86) || defined(_M_X64)
+#include <intrin.h>
+#endif
+
+// ------------------------------------------------------------ fused_madd
+
+namespace {
+
+// FMA3 and the AVX register state saved by the OS (the instruction is
+// VEX-encoded).
+bool cpu_has_fma3() {
+#if defined(_M_IX86) || defined(_M_X64)
+    int r[4];
+    __cpuid(r, 0);
+    if (r[0] < 1) return false;
+    __cpuid(r, 1);
+    const bool fma = (r[2] >> 12) & 1, osxsave = (r[2] >> 27) & 1, avx = (r[2] >> 28) & 1;
+    if (!fma || !osxsave || !avx) return false;
+    return (_xgetbv(0) & 6) == 6;  // XMM and YMM state
+#else
+    return false;
+#endif
+}
+
+}  // namespace
+
+const bool g_cpuFma3 = cpu_has_fma3();
 
 // ---------------------------------------------------------------- frsqrte
 
