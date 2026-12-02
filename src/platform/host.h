@@ -186,6 +186,10 @@ struct HostConfig {
     bool cheatAlwaysSteal = false;
     int cheatPartyDamage = 100;
     int cheatRewards = 100;
+    // The Mettaur dispatches of the Game tab (dispatch.h): a notice when a dispatch's time is over
+    // during play, and the destination and unit names in English (0) or the language the game runs in (1).
+    bool dispatchNotify = true;
+    int dispatchNames = 0;
 
     // Run kind and test switches (command line only).
     bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
@@ -273,6 +277,8 @@ struct HostConfig {
     int testDifficultyFrame = -1;
     std::string testDifficultyName;
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
+    int testDispatch = -1;          // --test-dispatch F: a dispatch test fixture written after frame F, the Game
+                                    // tab's pictures and the notice (dispatch.cpp; test only)
     std::string testRandomizerFlags;   // --randomizer FLAGS: the next new game randomized with this code
     std::string testRandomizerTables;  // --randomizer-tables FILE: the tables of the randomizer options as text
     bool testRandomizerCodes = false;  // --test-randomizer-codes: the flags strings' self-test (log)

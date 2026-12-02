@@ -16,6 +16,7 @@
 #include "platform/difficulty.h"
 #include "platform/disc_image.h"
 #include "platform/discord_presence.h"
+#include "platform/dispatch.h"
 #include "platform/game_state.h"
 #include "platform/gba.h"
 #include "platform/gl.h"
@@ -1415,6 +1416,7 @@ void pause_loop() {
         if (g_testCheatsFrame >= 0) test_cheats_frame();
         if (g_testTextureFrame >= 0) test_texture_frame();
         bossrush::test_paused_frame();
+        dispatch::test_paused_frame();
         // about 60 Hz while paused (with VSync the swap waits already, a minimized window does
         // not), slower while in the background
         const u64 target = overlay::menu_open() || g_pauseKey || photo_mode::active() ? 16 : 50;
@@ -1650,6 +1652,7 @@ void host_frame() {
     cheats::test_frame();   // (between two frames: --test-cheat-action)
     achievements::frame();  // (reads the game state of the frame that ran)
     lexicon::frame();       // (the same)
+    dispatch::frame();      // (the same: the notice when a dispatch's time is over; its test switch)
     bossrush::frame();      // (between two frames: a boss rush's next boss)
     ngplus::frame();        // (between two frames: a New Game+ start on its way)
     randomizer::frame();    // (its test switch)
@@ -2455,6 +2458,10 @@ int main(int argc, char** argv) {
         else if (a == "--test-accessibility") {
             g_config.testAccessibility = std::max(0, std::atoi(next().c_str()));
             g_config.testSettings = true;
+        }
+        else if (a == "--test-dispatch") {
+            g_config.testDispatch = std::max(0, std::atoi(next().c_str()));
+            g_config.testSettings = true;  // (the Game tab and the notice are part of the overlay)
         }
         else if (a == "--test-lexicon") {
             g_config.testLexicon = std::max(0, std::atoi(next().c_str()));

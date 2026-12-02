@@ -431,6 +431,16 @@ void notify(const char* fmt, ...) {
     add_toast(text, kToastMs, false);
 }
 
+void notice(unsigned ms, const char* fmt, ...) {
+    if (!g_enabled) return;
+    char text[512];
+    va_list args;
+    va_start(args, fmt);
+    std::vsnprintf(text, sizeof(text), fmt, args);
+    va_end(args);
+    add_toast(text, ms, false);
+}
+
 float osd_bottom_left() { return g_osdLeft; }
 float osd_bottom_right() { return g_osdRight; }
 

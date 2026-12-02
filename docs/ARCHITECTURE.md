@@ -1655,6 +1655,62 @@ from `game_text` (`namitem`, `nambuki`, `namforce`, `namsubw`, `namspitm`,
 Not covered: the boxes scripts place with their own contents (`script02`,
 `script04` tables), the items events hand over and the enemies' own values.
 
+## Game tab: Mettaur dispatch timers
+
+`platform/dispatch.cpp` draws the settings menu's Game tab (`kTabs` in
+`settings_menu.cpp`, between Extras and Cheats; its own tab rather than an
+Extras section because Extras is a long page of trackers and modes, while
+this is the live state of the running game the player checks at a glance)
+and raises the notice when a dispatch's time is over. The dispatch center
+(the `haken` task, `src/game/menu/haken.cpp`) keeps its state in the master
+work area (`0x804A2060`, native byte order, carried whole by every memory
+card save, quick save and autosave):
+
+| Address | Type | Meaning |
+| --- | --- | --- |
+| `0x804A2068` | s32 | play time in frames: `gamemain` adds 1 each frame (also in battles, menus, cut scenes), 60 a second; the pause menu shows it as HH:MM. The port's pauses (settings menu, pause key, photo mode, focus loss) stop the game thread and so the clock; fast-forward and `battle_speed` run more frames a second |
+| `0x804A2490 + d` | u8 | destination d (0..7): 0 locked (`haken_status_init`), 2 available (`set_hakensaki` at a chapter clear: chapter 4 d 0..2, 5 d 3, 6 d 4, 7 d 5, 8 d 6, 9 d 7), 3 away (set when the team leaves), 4 back with results not seen (`make_haken`), 1 explored (`haken_result_add_metto` when nothing is left to find) |
+| `0x804A2638 + 112 * d` | run record | valid while the state is 3 or 4: +0 u32 play time at the start, +4 s16 duration in minutes (clamped >= 0 by `haken_data_set`), +71 + 2k s8 unit id of slot k (-1 none); the rest is the outcome |
+| `0x804A24E8 + 14 * id` | unit record | +0 s16 unit status (0 not owned, 1 available, 2 away, 3 Hall of Fame) |
+
+The game's check, in `make_haken` only (the dispatch menu opening, the
+`script02_000` event at the Hunter Base): state 3 with
+`(u32)(play time - start) / 60 / 60 >= minutes` becomes 4. So the frames
+left are `minutes * 3600 - (u32)(play time - start)` (0 from the frame the
+game would accept the return on), shown as h:mm:ss rounded up to whole
+seconds; a dispatch whose time is over stays in state 3 ("Back: open the
+dispatch menu at the Hunter Base") until that menu opens. The outcome
+(failed units, items, zenny, level gains) is rolled in `haken_data_set` /
+`metto_lv_set` when the team leaves and sits in the same record: the tab
+reads only the start, the minutes and the unit ids. Names: destinations are
+`namstage` 1..8, units `namspitm` 240 + id (the unit table at `0x802FDFB0`
++0), through `discord_presence::game_name` in English or the game's
+language (`dispatch_names`).
+
+Reads use the game's widths (`mem<u8>`, `mem<u32>`, `mem<s16>`, `mem<s8>`),
+only while `gamemain` is in the task list (`game_state::in_game`) and no
+boss rush runs (its master work comes from a save and is put back), and
+check the values: a state above 4, minutes outside 0..600 or a unit id
+outside -1..23 show as an unknown state. The tab reads while the menu is
+drawn in `pause_loop` (the game thread waits at the frame boundary, so
+memory is stable). `dispatch::frame` (from `host_frame`, after the lexicon)
+reads the eight destinations each frame only while the overlay exists
+(interactive runs; automated runs read nothing) and raises
+`overlay::notice` (shown for 6 s whatever `notifications` says) when a
+destination it saw away at the last frame with the same start value has no
+time left (`dispatch_notify`); loading a save in which a time is already
+over raises none, as the destination was not seen away before (a load
+passes through the title, where nothing is read). Nothing is written and no
+game function is called.
+
+`--test-dispatch F` is the test fixture (the one place that writes): at the
+first frame from F on where a game runs it takes a picture of the game's
+own state, then (at the next frame) sets destinations 0..5 to away
+with 900 frames left, away with 27:50 left, back (4), available, explored
+and away with no time left, with units and their unit records at 2, from
+the play time of that frame; then the window pictures (`dispatch_*.png`)
+and the log lines named in README's command line table.
+
 ## Cheats
 
 `platform/cheats.cpp` holds the Cheats tab's built-in cheats in one table

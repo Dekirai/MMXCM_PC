@@ -514,6 +514,10 @@ next new game (`randomizer`, `randomizer_seed`, `randomizer_chests`,
 `randomizer_shops`, `randomizer_prices`, `randomizer_drops`,
 `randomizer_encounters`); see below.
 
+The Game tab shows the state of the running game: the Mettaur dispatches
+with the time each one has left (`dispatch_names`, `dispatch_notify`); see
+Mettaur dispatch timers below.
+
 The Cheats tab offers the port's own cheats: switches (battle cheats such as
 `cheat_invincible` and `cheat_damage`, `cheat_rewards`, `cheat_always_drop`,
 `cheat_sub_tanks_full`, `cheat_walk_speed`, `debug_controller2`...) and
@@ -790,6 +794,37 @@ the Extras tab), and "Reset the lexicon..." starts it over. Like
 `save/achievements.json`, the file is written with the default settings
 (after the first battle); `achievements=0` stops both. Automated runs count
 in memory only (unless `--test-lexicon`).
+
+### Mettaur dispatch timers
+
+From chapter 4 on, the dispatch center at the Hunter Base sends up to
+three units (D-Shark, Mettaur, Patrol Dog...) to one of eight
+destinations, and they come back after a while, but the game never shows
+how long that takes. The settings menu's Game tab (F1) lists the eight
+destinations with the game's own names:
+
+- the state: Locked (shown as "???" until the story opens it), Available,
+  Away with the time left as h:mm:ss, Back, or Explored (nothing left to
+  find there);
+- the units sent, for a dispatch that is away or back;
+- "Back: open the dispatch menu at the Hunter Base" once the time is over:
+  the game ends a dispatch only when its dispatch menu opens, so the units
+  stay away until then; "Back: the results wait in the dispatch menu" once
+  the game has brought them back and their results are not seen yet.
+
+The times count the game's own clock, the play time of its pause menu (60
+counts a second): they stop while the game is paused (the pause key, the
+settings menu, photo mode, the window in the background) and run faster
+with fast-forward or a `battle_speed` above 100 % in battles. They go with
+every save and load as the game's own state does. A short notice at the
+bottom left says when a dispatch's time is over while you play
+(`dispatch_notify`, on by default, shown even with `notifications=0`). The
+names are in English or in the language the game runs in
+(`dispatch_names` = `english` / `game`); the program's own words stay
+English. What the units will bring back is decided by the game when they
+leave and is not shown. The tab only reads the game's memory while a game
+runs (not on the title or during a boss rush), so the game runs exactly as
+without it.
 
 ### Boss rush
 
@@ -1312,6 +1347,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-randomizer-ui F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab's randomizer section: the Standard preset, Chaos, custom options, their flags copied and pasted back in lower case with spaces, a mistyped code and the spoiler view of the game in play, each logged (`randomizer: test: ui:`) with its window picture (`randomizer_standard.png`, `randomizer_chaos.png`, `randomizer_custom.png`, `randomizer_pasted.png`, `randomizer_mistyped.png`, `randomizer_spoiler.png`), then it closes; the clipboard of an automated run is the program's own, never the system's |
 | `--color-filter NAME`, `--color-filter-strength N`, `--menu-scale N`, `--reduce-flashing` | test switches: `color_filter`, `color_filter_strength`, `menu_scale`, `reduce_flashing=1` for this run, also in automated runs (with `--reduce-flashing`, `mmxcm.log` names each full-screen flash it dims: `accessibility:`) |
 | `--test-accessibility F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its Accessibility section: window pictures `accessibility_menu.png` and `accessibility_graphics_top.png` (the tab's top), then it closes |
+| `--test-dispatch F` | as `--test-settings`; a test fixture for the Mettaur dispatch timers (test only: it writes the game's dispatch state, which no played run does): at the first frame from F on where a game runs, a window picture of the Game tab with the game's own state (`dispatch_before.png`), then destinations 0..5 get every state the Game tab shows (away with 15 s left, away with 27:50 left, back with results waiting, available, explored, time over) with units, from the play time of that frame. Window pictures of the Game tab 2 frames later (`dispatch_away.png`), 602 frames later (`dispatch_away_later.png`, 10 s less), of the notice when the first time runs out 900 frames after the fixture (`dispatch_notice.png`) and 1000 frames after it (`dispatch_back.png`, then the names in the game's language: `dispatch_game_language.png`); `mmxcm.log` names each state with its time left (`dispatch: test:`). With a quick save: `--input work/in_qs_title.txt --test-quickload 850 --test-dispatch 1000` |
 | `--test-lexicon F` | as `--test-settings`; the enemy lexicon is written to `save/lexicon.json` in an automated run, battles of the debug menus count, and `mmxcm.log` names each enemy met and defeated (`lexicon:`); after frame F the settings menu opens at the Extras tab's lexicon: window pictures `lexicon_list.png` (the first enemy met selected), `lexicon_details.png` (its details), `lexicon_most_met.png` (ordered by most met) and `lexicon_search.png` (a search for "Preon"), then it closes |
 | `--window-shot-at F:FILE` | the window picture with the overlay after frame F (repeatable) |
 

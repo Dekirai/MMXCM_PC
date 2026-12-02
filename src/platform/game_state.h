@@ -1,5 +1,5 @@
 // What the running game shows, read from game memory for the host's options (battle_speed,
-// frame_interpolation_timed_inputs). Only reads: no game function is called and nothing is
+// frame_interpolation_timed_inputs) and the Game tab (dispatch.h). Only reads: no game function is called and nothing is
 // written, so the game runs as without it.
 #pragma once
 
@@ -23,5 +23,9 @@ Battle battle();
 // steps of its mini game that read the controller (not its intro or the attack after it), or a
 // Final Strike while targets are chosen and its timer runs (not the results count after it).
 bool input_phase();
+
+// A game runs: the gamemain task (prio 0x24000000) is in the task list, from New Game or a load
+// until the title comes back (not on the title, the logos or the debug menus' battles).
+bool in_game();
 
 }  // namespace game_state

@@ -53,6 +53,9 @@ void render(unsigned target);
 
 // A short message at the bottom left (notifications=1).
 void notify(const char* fmt, ...);
+// A message at the bottom left for `ms` milliseconds, whatever notifications= says: for a module
+// with a switch of its own (dispatch_notify).
+void notice(unsigned ms, const char* fmt, ...);
 
 // The lower edge (pixels) of the frame rate display at the top left and of the fast-forward mark
 // at the top right in the overlay frame being built, 0 when it does not show: windows of other
@@ -68,7 +71,8 @@ void draw(float dpi);
 void closed();
 // The "keep this display mode?" confirmation runs (the fullscreen hotkeys wait meanwhile).
 bool confirm_open();
-// --open-settings: "graphics", "audio", "keyboard", "gamepad", "hotkeys", "gameplay", "extras", "cheats", "about"
+// --open-settings: "graphics", "audio", "keyboard", "gamepad", "hotkeys", "gameplay", "extras", "game", "cheats",
+// "about"
 // select a page ("<page>_end" scrolled to its end, "gameplay_gba" to the GBA radar's section,
 // "extras_stats" / "extras_rush" / "extras_list" / "extras_bosses" to the statistics / the boss rush /
 // the end of the achievement list / its story bosses; "cheats", "cheats_mid", "cheats_end" the

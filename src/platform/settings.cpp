@@ -798,6 +798,17 @@ const Entry kEntries[] = {
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_bool(v, c.debugController2); },
      [](const HostConfig& c) { return std::string(c.debugController2 ? "on" : "off"); }},
+    // ---- the Mettaur dispatches of the Game tab (dispatch.cpp)
+    {{"dispatch_notify", "1",
+      "Mettaur dispatches (Game tab): a short notice when a dispatch's time is over while you play.", Apply::Live,
+      true},
+     BOOL_KEY(dispatchNotify)},
+    {{"dispatch_names", "english",
+      "Mettaur dispatches (Game tab): the destination and unit names in english or game (the language the game "
+      "runs in).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"english", "game"}, c.dispatchNames); },
+     [](const HostConfig& c) { return std::string(c.dispatchNames == 1 ? "game" : "english"); }},
     // ---- Discord Rich Presence (discord_presence.cpp)
     {{"discord_presence", "1",
       "Discord Rich Presence: area, chapter and party on your Discord profile while Discord runs and its activity "

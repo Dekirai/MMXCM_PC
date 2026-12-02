@@ -5,6 +5,7 @@
 #include "common/log.h"
 #include "platform/gx/gx_present.h"
 #include "platform/cheats.h"
+#include "platform/dispatch.h"
 #include "platform/host.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
@@ -615,6 +616,8 @@ const Tab kTabs[] = {
     {"Controls", draw_controls, controls_menu::reset_page, controls_menu::reset},
     {"Gameplay", settings_tabs::draw_gameplay, settings_tabs::reset_gameplay, settings_tabs::reset_gameplay},
     {"Extras", settings_tabs::draw_extras, settings_tabs::reset_extras, settings_tabs::reset_extras},
+    // (the running game's state: the Mettaur dispatches)
+    {"Game", dispatch::draw_tab, dispatch::reset_settings, dispatch::reset_settings},
     {"Cheats", cheats::draw_tab, cheats::reset, cheats::reset},
     {"About", settings_tabs::draw_about, nullptr, nullptr},
 };

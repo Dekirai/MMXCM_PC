@@ -57,6 +57,13 @@ bool input_phase() {
     return false;
 }
 
+bool in_game() {
+    const task_st* t = G<task_st>(kTaskPool).next;
+    for (int n = 0; n < 256 && in_pool(t) && t->next != kListEnd; ++n, t = t->next)
+        if (t->prio == kGamemainPrio) return true;
+    return false;
+}
+
 Battle battle() {
     bool gamemain = false, core = false, timed = false;
     const task_st* t = G<task_st>(kTaskPool).next;
