@@ -684,14 +684,14 @@ and pointer codes, address range checks, endif / else and terminators run.
 Cheats can break save files and the story's progress (event flags): keep a
 copy of `save/` and save to another slot while you try a code. While any
 code is on, nothing unlocks and the statistics behind the achievements
-(battles, enemies, bosses, levels, zenny, chapters, party, treasures, game
-overs, Action Triggers...) do not count; play time and distance do. What a
-code changed stays in the game's memory after it is switched off, so this
-holds for the whole game played until it is left for the title (a save
-loaded, a new game, a quick load) with every code off. A save made while a
-code was on keeps what the code changed. A boss rush during which a code
-was on keeps no best times and counts for no achievement; the Extras and
-Cheats tabs say so. Reset tab, All off and Reset all switch every code off.
+(battles, enemies, bosses, levels, zenny, chapters, party, treasures, Force
+Metals, game overs, Action Triggers...) do not count; play time and distance
+do. What a code changed stays in the game's memory after it is switched
+off, so this holds for the whole game played until it is left for the title
+(a save loaded, a new game, a quick load) with every code off. A save made
+while a code was on keeps what the code changed. A boss rush during which a
+code was on keeps no best times and counts for no achievement; the Extras
+and Cheats tabs say so. Reset tab, All off and Reset all switch every code off.
 
 The port keeps most of the memory the game creates at run time in the PC's
 byte order, so a code works as on the console when it writes a field with

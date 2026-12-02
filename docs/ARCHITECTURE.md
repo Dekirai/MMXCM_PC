@@ -1116,7 +1116,7 @@ loaded, a new game, a quick load) with every code off. While
 `cheat_blocks()` (`g_cheatGame` or a code on) holds, `check_unlocks` and
 `boss_rush_progress` return at once, `story_sample` counts only play time
 and distance (the zenny baseline still follows, so cheated zenny never
-counts later), and a battle is not counted (`Battle::cheated`, `counted`
+counts later; the Force Metal sample is skipped too), and a battle is not counted (`Battle::cheated`, `counted`
 false: no win, loss, flight, enemy, boss, Action Trigger, Hyper Mode or
 Final Strike). A save written meanwhile carries the code's effects; it is
 not marked. A boss rush with a code on at any point keeps no best times and
