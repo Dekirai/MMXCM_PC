@@ -572,8 +572,9 @@ kind comes with the port.
   `_mip1`, `_mip2` ... for their own mip levels (else the levels are
   generated), `$` in place of the palette hash for one image that fits every
   palette, and `_arb` for mip levels with their own content. An image may
-  have any size with the original's shape (a whole multiple is best); it
-  replaces the texture where the game draws it. A file is read the first time
+  have any size with the original's shape (a whole multiple is best) up to
+  16384 pixels a side and 64 megapixels (larger files are skipped with a note
+  in the log); it replaces the texture where the game draws it. A file is read the first time
   its texture is drawn (Rescan in the menu reads the folder again after
   changes); the log names each file used and, at exit, how many were used and
   unused. Pictures the game copies from the screen (blur and transition
@@ -610,7 +611,12 @@ again afterwards).
 - Controller: the left stick moves, the right stick looks, the triggers move
   down / up, the shoulder buttons roll, the D-pad zooms, a left stick click
   held moves faster; A saves a screenshot, X shows or hides the HUD, Y
-  resets the view, Start hides the help panel, B goes back to the game.
+  resets the view, Start hides the help panel, B goes back to the game. A, B,
+  X and Y are where the game has them by default: the Xbox positions (on a
+  PlayStation controller Cross saves and Circle goes back; on a Nintendo
+  controller the bottom button saves, or the one labelled A with
+  `nintendo_buttons=label`), the labels on a GameCube controller. The help
+  panel names the buttons of the controller in use.
 - The screenshot key (F12) saves the photo camera's picture as
   `MMXCM_PC_photo_<date>_<time>.png` in the screenshot folder, at the
   internal resolution and in the widescreen shape when that is on (as the
@@ -1080,8 +1086,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--music-pack DIR` | test switch: replacement music from DIR, also in automated runs (which otherwise never load one; the log gives the time each file took to open and, in automated runs, each loop jump) |
 | `--texture-pack DIR` | test switch: the texture pack folder DIR (`texture_folder`, holding `GXRP08/` ...) with `texture_pack=1`, also in automated runs; the log names each file used and the counts at exit |
 | `--texture-dump` | test switch: `texture_dump=1` also in automated runs (into `textures_dump/<GameID>/` next to the exe) |
+| `--test-photo F:FILE` | test switch: after frame F the photo mode key is pressed (unless a controller combination of `--test-pad-input` asked for photo mode already); while photo mode is on, one command of FILE (`#` comments) runs per picture: `dump` (every draw and copy of the recorded frame with its priority and part: shadow pass, scene 3D, screen effect, HUD; `photo dump:` in `mmxcm.log`), `shot NAME` (the photo camera's picture as `shots/photo_NAME.png`), `window NAME` (the window picture with the help panel, `shots/photo_NAME_window.png`; needs the overlay: `--test-settings`), `reset`, `move X Y Z` (units along the camera's right, up and forward axes), `rise U` (along the world's up axis), `turn YAW PITCH ROLL` (degrees: left, up, the camera's top to the right), `zoom F`, `hud 0/1`, `panel 0/1`, `key NAME` (an SDL key name pressed through the event queue: `H`, `F12`, `Escape`...), `wait N` (pictures), `exit` (the photo mode key); a script that ends while photo mode is still on ends it in an automated run (with a warning in the log) |
 | `--test-texture-menu F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its texture pack section and writes its window picture `texture_pack_menu.png`, then it closes |
-| `--test-photo F:FILE` | test switch: after frame F the photo mode key is pressed (unless a controller combination of `--test-pad-input` asked for photo mode already); while photo mode is on, one command of FILE (`#` comments) runs per picture: `dump` (every draw and copy of the recorded frame with its priority and part: shadow pass, scene 3D, screen effect, HUD; `photo dump:` in `mmxcm.log`), `shot NAME` (the photo camera's picture as `shots/photo_NAME.png`), `window NAME` (the window picture with the help panel, `shots/photo_NAME_window.png`; needs the overlay: `--test-settings`), `reset`, `move X Y Z` (units along the camera's right, up and forward axes), `rise U` (along the world's up axis), `turn YAW PITCH ROLL` (degrees: left, up, the camera's top to the right), `zoom F`, `hud 0/1`, `panel 0/1`, `key NAME` (an SDL key name pressed through the event queue: `H`, `F12`, `Escape`...), `wait N` (pictures), `exit` (the photo mode key) |
 | `--music-thread`, `--test-music-rescan F` | test switches: music pack files open on their loader thread as in a played game; the music folder is read again at frame F (Rescan) |
 | `--dump-movie-audio FILE.wav` | record the movies' sound as the output mixes it (with `movie_volume`) |
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |

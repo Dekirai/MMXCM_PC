@@ -60,6 +60,7 @@ u64 g_comboAt = 0;  // SDL_GetTicks of the last stick click combination (both cl
 std::vector<std::string> g_script;
 size_t g_scriptAt = 0;
 int g_scriptWait = 0;
+bool g_scriptRunning = false;  // read at its frame and not finished yet
 
 void reset_view() {
     static const f32 kIdentity[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
@@ -166,6 +167,30 @@ f32 fov() {
     return 2.0f * std::atan(std::tan(g_info.fovY * 0.5f * kRad) / g_zoom) / kRad;
 }
 
+// The controller buttons of the game's A, B, X and Y (screenshot, back, HUD, reset): the binding
+// profile's own layout, so they confirm and cancel as in the game: positions on standard
+// controllers (nintendo_buttons=label swaps those of Nintendo controllers), the labels on
+// GameCube controllers.
+enum Face { kFaceA, kFaceB, kFaceX, kFaceY };
+
+SDL_GamepadButton face_button(input::Family family, Face face) {
+    static const SDL_GamepadButton kStandard[4] = {SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST,
+                                                   SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH};
+    static const SDL_GamepadButton kGameCube[4] = {SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST,
+                                                   SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_NORTH};
+    if (input::profile_of(family) == input::kProfileGameCube) return kGameCube[face];
+    const input::PadSource s{input::PadSource::kButton, static_cast<u8>(kStandard[face])};
+    return static_cast<SDL_GamepadButton>(input::physical_source(s, family).index);
+}
+
+// The name printed on a controller input of `family` ("A", "Cross", "ZR", "LB"...).
+std::string pad_label(input::Family family, u8 kind, int index) {
+    return input::glyph_label(input::glyph_state_for(family).set, {kind, static_cast<u8>(index)});
+}
+std::string button_label(input::Family family, int button) {
+    return pad_label(family, input::PadSource::kButton, button);
+}
+
 void set_relative_mouse(bool on) {
     if (g_dragging == on) return;
     g_dragging = on;
@@ -189,10 +214,17 @@ void enter() {
     log_info("photo mode: on (frame %u%s, field of view %.1f degrees, up %.3f %.3f %.3f)", host_frame_count(),
              g_info.drawable ? "" : "; this frame cannot be drawn again: the display copy is shown", g_info.fovY,
              g_info.up[0], g_info.up[1], g_info.up[2]);
+    if (input::pad(0)) {
+        const input::Family f = input::pad_family(0);
+        log_info("photo mode: %s: %s screenshot, %s back, %s HUD, %s reset", input::family_name(f),
+                 button_label(f, face_button(f, kFaceA)).c_str(), button_label(f, face_button(f, kFaceB)).c_str(),
+                 button_label(f, face_button(f, kFaceX)).c_str(), button_label(f, face_button(f, kFaceY)).c_str());
+    }
 }
 
 void leave() {
     g_active = false;
+    if (g_scriptAt >= g_script.size()) g_scriptRunning = false;
     set_relative_mouse(false);
     host_mask_held_inputs();  // (Esc is the game's Start, B its B: not before they were released)
     log_info("photo mode: off");
@@ -248,11 +280,12 @@ void inputs(f32 dt) {
                 kRollDegrees;
         zoom += SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP) - SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
         if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK)) fast = 4.0f;
-        if (pad_pressed(pad, SDL_GAMEPAD_BUTTON_SOUTH)) save_screenshot();
-        if (pad_pressed(pad, SDL_GAMEPAD_BUTTON_WEST)) g_hud = !g_hud;
-        if (pad_pressed(pad, SDL_GAMEPAD_BUTTON_NORTH)) reset_view();
+        const input::Family family = input::pad_family(0);
+        if (pad_pressed(pad, face_button(family, kFaceA))) save_screenshot();
+        if (pad_pressed(pad, face_button(family, kFaceX))) g_hud = !g_hud;
+        if (pad_pressed(pad, face_button(family, kFaceY))) reset_view();
         if (pad_pressed(pad, SDL_GAMEPAD_BUTTON_START)) g_panel = !g_panel;
-        if (pad_pressed(pad, SDL_GAMEPAD_BUTTON_EAST)) {
+        if (pad_pressed(pad, face_button(family, kFaceB))) {
             leave();
             return;
         }
@@ -438,10 +471,25 @@ void draw_panel(float dpi) {
                     hotkey(input::kHotkeyScreenshot).c_str());
         ImGui::Text("%s or Esc: back to the game", hotkey(input::kHotkeyPhoto).c_str());
         if (input::pad(0)) {
+            // (named for player 1's controller, whose buttons these are)
+            const input::Family f = input::pad_family(0);
+            const bool gc = f == input::Family::kGameCube;
+            const auto face = [&](Face b) { return button_label(f, face_button(f, b)); };
             ImGui::Separator();
-            ImGui::TextUnformatted("Controller: left stick move \xC2\xB7 right stick look \xC2\xB7 LT / RT down / up");
-            ImGui::TextUnformatted("LB / RB roll \xC2\xB7 D-pad zoom \xC2\xB7 left stick click faster");
-            ImGui::TextUnformatted("A screenshot \xC2\xB7 X HUD \xC2\xB7 Y reset \xC2\xB7 Start panel \xC2\xB7 B back");
+            ImGui::Text("Controller: %s move \xC2\xB7 %s look \xC2\xB7 %s / %s down / up", gc ? "control stick" : "left stick",
+                        gc ? "C stick" : "right stick",
+                        pad_label(f, input::PadSource::kAxisPlus, SDL_GAMEPAD_AXIS_LEFT_TRIGGER).c_str(),
+                        pad_label(f, input::PadSource::kAxisPlus, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER).c_str());
+            const std::string lb = button_label(f, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+            const std::string rb = button_label(f, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+            if (gc)  // (no stick clicks)
+                ImGui::Text("%s / %s roll \xC2\xB7 D-pad zoom", lb.c_str(), rb.c_str());
+            else
+                ImGui::Text("%s / %s roll \xC2\xB7 D-pad zoom \xC2\xB7 %s held faster", lb.c_str(), rb.c_str(),
+                            button_label(f, SDL_GAMEPAD_BUTTON_LEFT_STICK).c_str());
+            ImGui::Text("%s screenshot \xC2\xB7 %s HUD \xC2\xB7 %s reset \xC2\xB7 %s panel \xC2\xB7 %s back", face(kFaceA).c_str(),
+                        face(kFaceX).c_str(), face(kFaceY).c_str(), button_label(f, SDL_GAMEPAD_BUTTON_START).c_str(),
+                        face(kFaceB).c_str());
         }
         if (!g_saved.empty() && SDL_GetTicks() < g_savedUntil) {
             ImGui::Separator();
@@ -457,6 +505,7 @@ void test_frame(u32 frame) {
     g_script.clear();
     g_scriptAt = 0;
     g_scriptWait = 0;
+    g_scriptRunning = true;
     std::ifstream in(c.testPhotoScript);
     if (!in) log_warn("--test-photo: cannot read %s", c.testPhotoScript.c_str());
     for (std::string line; std::getline(in, line);) {
@@ -473,9 +522,18 @@ void test_frame(u32 frame) {
 }
 
 void test_picture() {
-    if (!g_active || g_scriptAt >= g_script.size()) return;
+    if (!g_active || !g_scriptRunning) return;
     if (g_scriptWait > 0) {
         --g_scriptWait;
+        return;
+    }
+    if (g_scriptAt >= g_script.size()) {
+        // (an automated run would wait in the pause loop for ever: nothing else ends photo mode)
+        g_scriptRunning = false;
+        if (host_config().automated) {
+            log_warn("--test-photo: the script ended without \"exit\": photo mode ends");
+            leave();
+        }
         return;
     }
     const std::string line = g_script[g_scriptAt++];

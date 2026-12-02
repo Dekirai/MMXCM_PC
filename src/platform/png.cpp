@@ -6,8 +6,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <fstream>
 #include <iterator>
+#include <string>
 #include <vector>
 
 namespace {
@@ -153,14 +155,20 @@ bool png_write_rgba_z(const std::filesystem::path& path, const u8* rgba, int wid
     return write_file(path, out);
 }
 
-bool png_read_rgba(const std::filesystem::path& path, std::vector<u8>& rgba, int& width, int& height,
-                   std::string& error) {
+namespace {
+
+// The largest image png_read_rgba decodes: 64 megapixels (256 MB as RGBA8). Its decoding needs up
+// to three times that at once in a 32-bit process.
+constexpr u64 kMaxPixels = 8192ull * 8192ull;
+
+bool read_rgba(const std::filesystem::path& path, std::vector<u32>& rgba, int& width, int& height,
+               std::string& error) {
     std::ifstream f(path, std::ios::binary);
     if (!f) {
         error = "cannot open the file";
         return false;
     }
-    const std::vector<u8> file((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    std::vector<u8> file((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     static const u8 kSig[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     if (file.size() < 8 || std::memcmp(file.data(), kSig, 8) != 0) {
         error = "not a PNG file";
@@ -194,12 +202,17 @@ bool png_read_rgba(const std::filesystem::path& path, std::vector<u8>& rgba, int
         }
         pos += 12 + len;
     }
+    std::vector<u8>().swap(file);  // (the chunks are copied out: less memory at once)
     const int channels = type == 0 ? 1 : type == 2 ? 3 : type == 3 ? 1 : type == 4 ? 2 : type == 6 ? 4 : 0;
     const bool depthOk = type == 0   ? (depth == 1 || depth == 2 || depth == 4 || depth == 8 || depth == 16)
                          : type == 3 ? (depth == 1 || depth == 2 || depth == 4 || depth == 8)
                                      : (depth == 8 || depth == 16);
     if (!channels || !depthOk || w == 0 || h == 0 || w > 16384 || h > 16384) {
         error = "unsupported PNG kind (colour type " + std::to_string(type) + ", depth " + std::to_string(depth) + ")";
+        return false;
+    }
+    if (static_cast<u64>(w) * h > kMaxPixels) {
+        error = "image too large (" + std::to_string(w) + "x" + std::to_string(h) + ", at most 64 megapixels)";
         return false;
     }
     if (interlace != 0) {
@@ -221,6 +234,7 @@ bool png_read_rgba(const std::filesystem::path& path, std::vector<u8>& rgba, int
     zs.avail_out = static_cast<uInt>(raw.size());
     const int rc = inflate(&zs, Z_FINISH);
     inflateEnd(&zs);
+    std::vector<u8>().swap(idat);
     if ((rc != Z_STREAM_END && rc != Z_BUF_ERROR) || zs.avail_out != 0) {
         error = "damaged image data";
         return false;
@@ -246,7 +260,7 @@ bool png_read_rgba(const std::filesystem::path& path, std::vector<u8>& rgba, int
             }
         }
     }
-    rgba.assign(static_cast<size_t>(w) * h * 4, 0);
+    rgba.assign(static_cast<size_t>(w) * h, 0);
     // the full sample of channel ch of pixel x (tRNS colour keys compare these)
     const auto full = [&](const u8* p, u32 x, int ch) -> u32 {
         if (depth == 16) return (static_cast<u32>(p[(x * channels + ch) * 2]) << 8) | p[(x * channels + ch) * 2 + 1];
@@ -264,7 +278,7 @@ bool png_read_rgba(const std::filesystem::path& path, std::vector<u8>& rgba, int
     const auto key = [&](int i) { return (static_cast<u32>(trns[2 * i]) << 8) | trns[2 * i + 1]; };
     for (u32 y = 0; y < h; ++y) {
         const u8* p = &raw[y * (stride + 1) + 1];
-        u8* o = &rgba[static_cast<size_t>(y) * w * 4];
+        u8* o = reinterpret_cast<u8*>(rgba.data() + static_cast<size_t>(y) * w);
         for (u32 x = 0; x < w; ++x, o += 4) {
             switch (type) {
             case 0:
@@ -300,4 +314,17 @@ bool png_read_rgba(const std::filesystem::path& path, std::vector<u8>& rgba, int
     width = static_cast<int>(w);
     height = static_cast<int>(h);
     return true;
+}
+
+}  // namespace
+
+bool png_read_rgba(const std::filesystem::path& path, std::vector<u32>& rgba, int& width, int& height,
+                   std::string& error) {
+    try {
+        return read_rgba(path, rgba, width, height, error);
+    } catch (const std::exception& e) {  // (an allocation: a file too large for the address space)
+        std::vector<u32>().swap(rgba);
+        error = std::string("cannot be read (") + e.what() + ")";
+        return false;
+    }
 }

@@ -198,7 +198,9 @@ HUD, Tab hides the help panel. On a controller: left stick move, right stick
 look, triggers down / up, shoulder buttons roll, D-pad zoom, Y reset, X HUD.
 F12 (or A) saves the picture as MMXCM_PC_photo_<date>_<time>.png in the
 screenshot folder. F10 again, Esc or B goes back to the game, which continues
-exactly where it was. The game only drew what its own camera sees, so things
+exactly where it was. A, B, X and Y are in the Xbox positions (Cross saves
+and Circle goes back on a PlayStation controller), as labelled on a GameCube
+controller; the help panel names the buttons of your controller. The game only drew what its own camera sees, so things
 behind the original view may be missing, and effects drawn on the screen
 stay in place. Camera speeds: settings menu, Controls, Hotkeys.
 
@@ -213,9 +215,10 @@ loaded the first time its texture is drawn (Rescan after changes). To make
 your own pack, switch on Dump textures: every texture the game draws is
 written once as a PNG into textures_dump/GXRP08 next to MMXCM_PC.exe under
 its Dolphin name. Edit or upscale them (keep the names and the shape) and
-put them into textures/GXRP08. Screen effects and the movies are never
-replaced. While another controller's button prompts are shown, the prompt
-pictures win over the pack.
+put them into textures/GXRP08 (at most 16384 pixels a side and 64
+megapixels; larger files are skipped). Screen effects and the movies are
+never replaced. While another controller's button prompts are shown, the
+prompt pictures win over the pack.
 
 Discord
 -------

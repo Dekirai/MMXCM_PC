@@ -467,10 +467,13 @@ GLuint texture_get(int map) {
         bias = t.lodBias + (e.hdArbitrary ? std::log2(static_cast<f32>(efb_scale()) / e.hdScale) : 0.0f);
     glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS, bias);
     if (g_anisotropyUsed) {
-        // only the game's own textures with a linear minification (not nearest, not EFB copies)
+        // only the game's own textures with a linear minification (not nearest, not EFB copies), and
+        // not pack images with arbitrary mip levels: anisotropy would move their levels farther
+        // away again, where the bias above keeps them at the console's distances (as in Dolphin)
         const bool linear = t.minFilter != 0 && t.minFilter != 2;
+        const bool arbitrary = e.hdScale != 0.0f && e.hdArbitrary && mip;
         glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT,
-                        (linear && !e.efbCopy) ? static_cast<f32>(g_anisotropy) : 1.0f);
+                        (linear && !e.efbCopy && !arbitrary) ? static_cast<f32>(g_anisotropy) : 1.0f);
     }
     return texture;
 }

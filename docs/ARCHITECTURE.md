@@ -438,14 +438,19 @@ stripped (and remembered). `find` tries the full name, then the `$` wildcard
 for the TLUT hash; the PNG (`png_read_rgba`, zlib inflate) is decoded on
 first use on the main thread and must have the original's shape (else it is
 logged once and skipped); `_mip<n>` files are the pack's levels as long as
-each halves the one before. Decoded images stay in a cache keyed by name
-(256 MB, least recently used out first), so a texture that comes back after
-an area change is not decoded again. `texture_get` uploads the image instead
+each halves the one before. `png_read_rgba` decodes at most 64 megapixels
+(16384 a side) and catches allocation failures, so a damaged or huge file is
+logged and skipped (`g_failed`) instead of ending the game. Decoded images
+stay in a cache keyed by name (256 MB, least recently used out first; an image
+larger than the budget is not kept and evicts nothing), so a texture that
+comes back after an area change is not decoded again. `texture_get` uploads the image instead
 of the decoded levels (level 0; with a mipmapped original the pack's levels,
 or `glGenerateMipmap` when it has none) and samples it in the same UV space;
 the LOD bias is the texture's own without the internal resolution term
 (the natural level for the larger image), with `_arb` the console's level
-positions (`log2(efb_scale / pack scale)`, as Dolphin's arbitrary mipmaps).
+positions (`log2(efb_scale / pack scale)`, as Dolphin's arbitrary mipmaps;
+forced anisotropic filtering stays off for those, since it would move the
+levels farther away again).
 EFB copies never reach that branch. Button prompt pages (`gx_glyphs`): with
 another controller's prompts (`glyphs::key() != 0`) the patched page wins and
 the pack is not consulted; with the GameCube prompts (key 0) the pack's page
@@ -619,7 +624,15 @@ afterwards. While photo mode is on, `game_paused()` is true and `pause_loop`
 draws `photo_mode::update()`'s picture instead of the display copy: nothing
 of the emulated machine runs, as with the pause key. Leaving masks the held
 inputs (Esc is the game's Start) and the next `interp_update` drops the record
-again when frame interpolation is off.
+again when frame interpolation is off. The controller's screenshot, back, HUD
+and reset buttons are the game's A, B, X and Y in the binding profile's own
+layout (`face_button`: positions on standard controllers through
+`input::physical_source`, so `nintendo_buttons=label` swaps them on Nintendo
+controllers; the labels on GameCube controllers), and the help panel names
+every control with `input::glyph_label` for player 1's controller's family.
+A `--test-photo` script that ends without leaving photo mode ends it in an
+automated run (a warning in the log), since nothing else would leave the
+pause loop.
 
 Drawing (`gx_photo_render`): the last frame's ops replayed like
 `gx_interp_render` without a blend, each draw by its part, from the priority

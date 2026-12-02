@@ -12,6 +12,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <fstream>
 #include <list>
 #include <unordered_map>
@@ -138,14 +139,11 @@ void scan() {
 
 // Reads one PNG of the pack (false and a warning if it cannot be read).
 bool read_png(const std::filesystem::path& path, std::vector<u32>& pixels, int& w, int& h) {
-    std::vector<u8> rgba;
     std::string error;
-    if (!png_read_rgba(path, rgba, w, h, error)) {
+    if (!png_read_rgba(path, pixels, w, h, error)) {
         log_warn("texture pack: %s: %s", utf8(path).c_str(), error.c_str());
         return false;
     }
-    pixels.resize(rgba.size() / 4);
-    std::memcpy(pixels.data(), rgba.data(), rgba.size());
     return true;
 }
 
@@ -306,7 +304,12 @@ std::shared_ptr<const Image> find(const Name& n) {
         return it->second.image;
     }
     if (g_failed.count(*key)) return nullptr;
-    std::shared_ptr<const Image> image = load(*key, file->second, n);
+    std::shared_ptr<const Image> image;
+    try {
+        image = load(*key, file->second, n);
+    } catch (const std::exception& e) {  // (memory: the levels of a very large image)
+        log_warn("texture pack: %s: cannot be loaded (%s)", utf8(file->second.path.filename()).c_str(), e.what());
+    }
     if (!image) {
         g_failed.insert(*key);
         return nullptr;
@@ -317,14 +320,15 @@ std::shared_ptr<const Image> find(const Name& n) {
         log_info("texture pack: %s (%dx%d, %d level%s)", utf8(file->second.path.filename()).c_str(), image->width,
                  image->height, static_cast<int>(image->levels.size()), image->levels.size() == 1 ? "" : "s");
     file->second.used = true;
-    // keep it for later uses while the cache has room (the least recently used ones go first)
-    while (!g_lru.empty() && g_cacheBytes + image->bytes > kCacheBudget) {
-        const auto old = g_cache.find(g_lru.front());
-        g_cacheBytes -= old->second.image->bytes;
-        g_cache.erase(old);
-        g_lru.pop_front();
-    }
+    // keep it for later uses while the cache has room (the least recently used ones go first; an
+    // image larger than the whole budget is not kept and leaves the others alone)
     if (image->bytes <= kCacheBudget) {
+        while (!g_lru.empty() && g_cacheBytes + image->bytes > kCacheBudget) {
+            const auto old = g_cache.find(g_lru.front());
+            g_cacheBytes -= old->second.image->bytes;
+            g_cache.erase(old);
+            g_lru.pop_front();
+        }
         g_lru.push_back(*key);
         g_cache[*key] = {image, std::prev(g_lru.end())};
         g_cacheBytes += image->bytes;

@@ -13,8 +13,9 @@ bool png_write_rgba(const std::filesystem::path& path, const u8* rgba, int width
 // Writes a zlib-compressed PNG (level 1..9; texture dumps). Rows top-down, RGBA8.
 bool png_write_rgba_z(const std::filesystem::path& path, const u8* rgba, int width, int height, int level);
 
-// Reads a PNG into RGBA8 (rows top-down): every colour type at bit depths 1 to 16 without
-// interlacing (16-bit samples keep their high byte; tRNS gives the alpha). False with `error` set
-// otherwise.
-bool png_read_rgba(const std::filesystem::path& path, std::vector<u8>& rgba, int& width, int& height,
+// Reads a PNG into RGBA8 pixels (R, G, B, A bytes in memory; rows top-down): every colour type at
+// bit depths 1 to 16 without interlacing (16-bit samples keep their high byte; tRNS gives the alpha),
+// up to 16384 pixels a side and 64 megapixels. False with `error` set otherwise, also when memory
+// runs out (nothing is thrown).
+bool png_read_rgba(const std::filesystem::path& path, std::vector<u32>& rgba, int& width, int& height,
                    std::string& error);
