@@ -554,8 +554,8 @@ const Entry kEntries[] = {
       Apply::Live, true},
      BOOL_KEY(randomizer)},
     {{"randomizer_seed", "",
-      "Randomizer: the seed, a number or any text; empty: a new seed for every new game (the spoiler log "
-      "save/randomizer/<seed>.txt names it).",
+      "Randomizer: the seed, a number or any text (at most 60 characters, as the Extras tab's field takes "
+      "them); empty: a new seed for every new game. The spoiler log is save/randomizer/<flags>.txt.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          if (v.size() > 60) return false;
@@ -575,8 +575,9 @@ const Entry kEntries[] = {
          return std::string(names[std::clamp(c.randomizerChests, 0, 2)]);
      }},
     {{"randomizer_shops", "1",
-      "Randomizer: what the shops sell, drawn anew from what each kind of shop sells (every item shop keeps Cure "
-      "One or Cure All).",
+      "Randomizer: what the shops sell, drawn anew from what each kind of shop sells within one chapter of where "
+      "it was sold; everything that was for sale is still sold somewhere (every item shop keeps Cure One or Cure "
+      "All).",
       Apply::Live, true},
      BOOL_KEY(randomizerShops)},
     {{"randomizer_prices", "10", "Randomizer: every price within +- this many percent: 0, 10, 25 or 50.", Apply::Live,
@@ -594,7 +595,8 @@ const Entry kEntries[] = {
     {{"randomizer_encounters", "chapter",
       "Randomizer: the enemy groups of random encounters: off, chapter (moved between the encounters of the same "
       "chapter, to a place whose group had its strongest enemy within 3 levels and about as much life energy) or "
-      "wide (a neighbouring chapter too, 6 levels). Boss and event battles never change.",
+      "wide (a neighbouring chapter too, 6 levels). Boss and event battles never change; a few scripted fights "
+      "that roll their enemies from the area's random encounters get the shuffled groups too.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          return parse_choice(v, {"off", "chapter", "wide"}, c.randomizerEncounters);

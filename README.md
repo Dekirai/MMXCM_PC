@@ -894,9 +894,11 @@ randomized, flags ..." or "not randomized").
   Energy); with `chapter` every item stays within one chapter of where it
   was.
 - Shop inventories (`randomizer_shops`): every shop sells as many things as
-  before, drawn from everything that kind of shop (items, weapons, sub
-  weapons, Force Metals) sells in the game; every item shop keeps Cure One
-  or Cure All.
+  before, drawn from what that kind of shop (items, weapons, sub weapons,
+  Force Metals) sells in the game within one chapter of the chapters that
+  sold it (the special stock counts as the chapter after 10). Everything
+  that was for sale is still sold in some shop, and every item shop that
+  sold Cure One or Cure All keeps one.
 - Prices (`randomizer_prices`: 0, 10, 25 or 50): every price of items,
   weapons, sub weapons and Force Metals within +- that many percent (from
   100 zenny on rounded to 10). Shops buy and sell at these prices.
@@ -918,9 +920,12 @@ randomized, flags ..." or "not randomized").
 **What never changes:** key items (cards, keys, armour parts, the radar),
 the GBA radar's hidden treasures, the figure and file collectibles, the
 boxes story scripts place, items the story hands over, the bosses' drops,
-the items that can be stolen, every boss and event battle, the enemies'
+the items that can be stolen, the boss and event battles, the enemies'
 own values (strength, EXP, zenny: those are the Difficulty options of the
-Gameplay tab) and the story.
+Gameplay tab) and the story. (A few scripted fights in chapters 3, 4, 5, 7
+and 9 roll their enemies from the area's random encounters, as the game
+does for any random battle: with `randomizer_encounters` they get the
+shuffled groups too.)
 
 **The options:**
 
@@ -943,11 +948,16 @@ case, spaces may stand for the dashes, and O, I and L are read as 0, 1 and
 the code of the game in play.
 
 **Spoiler log.** When a randomized game starts, its spoiler log is written
-to `save\randomizer\<seed>.txt`: every box, shop (with its prices), enemy
-drop and encounter group, with what was there in the original game. "Show
-spoiler log" shows the one of the game in play in the section.
-`save\randomizer\saves.txt` remembers which saves belong to a randomized
-game (by the contents of the save); without it those saves load as the
+to `save\randomizer\<flags>.txt` (such as `MMXCMR1-0000D-W000C-1SK.txt`,
+so the same seed with other options has a log of its own): every box,
+shop (with its prices), enemy drop and encounter group, with what was
+there in the original game. "Show spoiler log" shows the one of the game
+in play in the section; loading a randomized save writes its log again
+when the file is missing. `save\randomizer\saves.txt` remembers which
+saves belong to a randomized game: a line per place (quick save,
+autosave, each memory card slot) with the contents of the save there and
+its flags. Saving to a place again replaces its line, and a save of the
+original game there removes it; without the file those saves load as the
 original game.
 
 **With the other extras:**
@@ -1265,9 +1275,9 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), `extras_ngplus.png` (the New Game+ section), `extras_randomizer.png` (the randomizer), then it closes |
 | `--randomizer CODE` | test switch: the next new game of this run (also the debug stage select's start, `--boot 1`) is randomized with this code, or with the Standard options and a plain seed (`--randomizer 12345`) |
 | `--randomizer-tables FILE` | test switch: writes the tables of the randomizer options (with `--randomizer`) as numbers to FILE at start: two runs of one code write the same file |
-| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) at start; `mmxcm.log` names the result (`randomizer: test: codes:`) |
+| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`) |
 | `--test-randomizer-box F[,F...]` | test switch: after frame F the treasure boxes of the area are logged with their items and the original ones, and X stands next to the first closed box (an input of B dashes into it) |
-| `--test-randomizer-shop F[:KIND]` | test switch: after frame F a shop of KIND (0 items, 1 weapons, 2 sub weapons, 3 Force Metals) opens over the field with the chapter's stock, which is logged with its prices |
+| `--test-randomizer-shop F[:KIND]` | test switch: after frame F a shop of KIND (0 items, 1 weapons, 2 sub weapons: the weapon shop, whose second list they are, 3 Force Metals) opens over the field with the chapter's stock, which is logged with its prices |
 | `--test-randomizer-ui F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab's randomizer section: the Standard preset, Chaos, custom options, their flags copied and pasted back in lower case with spaces, a mistyped code and the spoiler view of the game in play, each logged (`randomizer: test: ui:`) with its window picture (`randomizer_standard.png`, `randomizer_chaos.png`, `randomizer_custom.png`, `randomizer_pasted.png`, `randomizer_mistyped.png`, `randomizer_spoiler.png`), then it closes; the clipboard of an automated run is the program's own, never the system's |
 | `--color-filter NAME`, `--color-filter-strength N`, `--menu-scale N`, `--reduce-flashing` | test switches: `color_filter`, `color_filter_strength`, `menu_scale`, `reduce_flashing=1` for this run, also in automated runs (with `--reduce-flashing`, `mmxcm.log` names each full-screen flash it dims: `accessibility:`) |
 | `--test-accessibility F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its Accessibility section: window pictures `accessibility_menu.png` and `accessibility_graphics_top.png` (the tab's top), then it closes |

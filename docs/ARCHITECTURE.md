@@ -1513,7 +1513,7 @@ a playthrough that was started with `randomizer=1`. At start (`init`, after
 | Table | Where | What changes |
 | --- | --- | --- |
 | Treasure boxes | the area table `0x802BDD08`, part type 2: 20-byte boxes {s32 kind, f32 x, f32 z, s32 item, s16 flag}; `make_itembox` copies +12 into the box task when the area is built | the item of 308 boxes: kinds 0, 1, 2, 4 with an item of category 0..6. Kind 3 (the GBA radar's hidden items), kind -1, category 7 (key items: `flag_on(1914 + n)` abilities, cards, armour parts, the radar) and 8 (figures and files, `stage_fig_add` / Data library) stay, and so do the boxes scripts place from their own tables (`script02` figures at `0x802DC214`.., `script04` `0x802FA540`) |
-| Shops | `shop_buy_menu` / `shop_nandemo_list`: items `0x80317080`, weapons `0x80317300`, sub weapons `0x80317580`, Force Metals `0x80317800`; 10 rows of 16 s32 ids, ended by -1 | row `g_scenario - 2` (chapters 2..10) or row 9 when `make_shop`'s third argument is set; each row keeps its length |
+| Shops | `shop_buy_menu` / `shop_nandemo_list`: items `0x80317080`, weapons `0x80317300`, sub weapons `0x80317580`, Force Metals `0x80317800`; 10 rows of 16 s32 ids, ended by -1 | row `g_scenario - 2` (chapters 2..10) or row 9 when `make_shop`'s third argument is set (the special stock: `script01` opens it for kind 0 items, 1 weapons with the sub weapons tab, 2 Force Metals); each row keeps its length |
 | Prices | `b_get_item_nedan` `0x803263E8` (36 bytes, +12), `b_get_wep_nedan` `0x80345508` (44, +12), `b_get_sub_wep_nedan` `0x80343868` (36, +12), `b_get_fm_nedan` `0x80324510` (84, +16); flag 4 of the u16 after the price: not for sale | 286 prices above 0 of things for sale (buying and selling use them) |
 | Enemy drops | `b_enc.arc` chunk 0x14, loaded into `g_enemyDat` by `set_arc` at every `make_battle`; 880 bytes per enemy, the drop chances at +200 / +204, their item codes at +216 / +220 (`b_enemy_bonus`) | the two item codes of every enemy that is no boss (kind 7, or an event battle's boss slot: `lexicon::loot`), written right after `set_arc` resolved the chunk (`battle_data_loaded`); the chances, the steals (+208 / +212, +224 / +228) and the bosses stay |
 | Random encounter groups | `b_enc.arc` chunk 0x12 ({be u32 table, be u32 data, be s32 count}: `g_encTable`, `g_encData`, `g_encCount`, set by `set_arc` at every `make_battle`). `check_encount` builds the battle id from the area's encounter entry (+0: the encounter, the id's low byte); `battle_in_init` reads the encounter's 16-byte table entry {u64 the battle background, s32 the first record}, rolls `rand % 256` and takes the first record whose byte 0 (the cumulative chance) is at or above it, at most 16, the last one 255; `battle_tbl_set` copies the record into the random battle's info (`0x80320A98`): byte 1 the layout's slots (+16), +2 the layout (+54), +4..+11 four s16 enemy ids, -1 none (+20..+26), +12 / +14 two u16 (+44 / +46) | bytes 1..15 (the group) of 975 records of the 177 encounters the areas of stages 1..10 name (encounter 0, the debug stages' and the fallback, and the encounters no area names stay; so does every record with a boss), written right after `set_arc` set the chunk (`encounters_loaded`); byte 0, the record's chance, stays |
@@ -1524,10 +1524,24 @@ the same tables on every build and switching one feature off leaves the
 others as they were. Boxes: a Fisher-Yates shuffle, or with "chapter"
 40 x N random swaps that are only taken when both items stay within one
 chapter of the box they came from (the chapter of a box is its stage, 1..10:
-the stages are numbered in story order). Shops: per kind the pool of every
-id its table sells; each row draws its length without repeats and is sorted;
-an item row without Cure One (6) or Cure All (7) gets one in a random place
-(Cure One in chapters 2..4). Prices: `price * (100 +- n) / 100`, rounded to
+the stages are numbered in story order). Shops (`draw_shop_rows`): per kind
+the pool of every id its table sells, and per id its span, the first to the
+last row that sold it (row 9, the special stock, counts as the chapter after
+10); an id may stand in a row within one chapter of its span. First the
+pool is laid out once over the rows (each id in its first row, which always
+has room since that row sold it, then 40 x N random swaps of two places
+that are only taken when both ids stay within their spans), so everything
+that was for sale is sold again (the weapons' 80 ids fill 80 of their 82
+places, the sub weapons' 27 of 41, the Force Metals' 45 of 97, the items'
+20 of 97). An item row that held Cure One (6) or Cure All (7) keeps a place
+for one, Cure One in chapters 2..4, either later, Cure All at least once
+(the special stock had neither and gets none). The free places are then
+drawn without repeats from the ids whose span fits the row (the whole pool
+if none is left), and each row is sorted. (The first version drew every row
+on its own from the whole game's pool: a quarter of the weapons were sold
+nowhere, and chapter 2 sold late-game weapons.) `--test-randomizer-codes`
+checks 200 seeds: lengths, no repeats, the union of the rows is the pool,
+the span rule, the cures. Prices: `price * (100 +- n) / 100`, rounded to
 10 from 100 on, at least 1. Drops: the item codes (categories 0..4) of every
 drop slot with a chance above 0 of a non-boss enemy are shuffled among those
 slots. Encounter groups (stream 5, read at start from the disc file
@@ -1546,7 +1560,13 @@ factor keeps a single enemy's place from getting a group of four. With the
 Standard options seed 12345 moves 789 of the 975 groups (about 20 % of the
 records keep theirs: their group has no partner in the band, or the swaps
 ended on it), Chaos (`wide`) 933 (96 %). A record keeps its chance, so a
-rare group's place stays rare.
+rare group's place stays rare. Boss and event battles (`0x10000000 |
+battle`, their own table) never read these records, but a few scripted
+fights start the area's first encounter like a random battle
+(`g_gameMode2 = encounter | stage << 16 | area << 8`: `script03`,
+`script04`, `script05`, `script07` case 5, `script09` command 0x232), so
+`battle_in_init` rolls their group from the shuffled records too; the
+player-facing texts say so instead of claiming every story fight stays.
 
 The life cycle (`g_applied`: memory differs from the originals; at the
 defaults nothing is ever written, so the reference runs stay bit-identical):
@@ -1556,7 +1576,8 @@ defaults nothing is ever written, so the reference runs stay bit-identical):
   select's start (`play`, `--boot 1`): with `randomizer=1` the options of
   the settings (a seed of 0 / empty: a new one from the clock and
   `std::random_device`) are generated and written, the spoiler log
-  `save/randomizer/<seed>.txt` is written; otherwise the originals.
+  `save/randomizer/<flags>.txt` is written (named by the code, so the same
+  seed with other options has its own log); otherwise the originals.
 - `title` in `title_task`'s first step (0xFE): the originals, whatever comes
   next (a reset, a game over's Continue, a quick load from the field, the
   boss rush's way back all pass there).
@@ -1569,20 +1590,27 @@ defaults nothing is ever written, so the reference runs stay bit-identical):
 - `loaded` from `set_load_data` (`work/tools/fixups.py` hook,
   `btl_randomizer_manual.cpp`): the FNV-1a 64 of the 0x1898 bytes of the
   master work area being loaded is looked up in `save/randomizer/saves.txt`;
-  a record gives its code, whose tables are generated and written; no record
-  gives the originals. Every load goes through `set_load_data` (`mc_load`,
-  the quick load's title hook, the boss rush's start and return). Two saves
-  with byte for byte the same master work area (the play time in frames is
-  part of it) cannot be told apart; the record of the last one written
-  wins.
+  a record gives its code, whose tables are generated and written (and its
+  spoiler log, when that file is missing); no record gives the originals.
+  Every load goes through `set_load_data` (`mc_load`, the quick load's
+  title hook, the boss rush's start and return). Two saves with byte for
+  byte the same master work area (the play time in frames is part of it)
+  cannot be told apart; the first record found wins.
 - `card_written` from `CARDWriteAsync` (a write of `RockmanX CM` at
   `0x4000 + slot * 0x2000`: the slot image `set_save_data` prepared, XOR
-  0x5A) and `quick_saved` from the quick save and autosave writer: while a
-  randomized game runs the hash of the slot's master work area (XOR undone:
-  the same bytes `set_load_data` copies back) is recorded with the code
-  (`<hash> <order> <code>` per line, at most 1000, the oldest dropped, written
-  to a temporary file and renamed). Nothing is recorded for a game that is
-  not randomized, so the folder only appears once one is played.
+  0x5A) and `quick_saved` from the quick save and autosave writer: the hash
+  of the slot's master work area (XOR undone: the same bytes `set_load_data`
+  copies back) is recorded per place, `<place> <hash> <code>` per line with
+  the places `quick`, `auto` and `card<N>` (written to a temporary file and
+  renamed). A save of a randomized game replaces its place's line; a save
+  of a game that is not randomized removes it, unless its bytes are those
+  of a recorded save (a copy keeps that code). The file holds at most a
+  line per place, so a memory card slot that is not saved over keeps its
+  record however much is saved elsewhere (the first version kept a line
+  per write, at most 1000, and dropped the oldest: a long run of autosaves
+  could push out a card slot's record). Nothing is written while there is
+  nothing to change, so a game that is never randomized creates no file
+  and the folder only appears once one is played.
 
 New Game+ reads its source slot directly (no `set_load_data`), so a new
 game started from a randomized save is randomized only when `randomizer=1`.

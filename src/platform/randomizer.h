@@ -9,7 +9,8 @@
 // (category 7: cards, keys, armour parts, the radar), the collectibles of the figure and file viewers
 // (category 8), the GBA radar's hidden treasures, the boxes scripts place with their own contents,
 // items the story hands over in events, the bosses' drops, and the boss and event battles stay as
-// they are.
+// they are. (A few scripted fights of stages 3, 4, 5, 7 and 9 start the area's first random
+// encounter, whose group the game rolls as for any random battle: they get the shuffled groups.)
 #pragma once
 
 #include "common/types.h"
@@ -59,7 +60,9 @@ void new_game();                // start_new_game (the title's New Game, New Gam
 void title();                   // the title task starts: back to the original tables
 void loaded(const u8* master);  // set_load_data: the master work area being loaded (0x1898 bytes)
 // CARDWriteAsync: a write to a memory card file (the game's slots: "RockmanX CM", 0x2000 bytes at
-// 0x4000 + slot * 0x2000, XOR 0x5A).
+// 0x4000 + slot * 0x2000, XOR 0x5A). This and quick_saved keep save/randomizer/saves.txt: a line per
+// place a randomized game saved to, replaced by the next save there and removed by a save of the
+// original game (no file is written while there is nothing to change).
 void card_written(const std::string& file, s32 offset, const void* data, s32 length);
 // The quick save slot `slot` (0 quick, 1 auto) was written with this slot image (XOR 0x5A).
 void quick_saved(int slot, const u8* image);
@@ -74,7 +77,8 @@ void boss_rush_started();
 bool active();  // the game in play is randomized
 const Options& active_options();
 std::string active_flags();
-// The spoiler log of the active playthrough (save/randomizer/<seed>.txt), written when it starts.
+// The spoiler log of the active playthrough (save/randomizer/<flags>.txt), written when it starts
+// (and when a randomized save is loaded and the file is missing).
 std::string spoiler_path();
 // Drop `slot` (0, 1) of enemy `id` in the game in play (the enemy lexicon): false when that game's
 // drops are not randomized; otherwise true with its item code.

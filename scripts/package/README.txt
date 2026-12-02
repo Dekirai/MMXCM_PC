@@ -290,18 +290,22 @@ only read; save the new game in another slot to keep the cleared one.
 While it runs the Extras tab shows "New Game+ (cycle 2)" (the game's own
 count of cleared games, which also opens the vending machines' extra lines).
 The randomizer (Extras) shuffles what the treasure boxes hold, what the
-shops sell, the prices (+-10, 25 or 50 %), what enemies drop and the enemy
-groups of random encounters (within the chapter, only where the group that
-was there had its strongest enemy within 3 levels; "wide": a neighbouring
-chapter too, 6 levels). It applies to the NEXT new game (New Game or New
-Game+ from the title), from a seed (empty: a new one every game) or a
-shared code such as MMXCMR1-0000D-W000C-1SK (Copy / Paste in the section).
-A randomized game stays randomized in its saves; every other game, the
-title and a boss rush are the original. Key items, the GBA radar's hidden
-treasures, the collectibles, story items, the bosses' drops and every boss
-and event battle stay as they are. Achievements count as always; the enemy
-lexicon marks randomized drops. The spoiler log is
-save\randomizer\<seed>.txt (also "Show spoiler log" in the section); keep
+shops sell (within one chapter of where it was sold; everything that was
+for sale is still sold somewhere), the prices (+-10, 25 or 50 %), what
+enemies drop and the enemy groups of random encounters (within the
+chapter, only where the group that was there had its strongest enemy
+within 3 levels; "wide": a neighbouring chapter too, 6 levels). It applies
+to the NEXT new game (New Game or New Game+ from the title), from a seed
+(empty: a new one every game) or a shared code such as
+MMXCMR1-0000D-W000C-1SK (Copy / Paste in the section). A randomized game
+stays randomized in its saves; every other game, the title and a boss rush
+are the original. Key items, the GBA radar's hidden treasures, the
+collectibles, story items, the bosses' drops and the boss and event
+battles stay as they are (a few scripted fights that roll their enemies
+from the area's random encounters get the shuffled groups too).
+Achievements count as always; the enemy lexicon marks randomized drops.
+The spoiler log is save\randomizer\<flags>.txt, such as
+MMXCMR1-0000D-W000C-1SK.txt (also "Show spoiler log" in the section); keep
 save\randomizer\saves.txt with your saves. Enemy strength, EXP and zenny:
 Gameplay, Difficulty.
 

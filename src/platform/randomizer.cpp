@@ -10,9 +10,11 @@
 //   of the viewers) stay. The chapter of a box is its stage (1..10, the story's order).
 // - shops: four tables (items 0x80317080, weapons 0x80317300, sub weapons 0x80317580, Force Metals
 //   0x80317800), 10 rows of 16 s32 ids ended by -1: rows 0..8 are chapters 2..10 (g_scenario - 2),
-//   row 9 the special stock of the shops make_shop opens with its third argument set. A row keeps
-//   its length; its ids come from all ids its table sells (so nothing that is not for sale shows
-//   up), sorted; every item row keeps Cure One or Cure All.
+//   row 9 the special stock of the shops make_shop opens with its third argument set (script01:
+//   items, weapons with sub weapons, Force Metals). A row keeps its length; its ids come from the
+//   ids its table sells (so nothing that is not for sale shows up), within one chapter of the rows
+//   that sold them, and every id is sold again in some row (draw_shop_rows), sorted; every item row
+//   that had Cure One or Cure All keeps one.
 // - prices: b_get_item_nedan (0x803263E8, 36 bytes, +12), b_get_wep_nedan (0x80345508, 44 bytes,
 //   +12), b_get_sub_wep_nedan (0x80343868, 36 bytes, +12), b_get_fm_nedan (0x80324510, 84 bytes,
 //   +16), each with "not for sale" (flag 4 of the u16 after the price); the shops buy and sell at
@@ -35,7 +37,10 @@
 //   factor of 1.5 ("wide": a neighbouring chapter too, 6 levels, a factor of 2). The record keeps
 //   its chance, so a rare group's place stays rare. Only the encounters the areas of stages 1..10
 //   name take part (encounter 0 is the debug stages' and the fallback of a missing one), never one
-//   with a boss; event and boss battles use their own table (0x803242E8) and stay.
+//   with a boss; event and boss battles use their own table (0x803242E8) and stay. A few scripted
+//   fights (script03, 04, 05, 07 case 5, 09 command 0x232) start the area's first encounter without
+//   0x10000000, so battle_in_init rolls their group from this table like a random battle's: they
+//   get the shuffled groups too.
 //
 // Every feature draws from its own random stream of the seed, so switching one feature off leaves
 // the others' tables as they were. The random numbers are this file's own (splitmix64), so a seed
@@ -70,6 +75,7 @@
 #include <fstream>
 #include <map>
 #include <random>
+#include <set>
 #include <sstream>
 #include <vector>
 
@@ -109,7 +115,6 @@ constexpr const char* kPrefix = "MMXCMR1";
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // Crockford's base 32
 constexpr int kCodeChars = 13;              // 60 bits of seed and options, 5 bits of check
 constexpr u32 kOptionBits = 0xFFu;          // the option bits this version knows (the rest are 0)
-constexpr size_t kMaxSaves = 1000;          // records in save/randomizer/saves.txt
 constexpr const char* kEncArc = "data/battle/b_enc.arc";
 constexpr int kEncMaxRecords = 16;          // battle_in_init looks at no more records than this
 
@@ -321,6 +326,90 @@ struct Tables {
     std::vector<int> enc;  // per g_enc: the slot of g_enc whose group is there
 };
 
+// The rows of one kind of shop k (generate). The pool is every id the kind's rows sell; an id's
+// span is the rows that sold it, from the first to the last (row 9, the special stock, counts as
+// the chapter after 10), and it may stand in a row within one chapter of its span. First every id
+// of the pool gets one place (at the start in its first row; then 40 x N random swaps of two places
+// that keep the span rule), so everything that was for sale stays for sale somewhere. An item row
+// that held Cure One or Cure All keeps a place for one: Cure One in chapters 2..4, either later,
+// Cure All at least once. The free places are then drawn, without repeats in a row, from the ids
+// whose span fits the row (from the whole pool when none is left), and every row is sorted.
+void draw_shop_rows(int k, s32 (&rows)[kShopRows][kShopSlots], Rng& r) {
+    std::map<s32, std::pair<int, int>> span;  // id -> its first and last row
+    for (int row = 0; row < kShopRows; ++row)
+        for (int s = 0; s < g_shopCount[k][row]; ++s)
+            span.try_emplace(g_shopOrig[k][row][s], row, row).first->second.second = row;
+    if (span.empty()) return;
+    const auto fits = [&](s32 id, int row) {
+        if (id < 0) return true;
+        const auto& [first, last] = span.at(id);
+        return row >= first - 1 && row <= last + 1;
+    };
+    const auto is_cure = [k](s32 id) { return k == 0 && (id == kCureOne || id == kCureAll); };
+    // the places of the pool (the cures aside: they have a place of their own)
+    std::array<bool, kShopRows> cure{};
+    std::vector<int> rowOf;  // per place: its row
+    std::vector<s32> place;  // per place: the id there, -1 free
+    for (int row = 0; row < kShopRows; ++row) {
+        const int n = g_shopCount[k][row];
+        cure[row] = std::any_of(g_shopOrig[k][row], g_shopOrig[k][row] + n, is_cure);
+        for (int s = cure[row] ? 1 : 0; s < n; ++s) {
+            rowOf.push_back(row);
+            place.push_back(-1);
+        }
+    }
+    const u32 n = static_cast<u32>(place.size());
+    for (const auto& [id, sp] : span) {
+        if (is_cure(id)) continue;
+        u32 at = n;  // a free place in its first row (there always is one: that row sold it), else any that fits
+        for (u32 i = 0; i < n && at == n; ++i)
+            if (place[i] < 0 && rowOf[i] == sp.first) at = i;
+        for (u32 i = 0; i < n && at == n; ++i)
+            if (place[i] < 0 && fits(id, rowOf[i])) at = i;
+        if (at == n) {
+            log_warn("randomizer: %s: no place for id %d", kShopNames[k], id);
+            continue;
+        }
+        place[at] = id;
+    }
+    for (u32 i = 0; i < 40 * n; ++i) {
+        const u32 a = r.below(n), b = r.below(n);
+        if (rowOf[a] == rowOf[b] || !fits(place[a], rowOf[b]) || !fits(place[b], rowOf[a])) continue;
+        std::swap(place[a], place[b]);
+    }
+    // the healing item of every item row that had one
+    std::array<s32, kShopRows> cureOf{};
+    std::vector<int> late;  // the rows with a cure from chapter 5 on
+    for (int row = 0; row < kShopRows; ++row) {
+        if (!cure[row]) continue;
+        cureOf[row] = row < 3 ? kCureOne : (r.below(2) ? kCureAll : kCureOne);
+        if (row >= 3) late.push_back(row);
+    }
+    if (!late.empty() && std::none_of(cureOf.begin(), cureOf.end(), [](s32 id) { return id == kCureAll; }))
+        cureOf[static_cast<size_t>(late[r.below(static_cast<u32>(late.size()))])] = kCureAll;
+    // the rows: the places, the cure, the free places drawn
+    for (int row = 0; row < kShopRows; ++row) {
+        const size_t len = static_cast<size_t>(g_shopCount[k][row]);
+        std::vector<s32> ids;
+        for (u32 i = 0; i < n; ++i)
+            if (rowOf[i] == row && place[i] >= 0) ids.push_back(place[i]);
+        if (cure[row]) ids.push_back(cureOf[static_cast<size_t>(row)]);
+        const auto absent = [&](s32 id) { return std::find(ids.begin(), ids.end(), id) == ids.end(); };
+        while (ids.size() < len) {
+            std::vector<s32> pick;
+            for (const auto& [id, sp] : span)
+                if (fits(id, row) && absent(id)) pick.push_back(id);
+            if (pick.empty())
+                for (const auto& [id, sp] : span)
+                    if (absent(id)) pick.push_back(id);
+            if (pick.empty()) break;  // (cannot be: a row is no longer than the pool)
+            ids.push_back(pick[r.below(static_cast<u32>(pick.size()))]);
+        }
+        std::sort(ids.begin(), ids.end());
+        for (size_t i = 0; i < len && i < ids.size(); ++i) rows[row][i] = ids[i];
+    }
+}
+
 Tables generate(const Options& o) {
     Tables t;
     // treasure boxes: shuffled; by chapter as random swaps that keep every item within one chapter of
@@ -344,28 +433,11 @@ Tables generate(const Options& o) {
             }
         }
     }
-    // shops
+    // shops (every id of a kind of shop is sold again, near the chapters that sold it)
     std::memcpy(t.shops, g_shopOrig, sizeof(t.shops));
     if (o.shops) {
         Rng r = stream(o.seed, 2);
-        for (int k = 0; k < kShopKinds; ++k) {
-            std::vector<s32> pool;
-            for (int row = 0; row < kShopRows; ++row)
-                for (int s = 0; s < g_shopCount[k][row]; ++s) pool.push_back(g_shopOrig[k][row][s]);
-            std::sort(pool.begin(), pool.end());
-            pool.erase(std::unique(pool.begin(), pool.end()), pool.end());
-            for (int row = 0; row < kShopRows; ++row) {
-                const int n = std::min(g_shopCount[k][row], static_cast<int>(pool.size()));
-                if (n <= 0) continue;
-                std::vector<s32> p = pool;
-                for (int i = 0; i < n; ++i) std::swap(p[static_cast<size_t>(i)], p[i + r.below(static_cast<u32>(p.size()) - i)]);
-                p.resize(static_cast<size_t>(n));
-                if (k == 0 && std::none_of(p.begin(), p.end(), [](s32 id) { return id == kCureOne || id == kCureAll; }))
-                    p[r.below(static_cast<u32>(n))] = row < 3 ? kCureOne : (r.below(2) ? kCureAll : kCureOne);
-                std::sort(p.begin(), p.end());
-                for (int i = 0; i < n; ++i) t.shops[k][row][i] = p[static_cast<size_t>(i)];
-            }
-        }
+        for (int k = 0; k < kShopKinds; ++k) draw_shop_rows(k, t.shops[k], r);
     }
     // prices: +-N percent, round to 10 from 100 on
     t.prices.reserve(g_prices.size());
@@ -504,6 +576,9 @@ std::string options_text(const Options& o) {
 }
 
 fs::path dir() { return host_save_dir() / "randomizer"; }
+
+// The spoiler log of a playthrough: named by its flags, so the same seed with other options has its own.
+fs::path spoiler_file(const Options& o) { return dir() / (encode(o) + ".txt"); }
 
 std::string utf8(const fs::path& p) {
     const std::u8string s = p.u8string();
@@ -658,17 +733,25 @@ std::string tables_text(const Options& o, const Tables& t) {
 
 // ---------------------------------------------------------------- saves of a playthrough
 
-// save/randomizer/saves.txt: "<FNV-1a 64 of the saved master work area> <order> <flags>" per line,
-// one for every save a randomized game made (memory card slot, quick save, autosave).
+// save/randomizer/saves.txt: "<place> <FNV-1a 64 of the saved master work area> <flags>" per line,
+// one per place a randomized game saved to: "quick", "auto" and "card<N>" (memory card slot N).
+// A save replaces the line of its place; a save of a game that is not randomized removes it (a
+// copy of a randomized save, the same bytes, keeps that save's flags). So the file holds at most a
+// line per place, and a save keeps its line until its place is saved over.
 struct SaveRecord {
-    u64 order = 0;
+    u64 hash = 0;
     std::string flags;
 };
-std::map<u64, SaveRecord> g_saves;
+std::map<std::string, SaveRecord> g_saves;  // per place
 bool g_savesRead = false;
-u64 g_order = 0;
 
 fs::path saves_path() { return dir() / "saves.txt"; }
+
+bool known_place(const std::string& p) {
+    if (p == "quick" || p == "auto") return true;
+    return p.size() > 4 && p.size() <= 6 && p.rfind("card", 0) == 0 &&
+           std::all_of(p.begin() + 4, p.end(), [](char c) { return c >= '0' && c <= '9'; });
+}
 
 void read_saves() {
     if (g_savesRead) return;
@@ -676,35 +759,46 @@ void read_saves() {
     std::ifstream f(saves_path());
     std::string line;
     while (std::getline(f, line)) {
-        unsigned long long hash = 0, order = 0;
-        char flags[64] = {};
-        if (std::sscanf(line.c_str(), "%llx %llu %63s", &hash, &order, flags) != 3) continue;
-        g_saves[hash] = {order, flags};
-        g_order = std::max<u64>(g_order, order);
+        char place[16] = {}, flags[64] = {};
+        unsigned long long hash = 0;
+        if (std::sscanf(line.c_str(), "%15s %llx %63s", place, &hash, flags) != 3 || !known_place(place)) continue;
+        g_saves[place] = {hash, flags};
     }
 }
 
-void remember(const u8* master, const char* what) {
-    if (!g_active) return;
+const SaveRecord* find_save(u64 hash) {
+    for (const auto& [place, r] : g_saves)
+        if (r.hash == hash) return &r;
+    return nullptr;
+}
+
+// A save was written to `place`: its line is set (a randomized game), kept for a copy of a
+// randomized save, or removed. Nothing is written while the file has nothing to change.
+void remember(const std::string& place, const u8* master, const char* what) {
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
-    g_saves[hash] = {++g_order, active_flags()};
-    while (g_saves.size() > kMaxSaves) {
-        auto oldest = g_saves.begin();
-        for (auto it = g_saves.begin(); it != g_saves.end(); ++it)
-            if (it->second.order < oldest->second.order) oldest = it;
-        g_saves.erase(oldest);
+    std::string flags = active_flags();
+    if (flags.empty())
+        if (const SaveRecord* copy = find_save(hash)) flags = copy->flags;
+    const auto it = g_saves.find(place);
+    if (flags.empty()) {
+        if (it == g_saves.end()) return;  // (the original game, and no record to forget)
+        g_saves.erase(it);
+    } else {
+        if (it != g_saves.end() && it->second.hash == hash && it->second.flags == flags) return;
+        g_saves[place] = {hash, flags};
     }
     std::string text;
     char b[48];
-    for (const auto& [h, r] : g_saves) {
-        std::snprintf(b, sizeof(b), "%016llX %llu ", static_cast<unsigned long long>(h),
-                      static_cast<unsigned long long>(r.order));
+    for (const auto& [p, r] : g_saves) {
+        std::snprintf(b, sizeof(b), "%s %016llX ", p.c_str(), static_cast<unsigned long long>(r.hash));
         text += b + r.flags + "\n";
     }
     std::string error;
     if (!write_text(saves_path(), text, error)) log_warn("randomizer: %s", error.c_str());
-    else log_info("randomizer: %s of %s recorded (%016llX)", what, active_flags().c_str(), static_cast<unsigned long long>(hash));
+    else if (flags.empty()) log_info("randomizer: %s of the original game: its old record (%s) removed", what, place.c_str());
+    else log_info("randomizer: %s of %s recorded as %s (%016llX)", what, flags.c_str(), place.c_str(),
+                  static_cast<unsigned long long>(hash));
 }
 
 // ---------------------------------------------------------------- test switches
@@ -773,8 +867,12 @@ void test_shop() {
                  std::to_string(price_of(g_active ? g_tables : generate(Options{0, false, false, false, 0, false}),
                                          kShopCategory[k], id));
     }
-    log_info("randomizer: test: %s of chapter %d opens: %s", kShopNames[k], g_scenario, stock.c_str());
-    make_shop(t, static_cast<s16>(k), 0);
+    // make_shop's kind (shop task +63): 0 items, 1 the weapon shop (weapons, its second list the sub
+    // weapons), 2 Force Metals, 3 the combined shop with trade-in
+    static constexpr s16 kMakeShopKind[kShopKinds] = {0, 1, 1, 2};
+    log_info("randomizer: test: %s of chapter %d opens (make_shop kind %d): %s", kShopNames[k], g_scenario,
+             kMakeShopKind[k], stock.c_str());
+    make_shop(t, kMakeShopKind[k], 0);
 }
 
 }  // namespace
@@ -1006,12 +1104,66 @@ void test_codes() {
     log_info("randomizer: test: codes: %d of %d checks passed (%d of %d typos caught); e.g. %s", cases - failed, cases,
              caught, typos, encode(preset(Preset::Standard, 12345)).c_str());
 }
+
+// --test-randomizer-codes, part 2: the shops of 200 seeds (Standard). For every kind of shop: each row
+// keeps its length and holds no repeat and nothing its table does not sell; the rows together sell
+// every id of the table; each id stands within one chapter of the rows that sold it (the cures
+// aside); every item row that had Cure One or Cure All keeps one, and both are sold.
+void test_shops() {
+    int checks = 0, failed = 0;
+    std::string firstFail;
+    for (u32 seed = 1; seed <= 200; ++seed) {
+        const Tables t = generate(preset(Preset::Standard, seed));
+        for (int k = 0; k < kShopKinds; ++k) {
+            std::map<s32, std::pair<int, int>> span;
+            for (int row = 0; row < kShopRows; ++row)
+                for (int s = 0; s < g_shopCount[k][row]; ++s)
+                    span.try_emplace(g_shopOrig[k][row][s], row, row).first->second.second = row;
+            std::set<s32> sold;
+            std::string why;
+            for (int row = 0; row < kShopRows; ++row) {
+                const int len = g_shopCount[k][row];
+                std::vector<s32> ids(t.shops[k][row], t.shops[k][row] + len);
+                if (len < kShopSlots && t.shops[k][row][len] != -1) why = "a row longer than before";
+                std::sort(ids.begin(), ids.end());
+                if (std::adjacent_find(ids.begin(), ids.end()) != ids.end()) why = "a repeat in a row";
+                bool cure = false, hadCure = false;
+                for (int s = 0; s < len; ++s)
+                    hadCure |= k == 0 && (g_shopOrig[k][row][s] == kCureOne || g_shopOrig[k][row][s] == kCureAll);
+                for (const s32 id : ids) {
+                    const auto it = span.find(id);
+                    const bool isCure = k == 0 && (id == kCureOne || id == kCureAll);
+                    cure |= isCure;
+                    if (it == span.end()) why = "an id the table does not sell";
+                    else if (!isCure && (row < it->second.first - 1 || row > it->second.second + 1))
+                        why = "an id more than a chapter away from the rows that sold it";
+                    sold.insert(id);
+                }
+                if (hadCure && !cure) why = "an item row without Cure One or Cure All";
+            }
+            const auto nowhere = std::count_if(span.begin(), span.end(), [&](const auto& e) { return !sold.count(e.first); });
+            if (nowhere) why = std::to_string(nowhere) + " ids sold nowhere";
+            if (k == 0 && (!sold.count(kCureOne) || !sold.count(kCureAll))) why = "Cure One or Cure All sold nowhere";
+            ++checks;
+            if (!why.empty()) {
+                ++failed;
+                if (firstFail.empty()) firstFail = "seed " + std::to_string(seed) + ", " + kShopNames[k] + ": " + why;
+            }
+        }
+    }
+    if (failed) log_warn("randomizer: test: shops: %d of %d failed, first: %s", failed, checks, firstFail.c_str());
+    else log_info("randomizer: test: shops: %d of %d checks passed (200 seeds x 4 kinds of shop: every id sold again, "
+                  "within one chapter of its rows, no repeats, the cures kept)", checks, checks);
+}
 }  // namespace
 
 void init() {
     const HostConfig& c = host_config();
     read_originals();  // (main.dol's tables before any game ran)
-    if (c.testRandomizerCodes) test_codes();
+    if (c.testRandomizerCodes) {
+        test_codes();
+        test_shops();
+    }
     if (!c.testRandomizerFlags.empty()) {
         Options o;
         std::string error;
@@ -1062,7 +1214,7 @@ void new_game() {
     activate(o);
     const std::string flags = encode(o);
     std::string error;
-    const fs::path spoiler = dir() / (std::to_string(o.seed) + ".txt");
+    const fs::path spoiler = spoiler_file(o);
     if (write_text(spoiler, spoiler_text(o, g_tables), error)) g_spoiler = utf8(spoiler);
     else log_warn("randomizer: %s", error.c_str());
     log_info("randomizer: new game randomized: %s (spoiler log %s)", flags.c_str(), g_spoiler.c_str());
@@ -1082,14 +1234,16 @@ void loaded(const u8* master) {
         return;
     }
     read_saves();
-    const u64 hash = fnv64(master, kMasterSize);
-    const auto it = g_saves.find(hash);
-    if (it != g_saves.end()) {
+    if (const SaveRecord* r = find_save(fnv64(master, kMasterSize))) {
         Options o;
         std::string error;
-        if (decode(it->second.flags, o, error)) {
+        if (decode(r->flags, o, error)) {
             activate(o);
-            g_spoiler = utf8(dir() / (std::to_string(o.seed) + ".txt"));
+            const fs::path spoiler = spoiler_file(o);
+            std::error_code ec;
+            if (!fs::exists(spoiler, ec) && !write_text(spoiler, spoiler_text(o, g_tables), error))  // (one deleted)
+                log_warn("randomizer: %s", error.c_str());
+            g_spoiler = utf8(spoiler);
             log_info("randomizer: the loaded save is randomized: %s", encode(o).c_str());
             return;
         }
@@ -1100,20 +1254,20 @@ void loaded(const u8* master) {
 }
 
 void card_written(const std::string& file, s32 offset, const void* data, s32 length) {
-    if (!g_active || file != kCardFile || length < static_cast<s32>(kMasterSize) || offset < kCardSlots ||
+    if (file != kCardFile || length < static_cast<s32>(kMasterSize) || offset < kCardSlots ||
         (offset - kCardSlots) % kCardSlotSize != 0)
         return;
     std::vector<u8> master(static_cast<const u8*>(data), static_cast<const u8*>(data) + kMasterSize);
     for (u8& b : master) b ^= 0x5A;
-    const std::string what = "memory card slot " + std::to_string((offset - kCardSlots) / kCardSlotSize + 1);
-    remember(master.data(), what.c_str());
+    const int slot = (offset - kCardSlots) / kCardSlotSize + 1;
+    const std::string what = "memory card slot " + std::to_string(slot);
+    remember("card" + std::to_string(slot), master.data(), what.c_str());
 }
 
 void quick_saved(int slot, const u8* image) {
-    if (!g_active) return;
     std::vector<u8> master(image, image + kMasterSize);
     for (u8& b : master) b ^= 0x5A;
-    remember(master.data(), slot == 1 ? "autosave" : "quick save");
+    remember(slot == 1 ? "auto" : "quick", master.data(), slot == 1 ? "autosave" : "quick save");
 }
 
 void battle_data_loaded() {
@@ -1212,8 +1366,9 @@ void draw_extras() {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("Shuffles what the treasure boxes hold, what the shops sell and for how much, what enemies "
                         "drop and which enemy groups random encounters bring. Key items, the radar's hidden "
-                        "treasures, the viewers' collectibles, story items, the bosses' drops and every boss and "
-                        "event battle stay as they are.");
+                        "treasures, the viewers' collectibles, story items, the bosses' drops and the boss and "
+                        "event battles stay as they are (a few scripted fights roll their enemies from the area's "
+                        "random encounters, as the game does: those get the shuffled groups too).");
     ImGui::TextColored(kWarnColor, "These options are for the next new game: New Game or New Game+ from the title. "
                                    "A game in progress keeps what it started with, and every save keeps the tables "
                                    "of the game that made it.");
@@ -1231,9 +1386,9 @@ void draw_extras() {
             if (g_showSpoiler) g_spoilerView = spoiler_text(g_options, g_tables);
         }
         tip("Everything this game's randomizer changed: where every item went, the shops with their prices, the "
-            "enemy drops and the encounter groups. Also in save/randomizer/<seed>.txt.");
+            "enemy drops and the encounter groups. Also in save/randomizer/<flags>.txt.");
         if (g_showSpoiler) {
-            ImGui::TextDisabled("Spoiler log (save/randomizer/%u.txt):", g_options.seed);
+            ImGui::TextDisabled("Spoiler log (save/randomizer/%s.txt):", active_flags().c_str());
             ImGui::InputTextMultiline("##rspoiler", g_spoilerView.data(), g_spoilerView.size() + 1,
                                       ImVec2(-1.0f, 260.0f * dpi), ImGuiInputTextFlags_ReadOnly);
         }
@@ -1264,8 +1419,9 @@ void draw_extras() {
         row("Treasure boxes", boxTip);
         static const char* const boxItems[] = {"Unchanged", "Shuffled within the chapter", "Shuffled anywhere"};
         if (combo("##rchests", c.randomizerChests, boxItems, 3, boxTip)) settings::changed("randomizer_chests");
-        const char* shopTip = "Every shop sells as many things as before, drawn from everything its kind of shop "
-                              "sells in the game; every item shop keeps Cure One or Cure All.";
+        const char* shopTip = "Every shop sells as many things as before, drawn from what its kind of shop sells "
+                              "within one chapter of the chapters that sold it; everything that was for sale is "
+                              "still sold in some shop, and every item shop keeps Cure One or Cure All.";
         row("Shop inventories", shopTip);
         if (ImGui::Checkbox("##rshops", &c.randomizerShops)) settings::changed("randomizer_shops");
         tip(shopTip);
@@ -1286,16 +1442,17 @@ void draw_extras() {
                              "(Wide: a neighbouring chapter too). A group only goes where the group it replaces "
                              "has its strongest enemy within 3 levels (Wide: 6) and about as much life energy, "
                              "and every place keeps its chance, so each battle stays as hard as the game made "
-                             "that place. Boss and event battles never change; the encounter rate and the "
-                             "difficulty apply as always.";
+                             "that place. Boss and event battles never change (a few scripted fights that roll "
+                             "their enemies from the area's random encounters get the shuffled groups too); the "
+                             "encounter rate and the difficulty apply as always.";
         row("Random encounters", encTip);
         static const char* const encItems[] = {"Unchanged", "Shuffled within the chapter", "Shuffled wide"};
         if (combo("##rencounters", c.randomizerEncounters, encItems, 3, encTip))
             settings::changed("randomizer_encounters");
-        const char* seedTip = "A number or any text. Empty: a new seed for every new game. The same seed and options "
-                              "give the same game.";
+        const char* seedTip = "A number or any text (up to 60 characters). Empty: a new seed for every new game. The "
+                              "same seed and options give the same game.";
         row("Seed", seedTip);
-        static char seedBuf[64] = {};
+        static char seedBuf[61] = {};  // (60 bytes at most, as settings.ini takes them)
         static bool seedEditing = false;
         if (!seedEditing) std::snprintf(seedBuf, sizeof(seedBuf), "%s", c.randomizerSeed.c_str());
         if (ImGui::InputTextWithHint("##rseed", "new seed every game", seedBuf, sizeof(seedBuf))) {
@@ -1343,7 +1500,7 @@ void draw_extras() {
     }
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("Enemy strength, EXP and zenny are not part of the randomizer: Gameplay tab, Difficulty. "
-                        "The spoiler log of a randomized game is written to save/randomizer/<seed>.txt when it "
+                        "The spoiler log of a randomized game is written to save/randomizer/<flags>.txt when it "
                         "starts.");
     ImGui::PopTextWrapPos();
 }
