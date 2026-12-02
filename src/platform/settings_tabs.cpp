@@ -17,6 +17,7 @@
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
 #include "platform/settings.h"
+#include "platform/texture_pack.h"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -351,6 +352,62 @@ void reset_audio() {
     reset_keys({"volume", "music_volume", "sfx_volume", "voice_volume", "movie_volume", "mute_in_background",
                 "mute_fast_forward", "music_pack", "music_folder"});
     music_pack::rescan();
+}
+
+// ---- Graphics: texture packs (the rest of the tab is in settings_menu.cpp)
+
+void draw_texture_pack() {
+    HostConfig& c = host_config();
+    if (!begin_options("texturepack")) return;
+    const char* packTip = "Higher-resolution textures made for Dolphin (custom textures, tex1_*.png) replace the "
+                          "game's own: put the pack's GXRP08 folder (a pack for the US release's GXRE08 works too) "
+                          "into the folder below. The game itself is unchanged; effects copied from the screen keep "
+                          "the original look.";
+    row("HD texture pack", packTip);
+    if (ImGui::Checkbox("##texturepack", &c.texturePack)) {
+        settings::changed("texture_pack");
+        texture_pack::rescan();
+    }
+    tip(packTip);
+    const char* folderTip = "The folder of the texture packs (texture_folder in settings.ini; empty: the folder "
+                            "textures next to MMXCM_PC.exe). It holds one folder per game ID: GXRP08, GXRE08 or GXR.";
+    row("Folder", folderTip);
+    ImGui::PushID("texturefolder");
+    if (ImGui::SmallButton("Open")) {
+        open_folder(texture_pack::folder());
+        texture_pack::rescan();
+    }
+    tip("Opens the folder (and creates it if it is not there yet).");
+    ImGui::SameLine();
+    if (ImGui::SmallButton("Rescan")) texture_pack::rescan();
+    tip("Reads the folder again after you added or changed files: every texture is loaded again.");
+    ImGui::PopID();
+    ImGui::SameLine();
+    ImGui::TextWrapped("%s", utf8(texture_pack::folder()).c_str());
+    row("Status", nullptr);
+    ImGui::TextWrapped("%s", texture_pack::status().c_str());
+    const char* dumpTip = "Writes every texture the game shows once as a PNG file into textures_dump/GXRP08 next to "
+                          "MMXCM_PC.exe, named as Dolphin names them, so you can edit them into a texture pack. Turn "
+                          "it off again when you are done (it slows down area changes a little).";
+    row("Dump textures", dumpTip);
+    if (ImGui::Checkbox("##texturedump", &c.textureDump)) {
+        settings::changed("texture_dump");
+        texture_pack::rescan();
+    }
+    tip(dumpTip);
+    ImGui::SameLine();
+    ImGui::PushID("dumpfolder");
+    if (ImGui::SmallButton("Open")) open_folder(texture_pack::dump_folder());
+    tip("Opens the dump folder (and creates it if it is not there yet).");
+    ImGui::PopID();
+    ImGui::SameLine();
+    ImGui::TextWrapped("%s", texture_pack::dump_status().c_str());
+    ImGui::EndTable();
+}
+
+void reset_texture_pack() {
+    reset_keys({"texture_pack", "texture_folder", "texture_dump"});
+    texture_pack::rescan();
 }
 
 // ---- Gameplay

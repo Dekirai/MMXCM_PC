@@ -287,6 +287,23 @@ const Entry kEntries[] = {
          return true;
      },
      [](const HostConfig& c) { return std::to_string(c.anisotropy); }},
+    {{"texture_pack", "0",
+      "HD texture pack: images in Dolphin's custom texture format (tex1_*.png) in texture_folder/GXRP08 (or "
+      "GXRE08, GXR) and its subfolders replace the game's textures.",
+      Apply::Live, true},
+     BOOL_KEY(texturePack)},
+    {{"texture_folder", "", "Folder of the texture packs (empty: the folder textures next to MMXCM_PC.exe).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         c.textureFolder = v;
+         return true;
+     },
+     [](const HostConfig& c) { return c.textureFolder; }},
+    {{"texture_dump", "0",
+      "Texture dumping: every texture the game shows is written once as a PNG with Dolphin's name into "
+      "textures_dump/GXRP08 next to MMXCM_PC.exe (to make texture packs).",
+      Apply::Live, true},
+     BOOL_KEY(textureDump)},
     {{"msaa", "1",
       "Multisample anti-aliasing (smooth polygon edges): 1 (off), 2, 4 or 8; limited by the graphics card and "
       "the internal resolution.",

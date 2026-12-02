@@ -404,6 +404,66 @@ with the width `auto` draws at it (`host_wide_width(mode, scale)`). With the opt
 off `place_draw` is never reached and every path is the original one, bit for
 bit.
 
+### Texture packs and dumping
+
+`platform/texture_pack.cpp` reads HD texture packs in Dolphin's custom texture
+format and dumps textures under Dolphin's names (`texture_pack`,
+`texture_folder`, `texture_dump`). The name is computed in `texture_get`'s
+rebuild branch from the texture object as the game set it up, as
+`TextureInfo::CalculateTextureName` defines it:
+`tex1_{w}x{h}[_m]_{texhash}[_{tluthash}]_{fmt}`. texhash is XXH64 (seed 0;
+the xxHash copy compiled into Zstandard, `common/xxhash.h`) over the base
+level's bytes in memory, the image padded to whole tiles
+(`texture_size`, which is Dolphin's size of the expanded width and height):
+game data stays big-endian in this port, so those bytes are the console's.
+For CI4 / CI8 / CI14X2 the texels' smallest and largest palette index (both
+nibbles of every CI4 byte, CI14X2 as 14-bit big-endian halfwords) give the
+palette range whose bytes `tluthash` hashes (the TLUT object's memory; on the
+console the same bytes as loaded into TMEM). `_m` marks a mipmap min filter
+(GX min filter 2..5, Dolphin's `mipmap_filter != None`), fmt is the GXTexFmt
+number, mip levels dump as `_mip<n>`. Verified against Dolphin's own dump of
+the same scenes (`work/tools/dolphin_ref.sh` with a private user folder whose
+GFX.ini sets `DumpTextures`): the opening (in_intro, 3000 frames: all 54 port
+names among Dolphin's 166; the other 112 are THP movie frames, which the port
+decodes natively, and 3 textures of a scene the two runs did not reach at the
+same time) and the debug battle (in_battle2: 68 shared names including the
+`_m` textures with all `_mip` levels and CI4 / CI8 palette hashes; the 7
+names only one side has are textures the other run did not reach).
+
+A pack is read when `texture_pack` is on (`init` after the DOL, `rescan` from
+the menu): `<folder>/GXRP08`, `GXRE08` and `GXR` (the disc's ID from
+`sys/boot.bin`, the other release's, the region-free one), recursively,
+`tex1_*.png` by lower-case name, the first file of a name wins, `_arb`
+stripped (and remembered). `find` tries the full name, then the `$` wildcard
+for the TLUT hash; the PNG (`png_read_rgba`, zlib inflate) is decoded on
+first use on the main thread and must have the original's shape (else it is
+logged once and skipped); `_mip<n>` files are the pack's levels as long as
+each halves the one before. Decoded images stay in a cache keyed by name
+(256 MB, least recently used out first), so a texture that comes back after
+an area change is not decoded again. `texture_get` uploads the image instead
+of the decoded levels (level 0; with a mipmapped original the pack's levels,
+or `glGenerateMipmap` when it has none) and samples it in the same UV space;
+the LOD bias is the texture's own without the internal resolution term
+(the natural level for the larger image), with `_arb` the console's level
+positions (`log2(efb_scale / pack scale)`, as Dolphin's arbitrary mipmaps).
+EFB copies never reach that branch. Button prompt pages (`gx_glyphs`): with
+another controller's prompts (`glyphs::key() != 0`) the patched page wins and
+the pack is not consulted; with the GameCube prompts (key 0) the pack's page
+is used, so controller glyphs keep working by default. Dumping decodes and
+writes the original levels (before any glyph patch; `png_write_rgba_z`,
+zlib's compressor) once per name, skipping files already there. Switching
+either option bumps `generation()`, which every cache entry compares, so all
+textures are built again on their next use.
+
+Off (the defaults) `init` returns at once, `generation()` stays 0 and
+`active()` false: no name is computed, no file read or written, and the
+uploads and the LOD bias are the original ones (the bit-identity runs keep
+their checksums; with `--texture-dump` too, which writes files but uploads
+the same pixels). The planned
+render thread keeps the pack's PNG decoding and the dump's encoding on the
+main thread: both happen in `texture_get`, which needs the game's memory as
+the frame's commands are built; only the GL upload would move.
+
 ### Frame interpolation
 
 `frame_interpolation` shows in-between pictures between two game frames on

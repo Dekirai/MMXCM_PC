@@ -81,6 +81,8 @@ void test_action(const char* action);
 namespace settings_tabs {
 void draw_audio();
 void reset_audio();
+void draw_texture_pack();   // the Graphics tab's texture pack section
+void reset_texture_pack();
 void draw_gameplay();
 void reset_gameplay();
 void draw_about();

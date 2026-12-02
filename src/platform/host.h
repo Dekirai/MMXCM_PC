@@ -62,6 +62,12 @@ struct HostConfig {
     int widescreenHud = 0;       // widescreen HUD: 0 centred in the 4:3 picture, 1 at the screen edges, 2 at
                                  // the edges of a centred 16:9 area (gx.h)
     int vsync = 0;               // 0 off, 1 on, 2 adaptive (late frames are not held back)
+    // HD texture packs and dumping in Dolphin's custom texture format (texture_pack.h): the pack's
+    // images replace the game's textures (folder empty: "textures" beside the exe); every texture
+    // is written once to textures_dump/<GameID>/ beside the exe
+    bool texturePack = false;
+    std::string textureFolder;
+    bool textureDump = false;
     // Frame interpolation (gx_present.h gx_interp_*): in-between pictures of the last two game frames
     // on displays faster than 60 Hz, at most interpRate a second (0: the display's refresh rate)
     bool frameInterpolation = false;
@@ -242,6 +248,7 @@ struct HostConfig {
     // runs never run a remembered code); --test-cheats F opens the Cheats tab after frame F (pictures).
     std::string cheatsDir;
     int testCheats = -1;
+    int testTextureMenu = -1;   // --test-texture-menu F: the Graphics tab's texture pack section after frame F
     std::vector<std::pair<int, std::string>> windowShotsAt;  // --window-shot-at F:FILE: window pictures
 };
 

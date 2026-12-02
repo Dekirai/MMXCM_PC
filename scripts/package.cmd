@@ -53,10 +53,10 @@ if exist "%SDL_LIC%" (type "%SDL_LIC%" >> "%N%") else (echo SDL license file not
 >> "%N%" echo === Dear ImGui (MIT license) ===
 if exist "%IMGUI_LIC%" (type "%IMGUI_LIC%" >> "%N%") else (echo Dear ImGui license file not found & exit /b 1)
 >> "%N%" echo.
->> "%N%" echo === Zstandard (BSD license; reads RVZ disc images) ===
+>> "%N%" echo === Zstandard (BSD license; reads RVZ disc images; its xxHash names texture pack files) ===
 if exist "%ZSTD_LIC%" (type "%ZSTD_LIC%" >> "%N%") else (echo Zstandard license file not found & exit /b 1)
 >> "%N%" echo.
->> "%N%" echo === zlib (zlib license; reads GCZ disc images) ===
+>> "%N%" echo === zlib (zlib license; reads GCZ disc images, texture pack PNGs and writes texture dumps) ===
 if exist "%ZLIB_LIC%" (type "%ZLIB_LIC%" >> "%N%") else (echo zlib license file not found & exit /b 1)
 >> "%N%" echo.
 >> "%N%" echo === bzip2 / libbzip2 (BSD-style license; reads WIA and RVZ disc images) ===

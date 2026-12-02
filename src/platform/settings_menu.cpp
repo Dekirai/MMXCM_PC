@@ -33,6 +33,7 @@ int g_tab = 0;
 int g_selectTab = -1;
 int g_scrollEnd = 0;  // --open-settings: menu frames that scroll the page to its end
 int g_scrollTop = 0;  // test actions: menu frames that scroll the page to its top
+int g_scrollTextures = 0;  // --test-texture-menu: menu frames that scroll the Graphics tab to its texture packs
 
 // Display mode as the menu shows it: 0 windowed, 1 borderless, 2 exclusive fullscreen. Exclusive
 // (and its resolution) waits for Apply, then for "Keep" in the confirmation.
@@ -146,6 +147,7 @@ void reset_graphics() {
     gx_set_anisotropy(c.anisotropy);
     gx_set_display_filter(c.deflicker);
     overlay::menu_scale_changed();
+    settings_tabs::reset_texture_pack();
 }
 
 void draw_display() {
@@ -576,6 +578,12 @@ void draw_graphics() {
     draw_display();
     ImGui::SeparatorText("Picture");
     draw_picture();
+    ImGui::SeparatorText("Texture packs");
+    if (g_scrollTextures > 0) {  // (SetScrollHereY scrolls to the item before it: the section's title)
+        ImGui::SetScrollHereY(0.0f);
+        --g_scrollTextures;
+    }
+    settings_tabs::draw_texture_pack();
     ImGui::SeparatorText("Accessibility");
     draw_accessibility();
 }
@@ -712,14 +720,19 @@ void closed() {
 bool confirm_open() { return g_confirmOpen; }
 
 void test_action(const char* action) {
-    // "<tab>_end": the tab scrolled to its end; "gameplay_gba": to the GBA radar's section; a plain
-    // tab name: its top (a page keeps its scroll otherwise)
+    // "<tab>_end": the tab scrolled to its end; "gameplay_gba": to the GBA radar's section;
+    // "graphics_textures": to the texture pack section; a plain tab name: its top (a page keeps its
+    // scroll otherwise)
     std::string name = action;
     const bool end = name.size() > 4 && name.compare(name.size() - 4, 4, "_end") == 0;
     if (end) name.resize(name.size() - 4);
     if (name == "gameplay_gba") {
         name = "gameplay";
         settings_tabs::scroll_to_gba();
+    }
+    if (name == "graphics_textures") {
+        name = "graphics";
+        g_scrollTextures = 4;
     }
     if (name == "extras" && !end) settings_tabs::scroll_extras(5);  // (the page keeps its scroll otherwise)
     if (name == "extras_stats" || name == "extras_rush" || name == "extras_list" || name == "extras_bosses" ||

@@ -54,8 +54,9 @@ FetchContent_Declare(imgui_src
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 
 # Decoders for compressed disc images (RVZ/WIA: Zstandard, bzip2, LZMA, LZMA2; GCZ: zlib). Only
-# their decoder sources are compiled. SOURCE_SUBDIR names a folder that does not exist, so
-# FetchContent just unpacks them and never adds their own CMake projects.
+# their decoder sources are compiled (and zlib's compressor, for texture dumps). SOURCE_SUBDIR names
+# a folder that does not exist, so FetchContent just unpacks them and never adds their own CMake
+# projects.
 if(EXISTS "${MMXCM_DEPS_DIR}/zstd/lib/zstd.h")
   set(FETCHCONTENT_SOURCE_DIR_ZSTD "${MMXCM_DEPS_DIR}/zstd")
 endif()
@@ -98,7 +99,9 @@ target_include_directories(mmxcm_zstd PUBLIC ${MMXCM_ZSTD_DIR})
 target_compile_definitions(mmxcm_zstd PRIVATE ZSTD_DISABLE_ASM ZSTD_LEGACY_SUPPORT=0)
 add_library(mmxcm_zlib STATIC
   ${zlib_SOURCE_DIR}/adler32.c ${zlib_SOURCE_DIR}/crc32.c ${zlib_SOURCE_DIR}/inffast.c ${zlib_SOURCE_DIR}/inflate.c
-  ${zlib_SOURCE_DIR}/inftrees.c ${zlib_SOURCE_DIR}/zutil.c ${zlib_SOURCE_DIR}/uncompr.c)
+  ${zlib_SOURCE_DIR}/inftrees.c ${zlib_SOURCE_DIR}/zutil.c ${zlib_SOURCE_DIR}/uncompr.c
+  # (the compressor too: PNG texture dumps, texture_pack.cpp)
+  ${zlib_SOURCE_DIR}/compress.c ${zlib_SOURCE_DIR}/deflate.c ${zlib_SOURCE_DIR}/trees.c)
 target_include_directories(mmxcm_zlib PUBLIC ${zlib_SOURCE_DIR})
 target_compile_definitions(mmxcm_zlib PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE)
 # bzlib.c also refers to the compressor, so every library source is needed.

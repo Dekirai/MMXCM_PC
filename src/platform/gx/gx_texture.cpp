@@ -5,6 +5,7 @@
 
 #include "common/log.h"
 #include "platform/perf.h"
+#include "platform/texture_pack.h"
 
 #include <algorithm>
 #include <cmath>
@@ -36,6 +37,12 @@ struct Entry {
     // texture was built for (0: the original pixels)
     bool glyphPage = false;
     u32 glyphKey = 0;
+    // HD texture packs (texture_pack.h): the generation the texture was built in, and with a pack
+    // image its size over the original's (0: the original pixels) and whether its mip levels are
+    // arbitrary ("_arb")
+    u32 packGen = 0;
+    f32 hdScale = 0.0f;
+    bool hdArbitrary = false;
     // Frame interpolation: an EFB copy's texture as it was before the first copy into it in texture
     // frame backupFrame (draws of that frame before the copy sampled it so; a replay of the frame does
     // the same), at backupW x backupH texels.
@@ -307,6 +314,25 @@ void decode(const u8* src, int fmt, int w, int h, const u8* lut, int lutFmt, std
     }
 }
 
+// Uploads a texture pack image into the bound texture (texture_pack.h): level 0, and for a texture
+// sampled with mip levels the pack's own levels, or all of them generated when the pack has none.
+// Returns the highest level.
+int upload_pack_image(const texture_pack::Image& img, bool mip) {
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, img.width, img.height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                 img.levels[0].data());
+    if (!mip) return 0;
+    const int given = static_cast<int>(img.levels.size()) - 1;
+    for (int l = 1; l <= given; ++l)
+        glTexImage2D(GL_TEXTURE_2D, l, GL_RGBA8, std::max(1, img.width >> l), std::max(1, img.height >> l), 0, GL_RGBA,
+                     GL_UNSIGNED_BYTE, img.levels[l].data());
+    if (given > 0) return given;  // (as in Dolphin: the levels the pack has)
+    int full = 0;
+    while ((img.width >> (full + 1)) > 0 || (img.height >> (full + 1)) > 0) ++full;
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, full);
+    gl.GenerateMipmap(GL_TEXTURE_2D);
+    return full;
+}
+
 GLint wrap_mode(int w) {
     switch (w) {
     case 0: return GL_CLAMP_TO_EDGE;
@@ -351,6 +377,8 @@ GLuint texture_get(int map) {
         }
         // a button prompt page built for other prompts (never with the GameCube set: key 0)
         if (!rebuild && e.glyphPage && e.glyphKey != glyphs::key()) rebuild = true;
+        // a texture pack or dumping was switched (texture_pack.h; stays 0 while both are off)
+        if (!rebuild && e.packGen != texture_pack::generation()) rebuild = true;
         if (rebuild) {
             perf::Scope zone(perf::kTexUpload);
             perf::count(perf::kTexUploads);
@@ -376,22 +404,48 @@ GLuint texture_get(int map) {
             }
             e.glyphPage = glyphs::tagged(t.image);
             e.glyphKey = glyphs::key();
+            // HD texture packs and dumping (texture_pack.h): the texture's name in Dolphin's format and
+            // the pack's image for it. A button prompt page drawn with another controller's prompts
+            // keeps the patched page (glyphs::patch); with the game's own GameCube prompts the pack
+            // image wins. Neither is looked at while both are off.
+            e.packGen = texture_pack::generation();
+            e.hdScale = 0.0f;
+            std::shared_ptr<const texture_pack::Image> hd;
+            texture_pack::Name packName;
+            bool dump = false;
+            if (texture_pack::active()) {
+                const bool ci = t.format == GX_TF_CI4 || t.format == GX_TF_CI8 || t.format == GX_TF_CI14;
+                packName = texture_pack::name({t.image, t.format, t.width, t.height, e.byteSize,
+                                               ci && tl ? tl->lut : nullptr, t.minFilter >= 2});
+                if (!e.glyphPage || e.glyphKey == 0) hd = texture_pack::find(packName);
+                dump = texture_pack::dumping();
+            }
             const u8* level = t.image;
             int lw = t.width, lh = t.height;
-            for (int l = 0; l <= maxLevel; ++l) {
+            // (with a pack image the original levels are only decoded for the dump)
+            for (int l = 0; l <= maxLevel && (!hd || dump); ++l) {
                 decode(level, t.format, lw, lh, tl ? tl->lut : nullptr, tl ? tl->format : 0, pixels);
-                // (the pages have no mip levels; patched, the image is uploaded `scale` times larger)
-                std::vector<u32> patched;
-                int scale = 1;
-                if (e.glyphPage && maxLevel == 0 && glyphs::patch(t.image, lw, lh, t.format, pixels, patched, scale)) {
-                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, lw * scale, lh * scale, 0, GL_RGBA, GL_UNSIGNED_BYTE,
-                                 patched.data());
-                    break;
+                if (dump) texture_pack::dump(packName, l, pixels.data(), lw, lh);
+                if (!hd) {
+                    // (the pages have no mip levels; patched, the image is uploaded `scale` times larger)
+                    std::vector<u32> patched;
+                    int scale = 1;
+                    if (e.glyphPage && maxLevel == 0 &&
+                        glyphs::patch(t.image, lw, lh, t.format, pixels, patched, scale)) {
+                        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, lw * scale, lh * scale, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                                     patched.data());
+                        break;
+                    }
+                    glTexImage2D(GL_TEXTURE_2D, l, GL_RGBA8, lw, lh, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
                 }
-                glTexImage2D(GL_TEXTURE_2D, l, GL_RGBA8, lw, lh, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
                 level += texture_size(t.format, lw, lh);
                 lw = std::max(lw >> 1, 1);
                 lh = std::max(lh >> 1, 1);
+            }
+            if (hd) {
+                maxLevel = upload_pack_image(*hd, mip);
+                e.hdScale = static_cast<f32>(hd->width) / static_cast<f32>(t.width);
+                e.hdArbitrary = hd->arbitrary;
             }
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, maxLevel);
         }
@@ -406,8 +460,12 @@ GLuint texture_get(int map) {
     // GX derives the mip LOD from texel steps per 640x448 EFB pixel; this EFB is
     // efb_scale() times larger, so GL's LOD comes out log2(scale) lower. Bias it
     // back (plus the texture object's own bias) so the same mip levels are used.
-    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS,
-                    (mip && !e.efbCopy) ? t.lodBias + std::log2(static_cast<f32>(efb_scale())) : 0.0f);
+    f32 bias = (mip && !e.efbCopy) ? t.lodBias + std::log2(static_cast<f32>(efb_scale())) : 0.0f;
+    // A texture pack image (as Dolphin samples custom textures): its levels at their natural LOD,
+    // which matches the internal resolution; arbitrary ones ("_arb") at the levels the console uses
+    if (e.hdScale != 0.0f && mip)
+        bias = t.lodBias + (e.hdArbitrary ? std::log2(static_cast<f32>(efb_scale()) / e.hdScale) : 0.0f);
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS, bias);
     if (g_anisotropyUsed) {
         // only the game's own textures with a linear minification (not nearest, not EFB copies)
         const bool linear = t.minFilter != 0 && t.minFilter != 2;

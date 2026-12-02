@@ -29,6 +29,7 @@
 #include "platform/quicksave.h"
 #include "platform/sdk/dolphin.h"
 #include "platform/settings.h"
+#include "platform/texture_pack.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -121,6 +122,7 @@ int g_testExtrasFrame = -1;  // --test-extras: paused frames of the settings men
 int g_testLexiconFrame = -1; // --test-lexicon: the same
 int g_testAccessFrame = -1;  // --test-accessibility: the same
 int g_testCheatsFrame = -1;  // --test-cheats: paused frames of the settings menu so far
+int g_testTextureFrame = -1;  // --test-texture-menu: paused frames of the settings menu so far
 bool g_pauseKey = false;   // paused with the pause key
 bool g_focused = true;     // the window has the keyboard focus (as far as focus events said)
 bool g_backHeld = false;   // Back is held as the GBA radar's layer button (the menu opens on release)
@@ -226,6 +228,7 @@ void shutdown() {
     discord_presence::shutdown();  // (its thread must end before std::exit)
     achievements::shutdown();
     lexicon::shutdown();
+    texture_pack::shutdown();  // (the counts in the log)
     overlay::shutdown();
     audio::shutdown();
     if (g_context) SDL_GL_DestroyContext(g_context);
@@ -1274,6 +1277,24 @@ void test_cheats_frame() {
     }
 }
 
+// --test-texture-menu F: after frame F the settings menu opens at the Graphics tab scrolled to its
+// texture pack section: its window picture, then the menu closes.
+void test_texture_frame() {
+    const int frame = g_testTextureFrame++;
+    switch (frame) {
+    case 0: settings_menu::test_action("graphics_textures"); break;
+    case 8:
+        save_window_shot("texture_pack_menu.png");
+        log_info("test: texture_pack_menu.png written");
+        break;
+    case 10:
+        overlay::close_menu();
+        g_testTextureFrame = -1;
+        break;
+    default: break;
+    }
+}
+
 // The first key bound to a hotkey, pressed and released (test switches).
 void press_hotkey(int hotkey) {
     const u16 sc = g_config.controls.hotkeys[hotkey][0];
@@ -1304,6 +1325,7 @@ void pause_loop() {
         if (g_testLexiconFrame >= 0) test_lexicon_frame();
         if (g_testAccessFrame >= 0) test_accessibility_frame();
         if (g_testCheatsFrame >= 0) test_cheats_frame();
+        if (g_testTextureFrame >= 0) test_texture_frame();
         bossrush::test_paused_frame();
         // about 60 Hz while paused (with VSync the swap waits already, a minimized window does
         // not), slower while in the background
@@ -1572,6 +1594,11 @@ void host_frame() {
     if (g_config.testCheats >= 0 && g_frames == static_cast<u32>(g_config.testCheats) && overlay::enabled()) {
         overlay::open_menu();
         g_testCheatsFrame = 0;
+    }
+    if (g_config.testTextureMenu >= 0 && g_frames == static_cast<u32>(g_config.testTextureMenu) &&
+        overlay::enabled()) {
+        overlay::open_menu();
+        g_testTextureFrame = 0;
     }
     apply_pending_actions();
     update_battle();
@@ -2208,6 +2235,17 @@ int main(int argc, char** argv) {
         else if (a == "--null-audio") g_config.nullAudio = true;
         else if (a == "--music-thread") g_config.musicThread = true;
         else if (a == "--test-music-rescan") g_config.testMusicRescanFrame = std::atoi(next().c_str());
+        // test switches for texture packs and dumping (texture_pack.h): a pack folder, dumping into
+        // textures_dump/ beside the exe (also in automated runs)
+        else if (a == "--texture-pack") {
+            optionSwitches.emplace_back("texture_folder", next());
+            optionSwitches.emplace_back("texture_pack", "1");
+        }
+        else if (a == "--texture-dump") optionSwitches.emplace_back("texture_dump", "1");
+        else if (a == "--test-texture-menu") {
+            g_config.testTextureMenu = std::atoi(next().c_str());
+            g_config.testSettings = true;
+        }
         // test switches for the quick save and autosave (quicksave.cpp)
         else if (a == "--test-quicksave" || a == "--test-quickload") {
             std::vector<std::string>& list = a == "--test-quicksave" ? g_config.testQuickSave : g_config.testQuickLoad;
@@ -2364,6 +2402,7 @@ int main(int argc, char** argv) {
         return rc;
     }
     music_pack::init();
+    texture_pack::init();
     if (!g_config.inputScript.empty()) input::load_script(g_config.inputScript);
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);

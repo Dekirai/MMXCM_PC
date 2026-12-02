@@ -122,15 +122,18 @@ window or at an integer multiple of the internal height), the widescreen
 HUD (centred, at the screen edges or at the edges of a 16:9 area), the
 screen filter (bilinear,
 nearest, or area for clean downscaling), brightness and gamma of the window
-picture, anisotropic filtering and the console display filter. Their
-`settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`),
+picture, anisotropic filtering, the console display filter and the texture
+packs (HD texture pack, its folder, texture dumping; see "Texture packs"
+below). Their `settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`),
 `fullscreen_resolution` (`1920x1080@60`, empty = desktop), `msaa` (1 = off,
 2, 4 or 8), `stretch`, `integer_scale`, `widescreen` (`0` off, `1` 16:9,
 `21:9`, `32:9`, `auto`), `widescreen_hud` (`center` / `edges` / `16:9`),
 `screen_filter` (`bilinear` / `nearest` / `area`),
 `brightness` and `gamma` (percent), `anisotropy` (1 = off, 2 … 16), `vsync`
-(0 off, 1 on, 2 adaptive), `frame_interpolation` (0 / 1) and
-`frame_interpolation_rate` (`auto`, `120`, `144`, `240`). Every default is the original presentation; the screen filter,
+(0 off, 1 on, 2 adaptive), `frame_interpolation` (0 / 1),
+`frame_interpolation_rate` (`auto`, `120`, `144`, `240`), `texture_pack`
+(0 / 1), `texture_folder` (empty = `textures` next to the exe) and
+`texture_dump` (0 / 1). Every default is the original presentation; the screen filter,
 aspect ratio, brightness and gamma act on the window only, never on
 screenshots (MSAA, the internal resolution and anisotropic filtering change
 the rendered picture, so screenshots show them). MSAA smooths polygon edges
@@ -549,6 +552,41 @@ same. A file is read and opened on a thread of its own when its song starts
 is ready), and an MP3 gets a seek table, so a loop jumps to `loop_start` at
 once. Automated runs never load a music pack unless `--music-pack DIR` names
 one, and they open a file at once (the same sound every run).
+
+### Texture packs
+
+HD texture packs made for Dolphin (its "custom textures") work as they are:
+the port names every game texture exactly as Dolphin does. Nothing of the
+kind comes with the port.
+
+- **Using a pack**: put the pack's game ID folder (`GXRP08`; a pack for the
+  US release's `GXRE08` or a region-free `GXR` folder works too, since the
+  names are hashes of the texture data) into the folder `textures` next to
+  `MMXCM_PC.exe` (or the folder `texture_folder` names) and switch on
+  Settings menu, Graphics, HD texture pack (`texture_pack=1`). Subfolders of
+  any depth are read. Files are PNG images named
+  `tex1_<w>x<h>[_m]_<texture hash>[_<palette hash>]_<format>.png`, with
+  `_mip1`, `_mip2` ... for their own mip levels (else the levels are
+  generated), `$` in place of the palette hash for one image that fits every
+  palette, and `_arb` for mip levels with their own content. An image may
+  have any size with the original's shape (a whole multiple is best); it
+  replaces the texture where the game draws it. A file is read the first time
+  its texture is drawn (Rescan in the menu reads the folder again after
+  changes); the log names each file used and, at exit, how many were used and
+  unused. Pictures the game copies from the screen (blur and transition
+  effects) and the movies are never replaced (as in Dolphin; the port plays
+  the movies itself, so their frames have no texture names). The button
+  prompts win over a pack on their pages while another controller's prompts
+  are shown; with the GameCube prompts the pack's page is used. DDS files and
+  interlaced PNGs are not read (the log says so for a PNG).
+- **Making a pack**: switch on Graphics, Dump textures (`texture_dump=1`):
+  every texture the game draws is written once, with its mip levels, into
+  `textures_dump/GXRP08` next to `MMXCM_PC.exe` (a file already there is
+  kept), under the same names Dolphin's texture dump uses. Edit or upscale
+  them, keep the names, and put them into `textures/GXRP08`.
+
+Automated runs read no pack and dump nothing unless `--texture-pack DIR` or
+`--texture-dump` asks for it.
 
 ### Quick save and autosave
 
@@ -992,6 +1030,9 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--null-audio` | test switch: a hidden run gets SDL's silent `dummy` sound device, which takes the sound at about the real rate (for the sound statistics of `--battle-speed`) |
 | `--music-volume N`, `--sfx-volume N`, `--voice-volume N`, `--movie-volume N` | test switches: the volume of that part of the sound for this run, also in automated runs |
 | `--music-pack DIR` | test switch: replacement music from DIR, also in automated runs (which otherwise never load one; the log gives the time each file took to open and, in automated runs, each loop jump) |
+| `--texture-pack DIR` | test switch: the texture pack folder DIR (`texture_folder`, holding `GXRP08/` ...) with `texture_pack=1`, also in automated runs; the log names each file used and the counts at exit |
+| `--texture-dump` | test switch: `texture_dump=1` also in automated runs (into `textures_dump/<GameID>/` next to the exe) |
+| `--test-texture-menu F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its texture pack section and writes its window picture `texture_pack_menu.png`, then it closes |
 | `--music-thread`, `--test-music-rescan F` | test switches: music pack files open on their loader thread as in a played game; the music folder is read again at frame F (Rescan) |
 | `--dump-movie-audio FILE.wav` | record the movies' sound as the output mixes it (with `movie_volume`) |
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |

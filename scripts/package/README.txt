@@ -92,11 +92,12 @@ closes it and saves the changes in settings.ini.
   or at 2560 x 1080 with width and height in settings.ini; at 7x and 8x
   internal resolution the window's own shape is drawn narrower in a very
   wide window. Screen filter, brightness, gamma, anisotropic filtering,
-  the console's display filter. Accessibility: a colour vision filter for
-  protanopia, deuteranopia or tritanopia with its strength (the picture in
-  the window), the size of the menu and its text (100 to 200 %), and
-  reduced flashing (the game's full-screen flashes brighten the picture
-  only slowly, so sudden flashes stay dim).
+  the console's display filter, HD texture packs and texture dumping
+  (below). Accessibility: a colour vision filter for protanopia,
+  deuteranopia or tritanopia with its strength (the picture in the
+  window), the size of the menu and its text (100 to 200 %), and reduced
+  flashing (the game's full-screen flashes brighten the picture only
+  slowly, so sudden flashes stay dim).
   Audio: volume, the volumes of music, sound effects, voices and movies,
   mute in the background, mute during fast-forward, replacement music
   (below).
@@ -185,6 +186,21 @@ The replacement starts, fades, pauses and stops where the game's song does
 and follows the music volumes. A song without a file plays as in the game.
 Settings menu, Audio: switch it off, open the folder, Rescan after adding
 files (a song that plays goes on if its file stays the same).
+
+HD texture packs
+----------------
+Texture packs made for Dolphin (custom textures: tex1_*.png files) work as
+they are, since the port names every texture exactly as Dolphin does. Put
+the pack's GXRP08 folder (a pack for the US release, GXRE08, or a GXR folder
+works too) into the folder textures next to MMXCM_PC.exe and switch on
+Settings menu, Graphics, HD texture pack. Subfolders are read; a file is
+loaded the first time its texture is drawn (Rescan after changes). To make
+your own pack, switch on Dump textures: every texture the game draws is
+written once as a PNG into textures_dump/GXRP08 next to MMXCM_PC.exe under
+its Dolphin name. Edit or upscale them (keep the names and the shape) and
+put them into textures/GXRP08. Screen effects and the movies are never
+replaced. While another controller's button prompts are shown, the prompt
+pictures win over the pack.
 
 Discord
 -------
