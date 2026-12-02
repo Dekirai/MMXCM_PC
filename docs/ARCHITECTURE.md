@@ -537,6 +537,21 @@ command of its own) is taken at that step, or not at all. While recording,
 each draw's GL vertices go into a vertex buffer of its frame (three in turn),
 so the replays draw them without uploading.
 
+The matching (`match`) runs on a thread of its own (`match_start`, an SDL
+thread made on first use and two semaphores): `interp_frame_end` hands it the
+frame and goes on (the EFB snapshot, the rest of `GXCopyDisp`, then
+`VIWaitForRetrace`'s alarms and sound), and every entry point of
+`gx_interp.cpp` that reads or records frames calls `match_join` first, as a
+rule `host_frame` asking `gx_interp_blendable`. The job is plain CPU work on
+the two frames' records and `match`'s own buffers (no GL, no GX state), run
+with the main thread's MXCSR and x87 control word, so it gives the same result
+as on the main thread; a job the thread has not taken yet when it is needed
+(a busy PC) is done by the main thread itself (an atomic hand-over: queued,
+running, done), and an `atexit` handler waits for a job still running at the
+exit. `--perf-log` shows the wait as the zone `match_wait`. In the field
+(turbo, recording on) the matching takes about 0.6 ms, of which the sound
+phase hides about 0.2 ms.
+
 A replay (`gx_interp_render(alpha)`, between two frames only) starts from the
 EFB the last frame started from, sets the render counters of native
 widescreen back to the frame's start and runs the last frame's draws and
@@ -1544,7 +1559,8 @@ a flag): `--perf-log FILE` writes one CSV row per game frame with its phases
 copy, `VIWaitForRetrace`'s alarms and sound, `host_frame`, in-between
 pictures, waiting) and the GX backend's parts (state, shader lookup, uniforms,
 texture checks, vertex upload, draw calls, EFB copies, Z peeks, the record and
-matching of frame interpolation, replays, present, overlay, swap) in
+the end of a frame of frame interpolation, the wait for its matching thread,
+replays, present, overlay, swap) in
 milliseconds (time stamp counter, calibrated against the performance counter),
 plus counters (draws, vertices, programs, texture checks...), separately for
 the game's frame and its in-between pictures. `--perf-sample FILE` samples the

@@ -40,7 +40,8 @@ enum Zone {
     kEfbCopy,       // GXCopyTex (the copy and its clear)
     kPeekZ,         // GXPeekZ (the depth readback waits for the GPU)
     kDisplayCopy,   // GXCopyDisp (the display copy, its clear, the end of the frame's record)
-    kInterpEnd,     // frame interpolation: the end of a frame's record (EFB snapshot, matching)
+    kInterpEnd,     // frame interpolation: the end of a frame's record (EFB snapshot, matching handed over)
+    kMatchWait,     // frame interpolation: waiting for the matching on its thread (match_join)
     kReplay,        // gx_interp_render (an in-between picture's draws)
     kPresent,       // gx_present: the display copy into the window
     kOverlay,       // the overlay (Dear ImGui), the GBA corner

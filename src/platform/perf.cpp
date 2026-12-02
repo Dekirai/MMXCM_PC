@@ -37,7 +37,8 @@ const char* const kPhaseNames[kPhaseCount] = {"logic", "draw", "copydisp", "time
 const char* const kZoneNames[kZoneCount] = {"render",  "interp_record", "place",      "shader",       "shader_build",
                                             "uniforms", "textures",      "tex_hash",   "tex_upload",   "pixel",
                                             "upload",  "drawcall",      "efb_copy",   "peekz",        "display_copy",
-                                            "interp_end", "replay",     "present",    "overlay",      "swap"};
+                                            "interp_end", "match_wait", "replay",     "present",    "overlay",
+                                            "swap"};
 const char* const kCounterNames[kCounterCount] = {"draws",     "vertices",   "program_binds", "shader_builds",
                                                   "uniform_calls", "tex_binds", "tex_hashes",  "tex_hash_kib",
                                                   "tex_uploads", "efb_copies", "peeks",       "pictures"};

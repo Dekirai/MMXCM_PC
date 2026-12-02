@@ -22,17 +22,31 @@
 // only; everything else (2D that jumps, draws of another kind or size) is drawn as the last frame drew
 // it. A camera cut, a movie frame, a frame of another scene or too many vertices make the whole
 // picture the last frame's display copy.
+//
+// The matching of a frame with the one before (match) runs on a thread of its own: the display copy
+// hands it over and goes on (the rest of the display copy, VIWaitForRetrace's alarms and sound), and
+// whatever reads or records frames next waits for it (match_join; as a rule host_frame, which asks
+// whether the frame can be blended). It is CPU work on the two frames' records and match()'s own
+// buffers only, done with the main thread's floating-point control words, so its result is the
+// same as on the main thread; a job the thread has not started yet when it is needed is done by the
+// main thread itself (a busy PC).
 #include "platform/gx/gx_internal.h"
 #include "platform/gx/gx_present.h"
 
 #include "common/log.h"
+#include "platform/perf.h"
+
+#include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <emmintrin.h>
+#include <xmmintrin.h>
 #include <limits>
 #include <unordered_map>
 #include <vector>
@@ -187,6 +201,9 @@ bool same_bytes(const void* a, const void* b, size_t n) {
     return std::memcmp(p + i, q + i, n - i) == 0;
 }
 
+// Waits for the matching on its thread (or does it here when the thread has not started it).
+void match_join();
+
 u64 mix(u64 h, u64 v) {
     h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2);
     h *= 0xFF51AFD7ED558CCDull;
@@ -194,6 +211,7 @@ u64 mix(u64 h, u64 v) {
 }
 
 void begin_frame() {
+    match_join();
     if (!g_pending) return;
     g_pending = false;
     Frame& f = g_frames[g_rec];
@@ -713,6 +731,84 @@ void match(Frame& cur, const Frame& prev) {
     st.still = !cur.cut && st.moving == 0 && st.matched == st.draws && st.draws == prev.stats.draws;
 }
 
+// match() of the frame just recorded on its thread (see the top). state: kIdle, kQueued (handed
+// over), kRunning (taken by the thread or by match_join), kDone (the thread finished it). The
+// semaphores are never destroyed (the thread waits on them until the process ends).
+enum : int { kIdle, kQueued, kRunning, kDone };
+struct MatchJob {
+    SDL_Semaphore* go = nullptr;
+    SDL_Semaphore* done = nullptr;
+    bool started = false;  // the thread was made (or could not be: started with go == nullptr)
+    std::atomic<int> state{kIdle};
+    Frame* cur = nullptr;
+    const Frame* prev = nullptr;
+    unsigned mxcsr = 0;
+    u16 x87 = 0;
+};
+MatchJob g_job;
+
+int SDLCALL match_thread(void*) {
+    for (;;) {
+        SDL_WaitSemaphore(g_job.go);
+        int queued = kQueued;
+        if (!g_job.state.compare_exchange_strong(queued, kRunning)) continue;  // (match_join did it)
+        // the main thread's floating-point control words (rounding, precision, denormals)
+        _mm_setcsr(g_job.mxcsr);
+#if defined(_M_IX86)
+        u16 cw = g_job.x87;
+        __asm fldcw cw;
+#endif
+        match(*g_job.cur, *g_job.prev);
+        g_job.state.store(kDone);
+        SDL_SignalSemaphore(g_job.done);
+    }
+}
+
+// Hands match(cur, prev) to the thread (made on first use); without it, matches here.
+void match_start(Frame& cur, const Frame& prev) {
+    if (!g_job.started) {
+        g_job.started = true;
+        g_job.go = SDL_CreateSemaphore(0);
+        g_job.done = SDL_CreateSemaphore(0);
+        SDL_Thread* t = g_job.go && g_job.done ? SDL_CreateThread(match_thread, "interp match", nullptr) : nullptr;
+        if (t) {
+            SDL_DetachThread(t);
+            // (a job still running at the exit would read the frames while they are destroyed)
+            std::atexit([] { match_join(); });
+        } else {
+            log_warn("frame interpolation: no thread for the matching (%s); matching on the main thread", SDL_GetError());
+            g_job.go = nullptr;
+        }
+    }
+    if (!g_job.go) {
+        match(cur, prev);
+        return;
+    }
+    g_job.cur = &cur;
+    g_job.prev = &prev;
+    g_job.mxcsr = _mm_getcsr();
+#if defined(_M_IX86)
+    u16 cw;
+    __asm fnstcw cw;
+    g_job.x87 = cw;
+#endif
+    g_job.state.store(kQueued);
+    SDL_SignalSemaphore(g_job.go);
+}
+
+void match_join() {
+    if (g_job.state.load(std::memory_order_relaxed) == kIdle) return;
+    int queued = kQueued;
+    if (g_job.state.compare_exchange_strong(queued, kRunning)) {
+        // (the thread has not started it: done here)
+        match(*g_job.cur, *g_job.prev);
+    } else {
+        perf::Scope zone(perf::kMatchWait);
+        SDL_WaitSemaphore(g_job.done);
+    }
+    g_job.state.store(kIdle);
+}
+
 inline f32 lerp(f32 a, f32 b, f32 t) { return a + (b - a) * t; }
 
 void lerp_array(f32* out, const f32* a, const f32* b, int n, f32 t) {
@@ -848,6 +944,7 @@ void interp_draw(int primitive, const Vertex* v, int count) {
 }
 
 void interp_uploaded(int buf, u32 first, int n, bool placed) {
+    match_join();
     if (!g_opUploading) return;
     g_opUploading = false;
     Op& op = g_frames[g_rec].ops.back();
@@ -878,9 +975,10 @@ void interp_frame_end(bool cleared) {
     begin_frame();
     Frame& f = g_frames[g_rec];
     f.texFrame = texture_frame();
-    efb_save(f.end, cleared);
     f.complete = true;
-    match(f, g_frames[g_rec ^ 1]);
+    // (on its thread while the EFB is saved and the frame goes on; f.end is not read by match)
+    match_start(f, g_frames[g_rec ^ 1]);
+    efb_save(f.end, cleared);
     g_last = g_rec;
     g_rec ^= 1;
     g_pending = true;
@@ -890,6 +988,7 @@ void interp_frame_end(bool cleared) {
 }
 
 void interp_reset() {
+    match_join();
     for (Frame& f : g_frames) f.complete = false;
     g_last = -1;
     g_pending = true;
@@ -932,6 +1031,7 @@ void gx_interp_camera(const f32 (*view)[4]) {
 // ---------------------------------------------------------------- host side
 
 void gx_interp_enable(bool on) {
+    match_join();
     if (on == g_interpRecord) return;
     g_interpRecord = on;
     interp_reset();
@@ -966,9 +1066,13 @@ bool gx_interp_new_frame() {
     return n;
 }
 
-GxInterpStats gx_interp_stats() { return g_last >= 0 ? g_frames[g_last].stats : GxInterpStats{}; }
+GxInterpStats gx_interp_stats() {
+    match_join();
+    return g_last >= 0 ? g_frames[g_last].stats : GxInterpStats{};
+}
 
 bool gx_interp_blendable() {
+    match_join();
     // (between two frames only: the next record reuses the older frame's buffers)
     if (!g_interpRecord || g_last < 0 || !g_pending) return false;
     const Frame& cur = g_frames[g_last];
@@ -1138,6 +1242,7 @@ void photo_transform(State& s, const GxPhotoView& v) {
 }  // namespace
 
 GxPhotoInfo gx_photo_info() {
+    match_join();
     GxPhotoInfo info;
     // (between two frames only, as gx_interp_blendable)
     if (!g_interpRecord || g_last < 0 || !g_pending) return info;
