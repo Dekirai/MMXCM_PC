@@ -1711,7 +1711,11 @@ destination it saw away at the last frame with the same start value has no
 time left (`dispatch_notify`); loading a save in which a time is already
 over raises none, as the destination was not seen away before (a load
 passes through the title, where nothing is read). Nothing is written and no
-game function is called.
+game function is called. The one-shot cheat **Dispatches return now**
+(`cheats.cpp` `act_dispatch`) writes the same record: minutes (+4) = 0 for
+every destination in state 3, so `read` gives no time left (Over, "Back:
+open the dispatch menu ...") and `dispatch::frame` raises the notice for each
+one it saw away; both sides use these addresses and widths.
 
 `--test-dispatch F` is the test fixture (the one place that writes): at the
 first frame from F on where a game runs it takes a picture of the game's

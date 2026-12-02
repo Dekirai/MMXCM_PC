@@ -325,7 +325,8 @@ dispatch_names. What the units bring back is decided when they leave and is
 not shown, but the time is part of that roll: each unit that fails adds 5,
 3 or 1 minutes (slot 1, 2 or 3), so a longer time than usual for the same
 team and destination hints at failed units; items, zenny and level gains
-stay hidden. The tab only reads the game's memory.
+stay hidden. The tab only reads the game's memory. After the cheat
+"Dispatches return now" (below) every dispatch on its way shows as Back.
 
 Cheats
 ------

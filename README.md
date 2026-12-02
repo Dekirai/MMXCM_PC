@@ -827,7 +827,9 @@ fails adds 5, 3 or 1 minutes (slot 1, 2 or 3), so a longer time than usual
 for the same team and destination hints at failed units; items, zenny and
 level gains stay hidden. The tab only reads the game's memory while a game
 runs (not on the title or during a boss rush), so the game runs exactly as
-without it.
+without it. The Cheats tab's **Dispatches return now** sets the time of
+every dispatch on its way to 0: the Game tab then shows it as "Back: open
+the dispatch menu at the Hunter Base" at once, with the notice.
 
 ### Boss rush
 
@@ -1060,7 +1062,8 @@ inputs can (see below). Groups:
   walking and running only, the dash and scripted walks stay; random
   battles still come after the same distance); **Dispatches return now**
   (every team sent from the dispatch center is back at your next visit
-  there; what it found was decided when it left).
+  there; what it found was decided when it left; the Game tab shows it as
+  Back at once).
 - Original debug inputs: **Controller 2 debug** (`debug_controller2`, off
   by default). The game still holds its developers' test inputs for a
   second controller, but the released game never reads that controller, so
