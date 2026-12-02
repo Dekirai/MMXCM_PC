@@ -273,17 +273,6 @@ often you met and defeated it and where you met it first (save\lexicon.json;
 counted while achievements are tracked). Bosses are shown in gold; a search,
 an order and "Bosses only" help to find one. At another difficulty than
 Normal it also shows the life energy enemies have in battle.
-The Game tab (F1) lists the eight Mettaur dispatch destinations (from
-chapter 4 on, the dispatch center at the Hunter Base) with the game's own
-names: Locked ("???"), Available, Away with the time left (h:mm:ss),
-Back or Explored, and the units sent. The times count the game's own clock
-(the play time of its pause menu): they stop while the game is paused and
-run faster with fast-forward or a higher battle speed. When a time is over
-the tab says "Back: open the dispatch menu at the Hunter Base" (the game
-ends a dispatch only there) and a short notice shows while you play
-(dispatch_notify=0 turns it off). Names in English or the game's language:
-dispatch_names. What the units bring back stays a surprise; the tab only
-reads the game's memory.
 The boss rush (Extras, from the title screen) fights the story bosses in
 story order back to back with the party of your quick save or autosave
 (make one with F5 in the field), the bosses of the chapters that save has
@@ -320,6 +309,23 @@ The spoiler log is save\randomizer\<flags>.txt, such as
 MMXCMR1-0000D-W000C-1SK.txt (also "Show spoiler log" in the section); keep
 save\randomizer\saves.txt with your saves. Enemy strength, EXP and zenny:
 Gameplay, Difficulty.
+
+Mettaur dispatch timers
+-----------------------
+The Game tab (F1) lists the eight Mettaur dispatch destinations (from
+chapter 4 on, the dispatch center at the Hunter Base) with the game's own
+names: Locked ("???"), Available, Away with the time left (h:mm:ss),
+Back or Explored, and the units sent. The times count the game's own clock
+(the play time of its pause menu): they stop while the game is paused and
+run faster with fast-forward or a higher battle speed. When a time is over
+the tab says "Back: open the dispatch menu at the Hunter Base" (the game
+ends a dispatch only there) and a short notice shows while you play
+(dispatch_notify=0 turns it off). Names in English or the game's language:
+dispatch_names. What the units bring back is decided when they leave and is
+not shown, but the time is part of that roll: each unit that fails adds 5,
+3 or 1 minutes (slot 1, 2 or 3), so a longer time than usual for the same
+team and destination hints at failed units; items, zenny and level gains
+stay hidden. The tab only reads the game's memory.
 
 Cheats
 ------

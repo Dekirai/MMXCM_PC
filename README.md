@@ -822,7 +822,10 @@ bottom left says when a dispatch's time is over while you play
 names are in English or in the language the game runs in
 (`dispatch_names` = `english` / `game`); the program's own words stay
 English. What the units will bring back is decided by the game when they
-leave and is not shown. The tab only reads the game's memory while a game
+leave and is not shown, but the time is part of that roll: each unit that
+fails adds 5, 3 or 1 minutes (slot 1, 2 or 3), so a longer time than usual
+for the same team and destination hints at failed units; items, zenny and
+level gains stay hidden. The tab only reads the game's memory while a game
 runs (not on the title or during a boss rush), so the game runs exactly as
 without it.
 
@@ -1309,7 +1312,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-settings` | an automated run that still uses the settings menu keys of `settings.ini` and the overlay (never writes the file) |
 | `--test-save` | as `--test-settings`, but the menu and the exit write `settings.ini` as in a played run (to test the file round trip in a scratch folder) |
 | `--test-save-all` | as `--test-save`, and every key counts as changed: the exit writes each one as it was read (the whole file's round trip) |
-| `--open-settings N` | as `--test-settings`, and opens the settings menu after frame N for 120 paused frames: shows each page and writes its window picture as `settings_menu_<page>.png` (graphics, capture, keyboard, gamepad, hotkeys, audio, audio_end, gameplay, gameplay_end, gameplay_gba, about, about_end; `_end` is the page scrolled down, `gameplay_gba` the Gameplay page scrolled to the GBA radar), binds Tab to Walk and a controller's left shoulder to Z from synthetic events on the way (logged), then closes it. Then the pause key pauses the game with the fast-forward key held, the screenshot key saves a 4:3 picture into the screenshot folder, `settings_menu_paused.png` shows the "Paused" box, the fast-forward mark and the notification, and the pause key continues the game |
+| `--open-settings N` | as `--test-settings`, and opens the settings menu after frame N for 130 paused frames: shows each page and writes its window picture as `settings_menu_<page>.png` (graphics, capture, keyboard, gamepad, hotkeys, audio, audio_end, gameplay, gameplay_end, gameplay_gba, game, about, about_end; `_end` is the page scrolled down, `gameplay_gba` the Gameplay page scrolled to the GBA radar, `game` the Game tab with the running game's dispatches, or "No game runs" on the title), binds Tab to Walk and a controller's left shoulder to Z from synthetic events on the way (logged), then closes it. Then the pause key pauses the game with the fast-forward key held, the screenshot key saves a 4:3 picture into the screenshot folder, `settings_menu_paused.png` shows the "Paused" box, the fast-forward mark and the notification, and the pause key continues the game |
 | `--window-shot FILE` | write the window picture (picture options and overlay included) when the run ends |
 | `--glyphs SET` | the button prompt set for this run, also in automated runs (which otherwise always keep the game's own images): `automatic`, `gamecube`, `xbox`, `playstation`, `nintendo`, `keyboard`, or a controller family (`ps4`, `ps5`, `switch`, `switch2`, `wiiu`, ... as for `--test-pad-family`): that family's automatic prompts as the device used last |
 | `--glyph-sheet DIR` | writes every button image page (`gx_glyphs.cpp`) patched for every controller family with the default bindings, cropped and 4x (the help controller pages whole), as `DIR/<family>/<texture>[_<language>].png` (a file per language where the language's image or entries differ; `gamecube/` holds the originals), and quits |

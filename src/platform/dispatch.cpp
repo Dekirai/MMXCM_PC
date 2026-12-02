@@ -10,7 +10,8 @@
 // - one run record per destination at 0x804A2638 + 112 * d, valid while the state is 3 or 4:
 //   +0 u32 the play time when the units left, +4 s16 the duration in minutes, +71 + 2k s8 the unit
 //   id of slot k (-1 none). The rest of the record is the outcome, rolled when the units left
-//   (failed units, items, zenny, level gains): never read here.
+//   (failed units, items, zenny, level gains): never read here. The minutes include part of that
+//   roll (each failed unit adds 0x802FE220[3 + k]: 5 / 3 / 1 for slot 1 / 2 / 3; haken_data_set).
 // The game ends a dispatch only when its dispatch menu opens (make_haken): a destination in state 3
 // with (u32)(play time - start) / 3600 >= minutes turns to 4 there. So the time left is
 // minutes * 3600 - (u32)(play time - start) frames, and 0 means "back once the menu opens".

@@ -1682,7 +1682,17 @@ seconds; a dispatch whose time is over stays in state 3 ("Back: open the
 dispatch menu at the Hunter Base") until that menu opens. The outcome
 (failed units, items, zenny, level gains) is rolled in `haken_data_set` /
 `metto_lv_set` when the team leaves and sits in the same record: the tab
-reads only the start, the minutes and the unit ids. Names: destinations are
+reads only the start, the minutes and the unit ids. The minutes themselves
+include part of the roll, though: `haken_data_set` first rolls each unit's
+flag (+70 + 2k; 1 = failed: `disp_kekka` draws that unit grey with sprite
+498, `haken_result_add_metto` gives it no gains), then takes the
+destination's base time (`0x802FD5F0`), adds `0x802FE220[3 * t + k]` for
+each failed unit in slot k (t = the unit table's +4, 1 for all 24 units:
+5 / 3 / 1 minutes for slot 1 / 2 / 3) and subtracts the units' own values
+(unit record +12) and the work's +260, clamped >= 0. So a longer time than
+usual for the same team and destination hints at failed units; items, zenny
+and level gains stay hidden. Only hiding the exact time would avoid that,
+and the time is what the tab is for. Names: destinations are
 `namstage` 1..8, units `namspitm` 240 + id (the unit table at `0x802FDFB0`
 +0), through `discord_presence::game_name` in English or the game's
 language (`dispatch_names`).

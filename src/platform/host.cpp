@@ -1083,19 +1083,22 @@ void test_menu_frame() {
     case 88: shot("gameplay_end"); break;
     case 90: settings_menu::test_action("gameplay_gba"); break;
     case 98: shot("gameplay_gba"); break;
-    case 100: settings_menu::test_action("about"); break;
-    case 108: shot("about"); break;
-    case 110: settings_menu::test_action("about_end"); break;
+    // the Game tab: the dispatches of the running game, or "No game runs" on the title
+    case 100: settings_menu::test_action("game"); break;
+    case 108: shot("game"); break;
+    case 110: settings_menu::test_action("about"); break;
+    case 118: shot("about"); break;
+    case 120: settings_menu::test_action("about_end"); break;
     // --discord-test: Rich Presence switched off and on again as its checkbox does
-    case 112:
-    case 115:
+    case 122:
+    case 125:
         if (g_config.discordTest) {
-            settings::set("discord_presence", frame == 112 ? "0" : "1");
+            settings::set("discord_presence", frame == 122 ? "0" : "1");
             discord_presence::apply_settings();
         }
         break;
-    case 118: shot("about_end"); break;
-    case 120:
+    case 128: shot("about_end"); break;
+    case 130:
         // (an automated run never saves these)
         settings::set("screenshot_43", "1");
         settings::set("hotkey_pause", "Pause");
@@ -1104,9 +1107,9 @@ void test_menu_frame() {
         push_key(SDL_SCANCODE_PAUSE, SDLK_PAUSE, true);
         log_info("test: pause key and fast-forward key pressed");
         break;
-    case 126: push_key(SDL_SCANCODE_F12, SDLK_F12, true); break;
-    case 129: shot("paused"); break;
-    case 130:
+    case 136: push_key(SDL_SCANCODE_F12, SDLK_F12, true); break;
+    case 139: shot("paused"); break;
+    case 140:
         push_key(SDL_SCANCODE_F12, SDLK_F12, false);
         push_key(SDL_SCANCODE_TAB, SDLK_TAB, false);
         push_key(SDL_SCANCODE_PAUSE, SDLK_PAUSE, false);
