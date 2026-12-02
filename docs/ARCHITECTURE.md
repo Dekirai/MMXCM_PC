@@ -125,6 +125,20 @@ from real word stores, truncated word loads from real narrow loads, and the
 width of untyped data items. Functions that are not reconstructed yet are
 placeholders in `stubs_auto.cpp` that log their first use.
 
+Floating-point code follows the Gekko's rounding: the PowerPC's fused
+multiply-add forms go through `ppc_fmadd` and its relatives
+(`game/msl_math.h`), which round once like the console. Their
+`fused_madd` uses the FMA3 instruction when the CPU has it (`g_cpuFma3`:
+CPUID and the OS's AVX state, checked at start-up) and `std::fma` otherwise:
+the C runtime's `std::fma` is a software routine on 32-bit x86, about five
+times slower, and took a third of the sound phase (the reverb) and about a
+third of the game logic's time in the field. IEEE 754 defines the operation
+exactly, so both give the same bits; NaN results are rebuilt from the
+operands either way (`ppc_nan_result`, now only called for a NaN). Checked
+on 60 million random and special operand triples (no difference) and by the
+screenshots, frame interpolation counts and sound dumps of the regression
+runs.
+
 ## Timing
 
 `VIWaitForRetrace` paces the game at 59.94 fields per second (or not at all
