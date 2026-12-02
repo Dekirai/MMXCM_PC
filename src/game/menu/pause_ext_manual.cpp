@@ -216,6 +216,9 @@ void pause_ext_page(task_st* t) {
     disp_sprite(0, 0, 540, 0xFFFFFFFF, 18, -1, nullptr);   // top band
     disp_sprite(0, 368, 541, 0xFFFFFFFF, 18, 6, nullptr);  // bottom band
     sw_leftwin_move(w, 8, 12, 0);                          // slides in with Help's row: +28 from -290 to 24
+    // the offset before the input: B (back_to_list) puts the window at -290 for the list's slide-in,
+    // and the page's last frame stays where it was, as the game's Help page does
+    const s16 dx = static_cast<s16>(at<s16>(w, 28) - 24);
     if (!w[1] && !w[55]) {                                 // not closing, in place
         const u32 trig = g_pad[0].trig;
         if (trig & BTN_Y) {
@@ -231,9 +234,9 @@ void pause_ext_page(task_st* t) {
         }
     }
     const Page& page = kPages[g_page];
-    const s16 dx = static_cast<s16>(at<s16>(w, 28) - 24);
     page.draw(w, dx);
     disp_port_text(24, 20, *page.title);
-    disp_mes(528, 20, name2id("subgamen"), 360, 0, 255, 4);  // the game's "{B}: Back"
+    // the game's "{B}: Back" (sw_disp_caption draws Help's for page 8, so not on the frame B leaves it)
+    if (w[52] == kPauseExtEntry) disp_mes(528, 20, name2id("subgamen"), 360, 0, 255, 4);
     if (several_pages()) disp_port_text(24, 410, kSwitchHint);
 }
