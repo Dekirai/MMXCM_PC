@@ -208,7 +208,10 @@ Screenshots (F12) go to the folder screenshots next to the executable as
 MMXCM_PC_<date>_<time>.png (another folder can be chosen in the settings
 menu, Gameplay). The log is mmxcm.log; if the game ever stops with an
 error, that file has the details (MMXCM_PC.pdb next to the executable makes
-them readable) - please include it in a bug report.
+them readable) - please include it in a bug report. The next start keeps
+it as mmxcm.previous.log. Most crashes, and a freeze of 5 seconds or more,
+also write mmxcm_crash.dmp and mmxcm_crash.log (the log up to that moment):
+please include both files too.
 
 Legal
 -----

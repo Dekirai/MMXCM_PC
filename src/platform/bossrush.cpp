@@ -205,6 +205,17 @@ Tasks scan_tasks() {
     return r;
 }
 
+// Tests only (--test-bossrush F:win, --test-win): every enemy of the battle on screen keeps at
+// most 1 life energy, so the next hit defeats it.
+void weaken_enemies(const Tasks& k) {
+    const u32 work = static_cast<u32>(G<s32>(kBattleWork));
+    if (!k.core || k.core->func != battle_core || !work) return;
+    for (u32 i = 3; i < 7; ++i) {
+        const u32 u = work + kUnitSize * i;
+        if ((mem<u16>(u) & 1) && mem<s32>(u + 336) > 1) mem<s32>(u + 336) = 1;
+    }
+}
+
 bool end_func(TaskFunc f) {
     return f == battle_event_boss_out || f == battle_event_result_fin || f == battle_event_fin ||
            f == battle_event_s08_01 || f == battle_event_s10_09;
@@ -391,13 +402,7 @@ void running_frame() {
         r.sawCore = true;
         const TaskFunc func = k.core->func;
         const u32 work = static_cast<u32>(G<s32>(kBattleWork));
-        if (r.opt.autoWin && func == battle_core && work) {
-            // test only: every enemy keeps at most 1 life energy, so the next hit defeats it
-            for (u32 i = 3; i < 7; ++i) {
-                const u32 u = work + kUnitSize * i;
-                if ((mem<u16>(u) & 1) && mem<s32>(u + 336) > 1) mem<s32>(u + 336) = 1;
-            }
-        }
+        if (r.opt.autoWin) weaken_enemies(k);
         if (r.lost && r.lastFunc == battle_event_die && func == battle_core_init) {
             r.lost = r.decided = false;  // the game's retry: the run goes on, its time counts
             ++r.retries;
@@ -533,6 +538,8 @@ void init() {
 
 void frame() {
     const u32 now = host_frame_count();
+    if (host_config().testWin >= 0 && now >= static_cast<u32>(host_config().testWin) && g_state != State::kRunning)
+        weaken_enemies(scan_tasks());
     if (g_testFrame >= 0 && static_cast<int>(now) >= g_testFrame && g_state == State::kIdle && quicksave::title_idle()) {
         Options o = g_testOptions;
         o.slot = host_config().bossRushParty;

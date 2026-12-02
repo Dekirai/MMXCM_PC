@@ -418,9 +418,16 @@ s32 find_by_look(const Frame& cur, const Frame& prev, u32 i, bool& certain) {
     const LookRange inPrev = looks_of(prev, op.look), inCur = looks_of(cur, op.look);
     if (inPrev.size() == 0 || inPrev.size() > kMaxLookGroup || inCur.size() > kMaxLookGroup) return -1;
     const Nearest p = nearest(prev, inPrev, op.at);
+    // (no nearest draw: a place that is not a number, such as the transmission overlay's quads at
+    // an infinite depth after set_anten(0, -1), do_anten; the draw is not found)
+    if (p.op < 0) return -1;
     certain = p.d <= kSamePlace || (inPrev.size() == 1 && inCur.size() == 1);
     if (p.d <= kSamePlace) return p.op;  // (where it was)
     const Nearest c = nearest(cur, inCur, prev.ops[static_cast<size_t>(p.op)].at);
+    if (c.op < 0) {
+        certain = false;
+        return -1;
+    }
     if (place_distance(cur.ops[static_cast<size_t>(c.op)].at, op.at) > kSamePlace) return -1;
     if (p.d > kNearer * p.other || p.d > kNearer * c.other) return -1;
     return p.op;

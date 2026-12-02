@@ -7,10 +7,15 @@
 namespace {
 std::mutex g_log_mutex;
 FILE* g_log_file = nullptr;
+bool g_log_opened = false;
 
 void vlog(const char* level, const char* fmt, va_list args) {
     std::lock_guard<std::mutex> lock(g_log_mutex);
-    if (!g_log_file) {
+    if (!g_log_opened) {
+        // the log of the run before stays as mmxcm.previous.log (a crash's log survives the next start)
+        g_log_opened = true;
+        std::remove("mmxcm.previous.log");
+        std::rename("mmxcm.log", "mmxcm.previous.log");
         g_log_file = std::fopen("mmxcm.log", "w");
     }
     char buffer[2048];

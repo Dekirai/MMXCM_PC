@@ -848,7 +848,9 @@ void draw_about() {
                  "autosave.");
         path_row("Screenshots", host_screenshot_dir(), true, "Pictures of the screenshot key.");
         path_row("Log", host_log_dir(), true,
-                 "mmxcm.log: what the game did in its last run; please include it in a bug report.");
+                 "mmxcm.log: what the game does in this run; mmxcm.previous.log: the run before; mmxcm_crash.dmp "
+                 "and mmxcm_crash.log: the last crash or hang (a minidump and the log up to it). Please include "
+                 "them in a bug report.");
         const std::filesystem::path ini = settings::file();
         std::error_code ec;
         if (std::filesystem::exists(ini, ec)) path_row("Settings", ini, false, "settings.ini in a text editor.");

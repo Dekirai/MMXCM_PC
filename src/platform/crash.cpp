@@ -1,5 +1,6 @@
 // Unhandled exception reporter: writes the exception and a symbolized stack
-// trace to the log so crashes in reconstructed code can be located.
+// trace to the log so crashes in reconstructed code can be located, and for a
+// crash or hang a minidump with a copy of the log beside it.
 #include "platform/crash.h"
 
 #include "common/log.h"
@@ -9,8 +10,10 @@
 #include <windows.h>
 #include <dbghelp.h>
 
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
+#include <cwchar>
 #include <exception>
 #include <stdexcept>
 
@@ -20,14 +23,95 @@ namespace {
 void log_stack(HANDLE thread, CONTEXT ctx);
 bool g_noSymbols = false;  // MMXCM_NO_CRASH_HANDLER: leave DbgHelp to the sanitizer
 
+// The last crash or hang, next to mmxcm.log: a minidump (mmxcm_crash.dmp: every thread's stack
+// and registers and the memory they point to, for failures outside the game's own code, such as
+// drivers or other threads) and a copy of the log up to it (mmxcm_crash.log). The two are replaced
+// together, so they always belong to the same failure; mmxcm.log itself is kept for one start only
+// (mmxcm.previous.log, common/log.cpp). The paths are made at the start (the working directory then).
+wchar_t g_dumpPath[MAX_PATH + 32] = L"mmxcm_crash.dmp";
+wchar_t g_logPath[MAX_PATH + 32] = L"mmxcm.log";
+wchar_t g_crashLogPath[MAX_PATH + 32] = L"mmxcm_crash.log";
+DWORD g_mainThreadId = 0;
+
+// The exception codes of the dumps of failures without an exception (application codes).
+constexpr DWORD kDumpHang = 0xE04D0001;              // the main thread presents no frames (watchdog)
+constexpr DWORD kDumpTerminate = 0xE04D0002;         // an uncaught C++ exception on the main thread
+constexpr DWORD kDumpAbort = 0xE04D0003;             // abort(), also an uncaught C++ exception elsewhere
+constexpr DWORD kDumpInvalidParameter = 0xE04D0004;  // an invalid parameter of a C runtime function
+
+void make_paths() {
+    wchar_t dir[MAX_PATH];
+    const DWORD n = GetCurrentDirectoryW(MAX_PATH, dir);
+    if (!n || n >= MAX_PATH) return;  // (the names alone: the working directory at the failure)
+    const wchar_t* sep = dir[n - 1] == L'\\' || dir[n - 1] == L'/' ? L"" : L"\\";
+    std::swprintf(g_dumpPath, MAX_PATH + 32, L"%ls%lsmmxcm_crash.dmp", dir, sep);
+    std::swprintf(g_logPath, MAX_PATH + 32, L"%ls%lsmmxcm.log", dir, sep);
+    std::swprintf(g_crashLogPath, MAX_PATH + 32, L"%ls%lsmmxcm_crash.log", dir, sep);
+}
+
+// mmxcm.log as far as it is written, to mmxcm_crash.log (the log stays open for writing).
+void copy_log() {
+    const HANDLE in = CreateFileW(g_logPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                  nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (in == INVALID_HANDLE_VALUE) return;
+    const HANDLE out =
+        CreateFileW(g_crashLogPath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (out != INVALID_HANDLE_VALUE) {
+        static char buf[16384];
+        DWORD got = 0, put = 0;
+        while (ReadFile(in, buf, sizeof(buf), &got, nullptr) && got && WriteFile(out, buf, got, &put, nullptr)) {
+        }
+        CloseHandle(out);
+    }
+    CloseHandle(in);
+}
+
+// The minidump and the log copy. thread and ep: the failing thread and its exception (or the
+// place of a failure without one, write_minidump_here); what: "crash" or "hang" for the log.
+void write_minidump(const char* what, DWORD thread, EXCEPTION_POINTERS* ep) {
+    const HANDLE file =
+        CreateFileW(g_dumpPath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    bool ok = false;
+    DWORD error = 0;
+    if (file != INVALID_HANDLE_VALUE) {
+        MINIDUMP_EXCEPTION_INFORMATION info{thread, ep, FALSE};
+        const auto type = static_cast<MINIDUMP_TYPE>(MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithThreadInfo);
+        ok = MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), file, type, &info, nullptr, nullptr);
+        if (!ok) error = GetLastError();
+        CloseHandle(file);
+    } else {
+        error = GetLastError();
+    }
+    if (ok) log_error("%s: minidump written to mmxcm_crash.dmp, the log up to here to mmxcm_crash.log", what);
+    else log_error("%s: no minidump (error %lu), the log up to here in mmxcm_crash.log", what, error);
+    std::fflush(nullptr);
+    copy_log();
+}
+
+// A failure without an exception (terminate, abort, an invalid parameter): the dump shows the
+// calling thread at this place, under one of the kDump codes.
+void write_minidump_here(DWORD code) {
+    CONTEXT ctx{};
+    RtlCaptureContext(&ctx);
+    EXCEPTION_RECORD rec{};
+    rec.ExceptionCode = code;
+    rec.ExceptionAddress = reinterpret_cast<void*>(static_cast<uintptr_t>(ctx.Eip));
+    EXCEPTION_POINTERS ep{&rec, &ctx};
+    write_minidump("crash", GetCurrentThreadId(), &ep);
+}
+
 LONG WINAPI on_crash(EXCEPTION_POINTERS* ep) {
     const EXCEPTION_RECORD* er = ep->ExceptionRecord;
     log_error("crash: exception 0x%08lX at %p", er->ExceptionCode, er->ExceptionAddress);
     if (er->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && er->NumberParameters >= 2)
-        log_error("crash: %s address 0x%08llX", er->ExceptionInformation[0] ? "write to" : "read from",
+        log_error("crash: %s address 0x%08llX",
+                  er->ExceptionInformation[0] == 8   ? "code run at"
+                  : er->ExceptionInformation[0] != 0 ? "write to"
+                                                     : "read from",
                   static_cast<unsigned long long>(er->ExceptionInformation[1]));
     log_stack(GetCurrentThread(), *ep->ContextRecord);
     std::fflush(nullptr);
+    write_minidump("crash", GetCurrentThreadId(), ep);
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
@@ -71,8 +155,9 @@ void log_stack(HANDLE thread, CONTEXT ctx) {
 }
 
 // Hang watchdog: when the main thread stops presenting frames for a few
-// seconds, its current stack is written to the log (once per hang). It only
-// counts while switched on (crash_watch_frames), i.e. while the game runs.
+// seconds, its current stack is written to the log and a minidump is written
+// (once per hang). It only counts while switched on (crash_watch_frames), i.e.
+// while the game runs.
 HANDLE g_mainThread = nullptr;
 volatile LONG g_frameTick = 0;
 volatile LONG g_watching = 0;
@@ -99,6 +184,12 @@ DWORD WINAPI watchdog(LPVOID) {
             log_error("hang: no frame for %d s, main thread stack:", still);
             log_stack(g_mainThread, ctx);
             std::fflush(nullptr);
+            // a player ends a frozen game, too: the dump shows the main thread where it stands
+            EXCEPTION_RECORD rec{};
+            rec.ExceptionCode = kDumpHang;
+            rec.ExceptionAddress = reinterpret_cast<void*>(static_cast<uintptr_t>(ctx.Eip));
+            EXCEPTION_POINTERS ep{&rec, &ctx};
+            write_minidump("hang", g_mainThreadId, &ep);
         }
         ResumeThread(g_mainThread);
     }
@@ -214,8 +305,10 @@ bool describe_code_address(void* pc, char* out, unsigned size) {
 
 namespace {
 // Failures that end in __fastfail (0xC0000409) and bypass the exception
-// filter: an uncaught C++ exception (std::terminate -> abort) and invalid
-// CRT parameters. Log where they happened before the process ends.
+// filter: an uncaught C++ exception (std::terminate -> abort), abort() and
+// invalid CRT parameters. Log where they happened and write the minidump
+// before the process ends. (A __fastfail of its own, such as a /GS check or a
+// corrupted heap, ends the process at once: no log entry, no dump.)
 void log_here(const char* what) {
     log_error("%s", what);
     CONTEXT ctx{};
@@ -234,11 +327,21 @@ void on_terminate() {
     }
     log_error("crash: uncaught C++ exception: %s", what);
     log_here("crash: terminate called from:");
+    write_minidump_here(kDumpTerminate);
+    std::_Exit(3);
+}
+
+// abort(): also an uncaught C++ exception on another thread (the terminate handler is per thread,
+// on_terminate is the main thread's), which would end in __fastfail.
+void on_abort(int) {
+    log_here("crash: abort called from:");
+    write_minidump_here(kDumpAbort);
     std::_Exit(3);
 }
 
 void on_invalid_parameter(const wchar_t*, const wchar_t*, const wchar_t*, unsigned, uintptr_t) {
     log_here("crash: invalid parameter passed to a C runtime function:");
+    write_minidump_here(kDumpInvalidParameter);
     std::_Exit(3);
 }
 }  // namespace
@@ -251,7 +354,10 @@ void install_crash_handler() {
         g_noSymbols = true;
         return;
     }
+    make_paths();
+    g_mainThreadId = GetCurrentThreadId();
     std::set_terminate(on_terminate);
+    std::signal(SIGABRT, on_abort);
     _set_invalid_parameter_handler(on_invalid_parameter);
     SetUnhandledExceptionFilter(on_crash);
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &g_mainThread, 0, FALSE,

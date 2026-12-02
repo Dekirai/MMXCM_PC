@@ -1,4 +1,5 @@
-// Unhandled exception reporting (stack trace into the log).
+// Unhandled exception reporting (stack trace into the log; a crash or hang also writes
+// mmxcm_crash.dmp and mmxcm_crash.log, the log up to it).
 #pragma once
 
 void install_crash_handler();

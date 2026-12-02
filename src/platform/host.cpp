@@ -1904,6 +1904,15 @@ int main(int argc, char** argv) {
                 g_config.testBossRushCount = std::max(0, std::atoi(v.c_str() + n + 7));
             g_config.testSettings = true;  // (the results window is part of the overlay)
         }
+        else if (a == "--test-win") {
+            // F is a number; a switch in its place ("--test-win --test-settings") stays a switch
+            if (i + 1 < argc && std::strncmp(argv[i + 1], "--", 2) == 0) {
+                log_warn("--test-win without a frame number: from frame 0 on");
+                g_config.testWin = 0;
+            } else {
+                g_config.testWin = std::max(0, std::atoi(next().c_str()));
+            }
+        }
         else if (a == "--test-extras") {
             g_config.testExtras = std::atoi(next().c_str());
             g_config.testSettings = true;

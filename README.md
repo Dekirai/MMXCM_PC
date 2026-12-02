@@ -770,6 +770,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-load-entrance` | quick loads start at the area's entrance (`quick_load_position=entrance`) |
 | `--test-achievements` | as `--test-settings`; achievements and statistics are written to `save/achievements.json` and unlocks show their popup in an automated run (each popup's window picture is written as `achievement_<id>.png`), battles of the debug menus count, and `mmxcm.log` names every battle's end, Action Trigger, Hyper Mode and Final Strike |
 | `--test-bossrush F[:all][:win][:count=N]` | as `--test-settings`; after frame F, once the title screen waits, a boss rush starts with the party of `boss_rush_party` (`:all` every boss, whatever chapters the slot's save has cleared; `:win` keeps every enemy at 1 life energy, so one hit defeats it, for tests only; `:count=N` the first N bosses); each boss, the result and the splits are logged, the results window's picture is written as `bossrush_results.png` and the window closes |
+| `--test-win F` | test switch: from frame F on, the enemies of every battle (story, random, debug) keep at most 1 life energy, so one hit defeats them (for tests that have to get past a battle, such as an event battle followed by a cut scene; another switch in the place of F: from frame 0, with a warning in `mmxcm.log`) |
 | `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), then it closes |
 | `--window-shot-at F:FILE` | the window picture with the overlay after frame F (repeatable) |
 
@@ -778,7 +779,12 @@ autosave to `save/quick/`, the achievements and statistics to
 `save/achievements.json`, the boss rush's best times to
 `save/bossrush.json`) and the screenshot key's
 pictures to `screenshots/`; the log is written to
-`mmxcm.log`.
+`mmxcm.log` (the run before's log stays as `mmxcm.previous.log`). A crash
+(an exception, `std::terminate`, `abort`, an invalid C runtime parameter) or
+a hang (no frame for 5 seconds) also writes a minidump, `mmxcm_crash.dmp`,
+and the log up to it, `mmxcm_crash.log`; both are replaced together at the
+next one. Failures that Windows ends at once (`__fastfail`: a `/GS` check, a
+corrupted heap) leave neither.
 
 ## Documentation
 

@@ -197,6 +197,7 @@ struct HostConfig {
     bool testBossRushAll = false;   // ... with every boss, whatever the slot's chapter
     bool testBossRushWin = false;   // ... with the enemies kept at 1 life energy (tests only)
     int testBossRushCount = 0;      // ... :count=N: only the first N bosses (0: the whole list)
+    int testWin = -1;               // --test-win F: from frame F on, enemies keep at most 1 life energy (tests)
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
     std::vector<std::pair<int, std::string>> windowShotsAt;  // --window-shot-at F:FILE: window pictures
 };
