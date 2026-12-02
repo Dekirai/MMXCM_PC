@@ -87,7 +87,6 @@ struct HostConfig {
     int windowY = kNoWindowPos;
     bool discordPresence = true;         // Discord Rich Presence (discord_presence.h; never in automated runs)
     int discordNames = 0;                // names in the presence: 0 English, 1 the language the game runs in
-    bool discordCharacterImages = false; // small image of the party leader (art assets the player uploaded)
     // The Game Boy Advance radar (gba.h): how it is shown (0 off: no GBA connected, 1 a picture in a
     // corner of the game picture, 2 a second window), the controller socket of the GBA (2..4), the
     // corner picture's corner (0 top left, 1 top right, 2 bottom left, 3 bottom right), size (0

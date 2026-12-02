@@ -381,8 +381,7 @@ plays:
   `dvd_timing`). The game reads both while it runs, so a change applies the
   next time it starts.
 - Discord: Rich Presence on or off (`discord_presence`), the language of the
-  names in it (`discord_names`), the party leader's small image
-  (`discord_character_images`) and the connection status; see below.
+  names in it (`discord_names`) and the connection status; see below.
 - Game Boy Advance radar: off, a picture in a corner of the game or a second
   window, and how it looks and sounds; see below. Unlike the other options
   it changes the game as a GBA on a controller socket does on the console:
@@ -647,17 +646,17 @@ example "Chapter 1: Infiltrate Giga City!"):
 | --- | --- | --- |
 | Logos, title | Starting the game / Title screen | |
 | Opening movie | Watching the opening movie | |
-| Field | Lagrano Ruins - Entrance Hall | Chapter 1 · X Lv 12 · X, Zero, Axl |
+| Field | Lagrano Ruins - Entrance Hall | Chapter 1 · Lv. 12 · X, Zero, Axl |
 | Field menu, map, shop, save | Central Tower - Command Room | In the menu · Chapter 5 (Looking at the map, Shopping, Saving the game) |
-| Battle | In battle - Lagrano Ruins | Chapter 1 · X Lv 12 · X, Zero, Axl |
-| Boss battle | Boss battle vs. Silver Horn | Chapter 3 · X Lv 20 · X, Zero, Massimo |
+| Battle | In battle - Lagrano Ruins | Chapter 1 · Lv. 12 · X, Zero, Axl |
+| Boss battle | Boss battle vs. Silver Horn | Chapter 3 · Lv. 20 · X, Zero, Massimo |
 | Cutscene | Watching a cutscene | Chapter 1 · Lagrano Ruins |
-| Chapter title / clear | Chapter 3: The Paper Hero / Chapter 3 cleared | X Lv 20 · X, Zero, Massimo |
+| Chapter title / clear | Chapter 3: The Paper Hero / Chapter 3 cleared | Lv. 20 · X, Zero, Massimo |
 | Other | On the world map, Watching the ending, Watching the credits, Game over | |
 
 The area and stage names are the ones of the game's own area banner, the
 boss is the event battle's boss, the party is the active battle party (the
-first three) with the leader's level. Loads and transitions shorter than
+first three) after the leader's level. Loads and transitions shorter than
 about a second keep the previous text. `settings.ini` keys (Gameplay tab,
 Discord):
 
@@ -667,9 +666,6 @@ Discord):
 - `discord_names` (`english`, default, or `game`): the area, stage and boss
   names and the chapter titles in English or in the language the game runs
   in. The other words are always English.
-- `discord_character_images` (0, default): 1 adds a small round image of the
-  party leader. Discord shows it only once the application has those images
-  (below).
 
 The presence is visible on the Discord profile while Discord's activity
 sharing is on (Discord: User Settings, Activity Privacy, "Share my
@@ -679,21 +675,8 @@ anybody's Discord profile; `--discord-test --discord-pipe NAME` runs the
 client against a test server instead (Command line).
 
 The Discord application (ID `1575242104056184992`, named "Mega Man X Command
-Mission" in the Developer Portal) has one art asset, `logo`. For the
-character images its owner uploads them once:
-
-1. Open https://discord.com/developers/applications/1575242104056184992/rich-presence/assets
-   (Rich Presence, Art Assets) signed in with the account that owns the
-   application.
-2. Add each image (PNG, JPEG or WebP; 1024×1024 recommended, 512×512 at
-   least) with its key as the name: `x`, `zero`, `axl`, `spider`, `massimo`,
-   `marino`, `cinnamon` (keys are lower case; the game sends these names).
-3. Save. New assets can take a few minutes until Discord shows them.
-4. Set `discord_character_images=1` (or tick "Character images" in the
-   Gameplay tab).
-
-Nothing else is needed: Rich Presence over the local pipe needs no OAuth,
-redirect URL or approval.
+Mission" in the Developer Portal) has one art asset, `logo`. Rich Presence
+over the local pipe needs no OAuth, redirect URL or approval.
 
 ### Controls
 

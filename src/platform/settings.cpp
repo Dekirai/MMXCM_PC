@@ -543,11 +543,6 @@ const Entry kEntries[] = {
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"english", "game"}, c.discordNames); },
      [](const HostConfig& c) { return std::string(c.discordNames == 1 ? "game" : "english"); }},
-    {{"discord_character_images", "0",
-      "Discord presence: a small image of the party leader (upload the art assets x, zero, axl, spider, massimo, "
-      "marino and cinnamon to the Discord application first).",
-      Apply::Live, true},
-     BOOL_KEY(discordCharacterImages)},
     // ---- the Game Boy Advance treasure radar (gba.h); off, no GBA is connected
     {{"gba_radar", "off",
       "Game Boy Advance treasure radar: off (no GBA connected), overlay (a picture in a corner of the game) or "

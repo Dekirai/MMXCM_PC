@@ -776,9 +776,6 @@ void draw_gameplay() {
         row("Names", namesTip);
         static const char* const names[] = {"English", "Game language"};
         if (combo("##discordnames", c.discordNames, names, 2, namesTip)) settings::changed("discord_names");
-        checkbox("Character images", "##discordimages", c.discordCharacterImages, "discord_character_images",
-                 "A small image of the party leader next to the logo. Discord shows it only once the game's Discord "
-                 "application has the images x, zero, axl, spider, massimo, marino and cinnamon.");
         const char* statusTip = "Connected: Discord shows the presence. Discord not running: the game connects as soon "
                                 "as Discord starts.";
         row("Status", statusTip);
@@ -798,7 +795,7 @@ void reset_gameplay() {
     reset_keys({"battle_speed", "text_speed", "ff_mode", "ff_speed", "pause_on_focus_loss", "autosave",
                 "autosave_interval", "quick_load_position", "screenshot_folder", "screenshot_43", "show_fps",
                 "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",
-                "discord_names", "discord_character_images", "gba_radar", "gba_port", "gba_overlay_corner",
+                "discord_names", "gba_radar", "gba_port", "gba_overlay_corner",
                 "gba_overlay_scale", "gba_overlay_opacity", "gba_overlay_anchor", "gba_overlay_field_only",
                 "gba_window_on_top", "gba_sound", "gba_volume"});
     discord_presence::apply_settings();

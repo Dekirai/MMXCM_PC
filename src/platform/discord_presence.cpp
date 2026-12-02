@@ -55,10 +55,8 @@ struct Names {
 };
 Names g_names[3];  // English, French, German: common{E,F,G}.arc
 
-// The playable characters by id (namplay 0..6, the same in every language) and the art asset keys
-// of their small images (discord_character_images).
+// The playable characters by id (namplay 0..6, the same in every language).
 const char* const kCharacters[7] = {"X", "Zero", "Spider", "Massimo", "Marino", "Cinnamon", "Axl"};
-const char* const kCharacterImages[7] = {"x", "zero", "spider", "massimo", "marino", "cinnamon", "axl"};
 
 // The chapter titles (s_title textures title1..title10 of s_title{E,F,G}.arc).
 const char* const kChapterTitles[3][10] = {
@@ -320,17 +318,13 @@ std::string boss_name(const Names& n, s32 mode2) {
 
 std::string chapter_label(int chapter) { return chapter == 10 ? "Final Chapter" : "Chapter " + std::to_string(chapter); }
 
-// "X Lv 12 · X, Zero, Axl"
+// "Lv. 12 · X, Zero, Axl": the leader's level, then the fighting party (the first three)
 std::string party_text(const std::vector<Member>& party) {
     if (party.empty()) return {};
-    std::string s = kCharacters[party[0].id];
-    if (party[0].level >= 1 && party[0].level <= 99) s += " Lv " + std::to_string(party[0].level);
-    if (party.size() >= 2) {
-        std::string names;
-        for (size_t i = 0; i < party.size() && i < 3; ++i) names = join(names, kCharacters[party[i].id], ", ");
-        s += kDot + names;
-    }
-    return s;
+    std::string names;
+    for (size_t i = 0; i < party.size() && i < 3; ++i) names = join(names, kCharacters[party[i].id], ", ");
+    const int level = party[0].level;
+    return level >= 1 && level <= 99 ? join("Lv. " + std::to_string(level), names) : names;
 }
 
 // ---------------------------------------------------------------- the presence
@@ -382,11 +376,6 @@ std::optional<discord::Presence> build() {
     const int chapter = g_scenario >= 1 && g_scenario <= 10 ? g_scenario : 0;
     const std::string chapterLine = chapter ? chapter_label(chapter) : std::string();
     if (chapter) p.largeText = chapter_label(chapter) + ": " + kChapterTitles[lang][chapter - 1];
-    if (c.discordCharacterImages && !party.empty()) {
-        p.smallImage = kCharacterImages[party[0].id];
-        p.smallText = kCharacters[party[0].id];
-        if (party[0].level >= 1 && party[0].level <= 99) p.smallText += " Lv " + std::to_string(party[0].level);
-    }
     const s32 mode2 = g_gameMode2;
     switch (g_gameMode) {
     case 0: {  // chapter title (s_title): g_gameMode2 is the chapter
