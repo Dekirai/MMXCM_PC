@@ -500,6 +500,36 @@ void GXTexCoord1x16(u16 index) { feed_index(index); }
 void GXTexCoord1x8(u8 index) { feed_index(index); }
 void GXMatrixIndex1x8(u8 index) { feed_index(index); }
 
+namespace {
+// gx_index_vertices for whole vertices from the first attribute on: each attribute's loader in
+// turn, then the next vertex, the primitive drawn after its last one (as feed_index and advance).
+template <bool BE>
+void index_vertices(const s16* t, int stride, const u8* map, int vertices) {
+    const int n = a.activeCount;
+    for (int v = 0; v < vertices; ++v, t += stride) {
+        for (int k = 0; k < n; ++k) {
+            const AttrLoad& d = a.load[k];
+            const u16 index = BE ? rd16(&t[map[k]]) : static_cast<u16>(t[map[k]]);
+            d.fn(d, *a.cur, index);
+        }
+        ++a.cur;
+        ++a.done;
+        if (--a.remaining == 0) render_draw(a.primitive, a.batch.data(), static_cast<int>(a.done));
+    }
+}
+}  // namespace
+
+void gx_index_vertices(const s16* tuples, int stride, const u8* map, int attrs, int vertices, bool be) {
+    if (a.cursor == 0 && attrs == a.activeCount && vertices <= a.remaining && a.activeCount > 0) {
+        if (be) index_vertices<true>(tuples, stride, map, vertices);
+        else index_vertices<false>(tuples, stride, map, vertices);
+        return;
+    }
+    // (anything else: the calls one by one)
+    for (int v = 0; v < vertices; ++v, tuples += stride)
+        for (int k = 0; k < attrs; ++k) feed_index(be ? rd16(&tuples[map[k]]) : static_cast<u16>(tuples[map[k]]));
+}
+
 // --------------------------------------------------------------- transform
 
 void GXSetProjection(const Mtx44 m, int type) {

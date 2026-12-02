@@ -628,10 +628,10 @@ void draw_poly(void* data, s32 type, s16 count) {
         GXSetVtxDesc(GX_VA_CLR0, GX_INDEX16);
         GXSetVtxDesc(GX_VA_TEX0, GX_INDEX16);
         GXBegin(GX_TRIANGLES, 0, static_cast<u16>(3 * count));
-        for (int i = 0; i < count * 3; ++i, ix += 3) {
-            GXPosition1x16(u(ix[0]));
-            GXColor1x16(u(ix[1]));
-            GXTexCoord1x16(u(ix[2]));
+        {
+            // (port: GXPosition1x16(ix[0]), GXColor1x16(ix[1]), GXTexCoord1x16(ix[2]) per vertex)
+            static const u8 map[3] = {0, 1, 2};
+            gx_index_vertices(ix, 3, map, 3, count * 3, be);
         }
         break;
     case 1:  // indexed triangles: position (+normal of the same index), color, texcoord
@@ -641,11 +641,11 @@ void draw_poly(void* data, s32 type, s16 count) {
         GXSetVtxDesc(GX_VA_CLR0, GX_INDEX16);
         GXSetVtxDesc(GX_VA_TEX0, GX_INDEX16);
         GXBegin(GX_TRIANGLES, 0, static_cast<u16>(3 * count));
-        for (int i = 0; i < count * 3; ++i, ix += 3) {
-            GXPosition1x16(u(ix[0]));
-            GXNormal1x16(u(ix[0]));
-            GXColor1x16(u(ix[1]));
-            GXTexCoord1x16(u(ix[2]));
+        {
+            // (port: GXPosition1x16(ix[0]), GXNormal1x16(ix[0]), GXColor1x16(ix[1]),
+            // GXTexCoord1x16(ix[2]) per vertex)
+            static const u8 map[4] = {0, 0, 1, 2};
+            gx_index_vertices(ix, 3, map, 4, count * 3, be);
         }
         break;
     case 2:  // indexed triangles: position (+normal), texcoord
@@ -654,10 +654,10 @@ void draw_poly(void* data, s32 type, s16 count) {
         GXSetVtxDesc(GX_VA_NRM, GX_INDEX16);
         GXSetVtxDesc(GX_VA_TEX0, GX_INDEX16);
         GXBegin(GX_TRIANGLES, 0, static_cast<u16>(3 * count));
-        for (int i = 0; i < count * 3; ++i, ix += 2) {
-            GXPosition1x16(u(ix[0]));
-            GXNormal1x16(u(ix[0]));
-            GXTexCoord1x16(u(ix[1]));
+        {
+            // (port: GXPosition1x16(ix[0]), GXNormal1x16(ix[0]), GXTexCoord1x16(ix[1]) per vertex)
+            static const u8 map[3] = {0, 0, 1};
+            gx_index_vertices(ix, 2, map, 3, count * 3, be);
         }
         break;
     case 3:  // indexed triangles: position, color 0, texcoord
@@ -750,7 +750,10 @@ void draw_poly(void* data, s32 type, s16 count) {
         GXClearVtxDesc();
         GXSetVtxDesc(GX_VA_POS, GX_INDEX16);
         GXBegin(GX_TRIANGLES, 0, static_cast<u16>(3 * count));
-        for (int i = 0; i < count * 3; ++i, ix += 2) GXPosition1x16(u(ix[0]));
+        {
+            static const u8 map[1] = {0};  // (port: GXPosition1x16(ix[0]) per vertex)
+            gx_index_vertices(ix, 2, map, 1, count * 3, be);
+        }
         break;
     default: return;
     }

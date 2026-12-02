@@ -95,6 +95,11 @@ void GXTexCoord2s16(s16 s, s16 t);
 void GXTexCoord1x16(u16 index);
 void GXTexCoord1x8(u8 index);
 void GXMatrixIndex1x8(u8 index);
+// Port extension: `vertices` vertices of the open primitive from tuples of `stride` 16-bit indices,
+// the same as the GX*1x16 call of each attribute of the vertex description in turn: attribute k
+// (in GX_VA order, `attrs` of them) takes element map[k] of its tuple, big-endian indices when
+// `be`. One call for the whole primitive instead of one per attribute and vertex.
+void gx_index_vertices(const s16* tuples, int stride, const u8* map, int attrs, int vertices, bool be);
 
 // Transform
 void GXSetProjection(const Mtx44 mtx, int type);

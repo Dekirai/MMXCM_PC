@@ -189,7 +189,14 @@ array; the same arithmetic as a generic reader) and the vertices are
 assembled in place in slots reused from one primitive to the next: each
 attribute call writes its attribute's fields in full, and only the field
 groups an earlier primitive wrote and this one does not are put back to their
-defaults. Draws write their GL vertices straight into persistent mapped
+defaults. `draw_poly`'s indexed triangles (types 0, 1, 2 and 7) hand the whole
+primitive to `gx_index_vertices` (a port extension: tuples of 16-bit indices
+and which element of a tuple each attribute takes), which runs each
+attribute's loader in turn for each vertex as the `GX*1x16` calls would (the
+same loaders, order and end of the primitive; any other state, such as a
+vertex already begun, takes the calls one by one): one call a primitive
+instead of one per attribute and vertex, about 0.4 ms a frame less in the
+field. Draws write their GL vertices straight into persistent mapped
 buffers when the driver has them (OpenGL 4.4 / `ARB_buffer_storage`): a ring
 of 2^18 vertices in 8 segments, each with a fence waited for when the writing
 comes back to it and set once every draw that reads it is queued (when the
