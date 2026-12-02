@@ -253,8 +253,11 @@ Axl's, Spider's, Massimo's, Marino's and Cinnamon's mini games, the armour
 forms, and the Final Strike from the target choice to the end of its timer;
 not the intro before the presses or the attack after them), each of the
 game's frames is shown at once, as without the option. In-between pictures
-resume after the presses; the frame of latency comes back over 8 frames,
-so the picture neither jumps nor stands still. The menu's "Action Triggers"
+resume after the presses and the frame of latency comes back over about 8
+frames: in those the pictures still step mostly at the game's frame rate
+while the in-between motion grows back (7/8 of the speed on average over a
+frame), so the picture never goes backwards and moves no less smoothly
+than without the option. The menu's "Action Triggers"
 row under Frame interpolation (`frame_interpolation_timed_inputs`, `off` by
 default) set to On keeps them on there too. An
 in-between picture that would still be drawn or shown when the game's next

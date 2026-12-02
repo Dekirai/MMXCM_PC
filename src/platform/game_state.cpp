@@ -25,11 +25,12 @@ const TaskFunc kTimedInput[] = {pl00_act_trg, pl01_act_trg, pl02_act_trg, pl03_a
 
 // The input phases of those tasks (frame_interpolation_timed_inputs): the steps (task +0x18) in which
 // they read the controller, not the intro before them (the camera moving in, the mini game's frame
-// sliding in) and not the attack after them. Action Triggers: X waits for A (step 2) and charges
-// while A is held (3), Zero's commands (4), Axl's target presses (3), Spider's cards (3), Massimo's
-// gauge (3), Marino's stick (4), Cinnamon's buttons (4), the armour forms of X (pl07: 2 and 3,
-// pl08: 3) and Zero (pl09: 3). The Final Strike: target choice and attack presses while its timer
-// runs (step 1; step 2 counts the results).
+// sliding in) and not the attack after them. Action Triggers (plNN = character id: 0 X, 1 Zero,
+// 2 Spider, 3 Massimo, 4 Marino, 5 Cinnamon, 6 Axl): X waits for A (pl00: step 2) and charges while
+// A is held (3), Zero's commands (pl01: 4), Spider's cards (pl02: 3), Massimo's gauge (pl03: 3),
+// Marino's presses (pl04: 3), Cinnamon's stick (pl05: 4), Axl's buttons (pl06: 4), the armour forms
+// of X (pl07: 2 and 3, pl08: 3) and Zero (pl09: 3). The Final Strike: target choice and attack
+// presses while its timer runs (step 1; step 2 counts the results).
 struct InputPhase {
     TaskFunc func;
     s8 from, ends;  // the first step with presses and the first one after them

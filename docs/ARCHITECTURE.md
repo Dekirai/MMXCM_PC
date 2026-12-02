@@ -677,12 +677,20 @@ the task's steps line up with the `off for now ... at frame N` / `on ...
 before). Coming back, the picture would have to stand still for a frame to
 get its frame of latency back; instead `g_interpEase` starts at 1 and falls
 by 1/8 with each new frame, and each picture's blend position a becomes
-ease + (1 - ease) × a: the first frame is shown at once and held as before,
-the next ones move at 7/8 of their speed towards their frame until the
-latency is back (in the X test the picture's time on the frames' time line
-grew 14.6, then 0.9 ms a picture, evening out to 6.9 ms within 8 frames, never
-backwards). The pacing is untouched: no early release while off, the clock and
-the frames' times stay as scheduled. Off while fast-forwarding (the record is dropped and
+ease + (1 - ease) × a: the first frame is shown at once and held as before.
+For about 8 frames after that the pictures still step mostly at the game's
+frame rate: at each new frame the picture jumps ease (7/8, 6/8, ...) of a
+frame ahead, and within the frame it moves at only 1 - ease of the speed, so
+the in-between motion grows back from 1/8 to the full speed. Over a whole
+frame the picture moves at 7/8 of the speed on average, which wins back 1/8
+of a frame of latency each frame. Measured with `--interp-log` at 144 Hz (the
+picture's time on the frames' time line from one picture to the next): X's
+Action Trigger 14.6, then 0.9 ms; an Action Trigger of the party battle with
+Marino and Cinnamon (`marino_cinnamon_at`) 15.3, 0.9, 13.8, 1.7, 12.2, 2.6,
+2.6, 11.5 ms, even 6.9 ms steps after about 8 frames. Never backwards, and
+after that first frame never held for a whole frame, so no worse than without
+frame interpolation. The pacing is untouched: no early release while off, the
+clock and the frames' times stay as scheduled. Off while fast-forwarding (the record is dropped and
 starts again after it), with `--turbo`, and when the game's rate reaches the picture rate (battle_speed
 300 at 144 Hz); switching the option off drops the record, its buffers and
 the in-between display copy.
