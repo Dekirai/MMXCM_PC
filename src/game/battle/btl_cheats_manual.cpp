@@ -10,7 +10,8 @@
 // (platform/cheats.cpp run()) cover the rest; their exceptions are listed there.
 //
 // Battle work (G<s32>(0x805ABDF8), native): units of 43896 bytes, 0..2 the party and 3..6 the
-// enemies; +336 life energy. +614552 the event battle's flags (bit 0: no escape).
+// enemies; +336 life energy. +614552 the event battle's flags (bit 0: no escape). +1921728 + 4 *
+// unit: a combo's damage per target, which btl_damage sums while +1921720 is set.
 #include "game/battle/battle.h"
 
 #include "common/log.h"
@@ -50,7 +51,20 @@ s32 cheat_damage(s32 target, s32 damage, s32 flags) {
     }
     const int percent = c.cheatPartyDamage;
     if (percent == 100 || percent == 0) return damage;  // (0: one-hit kills, cheat_damage_apply)
-    return scale(damage, percent, kDamageMax);
+    // Only a hit (flag 1: the damage is applied) is scaled. A call with flag 2 alone shows the total
+    // of a combo (the Action Triggers of Zero and X's armours, a Final Strike): the sum at +1921728
+    // + 4 * target, to which btl_damage added each hit after this function scaled it.
+    if (!(flags & 1)) {
+        if (c.automated)
+            log_info("cheats: enemy %d (unit %d) combo total %d shown as it is (its hits were scaled; frame %u)",
+                     static_cast<int>(mem<s16>(unit(target) + 2)), target, damage, host_frame_count());
+        return damage;
+    }
+    const s32 scaled = scale(damage, percent, kDamageMax);
+    if (c.automated)
+        log_info("cheats: enemy %d (unit %d) hit %d -> %d (damage %d %%, frame %u)",
+                 static_cast<int>(mem<s16>(unit(target) + 2)), target, damage, scaled, percent, host_frame_count());
+    return scaled;
 }
 
 void cheat_damage_apply(s32 target, s32 damage) {

@@ -405,9 +405,9 @@ void running_frame() {
         r.easier = true;
         log_info("boss rush: easier than normal difficulty: this run counts for no achievement");
     }
-    if (!r.cheated && cheats::active()) {
+    if (!r.cheated && achievements::game_cheated()) {  // (a cheat on, or the saved game was made with one)
         r.cheated = true;
-        log_info("boss rush: a cheat is on: no best times for this run");
+        log_info("boss rush: a cheat is on or the saved game was made with one: no best times for this run");
     }
     const Tasks k = scan_tasks();
     r.inGame = k.gamemain != nullptr;
@@ -540,8 +540,9 @@ void draw_results(float dpi) {
         else if (r.notOriginal)
             ImGui::TextColored(menu_ui::kWarnColor, "Not at Normal difficulty: these times are not kept as best times.");
         if (r.cheated)
-            ImGui::TextColored(menu_ui::kWarnColor, "A cheat was on: these times are not kept as best times and the "
-                                                    "run unlocks no achievements.");
+            ImGui::TextColored(menu_ui::kWarnColor, "A cheat was on, or the saved game was made with one: these "
+                                                    "times are not kept as best times and the run unlocks no "
+                                                    "achievements.");
         ImGui::Spacing();
         const ImVec2 button(120.0f * dpi, 0.0f);
         if (ImGui::Button("Retry", button)) {

@@ -60,6 +60,17 @@ void boss_rush_progress(const RushResult& r);
 // boss only then (or once a rush or the chosen save got there).
 bool story_boss_seen(int battle, int chapter);
 
+// The cheat lock: a cheat is on, or was on or used in the game played (also in the game that made
+// the save it was loaded from). Nothing unlocks and the statistics do not count meanwhile.
+bool game_cheated();
+// Saves of a game with a cheat (save/cheat_saves.txt, per place as the randomizer's saves.txt):
+// a memory card write (sdk/card.cpp CARDWriteAsync), a quick save or autosave (quicksave.cpp, the
+// slot image as written: XOR 0x5A), and a game loaded from a save's master work area (0x1898
+// bytes: set_load_data, New Game+'s source slot), which a recorded save marks.
+void card_written(const std::string& file, int32_t offset, const void* data, int32_t length);
+void quick_saved(int slot, const uint8_t* image);
+void save_loaded(const uint8_t* master, const char* what);
+
 // --test-achievements: the achievement ids unlocked so far (test log).
 std::string unlocked_list();
 

@@ -328,10 +328,12 @@ game ask first): full heal, party level +1 / +10 / to 99, 10 full sub tanks,
 9,999,999 zenny or Force Metal Energy, all items, Force Metals, weapons and
 sub weapons (key items are never touched), dispatched teams back now.
 While any cheat is on, and in a game where one was on or used until you
-load a save or start a new game with every cheat off, achievements do not
-unlock and their statistics do not count; the boss rush keeps no best
-times. A save made after a cheat keeps what it changed: keep a copy of the
-save folder or save to another slot first.
+load a save made without a cheat or start a new game with every cheat off,
+achievements do not unlock and their statistics do not count; the boss
+rush keeps no best times. A save made after a cheat keeps what it changed
+and the mark (save\cheat_saves.txt): loading it, a boss rush or a New
+Game+ from it counts as a game with a cheat. Keep a copy of the save folder
+or save to another slot first.
 The folder cheats (Action Replay and Gecko code files of earlier versions)
 is not read any more; you can delete it.
 

@@ -5,6 +5,7 @@
 #include "platform/sdk/dolphin.h"
 
 #include "common/log.h"
+#include "platform/achievements.h"
 #include "platform/host.h"
 #include "platform/randomizer.h"
 
@@ -265,6 +266,7 @@ s32 CARDWriteAsync(CARDFileInfo* info, const void* addr, s32 length, s32 offset,
     std::memcpy(f->data.data() + offset, addr, static_cast<size_t>(length));
     save_file(*f);
     randomizer::card_written(f->name, offset, addr, length);  // (a randomized game's save is recorded)
+    achievements::card_written(f->name, offset, addr, length);  // (so is the save of a game with a cheat)
     // writes the sectors, then the directory (the file's modification time)
     return finish(0, CARD_RESULT_READY, cb, 0, round_up(static_cast<u64>(length), kBlockSize) + kBlockSize);
 }

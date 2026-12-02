@@ -663,9 +663,11 @@ void draw_tab() {
                        "Cheats change your game. The buttons change it for good once you save: keep a copy of the save "
                        "folder, or save to another slot first.");
     ImGui::TextColored(kWarnColor,
-                       "While any cheat is on, and in a game where one was used until you load a save or start a new "
-                       "game with every cheat off, achievements do not unlock and their statistics do not count; a "
-                       "boss rush keeps no best times. A save made after a cheat keeps what the cheat changed.");
+                       "While any cheat is on, and in a game where one was used until you load a save made without a "
+                       "cheat or start a new game with every cheat off, achievements do not unlock and their "
+                       "statistics do not count; a boss rush keeps no best times. A save made after a cheat keeps "
+                       "what the cheat changed and the mark: loading it (or a boss rush or New Game+ from it) counts "
+                       "as a game with a cheat.");
     ImGui::PopTextWrapPos();
     const HostConfig& cfg = host_config();
     if (cfg.automated && !cfg.testSettings) ImGui::TextDisabled("(Automated run: the remembered cheats are not used.)");
@@ -683,7 +685,10 @@ void draw_tab() {
     if (onCount) ImGui::TextColored(kWarnColor, "%d cheat%s on", onCount, onCount == 1 ? "" : "s");
     else ImGui::TextDisabled("No cheat on");
     ImGui::PushTextWrapPos(0.0f);
-    if (!blocker.empty())
+    // (save_blocker's general reason, e.g. on the title screen, only repeats the rule: no "now")
+    if (blocker == "only possible while you walk in the field")
+        ImGui::TextDisabled("The buttons work while Mega Man X walks freely in the field.");
+    else if (!blocker.empty())
         ImGui::TextDisabled("The buttons work while Mega Man X walks freely in the field (now: %s).", blocker.c_str());
     else
         ImGui::TextDisabled("The buttons work now (Mega Man X walks freely in the field).");

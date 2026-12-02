@@ -31,6 +31,7 @@
 #include "game/game.h"
 #include "game/memory.h"
 #include "game/subsystems.h"
+#include "platform/bossrush.h"
 #include "platform/cheats.h"
 #include "platform/difficulty.h"
 #include "platform/discord_presence.h"
@@ -49,6 +50,7 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <fstream>
 #include <map>
 #include <set>
 #include <string>
@@ -396,12 +398,93 @@ f32 g_lastX = 0, g_lastZ = 0;
 s32 g_lastArea = -1;
 // A cheat was on or used in the game played: what it did (levels, zenny, items...) stays in the
 // game's memory after it is switched off, so the game stays marked until it is left for the title
-// (a save loaded, a new game, a quick load) with every cheat off.
+// (a save loaded, a new game, a quick load) with every cheat off. A save made meanwhile is recorded
+// (save/cheat_saves.txt), and loading it marks its game again.
 bool g_cheatGame = false;
 
 // The statistics that unlock achievements do not count and nothing unlocks: a cheat is on, or was
 // on in the game played.
 bool cheat_blocks() { return g_cheatGame || cheats::active(); }
+
+// ---------------------------------------------------------------- saves of a game with a cheat
+
+// save/cheat_saves.txt: "<place> <FNV-1a 64 of the saved master work area>" per line, one per place
+// a game with a cheat saved to: "quick", "auto" and "card<N>" (memory card slot N), the places of
+// save/randomizer/saves.txt. A save replaces its place's line; a save of a game without a cheat
+// removes it, unless its bytes are those of a recorded save (a copy keeps the mark). So the file
+// holds at most a line per place, and nothing is written before a game with a cheat saves.
+constexpr u32 kMasterSize = 0x1898;  // the master work area set_load_data copies
+constexpr s32 kCardSlots = 0x4000;   // the first slot's offset in "RockmanX CM"
+constexpr s32 kCardSlotSize = 0x2000;
+constexpr const char* kCardFile = "RockmanX CM";
+
+std::map<std::string, u64> g_cheatSaves;  // per place
+bool g_cheatSavesRead = false;
+// The save just loaded is recorded: g_cheatGame holds over the frames without gamemain until its game
+// starts (a quick load passes the title).
+bool g_loadMark = false;
+
+fs::path cheat_saves_path() { return host_save_dir() / "cheat_saves.txt"; }
+
+u64 fnv64(const u8* p, size_t n) {
+    u64 h = 0xCBF29CE484222325ull;
+    for (size_t i = 0; i < n; ++i) h = (h ^ p[i]) * 0x100000001B3ull;
+    return h;
+}
+
+bool cheat_place(const std::string& p) {
+    if (p == "quick" || p == "auto") return true;
+    return p.size() > 4 && p.size() <= 6 && p.rfind("card", 0) == 0 &&
+           std::all_of(p.begin() + 4, p.end(), [](char c) { return c >= '0' && c <= '9'; });
+}
+
+void read_cheat_saves() {
+    if (g_cheatSavesRead) return;
+    g_cheatSavesRead = true;
+    std::ifstream f(cheat_saves_path());
+    std::string line;
+    while (std::getline(f, line)) {
+        char place[16] = {};
+        unsigned long long hash = 0;
+        if (std::sscanf(line.c_str(), "%15s %llx", place, &hash) == 2 && cheat_place(place)) g_cheatSaves[place] = hash;
+    }
+    if (!g_cheatSaves.empty()) log_info("achievements: cheat marks of %zu save places read", g_cheatSaves.size());
+}
+
+bool cheat_save_known(u64 hash) {
+    for (const auto& [place, h] : g_cheatSaves)
+        if (h == hash) return true;
+    return false;
+}
+
+// A save was written to `place`: its line is set (a game with a cheat), kept for a copy of such a
+// save, or removed. The file is written only where the achievements file is (not in automated
+// runs, unless --test-achievements); the records in memory count all the same.
+void remember_save(const std::string& place, const u8* master, const char* what) {
+    read_cheat_saves();
+    const u64 hash = fnv64(master, kMasterSize);
+    const bool cheated = cheat_blocks() || cheat_save_known(hash);
+    const auto it = g_cheatSaves.find(place);
+    if (!cheated) {
+        if (it == g_cheatSaves.end()) return;  // (no cheat, and no record to forget)
+        g_cheatSaves.erase(it);
+        log_info("achievements: %s of a game without a cheat: the old cheat mark of %s removed", what, place.c_str());
+    } else {
+        if (it != g_cheatSaves.end() && it->second == hash) return;
+        g_cheatSaves[place] = hash;
+        log_info("achievements: %s of a game with a cheat: %s marked (%016llX)", what, place.c_str(),
+                 static_cast<unsigned long long>(hash));
+    }
+    if (!g_canWrite) return;
+    std::string text;
+    char b[48];
+    for (const auto& [p, h] : g_cheatSaves) {
+        std::snprintf(b, sizeof(b), "%s %016llX\n", p.c_str(), static_cast<unsigned long long>(h));
+        text += b;
+    }
+    std::string error;
+    if (!mini_json::write_file(cheat_saves_path(), text, error)) log_warn("achievements: %s", error.c_str());
+}
 
 std::string now_text() {
     const std::time_t t = std::time(nullptr);
@@ -1026,8 +1109,11 @@ void frame() {
     const bool story = k.gamemain && !debugBoot && !g_rushActive;
     // a new game, a loaded save or a quick load starts the zenny baseline over
     if (!k.gamemain || !g_hadGamemain) g_zennyValid = false;
-    // ... and, with every cheat off, a game without a cheat
-    if (!k.gamemain && g_cheatGame && !cheats::active()) {
+    // (the game of a save made with a cheat has started: g_cheatGame carries its mark from here)
+    if (k.gamemain && !g_hadGamemain) g_loadMark = false;
+    // ... and, with every cheat off, a game without a cheat (not during a boss rush: its battles
+    // are the chosen save's game)
+    if (!k.gamemain && g_cheatGame && !cheats::active() && !g_loadMark && !g_rushActive) {
         g_cheatGame = false;
         log_info("achievements: every cheat off and the game left: achievements count again (frame %u)",
                  host_frame_count());
@@ -1139,10 +1225,12 @@ void draw_achievements() {
     else if (cheats::active())
         ImGui::TextColored(kWarnColor, "A cheat is on (Cheats tab): nothing unlocks and the statistics behind the "
                                        "achievements do not count, in this game also after every cheat is off (until "
-                                       "you load a save or start a new game).");
+                                       "you load a save made without a cheat or start a new game; saves made now "
+                                       "keep the mark).");
     else if (g_cheatGame)
-        ImGui::TextColored(kWarnColor, "A cheat was on in this game: nothing unlocks and the statistics behind the "
-                                       "achievements do not count until you load a save or start a new game.");
+        ImGui::TextColored(kWarnColor, "A cheat was on in this game, or in the game that made the save you loaded: "
+                                       "nothing unlocks and the statistics behind the achievements do not count "
+                                       "until you load a save made without a cheat or start a new game.");
     if (host_config().achievements && !difficulty::fights_not_easier())
         ImGui::TextColored(kWarnColor, "Difficulty %s is easier than Normal: a story boss without damage or in less "
                                        "than 90 seconds and the boss rush unlock no achievements.",
@@ -1306,6 +1394,43 @@ void set_boss_rush_active(bool active) {
         g_stats.rushRuns += 1;
         g_dirty = true;
     }
+}
+
+bool game_cheated() { return cheat_blocks(); }
+
+void save_loaded(const uint8_t* master, const char* what) {
+    if (bossrush::active()) {  // (the rush's way back to the title: no game is loaded)
+        g_loadMark = false;
+        return;
+    }
+    read_cheat_saves();
+    const bool marked = cheat_save_known(fnv64(master, kMasterSize));
+    g_loadMark = marked;
+    if (marked) {
+        g_cheatGame = true;
+        log_info("achievements: %s was made in a game with a cheat: nothing unlocks in this game (frame %u)", what,
+                 host_frame_count());
+    } else if (g_cheatGame && !cheats::active()) {
+        g_cheatGame = false;
+        log_info("achievements: %s has no cheat mark: achievements count again (frame %u)", what, host_frame_count());
+    }
+}
+
+void card_written(const std::string& file, int32_t offset, const void* data, int32_t length) {
+    if (file != kCardFile || length < static_cast<s32>(kMasterSize) || offset < kCardSlots ||
+        (offset - kCardSlots) % kCardSlotSize != 0)
+        return;
+    std::vector<u8> master(static_cast<const u8*>(data), static_cast<const u8*>(data) + kMasterSize);
+    for (u8& b : master) b ^= 0x5A;
+    const int slot = (offset - kCardSlots) / kCardSlotSize + 1;
+    const std::string what = "memory card slot " + std::to_string(slot);
+    remember_save("card" + std::to_string(slot), master.data(), what.c_str());
+}
+
+void quick_saved(int slot, const uint8_t* image) {
+    std::vector<u8> master(image, image + kMasterSize);
+    for (u8& b : master) b ^= 0x5A;
+    remember_save(slot == 1 ? "auto" : "quick", master.data(), slot == 1 ? "autosave" : "quick save");
 }
 
 float boss_rows_y() { return g_bossRowsY; }

@@ -1714,7 +1714,11 @@ places:
   writes game memory while its cheat is off. `btl_damage`:
   `v5 = cheat_damage(a1, v5, a4)` after the controller 2 debug rule (party
   target and damage > 0 with `cheat_invincible`: 0; enemy target:
-  `damage * percent / 100`, at most 99999, the damage display's cap) and
+  `damage * percent / 100`, at most 99999, the damage display's cap, only
+  for a hit, flag 1: a call with flag 2 alone shows a combo's total, the
+  sum at `+1921728 + 4 * target` that `btl_damage` built from the hits
+  already scaled, so Zero's and X's armours' Action Triggers and the Final
+  Strike show it as it is; before, it was scaled twice) and
   `cheat_damage_apply(a1, v5)` first in the branch that applies the damage
   (one-hit kills: an enemy's LE above the damage is set to the damage, so
   the hit takes it to 0 with the real number shown and the per-phase
@@ -1773,16 +1777,36 @@ down in `cheats::run()`), so `achievements::frame()` sets `g_cheatGame` and
 a running boss rush sets `Run::cheated` even when the action ran while the
 menu paused the game. `achievements.cpp` keeps `g_cheatGame` until a frame
 without gamemain (the title: a save loaded, a new game, a quick load) with
-every cheat off. While `cheat_blocks()` (`g_cheatGame` or a cheat on)
+every cheat off (not while a boss rush runs). While `cheat_blocks()` (`g_cheatGame` or a cheat on)
 holds, `check_unlocks` and `boss_rush_progress` return at once,
 `story_sample` counts only play time and distance (the zenny baseline still
 follows, so cheated zenny never counts later; the Force Metal sample is
 skipped too), and a battle is not counted (`Battle::cheated`, `counted`
 false: no win, loss, flight, enemy, boss, Action Trigger, Hyper Mode or
 Final Strike). A save written meanwhile carries the cheat's effects (levels,
-Force Metals obtained = Data library bits 500+id...); it is not marked. A
-boss rush with a cheat on at any point keeps no best times and reports
-nothing to the achievements (`Run::cheated`).
+Force Metals obtained = Data library bits 500+id...), so it is marked
+outside the game's data, as the randomizer marks its saves:
+`save/cheat_saves.txt` holds `<place> <FNV-1a 64 of the saved master work
+area>` per line for the places `quick`, `auto` and `card<N>`.
+`achievements::card_written` (from `CARDWriteAsync`, a write of
+`RockmanX CM` at `0x4000 + slot * 0x2000`, XOR 0x5A undone) and
+`achievements::quick_saved` (the quick save and autosave writer) set the
+place's line while `cheat_blocks()` holds or the bytes are those of a
+recorded save (a copy), and remove it otherwise; nothing is written while
+nothing changes (so never at the defaults), and the file only where the
+achievements file is written (automated runs keep the records in memory,
+`--test-achievements` writes). `achievements::save_loaded` runs from the
+`set_load_data` hook (`btl_randomizer_manual.cpp`: the memory card's load,
+a quick load, the boss rush's start; the rush's way back, while
+`bossrush::active()`, is no game) and from New Game+'s `apply` with the
+source slot: a recorded save sets `g_cheatGame` and `g_loadMark`, which
+keeps it over the title frames of a quick load until `gamemain` starts;
+any other save clears `g_cheatGame` unless a cheat is on. An event flag
+was not used for the mark: event scripts on the disc name flags by number,
+and a card save would carry a bit the original never sets. Saves made
+before this record existed are not marked. A boss rush with a cheat on at
+any point, or from a recorded save (`achievements::game_cheated()`), keeps
+no best times and reports nothing to the achievements (`Run::cheated`).
 
 Older versions read Action Replay / Gecko code files from `cheats/` beside
 the executable (`enabled.ini`); nothing reads that folder now (the log

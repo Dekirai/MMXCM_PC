@@ -37,6 +37,7 @@
 #include "game/game.h"
 #include "game/memory.h"
 #include "game/sound.h"
+#include "platform/achievements.h"
 #include "platform/host.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
@@ -273,6 +274,7 @@ bool title_start() {
 void apply() {
     if (g_image.size() != kMasterSize) return;
     const u8* m = g_image.data();
+    achievements::save_loaded(m, "the New Game+ source save");  // (its cheat mark carries over)
     auto copy = [&](u32 addr, u32 end) { std::memcpy(&G<u8>(addr), m + off(addr), end - addr); };
     // the new game's party (X), before the copy
     const u8 newCount = mem<u8>(kPartyList);

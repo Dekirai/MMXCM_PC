@@ -984,8 +984,9 @@ original game.
 
 The Cheats tab (F1) offers the port's own cheats. Each one uses the game's
 own functions or values the game itself can produce (its limits stay), so
-none touches the story's progress (event flags), the location or the party
-list. Groups:
+none of the cheats in the groups Battle to Field touches the story's
+progress (event flags), the location or the party list; the original debug
+inputs can (see below). Groups:
 
 - Battle: **Invincible party** (`cheat_invincible`: party members take no
   damage, the numbers show 0, and are immune to instant death; healing
@@ -1046,14 +1047,18 @@ change your game ask first. All off, Reset tab and Reset all switch every
 cheat off; what a button did stays.
 
 While any cheat is on, and in a game where one was on or used until you
-load a save or start a new game with every cheat off, nothing unlocks and
-the statistics behind the achievements (battles, enemies, bosses, levels,
-zenny, chapters, party, treasures, Force Metals, game overs, Action
-Triggers...) do not count; play time and distance do. A save made after a
-cheat keeps what it changed (levels, items, zenny...): keep a copy of
-`save/`, or save to another slot first. A boss rush during which a cheat
-was on keeps no best times and counts for no achievement; the Extras and
-Cheats tabs say so.
+load a save made without a cheat or start a new game with every cheat off,
+nothing unlocks and the statistics behind the achievements (battles,
+enemies, bosses, levels, zenny, chapters, party, treasures, Force Metals,
+game overs, Action Triggers...) do not count; play time and distance do.
+A save made after a cheat keeps what it changed (levels, items, zenny...):
+keep a copy of `save/`, or save to another slot first. Such a save also
+keeps the mark (memory card slots, quick save and autosave alike; the port
+notes them in `save/cheat_saves.txt`): loading it, a boss rush with its
+party or a New Game+ from it counts as a game with a cheat. Saving over the
+slot from a game without a cheat removes the mark. A boss rush during which
+a cheat was on keeps no best times and counts for no achievement; the
+Extras and Cheats tabs say so.
 
 Already in the settings and not cheats: Gameplay, Difficulty (no random
 battles, the enemies' strength, EXP and zenny), battle speed, text speed
@@ -1243,7 +1248,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |
 | `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |
 | `--ar FILE` | Action Replay codes in Dolphin's text format (`$Name`, then `XXXXXXXX YYYYYYYY` lines), run every frame like Dolphin does; for comparison runs against Dolphin |
-| `--cheat NAME[=VALUE][,...]` | test switch: built-in cheats on for this run, also in automated runs (which otherwise keep them off): `invincible`, `damage=2` / `4` / `10` / `kill` (alone: kill), `infinite_we`, `unlimited_hyper`, `status_immune`, `always_escape`, `no_fm_overload`, `rewards=2` / `5` / `10` (alone: 10), `always_drop`, `always_steal`, `sub_tanks_full`, `walk_speed=1.5` / `walk_speed=2` (alone: 2), `debug_controller2`. `mmxcm.log` names each change the battle cheats make (`cheats:`: enemies' drop and steal chances, one-hit kills, the results, an escape, the overload level; in automated runs also each hit the party does not take) |
+| `--cheat NAME[=VALUE][,...]` | test switch: built-in cheats on for this run, also in automated runs (which otherwise keep them off): `invincible`, `damage=2` / `4` / `10` / `kill` (alone: kill), `infinite_we`, `unlimited_hyper`, `status_immune`, `always_escape`, `no_fm_overload`, `rewards=2` / `5` / `10` (alone: 10), `always_drop`, `always_steal`, `sub_tanks_full`, `walk_speed=1.5` / `walk_speed=2` (alone: 2), `debug_controller2`. `mmxcm.log` names each change the battle cheats make (`cheats:`: enemies' drop and steal chances, one-hit kills, the results, an escape, the overload level; in automated runs also each hit the party does not take and each enemy hit `damage` scales, with the combo totals shown as they are) |
 | `--test-cheat-action F:NAME[@F2][,...]` | test switch: after frame F the one-shot cheats run in order, each at the first frame Mega Man X walks freely in the field (and not before frame F2): `heal`, `level1`, `level10`, `level99`, `sub_tanks`, `zenny`, `fm_energy`, `items`, `force_metals`, `weapons`, `sub_weapons`, `dispatch`; `state` only logs. The log (`test: cheats state`) shows zenny, Force Metal Energy, sub tanks, the party's levels, EXP and life energy, the item lists, the dispatches and the cheat lock before and after each one |
 | `--test-cheats F` | as `--test-settings`; after frame F the settings menu opens at the Cheats tab: window pictures `cheats_top.png`, `cheats_middle.png`, `cheats_end.png`, the party level button's confirmation `cheats_confirm.png`, the Extras tab's notes `cheats_extras.png` and `cheats_bossrush.png`, then All off and `cheats_off.png`, then it closes |
 | `--debug-text`, `--trace-tasks N`, `--trace-draw N`, `--trace-gx N` | development diagnostics (`--trace-gx`: every GX draw of frame N with its blend, TEV and colour state in `mmxcm.log`) |

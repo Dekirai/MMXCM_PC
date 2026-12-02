@@ -9,6 +9,7 @@
 #include "game/memory.h"
 #include "game/sound.h"
 #include "game/subsystems.h"
+#include "platform/achievements.h"
 #include "platform/discord_presence.h"
 #include "platform/host.h"
 #include "platform/overlay.h"
@@ -478,6 +479,7 @@ bool save_now(Slot kind) {
     }
     g_info[kind].read = false;
     randomizer::quick_saved(kind, img.slot.data());
+    achievements::quick_saved(kind, img.slot.data());
     log_info("quick save: %s written to %s (frame %u): %s", kSlotNames[kind], utf8(slot_path(kind)).c_str(),
              host_frame_count(), state_text().c_str());
     overlay::notify("%s: %s", kind == kAuto ? "Autosaved" : "Quick saved", summary(h).c_str());
