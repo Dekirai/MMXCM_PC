@@ -35,7 +35,9 @@ bool g_menuOpen = false;
 bool g_closeRequested = false;
 bool g_built = false;       // frame() built draw data for this present
 bool g_couldClose = false;  // the last menu frame had no open popup or active item: Escape / B close
-float g_dpi = 1.0f;
+float g_display = 1.0f;  // the window's display scale
+float g_dpi = 1.0f;      // the overlay's scale: the display's times menu_scale
+bool g_rescale = false;  // menu_scale changed: the style follows before the next frame
 void (*g_dialogDraw)(float) = nullptr;  // open_dialog: a window of its own instead of the settings menu
 void (*g_dialogClosed)() = nullptr;
 
@@ -190,13 +192,15 @@ bool init(SDL_Window* window, void* glContext) {
     font.SizePixels = kFontSize;
     io.Fonts->AddFontDefaultVector(&font);
     g_window = window;
-    g_dpi = SDL_GetWindowDisplayScale(window);
-    if (g_dpi <= 0.0f) g_dpi = 1.0f;
+    g_display = SDL_GetWindowDisplayScale(window);
+    if (g_display <= 0.0f) g_display = 1.0f;
+    g_dpi = g_display * std::clamp(host_config().menuScale, 100, 200) / 100.0f;
     apply_style();
     g_enabled = true;
     if (host_config().menuHint)
         add_toast("Press F1 (or Back on a controller, Z + Start on a GameCube controller) for settings", kHintMs, true);
-    log_info("overlay: enabled (Dear ImGui %s, display scale %.2f)", IMGUI_VERSION, g_dpi);
+    log_info("overlay: enabled (Dear ImGui %s, display scale %.2f, menu scale %d %%)", IMGUI_VERSION, g_display,
+             host_config().menuScale);
     return true;
 }
 
@@ -245,12 +249,15 @@ bool capture_event(const SDL_Event& ev) {
 void display_scale_changed() {
     if (!g_enabled) return;
     const float dpi = SDL_GetWindowDisplayScale(g_window);
-    if (dpi <= 0.0f || dpi == g_dpi) return;
-    g_dpi = dpi;
+    if (dpi <= 0.0f || dpi == g_display) return;
+    g_display = dpi;
+    g_dpi = g_display * std::clamp(host_config().menuScale, 100, 200) / 100.0f;
     apply_style();
 }
 
 bool menu_open() { return g_menuOpen; }
+
+void menu_scale_changed() { g_rescale = true; }
 
 void open_menu() {
     if (!g_enabled || g_menuOpen) return;
@@ -367,6 +374,11 @@ void frame() {
     const bool extra = achievements::popup_visible() || bossrush::hud_visible();
     if (!g_menuOpen && !host_config().showFps && g_toasts.empty() && !status && !extra) return;
     if (g_menuOpen && !g_dialogDraw) controls_menu::before_frame();
+    if (g_rescale) {  // (between two ImGui frames)
+        g_rescale = false;
+        g_dpi = g_display * std::clamp(host_config().menuScale, 100, 200) / 100.0f;
+        apply_style();
+    }
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();

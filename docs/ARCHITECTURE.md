@@ -696,6 +696,37 @@ shown (`gx_tag_messages` from the archive loader; checked against the
 original codes before every write, restored for the GameCube set). File
 loads drop the tags of the memory they overwrite (`gx_invalidate_memory`).
 
+### Accessibility
+
+`platform/accessibility.cpp` holds the three options of the Graphics tab's
+Accessibility section. The colour vision filter is one 3x3 matrix in the
+window's present pass (`gx_render.cpp` `present_pass`, the uniform rows
+`uColor`, before gamma and brightness; `PresentOptions::colorFilter` sends
+the output through the pass instead of the plain blit): daltonize, `I + E (I
+- S)`, with S the dichromat simulation of Machado, Oliveira and Fernandes
+(2009, full severity) and E the shift of the 2005 daltonize (the red error
+into green and blue), blended with the identity by the strength. Grey stays
+grey (each row of S sums to 1). The menu size scales the overlay: the
+style's sizes and `FontScaleDpi` take the display scale times `menu_scale`
+(`overlay::menu_scale_changed` applies it before the next ImGui frame).
+
+Reduced flashing works in the game's own panel drawer: fades (`fade_proc`),
+flashes (`flash_proc`) and every `disp_panel` (the full-screen panels of
+cut-scene scripts, chapter titles, `eparts073`, `eparts289`, `effect466`...)
+end in `mdlware_draw.cpp` `draw_panel`, which draws one quad with the white
+texture under `set_render_state(blend)`. With `reduce_flashing=1`,
+`accessibility::limit_flash` lowers the colour of a panel that covers the
+whole 640x448 screen and brightens it: alpha blend (18, 19) with a colour
+whose brightest channel is at least 0x40 gets at most alpha 51; additive
+(20, 21) gets its colour scaled so its brightest channel is at most 51.
+Darkening panels (fades to black, the battle's 0xC0 dimming, blend 22/23),
+opaque ones and smaller panels keep their colour. Off, `draw_panel` reads
+the flag and nothing else, so the game's pictures are bit-identical. Effects
+made of particles or EFB copies (shots, sparks, the encounter swirl, glare)
+are not panels and stay. The opening's lightning (frames 1149..1157 of
+`work/in_intro.txt`: additive grey 0x96 falling to 0x46) is the reference
+scene.
+
 ### Random encounters and difficulty
 
 `encounter_rate`, `difficulty` and its custom values live in `HostConfig`;

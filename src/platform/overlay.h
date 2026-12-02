@@ -22,6 +22,8 @@ bool handle_event(const SDL_Event& ev);
 // when it was taken.
 bool capture_event(const SDL_Event& ev);
 void display_scale_changed();
+// menu_scale changed (settings menu): the overlay's size and font follow from its next frame on.
+void menu_scale_changed();
 
 bool menu_open();
 void open_menu();

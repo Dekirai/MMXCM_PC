@@ -127,7 +127,8 @@ std::string mode_text(const SDL_DisplayMode& m) {
 const char* const kGraphicsKeys[] = {"fullscreen", "fullscreen_mode", "fullscreen_resolution", "width", "height",
                                      "vsync", "frame_interpolation", "frame_interpolation_rate", "scale", "stretch",
                                      "integer_scale", "widescreen", "widescreen_hud", "screen_filter", "brightness",
-                                     "gamma", "anisotropy", "msaa", "deflicker"};
+                                     "gamma", "anisotropy", "msaa", "deflicker", "color_filter",
+                                     "color_filter_strength", "menu_scale", "reduce_flashing"};
 
 void reset_graphics() {
     HostConfig& c = host_config();
@@ -143,6 +144,7 @@ void reset_graphics() {
     host_request(kRequestDisplayMode | kRequestWindowSize | kRequestWidescreen);
     gx_set_anisotropy(c.anisotropy);
     gx_set_display_filter(c.deflicker);
+    overlay::menu_scale_changed();
 }
 
 void draw_display() {
@@ -525,11 +527,55 @@ void draw_picture() {
     ImGui::EndTable();
 }
 
+// Accessibility (accessibility.h): colour vision filter, menu size, reduced flashing.
+void draw_accessibility() {
+    HostConfig& c = host_config();
+    if (!begin_options("accessibility")) return;
+    const char* filterTip = "Shifts the colours that look alike with a colour vision deficiency into colours "
+                            "that can be told apart (daltonize): protanopia (red-blind), deuteranopia "
+                            "(green-blind), tritanopia (blue-blind). Only the picture in the window, not "
+                            "screenshots or this menu.";
+    row("Colour vision filter", filterTip);
+    static const char* const filters[] = {"Off", "Protanopia (red)", "Deuteranopia (green)", "Tritanopia (blue)"};
+    if (combo("##colorfilter", c.colorFilter, filters, 4, filterTip)) settings::changed("color_filter");
+
+    const char* strengthTip = "How strongly the filter shifts the colours: lower values suit a milder colour "
+                              "vision deficiency (protanomaly, deuteranomaly, tritanomaly).";
+    row("Filter strength", strengthTip);
+    ImGui::BeginDisabled(c.colorFilter == 0);
+    if (ImGui::SliderInt("##colorfilterstrength", &c.colorFilterStrength, 10, 100, "%d %%",
+                         ImGuiSliderFlags_AlwaysClamp))
+        settings::changed("color_filter_strength");
+    ImGui::EndDisabled();
+    tip(strengthTip);
+
+    const char* scaleTip = "The size of this menu and the other on-screen boxes (frame rate, notices, popups) "
+                           "with their text, on top of the display's own scale.";
+    row("Menu size", scaleTip);
+    static const char* const scales[] = {"100 %", "125 %", "150 %", "175 %", "200 %"};
+    int scaleIndex = std::clamp((c.menuScale - 100 + 12) / 25, 0, 4);
+    if (combo("##menuscale", scaleIndex, scales, 5, scaleTip)) {
+        c.menuScale = 100 + 25 * scaleIndex;
+        settings::changed("menu_scale");
+        overlay::menu_scale_changed();
+    }
+
+    const char* flashTip = "Dims the game's full-screen flashes (white and coloured flashes, fades to white) to a "
+                           "fifth of their full strength at most, for players sensitive to flashing light. Fades to black, "
+                           "the battle's dimming and the effects drawn on characters stay as they are.";
+    row("Reduced flashing", flashTip);
+    if (ImGui::Checkbox("##reduceflashing", &c.reduceFlashing)) settings::changed("reduce_flashing");
+    tip(flashTip);
+    ImGui::EndTable();
+}
+
 void draw_graphics() {
     ImGui::SeparatorText("Display");
     draw_display();
     ImGui::SeparatorText("Picture");
     draw_picture();
+    ImGui::SeparatorText("Accessibility");
+    draw_accessibility();
 }
 
 void draw_controls() { controls_menu::draw(); }

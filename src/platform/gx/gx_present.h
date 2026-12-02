@@ -31,6 +31,10 @@ struct PresentOptions {
     int filter = 0;        // 0 bilinear, 1 nearest, 2 area (mipmapped, for downscaling)
     int brightness = 100;  // percent
     int gamma = 100;       // percent of 1.0
+    // Colour vision filter (accessibility.h): the rows of a 3x3 matrix applied to the picture's
+    // RGB before brightness and gamma; off (the identity) unless colorFilter.
+    bool colorFilter = false;
+    float colorMatrix[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
 };
 // Draws the last display copy into the window's default framebuffer (or into `target`, a
 // framebuffer of the window's size made by gx_offscreen_target).

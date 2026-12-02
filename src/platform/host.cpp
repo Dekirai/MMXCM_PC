@@ -5,6 +5,7 @@
 #include "common/dol.h"
 #include "common/log.h"
 #include "game/be_check.h"
+#include "platform/accessibility.h"
 #include "platform/achievements.h"
 #include "platform/lexicon.h"
 #include "platform/audio.h"
@@ -117,6 +118,7 @@ int g_testDialogFrame = -1;  // --test-quickload-dialog: paused frames of the co
 int g_testPopupFrame = -1;   // --test-load-popup: paused frames of the settings menu so far
 int g_testExtrasFrame = -1;  // --test-extras: paused frames of the settings menu so far
 int g_testLexiconFrame = -1; // --test-lexicon: the same
+int g_testAccessFrame = -1;  // --test-accessibility: the same
 int g_testCheatsFrame = -1;  // --test-cheats: paused frames of the settings menu so far
 bool g_pauseKey = false;   // paused with the pause key
 bool g_focused = true;     // the window has the keyboard focus (as far as focus events said)
@@ -166,6 +168,10 @@ PresentOptions present_options() {
     o.filter = g_config.screenFilter;
     o.brightness = g_config.brightness;
     o.gamma = g_config.gamma;
+    if (g_config.colorFilter != accessibility::kFilterOff) {
+        o.colorFilter = true;
+        accessibility::color_matrix(g_config.colorFilter, g_config.colorFilterStrength, o.colorMatrix);
+    }
     return o;
 }
 
@@ -1208,6 +1214,28 @@ void test_lexicon_frame() {
     }
 }
 
+// --test-accessibility F: after frame F the settings menu opens at the Graphics tab scrolled to its
+// end, the Accessibility section (host_frame): window pictures of the page and of its top (with
+// --menu-scale at that size), then it closes.
+void test_accessibility_frame() {
+    const int frame = g_testAccessFrame++;
+    auto shot = [](const char* name) {
+        save_window_shot(std::string("accessibility_") + name + ".png");
+        log_info("test: accessibility_%s.png written", name);
+    };
+    switch (frame) {
+    case 0: settings_menu::test_action("graphics_end"); break;
+    case 8: shot("menu"); break;
+    case 10: settings_menu::test_action("graphics"); break;
+    case 18: shot("graphics_top"); break;
+    case 20:
+        overlay::close_menu();
+        g_testAccessFrame = -1;
+        break;
+    default: break;
+    }
+}
+
 // --test-cheats F: after frame F the settings menu opens at the Cheats tab (host_frame): window
 // pictures of its top, middle and end, of the Extras tab's notes (achievements, boss rush), then
 // every code is switched off (All off) and the page shown again before the menu closes.
@@ -1270,6 +1298,7 @@ void pause_loop() {
         if (g_testPopupFrame >= 0) test_popup_frame();
         if (g_testExtrasFrame >= 0) test_extras_frame();
         if (g_testLexiconFrame >= 0) test_lexicon_frame();
+        if (g_testAccessFrame >= 0) test_accessibility_frame();
         if (g_testCheatsFrame >= 0) test_cheats_frame();
         bossrush::test_paused_frame();
         // about 60 Hz while paused (with VSync the swap waits already, a minimized window does
@@ -1525,6 +1554,11 @@ void host_frame() {
     if (g_config.testExtras >= 0 && g_frames == static_cast<u32>(g_config.testExtras) && overlay::enabled()) {
         overlay::open_menu();
         g_testExtrasFrame = 0;
+    }
+    if (g_config.testAccessibility >= 0 && g_frames == static_cast<u32>(g_config.testAccessibility) &&
+        overlay::enabled()) {
+        overlay::open_menu();
+        g_testAccessFrame = 0;
     }
     if (g_config.testLexicon >= 0 && g_frames == static_cast<u32>(g_config.testLexicon) && overlay::enabled()) {
         overlay::open_menu();
@@ -2140,6 +2174,10 @@ int main(int argc, char** argv) {
         // test switches for the encounter rate and the difficulty (as the settings keys)
         else if (a == "--encounter-rate") optionSwitches.emplace_back("encounter_rate", next());
         else if (a == "--difficulty") optionSwitches.emplace_back("difficulty", next());
+        else if (a == "--color-filter") optionSwitches.emplace_back("color_filter", next());
+        else if (a == "--color-filter-strength") optionSwitches.emplace_back("color_filter_strength", next());
+        else if (a == "--menu-scale") optionSwitches.emplace_back("menu_scale", next());
+        else if (a == "--reduce-flashing") optionSwitches.emplace_back("reduce_flashing", "1");
         else if (a == "--enemy-hp") optionSwitches.emplace_back("enemy_hp", next());
         else if (a == "--enemy-damage") optionSwitches.emplace_back("enemy_damage", next());
         else if (a == "--exp") optionSwitches.emplace_back("exp", next());
@@ -2210,6 +2248,10 @@ int main(int argc, char** argv) {
         }
         else if (a == "--test-extras") {
             g_config.testExtras = std::atoi(next().c_str());
+            g_config.testSettings = true;
+        }
+        else if (a == "--test-accessibility") {
+            g_config.testAccessibility = std::max(0, std::atoi(next().c_str()));
             g_config.testSettings = true;
         }
         else if (a == "--test-lexicon") {

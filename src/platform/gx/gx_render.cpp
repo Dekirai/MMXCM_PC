@@ -1509,22 +1509,25 @@ void gx_set_display_filter(bool on) { g_displayFilter = on; }
 namespace {
 
 // The window output with the picture options: the display copy sampled through its own filter
-// (area: trilinear over a mip chain made each frame), then gamma and brightness.
+// (area: trilinear over a mip chain made each frame), then the colour vision filter (a 3x3 matrix,
+// the identity without one), gamma and brightness.
 const char* kPresentFs = R"(#version 330 core
 uniform sampler2D uXfb;
 uniform vec4 uRect;   // destination rectangle in window pixels: x, y, w, h
 uniform vec4 uLevel;  // brightness factor, 1 / gamma
+uniform vec4 uColor[3];  // colour vision filter: the matrix rows
 out vec4 o;
 void main() {
     vec2 uv = (gl_FragCoord.xy - uRect.xy) / uRect.zw;
     vec3 c = texture(uXfb, uv).rgb;
+    c = clamp(vec3(dot(uColor[0].rgb, c), dot(uColor[1].rgb, c), dot(uColor[2].rgb, c)), 0.0, 1.0);
     o = vec4(clamp(pow(c, vec3(uLevel.y)) * uLevel.x, 0.0, 1.0), 1.0);
 }
 )";
 
 void present_pass(int dx, int dy, int dw, int dh, const PresentOptions& o) {
     static GLuint prog = 0, vao = 0;
-    static GLint uRect = -1, uLevel = -1;
+    static GLint uRect = -1, uLevel = -1, uColor = -1;
     if (!prog) {
         GLuint vs = copy_shader(GL_VERTEX_SHADER, kCopyVs), fs = copy_shader(GL_FRAGMENT_SHADER, kPresentFs);
         prog = gl.CreateProgram();
@@ -1539,6 +1542,7 @@ void present_pass(int dx, int dy, int dw, int dh, const PresentOptions& o) {
         gl.DeleteShader(fs);
         uRect = gl.GetUniformLocation(prog, "uRect");
         uLevel = gl.GetUniformLocation(prog, "uLevel");
+        uColor = gl.GetUniformLocation(prog, "uColor");
         gl.UseProgram(prog);
         gl.Uniform1i(gl.GetUniformLocation(prog, "uXfb"), 0);
         gl.GenVertexArrays(1, &vao);
@@ -1552,6 +1556,10 @@ void present_pass(int dx, int dy, int dw, int dh, const PresentOptions& o) {
     gl.UseProgram(prog);
     gl.Uniform4f(uRect, static_cast<f32>(dx), static_cast<f32>(dy), static_cast<f32>(dw), static_cast<f32>(dh));
     gl.Uniform4f(uLevel, o.brightness / 100.0f, 100.0f / static_cast<f32>(o.gamma), 0.0f, 0.0f);
+    const f32 rows[12] = {o.colorMatrix[0], o.colorMatrix[1], o.colorMatrix[2], 0.0f,
+                          o.colorMatrix[3], o.colorMatrix[4], o.colorMatrix[5], 0.0f,
+                          o.colorMatrix[6], o.colorMatrix[7], o.colorMatrix[8], 0.0f};
+    gl.Uniform4fv(uColor, 3, rows);
     gl.ActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, g_presentInterp ? g_interpColor : g_xfbColor);
     if (o.filter == 2) {
@@ -1641,7 +1649,7 @@ void gx_present(int windowW, int windowH, const PresentOptions& o, unsigned targ
     g_presentRect[1] = windowH - dy - dh;  // (GL rows are bottom-up)
     g_presentRect[2] = dw;
     g_presentRect[3] = dh;
-    if (o.filter == 2 || o.brightness != 100 || o.gamma != 100) {
+    if (o.filter == 2 || o.brightness != 100 || o.gamma != 100 || o.colorFilter) {
         present_pass(dx, dy, dw, dh, o);
     } else {
         gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_presentInterp ? g_interpFbo : g_xfbFbo);

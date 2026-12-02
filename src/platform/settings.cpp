@@ -302,6 +302,31 @@ const Entry kEntries[] = {
      [](const HostConfig& c) { return std::to_string(c.msaa); }},
     {{"deflicker", "0", "The console's vertical filter on the picture (softer, like on a TV).", Apply::Live, false},
      BOOL_KEY(deflicker)},
+    // ---- accessibility (accessibility.h; the defaults are the original presentation)
+    {{"color_filter", "off",
+      "Colour vision filter of the picture in the window (not in screenshots): off, protanopia, deuteranopia or "
+      "tritanopia (colours that look alike to you are shifted apart).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"off", "protanopia", "deuteranopia", "tritanopia"}, c.colorFilter);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "protanopia", "deuteranopia", "tritanopia"};
+         return std::string(names[std::clamp(c.colorFilter, 0, 3)]);
+     }},
+    {{"color_filter_strength", "100", "Strength of the colour vision filter in percent (10 to 100).", Apply::Live,
+      true},
+     RANGE_KEY(colorFilterStrength, 10, 100)},
+    {{"menu_scale", "100",
+      "Size of the settings menu and the other on-screen boxes with their text, in percent (100 to 200) on top of "
+      "the display's own scale.",
+      Apply::Live, true},
+     RANGE_KEY(menuScale, 100, 200)},
+    {{"reduce_flashing", "0",
+      "Reduced flashing: the game's full-screen white and coloured flashes are dimmed to a fifth of their "
+      "full strength at most (fades to black stay).",
+      Apply::Live, true},
+     BOOL_KEY(reduceFlashing)},
     {{"vsync", "0", "VSync: 0 off, 1 on, 2 adaptive (the game keeps its own 59.94 Hz timing).", Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "on", "adaptive"}, c.vsync); },
      [](const HostConfig& c) { return std::to_string(c.vsync); }},

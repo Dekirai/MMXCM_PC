@@ -92,7 +92,10 @@ closes it and saves the changes in settings.ini.
   or at 2560 x 1080 with width and height in settings.ini; at 7x and 8x
   internal resolution the window's own shape is drawn narrower in a very
   wide window. Screen filter, brightness, gamma, anisotropic filtering,
-  the console's display filter.
+  the console's display filter. Accessibility: a colour vision filter for
+  protanopia, deuteranopia or tritanopia with its strength (the picture in
+  the window), the size of the menu and its text (100 to 200 %), and
+  reduced flashing (the game's full-screen flashes dimmed to a fifth).
   Audio: volume, the volumes of music, sound effects, voices and movies,
   mute in the background, mute during fast-forward, replacement music
   (below).

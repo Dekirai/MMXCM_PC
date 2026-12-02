@@ -251,6 +251,41 @@ for it), so the game keeps its own pace. On a 60 Hz display (`auto` with
 VSync, or a rate at or below the game's) the option shows nothing more than
 the game's frames. The frame rate display adds the pictures shown a second.
 
+The Graphics tab's Accessibility section (every default is the original
+presentation):
+
+- Colour vision filter (`color_filter` = `off`, `protanopia`,
+  `deuteranopia`, `tritanopia`) and its strength (`color_filter_strength`,
+  10 to 100 percent; lower values suit the milder forms, protanomaly,
+  deuteranomaly, tritanomaly): the colours that look alike to someone with
+  that colour vision deficiency are shifted into colours they can tell
+  apart (daltonize: the dichromat's view is simulated with the matrices of
+  Machado, Oliveira and Fernandes 2009 and what it misses is moved into the
+  channels they see, the red error into green and blue). One colour matrix
+  in the window's output, like brightness and gamma: screenshots, the
+  settings menu and the GBA radar picture keep their colours, and greys stay
+  grey.
+- Menu size (`menu_scale`, 100 to 200 percent; the menu offers steps of 25):
+  the settings menu and the other on-screen boxes (frame rate, notices,
+  popups, the boss rush timer) with their font, on top of the display's own
+  scale. It changes at once; at 200 % the menu fills most of a small window
+  and its tabs show shortened names.
+- Reduced flashing (`reduce_flashing`): the game's full-screen white and
+  coloured flashes (the panels it lays over the whole screen: lightning and
+  explosions in cut scenes, flashes of battle effects, fades to white) are
+  dimmed to a fifth of their full strength at most; the opening's lightning,
+  for example, brightens the picture by a fifth instead of by more than half.
+  Fades to black, the battle's dimming, opaque screens and effects drawn on
+  characters (shots, sparks, the encounter's swirl) stay as they are. The
+  game itself runs as without it; screenshots show the dimmed flashes.
+
+Not offered: an automatic page turn for message windows (the game waits for
+A in conversations that lead into choices, battles and events; turning
+pages by time would skip what the player has to answer, and `text_speed`
+already writes pages faster), and larger in-game text (the game's text is
+drawn from fixed-size font textures into windows, menus and bands laid out
+for 640x448; larger letters would run out of them).
+
 The Audio tab has the master volume (`volume`, percent), the volumes of the
 parts of the sound on top of it (`music_volume`, `sfx_volume`,
 `voice_volume`, `movie_volume`, percent; 100 = as the game mixes them), mute
@@ -967,6 +1002,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-bossrush F[:all][:win][:count=N]` | as `--test-settings`; after frame F, once the title screen waits, a boss rush starts with the party of `boss_rush_party` (`:all` every boss, whatever chapters the slot's save has cleared; `:win` keeps every enemy at 1 life energy, so one hit defeats it, for tests only; `:count=N` the first N bosses); each boss, the result and the splits are logged, the results window's picture is written as `bossrush_results.png` and the window closes |
 | `--test-win F` | test switch: from frame F on, the enemies of every battle (story, random, debug) keep at most 1 life energy, so one hit defeats them (for tests that have to get past a battle, such as an event battle followed by a cut scene; another switch in the place of F: from frame 0, with a warning in `mmxcm.log`) |
 | `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), then it closes |
+| `--color-filter NAME`, `--color-filter-strength N`, `--menu-scale N`, `--reduce-flashing` | test switches: `color_filter`, `color_filter_strength`, `menu_scale`, `reduce_flashing=1` for this run, also in automated runs (with `--reduce-flashing`, `mmxcm.log` names each full-screen flash it dims: `accessibility:`) |
+| `--test-accessibility F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its Accessibility section: window pictures `accessibility_menu.png` and `accessibility_graphics_top.png` (the tab's top), then it closes |
 | `--test-lexicon F` | as `--test-settings`; the enemy lexicon is written to `save/lexicon.json` in an automated run, battles of the debug menus count, and `mmxcm.log` names each enemy met and defeated (`lexicon:`); after frame F the settings menu opens at the Extras tab's lexicon: window pictures `lexicon_list.png` (the first enemy met selected), `lexicon_details.png` (its details), `lexicon_most_met.png` (ordered by most met) and `lexicon_search.png` (a search for "Preon"), then it closes |
 | `--window-shot-at F:FILE` | the window picture with the overlay after frame F (repeatable) |
 

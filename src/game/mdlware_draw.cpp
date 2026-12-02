@@ -4,6 +4,8 @@
 
 #include "game/be_check.h"
 #include "game/game.h"
+#include "platform/accessibility.h"
+#include "platform/host.h"
 
 // ---------------------------------------------------------------- globals
 
@@ -879,6 +881,9 @@ static void draw_panel(cmd_st* c) {
     set_render_state(c->at<s32>(20));
     f32 x0 = c->at<s16>(8), y0 = c->at<s16>(10), x1 = c->at<s16>(12), y1 = c->at<s16>(14);
     u32 color = c->at<u32>(16);
+    // port: reduce_flashing dims the full-screen flashes (fades, flashes and the panels of
+    // disp_panel all come here); off, the panel keeps the game's colour
+    if (host_config().reduceFlashing) color = accessibility::limit_flash(x0, y0, x1, y1, color, c->at<s32>(20));
     f32 z = 0.0f;
     if (c->at<s32>(20) == -2) {
         set_render_state(7);

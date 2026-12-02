@@ -52,6 +52,13 @@ struct HostConfig {
     int msaa = 1;                // multisample anti-aliasing of the EFB: 1 (off), 2, 4 or 8 samples
     int widescreen = 0;          // native widescreen (Hor+, HostWide): the 3D view wider, the 2D centred
                                  // (gx_present.h); 0 off (4:3)
+    // Accessibility (accessibility.h): a colour vision filter of the window picture (0 off, 1
+    // protanopia, 2 deuteranopia, 3 tritanopia) and its strength in percent, the settings menu's
+    // size in percent of the display's scale (100..200), the game's full-screen flashes dimmed.
+    int colorFilter = 0;
+    int colorFilterStrength = 100;
+    int menuScale = 100;
+    bool reduceFlashing = false;
     int widescreenHud = 0;       // widescreen HUD: 0 centred in the 4:3 picture, 1 at the screen edges, 2 at
                                  // the edges of a centred 16:9 area (gx.h)
     int vsync = 0;               // 0 off, 1 on, 2 adaptive (late frames are not held back)
@@ -222,6 +229,8 @@ struct HostConfig {
     int testDifficultyFrame = -1;
     std::string testDifficultyName;
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
+    int testAccessibility = -1;     // --test-accessibility F: the Graphics tab's Accessibility section after
+                                    // frame F (pictures)
     int testLexicon = -1;           // --test-lexicon F: the lexicon written and counted in debug battles too,
                                     // and its pages after frame F (pictures)
     // Cheats (cheats.cpp): --cheats DIR reads the codes from DIR instead of cheats/ beside the
