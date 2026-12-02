@@ -324,7 +324,11 @@ void reset_gamepad() {
     input::use_device();
 }
 
-void reset_hotkeys() { reset_keys(input::kHotkeySettings, input::kHotkeyCount); }
+void reset_hotkeys() {
+    reset_keys(input::kHotkeySettings, input::kHotkeyCount);
+    settings::reset("photo_move_speed");
+    settings::reset("photo_look_speed");
+}
 
 // ---- Keyboard
 
@@ -697,15 +701,35 @@ void draw_hotkeys() {
          "slots; Gameplay tab)."},
         {kHotkeyQuickLoad, "Quick load",
          "Loads the quick save: on the title screen at once, in the field after a confirmation."},
+        {kHotkeyPhoto, "Photo mode",
+         "Pauses the game and shows it from a free camera, without the HUD; pressing it again (or Esc) continues. "
+         "On a controller: both stick clicks together, while neither is bound."},
     };
     slot_section("Hotkeys", "##hotkeys", Kind::Hotkey, hotkeys, static_cast<int>(std::size(hotkeys)));
+    ImGui::SeparatorText("Photo mode");
+    if (menu_ui::begin_options("##photo_mode")) {
+        HostConfig& c = host_config();
+        const char* moveTip = "How fast the photo mode camera moves (W A S D, Q / E, the left stick and the "
+                              "triggers). Shift moves four times as fast, Ctrl a quarter as fast.";
+        menu_ui::row("Camera move speed", moveTip);
+        if (ImGui::SliderInt("##photo_move", &c.photoMoveSpeed, 25, 400, "%d %%", ImGuiSliderFlags_AlwaysClamp))
+            changed_other("photo_move_speed");
+        menu_ui::tip(moveTip);
+        const char* lookTip = "How fast the photo mode camera turns (the mouse while a button is held, the arrow "
+                              "keys, the right stick).";
+        menu_ui::row("Camera turn speed", lookTip);
+        if (ImGui::SliderInt("##photo_look", &c.photoLookSpeed, 25, 400, "%d %%", ImGuiSliderFlags_AlwaysClamp))
+            changed_other("photo_look_speed");
+        menu_ui::tip(lookTip);
+        ImGui::EndTable();
+    }
     ImGui::SeparatorText("Fixed");
     ImGui::TextDisabled("F1 or the controller's Back button: this menu");
     ImGui::TextDisabled("GameCube controllers: Z + Start held for a second");
     ImGui::TextDisabled("Alt+Enter: fullscreen");
     ImGui::Spacing();
     if (ImGui::Button("Reset hotkeys")) reset_hotkeys();
-    ImGui::SetItemTooltip("Tab, F12, F11, Pause, F5 and F9.");
+    ImGui::SetItemTooltip("Tab, F12, F11, Pause, F5, F9 and F10; photo mode speeds 100 %%.");
 }
 
 }  // namespace

@@ -111,6 +111,7 @@ struct Op {
     f32 step = 0.0f;     // 2D: how far it moved since the frame before (move_2d)
     void* dest = nullptr;  // copy
     int clear = 0;
+    int prio = -1;  // the priority of the draw command that made it (-1: outside commands; photo mode)
 };
 
 // A kLoose draw of a frame by its look (Frame::looks, sorted).
@@ -149,6 +150,7 @@ RenderCounters g_nextStart;
 // The identity of the draw command running (exec_cmd), its occurrences in this frame, and the draws
 // it made so far by their signature.
 u64 g_cmdKey = 0;
+int g_cmdPrio = -1;
 bool g_inCmd = false;
 std::unordered_map<u64, u32> g_cmdSeen;
 struct SigCount {
@@ -806,6 +808,7 @@ void interp_draw(int primitive, const Vertex* v, int count) {
     op.state = push_state(f);
     op.first = static_cast<u32>(f.verts.size());
     op.group = g_cmdKey;
+    op.prio = g_inCmd ? g_cmdPrio : -1;
     f.verts.insert(f.verts.end(), v, v + count);
     const bool indexed = g.vtxDesc[GX_VA_POS] >= GX_INDEX8;
     const bool persp = g.projType == GX_PERSPECTIVE;
@@ -862,6 +865,7 @@ void interp_copy(void* dest, int clear) {
     op.state = push_state(f);
     op.dest = dest;
     op.clear = clear;
+    op.prio = g_inCmd ? g_cmdPrio : -1;
     f.ops.push_back(op);
 }
 
@@ -894,7 +898,7 @@ void interp_reset() {
 
 }  // namespace gxi
 
-void gx_interp_cmd(const void* func, const void* data) {
+void gx_interp_cmd(const void* func, const void* data, int prio) {
     if (!g_interpRecord || g_interpReplay) return;
     begin_frame();
     if (func) {
@@ -907,9 +911,11 @@ void gx_interp_cmd(const void* func, const void* data) {
             if (words[i] >= 0x80000000u && words[i] < 0x81800000u) h = mix(h, (static_cast<u64>(i) << 32) | words[i]);
         const u32 occurrence = g_cmdSeen[h]++;
         g_cmdKey = mix(h, occurrence);
+        g_cmdPrio = prio;
         g_inCmd = true;
     } else {
         g_cmdKey = mix(g_cmdKey, 0xAF7E);  // draws after the command, outside commands
+        g_cmdPrio = -1;
         g_inCmd = false;
     }
     g_sigs.clear();
@@ -1057,4 +1063,170 @@ bool gx_interp_render(float alpha) {
     g_interpReplay = false;
     efb_bind();
     return true;
+}
+
+// ---------------------------------------------------------------- photo mode
+//
+// Photo mode (photo_mode.cpp) draws the last recorded frame again from another viewpoint while the
+// game waits: the record frame interpolation keeps (switched on for photo mode as well), replayed
+// with an eye-space transform on the scene's perspective draws instead of a blend. Nothing of the
+// game is touched: the frame's matrices, lights and projection are changed on the replay's copy of
+// its GX state only.
+
+namespace {
+
+// The parts of a recorded frame by the priority of the draw command that made it (exec_cmd runs
+// priorities 34 down to 0, disp_section's sections between them): 32 and above the shadow pass
+// (section 0's light view and the shadow casters, section 1's copy into the frame copy); 10 to 31
+// the scene (backgrounds, models, effects and the screen effects of sections 6 to 9); 9 and below the
+// windows, menus and the HUD (section 11's window projection on). Draws outside commands count as
+// scene.
+constexpr int kPhotoShadowPrio = 32;
+constexpr int kPhotoHudPrio = 9;
+
+enum PhotoPart { kPhotoShadowPass, kPhotoScene3d, kPhotoScreenEffect, kPhotoHud };
+
+// A TEV stage of the state samples an EFB copy (the frame copy: glare, focus, blur, heat haze).
+bool samples_efb_copy(const State& s) {
+    for (int i = 0; i < s.numTevStages && i < kMaxTevStages; ++i) {
+        const int map = s.tev[i].texMap;
+        if (map < 8 && s.texMapValid[map] && texture_is_efb_copy(s.texMaps[map].image)) return true;
+    }
+    return false;
+}
+
+// What a recorded draw is to photo mode: the shadow pass (drawn as recorded: it makes the shadow
+// texture), the 3D scene (a perspective draw in the full viewport: seen from the photo camera), a
+// screen effect of the scene (2D over the whole picture that samples the frame copy: drawn as
+// recorded, so it works on the copy of the new view) or HUD (any other 2D, 3D windows; hidden unless
+// the HUD is shown, then drawn as recorded).
+PhotoPart photo_part(const Op& op, const State& s) {
+    if (op.prio >= kPhotoShadowPrio) return kPhotoShadowPass;
+    const bool hud = op.prio >= 0 && op.prio <= kPhotoHudPrio;
+    if (!hud && (op.flags & (kPersp | kFullView)) == (kPersp | kFullView)) return kPhotoScene3d;
+    if (!hud && !(op.flags & kPersp) && samples_efb_copy(s)) return kPhotoScreenEffect;
+    return kPhotoHud;
+}
+
+// The photo camera on a scene draw's state: position matrices times the eye transform, normal
+// matrices and light directions times its rotation, light positions times the whole transform (GX
+// lights are in eye space), and the focal length (projection rows 0 and 1) times the zoom.
+void photo_transform(State& s, const GxPhotoView& v) {
+    for (int m = 0; m < 10; ++m) {
+        apply_affine(v.eye, s.posMtx[m]);
+        f32 n[12];
+        std::memcpy(n, s.nrmMtx[m], sizeof(n));
+        n[3] = n[7] = n[11] = 0.0f;
+        apply_affine(v.eye, n);
+        n[3] = n[7] = n[11] = 0.0f;
+        std::memcpy(s.nrmMtx[m], n, sizeof(n));
+    }
+    const f32* e = v.eye;
+    for (Light& l : s.lights) {
+        f32 p[3], d[3];
+        for (int r = 0; r < 3; ++r) {
+            p[r] = e[r * 4] * l.pos[0] + e[r * 4 + 1] * l.pos[1] + e[r * 4 + 2] * l.pos[2] + e[r * 4 + 3];
+            d[r] = e[r * 4] * l.dir[0] + e[r * 4 + 1] * l.dir[1] + e[r * 4 + 2] * l.dir[2];
+        }
+        std::memcpy(l.pos, p, sizeof(p));
+        std::memcpy(l.dir, d, sizeof(d));
+    }
+    s.proj[0] *= v.zoom;
+    s.proj[5] *= v.zoom;
+}
+
+}  // namespace
+
+GxPhotoInfo gx_photo_info() {
+    GxPhotoInfo info;
+    // (between two frames only, as gx_interp_blendable)
+    if (!g_interpRecord || g_last < 0 || !g_pending) return info;
+    const Frame& cur = g_frames[g_last];
+    const Frame& prev = g_frames[g_last ^ 1];
+    info.ready = cur.complete && prev.complete;
+    info.drawable = info.ready && !cur.movie && !cur.overflow;
+    if (cur.hasView) {
+        // the world's vertical axis in the frame's eye space (the view matrix's second column), the way
+        // that points up on the screen (this game's world has y pointing down)
+        const f32 sign = cur.view[5] < 0.0f ? -1.0f : 1.0f;
+        const f32 x = sign * cur.view[1], y = sign * cur.view[5], z = sign * cur.view[9];
+        const f32 l = len3(x, y, z);
+        if (l > 1e-6f) {
+            info.up[0] = x / l;
+            info.up[1] = y / l;
+            info.up[2] = z / l;
+        }
+    }
+    if (cur.hasProj && cur.proj[5] > 1e-6f) info.fovY = 2.0f * std::atan(1.0f / cur.proj[5]) * 57.29578f;
+    return info;
+}
+
+bool gx_photo_render(const GxPhotoView& v) {
+    if (!gx_photo_info().drawable) return false;
+    const Frame& cur = g_frames[g_last];
+    const Frame& prev = g_frames[g_last ^ 1];
+    const GLuint dst = interp_xfb_framebuffer();
+    const State saved = g;
+    const RenderCounters counters = render_counters();
+    if (!efb_load(prev.end)) return false;  // (the EFB as the frame found it)
+    g_interpReplay = true;
+    texture_replay_begin(cur.texFrame);
+    set_render_counters(cur.start);
+    for (const Op& op : cur.ops) {
+        g = cur.states[op.state];
+        if (op.type == kOpCopy) {
+            copy_tex(op.dest, op.clear);
+            continue;
+        }
+        const PhotoPart part = photo_part(op, g);
+        if (part == kPhotoHud && !v.hud) continue;
+        if (part == kPhotoScene3d) photo_transform(g, v);
+        ReplaySource src;
+        src.buf = op.glBuf;
+        src.first = op.glFirst;
+        src.n = op.glCount;
+        const bool fromBuffer = op.glBuf >= 0 && !op.placed;
+        gx_ws_hint(op.hint);
+        g_replaySource = fromBuffer ? &src : nullptr;
+        render_draw(op.primitive, &cur.verts[op.first], op.count);
+    }
+    g_replaySource = nullptr;
+    display_copy(dst);
+    efb_load(cur.end);  // the EFB as the next frame starts from it
+    set_render_counters(counters);
+    g = saved;
+    texture_replay_end();
+    g_interpReplay = false;
+    efb_bind();
+    return true;
+}
+
+void gx_photo_dump() {
+    if (!gx_photo_info().ready) {
+        log_info("photo dump: no recorded frame");
+        return;
+    }
+    const Frame& cur = g_frames[g_last];
+    static const char* const kParts[] = {"shadow pass", "scene 3D", "screen effect", "HUD"};
+    unsigned counts[4] = {};
+    log_info("photo dump: %u ops, %u vertices, movie %d, overflow %d", static_cast<unsigned>(cur.ops.size()),
+             static_cast<unsigned>(cur.verts.size()), cur.movie ? 1 : 0, cur.overflow ? 1 : 0);
+    for (size_t i = 0; i < cur.ops.size(); ++i) {
+        const Op& op = cur.ops[i];
+        const State& s = cur.states[op.state];
+        if (op.type == kOpCopy) {
+            log_info("photo dump: %4u prio %2d copy clear %d", static_cast<unsigned>(i), op.prio, op.clear);
+            continue;
+        }
+        const PhotoPart part = photo_part(op, s);
+        ++counts[part];
+        const int map = s.tev[0].texMap;
+        const char* tex = map < 8 && s.texMapValid[map] ? texture_name(s.texMaps[map].image) : "";
+        log_info("photo dump: %4u prio %2d %s%s%s prim %d n %d vp %.0f,%.0f,%.0f,%.0f %s %s", static_cast<unsigned>(i),
+                 op.prio, (op.flags & kPersp) ? "P" : "o", (op.flags & kFullView) ? "F" : "-",
+                 (op.flags & kIndexed) ? "I" : "-", op.primitive, op.count, s.viewport[0], s.viewport[1],
+                 s.viewport[2], s.viewport[3], kParts[part], tex && *tex ? tex : "-");
+    }
+    log_info("photo dump: shadow pass %u, scene 3D %u, screen effects %u, HUD %u draws", counts[0], counts[1], counts[2],
+             counts[3]);
 }

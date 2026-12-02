@@ -312,7 +312,9 @@ while held), the controller (up to two inputs per button, where a trigger or
 a stick direction also works and stays analog on L and R; which stick or
 the D-pad moves the control stick and the C stick; Xbox or GameCube button
 positions; a radial stick deadzone; rumble on/off and strength with a test;
-the controller of player 1; the button prompts) and the hotkeys. A slot is
+the controller of player 1; the button prompts) and the hotkeys (with the
+photo mode camera's move and turn speeds, `photo_move_speed` and
+`photo_look_speed`, 25 to 400 percent). A slot is
 set by clicking it and pressing the key or controller input within five
 seconds; an input bound to two things is shown in orange with a note. Keys
 are stored as SDL scancode names, i.e. by position (US layout names; the
@@ -326,7 +328,8 @@ controllers, see below), `pad_deadzone` (percent), `rumble`,
 `rumble_strength` (50 = the original), `pad_device` (SDL GUID, empty = the
 controller used last), `nintendo_buttons`, `button_prompts`;
 `hotkey_fast_forward`, `hotkey_screenshot`, `hotkey_fullscreen`,
-`hotkey_pause`, `hotkey_quick_save`, `hotkey_quick_load`. With the defaults the controller state the game reads is the
+`hotkey_pause`, `hotkey_quick_save`, `hotkey_quick_load`,
+`hotkey_photo_mode`. With the defaults the controller state the game reads is the
 same as with the fixed mapping before. The rumble stops while the menu is
 open and continues afterwards.
 
@@ -587,6 +590,50 @@ kind comes with the port.
 
 Automated runs read no pack and dump nothing unless `--texture-pack DIR` or
 `--texture-dump` asks for it.
+
+### Photo mode
+
+The photo mode key (F10, `hotkey_photo_mode`; on a controller both stick
+clicks pressed together, as long as neither is bound to anything) pauses
+the game and shows its last frame from a free camera, without the HUD. The
+key again or Esc goes back to the game, which continues exactly where it
+stopped. While frame interpolation is on photo mode starts at once;
+otherwise the game runs two more frames first (it records them to draw them
+again; also when the game was paused with the pause key, which holds it
+again afterwards).
+
+- Keyboard and mouse: W A S D move, Q / E move up / down, Z / C roll, the
+  arrow keys turn; hold a mouse button and move the mouse to look around;
+  the wheel (or + / -) zooms; Shift moves four times as fast, Ctrl a quarter
+  as fast; R resets the view; H shows or hides the HUD; Tab hides the help
+  panel.
+- Controller: the left stick moves, the right stick looks, the triggers move
+  down / up, the shoulder buttons roll, the D-pad zooms, a left stick click
+  held moves faster; A saves a screenshot, X shows or hides the HUD, Y
+  resets the view, Start hides the help panel, B goes back to the game.
+- The screenshot key (F12) saves the photo camera's picture as
+  `MMXCM_PC_photo_<date>_<time>.png` in the screenshot folder, at the
+  internal resolution and in the widescreen shape when that is on (as the
+  screenshot key's other pictures; `screenshot_43` applies). The help panel
+  is never in it.
+- Hidden HUD: all of the game's 2D (status panels, menus, messages,
+  subtitles, letterbox bars, fades, the lens flare) and its 3D windows (the
+  minimap), the GBA radar's corner picture, the frame rate display and
+  notifications. H shows them as the game drew them. Screen effects that
+  work on the picture itself (glare, focus blur, heat haze) stay.
+- Settings: F1 → Controls → Hotkeys has the key and the camera's move and
+  turn speeds (`photo_move_speed`, `photo_look_speed`, percent).
+
+Limits: the game decides what to draw for its own camera, so objects
+outside the original view (behind it, in other rooms or sections) may be
+missing and models facing the original camera (sprites, billboards) keep
+facing it; effects drawn on the screen stay where they were (HUD, the lens
+flare when shown); reflections (sphere maps) keep the original camera's;
+movie frames (and frames of more than 250,000 vertices; the scenes tried had
+at most about 92,000) show the frozen picture without the free camera (the
+panel says so). There is no high-resolution capture: the picture has the
+internal resolution. Native widescreen (16:9 to 32:9), MSAA and frame
+interpolation work with it.
 
 ### Quick save and autosave
 
@@ -1004,7 +1051,8 @@ over the local pipe needs no OAuth, redirect URL or approval.
 F1 (or the controller's Back button, or Z + Start held on a GameCube
 controller) opens the settings menu, F11 or Alt+Enter toggles fullscreen,
 F12 saves a screenshot into `screenshots/`, holding Tab fast-forwards, Pause
-pauses, F5 quick saves and F9 quick loads. These are the defaults; everything but F1, Back, the GameCube
+pauses, F5 quick saves, F9 quick loads and F10 starts photo mode (both stick
+clicks on a controller). These are the defaults; everything but F1, Back, the GameCube
 chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 `nintendo_buttons=label` for A on the right).
 
@@ -1033,6 +1081,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--texture-pack DIR` | test switch: the texture pack folder DIR (`texture_folder`, holding `GXRP08/` ...) with `texture_pack=1`, also in automated runs; the log names each file used and the counts at exit |
 | `--texture-dump` | test switch: `texture_dump=1` also in automated runs (into `textures_dump/<GameID>/` next to the exe) |
 | `--test-texture-menu F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its texture pack section and writes its window picture `texture_pack_menu.png`, then it closes |
+| `--test-photo F:FILE` | test switch: after frame F the photo mode key is pressed (unless a controller combination of `--test-pad-input` asked for photo mode already); while photo mode is on, one command of FILE (`#` comments) runs per picture: `dump` (every draw and copy of the recorded frame with its priority and part: shadow pass, scene 3D, screen effect, HUD; `photo dump:` in `mmxcm.log`), `shot NAME` (the photo camera's picture as `shots/photo_NAME.png`), `window NAME` (the window picture with the help panel, `shots/photo_NAME_window.png`; needs the overlay: `--test-settings`), `reset`, `move X Y Z` (units along the camera's right, up and forward axes), `rise U` (along the world's up axis), `turn YAW PITCH ROLL` (degrees: left, up, the camera's top to the right), `zoom F`, `hud 0/1`, `panel 0/1`, `key NAME` (an SDL key name pressed through the event queue: `H`, `F12`, `Escape`...), `wait N` (pictures), `exit` (the photo mode key) |
 | `--music-thread`, `--test-music-rescan F` | test switches: music pack files open on their loader thread as in a played game; the music folder is read again at frame F (Rescan) |
 | `--dump-movie-audio FILE.wav` | record the movies' sound as the output mixes it (with `movie_volume`) |
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |

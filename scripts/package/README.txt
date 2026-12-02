@@ -42,6 +42,7 @@ Controls
   (GameCube controller: hold Z, then Start, for a second)
   F11 or Alt+Enter: fullscreen    F12: screenshot    Pause: pause
   hold Tab: fast forward          F5: quick save     F9: quick load
+  F10 (controller: both stick clicks together): photo mode
 
   These are the defaults: every key, controller button and hotkey can be
   changed in the settings menu (F1, Controls).
@@ -186,6 +187,20 @@ The replacement starts, fades, pauses and stops where the game's song does
 and follows the music volumes. A song without a file plays as in the game.
 Settings menu, Audio: switch it off, open the folder, Rescan after adding
 files (a song that plays goes on if its file stays the same).
+
+Photo mode
+----------
+F10 (or both stick clicks together on a controller, while neither is bound)
+pauses the game and shows it from a free camera, without the HUD. W A S D
+move, Q / E up / down, Z / C roll, hold a mouse button to look around, the
+wheel zooms, Shift is faster, Ctrl slower, R resets the view, H shows the
+HUD, Tab hides the help panel. On a controller: left stick move, right stick
+look, triggers down / up, shoulder buttons roll, D-pad zoom, Y reset, X HUD.
+F12 (or A) saves the picture as MMXCM_PC_photo_<date>_<time>.png in the
+screenshot folder. F10 again, Esc or B goes back to the game, which continues
+exactly where it was. The game only drew what its own camera sees, so things
+behind the original view may be missing, and effects drawn on the screen
+stay in place. Camera speeds: settings menu, Controls, Hotkeys.
 
 HD texture packs
 ----------------

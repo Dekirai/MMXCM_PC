@@ -193,8 +193,9 @@ void exec_cmd(s32 mode) {
                         g_hudEdge = edge;
                         gx_ws_hint(edge == kHudLeft ? GX_WS_HINT_LEFT : GX_WS_HINT_RIGHT);
                     }
-                    // (port: frame interpolation finds the command's draws again in the next frame)
-                    gx_interp_cmd(reinterpret_cast<const void*>(c->func), c->data);
+                    // (port: frame interpolation finds the command's draws again in the next frame; photo mode
+                    // reads the priority)
+                    gx_interp_cmd(reinterpret_cast<const void*>(c->func), c->data, prio);
                     c->func(c);
                     x87_drop_results();
                     gx_interp_cmd(nullptr, nullptr);

@@ -593,6 +593,96 @@ starts again after it), with `--turbo`, and when the game's rate reaches the pic
 300 at 144 Hz); switching the option off drops the record, its buffers and
 the in-between display copy.
 
+### Photo mode
+
+Photo mode (`platform/photo_mode.cpp`, `gx_photo_*` in `gx_interp.cpp`) draws
+the last game frame again from a free camera while the game waits. It reuses
+frame interpolation's record instead of keeping a frame of its own: the
+record already holds everything a frame needs to be drawn again (every draw's
+GX state and assembled vertices, its GL vertices in a buffer of the frame,
+the EFB copies, the EFB the frame started from) and the replay machinery that
+leaves the game's state alone (its own copy textures and display copy, the
+EFB and the widescreen counters given back). A second recorder would
+duplicate all of that.
+
+Entering: the photo mode key (`hotkey_photo_mode`, or both stick clicks of a
+controller while neither is bound in its profile, `photo_mode::pad_button`)
+switches recording on (`gx_interp_enable`; `interp_update` keeps it on while
+`photo_mode::recording()`, fast-forward or not). Photo mode starts at the
+frame boundary (`photo_mode::frame_end` in `host_frame`) once the last frame
+and the one before it are complete (`gx_photo_info().ready`: the replay
+starts from the EFB the frame before left), at once while frame
+interpolation records, else after two game frames (eight at most, then it
+shows the display copy). The pause key's pause lets those frames run
+(`game_paused` ignores it while photo mode waits) and holds the game again
+afterwards. While photo mode is on, `game_paused()` is true and `pause_loop`
+draws `photo_mode::update()`'s picture instead of the display copy: nothing
+of the emulated machine runs, as with the pause key. Leaving masks the held
+inputs (Esc is the game's Start) and the next `interp_update` drops the record
+again when frame interpolation is off.
+
+Drawing (`gx_photo_render`): the last frame's ops replayed like
+`gx_interp_render` without a blend, each draw by its part, from the priority
+of the draw command that made it (`exec_cmd` passes it with
+`gx_interp_cmd(func, data, prio)`; priorities run from 34 down to 0 with
+`disp_section`'s sections between them):
+
+- 32 and above, the shadow pass (section 0's light view, the casters at 33,
+  section 1's copy into the frame copy at 32): drawn as recorded, so the
+  shadow texture is the game's (the battle's light frustum is a perspective
+  in the full viewport; without the priority it would look like the scene).
+- 10 to 31, the scene: a perspective draw in the full viewport gets the
+  photo camera; 2D whose TEV reads an EFB copy (the frame copy: glare, focus,
+  blur, heat haze) is drawn as recorded, so it works on the copy of the new
+  view the replay made; any other 2D counts as HUD.
+- 9 and below (section 11 sets the window projection at 9): menus, windows,
+  the HUD and their 3D (the minimap), and draws in a sub viewport.
+
+HUD draws are skipped unless the HUD is shown (H), then drawn as recorded.
+The photo camera is an eye-space transform D = [Rᵀ | −Rᵀc] (R the camera's
+axes and c its position in the game's eye space; the original view is the
+identity): every position matrix becomes D·M, every normal matrix and light
+direction is turned by Rᵀ, every light position goes through D (GX lights
+are in eye space), and the zoom scales the projection's rows 0 and 1 (the
+focal length around the projection centre). Texture coordinates generated
+from positions or normals read the object-space ones through texture
+matrices the game built, so projected shadows stay on the ground and sphere
+maps keep the original camera's reflection. The world's up axis in eye space
+is the view matrix's (`g_view`, handed over by `vsync`) second column, with
+the sign that points up on the screen (this game's world has y down): yaw
+turns about it, pitch and roll about the camera's own axes. Native
+widescreen's placement, MSAA and the guard band apply to the replayed draws
+as to the game's.
+
+The picture goes into frame interpolation's in-between display copy
+(`interp_xfb_framebuffer`), which `gx_present_interp` shows and
+`gx_interp_read` reads (the screenshot key's `MMXCM_PC_photo_*.png`, at the
+internal resolution and the widescreen width). The overlay draws the help
+panel (window only, never in a picture) and, only with the HUD shown, the
+frame rate, notifications, popups and the GBA radar's corner picture. A
+movie frame (`gx_draw_rgba` is not recorded) or a frame with more than
+250000 vertices cannot be drawn again: the display copy is shown and the
+panel says so. A high-resolution capture is not offered: the record's EFB
+snapshot and copy textures are at the internal resolution, and new render
+targets reset the record.
+
+Verification (`--test-photo F:FILE`, README): the battle of `--boot 4`
+(in_battle2), the field from the user's quick save and two scenes of the
+opening cut scene (`--boot 6`, demo 0) seen from moved, turned, rolled and
+zoomed cameras with the HUD hidden and shown, in 4:3, 16:9 with MSAA 4 and
+frame interpolation at 144 pictures a second, and 32:9 with MSAA 4; the
+classification (`dump`) matches the sections (battle: 3 shadow-pass draws
+at 33, the scene at 27/23/19, the HUD at 5..2). After a session the game
+continues with the same frames: in_battle2's picture at frame 1500 and the
+field's at frame 1400 keep their checksums, and of the RAM window at frames
+1450 and 1499 the only words that differ from a run without photo mode (apart
+from the ~5500 bytes that differ between any two runs) are 38 / 39 host heap
+addresses stored in game memory (native or big-endian), whose values move
+with the record's allocations.
+Without the key nothing of it runs: `photo_mode::recording()` is false, the
+priority is only kept while recording, and the bit-identity runs keep their
+checksums.
+
 ## Host, settings and the overlay
 
 `host_frame` is the frame boundary: it presents, pumps events and paces.

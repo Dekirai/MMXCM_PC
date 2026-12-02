@@ -42,6 +42,7 @@ enum Hotkey : int {
     kHotkeyPause,
     kHotkeyQuickSave,
     kHotkeyQuickLoad,
+    kHotkeyPhoto,  // photo mode (photo_mode.h)
     kHotkeyCount
 };
 
@@ -140,7 +141,8 @@ inline constexpr const char* kStickSettings[kProfileCount][2] = {{"pad_stick", "
                                                                  {"pad_gc_stick", "pad_gc_cstick"}};
 inline constexpr const char* kHotkeySettings[kHotkeyCount] = {"hotkey_fast_forward", "hotkey_screenshot",
                                                               "hotkey_fullscreen", "hotkey_pause",
-                                                              "hotkey_quick_save", "hotkey_quick_load"};
+                                                              "hotkey_quick_save", "hotkey_quick_load",
+                                                              "hotkey_photo_mode"};
 // The other keys of the Gamepad page (shared by both profiles).
 inline constexpr const char* kPadOtherSettings[] = {"pad_deadzone", "rumble",           "rumble_strength",
                                                     "pad_device",   "nintendo_buttons", "button_prompts"};

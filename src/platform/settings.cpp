@@ -499,6 +499,11 @@ const Entry kEntries[] = {
     HOTKEY(kHotkeyPause, "Pause", "Hotkey: pause and continue the game."),
     HOTKEY(kHotkeyQuickSave, "F5", "Hotkey: quick save (while walking in the field)."),
     HOTKEY(kHotkeyQuickLoad, "F9", "Hotkey: quick load (on the title screen, or in the field after a confirmation)."),
+    HOTKEY(kHotkeyPhoto, "F10", "Hotkey: photo mode on and off (the game pauses; a free camera, the HUD hidden)."),
+    {{"photo_move_speed", "100", "Photo mode: how fast the camera moves, percent (25 to 400).", Apply::Live, true},
+     RANGE_KEY(photoMoveSpeed, 25, 400)},
+    {{"photo_look_speed", "100", "Photo mode: how fast the camera turns, percent (25 to 400).", Apply::Live, true},
+     RANGE_KEY(photoLookSpeed, 25, 400)},
     // ---- encounters and difficulty (these change the game; the defaults are the original one)
     {{"encounter_rate", "100",
       "Random field encounters in percent of the original rate: 0 (none at all), 25, 50, 75, 100 (original), 125, "

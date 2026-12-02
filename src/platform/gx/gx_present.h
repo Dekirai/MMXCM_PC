@@ -139,6 +139,34 @@ struct GxInterpStats {
 };
 GxInterpStats gx_interp_stats();
 
+// Photo mode (photo_mode.h, gx_interp.cpp): the last frame the record above kept is drawn again
+// from a free camera while the game waits. eye: a 3x4 matrix (rows) from the game's eye space into
+// the photo camera's, applied to the scene's perspective draws (their position and normal matrices
+// and the lights); zoom multiplies their focal length; hud: 2D and HUD drawn as recorded (else
+// hidden; the shadow pass and the screen effects that sample the frame copy are always drawn).
+struct GxPhotoView {
+    f32 eye[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+    f32 zoom = 1.0f;
+    bool hud = false;
+};
+// What the record holds between two frames: ready, the last frame and the one before it complete
+// (the EFB it started from); drawable, the last frame can be drawn again (not a movie frame, not too
+// many vertices); the world's vertical axis in its eye space, pointing up on the screen (from the
+// camera vsync handed over), and the
+// vertical field of view of its 3D view (degrees; 0: none).
+struct GxPhotoInfo {
+    bool ready = false;
+    bool drawable = false;
+    f32 up[3] = {0.0f, 1.0f, 0.0f};
+    f32 fovY = 0.0f;
+};
+GxPhotoInfo gx_photo_info();
+// Draws the last frame from the photo camera into the in-between picture's display copy
+// (gx_present_interp shows it, gx_interp_read reads it). False when it cannot be drawn.
+bool gx_photo_render(const GxPhotoView& view);
+// Logs every draw and copy of the last frame with its priority and photo mode's part (test switch).
+void gx_photo_dump();
+
 // An offscreen framebuffer of the given size for window captures, and its pixels (bottom-up RGBA8).
 unsigned gx_offscreen_target(int w, int h);
 void gx_read_target(unsigned target, int w, int h, std::vector<u8>& rgba);

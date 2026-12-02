@@ -103,6 +103,9 @@ struct HostConfig {
     int customEnemyDamage = 100;
     int customExp = 100;
     int customZenny = 100;
+    // Photo mode (photo_mode.h): the camera's move and look speeds, percent.
+    int photoMoveSpeed = 100;
+    int photoLookSpeed = 100;
     bool pauseOnFocusLoss = false;   // the game pauses while the window does not have the focus
     std::string screenshotFolder;    // screenshot key's folder; empty = "screenshots" beside the exe
     bool screenshot43 = false;   // screenshot key's pictures scaled to the 4:3 shape shown
@@ -248,6 +251,8 @@ struct HostConfig {
     // runs never run a remembered code); --test-cheats F opens the Cheats tab after frame F (pictures).
     std::string cheatsDir;
     int testCheats = -1;
+    int testPhotoFrame = -1;    // --test-photo F:FILE: the photo mode key after frame F, then FILE's commands
+    std::string testPhotoScript;
     int testTextureMenu = -1;   // --test-texture-menu F: the Graphics tab's texture pack section after frame F
     std::vector<std::pair<int, std::string>> windowShotsAt;  // --window-shot-at F:FILE: window pictures
 };
@@ -327,6 +332,11 @@ std::filesystem::path host_screenshot_dir();
 std::filesystem::path host_log_dir();
 // The window picture with the overlay (--window-shot), for test switches of other modules.
 bool host_window_shot(const std::string& path);
+// The screenshot key: the display copy (photo: photo mode's picture, the in-between display copy) as
+// a PNG in the screenshot folder, with a notification; returns the file name, empty when it could
+// not be written. host_save_picture writes the same picture to `path` (test switches).
+std::string host_take_screenshot(bool photo);
+bool host_save_picture(const std::string& path, bool photo);
 // Opens a folder in Explorer or a file with its program (host_shell.cpp).
 bool host_open(const std::filesystem::path& path);
 

@@ -8,6 +8,7 @@
 #include "platform/gl.h"
 #include "platform/gx/gx_present.h"
 #include "platform/host.h"
+#include "platform/photo_mode.h"
 #include "platform/settings.h"
 
 #include <SDL3/SDL.h>
@@ -372,7 +373,12 @@ void frame() {
                    g_toasts.end());
     const bool status = host_player_pause() != kNotPaused || (host_fast_forward() && host_config().notifications);
     const bool extra = achievements::popup_visible() || bossrush::hud_visible();
-    if (!g_menuOpen && !host_config().showFps && g_toasts.empty() && !status && !extra) return;
+    // photo mode: its help panel; the frame rate, the status, popups and notifications only with the HUD
+    const bool photo = photo_mode::active();
+    const bool osd = !photo || photo_mode::hud_shown();
+    if (!g_menuOpen && !photo_mode::panel_visible() &&
+        (!osd || (!host_config().showFps && g_toasts.empty() && !status && !extra)))
+        return;
     if (g_menuOpen && !g_dialogDraw) controls_menu::before_frame();
     if (g_rescale) {  // (between two ImGui frames)
         g_rescale = false;
@@ -393,11 +399,14 @@ void frame() {
         g_couldClose = !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
     }
     g_osdLeft = g_osdRight = 0.0f;
-    draw_fps();
-    draw_status();
-    if (bossrush::hud_visible()) bossrush::draw_hud(g_dpi);
-    if (achievements::popup_visible()) achievements::draw_popup(g_dpi);
-    draw_toasts(now);
+    if (osd) {
+        draw_fps();
+        if (!photo) draw_status();
+        if (bossrush::hud_visible()) bossrush::draw_hud(g_dpi);
+        if (achievements::popup_visible()) achievements::draw_popup(g_dpi);
+        draw_toasts(now);
+    }
+    if (photo && !g_menuOpen) photo_mode::draw_panel(g_dpi);
     ImGui::Render();
     g_built = true;
     if (g_closeRequested) close_menu();

@@ -113,7 +113,7 @@ const char* const kControlNames[kControlCount] = {
     "C stick up", "C stick down", "C stick left", "C stick right", "Walk",
     "GBA A", "GBA B", "GBA L", "GBA R"};
 const char* const kHotkeyNames[kHotkeyCount] = {"Fast-forward", "Screenshot", "Fullscreen", "Pause", "Quick save",
-                                                "Quick load"};
+                                                "Quick load", "Photo mode"};
 
 // The PADStatus bit of each GameCube input that has one (in Control order).
 const u16 kControlBits[kPadControlCount] = {

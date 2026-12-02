@@ -256,6 +256,7 @@ void draw_controls_overview() {
     hotkey_row("Pause", hotkey_text(kHotkeyPause));
     hotkey_row("Quick save", hotkey_text(kHotkeyQuickSave));
     hotkey_row("Quick load", hotkey_text(kHotkeyQuickLoad));
+    hotkey_row("Photo mode", hotkey_text(kHotkeyPhoto) + " (controller: both stick clicks)");
     ImGui::EndTable();
 }
 

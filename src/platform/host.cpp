@@ -25,6 +25,7 @@
 #include "platform/crash.h"
 #include "platform/overlay.h"
 #include "platform/perf.h"
+#include "platform/photo_mode.h"
 #include "platform/png.h"
 #include "platform/quicksave.h"
 #include "platform/sdk/dolphin.h"
@@ -308,7 +309,8 @@ void present_window(bool gbaWindow = true) {
     }
     {
         perf::Scope zone(perf::kOverlay);
-        gba::draw_overlay(w, h, 0);  // the GBA radar's corner picture, under the settings menu
+        // the GBA radar's corner picture, under the settings menu (photo mode: with the HUD only)
+        if (!photo_mode::active() || photo_mode::hud_shown()) gba::draw_overlay(w, h, 0);
         overlay::frame();
         overlay::render(0);
     }
@@ -471,9 +473,17 @@ std::vector<u8> scale_width(const std::vector<u8>& rgba, int w, int h, int dw) {
     return out;
 }
 
-// The screenshot key: the display copy as MMXCM_PC_<date>_<time>.png in the screenshot folder (the
-// window's picture options are not in it). --screenshot and --shot-every keep their own names.
-void take_screenshot() {
+// The picture of the screenshot key: the display copy, or photo mode's (the in-between display copy
+// gx_photo_render drew), bottom-up RGBA8.
+void read_picture(bool photo, std::vector<u8>& rgba, int& w, int& h) {
+    if (photo) gx_interp_read(rgba, w, h);
+    else gx_screenshot_xfb(rgba, w, h);
+}
+
+// The screenshot key: the display copy (or photo mode's picture) as MMXCM_PC_<date>_<time>.png
+// (photo mode: MMXCM_PC_photo_<date>_<time>.png) in the screenshot folder (the window's picture
+// options are not in it). --screenshot and --shot-every keep their own names.
+std::string take_screenshot(bool photo = false) {
     const std::filesystem::path dir = host_screenshot_dir();
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
@@ -481,13 +491,14 @@ void take_screenshot() {
     std::tm local{};
     localtime_s(&local, &now);
     char stamp[64];
-    std::strftime(stamp, sizeof(stamp), "MMXCM_PC_%Y-%m-%d_%H-%M-%S", &local);
+    std::strftime(stamp, sizeof(stamp), photo ? "MMXCM_PC_photo_%Y-%m-%d_%H-%M-%S" : "MMXCM_PC_%Y-%m-%d_%H-%M-%S",
+                  &local);
     std::string name = std::string(stamp) + ".png";
     for (int n = 2; std::filesystem::exists(dir / name, ec) && n < 1000; ++n)
         name = std::string(stamp) + "_" + std::to_string(n) + ".png";
     std::vector<u8> rgba;
     int w = 0, h = 0;
-    gx_screenshot_xfb(rgba, w, h);
+    read_picture(photo, rgba, w, h);
     if (g_config.screenshot43) {
         // the 4:3 shape the window shows (640x448 is not 4:3 in pixels; native widescreen: its
         // shape, 16:9 ... 32:9)
@@ -502,10 +513,11 @@ void take_screenshot() {
     if (png_write_rgba(dir / name, flipped.data(), w, h)) {
         log_info("screenshot written to %s", utf8(dir / name).c_str());
         overlay::notify("Screenshot saved: %s", name.c_str());
-    } else {
-        log_warn("cannot write %s", utf8(dir / name).c_str());
-        overlay::notify("Could not save the screenshot in %s", utf8(dir).c_str());
+        return name;
     }
+    log_warn("cannot write %s", utf8(dir / name).c_str());
+    overlay::notify("Could not save the screenshot in %s", utf8(dir).c_str());
+    return {};
 }
 
 // Keys come first to a binding the settings menu waits for (any key but F1), then to the hotkeys
@@ -530,6 +542,7 @@ void key_down(const SDL_Event& ev) {
         return;
     }
     if (overlay::handle_event(ev)) return;  // the open menu takes every other key
+    if (photo_mode::key_down(ev)) return;   // the photo mode key; every key while photo mode is on
     if (input::is_hotkey(input::kHotkeyScreenshot, sc)) {
         if (!ev.key.repeat) take_screenshot();
     } else if (input::is_hotkey(input::kHotkeyFastForward, sc)) {
@@ -693,8 +706,10 @@ void interp_update(u64 period, bool unlimited) {
     const bool option = g_config.frameInterpolation;
     // (the option switched off: everything it holds is dropped, the in-between display copy too;
     // fast-forward drops the record only)
-    if (!option && g_config.interpShotSteps <= 0) gx_interp_release();
-    else gx_interp_enable(g_config.interpShotSteps > 0 || !g_ffActive);
+    // (photo mode records while it waits for its frames and while it is on, fast-forward or not)
+    const bool photo = photo_mode::recording();
+    if (!option && g_config.interpShotSteps <= 0 && !photo) gx_interp_release();
+    else gx_interp_enable(photo || g_config.interpShotSteps > 0 || !g_ffActive);
     bool on = false;
     double hz = 0.0;
     if (option && !g_ffActive && !unlimited && !g_config.turbo) {
@@ -886,7 +901,11 @@ void update_cursor() {
     else SDL_ShowCursor();
 }
 
-bool game_paused() { return overlay::paused() || g_pauseKey || (g_config.pauseOnFocusLoss && !app_focused()); }
+// (photo mode waiting for its recorded frames lets the game run them, also from the pause key's pause)
+bool game_paused() {
+    return overlay::paused() || photo_mode::active() || (g_pauseKey && !photo_mode::arming()) ||
+           (g_config.pauseOnFocusLoss && !app_focused());
+}
 
 void pump_events() {
     SDL_Event ev;
@@ -930,7 +949,8 @@ void pump_events() {
                 }
             } else {
                 if (g_backHeld) g_backUsed = true;
-                overlay::capture_event(ev);
+                // (both stick clicks: photo mode, while neither is bound)
+                if (!overlay::capture_event(ev) && !overlay::menu_open()) photo_mode::pad_button(ev);
             }
             break;
         case SDL_EVENT_GAMEPAD_BUTTON_UP:
@@ -965,10 +985,10 @@ void pump_events() {
         case SDL_EVENT_WINDOW_RESIZED: note_window_rect(); break;
         case SDL_EVENT_MOUSE_MOTION:
             g_mouseMoved = SDL_GetTicks();
-            if (!overlay::capture_event(ev)) overlay::handle_event(ev);
+            if (!overlay::capture_event(ev) && !photo_mode::mouse_event(ev)) overlay::handle_event(ev);
             break;
         default:
-            if (!overlay::capture_event(ev)) overlay::handle_event(ev);
+            if (!overlay::capture_event(ev) && !photo_mode::mouse_event(ev)) overlay::handle_event(ev);
             break;
         }
     }
@@ -1317,7 +1337,15 @@ void pause_loop() {
         pump_events();
         apply_pending_actions();
         update_cursor();
-        present_window();
+        if (photo_mode::active()) {
+            // photo mode: its camera's picture (the in-between display copy) instead of the display copy
+            gx_present_interp(photo_mode::update());
+            present_window();
+            photo_mode::test_picture();  // (--test-photo: the picture just shown)
+            gx_present_interp(false);
+        } else {
+            present_window();
+        }
         if (g_testMenuFrame >= 0) test_menu_frame();
         if (g_testDialogFrame >= 0) test_dialog_frame();
         if (g_testPopupFrame >= 0) test_popup_frame();
@@ -1329,7 +1357,7 @@ void pause_loop() {
         bossrush::test_paused_frame();
         // about 60 Hz while paused (with VSync the swap waits already, a minimized window does
         // not), slower while in the background
-        const u64 target = overlay::menu_open() || g_pauseKey ? 16 : 50;
+        const u64 target = overlay::menu_open() || g_pauseKey || photo_mode::active() ? 16 : 50;
         const u64 ms = (SDL_GetPerformanceCounter() - start) * 1000 / freq;
         if (ms < target) SDL_Delay(static_cast<u32>(target - ms));
     }
@@ -1447,6 +1475,17 @@ std::filesystem::path host_log_dir() { return g_logDir.empty() ? std::filesystem
 
 bool host_window_shot(const std::string& path) { return g_window && g_context && save_window_shot(path); }
 
+std::string host_take_screenshot(bool photo) { return take_screenshot(photo); }
+
+bool host_save_picture(const std::string& path, bool photo) {
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
+    std::vector<u8> rgba;
+    int w = 0, h = 0;
+    read_picture(photo, rgba, w, h);
+    return w > 0 && h > 0 && write_png_flipped(path, rgba, w, h);
+}
+
 void host_fatal(const char* fmt, ...) {
     char buf[2048];
     va_list args;
@@ -1544,6 +1583,7 @@ void host_frame() {
     bossrush::frame();      // (between two frames: a boss rush's next boss)
     ngplus::frame();        // (between two frames: a New Game+ start on its way)
     difficulty::test_frame(g_frames);  // --test-difficulty F:NAME
+    photo_mode::test_frame(g_frames);  // --test-photo F:FILE
     for (const auto& [at, file] : g_config.windowShotsAt)
         if (static_cast<u32>(at) == g_frames && save_window_shot(file)) log_info("test: %s written", file.c_str());
     // test switches: a live internal resolution, MSAA or widescreen change, the settings menu in a
@@ -1604,6 +1644,7 @@ void host_frame() {
     update_battle();
     update_audio();
     update_cursor();
+    photo_mode::frame_end();  // (photo mode starts once its recorded frames are there)
     if (game_paused()) pause_loop();
     g_testDialogFrame = -1;  // (its confirmation is over, or did not open)
     if (g_quit || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
@@ -2242,6 +2283,13 @@ int main(int argc, char** argv) {
             optionSwitches.emplace_back("texture_pack", "1");
         }
         else if (a == "--texture-dump") optionSwitches.emplace_back("texture_dump", "1");
+        else if (a == "--test-photo") {
+            // F:FILE (photo_mode.cpp)
+            const std::string v = next();
+            const size_t colon = v.find(':');
+            g_config.testPhotoFrame = std::atoi(v.c_str());
+            if (colon != std::string::npos) g_config.testPhotoScript = v.substr(colon + 1);
+        }
         else if (a == "--test-texture-menu") {
             g_config.testTextureMenu = std::atoi(next().c_str());
             g_config.testSettings = true;

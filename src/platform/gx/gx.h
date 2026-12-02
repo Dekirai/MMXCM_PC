@@ -209,7 +209,8 @@ void gx_tag_texture(const void* image, u64 name, int index, int width, int heigh
 void gx_tag_messages(u64 name, void* info, void* codes, int count, int language);
 // Port specific, frame interpolation (gx_present.h gx_interp_*): exec_cmd names the draw command it
 // runs (its function and parameter block; nullptr after it), so the draws it makes can be found
-// again in the next frame, and vsync hands over the camera (view matrix) the frame was drawn with,
-// to tell camera cuts. Nothing happens while frame interpolation is off.
-void gx_interp_cmd(const void* func, const void* data);
+// again in the next frame, and its priority (34 .. 0; photo mode tells the shadow pass, the scene and
+// the HUD apart by it), and vsync hands over the camera (view matrix) the frame was drawn with, to
+// tell camera cuts. Nothing happens while frame interpolation (or photo mode) does not record.
+void gx_interp_cmd(const void* func, const void* data, int prio = -1);
 void gx_interp_camera(const f32 (*view)[4]);
