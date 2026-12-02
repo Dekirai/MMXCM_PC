@@ -1725,6 +1725,11 @@ and away with no time left, with units and their unit records at 2, from
 the play time of that frame; then the window pictures (`dispatch_*.png`)
 and the log lines named in README's command line table.
 
+The reading is shared: `dispatch.h` exports `State`, `Entry`, `read(d,
+now)`, `readable()`, `play_time()` and `clock_text()`, which the Game tab
+and the field menu's Extras page (`Field menu extras` below) both use, so
+the two always agree.
+
 ## Field menu extras
 
 `pause_menu_extras` (Gameplay tab, on by default; automated runs keep the
@@ -1794,7 +1799,42 @@ matters: `alloc_cmd` hands out 576 commands a frame and then reuses the
 last one, so text drawn glyph by glyph (`print_mes2`) would run out on a
 full page. The command keeps a pointer to the codes, which never move
 (static storage), and no message, dictionary or string buffer of the game
-is used.
+is used. A text that changes while it is shown (a time left) is a
+`PortLine`: `set()` encodes it again only when the text differs, into
+codes held in the object (static storage as well), and `disp_port_line`
+draws it like a `PortText`.
+
+The pages are a table (`kPages`: title, draw, input); L/R and their hint
+in the bottom band ("{L}/{R}: Switch page" at (24, 410), a page's own line
+then moves up to y 380) only appear with more than one page. The first
+page is the **Mettaur dispatch**: eight `opt_w00` bars (pattern 622 at
+(23, 65 + 37 * d), the Options page's look), each with the destination's
+name drawn by the game itself from its loaded dictionary (`disp_dic2(x,
+y, 8, d + 1, ...)`: `namstage` of `common{E,F,G}.arc`, loaded for the
+whole game, in the game's language; drawn only while `g_dic[8]` is that
+dictionary), "???" in grey while locked, and a state word at x 300 (moved
+right if a name were wider; none is in E, F or G): the dispatch menu's own
+words, typed as `PortText` because their message file (`haken` of
+`scommon2{E,F,G}.arc`, entries 24..26) is not loaded in the field:
+Deployable / Déployable / Einsetzbar (light yellow), Deployed / Déployée /
+Im Einsatz (light yellow) with the time left right-aligned at x 600,
+Returned / Retournée / Zurückgekehrt (green) for state 4 and for a time
+that is over (state 3 with no time left, which the game turns into 4 when
+its dispatch menu opens), and our Explored / Explorée / Erkundet for state
+1 (the game only greys the name; both are grey here). The bottom band says
+"Their results wait at the Hunter Base." (Jägerbasis, Base de chasse: the
+game's `nammap` 52) while something is back, "No destination yet." while
+all are locked, "Not available right now." when `dispatch::readable()` is
+false. The data come from `dispatch::read` each frame; the game's clock
+runs while the field menu is open (`gamemain` counts every frame and
+never looks at `g_pauseCount`; the test run shows 600 counts in 600 frames
+with the page open), so the time left counts down live.
+The units sent are not listed: three names do not fit a bar in German or
+French at 24 px, so they stay in the Game tab. Measured in the test
+pictures (640x448 coordinates): the longest name (Laboratoire Gaudile)
+ends at x 248, the longest state word (Zurückgekehrt) at 448, the longest
+one next to a time (Im Einsatz) at 412, a time starts at about 517, the
+longest bottom line (the French one) ends at 554; the bars end at 615.
 
 ## Cheats
 

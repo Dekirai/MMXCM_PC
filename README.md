@@ -480,10 +480,10 @@ none of them changes how the game plays:
   Extras ("Bonus" in French), with pages of the port inside the game's own
   menu: the game's windows, font and button icons, in the game's language.
   It opens and closes like the game's own pages: it slides in, L and R
-  switch between its pages, B goes back to the list (the cursor stays on
-  Extras) and Y closes the menu. For now it holds one placeholder page; the
-  pages follow. `off` keeps the original menu; a change applies the next
-  time the menu opens.
+  switch between its pages (once there are several), B goes back to the
+  list (the cursor stays on Extras) and Y closes the menu. Its first page
+  is the Mettaur dispatch (see Mettaur dispatch timers below). `off` keeps
+  the original menu; a change applies the next time the menu opens.
 - Quick save: the quick save key (F5), the quick load key (F9), the two
   slots with their chapter, area, play time and date and a Load button each,
   Save now, the autosave (`autosave` = `off` / `area`, at least
@@ -839,6 +839,17 @@ runs (not on the title or during a boss rush), so the game runs exactly as
 without it. The Cheats tab's **Dispatches return now** sets the time of
 every dispatch on its way to 0: the Game tab then shows it as "Back: open
 the dispatch menu at the Hunter Base" at once, with the notice.
+
+The same list is the first page of the field menu's Extras entry
+(`pause_menu_extras`), in the game's own windows and font and in the
+language the game runs in: one bar per destination with the game's name
+for it ("???" while it is locked), the dispatch menu's own word for its
+state (Deployable, Deployed, Returned) or Explored, and for units on their
+way the time left, which keeps counting while the menu is open (the game's
+clock runs on in its pause menu). A dispatch whose time is over shows as
+Returned, as the dispatch menu will show it, and a line at the bottom says
+that the results wait at the Hunter Base. The units sent are named in the
+Game tab only.
 
 ### Boss rush
 
@@ -1363,7 +1374,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-randomizer-ui F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab's randomizer section: the Standard preset, Chaos, custom options, their flags copied and pasted back in lower case with spaces, a mistyped code and the spoiler view of the game in play, each logged (`randomizer: test: ui:`) with its window picture (`randomizer_standard.png`, `randomizer_chaos.png`, `randomizer_custom.png`, `randomizer_pasted.png`, `randomizer_mistyped.png`, `randomizer_spoiler.png`), then it closes; the clipboard of an automated run is the program's own, never the system's |
 | `--color-filter NAME`, `--color-filter-strength N`, `--menu-scale N`, `--reduce-flashing` | test switches: `color_filter`, `color_filter_strength`, `menu_scale`, `reduce_flashing=1` for this run, also in automated runs (with `--reduce-flashing`, `mmxcm.log` names each full-screen flash it dims: `accessibility:`) |
 | `--test-accessibility F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its Accessibility section: window pictures `accessibility_menu.png` and `accessibility_graphics_top.png` (the tab's top), then it closes |
-| `--test-dispatch F` | as `--test-settings`; a test fixture for the Mettaur dispatch timers (test only: it writes the game's dispatch state, which no played run does): at the first frame from F on where a game runs, a window picture of the Game tab with the game's own state (`dispatch_before.png`), then destinations 0..5 get every state the Game tab shows (away with 15 s left, away with 27:50 left, back with results waiting, available, explored, time over) with units, from the play time of that frame. Window pictures of the Game tab 2 frames later (`dispatch_away.png`), 602 frames later (`dispatch_away_later.png`, 10 s less), of the notice when the first time runs out 900 frames after the fixture (`dispatch_notice.png`) and 1000 frames after it (`dispatch_back.png`, then the names in the game's language: `dispatch_game_language.png`); `mmxcm.log` names each state with its time left (`dispatch: test:`). With a quick save: `--input work/in_qs_title.txt --test-quickload 850 --test-dispatch 1000` |
+| `--test-dispatch F` | as `--test-settings`; a test fixture for the Mettaur dispatch timers (test only: it writes the game's dispatch state, which no played run does): at the first frame from F on where a game runs, a window picture of the Game tab with the game's own state (`dispatch_before.png`), then destinations 0..5 get every state the Game tab shows (away with 15 s left, away with 27:50 left, back with results waiting, available, explored, time over) with units, from the play time of that frame. Window pictures of the Game tab 2 frames later (`dispatch_away.png`), 602 frames later (`dispatch_away_later.png`, 10 s less), of the notice when the first time runs out 900 frames after the fixture (`dispatch_notice.png`) and 1000 frames after it (`dispatch_back.png`, then the names in the game's language: `dispatch_game_language.png`); `mmxcm.log` names each state with its time left (`dispatch: test:`). With a quick save: `--input work/in_qs_title.txt --test-quickload 850 --test-dispatch 1000`. With `--pause-extras` and an `--input` script that opens the field menu's Extras page before F (Y, Up, A), that page shows the same states (`--shot-every`), and the Game tab's pictures show it behind the settings menu |
 | `--test-lexicon F` | as `--test-settings`; the enemy lexicon is written to `save/lexicon.json` in an automated run, battles of the debug menus count, and `mmxcm.log` names each enemy met and defeated (`lexicon:`); after frame F the settings menu opens at the Extras tab's lexicon: window pictures `lexicon_list.png` (the first enemy met selected), `lexicon_details.png` (its details), `lexicon_most_met.png` (ordered by most met) and `lexicon_search.png` (a search for "Preon"), then it closes |
 | `--window-shot-at F:FILE` | the window picture with the overlay after frame F (repeatable) |
 

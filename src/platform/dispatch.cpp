@@ -1,4 +1,5 @@
-// dispatch.h: the Mettaur dispatches, read from the game's memory for the Game tab and the notice.
+// dispatch.h: the Mettaur dispatches, read from the game's memory for the Game tab, the field menu's
+// Extras page and the notice.
 //
 // The dispatch center (the haken task, src/game/menu/haken.cpp) keeps its state in the master work
 // area, which the port holds in native byte order and which every save carries:
@@ -47,27 +48,17 @@ constexpr u32 kRunSize = 112u;
 constexpr u32 kRunStart = 0u;           // u32 play time at the start
 constexpr u32 kRunMinutes = 4u;         // s16 duration in minutes
 constexpr u32 kRunUnit = 71u;           // s8 unit id of slot k at +71 + 2k
-constexpr int kDestinations = 8;
-constexpr int kSlots = 3;
 constexpr int kUnits = 24;
 constexpr u32 kFramesPerMinute = 3600u;
 constexpr int kMaxMinutes = 600;        // plausibility: the game's longest dispatch is 48 + 9 minutes
 constexpr int kUnitNames = 240;         // namspitm entry of unit 0
 constexpr unsigned kNoticeMs = 6000;
 
-enum class State { Locked, Explored, Available, Away, Over, Returned, Invalid };
-
-struct Entry {
-    State state = State::Invalid;
-    u32 left = 0;  // frames of play time left (Away)
-    u32 start = 0;
-    s8 units[kSlots] = {-1, -1, -1};
-};
-
 u32 run(int d) { return kRun + kRunSize * static_cast<u32>(d); }
 
-// Destination d as the game holds it now (`now`: the play time); Invalid for values the game never
-// stores (another program's or a cheat's).
+}  // namespace
+
+// (Invalid for values the game never stores)
 Entry read(int d, s32 now) {
     Entry e;
     const u8 status = mem<u8>(kStatus + static_cast<u32>(d));
@@ -100,9 +91,18 @@ Entry read(int d, s32 now) {
     return e;
 }
 
-// The dispatches can be read: a game runs (not the title, not a boss rush, whose game state comes
-// from a save and goes back afterwards).
 bool readable() { return game_state::in_game() && !bossrush::active(); }
+
+s32 play_time() { return mem<s32>(kPlayTime); }
+
+std::string clock_text(u32 frames, bool roundUp) {
+    const u32 s = roundUp ? (frames + 59u) / 60u : frames / 60u;
+    char buf[32];
+    std::snprintf(buf, sizeof(buf), "%u:%02u:%02u", s / 3600u, s / 60u % 60u, s % 60u);
+    return buf;
+}
+
+namespace {
 
 int names_language() { return host_config().dispatchNames == 1 ? discord_presence::game_language() : 0; }
 
@@ -128,14 +128,6 @@ std::string units_text(const Entry& e, int lang) {
         s += unit_name(id, lang);
     }
     return s;
-}
-
-// Frames of the game's clock as h:mm:ss, whole seconds rounded up (0:00:01 until the last frame).
-std::string clock_text(u32 frames, bool roundUp) {
-    const u32 s = roundUp ? (frames + 59u) / 60u : frames / 60u;
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "%u:%02u:%02u", s / 3600u, s / 60u % 60u, s % 60u);
-    return buf;
 }
 
 // ---------------------------------------------------------------- the notice

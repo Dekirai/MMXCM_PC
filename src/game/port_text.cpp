@@ -6,6 +6,7 @@
 #include "game/mdlware.h"
 #include "platform/game_text.h"
 
+#include <algorithm>
 #include <string_view>
 
 int port_language() {
@@ -33,6 +34,23 @@ const std::vector<u16>& port_codes(const PortText& t) {
 s32 port_text_width(const PortText& t, s32 size) {
     const std::vector<u16>& c = port_codes(t);
     return codes_width(c.data(), static_cast<s32>(c.size()), size);
+}
+
+void PortLine::set(std::string_view utf8) {
+    if (utf8 == text && (count || utf8.empty())) return;
+    text.assign(utf8);
+    const std::vector<u16> c = game_text::encode(utf8);
+    if (c.size() > static_cast<size_t>(kMax)) log_warn("port text: \"%s\" has more than %d codes", text.c_str(), kMax);
+    count = static_cast<s16>(std::min(c.size(), static_cast<size_t>(kMax)));
+    std::copy_n(c.begin(), count, codes);
+}
+
+void disp_port_line(s16 x, s16 y, const PortLine& l, s16 color, s16 prio, s16 size, TextAlign align, s16 alpha) {
+    if (align != TextAlign::kLeft) {
+        const s32 w = codes_width(l.codes, l.count, size);
+        x = static_cast<s16>(align == TextAlign::kCenter ? x - w / 2 : x - w);
+    }
+    disp_codes2(x, y, l.codes, l.count, color, alpha, prio, size, size);
 }
 
 void disp_port_text(s16 x, s16 y, const PortText& t, s16 color, s16 prio, s16 size, TextAlign align, s16 alpha) {

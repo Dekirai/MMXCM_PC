@@ -20,11 +20,15 @@
 // the return to the list); the page's own state lives here.
 #include "game/menu/menu.h"
 
+#include "common/log.h"
 #include "game/game.h"
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "game/port_text.h"
+#include "platform/dispatch.h"
 #include "platform/host.h"
+
+#include <algorithm>
 
 namespace {
 
@@ -48,19 +52,103 @@ struct Page {
     void (*input)(u8* work);         // A, the stick... (B, Y, L and R are the hub's); may be null
 };
 
-// A placeholder until the pages come: one option bar with one line.
-const PortText kPlaceholderTitle{{"Extras", "Bonus", "Extras"}, 500};
-const PortText kPlaceholderLine{{"Nothing here yet.", "Rien pour l'instant.", "Hier gibt es noch nichts."}, 560};
+bool several_pages();
 
-void placeholder_draw(u8*, s16 dx) {
-    disp_sprite(static_cast<s16>(23 + dx), 65, 622, 0xFFFFFFFF, 18, 5, nullptr);  // opt_w00 bar (Options' look)
-    disp_port_text(static_cast<s16>(40 + dx), 71, kPlaceholderLine);
+// The bottom band's line of a page (above the L/R hint when there are several pages).
+s16 note_y() { return several_pages() ? 380 : 410; }
+
+// ------------------------------------------- the Mettaur dispatch (platform/dispatch.h reads it)
+
+// One option bar per destination, as the game's dispatch menu lists them: the name (the game's own,
+// dictionary namstage 1..8 of the loaded common archive, in the game language), a state word (the
+// dispatch menu's own words, haken 24..26, which are not loaded in the field; "Explored" is ours, as
+// the game only greys the name) and for units on their way the time left on the game's clock, which
+// runs on while the menu is open. Units and results stay in the dispatch menu (and the F1 Game tab
+// names the units).
+const PortText kDispatchTitle{{"Dispatched units", "Unités déployées", "Entsandte Einheiten"}, 500};
+const PortText kLocked{{"???", "???", "???"}};
+const PortText kAvailable{{"Deployable", "Déployable", "Einsetzbar"}};
+const PortText kAway{{"Deployed", "Déployée", "Im Einsatz"}};
+const PortText kReturned{{"Returned", "Retournée", "Zurückgekehrt"}};
+const PortText kExplored{{"Explored", "Explorée", "Erkundet"}};
+const PortText kNoteBack{{"Their results wait at the Hunter Base.", "Leurs résultats attendent à la Base de chasse.",
+                          "Die Ergebnisse warten in der Jägerbasis."},
+                         592};
+const PortText kNoteNone{{"No destination yet.", "Aucune destination pour l'instant.", "Noch kein Einsatzort."}, 592};
+const PortText kNoteUnreadable{{"Not available right now.", "Indisponible pour le moment.", "Zurzeit nicht verfügbar."},
+                               592};
+
+constexpr s16 kBarX = 23, kBarY = 65, kBarStep = 37;  // opt_w00 bars (pattern 622, 592x32), as the Options page
+constexpr s16 kNameX = 40, kStateX = 300, kTimeRight = 600, kTextDy = 6;
+constexpr s32 kStageDic = 8;  // namstage
+
+PortLine g_left[dispatch::kDestinations];  // the time left of each destination
+bool g_overlapLogged = false;
+
+// The destination's name is in the loaded dictionary (namstage, entry d + 1).
+bool stage_name_loaded(int d) {
+    const MesEntry& dic = g_dic[kStageDic];
+    return dic.info && dic.codes && dic.count > d + 1 && dic.id == name2id("namstage");
+}
+
+void dispatch_draw(u8*, s16 dx) {
+    using dispatch::State;
+    const bool readable = dispatch::readable();
+    const s32 now = readable ? dispatch::play_time() : 0;
+    dispatch::Entry entries[dispatch::kDestinations];
+    bool any = false, back = false;
+    s32 nameWidth = 0;
+    for (int d = 0; d < dispatch::kDestinations; ++d) {
+        if (readable) entries[d] = dispatch::read(d, now);
+        else entries[d].state = State::Locked;
+        const State st = entries[d].state;
+        any = any || st != State::Locked;
+        back = back || st == State::Over || st == State::Returned;
+        if (st != State::Locked && stage_name_loaded(d)) nameWidth = std::max<s32>(nameWidth, get_dic2(kStageDic, static_cast<s16>(d + 1)));
+    }
+    // the state words start at x 300 unless a name reaches that far (none does in E, F or G)
+    const s16 stateX = static_cast<s16>(std::max<s32>(kStateX, kNameX + nameWidth + 24));
+    for (int d = 0; d < dispatch::kDestinations; ++d) {
+        const dispatch::Entry& e = entries[d];
+        const s16 y = static_cast<s16>(kBarY + kBarStep * d), ty = static_cast<s16>(y + kTextDy);
+        disp_sprite(static_cast<s16>(kBarX + dx), y, 622, 0xFFFFFFFF, 18, 5, nullptr);
+        const s16 nx = static_cast<s16>(kNameX + dx), sx = static_cast<s16>(stateX + dx);
+        if (e.state == State::Locked) {
+            disp_port_text(nx, ty, kLocked, 7);
+            continue;
+        }
+        const s16 nameColor = e.state == State::Explored ? 7 : 0;  // (the game greys an explored destination)
+        if (stage_name_loaded(d)) disp_dic2(nx, ty, kStageDic, d + 1, nameColor, 255, 4, 24, 24);
+        switch (e.state) {
+        case State::Explored: disp_port_text(sx, ty, kExplored, 7); break;
+        case State::Available: disp_port_text(sx, ty, kAvailable, 1); break;
+        case State::Away: {
+            disp_port_text(sx, ty, kAway, 1);
+            g_left[d].set(dispatch::clock_text(e.left, true));
+            disp_port_line(static_cast<s16>(kTimeRight + dx), ty, g_left[d], 0, 4, 24, TextAlign::kRight);
+            if (!g_overlapLogged &&
+                stateX + port_text_width(kAway) + 12 > kTimeRight - codes_width(g_left[d].codes, g_left[d].count, 24)) {
+                g_overlapLogged = true;
+                log_warn("pause extras: the time left of destination %d meets its state word", d);
+            }
+            break;
+        }
+        case State::Over:  // (the game turns it to Returned when its dispatch menu opens)
+        case State::Returned: disp_port_text(sx, ty, kReturned, 5); break;
+        default: break;  // (a value the game never stores: the name alone)
+        }
+    }
+    if (!readable) disp_port_text(24, note_y(), kNoteUnreadable);
+    else if (!any) disp_port_text(24, note_y(), kNoteNone);
+    else if (back) disp_port_text(24, note_y(), kNoteBack);
 }
 
 const Page kPages[] = {
-    {&kPlaceholderTitle, placeholder_draw, nullptr},
+    {&kDispatchTitle, dispatch_draw, nullptr},
 };
 constexpr int kPageCount = static_cast<int>(sizeof(kPages) / sizeof(kPages[0]));
+
+bool several_pages() { return kPageCount > 1; }
 
 // The entries the game's list shows: 7 plus the four that story flags add (subwin_main_menu).
 s32 original_count() {
@@ -147,5 +235,5 @@ void pause_ext_page(task_st* t) {
     page.draw(w, dx);
     disp_port_text(24, 20, *page.title);
     disp_mes(528, 20, name2id("subgamen"), 360, 0, 255, 4);  // the game's "{B}: Back"
-    if (kPageCount > 1) disp_port_text(24, 410, kSwitchHint);
+    if (several_pages()) disp_port_text(24, 410, kSwitchHint);
 }

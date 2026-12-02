@@ -8,6 +8,8 @@
 
 #include "common/types.h"
 
+#include <string>
+#include <string_view>
 #include <vector>
 
 struct PortText {
@@ -19,6 +21,17 @@ struct PortText {
     mutable std::vector<u16> codes[3];
     mutable bool built[3] = {};
     mutable bool checked[3] = {};
+};
+
+// A line that changes while it is shown (a clock, a count): set() encodes it again when the text
+// differs. Its codes live in the object, which must stay where it is until the frame is drawn
+// (static storage), as a PortText's.
+struct PortLine {
+    static constexpr int kMax = 64;  // codes; a longer text is cut (and named in the log)
+    u16 codes[kMax] = {};
+    s16 count = 0;
+    std::string text;  // (the text encoded)
+    void set(std::string_view utf8);
 };
 
 enum class TextAlign { kLeft, kCenter, kRight };
@@ -33,4 +46,7 @@ s32 port_text_width(const PortText& t, s32 size = 24);
 // colours (0 white, 1 light yellow, 2 orange, 3 pink, 4 cyan, 5 green, 6 blue, 7 grey), priority as
 // the game's (4: menu text).
 void disp_port_text(s16 x, s16 y, const PortText& t, s16 color = 0, s16 prio = 4, s16 size = 24,
+                    TextAlign align = TextAlign::kLeft, s16 alpha = 255);
+// The same for a PortLine.
+void disp_port_line(s16 x, s16 y, const PortLine& l, s16 color = 0, s16 prio = 4, s16 size = 24,
                     TextAlign align = TextAlign::kLeft, s16 alpha = 255);
