@@ -23,6 +23,7 @@
 #include "platform/discord_rpc.h"
 #include "platform/game_text.h"
 #include "platform/host.h"
+#include "platform/randomizer.h"
 
 #include <cctype>
 #include <ctime>
@@ -261,7 +262,9 @@ std::optional<discord::Presence> build() {
     }
 
     const int chapter = g_scenario >= 1 && g_scenario <= 10 ? g_scenario : 0;
-    const std::string chapterLine = chapter ? chapter_label(chapter) : std::string();
+    // (a randomized game in play: "Chapter 3 · Randomizer")
+    const std::string chapterLine =
+        join(chapter ? chapter_label(chapter) : std::string(), randomizer::active() ? "Randomizer" : "");
     if (chapter) p.largeText = chapter_label(chapter) + ": " + kChapterTitles[lang][chapter - 1];
     const s32 mode2 = g_gameMode2;
     switch (g_gameMode) {

@@ -129,6 +129,7 @@ int g_testMenuFrame = -1;  // --open-settings: paused menu frames so far (-1: no
 int g_testDialogFrame = -1;  // --test-quickload-dialog: paused frames of the confirmation so far
 int g_testPopupFrame = -1;   // --test-load-popup: paused frames of the settings menu so far
 int g_testExtrasFrame = -1;  // --test-extras: paused frames of the settings menu so far
+int g_testRandomizerFrame = -1;  // --test-randomizer-ui: paused frames of the settings menu so far
 int g_testLexiconFrame = -1; // --test-lexicon: the same
 int g_testAccessFrame = -1;  // --test-accessibility: the same
 int g_testCheatsFrame = -1;  // --test-cheats: paused frames of the settings menu so far
@@ -1235,6 +1236,31 @@ void test_extras_frame() {
     }
 }
 
+// --test-randomizer-ui F: after frame F the settings menu opens at the Extras tab's randomizer
+// section (host_frame): the Standard preset, Chaos, custom options, their flags copied and pasted back
+// in a loose spelling, a mistyped code and the spoiler view of the game in play, each with its window
+// picture (randomizer_<step>.png), then it closes.
+void test_randomizer_frame() {
+    const int frame = g_testRandomizerFrame++;
+    static const char* const names[] = {"standard", "chaos", "custom", "pasted", "mistyped", "spoiler"};
+    if (frame == 0) settings_menu::test_action("extras_randomizer");
+    if (frame % 10 == 2 && frame / 10 < 6) {
+        randomizer::test_ui(frame / 10);
+        // (custom, pasted, mistyped: the page's end with the encounters, the seed and the flags)
+        const int step = frame / 10;
+        settings_menu::test_action(step >= 2 && step <= 4 ? "extras_end" : "extras_randomizer");
+    }
+    if (frame % 10 == 9 && frame / 10 < 6) {
+        save_window_shot(std::string("randomizer_") + names[frame / 10] + ".png");
+        log_info("test: randomizer_%s.png written", names[frame / 10]);
+    }
+    if (frame == 60) {
+        randomizer::test_ui(6);
+        overlay::close_menu();
+        g_testRandomizerFrame = -1;
+    }
+}
+
 // --test-lexicon F: after frame F the settings menu opens at the Extras tab's enemy lexicon
 // (host_frame): window pictures of the list with the first enemy met selected, its details, the list
 // by most met, a search ("Preon") and the bosses only, then it closes.
@@ -1379,6 +1405,7 @@ void pause_loop() {
         if (g_testDialogFrame >= 0) test_dialog_frame();
         if (g_testPopupFrame >= 0) test_popup_frame();
         if (g_testExtrasFrame >= 0) test_extras_frame();
+        if (g_testRandomizerFrame >= 0) test_randomizer_frame();
         if (g_testLexiconFrame >= 0) test_lexicon_frame();
         if (g_testAccessFrame >= 0) test_accessibility_frame();
         if (g_testCheatsFrame >= 0) test_cheats_frame();
@@ -1660,6 +1687,11 @@ void host_frame() {
     if (g_config.testExtras >= 0 && g_frames == static_cast<u32>(g_config.testExtras) && overlay::enabled()) {
         overlay::open_menu();
         g_testExtrasFrame = 0;
+    }
+    if (g_config.testRandomizerUi >= 0 && g_frames == static_cast<u32>(g_config.testRandomizerUi) &&
+        overlay::enabled()) {
+        overlay::open_menu();
+        g_testRandomizerFrame = 0;
     }
     if (g_config.testAccessibility >= 0 && g_frames == static_cast<u32>(g_config.testAccessibility) &&
         overlay::enabled()) {
@@ -2384,6 +2416,10 @@ int main(int argc, char** argv) {
         else if (a == "--randomizer") g_config.testRandomizerFlags = next();
         else if (a == "--randomizer-tables") g_config.testRandomizerTables = next();
         else if (a == "--test-randomizer-codes") g_config.testRandomizerCodes = true;
+        else if (a == "--test-randomizer-ui") {
+            g_config.testRandomizerUi = std::atoi(next().c_str());
+            g_config.testSettings = true;
+        }
         else if (a == "--test-randomizer-shop") {
             const std::string v = next();
             g_config.testRandomizerShop = std::max(0, std::atoi(v.c_str()));

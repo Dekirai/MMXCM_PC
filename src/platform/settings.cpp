@@ -548,8 +548,9 @@ const Entry kEntries[] = {
      RANGE_KEY(customZenny, 0, 500)},
     // ---- the randomizer (randomizer.h: the next new game; a randomized game keeps its tables in its saves)
     {{"randomizer", "0",
-      "Randomizer: 1 randomizes the next new game (treasure boxes, shops, prices and enemy drops as the "
-      "randomizer_* keys below say); a randomized game stays randomized in its saves. 0: the original game.",
+      "Randomizer: 1 randomizes the next new game (treasure boxes, shops, prices, enemy drops and random "
+      "encounter groups as the randomizer_* keys below say); a randomized game stays randomized in its saves. 0: the "
+      "original game.",
       Apply::Live, true},
      BOOL_KEY(randomizer)},
     {{"randomizer_seed", "",
@@ -590,6 +591,18 @@ const Entry kEntries[] = {
     {{"randomizer_drops", "1", "Randomizer: the enemies' drops shuffled among them (bosses keep theirs).",
       Apply::Live, true},
      BOOL_KEY(randomizerDrops)},
+    {{"randomizer_encounters", "chapter",
+      "Randomizer: the enemy groups of random encounters: off, chapter (moved between the encounters of the same "
+      "chapter, to a place whose group had its strongest enemy within 3 levels and about as much life energy) or "
+      "wide (a neighbouring chapter too, 6 levels). Boss and event battles never change.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"off", "chapter", "wide"}, c.randomizerEncounters);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "chapter", "wide"};
+         return std::string(names[std::clamp(c.randomizerEncounters, 0, 2)]);
+     }},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
       Apply::Live, true},

@@ -21,6 +21,21 @@
 //   set_arc loads it into g_enemyDat for every battle): the item codes of the two drops at +216 and
 //   +220 (b_enemy_bonus; the chances at +200 / +204 stay with the enemy), shuffled among the enemies
 //   that are no boss (kind 7 or an event battle's boss slot). The items that can be stolen stay.
+// - random encounters: the encounter chunk (type 0x12) of battle/b_enc.arc ({be u32 table, be u32
+//   data, be s32 count}; set_arc points g_encTable / g_encData at it for every battle). An area's
+//   encounter table (36-byte entries at the area info's +16, field.cpp check_encount) names an
+//   encounter (its +0, the low byte of the battle id); the encounter's 16-byte table entry {u64 the
+//   battle background, s32 the first record} leads to its records, 16 bytes each and the last one
+//   with 255 in its first byte: {u8 the cumulative chance out of 256 (battle_in_init rolls
+//   rand % 256 and takes the first record at or above it), u8 the layout's slots, s16 the layout,
+//   s16 enemy ids[4] (-1 none), u16, u16 (battle_tbl_set copies them to the battle info's +44 and
+//   +46)}. A record's bytes 1..15 are a group of enemies; a group moves to another record of the
+//   same chapter (the lowest stage of the areas that name the encounter) whose original group's
+//   strongest enemy is within 3 levels of its own and whose life energy together is within a
+//   factor of 1.5 ("wide": a neighbouring chapter too, 6 levels, a factor of 2). The record keeps
+//   its chance, so a rare group's place stays rare. Only the encounters the areas of stages 1..10
+//   name take part (encounter 0 is the debug stages' and the fallback of a missing one), never one
+//   with a boss; event and boss battles use their own table (0x803242E8) and stay.
 //
 // Every feature draws from its own random stream of the seed, so switching one feature off leaves
 // the others' tables as they were. The random numbers are this file's own (splitmix64), so a seed
@@ -34,6 +49,7 @@
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "game/menu/menu.h"
+#include "platform/bossrush.h"
 #include "platform/discord_presence.h"
 #include "platform/game_text.h"
 #include "platform/host.h"
@@ -92,8 +108,10 @@ constexpr const char* kCardFile = "RockmanX CM";
 constexpr const char* kPrefix = "MMXCMR1";
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // Crockford's base 32
 constexpr int kCodeChars = 13;              // 60 bits of seed and options, 5 bits of check
-constexpr u32 kOptionBits = 0x3Fu;          // the option bits this version knows (the rest are 0)
+constexpr u32 kOptionBits = 0xFFu;          // the option bits this version knows (the rest are 0)
 constexpr size_t kMaxSaves = 1000;          // records in save/randomizer/saves.txt
+constexpr const char* kEncArc = "data/battle/b_enc.arc";
+constexpr int kEncMaxRecords = 16;          // battle_in_init looks at no more records than this
 
 // ---------------------------------------------------------------- random numbers
 
@@ -109,7 +127,7 @@ struct Rng {
     u32 below(u32 n) { return static_cast<u32>((next() >> 32) * n >> 32); }  // 0..n-1 (0 for n 0)
 };
 
-// One stream per feature (1 boxes, 2 shops, 3 prices, 4 drops).
+// One stream per feature (1 boxes, 2 shops, 3 prices, 4 drops, 5 encounters).
 Rng stream(u32 seed, u32 feature) { return Rng((static_cast<u64>(seed) << 32 | feature) ^ 0x4D4D58434D52ull); }
 
 template <class T>
@@ -146,10 +164,112 @@ struct Price {
 };
 std::vector<Price> g_prices;  // every price above 0 of a thing that is for sale
 
+// The groups of random encounters (records of the encounter chunk of b_enc.arc).
+struct EncSlot {
+    int enc;                   // the encounter (the battle id's low byte)
+    int index;                 // the record's place in the encounter's list
+    u32 rec;                   // the record (16 bytes each from the chunk's data)
+    std::array<u8, 16> bytes;  // the original record
+    int chapter;               // the lowest stage of the areas that name the encounter
+    int level;                 // the level of the group's strongest enemy
+    int life;                  // the group's life energy together
+    int weight;                // the record's chance out of 256
+};
+std::vector<EncSlot> g_enc;
+int g_encCountDisc = 0;  // the chunk's count of encounters on the disc
+std::map<int, std::vector<std::pair<int, int>>> g_encAreas;  // encounter -> (stage, area) naming it
+
+u32 be32(const u8* p) { return static_cast<u32>(p[0]) << 24 | static_cast<u32>(p[1]) << 16 | p[2] << 8 | p[3]; }
+
+// The encounter chunk of the disc file (as lexicon.cpp reads the enemy data chunk).
+bool read_enc_chunk(std::vector<u8>& out) {
+    std::ifstream f(host_disc_path(kEncArc), std::ios::binary);
+    if (!f) return false;
+    f.seekg(0, std::ios::end);
+    const u64 size = static_cast<u64>(f.tellg());
+    for (u64 off = 0; off + 32 <= size;) {
+        u8 h[32];
+        f.seekg(static_cast<std::streamoff>(off));
+        if (!f.read(reinterpret_cast<char*>(h), sizeof(h))) return false;
+        const u16 more = static_cast<u16>(h[8] << 8 | h[9]), type = static_cast<u16>(h[10] << 8 | h[11]);
+        const u32 length = be32(h + 12);
+        if (type == 0x12 && off + 32 + length <= size && length >= 12) {
+            out.resize(length);
+            f.seekg(static_cast<std::streamoff>(off + 32));
+            return static_cast<bool>(f.read(reinterpret_cast<char*>(out.data()), length));
+        }
+        off += 32 + length;
+        if (!more) break;
+    }
+    return false;
+}
+
+void read_encounters() {
+    std::vector<u8> d;
+    if (!read_enc_chunk(d)) {
+        log_warn("randomizer: the encounter table of files/%s could not be read", kEncArc);
+        return;
+    }
+    const u32 table = be32(&d[0]), data = be32(&d[4]);
+    const s32 count = static_cast<s32>(be32(&d[8]));
+    if (count <= 0 || count > 256 || table + 16u * static_cast<u32>(count) > d.size()) return;
+    g_encCountDisc = count;
+    // the encounters the areas of the story's stages name
+    std::map<int, int> chapter;
+    for (int stage = 1; stage <= 10; ++stage)
+        for (int area = 0; area < 32; ++area) {
+            const u32 info = mem<u32>(kAreaTable + 4u * static_cast<u32>(32 * stage + area));
+            if (!dol::contains(info) || !dol::contains(info + 22)) continue;
+            const u32 list = mem<u32>(info + 16);
+            const s16 n = mem<s16>(info + 20);
+            for (s16 k = 0; k < n && k < 64 && dol::contains(list + 36u * static_cast<u32>(k) + 35); ++k) {
+                const int enc = mem<s16>(list + 36u * static_cast<u32>(k));
+                if (enc <= 0 || enc >= count) continue;  // (-1: no battles there; 0: the debug encounter)
+                auto& areas = g_encAreas[enc];
+                if (std::find(areas.begin(), areas.end(), std::make_pair(stage, area)) == areas.end())
+                    areas.emplace_back(stage, area);
+                const auto it = chapter.find(enc);
+                chapter[enc] = it == chapter.end() ? stage : std::min(it->second, stage);
+            }
+        }
+    const int enemies = lexicon::enemy_count();
+    for (const auto& [enc, ch] : chapter) {
+        const s32 first = static_cast<s32>(be32(&d[table + 16u * static_cast<u32>(enc) + 8]));
+        if (first < 0) continue;
+        int below = -1;  // the cumulative chance of the record before
+        for (int k = 0; k < kEncMaxRecords; ++k) {
+            const u32 rec = static_cast<u32>(first + k);
+            const u32 at = data + 16u * rec;
+            if (at + 16 > d.size()) break;
+            EncSlot s{enc, k, rec, {}, ch, 0, 0, 0};
+            std::memcpy(s.bytes.data(), &d[at], 16);
+            s.weight = s.bytes[0] - below;
+            below = s.bytes[0];
+            bool ok = true, any = false;
+            for (int e = 0; e < 4; ++e) {
+                const int id = static_cast<s16>(s.bytes[4 + 2 * e] << 8 | s.bytes[5 + 2 * e]);
+                if (id < 0) continue;
+                lexicon::Loot l;
+                if (id >= enemies || !lexicon::loot(id, l) || l.boss) {
+                    ok = false;  // (a boss, or an enemy the table does not hold)
+                    continue;
+                }
+                any = true;
+                s.level = std::max(s.level, l.level);
+                s.life += std::max(l.life, 1);
+            }
+            if (ok && any && std::none_of(g_enc.begin(), g_enc.end(), [&](const EncSlot& o) { return o.rec == rec; }))
+                g_enc.push_back(s);
+            if (s.bytes[0] == 255) break;
+        }
+    }
+}
+
 bool g_read = false;
 
 void read_originals() {
     g_read = true;
+    read_encounters();
     for (u32 stage = 0; stage < 12; ++stage)
         for (u32 area = 0; area < 32; ++area) {
             const u32 info = mem<u32>(kAreaTable + 4u * (32u * stage + area));
@@ -187,7 +307,8 @@ void read_originals() {
             if (price == 0 || (mem<u16>(e + t.flags) & 4)) continue;
             g_prices.push_back({e + t.price, price, t.category, i});
         }
-    log_info("randomizer: %zu treasure boxes, %zu prices in main.dol", g_boxes.size(), g_prices.size());
+    log_info("randomizer: %zu treasure boxes, %zu prices in main.dol, %zu random encounter groups of %zu encounters",
+             g_boxes.size(), g_prices.size(), g_enc.size(), g_encAreas.size());
 }
 
 // ---------------------------------------------------------------- the tables of a seed
@@ -197,6 +318,7 @@ struct Tables {
     s32 shops[kShopKinds][kShopRows][kShopSlots];
     std::vector<u32> prices;  // per g_prices
     std::vector<std::array<s32, 2>> drops, dropsOrig;  // per enemy id: the two drop item codes
+    std::vector<int> enc;  // per g_enc: the slot of g_enc whose group is there
 };
 
 Tables generate(const Options& o) {
@@ -280,6 +402,28 @@ Tables generate(const Options& o) {
         shuffle(items, r);
         for (size_t i = 0; i < slots.size(); ++i) t.drops[static_cast<size_t>(slots[i].first)][slots[i].second] = items[i];
     }
+    // random encounter groups: random swaps that are only taken when both groups fit their new place
+    // (the chapter, the level of the strongest enemy and the life energy together of the group that
+    // was there)
+    const u32 n = static_cast<u32>(g_enc.size());
+    t.enc.resize(n);
+    for (u32 i = 0; i < n; ++i) t.enc[i] = static_cast<int>(i);
+    if (o.encounters > 0 && n > 1) {
+        Rng r = stream(o.seed, 5);
+        const bool wide = o.encounters == 2;
+        const int chapters = wide ? 1 : 0, levels = wide ? 6 : 3, factor = wide ? 200 : 150;
+        const auto fits = [&](int group, u32 place) {
+            const EncSlot& g = g_enc[static_cast<size_t>(group)];
+            const EncSlot& p = g_enc[place];
+            return std::abs(g.chapter - p.chapter) <= chapters && std::abs(g.level - p.level) <= levels &&
+                   g.life * 100 <= p.life * factor && p.life * 100 <= g.life * factor;
+        };
+        for (u32 k = 0; k < 40 * n; ++k) {
+            const u32 i = r.below(n), j = r.below(n);
+            if (i == j || !fits(t.enc[j], i) || !fits(t.enc[i], j)) continue;
+            std::swap(t.enc[i], t.enc[j]);
+        }
+    }
     return t;
 }
 
@@ -352,6 +496,10 @@ std::string options_text(const Options& o) {
     s += o.prices > 0 ? "within +-" + std::to_string(kPriceVariance[std::clamp(o.prices, 0, 3)]) + " %" : "unchanged";
     s += "\nEnemy drops: ";
     s += o.drops ? "shuffled (bosses keep theirs)" : "unchanged";
+    s += "\nRandom encounters: ";
+    s += o.encounters == 1   ? "groups shuffled within the chapter"
+         : o.encounters == 2 ? "groups shuffled wide (a neighbouring chapter too)"
+                             : "unchanged";
     return s + "\n";
 }
 
@@ -380,6 +528,25 @@ bool write_text(const fs::path& path, const std::string& text, std::string& erro
         return false;
     }
     return true;
+}
+
+// "Mettaur x2, Preon": the enemies of an encounter record.
+std::string group_text(const std::array<u8, 16>& r) {
+    std::vector<std::pair<int, int>> ids;  // (id, count) in the record's order
+    for (int e = 0; e < 4; ++e) {
+        const int id = static_cast<s16>(r[4 + 2 * e] << 8 | r[5 + 2 * e]);
+        if (id < 0) continue;
+        auto it = std::find_if(ids.begin(), ids.end(), [&](const auto& p) { return p.first == id; });
+        if (it == ids.end()) ids.emplace_back(id, 1);
+        else ++it->second;
+    }
+    std::string s;
+    for (const auto& [id, count] : ids) {
+        std::string name = discord_presence::game_name(discord_presence::NameList::kEnemies, id, 0);
+        if (name.empty()) name = "enemy " + std::to_string(id);
+        s += (s.empty() ? "" : ", ") + name + (count > 1 ? " x" + std::to_string(count) : std::string());
+    }
+    return s;
 }
 
 std::string spoiler_text(const Options& o, const Tables& t) {
@@ -411,6 +578,29 @@ std::string spoiler_text(const Options& o, const Tables& t) {
                 }
                 s << "\n";
             }
+    }
+    if (o.encounters > 0) {
+        s << "\n== Random encounters (chapter, encounter, where; the chance of each group: enemies, originally)\n";
+        int last = -1;
+        for (size_t i = 0; i < g_enc.size() && i < t.enc.size(); ++i) {
+            const EncSlot& e = g_enc[i];
+            if (e.enc != last) {
+                last = e.enc;
+                s << "ch " << e.chapter << "  encounter " << e.enc << ":";
+                const auto it = g_encAreas.find(e.enc);
+                for (size_t k = 0; it != g_encAreas.end() && k < it->second.size(); ++k) {
+                    const auto [stage, area] = it->second[k];
+                    std::string where = discord_presence::location(stage, area);
+                    if (where.empty()) where = "stage " + std::to_string(stage) + " area " + std::to_string(area);
+                    s << (k ? "; " : " ") << where;
+                }
+                s << "\n";
+            }
+            const std::string now = group_text(g_enc[static_cast<size_t>(t.enc[i])].bytes), was = group_text(e.bytes);
+            s << "    " << (e.weight * 100 + 128) / 256 << " %: " << now;
+            if (now != was) s << "  (was " << was << ")";  // (a record of the same enemies: no change to see)
+            s << "\n";
+        }
     }
     if (o.drops) {
         s << "\n== Enemy drops (chance: item, originally)\n";
@@ -458,6 +648,11 @@ std::string tables_text(const Options& o, const Tables& t) {
                           static_cast<unsigned>(t.drops[id][k]));
             s << b;
         }
+    for (size_t i = 0; i < g_enc.size() && i < t.enc.size(); ++i) {
+        std::snprintf(b, sizeof(b), "enc %d %d %u %u\n", g_enc[i].enc, g_enc[i].index, g_enc[i].rec,
+                      g_enc[static_cast<size_t>(t.enc[i])].rec);
+        s << b;
+    }
     return s.str();
 }
 
@@ -594,11 +789,13 @@ Options preset(Preset p, u32 seed) {
         o.shops = false;
         o.prices = 0;
         o.drops = false;
+        o.encounters = 0;
         break;
     case Preset::Standard: break;
     case Preset::Chaos:
         o.chestsByChapter = false;
         o.prices = 3;
+        o.encounters = 2;
         break;
     }
     return o;
@@ -613,7 +810,8 @@ int preset_of(const Options& o) {
 namespace {
 u32 option_bits(const Options& o) {
     return (o.chests ? 1u : 0u) | (o.chestsByChapter ? 2u : 0u) | (o.shops ? 4u : 0u) |
-           static_cast<u32>(std::clamp(o.prices, 0, 3)) << 3 | (o.drops ? 32u : 0u);
+           static_cast<u32>(std::clamp(o.prices, 0, 3)) << 3 | (o.drops ? 32u : 0u) |
+           static_cast<u32>(std::clamp(o.encounters, 0, 2)) << 6;
 }
 u32 check_of(u64 payload) { return static_cast<u32>(fnv64(reinterpret_cast<const u8*>(&payload), 8) % 32); }
 }  // namespace
@@ -675,7 +873,7 @@ bool decode(const std::string& text, Options& out, std::string& error) {
         return false;
     }
     const u32 bits = static_cast<u32>(payload >> 32);
-    if (bits & ~kOptionBits) {
+    if ((bits & ~kOptionBits) || (bits >> 6 & 3) == 3) {
         error = "This code uses options of a newer version of the randomizer.";
         return false;
     }
@@ -686,6 +884,7 @@ bool decode(const std::string& text, Options& out, std::string& error) {
     o.shops = (bits & 4) != 0;
     o.prices = static_cast<int>(bits >> 3 & 3);
     o.drops = (bits & 32) != 0;
+    o.encounters = static_cast<int>(bits >> 6 & 3);
     out = o;
     return true;
 }
@@ -715,6 +914,7 @@ Options options_from_settings() {
     for (int i = 0; i < kPriceCount; ++i)
         if (kPriceVariance[i] == c.randomizerPrices) o.prices = i;
     o.drops = c.randomizerDrops;
+    o.encounters = std::clamp(c.randomizerEncounters, 0, 2);
     return o;
 }
 
@@ -728,6 +928,8 @@ void options_to_settings(const Options& o, bool testOnly) {
     put("randomizer_shops", o.shops ? "1" : "0");
     put("randomizer_prices", std::to_string(kPriceVariance[std::clamp(o.prices, 0, kPriceCount - 1)]));
     put("randomizer_drops", o.drops ? "1" : "0");
+    static const char* const enc[] = {"off", "chapter", "wide"};
+    put("randomizer_encounters", enc[std::clamp(o.encounters, 0, 2)]);
 }
 
 // ---------------------------------------------------------------- hooks
@@ -755,6 +957,7 @@ void test_codes() {
         o.shops = r.below(2);
         o.prices = static_cast<int>(r.below(4));
         o.drops = r.below(2);
+        o.encounters = static_cast<int>(r.below(3));
         const std::string code = encode(o);
         Options back;
         std::string error;
@@ -786,14 +989,16 @@ void test_codes() {
     expect(!decode("MMXCMR1-00000-00000-0000", o, error), "too long");
     expect(!decode("MMXCMR1-00000-00000-00U", o, error), "a character outside the alphabet");
     {  // an option bit this version does not know
-        const u64 payload = static_cast<u64>(0x40u) << 32 | 7u;
-        std::string code = kPrefix;
-        for (int i = 0; i < 12; ++i) {
-            if (i % 5 == 0) code += '-';
-            code += kAlphabet[(payload >> (55 - 5 * i)) & 31];
+        for (const u32 bits : {0x100u, 0xC0u}) {  // (a ninth bit; encounters 3)
+            const u64 payload = static_cast<u64>(bits) << 32 | 7u;
+            std::string code = kPrefix;
+            for (int i = 0; i < 12; ++i) {
+                if (i % 5 == 0) code += '-';
+                code += kAlphabet[(payload >> (55 - 5 * i)) & 31];
+            }
+            code += kAlphabet[check_of(payload)];
+            expect(!decode(code, o, error) && error.find("newer") != std::string::npos, "newer options");
         }
-        code += kAlphabet[check_of(payload)];
-        expect(!decode(code, o, error) && error.find("newer") != std::string::npos, "newer options");
     }
     expect(seed_from_text("12345") == 12345u && seed_from_text(" 4294967295 ") == 4294967295u, "number seeds");
     expect(seed_from_text("") == 0 && seed_from_text("Mega Man") != 0 && seed_from_text("0") != 0, "text seeds");
@@ -871,6 +1076,11 @@ void title() {
 
 void loaded(const u8* master) {
     if (!g_read) read_originals();
+    if (bossrush::active()) {  // (the rush's way back to the title: the originals)
+        if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
+        deactivate();
+        return;
+    }
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
     const auto it = g_saves.find(hash);
@@ -885,7 +1095,7 @@ void loaded(const u8* master) {
         }
         log_warn("randomizer: the record of the loaded save is damaged (%s): original tables", error.c_str());
     }
-    if (g_active || g_applied) log_info("randomizer: the loaded save is not randomized: original tables");
+    log_info("randomizer: the loaded save is not randomized: original tables");
     deactivate();
 }
 
@@ -923,6 +1133,35 @@ void battle_data_loaded() {
     log_info("randomizer: battle data loaded: %d enemy drops set", changed);
 }
 
+void encounters_loaded() {
+    if (!g_active || g_options.encounters <= 0 || !g_encData || g_encCount != g_encCountDisc ||
+        g_tables.enc.size() != g_enc.size())
+        return;
+    int changed = 0;
+    for (size_t i = 0; i < g_enc.size(); ++i) {
+        const int from = g_tables.enc[i];
+        if (from == static_cast<int>(i)) continue;
+        u8* p = g_encData + 16u * g_enc[i].rec;
+        if (std::memcmp(p + 1, g_enc[i].bytes.data() + 1, 15) != 0) continue;  // (not the original record)
+        std::memcpy(p + 1, g_enc[static_cast<size_t>(from)].bytes.data() + 1, 15);
+        ++changed;
+    }
+    log_info("randomizer: battle data loaded: %d random encounter groups set", changed);
+}
+
+void boss_rush_started() {
+    if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
+    deactivate();
+}
+
+bool active_drop(int id, int slot, s32& item) {
+    if (!g_active || !g_options.drops || id < 0 || slot < 0 || slot > 1 ||
+        id >= static_cast<int>(g_tables.drops.size()))
+        return false;
+    item = g_tables.drops[static_cast<size_t>(id)][slot];
+    return true;
+}
+
 bool active() { return g_active; }
 const Options& active_options() { return g_options; }
 std::string active_flags() { return g_active ? encode(g_options) : std::string(); }
@@ -930,32 +1169,90 @@ std::string spoiler_path() { return g_spoiler; }
 
 // ---------------------------------------------------------------- the Extras tab
 
+namespace {
+char g_codeBuf[64] = {};      // the flags field
+bool g_codeEditing = false;   // (while it is typed in, the options do not overwrite it)
+std::string g_codeError;      // why the text in the field is no code
+std::string g_codeNote;       // what the last Copy / Paste / Use did
+bool g_showSpoiler = false;   // the spoiler view of the game in play is open
+std::string g_spoilerView;    // its text (made when it opens)
+std::string g_testClipboard;  // automated runs never touch the system clipboard
+
+void copy_text(const std::string& text) {
+    if (host_config().automated) g_testClipboard = text;
+    else ImGui::SetClipboardText(text.c_str());
+}
+
+std::string paste_text() {
+    if (host_config().automated) return g_testClipboard;
+    const char* t = ImGui::GetClipboardText();
+    return t ? t : "";
+}
+
+// The text of the flags field is taken: its seed and options become the next new game's.
+bool use_code(const std::string& text) {
+    Options in;
+    std::string error;
+    if (!decode(text, in, error)) {
+        g_codeError = error;
+        g_codeNote.clear();
+        return false;
+    }
+    options_to_settings(in, false);
+    g_codeError.clear();
+    g_codeNote = "Taken: " + encode(in) + (in.seed == 0 ? " (a new seed at every new game)" : "");
+    std::snprintf(g_codeBuf, sizeof(g_codeBuf), "%s", encode(in).c_str());
+    return true;
+}
+}  // namespace
+
 void draw_extras() {
     using namespace menu_ui;
     HostConfig& c = host_config();
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("Shuffles what the treasure boxes hold, what the shops sell and for how much, and what "
-                        "enemies drop. Chosen here for the next new game; a randomized game stays randomized in its "
-                        "saves, every other game is the original. Key items, the radar's hidden treasures, the "
-                        "viewers' collectibles, story items and the bosses' drops stay as they are.");
-    if (g_active) {
-        ImGui::Text("This game: randomized, %s", active_flags().c_str());
-        ImGui::TextDisabled("Spoiler log: save/randomizer/%u.txt", g_options.seed);
-    } else {
-        ImGui::TextDisabled("This game: not randomized.");
-    }
+    ImGui::TextDisabled("Shuffles what the treasure boxes hold, what the shops sell and for how much, what enemies "
+                        "drop and which enemy groups random encounters bring. Key items, the radar's hidden "
+                        "treasures, the viewers' collectibles, story items, the bosses' drops and every boss and "
+                        "event battle stay as they are.");
+    ImGui::TextColored(kWarnColor, "These options are for the next new game: New Game or New Game+ from the title. "
+                                   "A game in progress keeps what it started with, and every save keeps the tables "
+                                   "of the game that made it.");
     ImGui::PopTextWrapPos();
+    if (g_active) {
+        ImGui::Text("This game: randomized, flags %s", active_flags().c_str());
+        if (ImGui::SmallButton("Copy its flags##ractive")) {
+            copy_text(active_flags());
+            g_codeNote = "Copied: " + active_flags();
+        }
+        tip("Copies the flags of the game in play, to share it.");
+        ImGui::SameLine();
+        if (ImGui::SmallButton(g_showSpoiler ? "Hide spoiler log" : "Show spoiler log")) {
+            g_showSpoiler = !g_showSpoiler;
+            if (g_showSpoiler) g_spoilerView = spoiler_text(g_options, g_tables);
+        }
+        tip("Everything this game's randomizer changed: where every item went, the shops with their prices, the "
+            "enemy drops and the encounter groups. Also in save/randomizer/<seed>.txt.");
+        if (g_showSpoiler) {
+            ImGui::TextDisabled("Spoiler log (save/randomizer/%u.txt):", g_options.seed);
+            ImGui::InputTextMultiline("##rspoiler", g_spoilerView.data(), g_spoilerView.size() + 1,
+                                      ImVec2(-1.0f, 260.0f * dpi), ImGuiInputTextFlags_ReadOnly);
+        }
+    } else {
+        g_showSpoiler = false;
+        ImGui::TextDisabled("This game: not randomized (the original game).");
+    }
     Options o = options_from_settings();
     if (begin_options("randomizer")) {
-        const char* onTip = "Randomizes the next new game (also a New Game+). Games already started keep what they "
-                            "are.";
+        const char* onTip = "Randomizes the next new game (New Game or New Game+). Games already started keep what "
+                            "they are.";
         row("Next new game", onTip);
         if (ImGui::Checkbox("Randomize##randomizer", &c.randomizer)) settings::changed("randomizer");
         tip(onTip);
         ImGui::BeginDisabled(!c.randomizer);
         const char* presetTip = "Light: treasure boxes only, within their chapter. Standard: boxes within their "
-                                "chapter, shops, prices +-10 %, enemy drops. Chaos: boxes from anywhere, shops, "
-                                "prices +-50 %, enemy drops.";
+                                "chapter, shops, prices +-10 %, enemy drops, encounter groups within their chapter. "
+                                "Chaos: boxes from anywhere, shops, prices +-50 %, enemy drops, encounter groups "
+                                "wide. Changing an option below makes it Custom.";
         row("Preset", presetTip);
         const int current = preset_of(o);
         static const char* const presetItems[] = {"Light", "Standard", "Chaos", "Custom"};
@@ -985,6 +1282,16 @@ void draw_extras() {
         row("Enemy drops", dropTip);
         if (ImGui::Checkbox("##rdrops", &c.randomizerDrops)) settings::changed("randomizer_drops");
         tip(dropTip);
+        const char* encTip = "The enemy groups of random encounters move between the encounters of the same chapter "
+                             "(Wide: a neighbouring chapter too). A group only goes where the group it replaces "
+                             "has its strongest enemy within 3 levels (Wide: 6) and about as much life energy, "
+                             "and every place keeps its chance, so each battle stays as hard as the game made "
+                             "that place. Boss and event battles never change; the encounter rate and the "
+                             "difficulty apply as always.";
+        row("Random encounters", encTip);
+        static const char* const encItems[] = {"Unchanged", "Shuffled within the chapter", "Shuffled wide"};
+        if (combo("##rencounters", c.randomizerEncounters, encItems, 3, encTip))
+            settings::changed("randomizer_encounters");
         const char* seedTip = "A number or any text. Empty: a new seed for every new game. The same seed and options "
                               "give the same game.";
         row("Seed", seedTip);
@@ -997,42 +1304,111 @@ void draw_extras() {
         }
         seedEditing = ImGui::IsItemActive();
         tip(seedTip);
-        const char* codeTip = "The seed and the options as one code to share; paste a code to take its seed and "
-                              "options.";
-        row("Code", codeTip);
-        static char codeBuf[64] = {};
-        static bool codeEditing = false;
-        static std::string codeError;
-        if (!codeEditing && codeError.empty()) std::snprintf(codeBuf, sizeof(codeBuf), "%s", encode(o).c_str());
-        if (ImGui::InputText("##rcode", codeBuf, sizeof(codeBuf))) codeError.clear();
-        codeEditing = ImGui::IsItemActive();
+        const char* codeTip = "The seed and the options as one code to share. Paste a code someone shared (or type "
+                              "it) and press Use to play the same randomized game.";
+        row("Flags", codeTip);
+        if (!g_codeEditing && g_codeError.empty()) std::snprintf(g_codeBuf, sizeof(g_codeBuf), "%s", encode(o).c_str());
+        ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x - 150.0f * dpi, 250.0f * dpi));
+        if (ImGui::InputText("##rcode", g_codeBuf, sizeof(g_codeBuf))) {
+            g_codeError.clear();
+            g_codeNote.clear();
+        }
+        g_codeEditing = ImGui::IsItemActive();
         tip(codeTip);
         ImGui::SameLine();
-        if (ImGui::Button("Use code")) {
-            Options in;
-            if (decode(codeBuf, in, codeError)) {
-                options_to_settings(in, false);
-                codeError.clear();
-            }
+        if (ImGui::SmallButton("Copy##rcode")) {
+            copy_text(g_codeBuf);
+            g_codeNote = std::string("Copied: ") + g_codeBuf;
         }
-        if (o.seed == 0 && codeError.empty()) {
+        tip("Copies the flags to the clipboard.");
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Paste##rcode")) use_code(paste_text());
+        tip("Takes the flags on the clipboard.");
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Use##rcode")) use_code(g_codeBuf);
+        tip("Takes the flags typed into the field.");
+        if (o.seed == 0 && g_codeError.empty()) {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(1);
             ImGui::TextDisabled("(the seed is chosen when the game starts)");
         }
-        if (!codeError.empty()) warning_row(codeError.c_str());
+        if (!g_codeError.empty()) warning_row(g_codeError.c_str());
+        else if (!g_codeNote.empty()) {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(1);
+            ImGui::TextDisabled("%s", g_codeNote.c_str());
+        }
         ImGui::EndDisabled();
         ImGui::EndTable();
     }
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("Enemy strength, EXP and zenny: Gameplay tab, Difficulty. The spoiler log of a randomized game "
-                        "is written to save/randomizer/<seed>.txt when it starts.");
+    ImGui::TextDisabled("Enemy strength, EXP and zenny are not part of the randomizer: Gameplay tab, Difficulty. "
+                        "The spoiler log of a randomized game is written to save/randomizer/<seed>.txt when it "
+                        "starts.");
     ImGui::PopTextWrapPos();
+}
+
+void test_ui(int step) {
+    const Options standard = preset(Preset::Standard, 12345);
+    Options custom = standard;
+    custom.drops = false;
+    custom.encounters = 2;
+    switch (step) {
+    case 0:  // Standard
+        settings::apply("randomizer", "1");
+        options_to_settings(standard, true);
+        log_info("randomizer: test: ui: preset Standard: %s", encode(options_from_settings()).c_str());
+        break;
+    case 1:  // Chaos
+        options_to_settings(preset(Preset::Chaos, 12345), true);
+        log_info("randomizer: test: ui: preset Chaos: %s (preset %d)", encode(options_from_settings()).c_str(),
+                 preset_of(options_from_settings()));
+        break;
+    case 2:  // custom: Standard without drops and with wide encounters
+        options_to_settings(custom, true);
+        log_info("randomizer: test: ui: custom options: %s (preset %d: custom)", encode(options_from_settings()).c_str(),
+                 preset_of(options_from_settings()));
+        break;
+    case 3: {  // the flags copied, the options back to Standard, the copy pasted in a loose spelling
+        g_testClipboard.clear();
+        copy_text(encode(options_from_settings()));
+        const std::string copied = g_testClipboard;
+        options_to_settings(standard, true);
+        std::string loose;
+        for (const char ch : copied) loose += ch == '-' ? ' ' : static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        g_testClipboard = "  " + loose + "\n";
+        const bool ok = use_code(paste_text()) && options_from_settings() == custom;
+        log_info("randomizer: test: ui: flags copied (%s), pasted as \"%s\": %s", copied.c_str(), loose.c_str(),
+                 ok ? "the same options again" : "DIFFERENT options");
+        break;
+    }
+    case 4: {  // a mistyped code
+        std::string typo = encode(custom);
+        typo[typo.size() - 2] = typo[typo.size() - 2] == 'A' ? 'B' : 'A';
+        const bool refused = !use_code(typo);
+        std::snprintf(g_codeBuf, sizeof(g_codeBuf), "%s", typo.c_str());
+        log_info("randomizer: test: ui: mistyped flags %s %s (%s)", typo.c_str(), refused ? "refused" : "TAKEN",
+                 g_codeError.c_str());
+        break;
+    }
+    case 5:  // the spoiler view of the game in play
+        g_codeError.clear();
+        g_codeNote.clear();
+        if (g_active) {
+            g_showSpoiler = true;
+            g_spoilerView = spoiler_text(g_options, g_tables);
+        }
+        log_info("randomizer: test: ui: spoiler view %s", g_active ? "open" : "not offered (no randomized game)");
+        break;
+    default:
+        g_showSpoiler = false;
+        break;
+    }
 }
 
 void reset_settings() {
     for (const char* key : {"randomizer", "randomizer_seed", "randomizer_chests", "randomizer_shops", "randomizer_prices",
-                            "randomizer_drops"})
+                            "randomizer_drops", "randomizer_encounters"})
         settings::reset(key);
 }
 

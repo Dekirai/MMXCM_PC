@@ -51,6 +51,7 @@
 #include "platform/menu_ui.h"
 #include "platform/mini_json.h"
 #include "platform/overlay.h"
+#include "platform/randomizer.h"
 #include "platform/settings.h"
 
 #include <imgui.h>
@@ -545,7 +546,15 @@ void draw_details(int id) {
     bool any = false;
     for (int k = 0; k < 2; ++k)
         if (e.rate[k] > 0) {
-            ImGui::Text("%s: %d %%", item_name(e.item[k], lang).c_str(), e.rate[k]);
+            // a randomized game in play: its own drop, marked where it is not the original one
+            s32 item = e.item[k];
+            const bool randomized = randomizer::active_drop(id, k, item) && item != e.item[k];
+            ImGui::Text("%s: %d %%", item_name(item, lang).c_str(), e.rate[k]);
+            if (randomized) {
+                ImGui::SameLine();
+                ImGui::TextColored(kWarnColor, "(randomized)");
+                tip(("In the original game: " + item_name(e.item[k], lang) + ".").c_str());
+            }
             any = true;
         }
     if (!any) ImGui::TextDisabled("none");
@@ -779,6 +788,8 @@ bool loot(int id, Loot& out) {
     const Enemy& e = g_enemies[static_cast<size_t>(id)];
     if (!e.valid) return false;
     out.boss = e.boss;
+    out.level = e.level;
+    out.life = e.life;
     for (int k = 0; k < 4; ++k) {
         out.rate[k] = e.rate[k];
         out.item[k] = e.item[k];

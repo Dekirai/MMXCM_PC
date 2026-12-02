@@ -33,11 +33,13 @@ void reset_all();
 void test_view(int enemy, const char* search, int order);
 
 // The loot of enemy `id` as the enemy table of the disc files holds it (the randomizer): the chances
-// of the two drops and of the two items that can be stolen, their item codes, and whether the enemy
-// is a boss (kind 7, or the boss slot of an event battle). False when the table or the entry is
-// missing. enemy_count() is the table's size (0 when it cannot be read).
+// of the two drops and of the two items that can be stolen, their item codes, whether the enemy
+// is a boss (kind 7, or the boss slot of an event battle), and its level and life energy (how strong
+// a random encounter's group is). False when the table or the entry is missing. enemy_count() is
+// the table's size (0 when it cannot be read).
 struct Loot {
     bool boss = false;
+    int level = 0, life = 0;
     int rate[4] = {};  // drops 0, 1; steals 2, 3 (percent)
     int item[4] = {};  // item codes (0x0xxxx item ... 0x4xxxx special item)
 };

@@ -206,6 +206,7 @@ void set_arc() {
             g_encTable = fdrel(d, 0);
             g_encData = fdrel(d, 4);
             g_encCount = fds32(d, 8);
+            randomizer::encounters_loaded();  // port: a randomized game's random encounter groups
             break;
         case 0x13:
             g_camInfo = fdrel(d, 0);

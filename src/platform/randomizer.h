@@ -1,13 +1,15 @@
-// The randomizer (stage 1): treasure box contents, shop inventories, prices and enemy drops, chosen
-// in the Extras tab for the next new game and kept with that playthrough across its saves
-// (randomizer.cpp). The enemies' strength, EXP and zenny are the Difficulty options (difficulty.h).
+// The randomizer (stage 1): treasure box contents, shop inventories, prices, enemy drops and the
+// enemy groups of random encounters, chosen in the Extras tab for the next new game and kept with
+// that playthrough across its saves (randomizer.cpp). The enemies' strength, EXP and zenny are the
+// Difficulty options (difficulty.h).
 //
 // Nothing on the disc is changed: the tables are changed in memory after the game loaded them
 // (main.dol's data at start, battle/b_enc.arc at every battle) and the original values come back
-// at the title and when a game without randomizer starts or is loaded. Key items (category 7:
-// cards, keys, armour parts, the radar), the collectibles of the figure and file viewers (category
-// 8), the GBA radar's hidden treasures, the boxes scripts place with their own contents, items the
-// story hands over in events and the bosses' drops stay as they are.
+// at the title, in a boss rush and when a game without randomizer starts or is loaded. Key items
+// (category 7: cards, keys, armour parts, the radar), the collectibles of the figure and file viewers
+// (category 8), the GBA radar's hidden treasures, the boxes scripts place with their own contents,
+// items the story hands over in events, the bosses' drops, and the boss and event battles stay as
+// they are.
 #pragma once
 
 #include "common/types.h"
@@ -27,6 +29,7 @@ struct Options {
     bool shops = true;            // shop inventories drawn anew (every item shop keeps a healing item)
     int prices = 1;               // index into kPriceVariance
     bool drops = true;            // the drops of the enemies (not the bosses) shuffled
+    int encounters = 1;           // random encounter groups: 0 unchanged, 1 within the chapter, 2 wide
     bool operator==(const Options&) const = default;
 };
 
@@ -62,6 +65,10 @@ void card_written(const std::string& file, s32 offset, const void* data, s32 len
 void quick_saved(int slot, const u8* image);
 // set_arc: the enemy data of battle/b_enc.arc (chunk 0x14) was loaded into g_enemyDat.
 void battle_data_loaded();
+// set_arc: the encounter table of battle/b_enc.arc (chunk 0x12) was loaded (g_encTable, g_encData).
+void encounters_loaded();
+// The boss rush applied its save (bossrush.cpp): the original tables for the whole rush.
+void boss_rush_started();
 
 // ---- state
 bool active();  // the game in play is randomized
@@ -69,6 +76,13 @@ const Options& active_options();
 std::string active_flags();
 // The spoiler log of the active playthrough (save/randomizer/<seed>.txt), written when it starts.
 std::string spoiler_path();
+// Drop `slot` (0, 1) of enemy `id` in the game in play (the enemy lexicon): false when that game's
+// drops are not randomized; otherwise true with its item code.
+bool active_drop(int id, int slot, s32& item);
+
+// --test-randomizer-ui (host.cpp): step `step` of the Extras section's test (presets, custom
+// options, the flags pasted back, the spoiler view); the log names each result.
+void test_ui(int step);
 
 // The Extras tab's section and its Reset.
 void draw_extras();

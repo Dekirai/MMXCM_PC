@@ -1516,6 +1516,7 @@ a playthrough that was started with `randomizer=1`. At start (`init`, after
 | Shops | `shop_buy_menu` / `shop_nandemo_list`: items `0x80317080`, weapons `0x80317300`, sub weapons `0x80317580`, Force Metals `0x80317800`; 10 rows of 16 s32 ids, ended by -1 | row `g_scenario - 2` (chapters 2..10) or row 9 when `make_shop`'s third argument is set; each row keeps its length |
 | Prices | `b_get_item_nedan` `0x803263E8` (36 bytes, +12), `b_get_wep_nedan` `0x80345508` (44, +12), `b_get_sub_wep_nedan` `0x80343868` (36, +12), `b_get_fm_nedan` `0x80324510` (84, +16); flag 4 of the u16 after the price: not for sale | 286 prices above 0 of things for sale (buying and selling use them) |
 | Enemy drops | `b_enc.arc` chunk 0x14, loaded into `g_enemyDat` by `set_arc` at every `make_battle`; 880 bytes per enemy, the drop chances at +200 / +204, their item codes at +216 / +220 (`b_enemy_bonus`) | the two item codes of every enemy that is no boss (kind 7, or an event battle's boss slot: `lexicon::loot`), written right after `set_arc` resolved the chunk (`battle_data_loaded`); the chances, the steals (+208 / +212, +224 / +228) and the bosses stay |
+| Random encounter groups | `b_enc.arc` chunk 0x12 ({be u32 table, be u32 data, be s32 count}: `g_encTable`, `g_encData`, `g_encCount`, set by `set_arc` at every `make_battle`). `check_encount` builds the battle id from the area's encounter entry (+0: the encounter, the id's low byte); `battle_in_init` reads the encounter's 16-byte table entry {u64 the battle background, s32 the first record}, rolls `rand % 256` and takes the first record whose byte 0 (the cumulative chance) is at or above it, at most 16, the last one 255; `battle_tbl_set` copies the record into the random battle's info (`0x80320A98`): byte 1 the layout's slots (+16), +2 the layout (+54), +4..+11 four s16 enemy ids, -1 none (+20..+26), +12 / +14 two u16 (+44 / +46) | bytes 1..15 (the group) of 975 records of the 177 encounters the areas of stages 1..10 name (encounter 0, the debug stages' and the fallback, and the encounters no area names stay; so does every record with a boss), written right after `set_arc` set the chunk (`encounters_loaded`); byte 0, the record's chance, stays |
 
 Generation (`generate`): every feature has its own random stream
 (splitmix64 seeded from the seed and the feature number), so a seed gives
@@ -1529,7 +1530,23 @@ an item row without Cure One (6) or Cure All (7) gets one in a random place
 (Cure One in chapters 2..4). Prices: `price * (100 +- n) / 100`, rounded to
 10 from 100 on, at least 1. Drops: the item codes (categories 0..4) of every
 drop slot with a chance above 0 of a non-boss enemy are shuffled among those
-slots.
+slots. Encounter groups (stream 5, read at start from the disc file
+and `main.dol`'s area tables; `lexicon::loot` gives each enemy's level and
+life energy): the chapter of a record is the lowest stage of the areas that
+name its encounter, its level the level of the group's strongest enemy and
+its life the life energy of its enemies together; 40 x N random swaps are
+taken only when each group fits the other's record: the same chapter, the
+level within 3 and the life within a factor of 1.5 both ways (`wide`: one
+chapter either way, 6 levels, a factor of 2). The data justifies the band:
+the random encounters of a stage sit close together (stage 1: levels 3..6,
+median 3; stage 2: 3..9, median 5; stage 5: 15..25, median 22; stage 10:
+33..40, median 35), so a group within 3 levels of the one the game put in
+a place is a fight for the party the game expects there, and the life
+factor keeps a single enemy's place from getting a group of four. With the
+Standard options seed 12345 moves 789 of the 975 groups (about 20 % of the
+records keep theirs: their group has no partner in the band, or the swaps
+ended on it), Chaos (`wide`) 933 (96 %). A record keeps its chance, so a
+rare group's place stays rare.
 
 The life cycle (`g_applied`: memory differs from the originals; at the
 defaults nothing is ever written, so the reference runs stay bit-identical):
@@ -1543,12 +1560,21 @@ defaults nothing is ever written, so the reference runs stay bit-identical):
 - `title` in `title_task`'s first step (0xFE): the originals, whatever comes
   next (a reset, a game over's Continue, a quick load from the field, the
   boss rush's way back all pass there).
+- `boss_rush_started` right after the boss rush's start applied the slot's
+  save with `set_load_data` (`bossrush.cpp`), and `loaded` while
+  `bossrush::active()` (the rush's way back restores the state from before
+  it): the originals for the whole rush, so a randomized slot's rush fights
+  the bosses as always; the save is randomized again when it is loaded
+  after the rush.
 - `loaded` from `set_load_data` (`work/tools/fixups.py` hook,
   `btl_randomizer_manual.cpp`): the FNV-1a 64 of the 0x1898 bytes of the
   master work area being loaded is looked up in `save/randomizer/saves.txt`;
   a record gives its code, whose tables are generated and written; no record
   gives the originals. Every load goes through `set_load_data` (`mc_load`,
-  the quick load's title hook, the boss rush's start and return).
+  the quick load's title hook, the boss rush's start and return). Two saves
+  with byte for byte the same master work area (the play time in frames is
+  part of it) cannot be told apart; the record of the last one written
+  wins.
 - `card_written` from `CARDWriteAsync` (a write of `RockmanX CM` at
   `0x4000 + slot * 0x2000`: the slot image `set_save_data` prepared, XOR
   0x5A) and `quick_saved` from the quick save and autosave writer: while a
@@ -1563,8 +1589,9 @@ game started from a randomized save is randomized only when `randomizer=1`.
 
 The code (`encode` / `decode`): `MMXCMR1-` and 13 characters of Crockford's
 base 32 in groups of 5: 60 bits (the 32-bit seed, then 28 option bits: 0
-boxes, 1 by chapter, 2 shops, 3..4 the price variance index, 5 drops, the
-rest 0) and a check character (FNV-1a 64 of the payload mod 32, about 95 %
+boxes, 1 by chapter, 2 shops, 3..4 the price variance index, 5 drops, 6..7
+the encounter groups (0 off, 1 chapter, 2 wide; 3 is refused as "a newer
+version"), the rest 0) and a check character (FNV-1a 64 of the payload mod 32, about 95 %
 of the typos fail). Decoding ignores case, spaces and dashes, reads O / I / L
 as 0 / 1 / 1, and refuses other versions (`MMXCMR2...`) and option bits this
 version does not know ("a newer version"). `--test-randomizer-codes` checks
@@ -1573,15 +1600,32 @@ version does not know ("a newer version"). `--test-randomizer-codes` checks
 code write the same file, another seed differs in every part).
 
 The Extras tab's section edits the `randomizer_*` keys (`Apply::Live`: they
-take effect at the next new game) and shows the code of the current options
-(seed 0 while it is empty: "the seed is chosen when the game starts") and
-whether the running game is randomized. Item names in the spoiler log come
+take effect at the next new game, which it says in so many words), shows
+the game in play ("This game: randomized, flags ..." with Copy and the
+spoiler view, `spoiler_text` of the active tables in a read-only
+multi-line field, or "not randomized"), the presets (Custom when the
+options match none) and the flags of the current options (seed 0 while it
+is empty: "the seed is chosen when the game starts") with Copy, Paste and
+Use; a text that is no code shows why under the field and changes nothing.
+Automated runs keep their own clipboard string and never touch the
+system's. `--test-randomizer-ui` (host.cpp `test_randomizer_frame`, steps of
+`randomizer::test_ui`) shows the presets, custom options, a copy pasted
+back in lower case with spaces, a mistyped code and the spoiler view.
+
+The other parts read the randomizer and never change it: the enemy lexicon's
+details show `active_drop` (the active table's drop, "(randomized)" where it
+differs, the original in the tooltip); Discord Rich Presence joins
+"Randomizer" to the chapter of the state line ("Chapter 3 · Randomizer ·
+Lv. 12 · X, Zero") while `active()`; achievements and statistics count as
+in any game (no achievement depends on what the randomizer shuffles: the
+GBA radar's treasures, bosses, the Force Metal Generator and the battle
+counts stay; the cheat lock, `achievements::cheat_blocks`, is unchanged). Item names in the spoiler log come
 from `game_text` (`namitem`, `nambuki`, `namforce`, `namsubw`, `namspitm`,
 `namkey`, `namomake`); category 5 is Force Metal Energy and 6 zenny
 (`item_add` adds 0x50000 to `0x804A2C98` and 0x60000 to `0x804A2C94`).
 
-Not covered yet (stage 1, part 2): random encounter groups, the lexicon
-showing the randomized drops, and the boxes of script-made areas.
+Not covered: the boxes scripts place with their own contents (`script02`,
+`script04` tables), the items events hand over and the enemies' own values.
 
 ## Cheats
 

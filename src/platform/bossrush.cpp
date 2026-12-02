@@ -30,6 +30,7 @@
 #include "platform/mini_json.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
+#include "platform/randomizer.h"
 #include "platform/settings.h"
 
 #include <SDL3/SDL.h>
@@ -645,6 +646,7 @@ bool title_start() {
     std::memcpy(card.data() + 0x4000, master.data(), kMasterSize);
     heya_status_init();
     set_load_data(card.data());
+    randomizer::boss_rush_started();  // (a randomized slot's tables are not the rush's)
     g_gameMode = 8;
     g_gameMode2 = 0x10000000 | kSteps[run.steps[0]].battle;
     g_run = std::move(run);

@@ -511,7 +511,8 @@ resets both after a confirmation, shows the enemy lexicon (`lexicon_names`)
 and starts the boss rush (`boss_rush_party`, `boss_rush_heal`) with its best
 times and New Game+ from a cleared game, and sets up the randomizer for the
 next new game (`randomizer`, `randomizer_seed`, `randomizer_chests`,
-`randomizer_shops`, `randomizer_prices`, `randomizer_drops`); see below.
+`randomizer_shops`, `randomizer_prices`, `randomizer_drops`,
+`randomizer_encounters`); see below.
 
 The Cheats tab lists the Action Replay and Gecko codes of the `cheats/`
 folder beside the executable with a checkbox each (kept in
@@ -871,26 +872,27 @@ game:
 ### Randomizer
 
 The Extras tab's Randomizer section shuffles a new game: what the treasure
-boxes hold, what the shops sell and for how much, and what enemies drop.
-It is chosen for the next new game (also a New Game+) and stays with that
-playthrough: every save it makes (memory card slots, quick save, autosave)
-brings its tables back when it is loaded, and every other save and every
-new game without it is the original game. Nothing on the disc changes; the
-tables are changed in memory only.
+boxes hold, what the shops sell and for how much, what enemies drop and
+which enemy groups the random encounters bring. Nothing on the disc
+changes; the tables are changed in memory only.
 
-- Next new game, Randomize (`randomizer=1`; default 0, the original game).
-  Games that already run keep what they are.
-- Preset: Light (treasure boxes within their chapter only), Standard (boxes
-  within their chapter, shops, prices +-10 %, enemy drops) or Chaos (boxes
-  from anywhere, shops, prices +-50 %, enemy drops); changing an option
-  below shows Custom.
+**When it applies.** The options are for the next new game: New Game or
+New Game+ from the title (and the debug stage select's start). A game in
+progress keeps what it started with, so changing an option never changes
+the game being played. A randomized game stays randomized in every save it
+makes (memory card slots, quick save, autosave): loading one of those
+brings its tables back, loading any other save is the original game, and
+the title screen, a boss rush and a new game without the option are always
+the original game. The section shows the game in play ("This game:
+randomized, flags ..." or "not randomized").
+
+**What changes:**
+
 - Treasure boxes (`randomizer_chests`: `off`, `chapter`, `anywhere`): the
   contents of the treasure boxes are shuffled among the boxes (items,
   weapons, Force Metals, sub weapons, special items, zenny and Force Metal
   Energy); with `chapter` every item stays within one chapter of where it
-  was. Key items (cards, keys, armour parts, the radar), the GBA radar's
-  hidden treasures, the figure and file collectibles and the boxes story
-  scripts place keep their contents.
+  was.
 - Shop inventories (`randomizer_shops`): every shop sells as many things as
   before, drawn from everything that kind of shop (items, weapons, sub
   weapons, Force Metals) sells in the game; every item shop keeps Cure One
@@ -899,20 +901,71 @@ tables are changed in memory only.
   weapons, sub weapons and Force Metals within +- that many percent (from
   100 zenny on rounded to 10). Shops buy and sell at these prices.
 - Enemy drops (`randomizer_drops`): the items enemies drop are shuffled
-  among the enemies; each keeps its chance. Bosses keep their drops, and
-  the items that can be stolen stay.
+  among the enemies; each keeps its chance.
+- Random encounters (`randomizer_encounters`: `off`, `chapter`, `wide`):
+  the enemy groups of the field's random encounters move between the
+  encounters of the same chapter (`wide`: a neighbouring chapter too). A
+  group only takes the place of a group whose strongest enemy is within 3
+  levels of its own (`wide`: 6) and whose life energy together is within a
+  factor of 1.5 (`wide`: 2), and every place keeps its chance (a rare
+  group's place stays rare). The enemies of a chapter's random encounters
+  are where the game expects the party to be (chapter 1 mostly level 3,
+  chapter 2 level 5 to 6, chapter 5 mostly 19 to 25 ...), so every battle
+  stays about as hard as the one the game put there and stays winnable for
+  a party of that chapter. The encounter rate and the difficulty apply on
+  top as always.
+
+**What never changes:** key items (cards, keys, armour parts, the radar),
+the GBA radar's hidden treasures, the figure and file collectibles, the
+boxes story scripts place, items the story hands over, the bosses' drops,
+the items that can be stolen, every boss and event battle, the enemies'
+own values (strength, EXP, zenny: those are the Difficulty options of the
+Gameplay tab) and the story.
+
+**The options:**
+
+- Next new game, Randomize (`randomizer=1`; default 0, the original game).
+- Preset: Light (treasure boxes within their chapter only), Standard (boxes
+  within their chapter, shops, prices +-10 %, enemy drops, encounter groups
+  within their chapter) or Chaos (boxes from anywhere, shops, prices
+  +-50 %, enemy drops, encounter groups wide); changing an option shows
+  Custom.
 - Seed (`randomizer_seed`): a number or any text; empty picks a new seed
   for every new game. The same seed and options give the same game.
-- Code: the seed and the options as one code to share, such as
-  `MMXCMR1-00005-W000C-1SK` (Standard, seed 12345); paste one and press
-  "Use code" to take its seed and options. Letters may be lower case, and
-  O, I and L are read as 0, 1 and 1; a mistyped code is refused.
-- When a randomized game starts, its spoiler log is written to
-  `save\randomizer\<seed>.txt` (every box, shop, price and drop, with what
-  it was). `save\randomizer\saves.txt` remembers which saves belong to a
-  randomized game; without it those saves load as the original game.
-- The enemies' strength, EXP and zenny are the Difficulty options of the
-  Gameplay tab. The enemy lexicon shows the drops of the original game.
+
+**Sharing a seed.** Flags is the seed and the options as one code, such as
+`MMXCMR1-0000D-W000C-1SK` (Standard, seed 12345). Copy puts it on the
+clipboard; whoever gets it presses Paste (or types it into the field and
+presses Use) and starts a new game: the same seed and options give the
+same boxes, shops, prices, drops and encounter groups. Letters may be lower
+case, spaces may stand for the dashes, and O, I and L are read as 0, 1 and
+1; a mistyped code is refused. "Copy its flags" under "This game" copies
+the code of the game in play.
+
+**Spoiler log.** When a randomized game starts, its spoiler log is written
+to `save\randomizer\<seed>.txt`: every box, shop (with its prices), enemy
+drop and encounter group, with what was there in the original game. "Show
+spoiler log" shows the one of the game in play in the section.
+`save\randomizer\saves.txt` remembers which saves belong to a randomized
+game (by the contents of the save); without it those saves load as the
+original game.
+
+**With the other extras:**
+
+- Achievements and statistics count as in any game: the randomizer is no
+  cheat, and no achievement loses its point (the GBA radar's treasures,
+  the bosses, the Force Metal Generator and the battle counts are not
+  shuffled; obtaining 25 or 50 Force Metals and earning or spending
+  100,000 zenny still take as much play, only on other ways). Cheats lock
+  achievements as always.
+- The enemy lexicon shows the drops of the game in play: a drop the
+  randomizer changed is marked "(randomized)" (its tooltip names the
+  original one); without a randomized game it shows the original drops.
+- A boss rush always fights with the original tables, also from a
+  randomized save; the save is randomized again when it is loaded after the
+  rush.
+- Discord Rich Presence adds "Randomizer" after the chapter while a
+  randomized game is played.
 
 ### Cheats
 
@@ -1215,6 +1268,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) at start; `mmxcm.log` names the result (`randomizer: test: codes:`) |
 | `--test-randomizer-box F[,F...]` | test switch: after frame F the treasure boxes of the area are logged with their items and the original ones, and X stands next to the first closed box (an input of B dashes into it) |
 | `--test-randomizer-shop F[:KIND]` | test switch: after frame F a shop of KIND (0 items, 1 weapons, 2 sub weapons, 3 Force Metals) opens over the field with the chapter's stock, which is logged with its prices |
+| `--test-randomizer-ui F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab's randomizer section: the Standard preset, Chaos, custom options, their flags copied and pasted back in lower case with spaces, a mistyped code and the spoiler view of the game in play, each logged (`randomizer: test: ui:`) with its window picture (`randomizer_standard.png`, `randomizer_chaos.png`, `randomizer_custom.png`, `randomizer_pasted.png`, `randomizer_mistyped.png`, `randomizer_spoiler.png`), then it closes; the clipboard of an automated run is the program's own, never the system's |
 | `--color-filter NAME`, `--color-filter-strength N`, `--menu-scale N`, `--reduce-flashing` | test switches: `color_filter`, `color_filter_strength`, `menu_scale`, `reduce_flashing=1` for this run, also in automated runs (with `--reduce-flashing`, `mmxcm.log` names each full-screen flash it dims: `accessibility:`) |
 | `--test-accessibility F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its Accessibility section: window pictures `accessibility_menu.png` and `accessibility_graphics_top.png` (the tab's top), then it closes |
 | `--test-lexicon F` | as `--test-settings`; the enemy lexicon is written to `save/lexicon.json` in an automated run, battles of the debug menus count, and `mmxcm.log` names each enemy met and defeated (`lexicon:`); after frame F the settings menu opens at the Extras tab's lexicon: window pictures `lexicon_list.png` (the first enemy met selected), `lexicon_details.png` (its details), `lexicon_most_met.png` (ordered by most met) and `lexicon_search.png` (a search for "Preon"), then it closes |
