@@ -436,13 +436,14 @@ const Entry kEntries[] = {
     // ---- encounters and difficulty (these change the game; the defaults are the original one)
     {{"encounter_rate", "100",
       "Random field encounters in percent of the original rate: 0 (none at all), 25, 50, 75, 100 (original), 125, "
-      "150 or 200 (any whole number from 0 to 200). Story, event and boss battles are not changed.",
+      "150, 175 or 200 (any whole number from 0 to 200). Story, event and boss battles are not changed.",
       Apply::Live, true},
      RANGE_KEY(encounterRate, 0, 200)},
     {{"difficulty", "normal",
       "Difficulty: easy (enemy life energy 75 %, enemy damage 50 %, EXP and zenny 150 %), normal (original), hard "
       "(enemy life energy and damage 150 %, EXP and zenny as in the original) or custom (enemy_hp, enemy_damage, "
-      "exp and zenny below). Boss rush best times are only kept with original enemy life energy and damage.",
+      "exp and zenny below). Boss rush best times are only kept with original enemy life energy and damage; below "
+      "100 the boss feats and the boss rush unlock no achievements.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          return parse_choice(v, {"easy", "normal", "hard", "custom"}, c.difficulty);

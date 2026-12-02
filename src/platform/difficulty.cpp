@@ -48,6 +48,8 @@ int percent(Value v) { return percent(host_config().difficulty, v); }
 
 bool fights_original() { return percent(kEnemyHp) == 100 && percent(kEnemyDamage) == 100; }
 
+bool fights_not_easier() { return percent(kEnemyHp) >= 100 && percent(kEnemyDamage) >= 100; }
+
 const char* level_name(int level) {
     static const char* const names[] = {"Easy", "Normal", "Hard", "Custom"};
     return names[std::clamp(level, 0, 3)];

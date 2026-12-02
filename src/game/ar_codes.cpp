@@ -137,13 +137,13 @@ u32 as_u32(f32 f) {
 bool write_code(u32 addr, int size, int subtype, u32 data, const std::string& name) {
     const u32 a = kRamBase | (addr & 0x01FFFFFFu);
     switch (subtype) {
+    // (size 3, a float, writes its 32 bits as size 2 does, as in Dolphin; only the add is a float add)
     case 0: {  // RAM write (and fill: the count in the high bits)
         u32 count = size == 0 ? data >> 8 : size == 1 ? data >> 16 : 0;
         for (u32 i = 0; i <= count; ++i) {
             if (size == 0) store(a + i, 0, data & 0xFF);
             else if (size == 1) store(a + 2 * i, 1, data & 0xFFFF);
-            else if (size == 2) store(a, 2, data);
-            else return false;
+            else store(a, 2, data);
         }
         return true;
     }
@@ -151,8 +151,7 @@ bool write_code(u32 addr, int size, int subtype, u32 data, const std::string& na
         u32 ptr = load(a, 2);
         if (size == 0) store(ptr + (data >> 8), 0, data & 0xFF);
         else if (size == 1) store(ptr + ((data >> 16) << 1), 1, data & 0xFFFF);
-        else if (size == 2) store(ptr, 2, data);
-        else return false;
+        else store(ptr, 2, data);
         return true;
     }
     case 2:  // add
@@ -256,7 +255,8 @@ size_t gecko_extra_lines(u32 w, u32 d) {
     const u32 ct = w >> 24;
     if (ct >= 0x20) return 0;
     const u32 sub = (ct >> 1) & 7;
-    return sub == 3 ? (d + 7) / 8 : sub == 4 ? 1 : 0;
+    // (in 64 bits: d + 7 must not wrap for a length near 0xFFFFFFFF)
+    return sub == 3 ? static_cast<size_t>((static_cast<u64>(d) + 7) / 8) : sub == 4 ? 1 : 0;
 }
 
 }  // namespace
@@ -301,10 +301,9 @@ std::string ar_check(const CodeLines& lines) {
             if (zcode == 2) continue;
             return hex_reason("zero code %08X (row, copy or fill and slide) is not supported", data);
         }
-        const int size = (addr >> 25) & 3, type = (addr >> 27) & 7, subtype = (addr >> 30) & 3;
+        const int type = (addr >> 27) & 7, subtype = (addr >> 30) & 3;
         if (type != 0) continue;
         if (subtype == 3) return "master codes (subtype 3) are not supported";
-        if (size == 3 && subtype != 2) return "floating point writes are only supported as additions";
     }
     return {};
 }
@@ -394,7 +393,7 @@ void gecko_run_code(const CodeLines& lines, const std::string& name) {
                     const u32 word = k % 8 < 4 ? data.first : data.second;
                     store(a + k, 0, word >> (24 - 8 * (k % 4)));
                 }
-                i += (d + 7) / 8;
+                i += gecko_extra_lines(w, d);
                 break;
             case 4: {  // serial write: TNNNZZZZ VVVVVVVV in the next line
                 if (i + 1 >= lines.size()) return;
@@ -484,7 +483,7 @@ std::string gecko_check(const CodeLines& lines) {
         if (*reason) return reason;
         if ((w >> 24 & 0xFE) == 0xF0) return {};
         const size_t extra = gecko_extra_lines(w, d);
-        if (i + extra >= lines.size() && extra) return "a string or serial write misses its data lines";
+        if (extra > lines.size() - 1 - i) return "a string or serial write misses its data lines";
         i += extra;
     }
     return {};

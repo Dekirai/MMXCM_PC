@@ -1002,9 +1002,11 @@ fast-forward mark). Best times go to `save/bossrush.json`.
 `platform/cheats.cpp` reads the `.ini` and `.txt` files of `cheats/` beside
 the executable (`--cheats DIR` for tests): Dolphin game INI sections
 `[ActionReplay]` and `[Gecko]` (other sections, `_Enabled` lists and
-`[OnFrame]` patches are skipped), `$Name [author]`, `*` notes and
-`XXXXXXXX YYYYYYYY` lines; a `.txt` file starts in the Action Replay
-section, as `--ar` files. Each code is checked once (`ar_check`,
+`[OnFrame]` patches are skipped), `$Name [author]` (Dolphin's older
+`+$Name` reads the same), `*` notes and `XXXXXXXX YYYYYYYY` lines; a
+`.txt` file starts in the Action Replay section, as `--ar` files. Codes of
+the same type and name in one file get ` #2`, ` #3`... appended, so each
+has its own `enabled.ini` key. Each code is checked once (`ar_check`,
 `gecko_check`): encrypted lines, bad lines and code types the engine does
 not run make it "not supported" and its checkbox disabled. The codes
 switched on are kept as `[file]` + `AR: name` / `Gecko: name` lines in
@@ -1038,18 +1040,37 @@ the 16/32-bit fields and option bytes of `game.h` / `field.h` up to
 `0x804A21C7`, and `0x804A21CE`) every access is carried out byte by byte,
 each console byte at the place the port keeps it (byte `k` of a field of
 `n` bytes at `start + n - 1 - k`), so an 8-bit write to an event flag word
-or a 16-bit condition on `g_scenario` act as on the console (`--ar` gets
-the same; 32-bit accesses there are unchanged). An 8/16-bit access to the
+or a 16-bit condition on `g_scenario` act as on the console. `--ar` gets
+the same: 32-bit accesses to the 32-bit words and fields are unchanged,
+while a 32-bit access that spans several known 16- or 8-bit fields
+(`0x804A21A8` and `0x804A21B0`: two 16-bit fields each, `0x804A21C0` and
+`0x804A21C4`: four bytes each) now acts as on the console too (before,
+it read and wrote the halves or bytes in swapped order; no `work/dref`
+code file uses one). An 8/16-bit access to the
 rest of the header (`ar_header_caveat` / `gecko_header_caveat`, found from
 the code's static addresses) is carried out natively and marked in the
 tab. The status block (`0x804A2C94`, big-endian) and DOL data keep the
 console's byte order anyway.
 
-While a code is on, `achievements::check_unlocks` returns at once (the
-statistics keep counting), a battle with a code on marks itself
-(`Battle::cheated`: no flawless / fast boss feat), and a boss rush with a
-code on at any point keeps no best times and reports nothing to the
-achievements (`Run::cheated`).
+A code's effects (levels, zenny, story flags) stay in memory after it is
+switched off, so `achievements.cpp` keeps `g_cheatGame`: set on any frame
+with a code on, cleared only on a frame without gamemain (the title: a save
+loaded, a new game, a quick load) with every code off. While
+`cheat_blocks()` (`g_cheatGame` or a code on) holds, `check_unlocks` and
+`boss_rush_progress` return at once, `story_sample` counts only play time
+and distance (the zenny baseline still follows, so cheated zenny never
+counts later), and a battle is not counted (`Battle::cheated`, `counted`
+false: no win, loss, flight, enemy, boss, Action Trigger, Hyper Mode or
+Final Strike). A save written meanwhile carries the code's effects; it is
+not marked. A boss rush with a code on at any point keeps no best times and
+reports nothing to the achievements (`Run::cheated`).
+
+The flawless and fast boss feats need fights at least as hard as the
+original (`difficulty::fights_not_easier`: enemy life energy and damage at
+100 % or more; `Battle::easier` once a frame of the battle was easier); a
+boss rush with easier fights at any point (`Run::easier`) reports nothing
+to the achievements either. Best times keep the stricter
+`fights_original` rule (comparable times only).
 
 ## Testing
 

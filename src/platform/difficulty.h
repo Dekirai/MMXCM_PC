@@ -17,6 +17,10 @@ int percent(Value v);
 // The fights themselves are the original ones: enemy life energy and damage at 100 (normal, or
 // custom with both at 100). The boss rush keeps best times only then.
 bool fights_original();
+// The fights are not easier than the original ones: enemy life energy and damage at 100 or more
+// (normal, hard, or custom with both at least 100). The feat achievements (a story boss without
+// damage or in less than 90 seconds, the boss rush's) count only then.
+bool fights_not_easier();
 // "Easy", "Normal", "Hard", "Custom".
 const char* level_name(int level);
 // The ranges of the custom values (settings.ini clamps to them).

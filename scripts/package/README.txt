@@ -219,7 +219,9 @@ story order back to back with the party of your quick save or autosave
 cleared, with a timer per boss, a results window and best times
 (save\bossrush.json; kept only at Normal difficulty and without cheats). It
 never touches the memory card, the quick saves or your story; afterwards the
-title screen comes back.
+title screen comes back. With easier fights than Normal (enemy life energy
+or damage below 100 %) a story boss without damage or in less than 90
+seconds and the boss rush unlock no achievements.
 
 Cheats
 ------
@@ -236,9 +238,11 @@ codes and Gecko codes with PowerPC assembly (C2, F2...) are listed as not
 supported. Tick a code to switch it on; the ticks are kept in
 cheats\enabled.ini. Cheats can break save files and the story's progress:
 keep a copy of the save folder and save to another slot while you try a
-code. While any code is on, achievements do not unlock and the boss rush
-keeps no best times. Codes that reach the battle's data through a pointer do
-nothing in this port.
+code. While any code is on, and in that game until you load a save or
+start a new game with every code off, achievements do not unlock and their
+statistics do not count; the boss rush keeps no best times. A save made
+while a code was on keeps what the code changed. Codes that reach the
+battle's data through a pointer do nothing in this port.
 
 Saves, screenshots and logs
 ---------------------------

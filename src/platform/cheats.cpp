@@ -93,8 +93,10 @@ void parse(const fs::path& path, File& f) {
     while (std::getline(in, raw)) {
         ++n;
         if (n == 1 && raw.size() >= 3 && raw.compare(0, 3, "\xEF\xBB\xBF") == 0) raw.erase(0, 3);
-        const std::string line = trim(raw);
+        std::string line = trim(raw);
         if (line.empty()) continue;
+        // Dolphin's older "+$Name" (a code switched on) reads as "$Name", as its Gecko loader does
+        if (line.size() >= 2 && line[0] == '+' && line[1] == '$') line.erase(0, 1);
         if (line[0] == '[') {
             const size_t close = line.find(']');
             const std::string name = lower(line.substr(1, close == std::string::npos ? std::string::npos : close - 1));
@@ -156,6 +158,20 @@ void parse(const fs::path& path, File& f) {
         else if (c.lines.empty()) c.unsupported = "no code lines";
         else c.unsupported = c.gecko ? gecko_check(c.lines) : ar_check(c.lines);
         if (c.unsupported.empty()) c.caveat = c.gecko ? gecko_header_caveat(c.lines) : ar_header_caveat(c.lines);
+    }
+    // codes of the same type and name in one file: "Name #2", "Name #3"... so each has a key of its
+    // own in enabled.ini
+    std::set<std::string> seen;
+    for (Code& c : f.codes) {
+        const std::string type = c.gecko ? "Gecko\n" : "AR\n";
+        if (seen.insert(type + c.name).second) continue;
+        std::string unique;
+        for (int k = 2;; ++k) {
+            unique = c.name + " #" + std::to_string(k);
+            if (!seen.count(type + unique)) break;
+        }
+        c.name = unique;
+        seen.insert(type + unique);
     }
     const std::string stem = lower(utf8(path.stem()));
     f.otherRelease = stem.size() == 6 && stem.compare(0, 3, "gxr") == 0 && stem != "gxrp08";
@@ -322,21 +338,28 @@ void draw_tab() {
                        "progress (event flags) for good: keep a copy of the save folder and save to another slot while "
                        "you try a code.");
     ImGui::TextColored(kWarnColor,
-                       "While any cheat is on, achievements do not unlock and boss rush best times are not kept.");
+                       "While any cheat is on, and in that game until you load a save or start a new game with every "
+                       "code off, achievements do not unlock and their statistics do not count; a boss rush keeps no "
+                       "best times. A save made while a code was on keeps what the code changed.");
     ImGui::PopTextWrapPos();
     const HostConfig& cfg = host_config();
     if (cfg.automated && cfg.cheatsDir.empty())
         ImGui::TextDisabled("(Automated run: the remembered codes are not used.)");
 
     int total = 0, on = 0;
-    for (const File& f : g_files)
-        for (const Code& c : f.codes) {
-            ++total;
-            on += c.enabled;
-        }
+    const auto count = [&] {
+        total = on = 0;
+        for (const File& f : g_files)
+            for (const Code& c : f.codes) {
+                ++total;
+                on += c.enabled;
+            }
+    };
+    count();
     ImGui::Spacing();
     if (ImGui::Button("Reload")) {
         load(current_keys());
+        count();  // (the files may have changed)
         overlay::notify("Cheats: %d codes", total);
     }
     ImGui::SetItemTooltip("Reads the code files again. Codes that are on stay on.");

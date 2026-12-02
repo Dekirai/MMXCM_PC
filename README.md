@@ -556,6 +556,12 @@ temporary file, so it is never half written).
   only, never into screenshots.
 - Battles of the debug menus and of the boss rush do not count for the
   story statistics; the boss rush has its own achievements and times.
+- Every difficulty counts for the story's achievements, but the feats (a
+  story boss without damage or in less than 90 seconds) and the boss rush
+  achievements need fights at least as hard as the original ones (enemy
+  life energy and damage at 100 % or more: `normal`, `hard`, or `custom`
+  with `enemy_hp` and `enemy_damage` of 100 or more). With a cheat on
+  nothing unlocks (see Cheats).
 - Automated runs count in memory but never write the file or show a popup
   (unless `--test-achievements`).
 
@@ -591,8 +597,9 @@ battle; the two battles against the last enemy are two).
   only for runs fought entirely with the original enemy life energy and
   damage (`difficulty=normal`, or `custom` with `enemy_hp` and
   `enemy_damage` at 100; EXP and zenny do not matter) and without cheats.
-  At another difficulty, or with a cheat on, the Extras tab says so and the
-  results window marks the run.
+  A run with easier fights (either value below 100) or with a cheat on
+  also counts for no achievement. At another difficulty, or with a cheat
+  on, the Extras tab says so and the results window marks the run.
 - Nothing of the rush reaches the memory card, the quick save slots or the
   story: the game state from before the rush (the master work area the
   memory card saves) is copied when it starts and put back at the title,
@@ -609,7 +616,8 @@ Reload reads the files again):
   `GameSettings` folder (Dolphin: right-click the game, Properties, the AR
   Codes and Gecko Codes tabs, or the user folder `User/GameSettings`), with
   its `[ActionReplay]` and `[Gecko]` sections: `$Name` lines (a name may end
-  in `[author]`), `*` note lines and the code lines `XXXXXXXX YYYYYYYY`.
+  in `[author]`; the older `+$Name` reads the same), `*` note lines and the
+  code lines `XXXXXXXX YYYYYYYY`.
   `[ActionReplay_Enabled]`, `[Gecko_Enabled]` and `[OnFrame]` are ignored:
   the port's own checkboxes decide;
 - or a text file (`.txt`) with a `$Name` line for each code and its lines
@@ -624,7 +632,8 @@ The codes must be made for this release of the game, the European one
 Axl 6: level, EXP, ..., life energy at +0x0C, weapon energy at +0x18).
 
 The tab lists the codes per file with their author and notes and a
-checkbox each. Codes switched on are kept in `cheats/enabled.ini` and run
+checkbox each (codes of the same type and name in one file are numbered:
+`Name #2`, `Name #3`...). Codes switched on are kept in `cheats/enabled.ini` and run
 once a frame at the point Dolphin runs them (after the retrace), also
 after the next start. Not supported, and shown so (they cannot be switched
 on): encrypted Action Replay codes (`XXXX-XXXX-XXXXX`; only decrypted
@@ -637,12 +646,15 @@ and pointer codes, address range checks, endif / else and terminators run.
 
 Cheats can break save files and the story's progress (event flags): keep a
 copy of `save/` and save to another slot while you try a code. While any
-code is on, achievements do not unlock (the statistics keep counting; a
-boss beaten without damage or within 90 seconds with a cheat on does not
-count for those two achievements later), and a boss rush during which a
-code was on keeps no best times and counts for no achievement; the Extras
-and Cheats tabs say so. Reset tab, All off and Reset all switch every code
-off.
+code is on, nothing unlocks and the statistics behind the achievements
+(battles, enemies, bosses, levels, zenny, chapters, party, treasures, game
+overs, Action Triggers...) do not count; play time and distance do. What a
+code changed stays in the game's memory after it is switched off, so this
+holds for the whole game played until it is left for the title (a save
+loaded, a new game, a quick load) with every code off. A save made while a
+code was on keeps what the code changed. A boss rush during which a code
+was on keeps no best times and counts for no achievement; the Extras and
+Cheats tabs say so. Reset tab, All off and Reset all switch every code off.
 
 The port keeps most of the memory the game creates at run time in the PC's
 byte order, so a code works as on the console when it writes a field with

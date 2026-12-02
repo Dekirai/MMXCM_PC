@@ -132,10 +132,15 @@ struct Run {
     // The difficulty changed the fights (difficulty::fights_original false) at some point of the
     // run: its times are not kept as best times.
     bool notOriginal = false;
+    // ... and made them easier (difficulty::fights_not_easier false): the run counts for no
+    // achievement either.
+    bool easier = false;
     // A cheat was on at some point of the run: no best times, and its feats do not count towards
     // the achievements.
     bool cheated = false;
 };
+// The run counts towards the boss rush achievements.
+bool counts_for_achievements(const Run& r) { return !r.cheated && !r.easier; }
 
 State g_state = State::kIdle;
 Run g_run;
@@ -317,7 +322,7 @@ void conclude() {
     a.healed = r.opt.heal;
     a.retries = r.retries;
     a.frames = total;
-    if (!r.cheated) achievements::boss_rush_progress(a);
+    if (counts_for_achievements(r)) achievements::boss_rush_progress(a);
     log_info("boss rush: %s after %d of %s, %s (frame %u)",
              r.finished ? "finished" : r.aborted ? "ended by a reset" : "lost", defeated,
              bosses_text(static_cast<size_t>(count)).c_str(), time_text(total).c_str(), host_frame_count());
@@ -374,7 +379,7 @@ void battle_over() {
             achievements::RushResult a;
             a.bosses = static_cast<int>(r.current);
             a.listSize = static_cast<int>(r.steps.size());
-            if (!r.cheated) achievements::boss_rush_progress(a);
+            if (counts_for_achievements(r)) achievements::boss_rush_progress(a);
             return;
         }
         r.finished = true;
@@ -394,6 +399,10 @@ void running_frame() {
         log_info("boss rush: difficulty %s (enemy life energy %d %%, damage %d %%): no best times for this run",
                  difficulty::level_name(host_config().difficulty), difficulty::percent(difficulty::kEnemyHp),
                  difficulty::percent(difficulty::kEnemyDamage));
+    }
+    if (!r.easier && !difficulty::fights_not_easier()) {
+        r.easier = true;
+        log_info("boss rush: easier than normal difficulty: this run counts for no achievement");
     }
     if (!r.cheated && cheats::active()) {
         r.cheated = true;
@@ -524,10 +533,14 @@ void draw_results(float dpi) {
             ImGui::EndTable();
         }
         ImGui::TextDisabled("Battle time only: from each battle's start to its last blow, without pauses.");
-        if (r.notOriginal)
+        if (r.easier)
+            ImGui::TextColored(menu_ui::kWarnColor, "Easier than Normal: these times are not kept as best times and "
+                                                    "the run unlocks no achievements.");
+        else if (r.notOriginal)
             ImGui::TextColored(menu_ui::kWarnColor, "Not at Normal difficulty: these times are not kept as best times.");
         if (r.cheated)
-            ImGui::TextColored(menu_ui::kWarnColor, "A cheat was on: these times are not kept as best times.");
+            ImGui::TextColored(menu_ui::kWarnColor, "A cheat was on: these times are not kept as best times and the "
+                                                    "run unlocks no achievements.");
         ImGui::Spacing();
         const ImVec2 button(120.0f * dpi, 0.0f);
         if (ImGui::Button("Retry", button)) {
@@ -754,8 +767,9 @@ void draw_extras() {
                         "reaches your memory card, your quick saves or your story.");
     if (!difficulty::fights_original())
         ImGui::TextColored(kWarnColor, "Difficulty: %s. Best times are only kept at Normal difficulty (enemy life "
-                           "energy and damage at 100 %%; Gameplay, Difficulty).",
-                           difficulty::level_name(c.difficulty));
+                           "energy and damage at 100 %%; Gameplay, Difficulty).%s",
+                           difficulty::level_name(c.difficulty),
+                           difficulty::fights_not_easier() ? "" : " Easier fights unlock no achievements either.");
     if (cheats::active())
         ImGui::TextColored(kWarnColor, "A cheat is on (Cheats tab): a boss rush keeps no best times and unlocks no "
                            "achievements while any code is on.");

@@ -88,7 +88,7 @@ void test_load_popup();  // --test-load-popup: the quick save slot's Load button
 void draw_extras();      // achievements, statistics, boss rush
 void reset_extras();
 void scroll_extras(int section);  // test: the Extras page scrolls to 0 the statistics, 1 the boss rush, 2 the
-                                  // end of the achievement list, 3 its story bosses
+                                  // end of the achievement list, 3 its story bosses, 4 the top
 }  // namespace settings_tabs
 
 // The Controls tab (controls_menu.cpp).

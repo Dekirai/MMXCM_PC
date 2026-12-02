@@ -28,6 +28,7 @@
 #include "game/memory.h"
 #include "game/subsystems.h"
 #include "platform/cheats.h"
+#include "platform/difficulty.h"
 #include "platform/discord_presence.h"
 #include "platform/host.h"
 #include "platform/menu_ui.h"
@@ -355,7 +356,8 @@ struct Battle {
     TaskFunc lastFunc = nullptr;
     u8 lastPhase = 0;
     int battleId = -1;  // event battle (current table), -1 none
-    bool cheated = false;  // a cheat was on during the battle: its feats do not count
+    bool cheated = false;  // cheat_blocks held during the battle: it counts for nothing
+    bool easier = false;   // the fights were easier than the original ones: no flawless / fast feat
 };
 Battle g_battle;
 bool g_hadGamemain = false;
@@ -365,6 +367,14 @@ s32 g_zenny = 0;
 bool g_zennyValid = false;
 f32 g_lastX = 0, g_lastZ = 0;
 s32 g_lastArea = -1;
+// A cheat was on in the game played: what a code did (levels, zenny, story flags...) stays in the
+// game's memory after it is switched off, so the game stays marked until it is left for the title
+// (a save loaded, a new game, a quick load) with every code off.
+bool g_cheatGame = false;
+
+// The statistics that unlock achievements do not count and nothing unlocks: a code is on, or was
+// on in the game played.
+bool cheat_blocks() { return g_cheatGame || cheats::active(); }
 
 std::string now_text() {
     const std::time_t t = std::time(nullptr);
@@ -580,8 +590,8 @@ void measure(const Def& d, double& value, double& target) {
 }
 
 void check_unlocks() {
-    // (while a cheat is on nothing unlocks; the statistics keep counting)
-    if (!tracking() || cheats::active()) return;
+    // (nothing unlocks while a cheat is on or the game played had one on)
+    if (!tracking() || cheat_blocks()) return;
     bool unlocked = false;
     for (int i = 0; i < kDefCount; ++i) {
         if (!g_unlocked[i].empty()) continue;
@@ -603,6 +613,7 @@ void check_unlocks() {
 void battle_start(bool count) {
     g_battle = Battle{};
     g_battle.active = true;
+    count = count && !cheat_blocks();
     g_battle.counted = count;
     if (count) {
         g_stats.battlesFought += 1;
@@ -652,7 +663,7 @@ void battle_decide(u32 work, bool partyFell) {
     if (r.first.empty()) r.first = now_text();
     if (r.bestFrames <= 0 || b.frames < r.bestFrames) r.bestFrames = b.frames;
     g_stats.bosses += 1;
-    if (kBosses[boss].chapter && !b.cheated) {
+    if (kBosses[boss].chapter && !b.easier) {
         if (!b.damaged) g_flawlessSeen = true;
         if (b.frames < 90.0 * kFrameRate) g_fastSeen = true;
     }
@@ -662,7 +673,6 @@ void battle_decide(u32 work, bool partyFell) {
 void battle_frame(const Scan& k, bool count) {
     Battle& b = g_battle;
     if (!b.active) battle_start(count);
-    if (cheats::active()) g_battle.cheated = true;
     const u32 work = battle_work();
     if (!work) return;
     task_st* core = k.core;
@@ -672,6 +682,17 @@ void battle_frame(const Scan& k, bool count) {
         const int retries = b.retries + 1;
         battle_start(count);
         g_battle.retries = retries;
+    }
+    // a cheat at any point: the battle counts for nothing (it was counted as fought only)
+    if (!b.cheated && cheat_blocks()) {
+        b.cheated = true;
+        b.counted = false;
+        if (g_test) log_info("achievements: a cheat is on: this battle does not count (frame %u)", host_frame_count());
+    }
+    // easier fights at any point: no flawless / fast boss feat
+    if (!b.easier && !difficulty::fights_not_easier()) {
+        b.easier = true;
+        if (g_test) log_info("achievements: easier fights: no boss feat in this battle (frame %u)", host_frame_count());
     }
     const u32 id = mem<u32>(work + kOffBattleId);
     if (id & 0x10000000u) b.battleId = static_cast<int>(id & 0x0FFFFFFFu);
@@ -710,10 +731,13 @@ void battle_frame(const Scan& k, bool count) {
 
 void story_sample(const Scan& k) {
     Stats& s = g_stats;
+    // a cheat is on or was on in this game: play time and distance count, nothing that unlocks
+    // an achievement does (the zenny baseline follows, so what the code changed is not counted later)
+    const bool cheat = cheat_blocks();
     // play time per chapter
     if (g_scenario >= 1 && g_scenario <= 10) s.chapterFrames[g_scenario] += 1;
     // game over (g_gameMode 10: after a lost battle or the escape timer)
-    if (g_gameMode == 10 && g_lastMode != 10) {
+    if (g_gameMode == 10 && g_lastMode != 10 && !cheat) {
         s.gameOvers += 1;
         g_dirty = true;
     }
@@ -730,7 +754,7 @@ void story_sample(const Scan& k) {
     g_lastArea = g_gameMode == 7 ? area : -1;
     // zenny: what came in and went out since the last sample of this game
     const s32 zenny = mem<s32>(kZenny);
-    if (g_zennyValid && zenny != g_zenny) {
+    if (g_zennyValid && zenny != g_zenny && !cheat) {
         const s32 d = zenny - g_zenny;
         if (d > 0) s.zennyEarned += d;
         else s.zennySpent -= d;
@@ -738,7 +762,7 @@ void story_sample(const Scan& k) {
     }
     g_zenny = zenny;
     g_zennyValid = true;
-    if (host_frame_count() % kSampleFrames != 0) return;
+    if (host_frame_count() % kSampleFrames != 0 || cheat) return;
     // the story progress of the game played: chapters cleared, games cleared
     if (g_scenario >= 1 && g_scenario <= 10 && g_scenario > s.chapterBest) {
         s.chapterBest = g_scenario;
@@ -875,12 +899,22 @@ void init() {
 
 void frame() {
     ++g_frames;
+    if (cheats::active() && !g_cheatGame) {
+        g_cheatGame = true;
+        log_info("achievements: a cheat is on: nothing unlocks in this game (frame %u)", host_frame_count());
+    }
     if (!tracking()) return;
     const Scan k = scan_tasks();
     const bool debugBoot = g_bootTarget != 0;
     const bool story = k.gamemain && !debugBoot && !g_rushActive;
     // a new game, a loaded save or a quick load starts the zenny baseline over
     if (!k.gamemain || !g_hadGamemain) g_zennyValid = false;
+    // ... and, with every code off, a game without a cheat
+    if (!k.gamemain && g_cheatGame && !cheats::active()) {
+        g_cheatGame = false;
+        log_info("achievements: every code off and the game left: achievements count again (frame %u)",
+                 host_frame_count());
+    }
     g_hadGamemain = k.gamemain != nullptr;
     if (story) {  // (a game runs, not the logos, the movie or the title; a boss rush keeps its own times)
         g_stats.playFrames += 1;
@@ -982,10 +1016,21 @@ void draw_achievements() {
     std::snprintf(overlayText, sizeof(overlayText), "%d %%", unlocked * 100 / kDefCount);
     ImGui::ProgressBar(static_cast<float>(unlocked) / kDefCount, ImVec2(-1.0f, 0.0f), overlayText);
     draw_options();
+    ImGui::PushTextWrapPos(0.0f);
     if (!host_config().achievements)
         ImGui::TextColored(kWarnColor, "Tracking is off: nothing new is counted or unlocked.");
     else if (cheats::active())
-        ImGui::TextColored(kWarnColor, "A cheat is on (Cheats tab): nothing unlocks until every code is off.");
+        ImGui::TextColored(kWarnColor, "A cheat is on (Cheats tab): nothing unlocks and the statistics behind the "
+                                       "achievements do not count, in this game also after every code is off (until "
+                                       "you load a save or start a new game).");
+    else if (g_cheatGame)
+        ImGui::TextColored(kWarnColor, "A cheat was on in this game: nothing unlocks and the statistics behind the "
+                                       "achievements do not count until you load a save or start a new game.");
+    if (host_config().achievements && !difficulty::fights_not_easier())
+        ImGui::TextColored(kWarnColor, "Difficulty %s is easier than Normal: a story boss without damage or in less "
+                                       "than 90 seconds and the boss rush unlock no achievements.",
+                           difficulty::level_name(host_config().difficulty));
+    ImGui::PopTextWrapPos();
     if (!ImGui::BeginTable("achievements", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) return;
     ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 1.0f);
     ImGui::TableSetupColumn("state", ImGuiTableColumnFlags_WidthFixed, 190.0f * dpi);
@@ -1152,7 +1197,8 @@ bool story_boss_seen(int battle, int chapter) {
 }
 
 void boss_rush_progress(const RushResult& r) {
-    if (!tracking()) return;
+    // (bossrush.cpp reports no run that had a cheat or easier fights; a code on now counts too)
+    if (!tracking() || cheat_blocks()) return;
     if (r.bosses >= 1) g_rushFirst = true;
     if (r.finished) {
         g_stats.rushFinished += 1;
