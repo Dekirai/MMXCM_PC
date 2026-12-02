@@ -1381,6 +1381,7 @@ void make_result(task_st* t) {
 
   difficulty_results();  // port: difficulty
   b_make_task(battle_result, P(t), 0x242B0000u);
+  cheat_results();  // port: cheats
   g_word2090 = 1;
   mem<s32>(gc<u8>(0x804A380C)) += mem<s32>(gc<u8>(0x804A3838));
   mem<s32>(gc<u8>(0x804A380C)) = P(b_max_counter_check(mem<s32>(gc<u8>(0x804A380C))));

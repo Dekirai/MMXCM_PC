@@ -514,8 +514,10 @@ next new game (`randomizer`, `randomizer_seed`, `randomizer_chests`,
 `randomizer_shops`, `randomizer_prices`, `randomizer_drops`,
 `randomizer_encounters`); see below.
 
-The Cheats tab offers the port's own cheats: switches (`cheat_sub_tanks_full`,
-`cheat_walk_speed`, `debug_controller2`) and one-shot buttons (full heal,
+The Cheats tab offers the port's own cheats: switches (battle cheats such as
+`cheat_invincible` and `cheat_damage`, `cheat_rewards`, `cheat_always_drop`,
+`cheat_sub_tanks_full`, `cheat_walk_speed`, `debug_controller2`...) and
+one-shot buttons (full heal,
 party level, sub tanks, zenny, Force Metal Energy, all items, Force Metals,
 weapons and sub weapons, dispatches back); see Cheats below.
 
@@ -985,6 +987,26 @@ own functions or values the game itself can produce (its limits stay), so
 none touches the story's progress (event flags), the location or the party
 list. Groups:
 
+- Battle: **Invincible party** (`cheat_invincible`: party members take no
+  damage, the numbers show 0, and are immune to instant death; healing
+  still works); **Damage to enemies** (`cheat_damage`: 1x, 2x, 4x or 10x
+  the party's damage, at most 99,999 a hit, or **One-hit kills**: every
+  hit that deals damage defeats the enemy, the number shown is the real
+  one); **Infinite Weapon Energy** (`cheat_infinite_we`: always 100 %, so
+  Action Triggers and sub weapons are always ready at full power);
+  **Unlimited Hyper Mode** (`cheat_unlimited_hyper`: it can always be used
+  and does not run out; the gauge is full after a battle); **Immune to
+  status effects** (`cheat_status_immune`: virus, bind, freeze, berserk,
+  blind, instant death, drains and stat-down effects; one already on stays
+  until it ends); **Escape always works** (`cheat_always_escape`: where the
+  game allows escaping); **No Force Metal overload** (`cheat_no_fm_overload`:
+  no penalty at the start of a battle for too much Force Metal load).
+- Rewards: **Battle rewards** (`cheat_rewards`: EXP, zenny and Force Metal
+  Energy of a battle 1x, 2x, 5x or 10x, within the game's limits; on top of
+  the difficulty's EXP and zenny); **Enemies always drop**
+  (`cheat_always_drop`: every item an enemy can drop, rare ones too, while
+  there is room for it); **Stealing always works** (`cheat_always_steal`:
+  an item the enemy still holds is always taken).
 - Party: **Full heal** (life energy, Hyper Mode and sub tanks, as a bed);
   **Party level** +1, +10 or to 99 (as winning the EXP would: the game's
   own level-up raises the stats, refills life energy and Hyper Mode;
@@ -1008,6 +1030,13 @@ list. Groups:
   held makes every hit critical; in the field R starts a battle and A lets
   Mega Man X walk through walls; Start opens debug pages). They can break a
   save: for testing only.
+
+Story and boss battles still play as the story wants with the battle
+cheats: they cannot be escaped, and a boss the story keeps alive (at 1
+life energy) still ends its fight the scripted way with one-hit kills. The
+battle cheats change only that battle's numbers; after it the game keeps
+life energy and the Hyper gauge as usual (with Unlimited Hyper Mode a full
+one) and what the rewards brought.
 
 Switches and the walking speed are kept in `settings.ini` like other
 settings; the buttons (one-shot cheats) run once. Buttons only work while
@@ -1214,7 +1243,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |
 | `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |
 | `--ar FILE` | Action Replay codes in Dolphin's text format (`$Name`, then `XXXXXXXX YYYYYYYY` lines), run every frame like Dolphin does; for comparison runs against Dolphin |
-| `--cheat NAME[=VALUE][,...]` | test switch: built-in cheats on for this run, also in automated runs (which otherwise keep them off): `sub_tanks_full`, `walk_speed=1.5` / `walk_speed=2` (alone: 2), `debug_controller2` |
+| `--cheat NAME[=VALUE][,...]` | test switch: built-in cheats on for this run, also in automated runs (which otherwise keep them off): `invincible`, `damage=2` / `4` / `10` / `kill` (alone: kill), `infinite_we`, `unlimited_hyper`, `status_immune`, `always_escape`, `no_fm_overload`, `rewards=2` / `5` / `10` (alone: 10), `always_drop`, `always_steal`, `sub_tanks_full`, `walk_speed=1.5` / `walk_speed=2` (alone: 2), `debug_controller2`. `mmxcm.log` names each change the battle cheats make (`cheats:`: enemies' drop and steal chances, one-hit kills, the results, an escape, the overload level; in automated runs also each hit the party does not take) |
 | `--test-cheat-action F:NAME[@F2][,...]` | test switch: after frame F the one-shot cheats run in order, each at the first frame Mega Man X walks freely in the field (and not before frame F2): `heal`, `level1`, `level10`, `level99`, `sub_tanks`, `zenny`, `fm_energy`, `items`, `force_metals`, `weapons`, `sub_weapons`, `dispatch`; `state` only logs. The log (`test: cheats state`) shows zenny, Force Metal Energy, sub tanks, the party's levels, EXP and life energy, the item lists, the dispatches and the cheat lock before and after each one |
 | `--test-cheats F` | as `--test-settings`; after frame F the settings menu opens at the Cheats tab: window pictures `cheats_top.png`, `cheats_middle.png`, `cheats_end.png`, the party level button's confirmation `cheats_confirm.png`, the Extras tab's notes `cheats_extras.png` and `cheats_bossrush.png`, then All off and `cheats_off.png`, then it closes |
 | `--debug-text`, `--trace-tasks N`, `--trace-draw N`, `--trace-gx N` | development diagnostics (`--trace-gx`: every GX draw of frame N with its blend, TEV and colour state in `mmxcm.log`) |

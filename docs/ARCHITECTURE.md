@@ -1700,8 +1700,69 @@ action). Kinds:
   way, `0x804A2490 + d`), so `make_haken` marks it back when the dispatch
   center opens next.
 
+**Battle and reward cheats** (menu keys `cheat_invincible`,
+`cheat_damage` (percent 100/200/400/1000 or 0 = one-hit kills),
+`cheat_infinite_we`, `cheat_unlimited_hyper`, `cheat_status_immune`,
+`cheat_always_escape`, `cheat_no_fm_overload`, `cheat_rewards` (percent
+100/200/500/1000), `cheat_always_drop`, `cheat_always_steal`) work in two
+places:
+
+- Hooks: `game/battle/btl_cheats_manual.cpp` (declared in
+  `battle_manual.h`); `work/tools/fixups.py` HOOKS entries whose first
+  element is that file insert the calls, so a branch without it
+  regenerates its modules unchanged. Each returns before it reads or
+  writes game memory while its cheat is off. `btl_damage`:
+  `v5 = cheat_damage(a1, v5, a4)` after the controller 2 debug rule (party
+  target and damage > 0 with `cheat_invincible`: 0; enemy target:
+  `damage * percent / 100`, at most 99999, the damage display's cap) and
+  `cheat_damage_apply(a1, v5)` first in the branch that applies the damage
+  (one-hit kills: an enemy's LE above the damage is set to the damage, so
+  the hit takes it to 0 with the real number shown and the per-phase
+  damage budgets +43704 move as usual; an enemy that cannot die,
+  battle work +614554.. per slot, is then held at 1 by `btl_damage` itself
+  and `b_boss_die_check` counts that as defeated, so the 27 event battles
+  with such bosses still end their way). `b_pl_esc`: after the escape roll
+  and the Escape Force Metal loop, `cheat_always_escape()` sets success;
+  `b_pl_z_esc` has refused a battle with the no-escape flag (+614552 bit 0,
+  set in every event battle) before, and the hook checks the flag again.
+  `b_fm_hz_check`: `cheat_fm_hazard_level()` turns the overload level into
+  0 (row 0 of the table at `0x8031CBB0` never gives a penalty) after
+  `b_get_h_lv`, before the roll. `make_result`: `cheat_results()` after
+  `difficulty_results()` and `b_make_task(battle_result)`, before the total
+  EXP counter `0x804A380C` adds the battle's EXP: zenny `0x804A3834`, EXP
+  `0x804A3838` and Force Metal Energy `0x804A383C` times the percent, each
+  at most 999,999 (`b_enemy_bonus`'s cap), so the difficulty's EXP and
+  zenny percent and this one multiply.
+- Every drawn frame (`cheats::run()` → `run_battle`), while the battle core
+  task (prio `0x24200001`) runs `battle_core`: party units 0..2 that are
+  alive (`b_life_check`) get WE +42824 = 100 (`cheat_infinite_we`), Hyper
+  turns +588 = the character's maximum (status +210, s16; the smallest is
+  2, so one turn start never reaches 0 between two writes;
+  `cheat_unlimited_hyper`), the 12 resistance words +444..+488 = 10
+  (`cheat_status_immune`; `cheat_invincible` sets the instant death one,
+  +464, which `b_crush_check` then reports as immune); enemy units 3..6
+  that are present get drop chances +43024/+43028 and steal chances
+  +43032/+43036 above 0 raised to 100 (`b_enemy_bonus` compares
+  `rand % 101 <= chance`; 0 = nothing, -1 = stolen). All of these are
+  battle-local: `battle_event_fin` writes back only LE, the status flags
+  and the Hyper turns (the latter full with `cheat_unlimited_hyper`).
+  `mmxcm.log` names each enemy's changed chances and, at the battle's end,
+  how often the party fields were written.
+
+Random numbers: the escape roll, the overload roll and the drop rolls are
+drawn as in the original (the hooks sit after them, a drop roll is drawn
+whatever its chance), so these cheats move no other random outcome (a
+forced-seed escape run with and without `cheat_always_escape` gives the
+same pictures). Exceptions: a resistance of 10 makes the game's status
+checks report "immune" before they roll (`cheat_status_immune`, instant
+death with `cheat_invincible`), and with `cheat_always_steal` the Item
+Capture sub weapon (`pl_swep029_calc`) succeeds at its first roll, so both
+draw fewer random numbers in that battle. Damage, one-hit kills and
+invincibility draw nothing themselves, but change how a battle goes.
+
 All accesses use `mem<T>` with the game's widths (the status area is
-big-endian, the dispatch records native). `--test-cheat-action
+big-endian, the dispatch records native, the battle work native).
+`--test-cheat-action
 F:NAME[@F2],...` runs actions from `host_frame` (after `quicksave::frame`,
 before `achievements::frame`), each at the first allowed frame, and logs the
 state before and after (`log_state`).

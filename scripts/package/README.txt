@@ -311,7 +311,14 @@ Gameplay, Difficulty.
 
 Cheats
 ------
-Settings menu, Cheats: the port's own cheats. Switches: sub tanks always
+Settings menu, Cheats: the port's own cheats. Battle switches: invincible
+party (no damage, no instant death), damage to enemies 2x / 4x / 10x or
+one-hit kills, Weapon Energy always 100 %, unlimited Hyper Mode, immune to
+status effects, escape always works (not from story and boss battles), no
+Force Metal overload penalty. Rewards: EXP, zenny and Force Metal Energy of
+a battle 2x / 5x / 10x, enemies always drop their items, stealing always
+works. Story bosses still end their fights the way the story wants. Other
+switches: sub tanks always
 full, walking speed 1.5x or 2x (field), and "Controller 2 debug" (the
 developers' test inputs left in the game, which the released game never
 reads; on: controller 2 reaches them, e.g. L held in battle: every hit takes

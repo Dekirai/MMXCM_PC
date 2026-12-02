@@ -729,6 +729,68 @@ const Entry kEntries[] = {
      [](const HostConfig& c) {
          return std::string(c.cheatWalkSpeed >= 200 ? "2" : c.cheatWalkSpeed >= 150 ? "1.5" : "1");
      }},
+    {{"cheat_invincible", "0",
+      "Cheat: party members take no damage and are immune to instant death (healing still works).", Apply::Live,
+      true},
+     BOOL_KEY(cheatInvincible)},
+    {{"cheat_infinite_we", "0",
+      "Cheat: Weapon Energy stays at 100 % in battles (Action Triggers and sub weapons always ready).", Apply::Live,
+      true},
+     BOOL_KEY(cheatInfiniteWe)},
+    {{"cheat_unlimited_hyper", "0", "Cheat: Hyper Mode can always be used in battles and does not run out.",
+      Apply::Live, true},
+     BOOL_KEY(cheatUnlimitedHyper)},
+    {{"cheat_damage", "1",
+      "Cheat: the party's damage on enemies: 1 (original), 2, 4 or 10 (times, at most 99999 a hit), or kill (every "
+      "hit that deals damage defeats the enemy; story bosses still end their fight the story's way).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         std::string s = lower(v);
+         if (!s.empty() && s.back() == 'x') s.pop_back();
+         if (s == "1" || s == "100") c.cheatPartyDamage = 100;
+         else if (s == "2" || s == "200") c.cheatPartyDamage = 200;
+         else if (s == "4" || s == "400") c.cheatPartyDamage = 400;
+         else if (s == "10" || s == "1000") c.cheatPartyDamage = 1000;
+         else if (s == "kill" || s == "0") c.cheatPartyDamage = 0;
+         else return false;
+         return true;
+     },
+     [](const HostConfig& c) {
+         return c.cheatPartyDamage == 0 ? std::string("kill") : std::to_string(c.cheatPartyDamage / 100);
+     }},
+    {{"cheat_status_immune", "0",
+      "Cheat: virus, bind, freeze, berserk, blind, instant death, drains and stat-down effects no longer affect the "
+      "party.",
+      Apply::Live, true},
+     BOOL_KEY(cheatStatusImmune)},
+    {{"cheat_always_escape", "0",
+      "Cheat: escaping from a battle always works where the game allows escaping (story and boss battles still "
+      "cannot be escaped).",
+      Apply::Live, true},
+     BOOL_KEY(cheatAlwaysEscape)},
+    {{"cheat_no_fm_overload", "0",
+      "Cheat: carrying more Force Metal load than a character can bear causes no penalty at the start of a battle.",
+      Apply::Live, true},
+     BOOL_KEY(cheatNoFmOverload)},
+    {{"cheat_rewards", "1",
+      "Cheat: EXP, zenny and Force Metal Energy of a battle: 1 (original), 2, 5 or 10 (times; the game's limits "
+      "stay). Works on top of the difficulty's EXP and zenny.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         std::string s = lower(v);
+         if (!s.empty() && s.back() == 'x') s.pop_back();
+         if (s == "1" || s == "100") c.cheatRewards = 100;
+         else if (s == "2" || s == "200") c.cheatRewards = 200;
+         else if (s == "5" || s == "500") c.cheatRewards = 500;
+         else if (s == "10" || s == "1000") c.cheatRewards = 1000;
+         else return false;
+         return true;
+     },
+     [](const HostConfig& c) { return std::to_string(c.cheatRewards / 100); }},
+    {{"cheat_always_drop", "0", "Cheat: enemies always drop the items they can drop.", Apply::Live, true},
+     BOOL_KEY(cheatAlwaysDrop)},
+    {{"cheat_always_steal", "0", "Cheat: stealing an item an enemy holds always works.", Apply::Live, true},
+     BOOL_KEY(cheatAlwaysSteal)},
     {{"debug_controller2", "off",
       "Controller 2 debug inputs: off (as released: the game never reads controller 2) or on (controller 2 reaches "
       "the developers' test inputs left in the game: L held in battle: every hit takes 75 % of the target's life "

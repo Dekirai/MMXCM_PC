@@ -8250,6 +8250,7 @@ s32 btl_damage(s32 a1, s32 a2, s32 a3, s32 a4) {
     if ( v9 % 100 )
       ++v5;
   }
+  v5 = cheat_damage(a1, v5, a4);  // port: cheats
   if ( v5 >= 1 )
   {
     mem<u32>(v8 + 552) &= 0xFFFFFFEB;
@@ -8269,6 +8270,7 @@ s32 btl_damage(s32 a1, s32 a2, s32 a3, s32 a4) {
   {
     if ( (v7 & 1) != 0 )
     {
+      cheat_damage_apply(a1, v5);  // port: cheats
       v11 = mem<u32>(v8 + 336);
       if ( v11 )
       {

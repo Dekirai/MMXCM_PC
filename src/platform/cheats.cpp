@@ -13,6 +13,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -210,6 +211,45 @@ std::string act_dispatch(int) {
 
 const std::vector<Def>& table() {
     static const std::vector<Def> defs = {
+        // ---- Battle (run() every frame of a battle, game/battle/btl_cheats_manual.cpp at the hooks)
+        {"invincible", Group::Battle, "Invincible party",
+         "Party members take no damage and are immune to instant death; healing still works. The damage numbers "
+         "show 0.",
+         Kind::Toggle, "cheat_invincible"},
+        {"damage", Group::Battle, "Damage to enemies",
+         "The damage the party deals, in times the original (at most 99,999 a hit), or One-hit kills: every hit that "
+         "deals damage defeats the enemy. Story bosses that cannot be defeated in a fight still end it the way the "
+         "story wants.",
+         Kind::Value, "cheat_damage", {"Original", "2x", "4x", "10x", "One-hit kills"}, {"1", "2", "4", "10", "kill"}},
+        {"infinite_we", Group::Battle, "Infinite Weapon Energy",
+         "Weapon Energy stays at 100 %: Action Triggers, sub weapons and specials are always ready at full power.",
+         Kind::Toggle, "cheat_infinite_we"},
+        {"unlimited_hyper", Group::Battle, "Unlimited Hyper Mode",
+         "Hyper Mode can always be used and does not run out; after a battle the Hyper gauge is full.", Kind::Toggle,
+         "cheat_unlimited_hyper"},
+        {"status_immune", Group::Battle, "Immune to status effects",
+         "Virus, bind, freeze, berserk, blind, instant death, drains and stat-down effects no longer affect the "
+         "party. Effects already on stay until they end.",
+         Kind::Toggle, "cheat_status_immune"},
+        {"always_escape", Group::Battle, "Escape always works",
+         "Escaping from a battle always succeeds where the game allows escaping; story and boss battles still cannot "
+         "be escaped.",
+         Kind::Toggle, "cheat_always_escape"},
+        {"no_fm_overload", Group::Battle, "No Force Metal overload",
+         "Carrying more Force Metal load than a character can bear causes no penalty at the start of a battle (the "
+         "Force Metal menu still shows the overload).",
+         Kind::Toggle, "cheat_no_fm_overload"},
+        // ---- Rewards
+        {"rewards", Group::Rewards, "Battle rewards",
+         "EXP, zenny and Force Metal Energy of a battle, in times the original (the game's limits stay). Works on "
+         "top of the difficulty's EXP and zenny.",
+         Kind::Value, "cheat_rewards", {"Original", "2x", "5x", "10x"}, {"1", "2", "5", "10"}},
+        {"always_drop", Group::Rewards, "Enemies always drop",
+         "Items an enemy can drop are always obtained when it is defeated (as long as there is room for them).",
+         Kind::Toggle, "cheat_always_drop"},
+        {"always_steal", Group::Rewards, "Stealing always works",
+         "Stealing always takes an item the enemy still holds, with a skill or a sub weapon.",
+         Kind::Toggle, "cheat_always_steal"},
         // ---- Party
         {"heal", Group::Party, "Full heal",
          "Life energy, Hyper Mode and sub tanks of the whole party filled up, as a bed does.", Kind::Action, nullptr,
@@ -261,9 +301,116 @@ const std::vector<Def>& table() {
     return defs;
 }
 
+// ---------------------------------------------------------------- battle cheats every frame
+// While the battle core task (prio 0x24200001) runs battle_core (the units are set up), once a
+// frame: the party units 0..2 that are alive (b_life_check) and the enemy units 3..6 that are
+// present (+0 bit 0). Everything written here is battle-local (the battle end writes back only
+// life energy, the status flags and the Hyper Mode turns), so the save keeps the real values.
+//
+// Random numbers: the drop roll (b_enemy_bonus) is drawn whatever the chance, so Enemies always
+// drop changes no other random outcome. Exceptions: a resistance of 10 (Immune to status effects,
+// and instant death for Invincible party) makes the game's own checks report "immune" before they
+// roll, and Stealing always works lets the Item Capture sub weapon succeed at its first roll, so
+// both draw fewer random numbers than the original in that battle.
+constexpr u32 kTaskPool = 0x80481678u;  // gclib.cpp g_taskPool: [0] list head
+constexpr u32 kTaskPoolEnd = kTaskPool + 256u * sizeof(task_st);
+constexpr u32 kBattleWork = 0x805ABDF8u;
+constexpr u32 kUnitSize = 43896u;
+constexpr u32 kUnitWe = 42824;         // party: Weapon Energy 0..100
+constexpr u32 kUnitHyper = 588;        // Hyper Mode turns left (counted down while it is on)
+constexpr u32 kUnitResist = 444;       // 12 resistance words 0..10 (10 immune): virus, bind, freeze,
+                                       // berserk, blind, instant death (+464), LE drain, WE drain,
+                                       // power, armor, shield, speed down
+constexpr u32 kUnitInstantDeath = 464;
+constexpr u32 kUnitDrop = 43024;       // enemy: drop chances 1 / 2 (b_enemy_bonus: rand % 101 <= chance)
+constexpr u32 kUnitSteal = 43032;      // enemy: steal chances 1 / 2 (-1 once stolen)
+
+task_st* battle_core_task() {
+    const auto in_pool = [](const task_st* t) {
+        const std::uintptr_t a = reinterpret_cast<std::uintptr_t>(t);
+        return a >= kTaskPool && a < kTaskPoolEnd;
+    };
+    const task_st* const end = reinterpret_cast<const task_st*>(static_cast<std::uintptr_t>(0xFFFFFFFFu));
+    task_st* t = G<task_st>(kTaskPool).next;
+    for (int n = 0; n < 256 && in_pool(t) && t->next != end; ++n, t = t->next)
+        if (t->prio == 0x24200001u) return t;
+    return nullptr;
+}
+
+struct BattleCount {
+    bool on = false;
+    int we = 0, hyper = 0, resist = 0;  // party writes in this battle (log)
+};
+BattleCount g_battle;
+
+// Raises a chance above 0 to 100 (0: nothing to drop or steal, -1: stolen already); true if one changed.
+bool certain(u32 at) {
+    const s32 v = mem<s32>(at);
+    if (v <= 0 || v >= 100) return false;
+    mem<s32>(at) = 100;
+    return true;
+}
+
+void run_battle(const HostConfig& c) {
+    const bool party = c.cheatInvincible || c.cheatInfiniteWe || c.cheatUnlimitedHyper || c.cheatStatusImmune;
+    const bool enemies = c.cheatAlwaysDrop || c.cheatAlwaysSteal;
+    const task_st* core = party || enemies ? battle_core_task() : nullptr;
+    const u32 work = static_cast<u32>(G<s32>(kBattleWork));
+    if (!core || !work) {
+        if (g_battle.on && (g_battle.we || g_battle.hyper || g_battle.resist))
+            log_info("cheats: battle over: Weapon Energy refilled %d times, Hyper Mode turns %d times, resistances set "
+                     "%d times",
+                     g_battle.we, g_battle.hyper, g_battle.resist);
+        g_battle = {};
+        return;
+    }
+    if (core->func != battle_core) return;
+    g_battle.on = true;
+    for (s32 i = 0; i < 3 && party; ++i) {
+        if (!b_life_check(i)) continue;  // (a member who is down stays down)
+        const u32 u = work + kUnitSize * static_cast<u32>(i);
+        if (c.cheatInfiniteWe && mem<s32>(u + kUnitWe) != 100) {
+            mem<s32>(u + kUnitWe) = 100;
+            ++g_battle.we;
+        }
+        const int id = mem<s16>(u + 2);
+        if (c.cheatUnlimitedHyper && id >= 0 && id <= 6) {
+            const s32 max = mem<s16>(kStatus + kStatusSize * static_cast<u32>(id) + 210);  // (the gauge's size)
+            if (max > 0 && mem<s32>(u + kUnitHyper) < max) {
+                mem<s32>(u + kUnitHyper) = max;
+                ++g_battle.hyper;
+            }
+        }
+        for (u32 k = 0; k < 12; ++k) {
+            const u32 at = u + kUnitResist + 4 * k;
+            if (!(c.cheatStatusImmune || (c.cheatInvincible && at == u + kUnitInstantDeath))) continue;
+            if (mem<s32>(at) == 10) continue;
+            mem<s32>(at) = 10;
+            ++g_battle.resist;
+        }
+    }
+    for (s32 i = 3; i < 7 && enemies; ++i) {
+        const u32 u = work + kUnitSize * static_cast<u32>(i);
+        if (!(mem<u16>(u) & 1)) continue;
+        const s32 d1 = mem<s32>(u + kUnitDrop), d2 = mem<s32>(u + kUnitDrop + 4);
+        const s32 s1 = mem<s32>(u + kUnitSteal), s2 = mem<s32>(u + kUnitSteal + 4);
+        bool changed = false;
+        if (c.cheatAlwaysDrop) changed |= certain(u + kUnitDrop) | certain(u + kUnitDrop + 4);
+        if (c.cheatAlwaysSteal) changed |= certain(u + kUnitSteal) | certain(u + kUnitSteal + 4);
+        if (changed)
+            log_info("cheats: enemy %d (unit %d): drop chances %d/%d -> %d/%d, steal chances %d/%d -> %d/%d (items %05X %05X / "
+                     "%05X %05X)",
+                     static_cast<int>(mem<s16>(u + 2)), i, d1, d2, static_cast<s32>(mem<s32>(u + kUnitDrop)),
+                     static_cast<s32>(mem<s32>(u + kUnitDrop + 4)), s1, s2, static_cast<s32>(mem<s32>(u + kUnitSteal)),
+                     static_cast<s32>(mem<s32>(u + kUnitSteal + 4)), static_cast<u32>(mem<u32>(u + 43040)),
+                     static_cast<u32>(mem<u32>(u + 43044)), static_cast<u32>(mem<u32>(u + 43048)),
+                     static_cast<u32>(mem<u32>(u + 43052)));
+    }
+}
+
 // ---------------------------------------------------------------- state
 
-int g_usedFrames = 0;           // frames a one-shot use still counts as "a cheat is on"
+int g_usedFrames = 0;          // frames a one-shot use still counts as "a cheat is on"
 float g_testScroll = -1.0f;     // --test-cheats: the page scrolls to this part of its height
 int g_testScrollFrames = 0;
 const Def* g_confirm = nullptr;  // the action asking for confirmation
@@ -423,11 +570,15 @@ void run() {
         const u8 count = mem<u8>(kTankCount);
         if (count >= 1 && count <= 10 && mem<s16>(kTankEnergy) != 100 * count) mem<s16>(kTankEnergy) = static_cast<s16>(100 * count);
     }
+    run_battle(c);
 }
 
 bool active() {
     const HostConfig& c = host_config();
-    return g_usedFrames > 0 || c.cheatSubTanksFull || c.cheatWalkSpeed != 100 || c.debugController2;
+    return g_usedFrames > 0 || c.cheatSubTanksFull || c.cheatWalkSpeed != 100 || c.debugController2 ||
+           c.cheatInvincible || c.cheatInfiniteWe || c.cheatUnlimitedHyper || c.cheatStatusImmune ||
+           c.cheatAlwaysEscape || c.cheatNoFmOverload || c.cheatAlwaysDrop || c.cheatAlwaysSteal ||
+           c.cheatPartyDamage != 100 || c.cheatRewards != 100;
 }
 
 void note_used(const char* what) {

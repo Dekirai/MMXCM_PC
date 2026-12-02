@@ -513,6 +513,7 @@ s32 b_fm_hz_check() {
     v3 = mem<s8>(reinterpret_cast<u8*>(v1) + 4661);
     pl_fm_sin__Fiiiii = b_get_pl_fm_sin( v3, shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 834))), (s16)loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 834))), shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 835))), (s16)loword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 835))));
     h_lv__Fii = b_get_h_lv(v3, pl_fm_sin__Fiiiii);
+    h_lv__Fii = cheat_fm_hazard_level(h_lv__Fii);  // port: cheats
     v6 = game_rand();
     v7 = 0;
     v8 = P((s16*)((char*)(gc<u8>(0x8031CBB0)) + 20 * h_lv__Fii));
@@ -6659,6 +6660,8 @@ s32 b_pl_esc(u8* a1, u8* a2, task_st* t) {
         v18 += 43896;
       }
       while ( v17 < 3 );
+      if ( cheat_always_escape() )  // port: cheats
+        v16 = 1;
       if ( v16 )
       {
         b_mess_entry(at<s16>(a2, 12), 0, 66, 1);

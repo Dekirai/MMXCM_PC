@@ -25,6 +25,14 @@ void difficulty_enemy_setup(u32 unit);          // b_enemy_add, em24_skill185: l
 s32 difficulty_damage(s32 target, s32 damage);  // btl_damage: the damage of a hit or heal
 void difficulty_results();                      // make_result: EXP and zenny of the battle
 
+// btl_cheats_manual.cpp: the Cheats tab's battle and reward cheats (platform/cheats.h); fixups.py
+// inserts the calls into the translated functions
+s32 cheat_damage(s32 target, s32 damage, s32 flags);  // btl_damage: the hit (invincible party, damage)
+void cheat_damage_apply(s32 target, s32 damage);       // btl_damage: before it is applied (one-hit kills)
+bool cheat_always_escape();                            // b_pl_esc: after the escape roll
+s32 cheat_fm_hazard_level(s32 level);                  // b_fm_hz_check: the overload level
+void cheat_results();                                  // make_result: EXP, zenny, Force Metal Energy
+
 // btl_ngplus_manual.cpp: New Game+ (platform/new_game_plus.h); fixups.py inserts the call into pl_add
 bool ngplus_keep_on_join(s32 id);  // pl_add: the joining character keeps its carried status block
 

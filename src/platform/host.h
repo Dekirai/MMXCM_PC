@@ -171,6 +171,21 @@ struct HostConfig {
     bool cheatSubTanksFull = false;
     int cheatWalkSpeed = 100;
     bool debugController2 = false;
+    // ... the battle and reward cheats (cheats.cpp run() every frame, game/battle/btl_cheats_manual.cpp
+    // at the hooks): the party takes no damage, Weapon Energy and Hyper Mode never run out, no
+    // status effects, escape always works, no Force Metal overload penalty, enemies always drop
+    // and can always be robbed; the party's damage on enemies in percent (100, 200, 400, 1000; 0:
+    // one-hit kills) and the battle rewards in percent (100, 200, 500, 1000).
+    bool cheatInvincible = false;
+    bool cheatInfiniteWe = false;
+    bool cheatUnlimitedHyper = false;
+    bool cheatStatusImmune = false;
+    bool cheatAlwaysEscape = false;
+    bool cheatNoFmOverload = false;
+    bool cheatAlwaysDrop = false;
+    bool cheatAlwaysSteal = false;
+    int cheatPartyDamage = 100;
+    int cheatRewards = 100;
 
     // Run kind and test switches (command line only).
     bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
