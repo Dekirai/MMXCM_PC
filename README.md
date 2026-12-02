@@ -514,9 +514,10 @@ next new game (`randomizer`, `randomizer_seed`, `randomizer_chests`,
 `randomizer_shops`, `randomizer_prices`, `randomizer_drops`,
 `randomizer_encounters`); see below.
 
-The Cheats tab lists the Action Replay and Gecko codes of the `cheats/`
-folder beside the executable with a checkbox each (kept in
-`cheats/enabled.ini`, not in `settings.ini`); see Cheats below.
+The Cheats tab offers the port's own cheats: switches (`cheat_sub_tanks_full`,
+`cheat_walk_speed`, `debug_controller2`) and one-shot buttons (full heal,
+party level, sub tanks, zenny, Force Metal Energy, all items, Force Metals,
+weapons and sub weapons, dispatches back); see Cheats below.
 
 The About tab shows the version, the graphics card and OpenGL version, opens
 the game data, save, screenshot and log folders and `settings.ini`, and lists
@@ -979,69 +980,64 @@ original game.
 
 ### Cheats
 
-The Cheats tab (F1) runs Action Replay and Gecko codes, as Dolphin does.
-No codes come with the port: put code files into the folder `cheats/`
-beside the executable (the tab's Open folder button creates and opens it,
-Reload reads the files again):
+The Cheats tab (F1) offers the port's own cheats. Each one uses the game's
+own functions or values the game itself can produce (its limits stay), so
+none touches the story's progress (event flags), the location or the party
+list. Groups:
 
-- a Dolphin game INI, for example `GXRP08.ini` from Dolphin's
-  `GameSettings` folder (Dolphin: right-click the game, Properties, the AR
-  Codes and Gecko Codes tabs, or the user folder `User/GameSettings`), with
-  its `[ActionReplay]` and `[Gecko]` sections: `$Name` lines (a name may end
-  in `[author]`; the older `+$Name` reads the same), `*` note lines and the
-  code lines `XXXXXXXX YYYYYYYY`.
-  `[ActionReplay_Enabled]`, `[Gecko_Enabled]` and `[OnFrame]` are ignored:
-  the port's own checkboxes decide;
-- or a text file (`.txt`) with a `$Name` line for each code and its lines
-  below it, as for `--ar` (Action Replay; a `[Gecko]` line switches to
-  Gecko codes).
+- Party: **Full heal** (life energy, Hyper Mode and sub tanks, as a bed);
+  **Party level** +1, +10 or to 99 (as winning the EXP would: the game's
+  own level-up raises the stats, refills life energy and Hyper Mode;
+  members who have not joined yet stay as they are); **Max sub tanks** (10,
+  full); **Sub tanks always full** (`cheat_sub_tanks_full`).
+- Items & money: **Max zenny** and **Max Force Metal Energy** (9,999,999,
+  the game's limit); **All items**, **All Force Metals** and **All sub
+  weapons** (up to 9 each, as the game's own debug menu gives them); **All
+  weapons** (one of each weapon you do not have yet). Key items are never
+  added or taken.
+- Field: **Walking speed** 1x, 1.5x or 2x (`cheat_walk_speed`; free
+  walking and running only, the dash and scripted walks stay; random
+  battles still come after the same distance); **Dispatches return now**
+  (every team sent from the dispatch center is back at your next visit
+  there; what it found was decided when it left).
+- Original debug inputs: **Controller 2 debug** (`debug_controller2`, off
+  by default). The game still holds its developers' test inputs for a
+  second controller, but the released game never reads that controller, so
+  they cannot be reached on a console. On: controller 2 reaches them (in
+  battles L held makes every hit take 75 % of the target's life energy, B
+  held makes every hit critical; in the field R starts a battle and A lets
+  Mega Man X walk through walls; Start opens debug pages). They can break a
+  save: for testing only.
 
-The codes must be made for this release of the game, the European one
-(`GXRP08`); a file named after another release (`GXRE08.ini`,
-`GXRJ08.ini`) is marked. You can also write your own codes, for example
-`044A2C94 0098967F` sets the zenny to 9,999,999 (the zenny are at
-`0x804A2C94`, the status of character N at `0x804A2CA8 + 212 * N`, X 0 ...
-Axl 6: level, EXP, ..., life energy at +0x0C, weapon energy at +0x18).
+Switches and the walking speed are kept in `settings.ini` like other
+settings; the buttons (one-shot cheats) run once. Buttons only work while
+Mega Man X walks freely in the field (not in battles, events, menus or
+transitions: the tab says why when they are greyed out), and those that
+change your game ask first. All off, Reset tab and Reset all switch every
+cheat off; what a button did stays.
 
-The tab lists the codes per file with their author and notes and a
-checkbox each (codes of the same type and name in one file are numbered:
-`Name #2`, `Name #3`...). Codes switched on are kept in `cheats/enabled.ini` and run
-once a frame at the point Dolphin runs them (after the retrace), also
-after the next start. Not supported, and shown so (they cannot be switched
-on): encrypted Action Replay codes (`XXXX-XXXX-XXXXX`; only decrypted
-ones run), Action Replay master codes and zero codes other than "end" and
-"back to normal execution", and Gecko codes that need PowerPC code or the
-code handler (C0, C2, F2/F4 assembly, branches, the on/off switch,
-repeat/goto/subroutines, Gecko registers, memory search). Gecko RAM writes
-and fills, string and serial writes, 16/32-bit conditions, base address
-and pointer codes, address range checks, endif / else and terminators run.
+While any cheat is on, and in a game where one was on or used until you
+load a save or start a new game with every cheat off, nothing unlocks and
+the statistics behind the achievements (battles, enemies, bosses, levels,
+zenny, chapters, party, treasures, Force Metals, game overs, Action
+Triggers...) do not count; play time and distance do. A save made after a
+cheat keeps what it changed (levels, items, zenny...): keep a copy of
+`save/`, or save to another slot first. A boss rush during which a cheat
+was on keeps no best times and counts for no achievement; the Extras and
+Cheats tabs say so.
 
-Cheats can break save files and the story's progress (event flags): keep a
-copy of `save/` and save to another slot while you try a code. While any
-code is on, nothing unlocks and the statistics behind the achievements
-(battles, enemies, bosses, levels, zenny, chapters, party, treasures, Force
-Metals, game overs, Action Triggers...) do not count; play time and distance
-do. What a code changed stays in the game's memory after it is switched
-off, so this holds for the whole game played until it is left for the title
-(a save loaded, a new game, a quick load) with every code off. A save made
-while a code was on keeps what the code changed. A boss rush during which a
-code was on keeps no best times and counts for no achievement; the Extras
-and Cheats tabs say so. Reset tab, All off and Reset all switch every code off.
+Already in the settings and not cheats: Gameplay, Difficulty (no random
+battles, the enemies' strength, EXP and zenny), battle speed, text speed
+and fast-forward.
 
-The port keeps most of the memory the game creates at run time in the PC's
-byte order, so a code works as on the console when it writes a field with
-the field's own size (as codes made for the game usually do). In the
-memory card data's first part (`0x804A2060` … `0x804A2C93`) 8- and 16-bit
-codes act as on the console where the port knows the field sizes
-(`0x804A2060` … `0x804A21C7`: the frame counters, location, game mode,
-event flags and options); elsewhere in that part the tab marks such a code
-("may not act as on the console"). The battle's own data lies outside the
-console's memory window in the port, so codes that reach it through a
-pointer change nothing there.
+Earlier versions ran Action Replay and Gecko code files from a folder
+`cheats/` beside the executable. That folder and its `enabled.ini` are not
+read any more (you can delete them); the Action Replay engine stays as a
+developer tool (`--ar`).
 
-Automated runs (`--frames`, `--input`, `--turbo`, ...) never run the
-remembered codes, so tests stay the same; `--cheats DIR` reads the codes of
-DIR and its `enabled.ini` for such a run.
+Automated runs (`--frames`, `--input`, `--turbo`, ...) never use the
+remembered cheats, so tests stay the same; `--cheat` switches some on for
+such a run.
 
 ### Game Boy Advance treasure radar
 
@@ -1198,7 +1194,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--frames N` | quit after N frames (such runs keep the window hidden and the sound off) |
 | `--show`, `--hidden` | show the window of a `--frames` run / hide any run |
 | `--turbo` | run without frame pacing |
-| `--input FILE` | play a recorded input script (`FRAME BUTTON DURATION` per line; `GBA_A`, `GBA_B`, `GBA_L`, `GBA_R` press the GBA radar's buttons) |
+| `--input FILE` | play a recorded input script (`FRAME BUTTON DURATION` per line; `GBA_A`, `GBA_B`, `GBA_L`, `GBA_R` press the GBA radar's buttons; `P2_` before a button name (`P2_A`, `P2_R`...) presses it on controller 2, which then counts as connected: the game reads it only with `debug_controller2=on`) |
 | `--shot-every N`, `--shot-from N`, `--screenshot FILE` | write screenshots (to `shots/`; `--shot-from` skips the frames before N) |
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--list-music` | print the song ids for music packs with their names and where they play, and quit |
@@ -1218,8 +1214,9 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |
 | `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |
 | `--ar FILE` | Action Replay codes in Dolphin's text format (`$Name`, then `XXXXXXXX YYYYYYYY` lines), run every frame like Dolphin does; for comparison runs against Dolphin |
-| `--cheats DIR` | test switch: the Cheats tab reads its code files from DIR instead of `cheats/`, and the codes `DIR/enabled.ini` switches on run, also in automated runs (`enabled.ini` is only written in a `--test-save` run); the log names each code that is on (`cheats:`) |
-| `--test-cheats F` | as `--test-settings`; after frame F the settings menu opens at the Cheats tab: window pictures `cheats_top.png`, `cheats_middle.png`, `cheats_end.png`, the Extras tab's notes `cheats_extras.png` and `cheats_bossrush.png`, then All off and `cheats_off.png`, then it closes |
+| `--cheat NAME[=VALUE][,...]` | test switch: built-in cheats on for this run, also in automated runs (which otherwise keep them off): `sub_tanks_full`, `walk_speed=1.5` / `walk_speed=2` (alone: 2), `debug_controller2` |
+| `--test-cheat-action F:NAME[@F2][,...]` | test switch: after frame F the one-shot cheats run in order, each at the first frame Mega Man X walks freely in the field (and not before frame F2): `heal`, `level1`, `level10`, `level99`, `sub_tanks`, `zenny`, `fm_energy`, `items`, `force_metals`, `weapons`, `sub_weapons`, `dispatch`; `state` only logs. The log (`test: cheats state`) shows zenny, Force Metal Energy, sub tanks, the party's levels, EXP and life energy, the item lists, the dispatches and the cheat lock before and after each one |
+| `--test-cheats F` | as `--test-settings`; after frame F the settings menu opens at the Cheats tab: window pictures `cheats_top.png`, `cheats_middle.png`, `cheats_end.png`, the party level button's confirmation `cheats_confirm.png`, the Extras tab's notes `cheats_extras.png` and `cheats_bossrush.png`, then All off and `cheats_off.png`, then it closes |
 | `--debug-text`, `--trace-tasks N`, `--trace-draw N`, `--trace-gx N` | development diagnostics (`--trace-gx`: every GX draw of frame N with its blend, TEV and colour state in `mmxcm.log`) |
 | `--check-be` | test switch: logs (`be-check:` in `mmxcm.log`) every native consumer (`draw_poly`, the `disp_*` draw helpers, the matrix and vector library, GX matrix, array, light and texture calls) handed memory the port keeps big-endian (DOL data, archive memory, ...) or a big-endian reader handed native memory (`draw_poly`'s quads and lines: words that look byte-swapped for the order they are read in), once per consumer and caller, with the region, the scene, the callers and the first values read both ways; a summary when the run ends (docs/ARCHITECTURE.md, memory model) |
 | `--force-seed N` | the game's random state is reset to N every frame (comparisons with other runs) |

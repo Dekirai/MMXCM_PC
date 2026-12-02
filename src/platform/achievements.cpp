@@ -394,12 +394,12 @@ s32 g_zenny = 0;
 bool g_zennyValid = false;
 f32 g_lastX = 0, g_lastZ = 0;
 s32 g_lastArea = -1;
-// A cheat was on in the game played: what a code did (levels, zenny, story flags...) stays in the
+// A cheat was on or used in the game played: what it did (levels, zenny, items...) stays in the
 // game's memory after it is switched off, so the game stays marked until it is left for the title
-// (a save loaded, a new game, a quick load) with every code off.
+// (a save loaded, a new game, a quick load) with every cheat off.
 bool g_cheatGame = false;
 
-// The statistics that unlock achievements do not count and nothing unlocks: a code is on, or was
+// The statistics that unlock achievements do not count and nothing unlocks: a cheat is on, or was
 // on in the game played.
 bool cheat_blocks() { return g_cheatGame || cheats::active(); }
 
@@ -1026,10 +1026,10 @@ void frame() {
     const bool story = k.gamemain && !debugBoot && !g_rushActive;
     // a new game, a loaded save or a quick load starts the zenny baseline over
     if (!k.gamemain || !g_hadGamemain) g_zennyValid = false;
-    // ... and, with every code off, a game without a cheat
+    // ... and, with every cheat off, a game without a cheat
     if (!k.gamemain && g_cheatGame && !cheats::active()) {
         g_cheatGame = false;
-        log_info("achievements: every code off and the game left: achievements count again (frame %u)",
+        log_info("achievements: every cheat off and the game left: achievements count again (frame %u)",
                  host_frame_count());
     }
     g_hadGamemain = k.gamemain != nullptr;
@@ -1138,7 +1138,7 @@ void draw_achievements() {
         ImGui::TextColored(kWarnColor, "Tracking is off: nothing new is counted or unlocked.");
     else if (cheats::active())
         ImGui::TextColored(kWarnColor, "A cheat is on (Cheats tab): nothing unlocks and the statistics behind the "
-                                       "achievements do not count, in this game also after every code is off (until "
+                                       "achievements do not count, in this game also after every cheat is off (until "
                                        "you load a save or start a new game).");
     else if (g_cheatGame)
         ImGui::TextColored(kWarnColor, "A cheat was on in this game: nothing unlocks and the statistics behind the "

@@ -774,7 +774,7 @@ void draw_extras() {
                            difficulty::fights_not_easier() ? "" : " Easier fights unlock no achievements either.");
     if (cheats::active())
         ImGui::TextColored(kWarnColor, "A cheat is on (Cheats tab): a boss rush keeps no best times and unlocks no "
-                           "achievements while any code is on.");
+                           "achievements while any cheat is on.");
     ImGui::PopTextWrapPos();
 
     if (ImGui::BeginTable("bossrushbest", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {

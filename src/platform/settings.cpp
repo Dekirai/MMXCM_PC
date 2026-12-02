@@ -710,6 +710,32 @@ const Entry kEntries[] = {
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"english", "game"}, c.lexiconNames); },
      [](const HostConfig& c) { return std::string(c.lexiconNames == 1 ? "game" : "english"); }},
+    // ---- the Cheats tab's built-in cheats (cheats.cpp); the one-shot ones are buttons, not keys
+    {{"cheat_sub_tanks_full", "0",
+      "Cheat: the sub tanks are refilled all the time. Any cheat on locks achievements and boss rush best times.",
+      Apply::Live, true},
+     BOOL_KEY(cheatSubTanksFull)},
+    {{"cheat_walk_speed", "1", "Cheat: Mega Man X walks and runs faster in the field: 1 (original), 1.5 or 2 (times).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         std::string s = lower(v);
+         if (!s.empty() && s.back() == 'x') s.pop_back();
+         if (s == "1" || s == "100" || s == "100%") c.cheatWalkSpeed = 100;
+         else if (s == "1.5" || s == "150" || s == "150%") c.cheatWalkSpeed = 150;
+         else if (s == "2" || s == "200" || s == "200%") c.cheatWalkSpeed = 200;
+         else return false;
+         return true;
+     },
+     [](const HostConfig& c) {
+         return std::string(c.cheatWalkSpeed >= 200 ? "2" : c.cheatWalkSpeed >= 150 ? "1.5" : "1");
+     }},
+    {{"debug_controller2", "off",
+      "Controller 2 debug inputs: off (as released: the game never reads controller 2) or on (controller 2 reaches "
+      "the developers' test inputs left in the game: L held in battle: every hit takes 75 % of the target's life "
+      "energy, R in the field: a battle, A: walk through walls, ...). On counts as a cheat and can break saves.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_bool(v, c.debugController2); },
+     [](const HostConfig& c) { return std::string(c.debugController2 ? "on" : "off"); }},
     // ---- Discord Rich Presence (discord_presence.cpp)
     {{"discord_presence", "1",
       "Discord Rich Presence: area, chapter and party on your Discord profile while Discord runs and its activity "

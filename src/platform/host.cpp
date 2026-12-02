@@ -1319,8 +1319,9 @@ void test_accessibility_frame() {
 }
 
 // --test-cheats F: after frame F the settings menu opens at the Cheats tab (host_frame): window
-// pictures of its top, middle and end, of the Extras tab's notes (achievements, boss rush), then
-// every code is switched off (All off) and the page shown again before the menu closes.
+// pictures of its top, middle and end, of a button's confirmation, of the Extras tab's notes
+// (achievements, boss rush), then every cheat is switched off (All off) and the page shown again
+// before the menu closes.
 void test_cheats_frame() {
     const int frame = g_testCheatsFrame++;
     auto shot = [](const char* name) {
@@ -1334,17 +1335,20 @@ void test_cheats_frame() {
     case 18: shot("middle"); break;
     case 20: settings_menu::test_action("cheats_end"); break;
     case 28: shot("end"); break;
-    case 30: settings_menu::test_action("extras"); break;
-    case 38: shot("extras"); break;
-    case 40: settings_menu::test_action("extras_rush"); break;
-    case 48: shot("bossrush"); break;
-    case 50:
-        // "All off" (with --test-save: enabled.ini is written)
+    case 29: cheats::test_confirm("level"); break;
+    case 36: shot("confirm"); break;
+    case 38: cheats::test_confirm(nullptr); break;
+    case 40: settings_menu::test_action("extras"); break;
+    case 48: shot("extras"); break;
+    case 50: settings_menu::test_action("extras_rush"); break;
+    case 58: shot("bossrush"); break;
+    case 60:
+        // "All off" (with --test-save: settings.ini is written at the exit)
         cheats::reset();
         settings_menu::test_action("cheats");
         break;
-    case 58: shot("off"); break;
-    case 60:
+    case 68: shot("off"); break;
+    case 70:
         overlay::close_menu();
         g_testCheatsFrame = -1;
         break;
@@ -1643,6 +1647,7 @@ void host_frame() {
     }
     pump_events();
     quicksave::frame();  // (between two frames: test switches, the autosave, a quick load on its way)
+    cheats::test_frame();   // (between two frames: --test-cheat-action)
     achievements::frame();  // (reads the game state of the frame that ran)
     lexicon::frame();       // (the same)
     bossrush::frame();      // (between two frames: a boss rush's next boss)
@@ -2455,7 +2460,25 @@ int main(int argc, char** argv) {
             g_config.testLexicon = std::max(0, std::atoi(next().c_str()));
             g_config.testSettings = true;
         }
-        else if (a == "--cheats") g_config.cheatsDir = next();
+        else if (a == "--cheat") {
+            // NAME[=VALUE][,NAME[=VALUE]...]: built-in toggle and value cheats for this run
+            const std::string v = next();
+            for (size_t at = 0; at < v.size();) {
+                const size_t comma = v.find(',', at);
+                const std::string item = v.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
+                at = comma == std::string::npos ? v.size() : comma + 1;
+                const char* key = nullptr;
+                std::string value;
+                if (cheats::test_option(item, key, value)) optionSwitches.emplace_back(key, value);
+                else log_warn("--cheat: unknown cheat \"%s\"", item.c_str());
+            }
+        }
+        else if (a == "--test-cheat-action") {
+            const std::string v = next();
+            const size_t colon = v.find(':');
+            g_config.testCheatActionFrame = std::max(0, std::atoi(v.c_str()));
+            if (colon != std::string::npos) g_config.testCheatActions = v.substr(colon + 1);
+        }
         else if (a == "--test-cheats") {
             g_config.testCheats = std::atoi(next().c_str());
             g_config.testSettings = true;

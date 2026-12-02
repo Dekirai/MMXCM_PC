@@ -376,6 +376,10 @@ void get_control() {
     PADRead(g_padStatus);
     PADClamp(g_padStatus);
     get_control(0);
+    // port: the retail game turns only controller 1 into g_pad[0]; its developers' debug inputs read
+    // g_pad[1], which therefore stays empty. The Cheats tab's "Controller 2 debug inputs"
+    // (debug_controller2=on) reads controller 2 the same way, so they work.
+    if (host_config().debugController2) get_control(1);
 }
 
 void init_control() {

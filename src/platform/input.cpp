@@ -82,8 +82,10 @@ struct ScriptEvent {
     s8 stickX, stickY;
     u32 duration;
     u16 gba;  // GBA radar buttons (gba::Key bits)
+    u16 pad2;  // controller 2's buttons (P2_ names: the developers' debug inputs, debug_controller2)
 };
 std::vector<ScriptEvent> g_script;
+bool g_scriptPad2 = false;  // the script presses controller 2's buttons: it counts as connected
 
 // --test-pad: the virtual controller and its script.
 struct TestPadInput {
@@ -612,6 +614,10 @@ void compose(int chan, const bool* keys, const PadState* pad, u32 frame, PADStat
                 if (e.stickY) sy = e.stickY;
             }
         }
+    }
+    if (chan == 1) {
+        for (const ScriptEvent& e : g_script)
+            if (frame >= e.frame && frame < e.frame + e.duration) b |= e.pad2;
     }
     u8 tl = (b & PAD_TRIGGER_L) ? 200 : 0, tr = (b & PAD_TRIGGER_R) ? 200 : 0;
     if (pad) {
@@ -1368,6 +1374,9 @@ void load_script(const std::string& path) {
             } else if (part.rfind("GBA_", 0) == 0) {
                 const std::string k = part.substr(4);
                 e.gba |= k == "A" ? 0x001 : k == "B" ? 0x002 : k == "R" ? 0x100 : k == "L" ? 0x200 : 0;
+            } else if (part.rfind("P2_", 0) == 0) {
+                e.pad2 |= button_from_name(part.substr(3));
+                g_scriptPad2 = true;
             } else {
                 e.buttons |= button_from_name(part);
             }
@@ -1435,7 +1444,8 @@ void host_read_pad(int chan, PADStatus* s) {
     using namespace input;
     SDL_Gamepad* pad = g_pads[chan];
     // (the radar's virtual GBA sits in that socket: the pad library sees no controller there)
-    if ((chan != 0 && !pad) || chan == gba::channel()) {
+    // (an --input script with P2_ presses: a controller in socket 2)
+    if ((chan != 0 && !pad && !(chan == 1 && g_scriptPad2)) || chan == gba::channel()) {
         std::memset(s, 0, sizeof(*s));
         s->err = -1;  // PAD_ERR_NO_CONTROLLER
         return;

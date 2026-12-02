@@ -1657,39 +1657,81 @@ Not covered: the boxes scripts place with their own contents (`script02`,
 
 ## Cheats
 
-`platform/cheats.cpp` reads the `.ini` and `.txt` files of `cheats/` beside
-the executable (`--cheats DIR` for tests): Dolphin game INI sections
-`[ActionReplay]` and `[Gecko]` (other sections, `_Enabled` lists and
-`[OnFrame]` patches are skipped), `$Name [author]` (Dolphin's older
-`+$Name` reads the same), `*` notes and `XXXXXXXX YYYYYYYY` lines; a
-`.txt` file starts in the Action Replay section, as `--ar` files. Codes of
-the same type and name in one file get ` #2`, ` #3`... appended, so each
-has its own `enabled.ini` key. Each code is checked once (`ar_check`,
-`gecko_check`): encrypted lines, bad lines and code types the engine does
-not run make it "not supported" and its checkbox disabled. The codes
-switched on are kept as `[file]` + `AR: name` / `Gecko: name` lines in
-`cheats/enabled.ini` (written through a temporary file at every change;
-never in automated runs, except `--test-save` with `--cheats`). Automated
-runs read the folder but switch nothing on, unless `--cheats DIR` names it.
+`platform/cheats.cpp` holds the Cheats tab's built-in cheats in one table
+(`Def`: id, group, name, description, kind, settings key, button labels,
+action). Kinds:
 
-`game_main` (`main.cpp`) runs them after `vsync()`, where the `--ar` codes
-run and Dolphin's patch engine runs both kinds at the VI interrupt: one
-call per drawn frame, only while a code is on (`cheats::active()`), so
-without cheats nothing of it runs. The engine is `game/ar_codes.cpp`:
+- **Toggle / Value**: a settings key (menu key, so automated runs keep the
+  default unless `--cheat NAME[=VALUE]` puts it into the run's option
+  switches). The tab sets it through `settings::set`; `on()` compares the
+  key's value with its default. `cheat_sub_tanks_full` is applied by
+  `cheats::run()` (sub tank energy `0x804A329E` = 100 x count `0x804A329C`
+  every drawn frame); `cheat_walk_speed` by `cheats::walk_speed()` in
+  `field.cpp` `player()` mode 0 (the free walking speed 30/80 x 1.5 or 2,
+  also added to `g_encWalk`, so encounters come per distance as before;
+  unchanged at 1x); `debug_controller2` by `gclib.cpp` `get_control()`,
+  which then also runs `get_control(1)`. The retail `get_control__Fv` turns
+  only channel 0 into `g_pad[0]`, so every developer read of `g_pad[1]`
+  (`btl_damage` 75 % damage with L, `b_critical_check` with B, field R =
+  forced encounter and A = `g_plCollide`, the item menu's debug mode, the
+  debug start, the dispatch debug pages) is unreachable on a console and in
+  the port by default. The `--input` script's `P2_` presses feed channel 1
+  (`host_read_pad` reports a controller there while the script has any).
+- **Action**: buttons; `run(choice)` returns the notification text.
+  `run_action` runs only when `quicksave::save_blocker()` is empty (free
+  in the field: no battle, event, conversation, menu, shop, transition) and
+  at the click: the settings menu pauses the game in `pause_loop`, between
+  two frames on the game thread. Actions that change the save open a
+  confirmation first (`confirm`). They call the game's own code: full heal
+  `b_pl_recover_bed()`; party level: for each set-up member of the party
+  list (`0x804A3294`), EXP (+8 of the status block `0x804A2CA8 + 212*id`)
+  raised to the sum of the level table's steps `0x803282D8 + 1980*id + 20*i`
+  for i < target (what `b_check_lv_up` compares), then `pl_status_set(id)`
+  (the game's level-up loop: stats, max LE with Force Metals, LE and Hyper
+  refilled, Marino's level moves, record 30 for X); `item_add` up to 9 times
+  per id for items 1..31, Force Metals `0x20000|1..92` and sub weapons
+  `0x30000|1..43`, weapons `0x10000|id` once for each of the 118 ids of the
+  game's debug list (`0x802699F0`) not yet in the weapon list (kinds 4, 7
+  and 8 are never used: special items, key items/abilities, figures);
+  direct writes for the zenny / Force Metal Energy (`0x804A2C94` /
+  `0x804A2C98` = 9,999,999, the `item_add` cap) and the sub tanks (10, 0
+  parts, 1000); dispatches: the run record's minutes (`0x804A2638 + 112*d
+  + 4`, s16, native header) = 0 for every destination in state 3 (under
+  way, `0x804A2490 + d`), so `make_haken` marks it back when the dispatch
+  center opens next.
 
-- Action Replay with Dolphin's semantics (`ar_run_code`, shared with
-  `--ar`).
-- Gecko (`gecko_run_code`) with the code handler's semantics for the types
-  that need no PowerPC code: 00/02/04 writes and fills, 06 string and 08
-  serial writes, 20..2E conditions (16-bit ones with their mask, address
-  bit 0 = an endif first), 40..4C base address and pointer loads, sets and
-  stores (without Gecko registers), CE/DE range checks, E0 / E2 / F0. Bit
-  0x10 of a write or condition makes it relative to the pointer. Every code
-  starts with base address and pointer at 0x80000000 and no open
-  condition (Dolphin runs all Gecko codes as one list; a code that relies
-  on another code's base address does not exist in practice).
+All accesses use `mem<T>` with the game's widths (the status area is
+big-endian, the dispatch records native). `--test-cheat-action
+F:NAME[@F2],...` runs actions from `host_frame` (after `quicksave::frame`,
+before `achievements::frame`), each at the first allowed frame, and logs the
+state before and after (`log_state`).
 
-All accesses go through `mem<T>`, valid only inside the console's RAM
+The cheat lock: `cheats::active()` holds while a toggle or value is not at
+its default, and for 4 drawn frames after an action (`note_used`, counted
+down in `cheats::run()`), so `achievements::frame()` sets `g_cheatGame` and
+a running boss rush sets `Run::cheated` even when the action ran while the
+menu paused the game. `achievements.cpp` keeps `g_cheatGame` until a frame
+without gamemain (the title: a save loaded, a new game, a quick load) with
+every cheat off. While `cheat_blocks()` (`g_cheatGame` or a cheat on)
+holds, `check_unlocks` and `boss_rush_progress` return at once,
+`story_sample` counts only play time and distance (the zenny baseline still
+follows, so cheated zenny never counts later; the Force Metal sample is
+skipped too), and a battle is not counted (`Battle::cheated`, `counted`
+false: no win, loss, flight, enemy, boss, Action Trigger, Hyper Mode or
+Final Strike). A save written meanwhile carries the cheat's effects (levels,
+Force Metals obtained = Data library bits 500+id...); it is not marked. A
+boss rush with a cheat on at any point keeps no best times and reports
+nothing to the achievements (`Run::cheated`).
+
+Older versions read Action Replay / Gecko code files from `cheats/` beside
+the executable (`enabled.ini`); nothing reads that folder now (the log
+says so when it exists). The engine stays for `--ar` (`game_main` runs it
+after `vsync()`, where Dolphin runs codes): `game/ar_codes.cpp`, Action
+Replay with Dolphin's semantics (`ar_run_code`) and the Gecko code types
+that need no PowerPC code (`gecko_run_code`: writes, fills, conditions,
+base address and pointer codes, range checks).
+
+The `--ar` engine's accesses go through `mem<T>`, valid only inside the console's RAM
 window (0x80000000..0x817FFFFF): the battle work, a host buffer, is outside
 it, so pointer codes into it change nothing. The MASTER_WORK header
 (`0x804A2060..0x804A2C94`) is native memory with fields of mixed size; for
@@ -1706,22 +1748,9 @@ while a 32-bit access that spans several known 16- or 8-bit fields
 it read and wrote the halves or bytes in swapped order; no `work/dref`
 code file uses one). An 8/16-bit access to the
 rest of the header (`ar_header_caveat` / `gecko_header_caveat`, found from
-the code's static addresses) is carried out natively and marked in the
-tab. The status block (`0x804A2C94`, big-endian) and DOL data keep the
+the code's static addresses) is carried out natively (the old code file
+list marked it). The status block (`0x804A2C94`, big-endian) and DOL data keep the
 console's byte order anyway.
-
-A code's effects (levels, zenny, story flags) stay in memory after it is
-switched off, so `achievements.cpp` keeps `g_cheatGame`: set on any frame
-with a code on, cleared only on a frame without gamemain (the title: a save
-loaded, a new game, a quick load) with every code off. While
-`cheat_blocks()` (`g_cheatGame` or a code on) holds, `check_unlocks` and
-`boss_rush_progress` return at once, `story_sample` counts only play time
-and distance (the zenny baseline still follows, so cheated zenny never
-counts later; the Force Metal sample is skipped too), and a battle is not counted (`Battle::cheated`, `counted`
-false: no win, loss, flight, enemy, boss, Action Trigger, Hyper Mode or
-Final Strike). A save written meanwhile carries the code's effects; it is
-not marked. A boss rush with a code on at any point keeps no best times and
-reports nothing to the achievements (`Run::cheated`).
 
 The flawless and fast boss feats need fights at least as hard as the
 original (`difficulty::fights_not_easier`: enemy life energy and damage at

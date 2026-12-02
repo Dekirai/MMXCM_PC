@@ -165,6 +165,12 @@ struct HostConfig {
     // The enemy lexicon (lexicon.h; counted while achievements is on): its names in English (0) or
     // the language the game runs in (1).
     int lexiconNames = 0;
+    // The Cheats tab's built-in cheats (cheats.h; menu keys: automated runs keep them off unless
+    // --cheat switches one on): sub tanks refilled every frame, the walking speed in percent (100,
+    // 150, 200), and controller 2 read for the original game's debug inputs (gclib.cpp get_control).
+    bool cheatSubTanksFull = false;
+    int cheatWalkSpeed = 100;
+    bool debugController2 = false;
 
     // Run kind and test switches (command line only).
     bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
@@ -267,11 +273,12 @@ struct HostConfig {
                                     // frame F (pictures)
     int testLexicon = -1;           // --test-lexicon F: the lexicon written and counted in debug battles too,
                                     // and its pages after frame F (pictures)
-    // Cheats (cheats.cpp): --cheats DIR reads the codes from DIR instead of cheats/ beside the
-    // executable, and in an automated run uses the codes DIR/enabled.ini switches on (else automated
-    // runs never run a remembered code); --test-cheats F opens the Cheats tab after frame F (pictures).
-    std::string cheatsDir;
+    // Cheats (cheats.cpp): --test-cheats F opens the Cheats tab after frame F (pictures);
+    // --test-cheat-action F:NAME[@F2][,NAME...] runs one-shot cheats after frame F, each at the first frame
+    // it is allowed.
     int testCheats = -1;
+    int testCheatActionFrame = -1;
+    std::string testCheatActions;
     int testPhotoFrame = -1;    // --test-photo F:FILE: the photo mode key after frame F, then FILE's commands
     std::string testPhotoScript;
     int testTextureMenu = -1;   // --test-texture-menu F: the Graphics tab's texture pack section after frame F

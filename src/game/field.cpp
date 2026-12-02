@@ -8,6 +8,7 @@
 #include "game/gimmick.h"
 #include "game/subsystems.h"
 #include "common/log.h"
+#include "platform/cheats.h"
 #include "platform/host.h"
 #include "platform/quicksave.h"
 
@@ -112,6 +113,7 @@ void player(task_st* t) {
                 s16 want = static_cast<s16>(g_plInputYaw + pad.stickAngle);
                 turn_to(g_plYaw, want, 1820);
                 f32 speed = pad.stickLevel <= 4 ? 30.0f : 80.0f;
+                speed = cheats::walk_speed(speed);  // port: the Cheats tab's walking speed (unchanged at 1x)
                 // fmadds onto mx/mz (still 0), like the original
                 mx = ppc_fmadds(speed, get_sin(want), mx);
                 mz = ppc_fmadds(speed, get_cos(want), mz);

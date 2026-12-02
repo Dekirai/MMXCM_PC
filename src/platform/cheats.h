@@ -1,32 +1,50 @@
-// Cheats: Action Replay and Gecko codes from the folder cheats/ beside the executable, switched on
-// and off in the settings menu's Cheats tab. The folder holds Dolphin game INI files (GXRP08.ini:
-// [ActionReplay] and [Gecko] sections, "$Name [author]" lines, "*" note lines, the code lines) and
-// plain text files in the --ar format; no codes ship with the port. The codes switched on are kept
-// in cheats/enabled.ini (written at once on every change). The engine is game/ar_codes.cpp (Dolphin's
-// Action Replay semantics, the Gecko code types that need no PowerPC code); codes that need more
-// (assembly, encrypted Action Replay codes, ...) are listed as not supported and cannot be switched on.
+// Cheats: the port's own built-in cheats, switched on in the settings menu's Cheats tab. One table
+// (cheats.cpp) lists each cheat with its group, name, description and kind:
 //
-// The enabled codes run once a frame where Dolphin runs them (game_main, after the retrace, as
-// --ar). While any code is on, achievements do not unlock and a boss rush keeps no best times.
-// Automated runs never use the remembered codes (tests stay the same), unless --cheats DIR names
-// the folder: then DIR/enabled.ini counts, but is only written in a --test-save run.
+// - toggles and values: settings.ini keys (cheat_*), applied every frame or at one hook in the game
+//   code; automated runs keep them off (menu keys), unless --cheat switches one on;
+// - one-shot actions: buttons that call the game's own functions (item_add, pl_status_set,
+//   b_pl_recover_bed) or write a field with a value the game itself produces; they run between two
+//   frames and only while Mega Man X walks freely in the field (quicksave::save_blocker()), and
+//   those that change the save ask first.
+//
+// While a toggle is on, and in that game until a save is loaded or a new game starts with every
+// cheat off (achievements.cpp g_cheatGame), achievements do not unlock and a boss rush keeps no best
+// times: active() reports the toggles on and, for a few frames, each one-shot use (note_used).
+//
+// The Action Replay / Gecko engine (game/ar_codes.cpp) stays a developer tool (--ar); the code files
+// of the folder cheats/ that older versions read are not used any more.
 #pragma once
 
-#include <filesystem>
+#include "common/types.h"
+
+#include <string>
 
 namespace cheats {
 
-// After the settings and the command line: reads the folder and the codes switched on.
+// After the settings and the command line.
 void init();
-// Once a frame (game_main): runs the codes switched on.
+// Once a frame (game_main, after the retrace), while active(): the toggles that write every frame.
 void run();
-// A code is switched on.
+// A cheat is on, or a one-shot cheat was used in the last frames.
 bool active();
-// The settings menu's Cheats tab; Reset tab / Reset all switch every code off.
+// A one-shot cheat changed the game (marks it for the achievements and the boss rush).
+void note_used(const char* what);
+
+// field.cpp player(): the free walking speed (unchanged unless cheat_walk_speed is set).
+f32 walk_speed(f32 speed);
+
+// The settings menu's Cheats tab; Reset tab / Reset all switch every cheat off.
 void draw_tab();
 void reset();
-std::filesystem::path folder();
-// --test-cheats: the Cheats page scrolls to `part` (0..1) of its height.
+
+// --cheat NAME[=VALUE]: the settings key and value of a toggle or value cheat (false: unknown).
+bool test_option(const std::string& item, const char*& key, std::string& value);
+// host_frame, between two frames: --test-cheat-action.
+void test_frame();
+// --test-cheats: the Cheats page scrolls to `part` (0..1) of its height; the confirmation of the
+// action `id` opens (nullptr: closes).
 void test_scroll(float part);
+void test_confirm(const char* id);
 
 }  // namespace cheats

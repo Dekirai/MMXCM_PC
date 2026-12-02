@@ -133,7 +133,7 @@ closes it and saves the changes in settings.ini.
   console does).
   Extras: achievements and play statistics, the enemy lexicon, the boss
   rush and New Game+ (below).
-  Cheats: Action Replay and Gecko codes from the cheats folder (below).
+  Cheats: the port's own cheats (below).
   About: version, graphics card, buttons that open the game data, save,
   screenshot and log folders and settings.ini, and the current controls.
 All keys are also explained in settings.ini itself.
@@ -311,24 +311,22 @@ Gameplay, Difficulty.
 
 Cheats
 ------
-Settings menu, Cheats: Action Replay and Gecko codes, run as Dolphin runs
-them. No codes come with the game: put code files into the folder cheats
-next to the executable (Open folder creates it, Reload reads it again):
-- a Dolphin game INI such as GXRP08.ini (Dolphin's GameSettings folder) with
-  [ActionReplay] and [Gecko] codes, or
-- a .txt file: a line "$Name" for each code, its lines "XXXXXXXX YYYYYYYY"
-  below it (Action Replay).
-The codes must be for the European version of the game (GXRP08). Only
-decrypted codes run; encrypted Action Replay codes (XXXX-XXXX-XXXXX), master
-codes and Gecko codes with PowerPC assembly (C2, F2...) are listed as not
-supported. Tick a code to switch it on; the ticks are kept in
-cheats\enabled.ini. Cheats can break save files and the story's progress:
-keep a copy of the save folder and save to another slot while you try a
-code. While any code is on, and in that game until you load a save or
-start a new game with every code off, achievements do not unlock and their
-statistics do not count; the boss rush keeps no best times. A save made
-while a code was on keeps what the code changed. Codes that reach the
-battle's data through a pointer do nothing in this port.
+Settings menu, Cheats: the port's own cheats. Switches: sub tanks always
+full, walking speed 1.5x or 2x (field), and "Controller 2 debug" (the
+developers' test inputs left in the game, which the released game never
+reads; on: controller 2 reaches them, e.g. L held in battle: every hit takes
+75 % of the target's life energy; they can break a save). Buttons (one-shot,
+only while Mega Man X walks freely in the field; those that change your
+game ask first): full heal, party level +1 / +10 / to 99, 10 full sub tanks,
+9,999,999 zenny or Force Metal Energy, all items, Force Metals, weapons and
+sub weapons (key items are never touched), dispatched teams back now.
+While any cheat is on, and in a game where one was on or used until you
+load a save or start a new game with every cheat off, achievements do not
+unlock and their statistics do not count; the boss rush keeps no best
+times. A save made after a cheat keeps what it changed: keep a copy of the
+save folder or save to another slot first.
+The folder cheats (Action Replay and Gecko code files of earlier versions)
+is not read any more; you can delete it.
 
 Saves, screenshots and logs
 ---------------------------
