@@ -35,6 +35,7 @@ src/platform   native platform layer
   quicksave.cpp  quick save and autosave slots beside the memory card (Saves)
   achievements.cpp achievements and play statistics, read only (Extras)
   bossrush.cpp   boss rush: story bosses back to back from a saved party (Extras)
+  new_game_plus.cpp New Game+: a new game with a cleared game's progress (Extras)
   extras_tab.cpp the settings menu's Extras tab; mini_json.h their files
 ```
 
@@ -1137,6 +1138,66 @@ meeting keeps the date and `g_stage` / `g_area` (stage -2: a boss rush).
 "stage", "area"}}}`; it is written after a battle that changed it, at most
 once a minute during one and at exit, never in automated runs
 (`--test-lexicon` aside), and counting stops with `achievements=0`.
+
+### New Game+
+
+The original game has no carry-over. `s_result` (gamemain.cpp), at the
+clear of chapter 10, counts the game in `g_word21BC` (games cleared,
++0x15C of the master work area), records it (`check_target_data(19)`),
+sets flag 1926 with message 185 the first time, sets the next mode from the
+chapter table at `0x8028BBE8` (chapter 10: `g_gameMode` 7, entrance
+`0x21750`), offers the save (`make_memcard(1)`) and returns to the title.
+Loading that save goes on in the final chapter; `g_word21BC` above 0 only
+adds two vending machine lines (gimmick type 2, `vender_flag_check`).
+`start_new_game` (game.cpp) clears the count with the rest.
+
+`platform/new_game_plus.cpp` reads the slots of `save/cardA/RockmanX_CM.dat`
+itself (read only: `0x4000 + slot * 0x2000`, 6300 bytes XOR 0x5A, the CRC
+of `mc_load`), and offers those whose count is above 0. The Extras tab's
+Start button asks for one; a hook in `title_task` (modes 1 and 3, the title
+waiting) runs `start_new_game` as the title's New Game does, then `apply`,
+and goes on as from mode 5 (the same path New Game takes from mode 3). The
+copy, from the source's master work area (all addresses in it):
+
+| Address | Carried |
+| --- | --- |
+| `0x804A2C94..0x804A2CA7` | zenny, Force Metal Energy, the two vending machine tokens (`sp_item_add` 13/14, spent by `vender_sys_*`), Marino's Action Trigger counter (`b_pl05_act_trg_lv_init`) |
+| `0x804A2CA8 + 212 * id` | the seven status blocks (level, id, EXP, stats, weapon +184, sub weapons +186/+188, open Force Metal slots +190, Force Metals +192..+198) |
+| `0x804A3274..0x804A3293` | Action Trigger levels (s16 per character), the per-character word `pl_add` clears on a join, Zero's Action Trigger counter (`0x804A3290`) |
+| `0x804A329C..0x804A329F` | sub tanks (u8 count, u8 pieces, s16 energy; `sp_item_add` 11/12) |
+| `0x804A32A8..0x804A375F` | the {u16 id, u8 stock, u8 equipped} lists: items (32), Force Metals (100), weapons (120), sub weapons (50) |
+| Data library bits 500..599, 800..1099 | Force Metals obtained (500 + id), weapons obtained (800 + id), Force Metals made (`subwin_fmg_menu`, base 1000) |
+| `g_word21BC` | the games-cleared count |
+
+Not carried: the header (location, chapter, modes, event flags: the story
+and also the abilities kind 0x70000 items set as flags 1914..1935, which
+share the array with story flags; records, options, X's room and dispatch,
+the item box and vending machine flags, the other Data library bits, which
+scripts and X's room set as story marks, e.g. 300 + n), the party list
+(`0x804A3294`), `0x804A32A0..0x804A32A7` (`battle_status_init`'s other
+values; `0x804A32A4` opens the cockpit in the field) and the rest of the
+status area from `0x804A3760` (battle results, the battle counter). A
+member's equipment counts as equipped in the lists; `pl_del` puts it back in
+stock, and `pl_add`'s end takes it from there. The new party is X alone, so
+`apply` moves the equipment of every other member of the source's party
+back to stock (and the other way for one that is in the new party only),
+and refills X's life and weapon energy as `pl_add`'s end does.
+
+`pl_add` sets a joining character up from the table of starting values
+(`0x80327C38`, 212 bytes per id), adds its default equipment with `item_add`
+and resets its Action Trigger level; only `pl_add(17)` (Zero) and
+`pl_add(19)` keep a block whose id field (+4) is already set. Three hooks
+of `work/tools/fixups.py` (`btl_ngplus_manual.cpp`) add a fourth case: in a
+New Game+ cycle (`g_word21BC` above 0 and flag 1926 off) a plain
+`pl_add(id)` of a character whose block is set up (+0 level 1 or more, +4 the
+id) keeps the block, adds no default equipment and keeps the Action Trigger
+level; the end (equipment from the stock, `pl_status_set`, energy refilled)
+runs as always. Outside a cycle the hook returns false before reading
+anything else, so a first game and a cleared game's final chapter run the
+original. The cycle is the count plus one while flag 1926 is off; quick
+saves and memory card saves keep both. The achievements read a count above
+0 as a cleared game (as for a loaded clear save) and the boss rush offers
+every boss for such a save.
 
 ## Cheats
 

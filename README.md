@@ -19,8 +19,8 @@ Game Boy Advance treasure radar with its hidden items. Music,
 voices and sound effects run through the game's own sound driver and the
 MusyX sound library; THP movies play with sound. Memory card saves are
 stored as files next to the executable; a quick save slot and an autosave
-slot of their own come on top of them. Local achievements, play statistics
-and a boss rush mode are extras of the port.
+slot of their own come on top of them. Local achievements, play statistics,
+an enemy lexicon, a boss rush mode and New Game+ are extras of the port.
 
 ## Requirements
 
@@ -487,7 +487,7 @@ masked until they unlock) and the play statistics, switches the tracking
 (`achievements`) and the unlock popup (`achievement_popups`) on and off,
 resets both after a confirmation, shows the enemy lexicon (`lexicon_names`)
 and starts the boss rush (`boss_rush_party`, `boss_rush_heal`) with its best
-times; see below.
+times and New Game+ from a cleared game; see below.
 
 The Cheats tab lists the Action Replay and Gecko codes of the `cheats/`
 folder beside the executable with a checkbox each (kept in
@@ -715,6 +715,45 @@ battle; the two battles against the last enemy are two).
   story: the game state from before the rush (the master work area the
   memory card saves) is copied when it starts and put back at the title,
   also after a reset (B + X + Start) during the rush or on its way back.
+
+### New Game+
+
+The original game has no New Game+: after the ending it counts the game as
+cleared and offers the "clear data" save, which goes on in the final
+chapter (with two more lines at the vending machines). The Extras tab's New
+Game+ section starts a new game that keeps what you built in such a cleared
+game:
+
+- The source is a memory card save made after the ending (the game's own
+  count of cleared games is above 0). The section lists the slots of the
+  memory card; slots that have not cleared the game are shown greyed out.
+  The card is only read, never changed. "Start New Game+" works on the
+  title screen (elsewhere it says why not) and needs no setting.
+- Carried over: level, EXP and stats of every character, their weapon, sub
+  weapons, open Force Metal slots and equipped Force Metals, the Action
+  Trigger levels, the items, Force Metals (with the made ones and the Force
+  Metal Energy), weapons and sub weapons, the sub tanks and their energy,
+  zenny, the vending machine tokens, the Data library entries of Force
+  Metals and weapons, and the count of cleared games.
+- Not carried over: the chapter and place, the story's event flags (also
+  the abilities the game keeps as event flags), the party, treasure boxes
+  and hidden items, X's room and dispatch, the other Data library entries,
+  the records and options. The new game starts exactly as the title's New
+  Game does, with X alone; the data is copied once, before the first frame
+  of the game.
+- Characters who join later bring their carried level, equipment and
+  Action Trigger level along (the game would set them up from its starting
+  values). Their equipment waits in the stock until they join.
+- The game's count of cleared games is the cycle: "New Game+ (cycle 2)"
+  shows in the Extras tab while such a game runs, and clearing it makes the
+  count 2. Because the count comes along, the vending machines offer the
+  extra lines of a cleared game from the start.
+- Save the new game in another memory card slot if you want to keep the
+  cleared game. Quick saves and the autosave keep everything, cycle
+  included (it lives in the game's own save data).
+- Achievements that were unlocked stay unlocked (story achievements are not
+  earned a second time); the statistics go on counting. The boss rush
+  counts a New Game+ save as a cleared game (all bosses).
 
 ### Cheats
 
@@ -999,9 +1038,11 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-autosave M` | autosave on area change in this run, at least M minutes apart (automated runs otherwise keep `autosave=off`) |
 | `--test-load-entrance` | quick loads start at the area's entrance (`quick_load_position=entrance`) |
 | `--test-achievements` | as `--test-settings`; achievements and statistics are written to `save/achievements.json` and unlocks show their popup in an automated run (each popup's window picture is written as `achievement_<id>.png`), battles of the debug menus count, and `mmxcm.log` names every battle's end, Action Trigger, Hyper Mode and Final Strike, and the Force Metal counts and the party's Force Metal slots whenever they change |
+| `--test-ngplus F[:SLOT]` | as `--test-settings`; after frame F, once the title screen waits, New Game+ starts from memory card slot SLOT (1..8, default 1); the source, the carried levels and each character joining with carried data are logged (`new game+:`) |
+| `--test-ngplus-join F:ID` | test switch: after frame F a character joins as a story script adds one (`pl_add(ID)`, 0 X ... 6 Axl), with its level, EXP and weapon logged (`new game+: test:`); in a New Game+ cycle it keeps its carried data |
 | `--test-bossrush F[:all][:win][:count=N]` | as `--test-settings`; after frame F, once the title screen waits, a boss rush starts with the party of `boss_rush_party` (`:all` every boss, whatever chapters the slot's save has cleared; `:win` keeps every enemy at 1 life energy, so one hit defeats it, for tests only; `:count=N` the first N bosses); each boss, the result and the splits are logged, the results window's picture is written as `bossrush_results.png` and the window closes |
 | `--test-win F` | test switch: from frame F on, the enemies of every battle (story, random, debug) keep at most 1 life energy, so one hit defeats them (for tests that have to get past a battle, such as an event battle followed by a cut scene; another switch in the place of F: from frame 0, with a warning in `mmxcm.log`) |
-| `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), then it closes |
+| `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), `extras_ngplus.png` (the New Game+ section), then it closes |
 | `--color-filter NAME`, `--color-filter-strength N`, `--menu-scale N`, `--reduce-flashing` | test switches: `color_filter`, `color_filter_strength`, `menu_scale`, `reduce_flashing=1` for this run, also in automated runs (with `--reduce-flashing`, `mmxcm.log` names each full-screen flash it dims: `accessibility:`) |
 | `--test-accessibility F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its Accessibility section: window pictures `accessibility_menu.png` and `accessibility_graphics_top.png` (the tab's top), then it closes |
 | `--test-lexicon F` | as `--test-settings`; the enemy lexicon is written to `save/lexicon.json` in an automated run, battles of the debug menus count, and `mmxcm.log` names each enemy met and defeated (`lexicon:`); after frame F the settings menu opens at the Extras tab's lexicon: window pictures `lexicon_list.png` (the first enemy met selected), `lexicon_details.png` (its details), `lexicon_most_met.png` (ordered by most met) and `lexicon_search.png` (a search for "Preon"), then it closes |

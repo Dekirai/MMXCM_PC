@@ -229,6 +229,10 @@ struct HostConfig {
     int testDifficultyFrame = -1;
     std::string testDifficultyName;
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
+    int testNgPlus = -1;            // --test-ngplus F[:SLOT]: New Game+ from memory card slot SLOT (1..8)
+    int testNgPlusSlot = 0;         // ... after frame F, once the title screen waits (0-based here)
+    int testNgPlusJoin = -1;        // --test-ngplus-join F:ID: pl_add(ID) between two frames after frame F
+    int testNgPlusJoinId = 1;       // ... (a character joining, as a story script adds one)
     int testAccessibility = -1;     // --test-accessibility F: the Graphics tab's Accessibility section after
                                     // frame F (pictures)
     int testLexicon = -1;           // --test-lexicon F: the lexicon written and counted in debug battles too,

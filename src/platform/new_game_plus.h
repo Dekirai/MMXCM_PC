@@ -1,0 +1,54 @@
+// New Game+ (new_game_plus.cpp): a new game that starts with what the player built in a cleared
+// game: levels, EXP and stats of every character, their equipment, Action Trigger levels, items,
+// Force Metals, weapons, sub weapons, sub tanks, zenny and Force Metal Energy.
+//
+// The original game has no New Game+. After the ending, s_result counts the game as cleared
+// (g_word21BC, the master work area's "games cleared" count, +0x15C), sets event flag 1926 the
+// first time and offers the "clear data" save; loading it goes on in the final chapter at the base
+// (g_scenario 10, entrance 0x21750), where the vending machines offer two more lines because the
+// count is above 0. A new game clears the count (start_new_game).
+//
+// The source is a memory card save (save/cardA, read only, never written) with a games-cleared
+// count above 0: the game's own clear-data save. The Extras tab's Start button asks for it on the
+// title screen; the title then starts a new game exactly as its New Game does and, right after
+// start_new_game set up the new game's data, the carried fields are copied from the save's master
+// work area (apply). Story state (chapter, event flags, area, party, treasure, X's room, records)
+// stays that of the new game. The games-cleared count is carried too, so the game's own count is
+// the New Game+ cycle: a game with a count above 0 and flag 1926 off is cycle count + 1.
+//
+// Characters who join later keep their carried data: pl_add (battle.cpp, hooks of
+// work/tools/fixups.py, btl_ngplus_manual.cpp) sets a joining character up from the table of
+// starting values; in a New Game+ cycle a character whose status block is already set up keeps
+// it, as pl_add(19) / pl_add(17) keep a rejoining character's, and only takes its equipment from
+// the stock again.
+#pragma once
+
+#include "common/types.h"
+
+#include <string>
+#include <vector>
+
+namespace ngplus {
+
+// After the command line was read (test switches).
+void init();
+// Every frame (host_frame), between two game frames: the test switch, a start request timing out.
+void frame();
+
+// Hook in title_task (modes 1 and 3): a New Game+ start was asked for and its source save is
+// valid; the title then runs start_new_game, apply and goes on into the game as its New Game does.
+bool title_start();
+// Right after start_new_game: copies the carried fields of the source save onto the new game.
+void apply();
+
+// pl_add (fixups.py hook): the character `id` joins; true when it keeps its set-up status block
+// (a New Game+ cycle and the block holds that character's data).
+bool keep_on_join(s32 id);
+
+// The running game's New Game+ cycle (2 or more), 0 for a first game or a cleared one.
+int current_cycle();
+
+// The Extras tab's New Game+ section (settings menu).
+void draw_extras();
+
+}  // namespace ngplus

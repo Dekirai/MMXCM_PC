@@ -125,8 +125,8 @@ closes it and saves the changes in settings.ini.
   Discord Rich Presence and the Game Boy Advance radar (below). Only the
   difficulty and the radar change the game itself (the radar as a GBA on a
   console does).
-  Extras: achievements and play statistics, the enemy lexicon and the boss
-  rush (below).
+  Extras: achievements and play statistics, the enemy lexicon, the boss
+  rush and New Game+ (below).
   Cheats: Action Replay and Gecko codes from the cheats folder (below).
   About: version, graphics card, buttons that open the game data, save,
   screenshot and log folders and settings.ini, and the current controls.
@@ -242,6 +242,14 @@ never touches the memory card, the quick saves or your story; afterwards the
 title screen comes back. With easier fights than Normal (enemy life energy
 or damage below 100 %) a story boss without damage or in less than 90
 seconds and the boss rush unlock no achievements.
+New Game+ (Extras, from the title screen) starts a new game with the levels,
+equipment, Action Trigger levels, items, Force Metals, sub tanks and zenny
+of a cleared game: a memory card save made after the ending (the game's
+clear data). The story, the party and the treasure start over; characters
+who join later bring their levels and equipment along. The memory card is
+only read; save the new game in another slot to keep the cleared one.
+While it runs the Extras tab shows "New Game+ (cycle 2)" (the game's own
+count of cleared games, which also opens the vending machines' extra lines).
 
 Cheats
 ------

@@ -24,3 +24,6 @@ s32 xorder_cursor_disp(s32 a1);
 void difficulty_enemy_setup(u32 unit);          // b_enemy_add, em24_skill185: life energy set up
 s32 difficulty_damage(s32 target, s32 damage);  // btl_damage: the damage of a hit or heal
 void difficulty_results();                      // make_result: EXP and zenny of the battle
+
+// btl_ngplus_manual.cpp: New Game+ (platform/new_game_plus.h); fixups.py inserts the call into pl_add
+bool ngplus_keep_on_join(s32 id);  // pl_add: the joining character keeps its carried status block

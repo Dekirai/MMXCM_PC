@@ -8,6 +8,7 @@
 #include "platform/accessibility.h"
 #include "platform/achievements.h"
 #include "platform/lexicon.h"
+#include "platform/new_game_plus.h"
 #include "platform/audio.h"
 #include "platform/bossrush.h"
 #include "platform/cheats.h"
@@ -1149,7 +1150,8 @@ void test_popup_frame() {
 
 // --test-extras F: after frame F the settings menu opens at the Extras tab (host_frame): window
 // pictures of its top (achievements), the statistics, the boss rush section and its end, the end
-// of the achievement list, its story bosses and its Force Metal achievements, then it closes.
+// of the achievement list, its story bosses, its Force Metal achievements and the New Game+
+// section, then it closes.
 void test_extras_frame() {
     const int frame = g_testExtrasFrame++;
     auto shot = [](const char* name) {
@@ -1171,7 +1173,9 @@ void test_extras_frame() {
     case 58: shot("bosses"); break;
     case 60: settings_menu::test_action("extras_fm"); break;
     case 68: shot("force_metals"); break;
-    case 70:
+    case 70: settings_menu::test_action("extras_ngplus"); break;
+    case 78: shot("ngplus"); break;
+    case 80:
         overlay::close_menu();
         g_testExtrasFrame = -1;
         break;
@@ -1516,6 +1520,7 @@ void host_frame() {
     achievements::frame();  // (reads the game state of the frame that ran)
     lexicon::frame();       // (the same)
     bossrush::frame();      // (between two frames: a boss rush's next boss)
+    ngplus::frame();        // (between two frames: a New Game+ start on its way)
     difficulty::test_frame(g_frames);  // --test-difficulty F:NAME
     for (const auto& [at, file] : g_config.windowShotsAt)
         if (static_cast<u32>(at) == g_frames && save_window_shot(file)) log_info("test: %s written", file.c_str());
@@ -2250,6 +2255,19 @@ int main(int argc, char** argv) {
             g_config.testExtras = std::atoi(next().c_str());
             g_config.testSettings = true;
         }
+        else if (a == "--test-ngplus") {
+            const std::string v = next();
+            g_config.testNgPlus = std::max(0, std::atoi(v.c_str()));
+            if (const size_t n = v.find(':'); n != std::string::npos)
+                g_config.testNgPlusSlot = std::clamp(std::atoi(v.c_str() + n + 1) - 1, 0, 7);
+            g_config.testSettings = true;  // (the notification is part of the overlay)
+        }
+        else if (a == "--test-ngplus-join") {
+            const std::string v = next();
+            g_config.testNgPlusJoin = std::max(0, std::atoi(v.c_str()));
+            if (const size_t n = v.find(':'); n != std::string::npos)
+                g_config.testNgPlusJoinId = std::clamp(std::atoi(v.c_str() + n + 1), 0, 6);
+        }
         else if (a == "--test-accessibility") {
             g_config.testAccessibility = std::max(0, std::atoi(next().c_str()));
             g_config.testSettings = true;
@@ -2417,6 +2435,7 @@ int main(int argc, char** argv) {
     achievements::init();
     lexicon::init();
     bossrush::init();
+    ngplus::init();
     cheats::init();
     if (!g_config.interpLog.empty()) {
         g_interpCsv = std::fopen(g_config.interpLog.c_str(), "w");

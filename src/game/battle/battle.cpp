@@ -4472,6 +4472,7 @@ s32 pl_add(s32 a1) {
     s32* v218 = nullptr;
     s32* v219 = nullptr;
 
+  const bool ngKeep = a1 < 16 && ngplus_keep_on_join(a1);  // port: New Game+
   v3 = a1 & 0xF;
   result = (s32)&g_frameCount;
   v4 = mem<u8>(gc<u8>(0x804A3294));
@@ -4480,7 +4481,11 @@ s32 pl_add(s32 a1) {
 LABEL_4:
     v5 = P((char*)&g_frameCount + mem<u8>(gc<u8>(0x804A3294))++);
     v5[4661] = v3;
-    if ( a1 == 33 )
+    if ( ngKeep )
+    {
+      // port: New Game+: the carried status block stays (its equipment is taken from the stock below)
+    }
+    else if ( a1 == 33 )
     {
       v6 = 53 * v3;
       v7 = P(&(&g_frameCount)[53 * v3]);
@@ -5136,7 +5141,7 @@ LABEL_4:
     result = (s32)&(&g_frameCount)[v122];
     mem<u32>(result + 3156) = P(mem<s32>(gc<u8>(0x804A2060) + 4 * (v122 + 791)));
     mem<u16>(result + 3352) = P(mem<s32>(gc<u8>(0x804A2060) + 4 * (v122 + 838)));
-    if ( a1 < 16 )
+    if ( a1 < 16 && !ngKeep )  // port: New Game+ keeps the Action Trigger level
     {
       result = (s32)&g_frameCount + 2 * a1;
       mem<u16>(result + 4642) = 0;

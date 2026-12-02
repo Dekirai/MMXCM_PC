@@ -6,6 +6,7 @@
 #include "game/subsystems.h"
 #include "game/field.h"
 #include "platform/bossrush.h"
+#include "platform/new_game_plus.h"
 #include "platform/quicksave.h"
 
 s32 check_flag(s16 flag) { return (g_flags[flag / 32] & (1u << (flag % 32))) != 0; }
@@ -229,6 +230,13 @@ void title_task(task_st* t) {
     if ((t->mode == 1 || t->mode == 3) && (quicksave::title_load() || bossrush::title_start())) {
         Stream_FadeOut_Stereo(500);
         set_fade_out();
+        t->mode = 5;
+    }
+    // port: New Game+ (platform/new_game_plus.h) starts as the title's New Game does, then carries
+    // the cleared game's data over onto the new game's before the first frame of the game
+    if ((t->mode == 1 || t->mode == 3) && ngplus::title_start()) {
+        start_new_game();
+        ngplus::apply();
         t->mode = 5;
     }
     switch (static_cast<u8>(t->mode)) {

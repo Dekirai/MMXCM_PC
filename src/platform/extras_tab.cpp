@@ -1,9 +1,11 @@
 // The Extras tab of the settings menu: the achievements with their tracking options, the play
-// statistics, the enemy lexicon and the boss rush (achievements.h, lexicon.h, bossrush.h). Watching the game never changes it;
-// only the boss rush's Start button does, from the title screen.
+// statistics, the enemy lexicon, the boss rush and New Game+ (achievements.h, lexicon.h, bossrush.h,
+// new_game_plus.h). Watching the game never changes it; only the boss rush's and New Game+'s Start
+// buttons do, from the title screen.
 #include "platform/achievements.h"
 #include "platform/bossrush.h"
 #include "platform/lexicon.h"
+#include "platform/new_game_plus.h"
 #include "platform/overlay.h"
 #include "platform/settings.h"
 
@@ -14,7 +16,7 @@ namespace {
 
 int g_scrollTo = -1;  // --open-settings / --test-extras: 0 statistics, 1 boss rush, 2 the list's end,
                       // 3 the story bosses' achievements, 4 the Force Metal achievements, 5 the top,
-                      // 6 the enemy lexicon, 7 the lexicon's details
+                      // 6 the enemy lexicon, 7 the lexicon's details, 8 New Game+
 int g_scrollFrames = 0;
 
 void anchor(int section, float ratio = 0.0f) {
@@ -52,6 +54,9 @@ void draw_extras() {
     ImGui::SeparatorText("Boss rush");
     anchor(1);
     bossrush::draw_extras();
+    ImGui::SeparatorText("New Game+");
+    anchor(8);
+    ngplus::draw_extras();
 }
 
 void reset_extras() {
