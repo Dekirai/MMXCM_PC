@@ -42,8 +42,10 @@ constexpr int kHoldSamples = 3;              // a new text counts once 3 samples
 
 // ---------------------------------------------------------------- names
 
-enum Dic { kEnemies, kStages, kAreas, kDicCount };
-const char* const kDicNames[kDicCount] = {"namenemy", "namstage", "nammap"};
+// (the order of discord_presence::NameList; the enemy lexicon reads the item lists and namcap too)
+enum Dic { kEnemies, kStages, kAreas, kItems, kWeapons, kForceMetals, kSubWeapons, kSpecialItems, kCaptions, kDicCount };
+const char* const kDicNames[kDicCount] = {"namenemy", "namstage", "nammap",  "namitem", "nambuki",
+                                          "namforce", "namsubw",  "namspitm", "namcap"};
 
 struct Names {
     bool loaded = false;
@@ -157,8 +159,8 @@ std::string chunk_name(u64 id) {
 }
 
 // Reads the dictionaries of common{E,F,G}.arc: 32-byte chunk headers {be u64 name, be u16 more,
-// be u16 type, be u32 size, 16 bytes}, each followed by its data. Only the headers and the three
-// dictionaries are read.
+// be u16 type, be u32 size, 16 bytes}, each followed by its data. Only the headers and the
+// dictionaries of kDicNames are read.
 const char* const kNameFiles[3] = {"data/commonE.arc", "data/commonF.arc", "data/commonG.arc"};
 
 bool load_names(int lang, Names& out) {
@@ -549,6 +551,18 @@ const char* status_text() {
 bool connected() { return g_allowed && discord::status() == discord::Status::Connected; }
 
 std::string location(int stage, int area) { return location_text(names_for(0), stage, area); }
+
+std::string location(int stage, int area, int lang) {
+    return location_text(names_for(lang >= 0 && lang <= 2 ? lang : 0), stage, area);
+}
+
+std::string game_name(NameList list, int index, int lang) {
+    const int d = static_cast<int>(list);
+    if (d < 0 || d >= kDicCount) return {};
+    return names_for(lang >= 0 && lang <= 2 ? lang : 0).get(static_cast<Dic>(d), index);
+}
+
+int game_language() { return g_language >= 0 && g_language <= 2 ? g_language : 0; }
 
 std::string stage_name(int stage) {
     const Names& n = names_for(0);

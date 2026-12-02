@@ -85,11 +85,11 @@ void draw_about();
 void scroll_to_gba();  // --open-settings: the Gameplay page scrolls to the GBA radar's section
 void closed();         // the menu closed: an unanswered Load confirmation is dropped
 void test_load_popup();  // --test-load-popup: the quick save slot's Load button asks for its confirmation
-void draw_extras();      // achievements, statistics, boss rush
+void draw_extras();      // achievements, statistics, enemy lexicon, boss rush
 void reset_extras();
 void scroll_extras(int section);  // test: the Extras page scrolls to 0 the statistics, 1 the boss rush, 2 the
                                   // end of the achievement list, 3 its story bosses, 4 its Force Metal rows,
-                                  // 5 the top
+                                  // 5 the top, 6 the enemy lexicon, 7 its details
 }  // namespace settings_tabs
 
 // The Controls tab (controls_menu.cpp).

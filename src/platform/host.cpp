@@ -6,6 +6,7 @@
 #include "common/log.h"
 #include "game/be_check.h"
 #include "platform/achievements.h"
+#include "platform/lexicon.h"
 #include "platform/audio.h"
 #include "platform/bossrush.h"
 #include "platform/cheats.h"
@@ -115,6 +116,7 @@ int g_testMenuFrame = -1;  // --open-settings: paused menu frames so far (-1: no
 int g_testDialogFrame = -1;  // --test-quickload-dialog: paused frames of the confirmation so far
 int g_testPopupFrame = -1;   // --test-load-popup: paused frames of the settings menu so far
 int g_testExtrasFrame = -1;  // --test-extras: paused frames of the settings menu so far
+int g_testLexiconFrame = -1; // --test-lexicon: the same
 int g_testCheatsFrame = -1;  // --test-cheats: paused frames of the settings menu so far
 bool g_pauseKey = false;   // paused with the pause key
 bool g_focused = true;     // the window has the keyboard focus (as far as focus events said)
@@ -216,6 +218,7 @@ void shutdown() {
     }
     discord_presence::shutdown();  // (its thread must end before std::exit)
     achievements::shutdown();
+    lexicon::shutdown();
     overlay::shutdown();
     audio::shutdown();
     if (g_context) SDL_GL_DestroyContext(g_context);
@@ -1170,6 +1173,41 @@ void test_extras_frame() {
     }
 }
 
+// --test-lexicon F: after frame F the settings menu opens at the Extras tab's enemy lexicon
+// (host_frame): window pictures of the list with the first enemy met selected, its details, the list
+// by most met, a search ("Preon") and the bosses only, then it closes.
+void test_lexicon_frame() {
+    const int frame = g_testLexiconFrame++;
+    auto shot = [](const char* name) {
+        save_window_shot(std::string("lexicon_") + name + ".png");
+        log_info("test: lexicon_%s.png written", name);
+    };
+    switch (frame) {
+    case 0:
+        lexicon::test_view(-1, "", 0);
+        settings_menu::test_action("extras_lexicon");
+        break;
+    case 8: shot("list"); break;
+    case 10: settings_menu::test_action("extras_lexicon_details"); break;
+    case 18: shot("details"); break;
+    case 20:
+        lexicon::test_view(-1, "", 3);
+        settings_menu::test_action("extras_lexicon");
+        break;
+    case 28: shot("most_met"); break;
+    case 30:
+        lexicon::test_view(-1, "Preon", 1);
+        settings_menu::test_action("extras_lexicon");
+        break;
+    case 38: shot("search"); break;
+    case 40:
+        overlay::close_menu();
+        g_testLexiconFrame = -1;
+        break;
+    default: break;
+    }
+}
+
 // --test-cheats F: after frame F the settings menu opens at the Cheats tab (host_frame): window
 // pictures of its top, middle and end, of the Extras tab's notes (achievements, boss rush), then
 // every code is switched off (All off) and the page shown again before the menu closes.
@@ -1231,6 +1269,7 @@ void pause_loop() {
         if (g_testDialogFrame >= 0) test_dialog_frame();
         if (g_testPopupFrame >= 0) test_popup_frame();
         if (g_testExtrasFrame >= 0) test_extras_frame();
+        if (g_testLexiconFrame >= 0) test_lexicon_frame();
         if (g_testCheatsFrame >= 0) test_cheats_frame();
         bossrush::test_paused_frame();
         // about 60 Hz while paused (with VSync the swap waits already, a minimized window does
@@ -1446,6 +1485,7 @@ void host_frame() {
     pump_events();
     quicksave::frame();  // (between two frames: test switches, the autosave, a quick load on its way)
     achievements::frame();  // (reads the game state of the frame that ran)
+    lexicon::frame();       // (the same)
     bossrush::frame();      // (between two frames: a boss rush's next boss)
     difficulty::test_frame(g_frames);  // --test-difficulty F:NAME
     for (const auto& [at, file] : g_config.windowShotsAt)
@@ -1485,6 +1525,10 @@ void host_frame() {
     if (g_config.testExtras >= 0 && g_frames == static_cast<u32>(g_config.testExtras) && overlay::enabled()) {
         overlay::open_menu();
         g_testExtrasFrame = 0;
+    }
+    if (g_config.testLexicon >= 0 && g_frames == static_cast<u32>(g_config.testLexicon) && overlay::enabled()) {
+        overlay::open_menu();
+        g_testLexiconFrame = 0;
     }
     if (g_config.testCheats >= 0 && g_frames == static_cast<u32>(g_config.testCheats) && overlay::enabled()) {
         overlay::open_menu();
@@ -2168,6 +2212,10 @@ int main(int argc, char** argv) {
             g_config.testExtras = std::atoi(next().c_str());
             g_config.testSettings = true;
         }
+        else if (a == "--test-lexicon") {
+            g_config.testLexicon = std::max(0, std::atoi(next().c_str()));
+            g_config.testSettings = true;
+        }
         else if (a == "--cheats") g_config.cheatsDir = next();
         else if (a == "--test-cheats") {
             g_config.testCheats = std::atoi(next().c_str());
@@ -2325,6 +2373,7 @@ int main(int argc, char** argv) {
     discord_presence::init();
     quicksave::init();
     achievements::init();
+    lexicon::init();
     bossrush::init();
     cheats::init();
     if (!g_config.interpLog.empty()) {

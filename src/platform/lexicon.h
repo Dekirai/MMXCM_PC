@@ -1,0 +1,35 @@
+// The enemy lexicon of the Extras tab (lexicon.cpp): every enemy of the game's enemy table with its
+// own name and the values the battle code reads from that table (level, life energy, power, armor,
+// shield, speed, EXP, zenny, Force Metal Energy, kind, elements, status effects, drops and the items
+// that can be stolen), and for each enemy met so far how often it was met and defeated and where it
+// was met first.
+//
+// The table is the enemy data chunk of files/data/battle/b_enc.arc (read once from the disc files,
+// as the game loads it into g_enemyDat); the names come from the game's dictionaries
+// (discord_presence.h). Meeting and defeating are counted from memory reads only, once per frame
+// like the achievements (the battle work's enemy units), so the game runs exactly as without it.
+// They are kept in save/lexicon.json; automated runs count in memory only, unless --test-lexicon.
+#pragma once
+
+namespace lexicon {
+
+// After the command line and settings are read: loads save/lexicon.json and the enemy table.
+void init();
+// Every game frame (host_frame): the enemies of a battle on screen.
+void frame();
+// Host shutdown: writes the file once more.
+void shutdown();
+
+// The Extras tab's section (settings menu).
+void draw();
+// Where the details of the selected enemy start (ImGui::GetCursorPosY of the last draw), for
+// --test-lexicon to scroll there.
+float details_y();
+// Reset button of the Extras tab: every enemy unmet again.
+void reset_all();
+
+// --test-lexicon: the list's selection (the first enemy met when `enemy` is -1), search text and
+// order (0 number, 1 name, 2 level, 3 met, 4 defeated).
+void test_view(int enemy, const char* search, int order);
+
+}  // namespace lexicon

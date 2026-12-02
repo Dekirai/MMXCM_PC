@@ -31,4 +31,14 @@ std::string stage_name(int stage);
 // The boss of event battle `battle` (the battle table at 0x803242E8; empty: none).
 std::string event_boss(int battle);
 
+// The game's own names (the dictionaries of files/data/common{E,F,G}.arc, read once per language):
+// lang 0 English, 1 French, 2 German; empty when the entry or the file is missing. kCaptions is
+// namcap (targets, elements, status effects, the enemy kinds at 23..30).
+enum class NameList { kEnemies, kStages, kAreas, kItems, kWeapons, kForceMetals, kSubWeapons, kSpecialItems, kCaptions };
+std::string game_name(NameList list, int index, int lang);
+// "Stage - Area" in language `lang` (as location()).
+std::string location(int stage, int area, int lang);
+// The language the game runs in as a game_name language (0 English, 1 French, 2 German).
+int game_language();
+
 }  // namespace discord_presence

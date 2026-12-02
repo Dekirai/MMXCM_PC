@@ -579,6 +579,12 @@ const Entry kEntries[] = {
      [](const HostConfig& c) { return std::string(c.bossRushParty == 1 ? "auto" : "quick"); }},
     {{"boss_rush_heal", "1", "Boss rush: life and weapon energy refilled between two bosses.", Apply::Live, true},
      BOOL_KEY(bossRushHeal)},
+    {{"lexicon_names", "english",
+      "Enemy lexicon (Extras tab): the enemy, item and area names in english or game (the language the game runs "
+      "in). The lexicon counts the enemies met while achievements=1 (save/lexicon.json).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"english", "game"}, c.lexiconNames); },
+     [](const HostConfig& c) { return std::string(c.lexiconNames == 1 ? "game" : "english"); }},
     // ---- Discord Rich Presence (discord_presence.cpp)
     {{"discord_presence", "1",
       "Discord Rich Presence: area, chapter and party on your Discord profile while Discord runs and its activity "

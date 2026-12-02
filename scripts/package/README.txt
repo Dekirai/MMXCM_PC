@@ -122,7 +122,8 @@ closes it and saves the changes in settings.ini.
   Discord Rich Presence and the Game Boy Advance radar (below). Only the
   difficulty and the radar change the game itself (the radar as a GBA on a
   console does).
-  Extras: achievements and play statistics, and the boss rush (below).
+  Extras: achievements and play statistics, the enemy lexicon and the boss
+  rush (below).
   Cheats: Action Replay and Gecko codes from the cheats folder (below).
   About: version, graphics card, buttons that open the game data, save,
   screenshot and log folders and settings.ini, and the current controls.
@@ -220,6 +221,15 @@ game, never changes it, and keeps everything on this PC in
 save\achievements.json. Settings menu, Extras: the list (hidden ones stay
 masked until they unlock, boss names show once you beat the boss), the
 statistics, switches, and a reset.
+The enemy lexicon (Extras) lists every enemy of the game, "???" until you
+meet it in a battle; then its own name, level, life energy, power, armor,
+shield, speed, EXP, zenny and Force Metal Energy, the damage it takes from
+fire, water and thunder, its chances against status effects, its drops and
+what can be stolen from it, as the game's enemy table holds them, with how
+often you met and defeated it and where you met it first (save\lexicon.json;
+counted while achievements are tracked). Bosses are shown in gold; a search,
+an order and "Bosses only" help to find one. At another difficulty than
+Normal it also shows the life energy enemies have in battle.
 The boss rush (Extras, from the title screen) fights the story bosses in
 story order back to back with the party of your quick save or autosave
 (make one with F5 in the field), the bosses of the chapters that save has
@@ -254,8 +264,9 @@ battle's data through a pointer do nothing in this port.
 Saves, screenshots and logs
 ---------------------------
 Memory card saves are files in save\cardA\ next to the executable, the
-quick save and the autosave in save\quick\, achievements and boss rush
-times in save\achievements.json and save\bossrush.json.
+quick save and the autosave in save\quick\, achievements, the enemy lexicon
+and boss rush times in save\achievements.json, save\lexicon.json and
+save\bossrush.json.
 Screenshots (F12) go to the folder screenshots next to the executable as
 MMXCM_PC_<date>_<time>.png (another folder can be chosen in the settings
 menu, Gameplay). The log is mmxcm.log; if the game ever stops with an

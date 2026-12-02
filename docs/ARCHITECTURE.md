@@ -956,7 +956,7 @@ floor there. The autosave watches the free field frames: a different stage
 and area than at the last one (none after the title or a load) saves into
 the autosave slot, at most every `autosave_interval` minutes of frames.
 
-## Extras: achievements, statistics, boss rush
+## Extras: achievements, statistics, enemy lexicon, boss rush
 
 `platform/achievements.cpp` runs once per game frame from `host_frame` and
 only reads memory. A battle is the battle core task (prio `0x24200001`);
@@ -1053,6 +1053,59 @@ its chapter); otherwise "Boss of chapter N". The live timer shows only
 while `gamemain` runs, below the frame rate display (overlay
 `osd_bottom_left`; the unlock popup uses `osd_bottom_right`, the
 fast-forward mark). Best times go to `save/bossrush.json`.
+
+### Enemy lexicon
+
+`platform/lexicon.cpp` reads the enemy table once from the disc files: the
+chunk of type 0x14 ("enemydat") in `files/data/battle/b_enc.arc`, which
+`set_arc` (mdlware_arc.cpp) loads into `g_enemyDat` (0x805ABCAC; count at
+0x805ABCB0): {be s32 count, be u32 entries, be u32 actions, ...} relative to
+the chunk, then `count` (137) entries of 880 bytes, one per enemy id.
+`get_enemy_dat(id)` hands `b_enemy_add` the entry, which copies it into the
+battle unit: its first 192 bytes are the unit's B_STATUS at +324 (the same
+layout as a party member's status block), the whole entry the copy at
++42824. The fields (be s32), with what reads them:
+
+| Offset | Field |
+| --- | --- |
+| +0 | level (unit +324; the status and DOA checks compare the levels) |
+| +4 | enemy id (= the entry's index; the `namenemy` dictionary entry) |
+| +8 | EXP (`b_enemy_bonus`: unit +332 times the bonus percent at +43858) |
+| +12, +20 | life energy and its maximum (unit +336 / +344; difficulty scales both) |
+| +32, +36, +40, +44 | power (`b_get_power`), armor and shield (`b_get_em_def`: armor against attack kind 0x10, shield against 0x20, their mean otherwise), speed (`b_get_speed`) |
+| +92..+104 | damage taken per attack kind 0x10, 0x20, 0x40, other (0..7, the factor table at 0x8031B278) |
+| +108, +112, +116 | damage taken from fire, water, thunder (`b_get_atr_d_atr`, the element ids 1, 2, 4 of 0x805AB850): 0..7 into the factor table at 0x8031B288: 200, 150, 100, 75, 50, 25, 0, -100 % (absorbed); the analyzer prints the same |
+| +120..+140 | virus, bind, freeze, berserk, blind, DOA (`b_virus_check` ... `b_crush_check`): 0..10, 10 immune; the chance is `10 * (10 - n)` % plus half the level difference (at most +-25); DOA's is the chance of the level difference (1..24) times `(10 - n) / 10` |
+| +144..+164 | LE drain, WE drain, power down, armor down, shield down, speed down (`b_le_drain_check` ... `b_speed_down_check`), as above |
+| +176, +180 | zenny and Force Metal Energy (`b_enemy_bonus`, 0x804A3834 / 0x804A383C) |
+| +188 | a weapon of the table at 0x80345508 (22 s16 each; +13 power, +14 armor, +15 shield, +16 speed are added) |
+| +192 | the kind: `namcap` entry 23 + kind (Mechaniloid, Preon, Mettaur, Beast, Human, Insect, Energy, Boss); the analyzer names it, kind-slaying Force Metals test it |
+| +200, +204 | the chances of the two drops: `b_enemy_bonus` rolls `rand % 101 <= chance` after a won battle; each "Good Luck" Force Metal (id 91) worn in the party adds 3 (0x803262F8), not to a chance of 1; `get_item_add` keeps 8 kinds and only while fewer than 9 are carried |
+| +208, +212 | the chances of the two items that can be stolen: Marino's "I'll Take That!" (`pl_waza147_calc`) takes the first one left, "Item Capture" (`pl_swep029_calc`) rolls them; a stolen one is set to -1 in the unit |
+| +216..+228 | the four item codes: 0x0xxxx item, 0x1xxxx weapon, 0x2xxxx Force Metal, 0x3xxxx sub weapon, 0x4xxxx special item (dictionaries 3, 4, 5, 11, 12: `namitem`, `nambuki`, `namforce`, `namsubw`, `namspitm`) |
+| +232..+292 | flags and behaviour words (+284 the unit's flags at +552), then from +396 the 3 x 5 action records the loader resolves into pointers |
+
+A boss is the kind 7, or the enemy in the boss slot of an event battle (the
+table at 0x803242E8: +17 the slot, +20 the enemy ids). Only entries with an
+English `namenemy` name are listed (115 of 137; the others are unused). The
+names (enemies, items, areas, kinds) come from the dictionaries of
+`common{E,F,G}.arc` that `discord_presence.cpp` reads (`game_name`), in the
+language `lexicon_names` asks for.
+
+Meeting and defeating are read like the achievements' battles (memory only,
+once per frame from `host_frame`): while the battle core task (prio
+0x24200001) runs and once its function was `battle_core` (the enemies are set
+up), an enemy unit (3..6; +0 bit 0 present, +2 enemy id, +336 life energy)
+that is alive with an enemy its slot was not yet counted for in this battle
+is met (so the game's retry, which sets up the same enemies again, is no new
+meeting, and a boss changing into another enemy is); a unit going from alive
+to present with no life energy left is defeated. Only the story counts
+(`gamemain` runs, no `--boot` debug menu) and the boss rush; the first
+meeting keeps the date and `g_stage` / `g_area` (stage -2: a boss rush).
+`save/lexicon.json` holds `{"enemies": {"<id>": {"met", "defeated", "first",
+"stage", "area"}}}`; it is written after a battle that changed it, at most
+once a minute during one and at exit, never in automated runs
+(`--test-lexicon` aside), and counting stops with `achievements=0`.
 
 ## Cheats
 

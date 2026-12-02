@@ -450,8 +450,9 @@ The Extras tab lists the achievements (unlocked with their date, locked
 ones with a progress bar where there is something to count, hidden ones
 masked until they unlock) and the play statistics, switches the tracking
 (`achievements`) and the unlock popup (`achievement_popups`) on and off,
-resets both after a confirmation, and starts the boss rush
-(`boss_rush_party`, `boss_rush_heal`) with its best times; see below.
+resets both after a confirmation, shows the enemy lexicon (`lexicon_names`)
+and starts the boss rush (`boss_rush_party`, `boss_rush_heal`) with its best
+times; see below.
 
 The Cheats tab lists the Action Replay and Gecko codes of the `cheats/`
 folder beside the executable with a checkbox each (kept in
@@ -601,6 +602,44 @@ temporary file, so it is never half written).
   nothing unlocks (see Cheats).
 - Automated runs count in memory but never write the file or show a popup
   (unless `--test-achievements`).
+
+### Enemy lexicon
+
+The Extras tab's Enemy lexicon lists the game's enemies (115: every entry of
+its enemy table that has a name; an enemy fought in two forms, such as a
+boss met again later with other values, has an entry for each). An enemy
+shows as "???" until you meet it in a battle; then the list gives its name,
+kind (the game's own kinds: Mechaniloid, Preon, Mettaur, Beast, Human,
+Insect, Energy, Boss), level and how often you met and defeated it, and
+selecting it shows what the game's enemy table holds for it:
+
+- life energy, power, armor, shield and speed (with the bonuses of the
+  weapon the table gives it), and the EXP, zenny and Force Metal Energy it
+  is worth; at another difficulty than Normal also the life energy it has in
+  battle (and the EXP and zenny, when they change);
+- the damage it takes from fire, water and thunder attacks (200 % down to
+  25 %, immune or absorbs, as the game's analyzer shows them);
+- its chances against the status effects (virus, bind, freeze, berserk,
+  blind, DOA), the drains and the stat downs: the chance before the level
+  difference, which adds up to 25 % for an attacker of a higher level and
+  takes as much for a lower one, or immune;
+- its two drops with their chances (rolled after a won battle, only while
+  you carry fewer than 9 of the item; each "Good Luck" Force Metal worn in
+  the party adds 3 %, not to a 1 % chance) and the two items Marino's "I'll
+  Take That!" or the sub weapon "Item Capture" can steal;
+- where you met it first (the area, or "in a boss rush") and when.
+
+Bosses (the table's own Boss kind, and the boss of every event battle) are
+shown in gold. A search field, the order (by number, name, level, most met,
+most defeated) and "Bosses only" filter the list. The names come from the
+game's own name lists at run time, in English or in the language the game
+runs in (`lexicon_names` = `english` / `game`); the program's own words stay
+English. It only reads the game's memory and data, so the game runs exactly
+as without it. A battle counts in the story and in a boss rush (not the
+debug menus); a retry after a loss is no new meeting. The counts are kept in
+`save/lexicon.json`, counted while `achievements=1` (the tracking switch of
+the Extras tab), and "Reset the lexicon..." starts it over. Automated runs
+count in memory only (unless `--test-lexicon`).
 
 ### Boss rush
 
@@ -928,12 +967,13 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-bossrush F[:all][:win][:count=N]` | as `--test-settings`; after frame F, once the title screen waits, a boss rush starts with the party of `boss_rush_party` (`:all` every boss, whatever chapters the slot's save has cleared; `:win` keeps every enemy at 1 life energy, so one hit defeats it, for tests only; `:count=N` the first N bosses); each boss, the result and the splits are logged, the results window's picture is written as `bossrush_results.png` and the window closes |
 | `--test-win F` | test switch: from frame F on, the enemies of every battle (story, random, debug) keep at most 1 life energy, so one hit defeats them (for tests that have to get past a battle, such as an event battle followed by a cut scene; another switch in the place of F: from frame 0, with a warning in `mmxcm.log`) |
 | `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), then it closes |
+| `--test-lexicon F` | as `--test-settings`; the enemy lexicon is written to `save/lexicon.json` in an automated run, battles of the debug menus count, and `mmxcm.log` names each enemy met and defeated (`lexicon:`); after frame F the settings menu opens at the Extras tab's lexicon: window pictures `lexicon_list.png` (the first enemy met selected), `lexicon_details.png` (its details), `lexicon_most_met.png` (ordered by most met) and `lexicon_search.png` (a search for "Preon"), then it closes |
 | `--window-shot-at F:FILE` | the window picture with the overlay after frame F (repeatable) |
 
 Saves go to `save/cardA/` next to the executable (the quick save and the
 autosave to `save/quick/`, the achievements and statistics to
-`save/achievements.json`, the boss rush's best times to
-`save/bossrush.json`) and the screenshot key's
+`save/achievements.json`, the enemy lexicon to `save/lexicon.json`, the boss
+rush's best times to `save/bossrush.json`) and the screenshot key's
 pictures to `screenshots/`; the log is written to
 `mmxcm.log` (the run before's log stays as `mmxcm.previous.log`). A crash
 (an exception, `std::terminate`, `abort`, an invalid C runtime parameter) or

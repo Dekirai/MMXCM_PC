@@ -1,8 +1,9 @@
 // The Extras tab of the settings menu: the achievements with their tracking options, the play
-// statistics and the boss rush (achievements.h, bossrush.h). Watching the game never changes it;
+// statistics, the enemy lexicon and the boss rush (achievements.h, lexicon.h, bossrush.h). Watching the game never changes it;
 // only the boss rush's Start button does, from the title screen.
 #include "platform/achievements.h"
 #include "platform/bossrush.h"
+#include "platform/lexicon.h"
 #include "platform/overlay.h"
 #include "platform/settings.h"
 
@@ -12,7 +13,8 @@ namespace settings_tabs {
 namespace {
 
 int g_scrollTo = -1;  // --open-settings / --test-extras: 0 statistics, 1 boss rush, 2 the list's end,
-                      // 3 the story bosses' achievements, 4 the Force Metal achievements, 5 the top
+                      // 3 the story bosses' achievements, 4 the Force Metal achievements, 5 the top,
+                      // 6 the enemy lexicon, 7 the lexicon's details
 int g_scrollFrames = 0;
 
 void anchor(int section, float ratio = 0.0f) {
@@ -40,13 +42,20 @@ void draw_extras() {
     anchor(0);
     anchor(2, 1.0f);
     achievements::draw_statistics();
+    ImGui::SeparatorText("Enemy lexicon");
+    anchor(6);
+    lexicon::draw();
+    if (g_scrollTo == 7 && g_scrollFrames > 0) {
+        ImGui::SetScrollFromPosY(lexicon::details_y() - ImGui::GetScrollY(), 0.0f);
+        if (--g_scrollFrames == 0) g_scrollTo = -1;
+    }
     ImGui::SeparatorText("Boss rush");
     anchor(1);
     bossrush::draw_extras();
 }
 
 void reset_extras() {
-    for (const char* key : {"achievements", "achievement_popups", "boss_rush_party", "boss_rush_heal"})
+    for (const char* key : {"achievements", "achievement_popups", "lexicon_names", "boss_rush_party", "boss_rush_heal"})
         settings::reset(key);
     achievements::apply_settings();
 }

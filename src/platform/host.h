@@ -132,6 +132,9 @@ struct HostConfig {
     bool achievementPopups = true;
     int bossRushParty = 0;
     bool bossRushHeal = true;
+    // The enemy lexicon (lexicon.h; counted while achievements is on): its names in English (0) or
+    // the language the game runs in (1).
+    int lexiconNames = 0;
 
     // Run kind and test switches (command line only).
     bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
@@ -219,6 +222,8 @@ struct HostConfig {
     int testDifficultyFrame = -1;
     std::string testDifficultyName;
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
+    int testLexicon = -1;           // --test-lexicon F: the lexicon written and counted in debug battles too,
+                                    // and its pages after frame F (pictures)
     // Cheats (cheats.cpp): --cheats DIR reads the codes from DIR instead of cheats/ beside the
     // executable, and in an automated run uses the codes DIR/enabled.ini switches on (else automated
     // runs never run a remembered code); --test-cheats F opens the Cheats tab after frame F (pictures).
