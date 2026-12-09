@@ -560,8 +560,8 @@ none of them changes how the game plays:
     now. Y stores the current equipment in the set (replacing one asks
     first), A puts the set on with the game's own rules (an item is only
     taken from stock: what is sold or worn by another character is
-    skipped, "2 items missing"; a slot whose item is missing stays empty;
-    the Force Metals only once the Force Metal page is in the menu), X
+    skipped, "2 items missing"; a slot whose item is missing keeps its
+    current item; the Force Metals only once the Force Metal page is in the menu), X
     clears the set (asks first). "Immunity 11 > 9" is the game's erosion
     check for the Force Metals the row would put on (orange: over it, they
     overload in battle). The sets are kept with the saves in

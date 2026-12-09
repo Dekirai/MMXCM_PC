@@ -6,16 +6,18 @@
 // character has on now (replacing a set asks first), A puts a set on, X clears it (asks first).
 //
 // Putting a set on uses the game's own helpers with the field menu's work, as its pages do:
-// sw_equip_remove (a sub weapon or Force Metal back into the stock) for every slot that changes,
-// then sw_equip for each item of the set, which checks what the game checks (b_wep_equip_check,
-// b_sub_wep_equip_check, b_fm_equip_check for the character, an item in stock: items other
-// characters have on are not in stock) and moves the counts of the stock lists (weapons
-// 0x804A34B8, sub weapons 0x804A3698, Force Metals 0x804A3328: {u16 id, u8 in stock, u8 equipped}).
-// What it refuses is skipped and counted ("2 items missing"); a slot whose item is missing ends
-// empty (the weapon stays). After Force Metals changed, life energy is worked out again exactly as
-// the Force Metal page does after each change (b_get_status). Force Metals take part only while the
-// field menu lists its Force Metal page (flag 22). The cockpit work fields sw_equip reads (+58 the
-// character, +376 the slot, +377/+379 the list row) and its sound (+40) are put back afterwards.
+// sw_equip_remove (a sub weapon or Force Metal back into the stock) for every slot the set wants
+// empty or gives another item, then sw_equip for each item of the set, which checks what the game
+// checks (b_wep_equip_check, b_sub_wep_equip_check, b_fm_equip_check for the character, an item in
+// stock: items other characters have on are not in stock) and moves the counts of the stock lists
+// (weapons 0x804A34B8, sub weapons 0x804A3698, Force Metals 0x804A3328: {u16 id, u8 in stock, u8
+// equipped}). plan() works out beforehand, with the same rules, which items can go on; one that
+// cannot (sold, used up, worn by another character) is skipped and counted ("2 items missing"), and
+// its slot keeps what it has on, as the weapon does. After Force Metals changed, life energy is
+// worked out again exactly as the Force Metal page does after each change (b_get_status). Force
+// Metals take part only while the field menu lists its Force Metal page (flag 22). The cockpit work
+// fields sw_equip reads (+58 the character, +376 the slot, +377/+379 the list row) and its sound
+// (+40) are put back afterwards.
 //
 // The erosion against the character's immunity (+200, the Force Metal page's "Immunity 11 > 9";
 // beyond it Force Metals overload in battle, the game does not stop it) is shown for what the set
@@ -120,40 +122,49 @@ int weapon_row(s32 w, s16 item) {
 }
 
 // Which items of a set the game would put on now: the plan of apply(), without changing anything.
-// ok[0] the weapon, ok[1..2] the sub weapons, ok[3..6] the Force Metals.
+// ok[0] the weapon, ok[1..2] the sub weapons, ok[3..6] the Force Metals; clear[1..6] the slots
+// apply() empties first.
 struct Plan {
     bool ok[7] = {};
+    bool clear[7] = {};
     int missing = 0;
     bool change = false;  // something would change
     s16 fms[4] = {-1, -1, -1, -1};  // the Force Metals on afterwards
 };
 
-// One kind of slots (sub weapons or Force Metals): the slots that change are emptied first, then
-// each item is taken from the stock.
+// One kind of slots (sub weapons or Force Metals). A slot is emptied when the set wants it empty or
+// when the set's item goes on in its place; a slot whose item cannot go on keeps what it has on, so
+// putting a set on never leaves a slot empty that the set does not want empty. An item taken off one
+// slot may go on another (a swap), so the slots kept are settled by dropping, until nothing changes,
+// each emptied slot whose item would not go on (each round keeps more items, never fewer).
 template <int N>
 void plan_kind(const s16 (&cur)[N], const s16 (&want)[N], int slots, u32 base, int count, s32 w,
-               s32 (*check)(s32, s32), bool* ok, int& missing, bool& change) {
-    std::map<s16, int> stock;
-    for (int k = 0; k < N; ++k) {
-        if (want[k] > 0 && !stock.count(want[k])) stock[want[k]] = in_stock(base, count, want[k]);
-    }
-    for (int k = 0; k < slots; ++k)
-        if (cur[k] > 0 && cur[k] != want[k]) {
-            change = true;
-            if (stock.count(cur[k])) ++stock[cur[k]];
+               s32 (*check)(s32, s32), bool* ok, bool* clear, int& missing, bool& change) {
+    std::map<s16, int> inStock;
+    for (int k = 0; k < N; ++k)
+        if (want[k] > 0 && !inStock.count(want[k])) inStock[want[k]] = in_stock(base, count, want[k]);
+    bool keep[N] = {};  // slots that keep their item although the set has another one there
+    for (bool again = true; again;) {
+        again = false;
+        std::map<s16, int> stock = inStock;
+        for (int k = 0; k < N; ++k) {
+            clear[k] = k < slots && cur[k] > 0 && cur[k] != want[k] && !keep[k];
+            if (clear[k] && stock.count(cur[k])) ++stock[cur[k]];
         }
-    for (int k = 0; k < N; ++k) {
-        ok[k] = true;
-        if (want[k] <= 0) continue;
-        if (k >= slots) {
-            ok[k] = false;
-        } else if (cur[k] != want[k]) {
-            ok[k] = check(want[k], w) != 0 && stock[want[k]] > 0;
+        for (int k = 0; k < N; ++k) {
+            ok[k] = true;
+            if (want[k] <= 0 || (k < slots && cur[k] == want[k])) continue;
+            ok[k] = k < slots && !keep[k] && check(want[k], w) != 0 && stock[want[k]] > 0;
             if (ok[k]) {
                 --stock[want[k]];
-                change = true;
+            } else if (clear[k]) {
+                keep[k] = true;
+                again = true;
             }
         }
+    }
+    for (int k = 0; k < N; ++k) {
+        if (clear[k] || (ok[k] && want[k] > 0 && cur[k] != want[k])) change = true;
         if (!ok[k]) ++missing;
     }
 }
@@ -168,22 +179,25 @@ Plan plan(int id, const Set& set) {
         if (p.ok[0]) p.change = true;
         else ++p.missing;
     }
-    plan_kind(now.sub, set.sub, equip_sets::kSubs, kInvSub, kInvSubCount, w, b_sub_wep_equip_check, p.ok + 1, p.missing,
-              p.change);
+    plan_kind(now.sub, set.sub, equip_sets::kSubs, kInvSub, kInvSubCount, w, b_sub_wep_equip_check, p.ok + 1,
+              p.clear + 1, p.missing, p.change);
     if (fm_page()) {
-        plan_kind(now.fm, set.fm, fm_slots(id), kInvFm, kInvFmCount, w, b_fm_equip_check, p.ok + 3, p.missing, p.change);
-        for (int k = 0; k < equip_sets::kFms; ++k) p.fms[k] = p.ok[3 + k] ? set.fm[k] : s16{-1};
+        plan_kind(now.fm, set.fm, fm_slots(id), kInvFm, kInvFmCount, w, b_fm_equip_check, p.ok + 3, p.clear + 3,
+                  p.missing, p.change);
+        // (a slot whose item is missing keeps its Force Metal)
+        for (int k = 0; k < equip_sets::kFms; ++k) p.fms[k] = p.ok[3 + k] ? set.fm[k] : now.fm[k];
     } else {
         for (int k = 0; k < equip_sets::kFms; ++k) p.ok[3 + k] = true;
     }
     return p;
 }
 
-// Puts `set` on character `id` with the game's helpers; returns the items missing.
+// Puts `set` on character `id` with the game's helpers, as plan() says; returns the items missing.
 int apply(u8* w, int id, const Set& set, bool& changed) {
     changed = false;
     const int index = party_index(id);
     if (index < 0) return 0;
+    const Plan p = plan(id, set);  // (the weapon does not touch the sub weapon and Force Metal lists)
     const u8 keep58 = w[58], keep376 = w[376], keep377 = w[377], keep379 = w[379];
     const u16 keepSound = at<u16>(w, 40);
     w[58] = static_cast<u8>(index);
@@ -202,39 +216,51 @@ int apply(u8* w, int id, const Set& set, bool& changed) {
         if (mem<s16>(st + kWeapon) == set.weapon) changed = true;
         else ++missing;
     }
-    // sub weapons (sw_equip kind 1, slots 1 and 2 of +184) and Force Metals (kind 2, slots of +192)
-    auto kind = [&](s16 equipKind, u32 first, int slotBase, int slots, int all, const s16* want, u32 base, int count) {
+    // sub weapons (sw_equip kind 1, slots 1 and 2 of +184) and Force Metals (kind 2, slots of +192):
+    // first the slots the plan empties, then the set's items the plan puts on; a slot whose item is
+    // missing keeps what it has on
+    auto kind = [&](s16 equipKind, u32 first, int slotBase, int slots, int all, const s16* want, const bool* ok,
+                    const bool* clear, u32 base, int count) {
+        s16 had[equip_sets::kFms] = {-1, -1, -1, -1};
         for (int k = 0; k < slots; ++k) {
-            const s16 now = mem<s16>(st + first + 2u * static_cast<u32>(k));
-            if (now > 0 && now != want[k]) {
+            had[k] = mem<s16>(st + first + 2u * static_cast<u32>(k));
+            if (clear[k]) {
                 w[376] = static_cast<u8>(slotBase + k);
                 sw_equip_remove(w, equipKind);
                 changed = true;
             }
         }
+        auto put_on = [&](int k, s16 item) {
+            const int entry = stock_entry(base, count, item);
+            if (entry < 0) return;
+            w[376] = static_cast<u8>(slotBase + k);
+            w[377] = 0;
+            w[379] = static_cast<u8>(entry);
+            sw_equip(w, equipKind);
+        };
         for (int k = 0; k < all; ++k) {
             if (want[k] <= 0) continue;
-            if (k >= slots) {
+            if (k >= slots || !ok[k]) {
                 ++missing;
                 continue;
             }
             const u32 slot = st + first + 2u * static_cast<u32>(k);
             if (mem<s16>(slot) == want[k]) continue;
-            const int entry = stock_entry(base, count, want[k]);
-            if (entry >= 0) {
-                w[376] = static_cast<u8>(slotBase + k);
-                w[377] = 0;
-                w[379] = static_cast<u8>(entry);
-                sw_equip(w, equipKind);
+            put_on(k, want[k]);
+            if (mem<s16>(slot) == want[k]) {
+                changed = true;
+                continue;
             }
-            if (mem<s16>(slot) == want[k]) changed = true;
-            else ++missing;
+            ++missing;
+            // (the plan follows the game's checks; should the game still refuse the item, the slot
+            // gets back what it had, when that is still in stock)
+            if (mem<s16>(slot) <= 0 && had[k] > 0) put_on(k, had[k]);
         }
     };
-    kind(1, kSubs, 1, equip_sets::kSubs, equip_sets::kSubs, set.sub, kInvSub, kInvSubCount);
+    kind(1, kSubs, 1, equip_sets::kSubs, equip_sets::kSubs, set.sub, p.ok + 1, p.clear + 1, kInvSub, kInvSubCount);
     if (fm_page()) {
         const Set before = current(id);
-        kind(2, kFms, 0, fm_slots(id), equip_sets::kFms, set.fm, kInvFm, kInvFmCount);
+        kind(2, kFms, 0, fm_slots(id), equip_sets::kFms, set.fm, p.ok + 3, p.clear + 3, kInvFm, kInvFmCount);
         if (!(current(id) == before)) {
             // life energy as subwin_fm_menu works it out after a change
             alignas(8) u8 out[96] = {};
@@ -282,7 +308,7 @@ const PortText kHelpSet{{"{Y}: Store  {A}: Equip  {X}: Clear", "{Y} : Mémoriser
                          "{Y}: Merken  {A}: Anlegen  {X}: Löschen"},
                         592};
 const PortText kHelpNow{{"What is equipped now. Choose a set below.", "L'équipement actuel. Choisissez un favori.",
-                         "Die Ausrüstung jetzt. Wähle unten ein Set."},
+                         "Die aktuelle Ausrüstung. Wähle unten ein Set."},
                         592};
 
 // ---- layout (the other pages' bars)

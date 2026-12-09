@@ -826,8 +826,9 @@ void draw_gameplay() {
                  "in the game's own windows, font and language, turned with L and R: the next objective, "
                  "equipment sets (three per character, kept with the saves), more "
                  "options (battle and text speed, enemy info, random encounters, difficulty, the dispatch notice, "
-                 "the load recap), statistics, chapters and records, the Mettaur dispatch times and the Force Metal "
-                 "recipes. Off: the original menu. "
+                 "the load recap), statistics, chapters and records, achievements, the enemy lexicon, the Mettaur "
+                 "dispatch times and the Force Metal recipes (in a randomized game also the randomizer). Off: the "
+                 "original menu. "
                  "Applies the next time the menu opens.");
         ImGui::EndTable();
     }

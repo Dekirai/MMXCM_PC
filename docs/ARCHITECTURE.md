@@ -1992,17 +1992,26 @@ other button of the page answers no, B or L/R leave the question with the
 page); X asks the same before it clears; A puts the set on (`apply`)
 with the game's helpers and the cockpit work, as the game's pages call
 them: +58 the party member, +376 the slot, +377 + +379 the list row; the
-fields and the sound +40 are put back afterwards. First every sub weapon
-and Force Metal slot whose item changes is emptied (`sw_equip_remove(w,
-1)` / `(w, 2)`, which puts the item back into stock), then each item of
-the set goes on with `sw_equip`: the weapon (kind 0) by its row in the
-list `sw_equip` builds (`b_wep_equip_check` for the character, in stock
-or equipped), a sub weapon (kind 1, slot 1..2) or Force Metal (kind 2,
-slot 0..3) by its stock list entry with one in stock. `sw_equip` checks
-what the game checks (the character's equip check, one in stock) and
-moves the counts; an item it refuses (sold, worn by another character,
-the second of an item held once, a slot beyond +190) is counted as
-missing and its slot stays empty (the old weapon stays). After the Force
+fields and the sound +40 are put back afterwards. `plan` first works out
+with the game's rules which of the set's items can go on (the
+character's equip check, one in stock, counting what the emptied slots
+give back) and which slots are emptied: a sub weapon or Force Metal slot
+the set wants empty, and one whose new item can go on; a slot whose item
+cannot go on keeps what it has on, so it is never emptied for nothing.
+A swap works (X and Y exchanged: both are emptied, then both go on);
+when an item freed that way was needed by a slot that then keeps its
+own, the emptying is dropped again until nothing changes. Then those
+slots are emptied (`sw_equip_remove(w, 1)` / `(w, 2)`, which puts the
+item back into stock) and each item of the plan goes on with `sw_equip`:
+the weapon (kind 0) by its row in the list `sw_equip` builds
+(`b_wep_equip_check` for the character, in stock or equipped), a sub
+weapon (kind 1, slot 1..2) or Force Metal (kind 2, slot 0..3) by its
+stock list entry with one in stock. `sw_equip` checks what the game
+checks and moves the counts; an item that cannot go on (sold, used up at
+the generator, worn by another character, the second of an item held
+once, a slot beyond +190) is counted as missing and its slot keeps its
+current item (as the weapon does; should `sw_equip` refuse an item the
+plan allowed, the slot gets its old item back from the stock). After the Force
 Metals changed, +12 and +20 are set from `b_get_status` and +12 is
 clamped, exactly as `subwin_fm_menu` does after each change. Sounds:
 cursor 0, store / clear / questions 1 (decide), no 2 (cancel), an empty

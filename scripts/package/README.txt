@@ -345,7 +345,8 @@ the page last shown opens again. The pages:
   equipment, grey what cannot be put on now. Y stores what is on now
   (replacing a set asks first), A puts the set on with the game's rules
   (items sold or worn by another character are skipped: "2 items
-  missing"), X clears it (asks first). "Immunity 11 > 9" is the game's
+  missing", and their slots keep what is on), X clears it (asks first).
+  "Immunity 11 > 9" is the game's
   erosion check for those Force Metals (orange: they would overload). The
   sets are kept with your saves in save\equipsets\saves.txt (keep it with
   them); loading a save brings back the sets it was made with.
