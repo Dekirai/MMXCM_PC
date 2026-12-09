@@ -1958,11 +1958,12 @@ left. `closed` returns the note of a page that is not available yet:
 the page stays in the book and shows only its title and that note
 (centred at y 196) and takes no input. Order: the story's next step first,
 then the saves, then the settings, then what the player tracks and looks
-up: Next objective, Save slots, More options, Hints and markers, Checklist,
-Equipment sets, Statistics, Chapters and records, Mettaur dispatch, Force
-Metal recipes, Enemy lexicon, Achievements, and while the game in play is
-randomized the Randomizer (12 pages, 13 in a randomized game; before Save
-slots came in, 11 and 12 were checked 2026-12 with L/R
+up: Next objective, Save slots, More options, Auto battle, Hints and
+markers, Checklist, Equipment sets, Statistics, Chapters and records,
+Mettaur dispatch, Force Metal recipes, Enemy lexicon, Achievements, and
+while the game in play is randomized the Randomizer (13 pages, 14 in a
+randomized game; before Save slots and Auto battle came in, 11 and 12 were
+checked 2026-12 with L/R
 through all of them both ways, the wrap from the last listed page to the
 first and back, in E, F and G). A page of its own file
 (`menu/pause_ext_<name>_manual.cpp` with a small header, or declared in
@@ -2094,11 +2095,13 @@ equipped total, with the equipped count equal to the party's slots
 holding it; a quick save and a new process bring the sets back
 (`equipment sets: the loaded save has sets` in `mmxcm.log`).
 
-**More options** and **Hints and markers** draw the game's Options page
-(`subwin_config_menu`) with the port's settings, one `OptionPage` each
-(`draw_options` / `input_options`): one `opt_w00` bar per row (`kOptions`:
-battle speed, text speed, enemy info, encounters, difficulty;
-`kHintOptions`: the dispatch notice, the load recap, the chest markers;
+**More options**, **Auto battle** and **Hints and markers** draw the game's
+Options page (`subwin_config_menu`) with the port's settings, one
+`OptionPage` each (`draw_options` / `input_options`): one `opt_w00` bar per
+row (`kOptions`: battle speed, text speed, enemy info, info for,
+encounters, difficulty; `kAutoOptions`: the auto battle's mode, its boss
+battles; `kHintOptions`: the dispatch notice, the load recap, the chest
+markers;
 each row: label, help,
 settings key, choices or an arrow value, get, step), the label at x 40 and
 a colon at 222; a row with few choices shows them side by side in the
@@ -2133,16 +2136,25 @@ at `full` its help line says that weak points show only for enemies
 defeated before (`kHelpInfoFull`). The fourth row, Info for
 (`battle_info_enemies`), is two choice boxes (`who_get` / `who_step`:
 Target, All). The change applies from the next
-battle frame (`battle_info_draw` reads `host_config()` each frame). A new
-row is one entry of `kOptions` or `kHintOptions` (each row keeps its
-`settings.ini` key, so moving one between the pages changes nothing
-saved). A page draws its bars the other pages' 37 apart while they fit
-above the help line (y 380, eight bars; the first page's six rows and two
-custom bars make eight), else 34 (`opt_step`, 2 pixels between the 32
-high bars, nine at most); `static_assert`s check both pages, and the
+battle frame (`battle_info_draw` reads `host_config()` each frame). The
+third page, **Auto battle** (`kAutoOptions`, right after More options),
+has two rows: Mode (`auto_battle`) is an arrow value too (`auto_step` /
+`auto_text`: Off, Attack, Repeat) whose help line follows the value
+(`kHelpAutoOff` / `kHelpAutoAttack` / `kHelpAutoRepeat`, each naming the C
+stick's glyph); Boss battles (`auto_battle_bosses`, Pause / Continue) has
+two choice boxes and its help line follows the value as well
+(`kHelpBossPause` / `kHelpBossContinue`); both are only here and in
+`settings.ini`, not in F1 (see Auto battle). A new
+row is one entry of `kOptions`, `kAutoOptions` or `kHintOptions` (each row
+keeps its `settings.ini` key, so moving one between the pages changes
+nothing saved). A page draws its bars the other pages' 37 apart while they
+fit above the help line (y 380, eight bars; the first page's six rows and
+two custom bars make eight), else 34 (`opt_step`, 2 pixels between the 32
+high bars, nine at most); `static_assert`s check all three pages, and the
 first page counts the custom bars whether shown or not, so no row moves
 when the difficulty becomes custom. The two pages were one until the
-chest markers made it ten bars.
+chest markers made it ten bars; the auto battle rows got their own page
+when the enemy info's second row would have made the first page ten.
 
 **Statistics** and **Chapters and records** read `achievements::summary()`
 (the counters of `achievements.cpp`, also in automated runs, which load
@@ -2658,6 +2670,78 @@ game's HUD (3..6), the damage numbers (`damage_mess_disp`: 1..3) and the
 target marks. At most 5 commands per enemy, and none once the frame has
 used 480 of the 576 commands (`g_cmdCount`, 0x805ABBD0): `alloc_cmd` would
 reuse its last command for the game's own draws after that.
+
+## Auto battle
+
+`auto_battle` (`off` / `attack` / `repeat`; `attack` for players, off in
+automated runs unless `--auto-battle`, `host.cpp`) and `auto_battle_bosses`
+(`pause` / `continue`), set on the field menu's Extras page Auto battle
+and in `settings.ini` only. `battle/btl_auto_manual.cpp` (hand code, no
+`HOOKS` entry) has two entry points. `battle_auto_pad(PADStatus*)` is called
+by `get_control` (`gclib.cpp`) for player 1's status after `PADClamp` and
+before `get_control(0)` turns it into `g_pad[0]` (trig, repeat), so what it
+adds is a press of a pad as a player's would be: it never writes the
+game's memory. `battle_auto_draw(cockpit flags)` is called by
+`battle_cockpit` after `battle_info_draw` and draws the badge. With the
+option off both return at once, and nothing else changes: the
+bit-identity runs are as before (automated runs have it off).
+
+Toggle: the C stick, pushed past 24 (`PADClamp` leaves at most 44) in any direction
+and back below 10, while the battle core task (prio 0x24200001) runs in
+any function but `battle_pause` and `battle_hud_covered()` (the enemy
+info's `hidden_by_tasks`: `b_menu_task`, the Z menus, the analyzers, the
+Action Triggers, `b_final_strike`, `battle_result`) is false: those are the
+places where the game reads the C stick itself (`ctrl_cursor`'s page keys,
+the analyzer, Cinnamon's Action Trigger). `Se_On(0, 1)` on, `Se_On(0, 2)`
+off. The state is a file-local `State`: on, the mode's records per
+character (`Record`: attack, sub weapons, target unit), the current
+command input, the plan (up to 8 presses), the pause; it is reset when no
+battle core exists (between battles only the records and the pause go;
+`on` stays until the player turns it off or the option is set to off).
+
+Command input: battle core step (+24) 10 and `b_player_turn` phase (+25)
+1, the acting unit at battle work +614712. 20 frames after the phase began
+a plan is made: `attack` = A; `repeat` = the character's `Record` (kept
+when the phase leaves 1: phase 10 or 29 means an attack, with the sub
+weapon pointers at core +232 / +236 cleared for each one fired and the
+target at work +614716) turned into D-pad downs to the recorded target's
+place in the target list (+614824 cursor, +614825 count, +614826 entries
+of 7 bytes), X / Y (as `0x805AB880` maps the sub weapon buttons) for each
+recorded sub weapon still offered and paid for (unit +42824 Weapon Energy
+against +42868 / +42870), then A. One press every 3 frames (press, two
+frames released); before the next press the previous one is checked (the
+cursor index, the cleared pointer); one not taken ends the plan with A.
+An A that has not left phase 1 after 40 frames is pressed again, twice at
+most, then the turn is left to the player. A Final Strike offer
+(`b_fs_check`, mode 1) is declined with B after 30 frames (again every 30).
+
+Pauses: once per battle a boss check over the enemy units 3..6 (present,
+`lexicon::loot(id).boss`: kind 7 or an event battle's boss slot) unless
+`auto_battle_bosses=continue`; each frame a life check over units 0..2
+(present, life energy x 100 < maximum x 30, so a fallen fighter counts).
+Paused, nothing is pressed; the low-life pause ends by itself.
+
+Badge: x 232..332 from y 78, tagged `hud_edge(kHudRight)` like the
+command navigator: below the navigator's sub weapon Weapon Energy (x
+233.., y 28..75 with the action names' band, which reaches y 75 at a Final
+Strike's or a special attack's title), left of its Menu label, above the
+party status panel. A `disp_panel` (prio 8, 0x00081CA0) and `disp_port_text`
+lines in the 16 px font (prio 7): "{C} AUTO" (the C stick's glyph of the
+controller in use) green (5) with the mode below while running, orange (2)
+with "LE < 30 %" / "Boss battle" (FR "EV < 30 %" / "Boss", DE "LE < 30 %"
+/ "Bosskampf") while paused, grey (7) without a second line while off (only
+in a command input). Shown only under the enemy info's conditions (cockpit
+flag 1 and HUD bit 4, not flag 8, nothing covering) and while fewer than
+480 commands are used.
+
+Log: `auto battle [frame N]: ...` for each toggle, pause, chosen command
+(`Zero: repeat: sub weapon X + attack on Preon Spark (unit 4, id 0)`,
+`(the game's cursor)` when no cursor move was needed), each recorded
+command in `repeat` mode, each declined Final Strike and each turn left to
+the player. Test runs: `--boot 4` (the debug battle) with
+`CSTICK:0,-100 3` in the `--input` script once the battle stands; a party
+through the debug menu (Lv, LAYOUT, POS); `--test-quickload 850:auto` with
+`--encounter-rate 200` and a walk for field encounters.
 
 ## Cheats
 

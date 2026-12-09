@@ -687,6 +687,29 @@ const Entry kEntries[] = {
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"target", "all"}, c.battleInfoAll); },
      [](const HostConfig& c) { return std::string(c.battleInfoAll ? "all" : "target"); }},
+    {{"auto_battle", "attack",
+      "Auto battle: off, attack (every fighter attacks with its main weapon, the enemy the game's cursor "
+      "picks) or repeat (every fighter repeats its last command of the battle: its sub weapons while it has "
+      "the Weapon Energy, the same enemy while it lives; items, menus and Action Triggers become a plain "
+      "attack). The C stick turns it on and off in battle (a badge by the command window); it pauses itself "
+      "while a fighter's life energy is below 30 %. Also on the field menu's Extras page Auto battle.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "attack", "repeat"}, c.autoBattle); },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "attack", "repeat"};
+         return std::string(names[std::clamp(c.autoBattle, 0, 2)]);
+     }},
+    {{"auto_battle_bosses", "pause",
+      "Auto battle in boss battles: pause (the player fights them) or continue. Also on the field menu's "
+      "Extras page Auto battle.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         int i = 0;
+         if (!parse_choice(v, {"pause", "continue"}, i)) return false;
+         c.autoBattleBosses = i == 1;
+         return true;
+     },
+     [](const HostConfig& c) { return std::string(c.autoBattleBosses ? "continue" : "pause"); }},
     {{"pause_menu_extras", "on",
       "The field menu (Y) gets an Extras entry at the end of its list with the port's own pages, in the game's "
       "look and language: on or off (the original menu). Applies the next time the menu opens.",

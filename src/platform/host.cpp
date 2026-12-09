@@ -2344,6 +2344,8 @@ int main(int argc, char** argv) {
         else if (a == "--checklist-log") g_config.checklistLog = true;
         else if (a == "--battle-info") optionSwitches.emplace_back("battle_info", next());
         else if (a == "--battle-info-enemies") optionSwitches.emplace_back("battle_info_enemies", next());
+        else if (a == "--auto-battle") optionSwitches.emplace_back("auto_battle", next());
+        else if (a == "--auto-battle-bosses") optionSwitches.emplace_back("auto_battle_bosses", next());
         // test switches for the encounter rate and the difficulty (as the settings keys)
         else if (a == "--encounter-rate") optionSwitches.emplace_back("encounter_rate", next());
         else if (a == "--difficulty") optionSwitches.emplace_back("difficulty", next());
@@ -2533,6 +2535,8 @@ int main(int argc, char** argv) {
     if (g_config.automated && !g_config.testSave) g_config.loadRecap = false;
     // and the chest markers on the minimap (--chest-markers below turns them on)
     if (g_config.automated && !g_config.testSave) g_config.chestMarkers = false;
+    // and auto battle (--auto-battle below sets its mode; the C stick still turns it on in battle)
+    if (g_config.automated && !g_config.testSave) g_config.autoBattle = 0;
     // --test-save-all: every key counts as changed, so the exit writes each as it was read (the
     // settings.ini round trip)
     if (testSaveAll) settings::change_all();

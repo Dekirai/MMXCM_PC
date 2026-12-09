@@ -44,7 +44,8 @@ s32 hud_task_edge(TaskFunc func) {
 // the turn order bar (disp_xorder), 0x10 the back-up members, 2 the command navigator, 4 (without
 // 0x20) the Final Strike gauges over the characters, 8 the Final Strike navigator and counters;
 // the frame's flags are kept at work +16. Port: then the enemy information of battle_info
-// (btl_info_manual.cpp), which returns at once with the option off.
+// (btl_info_manual.cpp) and auto battle's badge (btl_auto_manual.cpp), which return at once with
+// their options off.
 void battle_cockpit(task_st* t) {
     u8* w = P(&t->at<u8>(24));
     if (cockpit_flags() & 1) {
@@ -64,6 +65,7 @@ void battle_cockpit(task_st* t) {
     if ((flags & 4) != 0 && (flags & 0x20) == 0) disp_fs(P(w));  // (over the characters: untagged)
     if (cockpit_flags() & 8) disp_fs_navi(P(w));                // (tags its parts itself)
     battle_info_draw(cockpit_flags());                           // (port: battle_info; tags itself)
+    battle_auto_draw(cockpit_flags());                           // (port: auto_battle's badge)
     at<u32>(w, 16) = P(cockpit_flags());
 }
 

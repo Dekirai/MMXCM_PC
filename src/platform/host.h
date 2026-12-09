@@ -103,6 +103,11 @@ struct HostConfig {
     // Which enemies it shows: 0 the one the party aims at (the game's target), 1 all of them, at half size;
     // a menu key (automated runs keep 0 unless --battle-info-enemies).
     int battleInfoAll = 0;
+    // Auto battle (btl_auto_manual.cpp): 0 off, 1 every fighter attacks with its main weapon, 2 every
+    // fighter repeats its last command of the battle; the C stick turns it on and off in battle. Off in
+    // automated runs but --auto-battle. autoBattleBosses: it keeps going in boss battles (else it pauses).
+    int autoBattle = 1;
+    bool autoBattleBosses = false;
     // The field menu's Extras entry (pause_ext_manual.cpp); off in automated runs but --pause-extras.
     bool pauseMenuExtras = true;
     // A small window with the chapter, the place and the next objective after a save was loaded

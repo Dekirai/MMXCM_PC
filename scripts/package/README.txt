@@ -356,6 +356,18 @@ shown opens again. The pages, in the book's order:
   when you leave the page. A custom difficulty's four values are shown in
   grey and set in F1. Easier than Normal, the difficulty's help line says
   that no boss achievements unlock.
+- Auto battle: its mode and its boss battles row, like the page before.
+  Auto battle (for levelling; Attack by default): in a battle, push the C
+  stick (any direction) to turn it on, push it again to take over. While
+  it is on, the party fights by itself with the presses a player would
+  make: Attack = every fighter attacks the enemy under the game's cursor
+  with its main weapon; Repeat = every fighter repeats its last command of
+  the battle (same enemy while it lives, same sub weapons while the Weapon
+  Energy suffices), else attacks. It never uses items, Hyper Mode, Action
+  Triggers or Final Strikes. It stays on from battle to battle and pauses
+  while a fighter has less than 30 % of its life energy, and in boss
+  battles (Boss battles: Continue lets it fight them). A small "AUTO" badge
+  under the command window shows the mode or why it paused.
 - Hints and markers: the dispatch notice, the load recap and the chest
   markers (chest_markers=on: every unopened treasure chest of the area
   shines as a gold diamond on the field minimap and goes once opened; the

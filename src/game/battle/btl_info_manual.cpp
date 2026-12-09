@@ -189,6 +189,8 @@ bool hidden_by_tasks() {
 
 }  // namespace
 
+bool battle_hud_covered() { return hidden_by_tasks(); }
+
 void battle_info_draw(u32 cockpitFlags) {
     const HostConfig& c = host_config();
     const int mode = c.battleInfo;

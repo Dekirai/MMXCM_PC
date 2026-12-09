@@ -22,6 +22,18 @@ s32 xorder_cursor_disp(s32 a1);
 // btl_info_manual.cpp: the port's enemy information (battle_info), drawn by battle_cockpit after its
 // own parts with the frame's cockpit flags; returns at once with the option off
 void battle_info_draw(u32 cockpitFlags);
+// ... and whether a battle menu (b_menu_task and the Z menus), the analyzer, an Action Trigger, a Final
+// Strike or the results are on screen (they cover the top of the screen, and some read the C stick)
+bool battle_hud_covered();
+
+// btl_auto_manual.cpp: auto battle (auto_battle). get_control passes player 1's controller state
+// before the game turns it into g_pad[0]: in battle the C stick turns auto battle on and off, and
+// while it is on the presses of the command input are added (A, X, Y, the D-pad for the target, B to
+// let a Final Strike go). battle_cockpit draws its badge after battle_info_draw. Both return at once
+// with the option off, so the game reads and draws exactly as without it.
+struct PADStatus;
+void battle_auto_pad(PADStatus* status);
+void battle_auto_draw(u32 cockpitFlags);
 
 // btl_difficulty_manual.cpp: the difficulty options (platform/difficulty.h); fixups.py inserts the
 // calls into the translated functions

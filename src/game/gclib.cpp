@@ -1,6 +1,7 @@
 // gclib.o: tasks, draw command queue, controller input, matrix helpers,
 // graphics setup, texture table, file loading and the main heap.
 #include "game/be_check.h"
+#include "game/battle/battle_manual.h"
 #include "game/engine.h"
 #include "game/game.h"
 #include "game/memory.h"
@@ -375,6 +376,9 @@ void get_control(s32 chan) {
 void get_control() {
     PADRead(g_padStatus);
     PADClamp(g_padStatus);
+    // port: auto battle (auto_battle, btl_auto_manual.cpp) reads the C stick in battle and adds the
+    // presses of the command input it chose; nothing with the option off
+    battle_auto_pad(&g_padStatus[0]);
     get_control(0);
     // port: the retail game turns only controller 1 into g_pad[0]; its developers' debug inputs read
     // g_pad[1], which therefore stays empty. The Cheats tab's "Controller 2 debug inputs"

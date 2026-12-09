@@ -84,6 +84,7 @@ struct ScriptEvent {
     u32 duration;
     u16 gba;  // GBA radar buttons (gba::Key bits)
     u16 pad2;  // controller 2's buttons (P2_ names: the developers' debug inputs, debug_controller2)
+    s8 cstickX, cstickY;  // CSTICK:x,y (the C stick: auto battle's toggle)
 };
 std::vector<ScriptEvent> g_script;
 bool g_scriptPad2 = false;  // the script presses controller 2's buttons: it counts as connected
@@ -613,6 +614,8 @@ void compose(int chan, const bool* keys, const PadState* pad, u32 frame, PADStat
                 b |= e.buttons;
                 if (e.stickX) sx = e.stickX;
                 if (e.stickY) sy = e.stickY;
+                if (e.cstickX) cx = e.cstickX;
+                if (e.cstickY) cy = e.cstickY;
             }
         }
     }
@@ -1405,7 +1408,12 @@ void load_script(const std::string& path) {
         std::istringstream parts(what);
         std::string part;
         while (std::getline(parts, part, '+')) {
-            if (part.rfind("STICK:", 0) == 0) {
+            if (part.rfind("CSTICK:", 0) == 0) {
+                int x = 0, y = 0;
+                std::sscanf(part.c_str() + 7, "%d,%d", &x, &y);
+                e.cstickX = static_cast<s8>(x);
+                e.cstickY = static_cast<s8>(y);
+            } else if (part.rfind("STICK:", 0) == 0) {
                 int x = 0, y = 0;
                 std::sscanf(part.c_str() + 6, "%d,%d", &x, &y);
                 e.stickX = static_cast<s8>(x);

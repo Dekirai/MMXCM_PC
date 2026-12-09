@@ -146,9 +146,10 @@ void draw_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), bar_y
 // A change goes into host_config() and is marked for settings.ini (settings::changed) like a
 // change in the F1 menu, so it applies at once; the file is written when the page is left.
 //
-// Two pages of them: "More options" (kOptions: battles, text, encounters, difficulty; the read-only
-// rows of a custom difficulty follow its last row) and "Hints and markers" (kHintOptions: notices,
-// the load recap, the minimap's chest markers). More rows: one entry in either list; a page whose
+// Three pages of them: "More options" (kOptions: battles, text, enemy info and whom it shows,
+// encounters, difficulty; the read-only rows of a custom difficulty follow its last row), "Auto
+// battle" (kAutoOptions: its mode and boss battles) and "Hints and markers" (kHintOptions: notices,
+// the load recap, the minimap's chest markers). More rows: one entry in any list; a page whose
 // bars do not fit at the other pages' step gets closer bars (opt_step, at most nine bars: 34 pixels,
 // 2 between the 32 high bars), and the static_asserts keep the last bar above the help line.
 struct Option {
@@ -355,6 +356,56 @@ const PortText kHelpChests{{"Unopened chests shine gold on the minimap.",
                             "Minikarte: ungeöffnete Truhen leuchten golden."},
                            592};
 
+// auto_battle (off, attack, repeat: btl_auto_manual.cpp); a value between arrows like the enemy info,
+// with a help line per value (the C stick turns it on in battle)
+bool auto_step(int dir) {
+    int& mode = host_config().autoBattle;
+    const int next = std::clamp(mode + dir, 0, 2);
+    if (next == mode) return false;
+    mode = next;
+    return true;
+}
+std::string auto_text() {
+    switch (std::clamp(host_config().autoBattle, 0, 2)) {
+    case 1: return pick("Attack", "Attaque", "Angriff");
+    case 2: return pick("Repeat", "Répéter", "Wiederholen");
+    default: return pick("Off", "Désactivé", "Aus");
+    }
+}
+const PortText kOptAuto{{"Mode", "Mode", "Modus"}, 184};
+const PortText kHelpAutoOff{{"Choose a mode, then press {C} in a battle.",
+                             "Choisissez un mode, puis {C} en combat.",
+                             "Modus wählen, dann im Kampf {C} drücken."},
+                            592};
+const PortText kHelpAutoAttack{{"{C} in battle: all attack the enemy at the cursor.",
+                                "{C} en combat : tous attaquent l'ennemi visé.",
+                                "{C} im Kampf: alle greifen den Gegner am Cursor an."},
+                               592};
+const PortText kHelpAutoRepeat{{"{C} in battle: all repeat their last command.",
+                                "{C} en combat : chacun répète sa dernière action.",
+                                "{C} im Kampf: jeder wiederholt den letzten Befehl."},
+                               592};
+
+// auto_battle_bosses (pause / continue)
+const PortText kBossPause{{"Pause", "Pause", "Pause"}}, kBossContinue{{"Continue", "Continuer", "Weiter"}};
+const PortText* const kBossChoices[] = {&kBossPause, &kBossContinue};
+int bosses_get() { return host_config().autoBattleBosses ? 1 : 0; }
+bool bosses_step(int dir) {
+    const bool on = dir > 0;
+    if (on == host_config().autoBattleBosses) return false;
+    host_config().autoBattleBosses = on;
+    return true;
+}
+const PortText kOptBosses{{"Boss battles", "Combats boss", "Bosskämpfe"}, 184};
+const PortText kHelpBossPause{{"Auto battle pauses for bosses and below 30 % LE.",
+                               "Pause contre les boss et sous 30 % d'EV.",
+                               "Pausiert bei Bossen und unter 30 % LE."},
+                              592};
+const PortText kHelpBossContinue{{"Auto battle fights bosses, pauses below 30 % LE.",
+                                  "Combat auto contre les boss, pause sous 30 % d'EV.",
+                                  "Kämpft auch gegen Bosse, Pause unter 30 % LE."},
+                                 592};
+
 const Option kOptions[] = {
     {&kOptBattle, &kHelpBattle, "battle_speed", kBattleChoices, 4, battle_get, battle_step, nullptr},
     {&kOptText, &kHelpText, "text_speed", kTextChoices, 3, text_get, text_step, nullptr},
@@ -363,12 +414,17 @@ const Option kOptions[] = {
     {&kOptRate, &kHelpRate, "encounter_rate", nullptr, 0, nullptr, rate_step, rate_text},
     {&kOptLevel, &kHelpLevel, "difficulty", nullptr, 0, nullptr, difficulty_step, difficulty_text},
 };
+const Option kAutoOptions[] = {
+    {&kOptAuto, &kHelpAutoAttack, "auto_battle", nullptr, 0, nullptr, auto_step, auto_text},
+    {&kOptBosses, &kHelpBossPause, "auto_battle_bosses", kBossChoices, 2, bosses_get, bosses_step, nullptr},
+};
 const Option kHintOptions[] = {
     {&kOptNotify, &kHelpNotify, "dispatch_notify", kOnOff, 2, notify_get, notify_step, nullptr},
     {&kOptRecap, &kHelpRecap, "load_recap", kOnOff, 2, recap_get, recap_step, nullptr},
     {&kOptChests, &kHelpChests, "chest_markers", kOnOff, 2, chests_get, chests_step, nullptr},
 };
 constexpr int kOptionCount = static_cast<int>(sizeof(kOptions) / sizeof(kOptions[0]));
+constexpr int kAutoCount = static_cast<int>(sizeof(kAutoOptions) / sizeof(kAutoOptions[0]));
 constexpr int kHintCount = static_cast<int>(sizeof(kHintOptions) / sizeof(kHintOptions[0]));
 constexpr int kMaxOptionRows = 9;
 
@@ -377,6 +433,7 @@ constexpr int kMaxOptionRows = 9;
 constexpr s16 opt_step(int bars) { return bars <= 8 ? kBarStep : 34; }
 constexpr bool opt_fits(int bars) { return bars <= kMaxOptionRows && kBarY + opt_step(bars) * (bars - 1) + 32 < kNoteY; }
 static_assert(opt_fits(kOptionCount + 2), "the options page's bars reach its help line");
+static_assert(opt_fits(kAutoCount), "the auto battle page's bars reach its help line");
 static_assert(opt_fits(kHintCount), "the hints page's bars reach its help line");
 
 // One page of option rows: its list, whether a custom difficulty's rows follow it, its cursor (kept
@@ -391,6 +448,7 @@ struct OptionPage {
     s16 y(int r) const { return static_cast<s16>(kBarY + step() * r); }
 };
 OptionPage g_gameOptions{kOptions, kOptionCount, true, 0, {}};
+OptionPage g_autoOptions{kAutoOptions, kAutoCount, false, 0, {}};
 OptionPage g_hintOptions{kHintOptions, kHintCount, false, 0, {}};
 void draw_opt_bar(s16 y, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), y, 622, 0xFFFFFFFF, 18, 5, nullptr); }
 
@@ -475,6 +533,10 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
         else if (easier) help = &kHelpEasier;
     } else if (cur.step == info_step && c.battleInfo == 2) {
         help = &kHelpInfoFull;
+    } else if (cur.step == auto_step) {
+        help = c.autoBattle <= 0 ? &kHelpAutoOff : c.autoBattle == 2 ? &kHelpAutoRepeat : &kHelpAutoAttack;
+    } else if (cur.step == bosses_step && c.autoBattleBosses) {
+        help = &kHelpBossContinue;
     }
     disp_port_text(24, kNoteY, *help);
 }
@@ -508,9 +570,12 @@ void options_leave() {
 }
 
 const PortText kOptionsTitle{{"More options", "Autres options", "Weitere Optionen"}, 500};
+const PortText kAutoTitle{{"Auto battle", "Combat auto", "Auto-Kampf"}, 500};
 const PortText kHintsTitle{{"Hints and markers", "Aides et repères", "Hinweise und Markierungen"}, 500};
 void options_draw(u8* w, s16 dx) { draw_options(g_gameOptions, w, dx); }
 void options_input(u8* w) { input_options(g_gameOptions, w); }
+void auto_draw(u8* w, s16 dx) { draw_options(g_autoOptions, w, dx); }
+void auto_input(u8* w) { input_options(g_autoOptions, w); }
 void hints_draw(u8* w, s16 dx) { draw_options(g_hintOptions, w, dx); }
 void hints_input(u8* w) { input_options(g_hintOptions, w); }
 
@@ -1026,6 +1091,7 @@ const Page kPages[] = {
     {&kSaveSlotsTitle, save_slots_draw, save_slots_input, nullptr, save_slots_leave, true,
      save_slots_back},  // pause_ext_slots_manual.cpp
     {&kOptionsTitle, options_draw, options_input, nullptr, options_leave},
+    {&kAutoTitle, auto_draw, auto_input, nullptr, options_leave},
     {&kHintsTitle, hints_draw, hints_input, nullptr, options_leave},
     {&checklist_title(), checklist_draw, checklist_input, nullptr, checklist_leave, false,
      checklist_back},  // pause_ext_checklist_manual.cpp

@@ -541,8 +541,8 @@ none of them changes how the game plays:
   Extras ("Bonus" in French), with pages of the port inside the game's own
   menu: the game's windows, font and button icons, in the game's language.
   It opens and closes like the game's own pages: it slides in, L and R
-  turn its pages ("{L}/{R}: Page 2/12" at the bottom right, wrapping from
-  the last page to the first; 13 pages in a randomized game), B goes back
+  turn its pages ("{L}/{R}: Page 2/13" at the bottom right, wrapping from
+  the last page to the first; 14 pages in a randomized game), B goes back
   to the list (the cursor stays on Extras; from an area's pickups in the
   checklist, an enemy's details in the enemy lexicon or the randomizer's
   spoilers, B goes back a step first) and Y closes the menu (on the
@@ -582,6 +582,35 @@ none of them changes how the game plays:
     difficulty its four values are shown below in grey: they are set in
     F1. Easier than Normal (enemy life energy or damage below 100 %), the
     difficulty's help line says that no boss achievements unlock.
+  - **Auto battle**: its mode and its boss battles row (only here and in
+    `settings.ini`), rows like the page before.
+    Auto battle (`auto_battle` = `off`, `attack`, `repeat`; `attack` by
+    default, off in automated runs unless `--auto-battle`) is for
+    levelling: in a battle, a push of the C stick (any direction) turns it
+    on (the game's decide sound) and the next push off again (its cancel
+    sound); it stays on from battle to battle until it is turned off (not
+    across a restart). While it is on, every party member's command input
+    is answered with the presses a player would make, one every third
+    frame: `attack` presses A, the main weapon's normal attack on the enemy
+    under the game's cursor (the game puts it on the first living enemy, so
+    the party fights one enemy at a time); `repeat` gives each fighter its
+    last command of this battle again (the player's as well as auto
+    battle's): the cursor goes back to the enemy it attacked while that
+    one lives (else it stays on the game's choice), the sub weapons it
+    fired go again while they are offered and the Weapon Energy suffices,
+    then A; a turn that ended in anything else, and a fighter's first turn,
+    become a normal attack. Auto battle never uses items, never starts
+    Hyper Mode, never presses an Action Trigger's or a Final Strike's
+    timed buttons, and lets an offered Final Strike go (B). It pauses (and
+    presses nothing) while a fighter on the field has less than 30 % of its
+    life energy, and in boss battles unless the row Boss battles
+    (`auto_battle_bosses` = `pause` / `continue`) says Continue. A small
+    badge under the left end of the command navigator shows the C stick's
+    glyph and "AUTO": green with the mode while it runs, orange with the
+    reason of a pause ("LE < 30 %", "Boss battle"), grey in a command input
+    while it is off. Turning it off in the middle of a turn hands that turn
+    to the player at once. `mmxcm.log` names every choice
+    (`auto battle [frame N]: X: attack on Preon Gunner (unit 3, id 1)`).
   - **Hints and markers**: the dispatch notice (as in the Game tab), the
     load recap and the chest markers (both only here and in
     `settings.ini`), rows like the page before. Chest markers
@@ -1507,10 +1536,11 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--frames N` | quit after N frames (such runs keep the window hidden and the sound off) |
 | `--show`, `--hidden` | show the window of a `--frames` run / hide any run |
 | `--turbo` | run without frame pacing |
-| `--input FILE` | play a recorded input script (`FRAME BUTTON DURATION` per line; `GBA_A`, `GBA_B`, `GBA_L`, `GBA_R` press the GBA radar's buttons; `P2_` before a button name (`P2_A`, `P2_R`...) presses it on controller 2, which then counts as connected: the game reads it only with `debug_controller2=on`) |
+| `--input FILE` | play a recorded input script (`FRAME BUTTON DURATION` per line; `GBA_A`, `GBA_B`, `GBA_L`, `GBA_R` press the GBA radar's buttons; `P2_` before a button name (`P2_A`, `P2_R`...) presses it on controller 2, which then counts as connected: the game reads it only with `debug_controller2=on`; `STICK:x,y` and `CSTICK:x,y` tilt the control stick and the C stick, -100..100 each, y up positive) |
 | `--shot-every N`, `--shot-from N`, `--screenshot FILE` | write screenshots (to `shots/`; `--shot-from` skips the frames before N) |
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--list-music` | print the song ids for music packs with their names and where they play, and quit |
+| `--auto-battle MODE`, `--auto-battle-bosses MODE` | test switches: `auto_battle` (`off`, `attack`, `repeat`) and `auto_battle_bosses` (`pause`, `continue`) for this run; automated runs keep auto battle off without the first. It still waits for a push of the C stick (`CSTICK:x,y` in an `--input` script) |
 | `--battle-info MODE` | test switch: `battle_info` (`off`, `hp`, `full`) for this run; automated runs keep `off` without it. A `save/lexicon.json` in the run folder decides which enemies `full` shows as known |
 | `--battle-info-enemies WHO` | test switch: `battle_info_enemies` (`target`, `all`) for this run; automated runs keep `target` without it |
 | `--pause-extras` | test switch: the field menu's Extras entry (`pause_menu_extras=on`) in this run; automated runs (`--frames`, `--input`, `--turbo` ...) keep the original field menu without it |
