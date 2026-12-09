@@ -681,6 +681,12 @@ const Entry kEntries[] = {
          static const char* const names[] = {"off", "hp", "full"};
          return std::string(names[std::clamp(c.battleInfo, 0, 2)]);
      }},
+    {{"battle_info_enemies", "target",
+      "Which enemies the enemy info shows: target (only the one the party aims at: while a command is chosen and "
+      "while it plays) or all (every enemy, at half the size). Also on the field menu's Extras page More options.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"target", "all"}, c.battleInfoAll); },
+     [](const HostConfig& c) { return std::string(c.battleInfoAll ? "all" : "target"); }},
     {{"pause_menu_extras", "on",
       "The field menu (Y) gets an Extras entry at the end of its list with the port's own pages, in the game's "
       "look and language: on or off (the original menu). Applies the next time the menu opens.",

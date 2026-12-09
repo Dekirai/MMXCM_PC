@@ -100,6 +100,9 @@ struct HostConfig {
     // Enemy info in battles (btl_info_manual.cpp): 0 off, 1 life energy, 2 life energy and the weak points of
     // enemies defeated before (the lexicon's counts); a menu key, so automated runs keep 0 unless --battle-info.
     int battleInfo = 0;
+    // Which enemies it shows: 0 the one the party aims at (the game's target), 1 all of them, at half size;
+    // a menu key (automated runs keep 0 unless --battle-info-enemies).
+    int battleInfoAll = 0;
     // The field menu's Extras entry (pause_ext_manual.cpp); off in automated runs but --pause-extras.
     bool pauseMenuExtras = true;
     // A small window with the chapter, the place and the next objective after a save was loaded

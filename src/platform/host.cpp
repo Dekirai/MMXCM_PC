@@ -2343,6 +2343,7 @@ int main(int argc, char** argv) {
         else if (a == "--objective-log") g_config.objectiveLog = true;
         else if (a == "--checklist-log") g_config.checklistLog = true;
         else if (a == "--battle-info") optionSwitches.emplace_back("battle_info", next());
+        else if (a == "--battle-info-enemies") optionSwitches.emplace_back("battle_info_enemies", next());
         // test switches for the encounter rate and the difficulty (as the settings keys)
         else if (a == "--encounter-rate") optionSwitches.emplace_back("encounter_rate", next());
         else if (a == "--difficulty") optionSwitches.emplace_back("difficulty", next());

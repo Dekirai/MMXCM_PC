@@ -3,6 +3,11 @@
 // once a frame after its own parts; with the option off it returns before it reads anything, so the game
 // draws exactly as without it.
 //
+// Which enemies (battle_info_enemies): target, only the one the order bar marks while a party member's
+// command is chosen (battle work +1921552, which the game sets to -1 once the command plays; the last one
+// stays until the next, so the bar shows the damage, but not past 2 seconds without a draw: an Action
+// Trigger, the results, the next battle); or all of them, each row at half the size (kLookAll).
+//
 // What it shows, per enemy unit that is present and alive (units 3..6 of the battle work, 43896 bytes
 // each: +0 bit 0 present, +2 enemy id, +336 life energy, +344 its maximum, +72..+80 its position and
 // +84..+92 the offset of its mark point): a small row on the floor right under the enemy's feet
@@ -56,13 +61,24 @@ constexpr int kCmdBudget = 480;
 
 constexpr s32 kTop = 54;                    // below the band of the enemy's action name (y 20..50)
 constexpr s32 kBottom = 336;                // above the party status panel (it starts at y 345)
-constexpr s32 kBelow = 6;                   // the row's top below the enemy's feet
-constexpr s16 kFont = 12;                   // the size of every text
-constexpr s32 kRow = 12;                    // the bar and the value
-constexpr s32 kLine = 13;                   // full's line below them
-constexpr s32 kBar = 48;                    // the life energy bar's length
-constexpr s32 kValueGap = 4;                // between the bar and the value
-constexpr s32 kRoom = 200;                  // the widest full's line gets
+constexpr s16 kFont = 12;                   // the text size of the target's row (the width check's)
+constexpr s32 kRoom = 320;                  // the widest full's line gets at kFont (half the picture)
+constexpr u32 kTargetMark = 1921552u;       // battle work: the order bar's target (3..6 an enemy, else -1)
+constexpr u32 kHoldFrames = 120;            // the last target stays while the info was drawn this recently
+
+// The row's measures: the target's (battle_info_enemies=target) and half of them for every enemy (all).
+struct Look {
+    s16 font;      // the value's and the line's text size
+    s32 below;     // the row's top below the enemy's feet
+    s32 row;       // the bar and the value
+    s32 line;      // full's line below them
+    s32 bar;       // the life energy bar's length
+    s32 gap;       // between the bar and the value
+    s32 trackTop, trackBottom, fillTop, fillBottom;  // the bar's empty part and its fill, from the row's top
+    s32 padX, padY;                                  // the backdrop around the row
+};
+constexpr Look kLookTarget{12, 6, 12, 13, 48, 4, 4, 9, 5, 8, 2, 1};
+constexpr Look kLookAll{6, 3, 6, 7, 24, 2, 2, 5, 3, 4, 1, 1};
 constexpr s16 kPrioBack = 9, kPrioTrack = 8, kPrioFront = 7;
 constexpr u32 kBackColor = 0x00081C80u;     // dark blue, translucent
 constexpr u32 kTrackColor = 0x26324CFFu;  // the bar's empty part
@@ -88,9 +104,9 @@ std::string caption(int index, const Words& fallback, int lang) {
     return n.empty() ? word(fallback, lang) : n;
 }
 
-s32 text_width(const std::string& utf8) {
+s32 text_width(const std::string& utf8, s16 font = kFont) {
     const std::vector<u16> c = game_text::encode(utf8);
-    return codes_width(c.data(), static_cast<s32>(c.size()), kFont);
+    return codes_width(c.data(), static_cast<s32>(c.size()), font);
 }
 
 // The line below the bar for enemy `id` in language `lang` (battle_info=full): the elements whose factor
@@ -155,9 +171,12 @@ struct Slot {
     u32 frame = 0;  // host frame of the last draw
     PortLine value, line;
     s32 max = -1;        // the maximum valueWidth was measured for
+    s16 font = 0;        // and the text size
     s32 valueWidth = 0;  // width of the maximum (the value never gets wider, so the row does not move)
 };
 Slot g_slots[4];
+int g_target = -1;       // the enemy unit (3..6) aimed at last (battle_info_enemies=target)
+u32 g_lastDraw = 0;      // host frame of the last draw
 
 bool hidden_by_tasks() {
     static const TaskFunc kTasks[] = {b_menu_task,     b_menu_z_sub_tank_task, b_menu_z_item_task, b_menu_z_hyper_task,
@@ -180,7 +199,8 @@ bool hidden_by_tasks() {
 }  // namespace
 
 void battle_info_draw(u32 cockpitFlags) {
-    const int mode = host_config().battleInfo;
+    const HostConfig& c = host_config();
+    const int mode = c.battleInfo;
     if (mode <= 0) return;
     const u32 work = static_cast<u32>(G<s32>(kBattleWork));
     if (!work || !(cockpitFlags & 1) || (cockpitFlags & 8) || !(mem<u32>(work + kHudBits) & 4)) return;
@@ -188,6 +208,17 @@ void battle_info_draw(u32 cockpitFlags) {
 
     const int lang = port_language();
     const u32 now = host_frame_count();
+    // target: the enemy the order bar marks while a party member's command is chosen (+1921552, -1 once
+    // it plays); the last one stays while the command plays and until the next one (the bar shows the
+    // damage), but not past a gap in the drawing (an Action Trigger, the results, the next battle)
+    const bool all = c.battleInfoAll != 0;
+    const Look& look = all ? kLookAll : kLookTarget;
+    if (now - g_lastDraw > kHoldFrames) g_target = -1;
+    g_lastDraw = now;
+    const s32 mark = mem<s32>(work + kTargetMark);
+    if (mark >= 3 && mark <= 6) g_target = mark;
+    if (!all && g_target < 0) return;
+
     struct Box {
         s32 x0, y0, x1, y1;
     };
@@ -195,6 +226,7 @@ void battle_info_draw(u32 cockpitFlags) {
     int placedCount = 0;
     const s32 edge = hud_edge(kHudNone);  // (over the enemies: follows the 3D picture like the game's marks)
     for (int i = 0; i < 4; ++i) {
+        if (!all && 3 + i != g_target) continue;
         if (mem<u16>(kCmdCount) + 5 > kCmdBudget) break;
         const u32 u = work + kUnitSize * static_cast<u32>(3 + i);
         const int id = mem<s16>(u + 2);
@@ -218,9 +250,10 @@ void battle_info_draw(u32 cockpitFlags) {
             s.shown += step;
         }
         s.value.set(std::to_string(s.shown));
-        if (s.max != max) {
+        if (s.max != max || s.font != look.font) {
             s.max = max;
-            s.valueWidth = text_width(std::to_string(max));
+            s.font = look.font;
+            s.valueWidth = text_width(std::to_string(max), look.font);
         }
         const std::string* line = nullptr;
         if (mode >= 2) {
@@ -228,40 +261,45 @@ void battle_info_draw(u32 cockpitFlags) {
             if (!l.empty()) line = &l[0];
         }
         if (line) s.line.set(*line);
-        const s32 lineWidth = line ? codes_width(s.line.codes, s.line.count, kFont) : 0;
+        const s32 lineWidth = line ? codes_width(s.line.codes, s.line.count, look.font) : 0;
 
-        // a row centred under the enemy's feet: the short bar, the value
-        // beside it, full's line below; kept inside the picture and off the party status panel, and moved
-        // down past an entry already placed there (two enemies one behind the other)
-        const s32 w = kBar + kValueGap + s.valueWidth;
-        const s32 h = kRow + (line ? kLine : 0);
+        // a row centred under the enemy's feet: the short bar, the value beside it, full's line below; kept
+        // inside the picture and off the party status panel, and moved down past a row already placed there
+        // (two enemies one behind the other)
+        const s32 w = look.bar + look.gap + s.valueWidth;
+        const s32 h = look.row + (line ? look.line : 0);
         s32 x0 = static_cast<s32>(sx) - w / 2;
-        s32 y0 = std::clamp(static_cast<s32>(sy) + kBelow, kTop, kBottom - h);
+        s32 y0 = std::clamp(static_cast<s32>(sy) + look.below, kTop, kBottom - h);
+        const auto left = [&](s32 x) { return std::min(x, x + w / 2 - lineWidth / 2); };
+        const auto right = [&](s32 x) { return std::max(x + w, x + w / 2 + lineWidth / 2); };
         for (int pass = 0; pass < 4; ++pass) {
             bool moved = false;
             for (int k = 0; k < placedCount; ++k) {
                 const Box& b = placed[k];
-                const s32 lx0 = std::min(x0, x0 + w / 2 - lineWidth / 2), lx1 = std::max(x0 + w, x0 + w / 2 + lineWidth / 2);
-                if (lx0 < b.x1 && lx1 > b.x0 && y0 < b.y1 && y0 + h > b.y0) {
-                    y0 = b.y1 + 2;
+                if (left(x0) < b.x1 && right(x0) > b.x0 && y0 < b.y1 && y0 + h > b.y0) {
+                    y0 = b.y1 + 1;
                     moved = true;
                 }
             }
             if (!moved) break;
         }
-        placed[placedCount++] = {std::min(x0, x0 + w / 2 - lineWidth / 2), y0, std::max(x0 + w, x0 + w / 2 + lineWidth / 2),
-                                 y0 + h};
+        placed[placedCount++] = {left(x0), y0, right(x0), y0 + h};
 
         const s16 X = static_cast<s16>(x0), Y = static_cast<s16>(y0);
-        disp_panel(X - 2, Y - 1, static_cast<s16>(X + w + 2), static_cast<s16>(Y + kRow), kBackColor, 18, kPrioBack);
-        disp_panel(X, Y + 4, static_cast<s16>(X + kBar), Y + 9, kTrackColor, 18, kPrioTrack);
-        const s32 fill = static_cast<s32>(static_cast<s64>(kBar - 2) * std::clamp(s.shown, 0, max) / max);
+        disp_panel(static_cast<s16>(X - look.padX), static_cast<s16>(Y - look.padY), static_cast<s16>(X + w + look.padX),
+                   static_cast<s16>(Y + look.row), kBackColor, 18, kPrioBack);
+        disp_panel(X, static_cast<s16>(Y + look.trackTop), static_cast<s16>(X + look.bar),
+                   static_cast<s16>(Y + look.trackBottom), kTrackColor, 18, kPrioTrack);
+        const s32 fill = static_cast<s32>(static_cast<s64>(look.bar - 2) * std::clamp(s.shown, 0, max) / max);
         const u32 color = s.shown * 4 <= max ? kRed : s.shown * 2 <= max ? kYellow : kGreen;
-        if (fill > 0) disp_panel(X + 1, Y + 5, static_cast<s16>(X + 1 + fill), Y + 8, color, 18, kPrioFront);
+        if (fill > 0)
+            disp_panel(static_cast<s16>(X + 1), static_cast<s16>(Y + look.fillTop), static_cast<s16>(X + 1 + fill),
+                       static_cast<s16>(Y + look.fillBottom), color, 18, kPrioFront);
         const s16 textColor = s.shown * 4 <= max ? 2 : s.shown * 2 <= max ? 1 : 0;
-        disp_port_line(static_cast<s16>(X + w), Y, s.value, textColor, kPrioFront, kFont, TextAlign::kRight);
-        if (line) disp_port_line(static_cast<s16>(X + w / 2), static_cast<s16>(Y + kRow), s.line, 0, kPrioFront, kFont,
-                                 TextAlign::kCenter);
+        disp_port_line(static_cast<s16>(X + w), Y, s.value, textColor, kPrioFront, look.font, TextAlign::kRight);
+        if (line)
+            disp_port_line(static_cast<s16>(X + w / 2), static_cast<s16>(Y + look.row), s.line, 0, kPrioFront, look.font,
+                           TextAlign::kCenter);
     }
     hud_edge(edge);
 }

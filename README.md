@@ -482,7 +482,11 @@ none of them changes how the game plays:
   page is complete sooner, so a recorded input plays differently.
 - Enemy info (`battle_info` = `off`, `hp`, `full`; off by default; also on
   the field menu's Extras page More options): a small row on the floor under
-  each enemy's feet, in the game's font: a short life energy bar (green,
+  an enemy's feet, in the game's font. Which enemies: `battle_info_enemies`
+  (Info for in the Extras page, Enemy info for in F1) `target` (default:
+  only the enemy you aim at, while you choose a command and while it plays,
+  until the next command) or `all` (every enemy, each row half the size).
+  The row: a short life energy bar (green,
   yellow below half, red below a quarter) and the value, which moves towards
   a new value as the party status panel's does. The value is the battle's
   own: the difficulty's enemy life energy and the cheats (one-hit kills, the
@@ -1482,6 +1486,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--list-music` | print the song ids for music packs with their names and where they play, and quit |
 | `--battle-info MODE` | test switch: `battle_info` (`off`, `hp`, `full`) for this run; automated runs keep `off` without it. A `save/lexicon.json` in the run folder decides which enemies `full` shows as known |
+| `--battle-info-enemies WHO` | test switch: `battle_info_enemies` (`target`, `all`) for this run; automated runs keep `target` without it |
 | `--pause-extras` | test switch: the field menu's Extras entry (`pause_menu_extras=on`) in this run; automated runs (`--frames`, `--input`, `--turbo` ...) keep the original field menu without it |
 | `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
 | `--chest-markers` | test switch: the chest markers on the field minimap (`chest_markers=on`) in this run; automated runs draw none without it |

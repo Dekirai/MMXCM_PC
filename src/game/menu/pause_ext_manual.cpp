@@ -205,6 +205,17 @@ std::string info_text() {
     }
 }
 
+// battle_info_enemies (target / all: btl_info_manual.cpp)
+const PortText kWhoTarget{{"Target", "Cible", "Ziel"}}, kWhoAll{{"All", "Tous", "Alle"}};
+const PortText* const kWhoChoices[] = {&kWhoTarget, &kWhoAll};
+int who_get() { return host_config().battleInfoAll ? 1 : 0; }
+bool who_step(int dir) {
+    const int all = dir > 0 ? 1 : 0;
+    if (all == host_config().battleInfoAll) return false;
+    host_config().battleInfoAll = all;
+    return true;
+}
+
 // encounter_rate: the F1 menu's steps; a value of settings.ini between two steps moves to the next one
 constexpr int kRates[] = {0, 25, 50, 75, 100, 125, 150, 175, 200};
 constexpr int kRateCount = static_cast<int>(sizeof(kRates) / sizeof(kRates[0]));
@@ -276,6 +287,7 @@ bool recap_step(int dir) {
 const PortText kOptBattle{{"Battle speed", "Vitesse combat", "Kampftempo"}, 184};
 const PortText kOptText{{"Text speed", "Vitesse texte", "Texttempo"}, 184};
 const PortText kOptInfo{{"Enemy info", "Infos ennemis", "Gegner-Infos"}, 184};
+const PortText kOptWho{{"Info for", "Infos pour", "Infos für"}, 184};
 const PortText kOptRate{{"Encounters", "Rencontres", "Zufallskämpfe"}, 184};
 const PortText kOptLevel{{"Difficulty", "Difficulté", "Schwierigkeit"}, 184};
 const PortText kOptNotify{{"Dispatch notice", "Alerte mission", "Einsatz-Hinweis"}, 184};
@@ -287,9 +299,13 @@ const PortText kHelpBattle{{"How fast battles run. Action Triggers stay at 1x.",
 const PortText kHelpText{{"How fast message windows write their text.", "Vitesse d'écriture des messages.",
                           "Wie schnell Nachrichten geschrieben werden."},
                          592};
-const PortText kHelpInfo{{"Shown under each enemy in battles.", "Affichées sous chaque ennemi en combat.",
-                          "Im Kampf unter jedem Gegner angezeigt."},
+const PortText kHelpInfo{{"Shown under the enemies in battles.", "Affichées sous les ennemis en combat.",
+                          "Im Kampf unter den Gegnern angezeigt."},
                          592};
+const PortText kHelpWho{{"Target: the enemy aimed at. All: all, smaller.",
+                         "Cible : l'ennemi visé. Tous : tous, en petit.",
+                         "Ziel: anvisierter Gegner. Alle: alle, kleiner."},
+                        592};
 // (battle_info=full shows ??? for enemy types never defeated: the enemy lexicon's count)
 const PortText kHelpInfoFull{{"Weak points: only enemies defeated before.",
                               "Faiblesses : ennemis déjà vaincus seulement.",
@@ -341,6 +357,7 @@ const Option kOptions[] = {
     {&kOptBattle, &kHelpBattle, "battle_speed", kBattleChoices, 4, battle_get, battle_step, nullptr},
     {&kOptText, &kHelpText, "text_speed", kTextChoices, 3, text_get, text_step, nullptr},
     {&kOptInfo, &kHelpInfo, "battle_info", nullptr, 0, nullptr, info_step, info_text},
+    {&kOptWho, &kHelpWho, "battle_info_enemies", kWhoChoices, 2, who_get, who_step, nullptr},
     {&kOptRate, &kHelpRate, "encounter_rate", nullptr, 0, nullptr, rate_step, rate_text},
     {&kOptLevel, &kHelpLevel, "difficulty", nullptr, 0, nullptr, difficulty_step, difficulty_text},
 };

@@ -2081,13 +2081,15 @@ info row (`battle_info`, the third row, as in F1 Gameplay) is an arrow
 value (`info_step` / `info_text`: Off, Life energy, LE and weak points),
 since its names are too wide for three choice boxes in German and French;
 at `full` its help line says that weak points show only for enemies
-defeated before (`kHelpInfoFull`). The change applies from the next
+defeated before (`kHelpInfoFull`). The fourth row, Info for
+(`battle_info_enemies`), is two choice boxes (`who_get` / `who_step`:
+Target, All). The change applies from the next
 battle frame (`battle_info_draw` reads `host_config()` each frame). A new
 row is one entry of `kOptions` or `kHintOptions` (each row keeps its
 `settings.ini` key, so moving one between the pages changes nothing
 saved). A page draws its bars the other pages' 37 apart while they fit
-above the help line (y 380, eight bars; the first page's five rows and two
-custom bars make seven), else 34 (`opt_step`, 2 pixels between the 32
+above the help line (y 380, eight bars; the first page's six rows and two
+custom bars make eight), else 34 (`opt_step`, 2 pixels between the 32
 high bars, nine at most); `static_assert`s check both pages, and the
 first page counts the custom bars whether shown or not, so no row moves
 when the difficulty becomes custom. The two pages were one until the
@@ -2542,7 +2544,9 @@ game memory is touched, so the bit-identity runs stay as they were.
 
 `battle_info` (`off` / `hp` / `full`, off by default and in automated runs
 unless `--battle-info`; F1 Gameplay, "Enemy info", and the field menu's
-Extras page More options) draws enemy information
+Extras page More options) draws enemy information, for the enemies that
+`battle_info_enemies` picks (`target`, the default, or `all`; F1 "Enemy
+info for", the Extras page's Info for; `--battle-info-enemies`),
 in the game's own draw commands: `battle_cockpit` (`btl_cockpit_manual.cpp`,
 hand code, so no `HOOKS` entry) calls `battle_info_draw(cockpit flags)`
 (`battle/btl_info_manual.cpp`) after its own parts; with the option off it
@@ -2553,14 +2557,27 @@ timer use the top left (cockpit flag 8), and not while a task of
 `b_menu_task`, the three Z menus, `b_analyzer_task` / `b_z_analyzer_task`,
 `battle_result`, `pl00_act_trg` ... `pl09_act_trg` or `b_final_strike` is in
 the task list (the battle menus' window and help line cover the left side
-and the top). Each enemy unit (3..6: +0 bit 0 present, +2 enemy id,
+and the top).
+
+`target` shows one row: the enemy unit the order bar marks while a party
+member's command is chosen (battle work +1921552, which `b_player_turn` /
+`b_menu` / `b_player_chg` set from the target +614716 and set to -1 once
+the command plays; `disp_xorder` lights that unit's order panel). The last
+marked enemy stays (`g_target`) while the command plays, so the bar shows
+the damage, and through the enemies' turns until the next mark, but not
+past 2 seconds without a draw (an Action Trigger, the results, the next
+battle): before a battle's first command no row is drawn. `all` shows a
+row for every enemy at half the size (`kLookAll`: 24 px bar, 6 px text,
+rows 6 and 7 high, against `kLookTarget`'s 48 px, 12 px, 12 and 13).
+
+Each enemy unit (3..6: +0 bit 0 present, +2 enemy id,
 +336 / +344 life energy and maximum, +72..+80 position) that is present and
 alive gets a small row on the floor right under its feet: `b_get2d_adr` of
 its position (the game's marks and its own gauge during a Final Strike,
 `disp_fs`, use the mark point +84..+92 on the body), the row's top 6 below
 it, drawn untagged (`hud_edge(kHudNone)`, like the game's marks over the
-fighters, so it follows the 3D picture in every widescreen mode). The row:
-a faint `disp_panel` (prio 9), a 48 px bar (track prio 8, fill prio 7: the
+fighters, so it follows the 3D picture in every widescreen mode). The row
+(the target's measures): a faint `disp_panel` (prio 9), a 48 px bar (track prio 8, fill prio 7: the
 colours of `disp_data`'s Weapon Energy, 0x1FCB3A green, 0xE5DA12 yellow at
 half, 0xFF2B6C below a quarter) and the value beside it at 12 px (its room
 measured on the maximum, so nothing moves while the value counts down). No
@@ -2582,7 +2599,8 @@ lexicon's page: under every enemy they were too much. The element words are
 the game's (`namcap` 9..11 Fire / Water / Thunder; Feu / Eau / Foudre;
 Feuer / Wasser / Donner), "Absorbs" / "Absorbe :" / "Absorbiert" our own.
 The first build checks the longest line in all three languages against
-200 px (`battle info: its longest line N px of 200` in `mmxcm.log`). Enemy
+320 px at 12 px text (`battle info: its longest line N px of 320` in
+`mmxcm.log`). Enemy
 types with no defeat in `save/lexicon.json` (`lexicon::defeated`) show
 "???"; the line is built once per enemy, language and known state.
 

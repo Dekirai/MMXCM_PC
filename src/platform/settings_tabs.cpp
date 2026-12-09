@@ -786,6 +786,11 @@ void draw_gameplay() {
         row("Enemy info", infoTip);
         static const char* const infoModes[] = {"Off", "Life energy", "Life energy and weak points"};
         if (combo("##battleinfo", c.battleInfo, infoModes, 3, infoTip)) settings::changed("battle_info");
+        const char* whoTip = "Which enemies the enemy info shows. Target: only the enemy the party aims at, while "
+                             "a command is chosen and while it plays. All: every enemy, at half the size.";
+        row("Enemy info for", whoTip);
+        static const char* const whoModes[] = {"Target", "All enemies (smaller)"};
+        if (combo("##battleinfowho", c.battleInfoAll, whoModes, 2, whoTip)) settings::changed("battle_info_enemies");
         ImGui::EndTable();
     }
 
@@ -955,7 +960,7 @@ void draw_gameplay() {
 }
 
 void reset_gameplay() {
-    reset_keys({"battle_speed", "text_speed", "battle_info", "encounter_rate", "difficulty", "enemy_hp", "enemy_damage", "exp",
+    reset_keys({"battle_speed", "text_speed", "battle_info", "battle_info_enemies", "encounter_rate", "difficulty", "enemy_hp", "enemy_damage", "exp",
                 "zenny", "ff_mode", "ff_speed", "pause_on_focus_loss", "pause_menu_extras", "autosave",
                 "autosave_interval", "quick_load_position", "screenshot_folder", "screenshot_43", "show_fps",
                 "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",
