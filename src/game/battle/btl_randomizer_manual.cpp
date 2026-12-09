@@ -4,10 +4,12 @@
 // brings its tables back; any other save gets the original tables. It only changes the treasure
 // box, shop and price tables in main.dol's data, never the loaded data itself. The achievements'
 // cheat lock looks the save up too (a save made in a game with a cheat marks the loaded game); it
-// only reads. The load recap (objective_manual.cpp) is armed here as well, and the equipment sets
-// (platform/equip_sets.h) of the save are looked up.
+// only reads. The load recap (objective_manual.cpp) is armed here as well, the equipment sets
+// (platform/equip_sets.h) of the save are looked up, and auto battle (btl_auto_manual.cpp) turns
+// itself off.
 #include "game/battle/battle.h"
 
+#include "game/battle/battle_manual.h"
 #include "game/menu/menu_manual.h"
 #include "platform/achievements.h"
 #include "platform/equip_sets.h"
@@ -18,4 +20,5 @@ void randomizer_loaded(const u8* master) {
     achievements::save_loaded(master, "the loaded save");
     equip_sets::loaded(master);  // the field menu's equipment sets of this save (pause_ext_equip_manual.cpp)
     objective_recap_arm();  // the load recap (load_recap) once the field is free
+    battle_auto_loaded();   // a loaded game begins with the player in command (auto_battle)
 }

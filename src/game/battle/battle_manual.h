@@ -34,6 +34,8 @@ bool battle_hud_covered();
 struct PADStatus;
 void battle_auto_pad(PADStatus* status);
 void battle_auto_draw(u32 cockpitFlags);
+// ... and a save was loaded (set_load_data, btl_randomizer_manual.cpp): auto battle turns itself off
+void battle_auto_loaded();
 
 // btl_difficulty_manual.cpp: the difficulty options (platform/difficulty.h); fixups.py inserts the
 // calls into the translated functions

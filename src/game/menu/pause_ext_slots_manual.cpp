@@ -23,6 +23,7 @@
 #include "game/memory.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_manual.h"
+#include "platform/host.h"
 #include "platform/quicksave.h"
 
 #include <algorithm>
@@ -70,6 +71,10 @@ const PortText kHelpQuick{{"The quick save (F5). {A}: Load", "La sauvegarde rapi
 const PortText kHelpAuto{{"Saved when you enter an area. {A}: Load", "Sauvée en entrant dans une zone. {A} : Charger",
                           "Beim Betreten eines Bereichs gesichert. {A}: Laden"},
                          592};
+// (autosave=off, the default: an autosave from before still loads)
+const PortText kHelpAutoOff{{"The autosave is off (F1). {A}: Load", "Sauvegarde auto désactivée (F1). {A} : Charger",
+                             "Automatisches Speichern ist aus (F1). {A}: Laden"},
+                            592};
 const PortText kAnswers{{"{A}: Yes  {B}: No", "{A} : Oui  {B} : Non", "{A}: Ja  {B}: Nein"}, 380};
 
 // Why the menu cannot save or load here (the quick save's reasons, in the game's words).
@@ -430,7 +435,11 @@ void save_slots_draw(u8* w, s16 dx) {
         --g_msgFrames;
         disp_port_line(24, kNoteY, g_msg);
     } else {
-        disp_port_text(24, kNoteY, own_slot(g_cursor) ? kHelpSlot : g_cursor == quicksave::kQuick ? kHelpQuick : kHelpAuto);
+        const PortText& help = own_slot(g_cursor) ? kHelpSlot
+                               : g_cursor == quicksave::kQuick ? kHelpQuick
+                               : host_config().autosave == 1 ? kHelpAuto
+                                                             : kHelpAutoOff;
+        disp_port_text(24, kNoteY, help);
     }
 }
 
@@ -456,8 +465,10 @@ void save_slots_input(u8* w) {
                     at<u16>(w, 40) = kSoundError;
                 }
             } else if (ask == kAskLoad) {
-                // the menu closes the game's own way (as its Y), then the quick load's way
+                // the menu closes the game's own way (as its Y, the page left first: its files are read
+                // again when it opens next), then the quick load's way
                 quicksave::menu_load(slot_at(entry));
+                save_slots_leave();
                 at<u16>(w, 40) = kSoundDecide;
                 w[1] = 100;
             }

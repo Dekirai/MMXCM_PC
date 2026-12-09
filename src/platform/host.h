@@ -104,8 +104,9 @@ struct HostConfig {
     // a menu key (automated runs keep 0 unless --battle-info-enemies).
     int battleInfoAll = 0;
     // Auto battle (btl_auto_manual.cpp): 0 off, 1 every fighter attacks with its main weapon, 2 every
-    // fighter repeats its last command of the battle; the C stick turns it on and off in battle. Off in
-    // automated runs but --auto-battle. autoBattleBosses: it keeps going in boss battles (else it pauses).
+    // fighter repeats the player's last command of the battle; the C stick turns it on and off in
+    // battle. Off in automated runs but --auto-battle. autoBattleBosses: it keeps going in boss battles
+    // (else it pauses).
     int autoBattle = 1;
     bool autoBattleBosses = false;
     // The field menu's Extras entry (pause_ext_manual.cpp); off in automated runs but --pause-extras.

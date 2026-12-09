@@ -361,10 +361,11 @@ shown opens again. The pages, in the book's order:
   stick (any direction) to turn it on, push it again to take over. While
   it is on, the party fights by itself with the presses a player would
   make: Attack = every fighter attacks the enemy under the game's cursor
-  with its main weapon; Repeat = every fighter repeats its last command of
-  the battle (same enemy while it lives, same sub weapons while the Weapon
-  Energy suffices), else attacks. It never uses items, Hyper Mode, Action
-  Triggers or Final Strikes. It stays on from battle to battle and pauses
+  with its main weapon; Repeat = every fighter repeats the last command
+  you gave it in the battle (same enemy while it lives, same sub weapons
+  whenever the Weapon Energy suffices), else attacks. It never uses items,
+  Hyper Mode, Action Triggers or Final Strikes. It stays on from battle to
+  battle (the title screen and loading a save turn it off) and pauses
   while a fighter has less than 30 % of its life energy, and in boss
   battles (Boss battles: Continue lets it fight them). A small "AUTO" badge
   under the command window shows the mode or why it paused.

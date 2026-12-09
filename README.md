@@ -588,20 +588,24 @@ none of them changes how the game plays:
     default, off in automated runs unless `--auto-battle`) is for
     levelling: in a battle, a push of the C stick (any direction) turns it
     on (the game's decide sound) and the next push off again (its cancel
-    sound); it stays on from battle to battle until it is turned off (not
-    across a restart). While it is on, every party member's command input
+    sound); it stays on from battle to battle until it is turned off, and
+    turns itself off at the title screen and when a save is loaded (a quick
+    load, a save slot, the memory card), so a game always begins with the
+    player in command. While it is on, every party member's command input
     is answered with the presses a player would make, one every third
     frame: `attack` presses A, the main weapon's normal attack on the enemy
     under the game's cursor (the game puts it on the first living enemy, so
-    the party fights one enemy at a time); `repeat` gives each fighter its
-    last command of this battle again (the player's as well as auto
-    battle's): the cursor goes back to the enemy it attacked while that
-    one lives (else it stays on the game's choice), the sub weapons it
-    fired go again while they are offered and the Weapon Energy suffices,
-    then A; a turn that ended in anything else, and a fighter's first turn,
-    become a normal attack. Auto battle never uses items, never starts
-    Hyper Mode, never presses an Action Trigger's or a Final Strike's
-    timed buttons, and lets an offered Final Strike go (B). It pauses (and
+    the party fights one enemy at a time); `repeat` gives each fighter the
+    last command the player gave it in this battle again (a turn auto
+    battle took keeps that command, so a sub weapon left out for want of
+    Weapon Energy goes again once there is enough): the cursor goes back to
+    the enemy it attacked while that one lives (else it stays on the game's
+    choice), the sub weapons it fired go again while they are offered and
+    the Weapon Energy suffices, then A; a turn that ended in anything else,
+    and a fighter's first turn, become a normal attack. Auto battle never
+    uses items, never starts Hyper Mode, never presses an Action Trigger's
+    or a Final Strike's timed buttons, and lets an offered Final Strike go
+    (B). It pauses (and
     presses nothing) while a fighter on the field has less than 30 % of its
     life energy, and in boss battles unless the row Boss battles
     (`auto_battle_bosses` = `pause` / `continue`) says Continue. A small

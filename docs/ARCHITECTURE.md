@@ -1993,7 +1993,11 @@ change), drawn by a draw command at the menu's priority with the render
 states `draw_sprite` sets; `g_currentTexture` is reset after it so the next
 sprite loads its own texture again. 192x144 is drawn 192x134 in the 640x448
 menu, which is shown at 4:3. Questions (overwrite, load, delete) take A for
-yes and B (`back`) for no; the page owns Y. Checked 2026-12 with copies of
+yes and B (`back`) for no; the page owns Y. A load leaves the page
+(`save_slots_leave`, as the book's Y does) before it closes the menu. The
+autosave row's help line follows `autosave` ("Saved when you enter an
+area." only while it is on, else "The autosave is off (F1)."; an older
+autosave still loads). Checked 2026-12 with copies of
 the user's saves: three slots saved in two stages (Central Tower shaft,
 Lagrano Ruins) and loaded back from the page, the state equal to
 `--test-quickload F:slotN` from the same frame (log digests, the master
@@ -2697,14 +2701,23 @@ off. The state is a file-local `State`: on, the mode's records per
 character (`Record`: attack, sub weapons, target unit), the current
 command input, the plan (up to 8 presses), the pause; it is reset when no
 battle core exists (between battles only the records and the pause go;
-`on` stays until the player turns it off or the option is set to off).
+`on` stays until the player turns it off, the option is set to off, no
+battle core and no gamemain run (`game_state::in_game()`: the title
+screen after a game over or a reset, also the end of `--boot 4`'s debug
+battle) or a save is loaded: `battle_auto_loaded()` from
+`randomizer_loaded` in `set_load_data`, so a quick load, a save slot, the
+memory card and the boss rush's start and end all begin with the player
+in command; `auto battle [frame N]: off, ...` says which).
 
 Command input: battle core step (+24) 10 and `b_player_turn` phase (+25)
 1, the acting unit at battle work +614712. 20 frames after the phase began
 a plan is made: `attack` = A; `repeat` = the character's `Record` (kept
-when the phase leaves 1: phase 10 or 29 means an attack, with the sub
-weapon pointers at core +232 / +236 cleared for each one fired and the
-target at work +614716) turned into D-pad downs to the recorded target's
+when the phase leaves 1 after a turn of the player's: phase 10 or 29 means
+an attack, with the sub weapon pointers at core +232 / +236 cleared for
+each one fired and the target at work +614716; after a turn auto battle
+pressed, `on`, planned, not given up and not paused, only the target is
+taken, so a recorded sub weapon it left out for want of Weapon Energy
+stays recorded) turned into D-pad downs to the recorded target's
 place in the target list (+614824 cursor, +614825 count, +614826 entries
 of 7 bytes), X / Y (as `0x805AB880` maps the sub weapon buttons) for each
 recorded sub weapon still offered and paid for (unit +42824 Weapon Energy

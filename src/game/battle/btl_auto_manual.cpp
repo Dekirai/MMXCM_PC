@@ -11,15 +11,20 @@
 // while none of those is on screen (battle_hud_covered: the battle menus, the analyzer, the Action
 // Triggers, the Final Strike, the results). On: the game's decide sound (1), off: its cancel sound (2).
 // It stays on from battle to battle until it is turned off (not saved: every start begins with it off);
-// turning it off is the player's way to take over at any time, also in the middle of a turn.
+// turning it off is the player's way to take over at any time, also in the middle of a turn. It turns
+// itself off when the title screen comes (no gamemain: a game over, a reset, the way to New Game or a
+// memory card load) and when a save is loaded (set_load_data: a quick load, a slot of the Extras
+// book, the memory card, the boss rush), so a game always begins with the player in command.
 //
 // What it presses in a command input, 20 frames after it began (the command navigator has slid in):
 // - attack: A, the main weapon's normal attack, on the enemy under the game's cursor. b_make_target_list
 //   puts the cursor on the first living enemy of the battle's unit order at each turn, so the party
 //   attacks one enemy until it falls (chosen over the lowest life energy: no cursor moves, and the
 //   target the game shows is the one hit).
-// - repeat: the fighter's last command of this battle (kept per character from the turns before, the
-//   player's as well as its own): the cursor goes back to the enemy it attacked while that one lives
+// - repeat: the fighter's last command of this battle that the player gave (kept per character; a turn
+//   auto battle pressed keeps it and only moves its enemy on to the one hit, so a sub weapon left out
+//   for want of Weapon Energy goes again once the energy suffices): the cursor goes back to the enemy
+//   it attacked while that one lives
 //   (D-pad down, which moves the cursor to the next entry of the list, as often as needed), the sub
 //   weapons it fired go again (X / Y as 0x805AB880 maps them) while the sub weapon is still offered
 //   this turn (b_player_turn clears its pointer at +208 / +212 of the core work once fired) and the
@@ -61,6 +66,7 @@
 #include "game/port_text.h"
 #include "game/snd/snd.h"
 #include "platform/discord_presence.h"
+#include "platform/game_state.h"
 #include "platform/host.h"
 #include "platform/lexicon.h"
 
@@ -342,10 +348,18 @@ u16 drive_command(const Scene& s) {
     return st.buttons;
 }
 
-// The command input that just ended: what the fighter did, for repeat.
-void record_command(const Scene& s, u8 phase) {
+// The command input that just ended: what the fighter did, for repeat. A turn auto battle pressed
+// (autoTurn) keeps the fighter's record, its sub weapons and whether it attacks, and takes only the
+// enemy under the cursor (the one it moved back to, or the game's choice once that one fell): what it
+// left out this turn (a sub weapon without the Weapon Energy, or not offered) is still meant for the
+// next. A turn of the player's (auto battle off, paused, or the turn left to the player) replaces it.
+void record_command(const Scene& s, u8 phase, bool autoTurn) {
     if (g.commandCharacter < 0 || g.commandCharacter >= 7) return;
     Record& r = g.records[g.commandCharacter];
+    if (autoTurn && r.valid) {
+        r.target = g.lastTarget;
+        return;
+    }
     r.valid = true;
     r.attack = phase == 10 || phase == 29;  // (b_player_turn's A: the normal attack; 29 Zero's combo start)
     for (int i = 0; i < 2; ++i) r.sub[i] = g.offered[i] && !sub_offered(s.core, i);
@@ -371,6 +385,11 @@ void battle_auto_pad(PADStatus* status) {
     if (!s.core) {
         if (g.inBattle) reset_battle();
         g.stickHeld = false;
+        // the title screen (no game runs): the next game begins with the player in command
+        if (g.on && !game_state::in_game()) {
+            g.on = false;
+            note("off, the title screen");
+        }
         return;
     }
     g.inBattle = true;
@@ -405,7 +424,8 @@ void battle_auto_pad(PADStatus* status) {
         g.lastTarget = mem<u32>(work() + kTarget);
     } else if (g.inCommand && s.core->func == battle_core) {
         // (the battle's pause keeps the command input; it goes on after it)
-        if (s.core->at<u8>(24) == kStepPlayerTurn) record_command(s, s.core->at<u8>(25));
+        const bool autoTurn = g.on && g.planned && !g.done && g.pause == Pause::kNone;
+        if (s.core->at<u8>(24) == kStepPlayerTurn) record_command(s, s.core->at<u8>(25), autoTurn);
         reset_command();
     }
 
@@ -430,6 +450,13 @@ void battle_auto_pad(PADStatus* status) {
         g.fsFrames = 0;
     }
     status->button |= add;
+}
+
+void battle_auto_loaded() {
+    if (!g.on) return;
+    g.on = false;
+    reset_command();
+    note("off, a save was loaded");
 }
 
 // ---------------------------------------------------------------- the badge

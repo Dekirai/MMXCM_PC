@@ -689,9 +689,10 @@ const Entry kEntries[] = {
      [](const HostConfig& c) { return std::string(c.battleInfoAll ? "all" : "target"); }},
     {{"auto_battle", "attack",
       "Auto battle: off, attack (every fighter attacks with its main weapon, the enemy the game's cursor "
-      "picks) or repeat (every fighter repeats its last command of the battle: its sub weapons while it has "
-      "the Weapon Energy, the same enemy while it lives; items, menus and Action Triggers become a plain "
-      "attack). The C stick turns it on and off in battle (a badge by the command window); it pauses itself "
+      "picks) or repeat (every fighter repeats the last command the player gave it in the battle: its sub "
+      "weapons whenever it has the Weapon Energy, the same enemy while it lives; items, menus and Action "
+      "Triggers become a plain attack). The C stick turns it on and off in battle (a badge by the command "
+      "window; the title screen and loading a save turn it off); it pauses itself "
       "while a fighter's life energy is below 30 %. Also on the field menu's Extras page Auto battle.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "attack", "repeat"}, c.autoBattle); },
