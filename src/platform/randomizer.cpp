@@ -734,7 +734,8 @@ std::string tables_text(const Options& o, const Tables& t) {
 // ---------------------------------------------------------------- saves of a playthrough
 
 // save/randomizer/saves.txt: "<place> <FNV-1a 64 of the saved master work area> <flags>" per line,
-// one per place a randomized game saved to: "quick", "auto" and "card<N>" (memory card slot N).
+// one per place a randomized game saved to: "quick", "auto", "card<N>" (memory card slot N) and
+// "slot<N>" (the Extras page's save slots).
 // A save replaces the line of its place; a save of a game that is not randomized removes it (a
 // copy of a randomized save, the same bytes, keeps that save's flags). So the file holds at most a
 // line per place, and a save keeps its line until its place is saved over.
@@ -749,8 +750,11 @@ fs::path saves_path() { return dir() / "saves.txt"; }
 
 bool known_place(const std::string& p) {
     if (p == "quick" || p == "auto") return true;
-    return p.size() > 4 && p.size() <= 6 && p.rfind("card", 0) == 0 &&
-           std::all_of(p.begin() + 4, p.end(), [](char c) { return c >= '0' && c <= '9'; });
+    const auto numbered = [&](const char* prefix) {  // "card1", "slot10" (the Extras page's save slots)
+        return p.size() > 4 && p.size() <= 6 && p.rfind(prefix, 0) == 0 &&
+               std::all_of(p.begin() + 4, p.end(), [](char c) { return c >= '0' && c <= '9'; });
+    };
+    return numbered("card") || numbered("slot");
 }
 
 void read_saves() {
@@ -772,6 +776,20 @@ const SaveRecord* find_save(u64 hash) {
     return nullptr;
 }
 
+// saves.txt from g_saves; false (logged) when it cannot be written.
+bool write_saves() {
+    std::string text;
+    char b[48];
+    for (const auto& [p, r] : g_saves) {
+        std::snprintf(b, sizeof(b), "%s %016llX ", p.c_str(), static_cast<unsigned long long>(r.hash));
+        text += b + r.flags + "\n";
+    }
+    std::string error;
+    if (write_text(saves_path(), text, error)) return true;
+    log_warn("randomizer: %s", error.c_str());
+    return false;
+}
+
 // A save was written to `place`: its line is set (a randomized game), kept for a copy of a
 // randomized save, or removed. Nothing is written while the file has nothing to change.
 void remember(const std::string& place, const u8* master, const char* what) {
@@ -788,15 +806,8 @@ void remember(const std::string& place, const u8* master, const char* what) {
         if (it != g_saves.end() && it->second.hash == hash && it->second.flags == flags) return;
         g_saves[place] = {hash, flags};
     }
-    std::string text;
-    char b[48];
-    for (const auto& [p, r] : g_saves) {
-        std::snprintf(b, sizeof(b), "%s %016llX ", p.c_str(), static_cast<unsigned long long>(r.hash));
-        text += b + r.flags + "\n";
-    }
-    std::string error;
-    if (!write_text(saves_path(), text, error)) log_warn("randomizer: %s", error.c_str());
-    else if (flags.empty()) log_info("randomizer: %s of the original game: its old record (%s) removed", what, place.c_str());
+    if (!write_saves()) return;
+    if (flags.empty()) log_info("randomizer: %s of the original game: its old record (%s) removed", what, place.c_str());
     else log_info("randomizer: %s of %s recorded as %s (%016llX)", what, flags.c_str(), place.c_str(),
                   static_cast<unsigned long long>(hash));
 }
@@ -1264,10 +1275,16 @@ void card_written(const std::string& file, s32 offset, const void* data, s32 len
     remember("card" + std::to_string(slot), master.data(), what.c_str());
 }
 
-void quick_saved(int slot, const u8* image) {
+void quick_saved(const std::string& place, const u8* image, const char* what) {
     std::vector<u8> master(image, image + kMasterSize);
     for (u8& b : master) b ^= 0x5A;
-    remember(slot == 1 ? "auto" : "quick", master.data(), slot == 1 ? "autosave" : "quick save");
+    remember(place, master.data(), what);
+}
+
+void save_deleted(const std::string& place) {
+    read_saves();
+    if (!g_saves.erase(place)) return;
+    if (write_saves()) log_info("randomizer: %s was deleted: its record removed", place.c_str());
 }
 
 void battle_data_loaded() {

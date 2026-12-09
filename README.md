@@ -18,8 +18,8 @@ Trigger and result screens), menus, shops, the map and cut scenes, and the
 Game Boy Advance treasure radar with its hidden items. Music,
 voices and sound effects run through the game's own sound driver and the
 MusyX sound library; THP movies play with sound. Memory card saves are
-stored as files next to the executable; a quick save slot and an autosave
-slot of their own come on top of them. Local achievements, play statistics,
+stored as files next to the executable; a quick save slot, an autosave
+slot and ten save slots with a picture of their own come on top of them. Local achievements, play statistics,
 an enemy lexicon, a boss rush mode and New Game+ are extras of the port.
 
 ## Requirements
@@ -541,13 +541,14 @@ none of them changes how the game plays:
   Extras ("Bonus" in French), with pages of the port inside the game's own
   menu: the game's windows, font and button icons, in the game's language.
   It opens and closes like the game's own pages: it slides in, L and R
-  turn its pages ("{L}/{R}: Page 2/11" at the bottom right, wrapping from
-  the last page to the first; 12 pages in a randomized game), B goes back
+  turn its pages ("{L}/{R}: Page 2/12" at the bottom right, wrapping from
+  the last page to the first; 13 pages in a randomized game), B goes back
   to the list (the cursor stays on Extras; from an area's pickups in the
   checklist, an enemy's details in the enemy lexicon or the randomizer's
   spoilers, B goes back a step first) and Y closes the menu (on the
-  equipment sets Y stores a set instead). The page last shown opens again
-  while the program runs. The pages, in the book's order:
+  equipment sets Y stores a set instead, on the save slots it saves). The
+  page last shown opens again while the program runs. The pages, in the
+  book's order:
   - **Next objective**: the chapter with its title, the place as the
     game's area banner names it, and the next step of the story in a
     sentence or two ("Search the camp for Nana, the system operator."),
@@ -555,6 +556,24 @@ none of them changes how the game plays:
     tells more than the next step: no names before the story shows them.
     The same window comes up for a few seconds after a save was loaded
     (`load_recap` = `on` / `off`, on by default; A or B closes it).
+  - **Save slots**: ten save slots of the port beside the memory card,
+    under the quick save and the autosave (those two rows only load). Each
+    row shows the slot's number, the chapter, the place (the area banner's
+    names), the play time and when it was saved; the window on the right
+    shows the scene the slot was saved in (the field as it was the frame
+    before the menu opened, 192x144) with the chapter's title, the place,
+    the party, the leader's level and the date below it. Up/Down choose
+    (wrapping, the list scrolls), Y saves into the slot (asks first when it
+    holds a save), A loads (asks first: "Load? Unsaved progress is lost."),
+    X deletes (asks first); A answers yes, B no. Saving and loading follow
+    the quick save's and the quick load's rules for the field the menu was
+    opened from: where F5 or F9 would be refused (the timed escape of
+    chapter 2, an area without a known start, the debug menus for a load)
+    the page buzzes and says why. A load closes the menu the game's own way
+    and then goes the quick load's way (the same state as F9). A damaged
+    slot file shows "Damaged", a missing or unusable picture "No picture".
+    The files are `save/quick/slot1.sav` .. `slot10.sav` with
+    `slot1.png` .. (see Quick save and autosave below).
   - **More options**: battle speed, text speed, enemy info, random
     encounters and difficulty, the same settings as in F1 (Gameplay), as
     rows of the game's own Options page: Up/Down choose a row (its help
@@ -855,8 +874,12 @@ interpolation work with it.
 ### Quick save and autosave
 
 Besides the game's save points, which save to the memory card, the port has
-two slots of its own: the quick save and the autosave. They are files in
-`save/quick/` next to the executable (`quick.sav`, `auto.sav`), and nothing
+two slots of its own: the quick save and the autosave, and the ten save
+slots of the field menu's Extras page Save slots. They are files in
+`save/quick/` next to the executable (`quick.sav`, `auto.sav`,
+`slot1.sav` .. `slot10.sav`, each with a 192x144 picture of the scene it was
+saved in: `quick.png`, `auto.png`, `slot1.png` ..; a slot without its
+picture still loads), and nothing
 of this ever reads or writes the memory card (`save/cardA/`). A slot holds
 what a memory card save holds, in the same form the game's save code
 prepares it: the chapter, the area, the party with its status, the items
@@ -896,7 +919,10 @@ The settings menu's Gameplay tab shows both slots (chapter, area, play time,
 when they were saved) with a Load button each (in the field after the same
 confirmation; Esc or B cancel it, and closing the menu drops it) and a Save
 now button for controllers. A slot whose file is damaged or belongs to
-another game is refused with a notification.
+another game is refused with a notification. The ten save slots are on the
+field menu's Extras page Save slots (above); the side files of the
+randomizer, the equipment sets and the cheat marks know them as `slot1` ..
+`slot10`, and deleting a slot there removes its lines.
 
 ### Achievements and statistics
 
@@ -1555,7 +1581,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--gba-window-shot FILE` | write the radar window's picture (`gba_window_width` × `gba_window_height`) when the run ends; with `gba_radar=window` an automated run then opens the window hidden and reads the picture back from its renderer |
 | `--gba-log` | every link cable transfer, beep and zoom of the GBA in `mmxcm.log` |
 | `--test-quicksave F[,F...]` | test switch: the quick save key after frame F (saved, or the reason it is refused, in `mmxcm.log` with the state saved: chapter, stage, area, entrance, position, play time, party, and CRCs of the event flags, the status block and the rest of the save data) |
-| `--test-quickload F[:auto][,...]` | test switch: a confirmed quick load of the quick save (`:auto`: the autosave) after frame F; on the title screen at once, in the field back through the title; the state at the first free frame in the field is logged (`quick save: back in the field`) |
+| `--test-quickload F[:auto\|:slotN][,...]` | test switch: a confirmed quick load of the quick save (`:auto`: the autosave, `:slot3`: save slot 3 of the Extras page) after frame F; on the title screen at once, in the field back through the title; the state at the first free frame in the field is logged (`quick save: back in the field`) |
 | `--test-quickload-dialog F[:KEYS]` | as `--test-settings`, and after frame F the quick load key: in the field the confirmation opens, its window picture is written as `quickload_dialog.png` and the keys KEYS answer it, one every 4 frames (`+` between them: `return`, `space`, `escape`, `left`, `right`; default `return`; `right+return` moves to Cancel and presses Return there); still open 20 frames later, it is closed |
 | `--test-load-popup F` | as `--test-settings`, and after frame F the settings menu opens at Gameplay and the quick save slot's Load button asks for its confirmation (`load_popup.png`); Escape answers it, the menu stays open (`load_popup_escape.png`); asked again, F1 closes the menu; a frame later the menu opens at Gameplay again without it (`load_popup_reopened.png`) and closes |
 | `--test-autosave M` | autosave on area change in this run, at least M minutes apart (automated runs otherwise keep `autosave=off`) |

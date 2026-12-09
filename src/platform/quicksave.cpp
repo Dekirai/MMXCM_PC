@@ -14,6 +14,8 @@
 #include "platform/host.h"
 #include "platform/overlay.h"
 #include "platform/equip_sets.h"
+#include "platform/gx/gx_present.h"
+#include "platform/png.h"
 #include "platform/randomizer.h"
 
 #include <imgui.h>
@@ -27,6 +29,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
+#include <string>
 #include <vector>
 
 namespace quicksave {
@@ -106,8 +110,21 @@ constexpr char kMagic[8] = {'M', 'M', 'X', 'C', 'M', '-', 'Q', 'S'};
 constexpr u32 kVersion = 1;
 constexpr u32 kHeaderSize = 96;
 constexpr u32 kFileSize = kHeaderSize + kSlotSize + 4;
-const char* const kFileNames[kSlotCount] = {"quick.sav", "auto.sav"};
-const char* const kSlotNames[kSlotCount] = {"quick save", "autosave"};
+
+bool menu_slot(Slot s) { return s >= kSlot1 && s < kSlotCount; }
+int slot_number(Slot s) { return static_cast<int>(s) - kSlot1 + 1; }
+// "quick", "auto", "slot1" ... "slot10": the file's name (.sav, .png) and the place in the side files
+std::string base_name(Slot s) {
+    if (s == kQuick) return "quick";
+    if (s == kAuto) return "auto";
+    return "slot" + std::to_string(slot_number(s));
+}
+// for the log and the notifications
+std::string slot_name(Slot s) {
+    if (s == kQuick) return "quick save";
+    if (s == kAuto) return "autosave";
+    return "slot " + std::to_string(slot_number(s));
+}
 
 struct Header {
     s64 savedAt = 0;  // seconds since 1970
@@ -171,7 +188,8 @@ Header read_header(const u8* p) {
 }
 
 fs::path slot_dir() { return host_save_dir() / "quick"; }
-fs::path slot_path(Slot s) { return slot_dir() / kFileNames[s]; }
+fs::path slot_path(Slot s) { return slot_dir() / (base_name(s) + ".sav"); }
+fs::path preview_path(Slot s) { return slot_dir() / (base_name(s) + ".png"); }
 
 std::string utf8(const fs::path& p) {
     const std::u8string s = p.u8string();
@@ -289,35 +307,61 @@ bool start_position_known() {
     return false;
 }
 
-// Why the game cannot be saved (or, `load`, left for a quick load) right now; empty when Mega Man
-// X walks freely in the field: the field runs (mode 4, not ending), no menu (g_pauseCount), the
-// player has control (g_plMode free or dashing), no event (script task, event camera), no message
-// window, shop or save screen, no fade, no loading, no timed escape.
-std::string field_blocker(const Tasks& k, bool load) {
-    if (g_gameMode == 8) return "not during a battle";  // (also the debug battle menu, without gamemain)
-    if (!k.gamemain) return "only possible while you walk in the field";
+// Why the game cannot be saved (or, `load`, left for a quick load) right now; kNone when Mega Man
+// X walks freely in the field: the field runs (mode 4, not ending), no menu (g_pauseCount; `menu`:
+// the field menu opening now is not counted), the player has control (g_plMode free or dashing), no
+// event (script task, event camera), no message window, shop or save screen, no fade, no loading,
+// no timed escape.
+Refusal field_refusal(const Tasks& k, bool load, bool menu = false) {
+    if (g_gameMode == 8) return Refusal::kBattle;  // (also the debug battle menu, without gamemain)
+    if (!k.gamemain) return Refusal::kNotField;
     switch (g_gameMode) {
     case 7: break;
     case 3:
     case 4:
-    case 6: return "not during a cut scene";
-    case 5: return "not on the world map";
+    case 6: return Refusal::kCutScene;
+    case 5: return Refusal::kWorldMap;
+    default: return Refusal::kNotField;
+    }
+    if (!k.field || k.field->mode != 4 || k.field->child_done || g_word2090) return Refusal::kAreaChange;
+    if (!menu && (g_pauseCount || g_dispMode >= 2)) return Refusal::kMenu;
+    if (k.shop) return Refusal::kShop;
+    if (k.card) return Refusal::kSaveScreen;
+    if (k.message) return Refusal::kConversation;
+    if (k.script || g_evEyeOn || (g_plMode != 0 && g_plMode != 1)) return Refusal::kEvent;
+    if (check_fade() || get_fade_alpha() != 0) return Refusal::kTransition;
+    if (g_resetRequest) return Refusal::kReset;
+    if (g_stage == 2 && g_scenario == 2 && !check_flag(747) && g_areaTimer > 0) return Refusal::kCountdown;
+    if (!start_position_known()) return Refusal::kArea;
+    if (load && k.gamemain->parent->func != game_task) return Refusal::kDebugMenus;
+    return Refusal::kNone;
+}
+
+// The notifications' words (F5, F9, the settings menu).
+std::string refusal_text(Refusal r) {
+    switch (r) {
+    case Refusal::kNone: return {};
+    case Refusal::kBusy: return "a quick load is on its way";
+    case Refusal::kBattle: return "not during a battle";
+    case Refusal::kCutScene: return "not during a cut scene";
+    case Refusal::kWorldMap: return "not on the world map";
+    case Refusal::kAreaChange: return "not while the area changes";
+    case Refusal::kMenu: return "not while a menu is open";
+    case Refusal::kShop: return "not in a shop";
+    case Refusal::kSaveScreen: return "not while the save screen is open";
+    case Refusal::kConversation: return "not during a conversation";
+    case Refusal::kEvent: return "not during an event";
+    case Refusal::kTransition: return "not during a transition";
+    case Refusal::kReset: return "not while the game resets";
+    case Refusal::kCountdown: return "not during the countdown";
+    case Refusal::kArea: return "not in this area";
+    case Refusal::kDebugMenus: return "not from the debug menus";
+    case Refusal::kNotField:
     default: return "only possible while you walk in the field";
     }
-    if (!k.field || k.field->mode != 4 || k.field->child_done || g_word2090) return "not while the area changes";
-    if (g_pauseCount) return "not while a menu is open";
-    if (g_dispMode >= 2) return "not while a menu is open";
-    if (k.shop) return "not in a shop";
-    if (k.card) return "not while the save screen is open";
-    if (k.message) return "not during a conversation";
-    if (k.script || g_evEyeOn || (g_plMode != 0 && g_plMode != 1)) return "not during an event";
-    if (check_fade() || get_fade_alpha() != 0) return "not during a transition";
-    if (g_resetRequest) return "not while the game resets";
-    if (g_stage == 2 && g_scenario == 2 && !check_flag(747) && g_areaTimer > 0) return "not during the countdown";
-    if (!start_position_known()) return "not in this area";
-    if (load && k.gamemain->parent->func != game_task) return "not from the debug menus";
-    return {};
 }
+
+std::string field_blocker(const Tasks& k, bool load) { return refusal_text(field_refusal(k, load)); }
 
 // The title screen waits for Start or a menu choice (title_task modes 1 and 3, faded in). (Its
 // child_done is no sign of anything there: it stays set when the options or the memory card screen
@@ -441,6 +485,20 @@ InfoCache g_info[kSlotCount];
 
 int g_testAutosave = -1;  // --test-autosave M: autosave on area change every M minutes at least
 
+// The field menu (menu_opened): what it may do, the scene before it opened, a load it asked for.
+Refusal g_menuSave = Refusal::kNotField, g_menuLoad = Refusal::kNotField;
+std::vector<u8> g_menuPicture;  // kPreviewW x kPreviewH RGBA8 (empty: none)
+int g_menuLoadSlot = -1;        // a load waiting for the menu to close (-1: none)
+u32 g_menuLoadSince = 0;
+
+// What the page shows of each slot, read again after a change (a save, a deletion, refresh_slots).
+u32 g_slotGeneration = 1;
+struct SlotCache {
+    u32 generation = 0;
+    SlotInfo info;
+};
+SlotCache g_slotInfo[kSlotCount];
+
 // (automated runs have the menu keys at their defaults: autosave off, unless --test-autosave)
 bool autosave_on() { return g_testAutosave >= 0 || host_config().autosave == 1; }
 int autosave_minutes() { return g_testAutosave >= 0 ? g_testAutosave : host_config().autosaveInterval; }
@@ -451,7 +509,33 @@ void set_load(Load s) {
     g_loadSince = host_frame_count();
 }
 
-// Takes a snapshot of the game into `kind`; the game is not changed.
+// The preview beside a slot: `picture` (kPreviewW x kPreviewH RGBA8; empty: none, an old one is
+// removed so it never shows another save's scene). A picture that cannot be written leaves the
+// save as it is.
+void write_preview(Slot kind, const std::vector<u8>& picture) {
+    std::error_code ec;
+    const fs::path path = preview_path(kind);
+    if (picture.size() != static_cast<size_t>(kPreviewW) * kPreviewH * 4) {
+        fs::remove(path, ec);
+        return;
+    }
+    const fs::path tmp = fs::path(path).concat(".tmp");
+    if (!png_write_rgba_z(tmp, picture.data(), kPreviewW, kPreviewH, 6)) {
+        log_warn("quick save: cannot write the picture %s", utf8(tmp).c_str());
+        fs::remove(tmp, ec);
+        fs::remove(path, ec);
+        return;
+    }
+    fs::rename(tmp, path, ec);
+    if (ec) {
+        log_warn("quick save: cannot replace %s: %s", utf8(path).c_str(), ec.message().c_str());
+        fs::remove(tmp, ec);
+    }
+}
+
+// Takes a snapshot of the game into `kind`; the game is not changed. The preview is the scene of the
+// last frame (the quick save, the autosave: X walks freely, nothing covers it) or, saved from the
+// field menu, the frame before it opened (menu_opened).
 bool save_now(Slot kind) {
     Image img;
     Header& h = img.h;
@@ -475,16 +559,26 @@ bool save_now(Slot kind) {
     std::string error;
     if (!write_file(kind, img, error)) {
         log_warn("quick save: %s", error.c_str());
-        overlay::notify("Could not write the %s: %s", kSlotNames[kind], error.c_str());
+        if (!menu_slot(kind)) overlay::notify("Could not write the %s: %s", slot_name(kind).c_str(), error.c_str());
         return false;
     }
     g_info[kind].read = false;
-    randomizer::quick_saved(kind, img.slot.data());
-    equip_sets::quick_saved(kind, img.slot.data());
-    achievements::quick_saved(kind, img.slot.data());
-    log_info("quick save: %s written to %s (frame %u): %s", kSlotNames[kind], utf8(slot_path(kind)).c_str(),
+    ++g_slotGeneration;
+    if (menu_slot(kind)) {
+        write_preview(kind, g_menuPicture);
+    } else {
+        std::vector<u8> picture;
+        if (!gx_capture_xfb(kPreviewW, kPreviewH, picture)) picture.clear();
+        write_preview(kind, picture);
+    }
+    const std::string where = base_name(kind), what = slot_name(kind);
+    randomizer::quick_saved(where, img.slot.data(), what.c_str());
+    equip_sets::quick_saved(where, img.slot.data(), what.c_str());
+    achievements::quick_saved(where, img.slot.data(), what.c_str());
+    log_info("quick save: %s written to %s (frame %u): %s", what.c_str(), utf8(slot_path(kind)).c_str(),
              host_frame_count(), state_text().c_str());
-    overlay::notify("%s: %s", kind == kAuto ? "Autosaved" : "Quick saved", summary(h).c_str());
+    // (the Extras page says it in the game's own font)
+    if (!menu_slot(kind)) overlay::notify("%s: %s", kind == kAuto ? "Autosaved" : "Quick saved", summary(h).c_str());
     return true;
 }
 
@@ -549,9 +643,13 @@ void init() {
     for (const std::string& s : c.testQuickSave) g_testSaves.push_back(static_cast<u32>(std::atoi(s.c_str())));
     for (const std::string& s : c.testQuickLoad) {
         const size_t colon = s.find(':');
-        g_testLoads.push_back({static_cast<u32>(std::atoi(s.c_str())),
-                               colon != std::string::npos && s.compare(colon + 1, std::string::npos, "auto") == 0 ? kAuto
-                                                                                                                 : kQuick});
+        const std::string which = colon != std::string::npos ? s.substr(colon + 1) : std::string();
+        Slot slot = which == "auto" ? kAuto : kQuick;
+        if (which.rfind("slot", 0) == 0) {  // (slotN: a slot of the Extras page)
+            const int n = std::atoi(which.c_str() + 4);
+            if (n >= 1 && n <= kMenuSlots) slot = static_cast<Slot>(kSlot1 + n - 1);
+        }
+        g_testLoads.push_back({static_cast<u32>(std::atoi(s.c_str())), slot});
     }
     if (g_testAutosave >= 0) log_info("quick save: autosave on area change (test, at least %d min apart)", g_testAutosave);
     if (c.quickLoadPosition == 1) log_info("quick save: quick loads start at the area's entrance");
@@ -566,7 +664,7 @@ void frame() {
         }
     for (const TestLoad& t : g_testLoads)
         if (t.frame == now) {
-            log_info("quick save: test: load the %s at frame %u", kSlotNames[t.slot], now);
+            log_info("quick save: test: load the %s at frame %u", slot_name(t.slot).c_str(), now);
             request_load(t.slot, true);
         }
 
@@ -581,6 +679,22 @@ void frame() {
         }
     }
 
+    // a load the field menu asked for: once the menu has closed and X walks freely again, as the
+    // confirmed quick load key would (anything else meanwhile, such as a reset, gives it up)
+    if (g_menuLoadSlot >= 0) {
+        const Tasks k = scan_tasks();
+        if (g_load == Load::kNone && field_refusal(k, true) == Refusal::kNone) {
+            const Slot slot = static_cast<Slot>(g_menuLoadSlot);
+            g_menuLoadSlot = -1;
+            log_info("quick save: the field menu closed: loading the %s (frame %u)", slot_name(slot).c_str(), now);
+            request_load(slot, true);
+        } else if (now - g_menuLoadSince > 600u || g_resetRequest || !k.gamemain) {
+            log_warn("quick save: the load of the %s from the field menu did not find the field free; given up",
+                     slot_name(static_cast<Slot>(g_menuLoadSlot)).c_str());
+            g_menuLoadSlot = -1;
+        }
+    }
+
     const bool report = g_report;
     const bool autosave = autosave_on();
     if (!report && !autosave) return;
@@ -589,7 +703,7 @@ void frame() {
         g_lastArea = -1;  // the title, a new game or a load starts the autosave over
         return;
     }
-    if (g_load != Load::kNone || !field_blocker(k, false).empty()) return;
+    if (g_load != Load::kNone || g_menuLoadSlot >= 0 || !field_blocker(k, false).empty()) return;
     if (report) {
         g_report = false;
         log_info("quick save: back in the field (frame %u): %s", now, state_text().c_str());
@@ -609,7 +723,7 @@ void frame() {
 }
 
 void request_save() {
-    if (g_load != Load::kNone) {
+    if (g_load != Load::kNone || g_menuLoadSlot >= 0) {
         tell("Quick save not possible: a quick load is on its way");
         return;
     }
@@ -622,15 +736,15 @@ void request_save() {
 }
 
 void request_load(Slot slot, bool confirmed) {
-    if (g_load != Load::kNone) {
+    if (g_load != Load::kNone || g_menuLoadSlot >= 0) {
         log_info("quick save: a quick load is already on its way");
         return;
     }
     Image img;
     std::string error;
     if (!read_file(slot, img, error)) {
-        if (error.empty()) tell("There is no %s yet", kSlotNames[slot]);
-        else tell("Cannot load the %s: %s", kSlotNames[slot], error.c_str());
+        if (error.empty()) tell("There is no %s yet", slot_name(slot).c_str());
+        else tell("Cannot load the %s: %s", slot_name(slot).c_str(), error.c_str());
         return;
     }
     const Tasks k = scan_tasks();
@@ -638,7 +752,7 @@ void request_load(Slot slot, bool confirmed) {
         g_loadImage = img;
         g_loadSlot = slot;
         set_load(Load::kAtTitle);
-        log_info("quick save: loading the %s at the title (frame %u)", kSlotNames[slot], host_frame_count());
+        log_info("quick save: loading the %s at the title (frame %u)", slot_name(slot).c_str(), host_frame_count());
         return;
     }
     if (k.title && !k.gamemain) {
@@ -655,7 +769,7 @@ void request_load(Slot slot, bool confirmed) {
     g_loadSlot = slot;
     if (confirmed || !overlay::enabled()) {
         set_load(Load::kLeaveField);
-        log_info("quick save: loading the %s from the field (frame %u)", kSlotNames[slot], host_frame_count());
+        log_info("quick save: loading the %s from the field (frame %u)", slot_name(slot).c_str(), host_frame_count());
         return;
     }
     set_load(Load::kConfirm);
@@ -685,12 +799,12 @@ Info info(Slot slot) {
 }
 
 std::string save_blocker() {
-    if (g_load != Load::kNone) return "a quick load is on its way";
+    if (g_load != Load::kNone || g_menuLoadSlot >= 0) return "a quick load is on its way";
     return field_blocker(scan_tasks(), false);
 }
 
 std::string load_blocker() {
-    if (g_load != Load::kNone) return "a quick load is on its way";
+    if (g_load != Load::kNone || g_menuLoadSlot >= 0) return "a quick load is on its way";
     const Tasks k = scan_tasks();
     if (title_idle(k)) return {};
     if (k.title && !k.gamemain) return title_blocker(k);
@@ -700,7 +814,117 @@ std::string load_blocker() {
 
 bool load_needs_confirmation() { return !title_idle(scan_tasks()); }
 
-bool busy() { return g_load != Load::kNone; }
+bool busy() { return g_load != Load::kNone || g_menuLoadSlot >= 0; }
+
+std::string place(Slot slot) { return base_name(slot); }
+
+// ---------------------------------------------------------------- the Extras page "Save slots"
+
+void refresh_slots() { ++g_slotGeneration; }
+u32 slot_generation() { return g_slotGeneration; }
+
+SlotInfo slot_info(Slot slot) {
+    SlotCache& c = g_slotInfo[slot];
+    if (c.generation == g_slotGeneration) return c.info;
+    c.generation = g_slotGeneration;
+    std::error_code ec;
+    const bool exists = fs::exists(slot_path(slot), ec);
+    c.info = SlotInfo{};
+    c.info.exists = exists;
+    Image img;
+    std::string error;
+    if (exists && read_file(slot, img, error)) {
+        SlotInfo& i = c.info;
+        i.valid = true;
+        i.savedAt = img.h.savedAt;
+        i.scenario = img.h.scenario;
+        i.stage = img.h.stage;
+        i.area = img.h.area;
+        i.playFrames = img.h.playFrames;
+        std::memcpy(i.party, img.h.party, sizeof(i.party));
+        i.leaderLevel = img.h.leaderLevel;
+        // event flag 747 in the saved master work area (g_flags at +0x34, native words)
+        std::vector<u8> master;
+        if (open_slot(img.slot.data(), master)) i.sharedMap = (get32(master.data() + 0x34 + 4 * (747 / 32)) >> (747 % 32)) & 1u;
+    } else if (exists) {
+        // (once per file and size: the page reads the list again after each save and delete)
+        static std::set<std::string> logged;
+        const std::string what = error.empty() ? "a slot file vanished while it was read" : error;
+        if (logged.insert(what + "#" + std::to_string(fs::file_size(slot_path(slot), ec))).second)
+            log_warn("quick save: %s", what.c_str());
+    }
+    return c.info;
+}
+
+bool preview(Slot slot, std::vector<u8>& rgba) {
+    const fs::path path = preview_path(slot);
+    std::error_code ec;
+    if (!fs::exists(path, ec)) return false;
+    std::vector<u32> pixels;
+    int w = 0, h = 0;
+    std::string error;
+    if (!png_read_rgba(path, pixels, w, h, error) || w != kPreviewW || h != kPreviewH) {
+        static std::string logged;
+        if (logged != utf8(path)) {
+            logged = utf8(path);
+            log_warn("quick save: the picture %s is not usable (%s)", logged.c_str(),
+                     error.empty() ? "another size" : error.c_str());
+        }
+        return false;
+    }
+    rgba.resize(pixels.size() * 4);
+    std::memcpy(rgba.data(), pixels.data(), rgba.size());
+    return true;
+}
+
+void menu_opened() {
+    const Tasks k = scan_tasks();
+    const bool busy_ = g_load != Load::kNone || g_menuLoadSlot >= 0;
+    g_menuSave = busy_ ? Refusal::kBusy : field_refusal(k, false, true);
+    g_menuLoad = busy_ ? Refusal::kBusy : field_refusal(k, true, true);
+    // the scene: the display copy still holds the frame before the menu (it is made at the end of
+    // this frame)
+    g_menuPicture.clear();
+    if (!gx_capture_xfb(kPreviewW, kPreviewH, g_menuPicture)) g_menuPicture.clear();
+    log_info("quick save: the field menu opened (frame %u): saving %s, loading %s, picture %s", host_frame_count(),
+             g_menuSave == Refusal::kNone ? "allowed" : refusal_text(g_menuSave).c_str(),
+             g_menuLoad == Refusal::kNone ? "allowed" : refusal_text(g_menuLoad).c_str(),
+             g_menuPicture.empty() ? "none" : "kept");
+}
+
+Refusal menu_save_refusal() { return g_load != Load::kNone || g_menuLoadSlot >= 0 ? Refusal::kBusy : g_menuSave; }
+Refusal menu_load_refusal() { return g_load != Load::kNone || g_menuLoadSlot >= 0 ? Refusal::kBusy : g_menuLoad; }
+
+bool menu_save(Slot slot) {
+    if (!menu_slot(slot) || menu_save_refusal() != Refusal::kNone) return false;
+    return save_now(slot);
+}
+
+void menu_load(Slot slot) {
+    if (menu_load_refusal() != Refusal::kNone) return;
+    g_menuLoadSlot = slot;
+    g_menuLoadSince = host_frame_count();
+    log_info("quick save: the field menu asks for the %s; it closes first (frame %u)", slot_name(slot).c_str(),
+             host_frame_count());
+}
+
+bool remove(Slot slot) {
+    if (!menu_slot(slot)) return false;
+    std::error_code ec;
+    const bool removed = fs::remove(slot_path(slot), ec);
+    if (ec) {
+        log_warn("quick save: cannot delete %s: %s", utf8(slot_path(slot)).c_str(), ec.message().c_str());
+        return false;
+    }
+    fs::remove(preview_path(slot), ec);
+    ++g_slotGeneration;
+    const std::string where = base_name(slot);
+    randomizer::save_deleted(where);
+    equip_sets::save_deleted(where);
+    achievements::save_deleted(where);
+    log_info("quick save: %s deleted%s", slot_name(slot).c_str(), removed ? "" : " (there was none)");
+    return true;
+}
 
 bool title_idle() { return title_idle(scan_tasks()); }
 
@@ -737,9 +961,10 @@ bool title_load() {
     g_report = true;
     g_lastArea = -1;
     log_info("quick save: %s loaded at the title (frame %u): chapter %d, stage %d area %d, play time %s",
-             kSlotNames[g_loadSlot], host_frame_count(), g_scenario, g_stage, g_area,
+             slot_name(g_loadSlot).c_str(), host_frame_count(), g_scenario, g_stage, g_area,
              play_time(static_cast<u32>(g_skipFrames)).c_str());
-    overlay::notify("Loading the %s: %s", kSlotNames[g_loadSlot], summary(g_loadImage.h).c_str());
+    if (!menu_slot(g_loadSlot))  // (a slot of the Extras page was chosen in the game's own menu)
+        overlay::notify("Loading the %s: %s", slot_name(g_loadSlot).c_str(), summary(g_loadImage.h).c_str());
     if (!fromField) Se_On(0, 1, nullptr);  // (the title's choice sound)
     return true;
 }

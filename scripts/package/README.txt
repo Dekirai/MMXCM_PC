@@ -269,7 +269,9 @@ menu, Gameplay). The autosave (off by default; Gameplay: "When entering an
 area") saves into a second slot when you enter another area, at most every
 2 minutes (adjustable). Both slots can be loaded from the settings menu
 (Gameplay). They hold what a memory card save holds and are files in
-save\quick\; they never change the memory card.
+save\quick\; they never change the memory card. Ten more slots with a
+picture of the scene are on the field menu's Extras page Save slots
+(below).
 
 Achievements, statistics and boss rush
 --------------------------------------
@@ -335,12 +337,19 @@ The field menu (Y) has one more entry at the end of its list: Extras
 in the game's windows, font and language: L and R turn the pages, B goes
 back to the list (from an area's pickups in the checklist, an enemy's
 details or the randomizer's spoilers first a step back), Y closes the menu
-(on Equipment sets Y stores a set); the page last shown opens again. The
-pages, in the book's order:
+(on Equipment sets Y stores a set, on Save slots Y saves); the page last
+shown opens again. The pages, in the book's order:
 - Next objective: the chapter, the place and the next step of the story in
   a sentence or two, never more than the next step. The same window shows
   for a few seconds after you load a save (load_recap=on; A or B closes
   it; Hints and markers switches it off).
+- Save slots: ten save slots under the quick save and the autosave (those
+  two only load), each with the chapter, the place, the play time, the
+  date and a picture of the scene it was saved in. Y saves into a slot
+  (asks before it replaces a save), A loads and X deletes (both ask first;
+  A: yes, B: no). Saving and loading follow the rules of F5 and F9: where
+  those are refused the page buzzes and says why. Files:
+  save\quick\slot1.sav .. slot10.sav with a .png each.
 - More options: battle speed, text speed, enemy info, random encounters
   and difficulty (the same settings as in F1), in the look of the game's
   Options page: Up/Down choose, Left/Right change; saved to settings.ini
@@ -457,8 +466,8 @@ is not read any more; you can delete it.
 Saves, screenshots and logs
 ---------------------------
 Memory card saves are files in save\cardA\ next to the executable, the
-quick save and the autosave in save\quick\, achievements, the enemy lexicon
-and boss rush times in save\achievements.json, save\lexicon.json and
+quick save, the autosave and the ten save slots in save\quick\,
+achievements, the enemy lexicon and boss rush times in save\achievements.json, save\lexicon.json and
 save\bossrush.json.
 Screenshots (F12) go to the folder screenshots next to the executable as
 MMXCM_PC_<date>_<time>.png (another folder can be chosen in the settings

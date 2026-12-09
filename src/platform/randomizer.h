@@ -65,8 +65,11 @@ void loaded(const u8* master);  // set_load_data: the master work area being loa
 // place a randomized game saved to, replaced by the next save there and removed by a save of the
 // original game (no file is written while there is nothing to change).
 void card_written(const std::string& file, s32 offset, const void* data, s32 length);
-// The quick save slot `slot` (0 quick, 1 auto) was written with this slot image (XOR 0x5A).
-void quick_saved(int slot, const u8* image);
+// A slot of quicksave.cpp was written with this slot image (XOR 0x5A): its place ("quick", "auto",
+// "slot1".."slot10": quicksave::place) and its name for the log.
+void quick_saved(const std::string& place, const u8* image, const char* what);
+// A slot of the Extras page "Save slots" was deleted: its place's line goes.
+void save_deleted(const std::string& place);
 // set_arc: the enemy data of battle/b_enc.arc (chunk 0x14) was loaded into g_enemyDat.
 void battle_data_loaded();
 // set_arc: the encounter table of battle/b_enc.arc (chunk 0x12) was loaded (g_encTable, g_encData).

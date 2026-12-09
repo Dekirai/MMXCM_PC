@@ -2034,3 +2034,60 @@ void gx_screenshot_xfb(std::vector<u8>& rgba, int& w, int& h) {
     gl.BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
     efb_bind();
 }
+
+bool gx_capture_xfb(int w, int h, std::vector<u8>& rgba) {
+    if (!g_xfbValid || w <= 0 || h <= 0) return false;
+    // the game's 640x448 in the display copy (centred with native widescreen), bilinear into a target
+    // k times the picture's size, then k x k pixels averaged: a small read, no aliasing
+    const int sx0 = g_off * g_scale, sx1 = (g_off + kEfbW) * g_scale, sy1 = kEfbH * g_scale;
+    const int k = std::clamp((sx1 - sx0) / w, 1, 4);
+    const int tw = w * k, th = h * k;
+    static GLuint fbo = 0, rb = 0;
+    static int fw = 0, fh = 0;
+    if (!fbo) {
+        gl.GenFramebuffers(1, &fbo);
+        gl.GenRenderbuffers(1, &rb);
+    }
+    if (fw != tw || fh != th) {
+        gl.BindRenderbuffer(GL_RENDERBUFFER, rb);
+        gl.RenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, tw, th);
+        gl.BindFramebuffer(GL_FRAMEBUFFER, fbo);
+        gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, rb);
+        fw = tw;
+        fh = th;
+    }
+    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+    GLboolean mask[4];
+    glGetBooleanv(GL_COLOR_WRITEMASK, mask);
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, g_xfbFbo);
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo);
+    gl.BlitFramebuffer(sx0, 0, sx1, sy1, 0, 0, tw, th, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    std::vector<u8> big(static_cast<size_t>(tw) * th * 4);
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+    glReadPixels(0, 0, tw, th, GL_RGBA, GL_UNSIGNED_BYTE, big.data());
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glColorMask(mask[0], mask[1], mask[2], mask[3]);
+    if (scissor) glEnable(GL_SCISSOR_TEST);
+    efb_bind();
+    rgba.assign(static_cast<size_t>(w) * h * 4, 255);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            u32 sum[3] = {};
+            for (int j = 0; j < k; ++j) {
+                // (GL rows are bottom-up)
+                const u8* p = big.data() + (static_cast<size_t>(th - 1 - (y * k + j)) * tw + static_cast<size_t>(x) * k) * 4;
+                for (int i = 0; i < k; ++i, p += 4) {
+                    sum[0] += p[0];
+                    sum[1] += p[1];
+                    sum[2] += p[2];
+                }
+            }
+            u8* o = rgba.data() + (static_cast<size_t>(y) * w + x) * 4;
+            const u32 n = static_cast<u32>(k * k);
+            for (int c = 0; c < 3; ++c) o[c] = static_cast<u8>((sum[c] + n / 2) / n);
+        }
+    return true;
+}

@@ -409,7 +409,8 @@ bool cheat_blocks() { return g_cheatGame || cheats::active(); }
 // ---------------------------------------------------------------- saves of a game with a cheat
 
 // save/cheat_saves.txt: "<place> <FNV-1a 64 of the saved master work area>" per line, one per place
-// a game with a cheat saved to: "quick", "auto" and "card<N>" (memory card slot N), the places of
+// a game with a cheat saved to: "quick", "auto", "slot<N>" (the Extras page's save slots) and
+// "card<N>" (memory card slot N), the places of
 // save/randomizer/saves.txt. A save replaces its place's line; a save of a game without a cheat
 // removes it, unless its bytes are those of a recorded save (a copy keeps the mark). So the file
 // holds at most a line per place, and nothing is written before a game with a cheat saves.
@@ -434,8 +435,11 @@ u64 fnv64(const u8* p, size_t n) {
 
 bool cheat_place(const std::string& p) {
     if (p == "quick" || p == "auto") return true;
-    return p.size() > 4 && p.size() <= 6 && p.rfind("card", 0) == 0 &&
-           std::all_of(p.begin() + 4, p.end(), [](char c) { return c >= '0' && c <= '9'; });
+    const auto numbered = [&](const char* prefix) {  // "card1", "slot10" (the Extras page's save slots)
+        return p.size() > 4 && p.size() <= 6 && p.rfind(prefix, 0) == 0 &&
+               std::all_of(p.begin() + 4, p.end(), [](char c) { return c >= '0' && c <= '9'; });
+    };
+    return numbered("card") || numbered("slot");
 }
 
 void read_cheat_saves() {
@@ -457,6 +461,20 @@ bool cheat_save_known(u64 hash) {
     return false;
 }
 
+// cheat_saves.txt from g_cheatSaves, only where the achievements file is written (not in automated
+// runs, unless --test-achievements).
+void write_cheat_saves() {
+    if (!g_canWrite) return;
+    std::string text;
+    char b[48];
+    for (const auto& [p, h] : g_cheatSaves) {
+        std::snprintf(b, sizeof(b), "%s %016llX\n", p.c_str(), static_cast<unsigned long long>(h));
+        text += b;
+    }
+    std::string error;
+    if (!mini_json::write_file(cheat_saves_path(), text, error)) log_warn("achievements: %s", error.c_str());
+}
+
 // A save was written to `place`: its line is set (a game with a cheat), kept for a copy of such a
 // save, or removed. The file is written only where the achievements file is (not in automated
 // runs, unless --test-achievements); the records in memory count all the same.
@@ -475,15 +493,15 @@ void remember_save(const std::string& place, const u8* master, const char* what)
         log_info("achievements: %s of a game with a cheat: %s marked (%016llX)", what, place.c_str(),
                  static_cast<unsigned long long>(hash));
     }
-    if (!g_canWrite) return;
-    std::string text;
-    char b[48];
-    for (const auto& [p, h] : g_cheatSaves) {
-        std::snprintf(b, sizeof(b), "%s %016llX\n", p.c_str(), static_cast<unsigned long long>(h));
-        text += b;
-    }
-    std::string error;
-    if (!mini_json::write_file(cheat_saves_path(), text, error)) log_warn("achievements: %s", error.c_str());
+    write_cheat_saves();
+}
+
+// A save place was deleted (a slot of the Extras page "Save slots"): its line goes.
+void forget_save(const std::string& place) {
+    read_cheat_saves();
+    if (!g_cheatSaves.erase(place)) return;
+    log_info("achievements: %s was deleted: its cheat mark removed", place.c_str());
+    write_cheat_saves();
 }
 
 std::string now_text() {
@@ -1427,11 +1445,13 @@ void card_written(const std::string& file, int32_t offset, const void* data, int
     remember_save("card" + std::to_string(slot), master.data(), what.c_str());
 }
 
-void quick_saved(int slot, const uint8_t* image) {
+void quick_saved(const std::string& place, const uint8_t* image, const char* what) {
     std::vector<u8> master(image, image + kMasterSize);
     for (u8& b : master) b ^= 0x5A;
-    remember_save(slot == 1 ? "auto" : "quick", master.data(), slot == 1 ? "autosave" : "quick save");
+    remember_save(place, master.data(), what);
 }
+
+void save_deleted(const std::string& place) { forget_save(place); }
 
 float boss_rows_y() { return g_bossRowsY; }
 float force_metal_rows_y() { return g_fmRowsY; }

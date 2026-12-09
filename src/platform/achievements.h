@@ -64,11 +64,13 @@ bool story_boss_seen(int battle, int chapter);
 // the save it was loaded from). Nothing unlocks and the statistics do not count meanwhile.
 bool game_cheated();
 // Saves of a game with a cheat (save/cheat_saves.txt, per place as the randomizer's saves.txt):
-// a memory card write (sdk/card.cpp CARDWriteAsync), a quick save or autosave (quicksave.cpp, the
-// slot image as written: XOR 0x5A), and a game loaded from a save's master work area (0x1898
-// bytes: set_load_data, New Game+'s source slot), which a recorded save marks.
+// a memory card write (sdk/card.cpp CARDWriteAsync), a quick save, autosave or save slot
+// (quicksave.cpp: its place "quick", "auto", "slot1".."slot10", the slot image as written: XOR 0x5A;
+// a deleted slot loses its line), and a game loaded from a save's master work area (0x1898 bytes:
+// set_load_data, New Game+'s source slot), which a recorded save marks.
 void card_written(const std::string& file, int32_t offset, const void* data, int32_t length);
-void quick_saved(int slot, const uint8_t* image);
+void quick_saved(const std::string& place, const uint8_t* image, const char* what);
+void save_deleted(const std::string& place);
 void save_loaded(const uint8_t* master, const char* what);
 
 // The field menu's Extras pages (game/menu/pause_ext_manual.cpp): the statistics as counted so far,

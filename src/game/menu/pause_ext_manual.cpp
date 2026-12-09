@@ -12,8 +12,8 @@
 // behaves like the game's Help page: it slides in with Help's window row (row 13 of the slide table
 // 0x80311F74 is no page row, so never sw_leftwin_move(w, 13, ...)), B goes back to the list with the
 // cursor on the entry (unless the page takes B a step back first: the enemy lexicon's details, the
-// checklist's area), Y closes the menu (unless the page owns Y: the equipment sets store with it),
-// and the sounds are the game's (cockpit plays +40).
+// checklist's area), Y closes the menu (unless the page owns Y: the equipment sets store with it,
+// the save slots save with it), and the sounds are the game's (cockpit plays +40).
 //
 // Extras is a book of pages (kPages): L and R turn the pages (the cursor sound; a page that is not
 // listed now is skipped: the randomizer outside a randomized game), the bottom band shows
@@ -39,11 +39,13 @@
 #include "game/menu/pause_ext_equip_manual.h"
 #include "game/menu/pause_ext_lexicon_manual.h"
 #include "game/menu/pause_ext_randomizer_manual.h"
+#include "game/menu/pause_ext_slots_manual.h"
 #include "game/port_text.h"
 #include "platform/achievements.h"
 #include "platform/difficulty.h"
 #include "platform/dispatch.h"
 #include "platform/host.h"
+#include "platform/quicksave.h"
 #include "platform/settings.h"
 
 #include <algorithm>
@@ -1017,10 +1019,12 @@ void goal_draw(u8*, s16 dx) {
 
 // ------------------------------------------- the pages, in book order
 
-// The story's next step first, then the settings, then what the player tracks and looks up; the
-// randomizer last (listed only in a randomized game).
+// The story's next step first, then the saves, then the settings, then what the player tracks and
+// looks up; the randomizer last (listed only in a randomized game).
 const Page kPages[] = {
     {&kGoalTitle, goal_draw, nullptr, nullptr, nullptr},
+    {&kSaveSlotsTitle, save_slots_draw, save_slots_input, nullptr, save_slots_leave, true,
+     save_slots_back},  // pause_ext_slots_manual.cpp
     {&kOptionsTitle, options_draw, options_input, nullptr, options_leave},
     {&kHintsTitle, hints_draw, hints_input, nullptr, options_leave},
     {&checklist_title(), checklist_draw, checklist_input, nullptr, checklist_leave, false,
@@ -1093,6 +1097,7 @@ void leave_page() {
 void pause_ext_latch() {
     g_on = host_config().pauseMenuExtras;
     g_fresh = true;
+    if (g_on) quicksave::menu_opened();  // the page "Save slots": what the menu may do, the scene before it
 }
 
 bool pause_ext_on() { return g_on; }

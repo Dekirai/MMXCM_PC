@@ -16,6 +16,11 @@
 // g_gameMode2 -2), where set_load_data takes the slot instead of the memory card's. The memory
 // card (save/cardA) is never read or written by any of this. Files: save/quick/quick.sav and
 // save/quick/auto.sav (written to a temporary file first, then renamed).
+//
+// The field menu's Extras page "Save slots" (menu/pause_ext_slots_manual.cpp) adds ten slots of the
+// same kind (save/quick/slot1.sav ... slot10.sav), saved and loaded from the open menu by the same
+// rules, and a preview picture beside each slot (slotN.png, quick.png, auto.png: 192x144, the scene
+// of the frame before the menu opened, or before the quick save or the autosave).
 #pragma once
 
 #include "common/types.h"
@@ -27,7 +32,12 @@ struct task_st;
 
 namespace quicksave {
 
-enum Slot { kQuick, kAuto, kSlotCount };
+enum Slot { kQuick, kAuto, kSlot1, kSlotCount = kSlot1 + 10 };
+constexpr int kMenuSlots = kSlotCount - kSlot1;  // the Extras page's own slots (1..10)
+
+// The slot's place in the per-save side files (randomizer, equipment sets, saves of a game with a
+// cheat): "quick", "auto", "slot1" ... "slot10".
+std::string place(Slot slot);
 
 // After the command line was read (test switches).
 void init();
@@ -53,6 +63,47 @@ std::string save_blocker();  // why saving is not possible right now (empty: it 
 std::string load_blocker();  // why loading is not possible right now (empty: it is)
 bool load_needs_confirmation();  // loading now leaves a running game (in the field)
 bool busy();                     // a quick load is on its way
+
+// ---- the Extras page "Save slots"
+
+// What the page shows of a slot (read once per change of its file).
+struct SlotInfo {
+    bool exists = false;  // a file is there
+    bool valid = false;   // it can be loaded (else damaged or of another game)
+    s64 savedAt = 0;      // seconds since 1970
+    s32 scenario = 0, stage = 0, area = 0;
+    u32 playFrames = 0;
+    u8 party[8] = {};        // count, ids
+    s32 leaderLevel = 0;
+    bool sharedMap = false;  // event flag 747 of the save (every area of a stage named as the stage)
+};
+SlotInfo slot_info(Slot slot);
+// The files are read again at the next slot_info (the page is entered); the generation counts every
+// change (a save, a deletion, a refresh), so the page knows when to read a picture again.
+void refresh_slots();
+u32 slot_generation();
+// The slot's preview picture (kPreviewW x kPreviewH, RGBA8, top-down); false when it has none.
+constexpr int kPreviewW = 192, kPreviewH = 144;
+bool preview(Slot slot, std::vector<u8>& rgba);
+
+// Why the open field menu cannot save or load: decided when it opened, from the field as it was
+// then (the quick save's and the quick load's rules, the menu itself aside).
+enum class Refusal {
+    kNone, kBusy, kBattle, kNotField, kCutScene, kWorldMap, kAreaChange, kMenu, kShop, kSaveScreen,
+    kConversation, kEvent, kTransition, kReset, kCountdown, kArea, kDebugMenus,
+};
+// pause_ext_latch (the field menu opens with the Extras entry on): what the menu may do, and the
+// scene of the frame before for the previews.
+void menu_opened();
+Refusal menu_save_refusal();
+Refusal menu_load_refusal();
+// Saves into `slot` now, from the open field menu (the game is not changed). False: not written.
+bool menu_save(Slot slot);
+// Loads `slot` once the field menu has closed and Mega Man X walks freely again, the quick load's
+// own way from there (as a confirmed quick load key).
+void menu_load(Slot slot);
+// Deletes a slot of the page (its save and its picture).
+bool remove(Slot slot);
 
 // The title screen waits for Start or a menu choice (the boss rush starts from there as well).
 bool title_idle();

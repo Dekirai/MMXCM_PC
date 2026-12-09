@@ -55,5 +55,9 @@ struct ObjectiveInfo {
 ObjectiveInfo objective_now();
 // `text` in lines of at most `room` pixels in the game font of `size` pixels.
 std::vector<std::string> objective_wrap(const std::string& text, s32 room, s32 size);
+// A place as the area banner names it and a chapter's title ("Chapter 3: The Paper Hero"; empty
+// outside chapters 1..10), in the game language, for a saved game (the Extras page "Save slots").
+std::string objective_place(s32 stage, s32 area, bool sharedMap);
+std::string objective_chapter_title(s32 scenario);
 void objective_recap_arm();     // a save was loaded (set_load_data, btl_randomizer_manual.cpp)
 void objective_field_frame();   // field mode 4, every frame: the recap window, --objective-log

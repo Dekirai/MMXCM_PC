@@ -451,14 +451,13 @@ const char* const kChapterTitles[3][10] = {
 
 // The area banner's names (minimap.cpp disp_stage_name: the stage/area table at 0x802EF474 into
 // namstage and nammap; flag 747 gives every area of a stage the stage row's own map name).
-std::string location(int lang) {
-    const s32 stage = g_stage, area = g_area;
+std::string location(int lang, s32 stage, s32 area, bool sharedMap) {
     int st = -1, mp = -1;
     if (stage >= 0 && stage <= 10 && area >= 1 && area <= 32) {
         const u32 row = 0x802EF474u + 128u * static_cast<u32>(stage);
         const u32 e = row + 4u * static_cast<u32>(area - 1);
         st = mem<s16>(e);
-        mp = check_flag(747) ? mem<s16>(row + 2) : mem<s16>(e + 2);
+        mp = sharedMap ? mem<s16>(row + 2) : mem<s16>(e + 2);
     }
     if (st < 0 && stage >= 1 && stage <= 11) st = stage;
     const std::string s = st >= 0 ? game_text::entry(lang, "namstage", st) : std::string();
@@ -467,6 +466,7 @@ std::string location(int lang) {
     if (s.empty()) return m;
     return s + " - " + m;
 }
+std::string location(int lang) { return location(lang, g_stage, g_area, check_flag(747) != 0); }
 
 std::string goal_text(const Goal& g, int count, int lang) {
     const char* t = g.text[lang];
@@ -497,18 +497,28 @@ ObjectiveInfo objective_now() {
     o.chapter = g_scenario;
     o.text = goal_text(g, count, lang);
     if (g_scenario >= 1 && g_scenario <= 10) {
-        char buf[160];
-        if (g_scenario == 10)
-            std::snprintf(buf, sizeof(buf), "%s: %s", lang == 1 ? "Chapitre final" : lang == 2 ? "Finale" : "Final chapter",
-                          kChapterTitles[lang][9]);
-        else
-            std::snprintf(buf, sizeof(buf), lang == 1 ? "Chapitre %d : %s" : lang == 2 ? "Kapitel %d: %s" : "Chapter %d: %s",
-                          static_cast<int>(g_scenario), kChapterTitles[lang][g_scenario - 1]);
-        o.title = buf;
+        o.title = objective_chapter_title(g_scenario);
         o.generic = kChapterAny[g_scenario] == &g;
     }
     o.place = location(lang);
     return o;
+}
+
+std::string objective_chapter_title(s32 scenario) {
+    if (scenario < 1 || scenario > 10) return {};
+    const int lang = port_language();
+    char buf[160];
+    if (scenario == 10)
+        std::snprintf(buf, sizeof(buf), "%s: %s", lang == 1 ? "Chapitre final" : lang == 2 ? "Finale" : "Final chapter",
+                      kChapterTitles[lang][9]);
+    else
+        std::snprintf(buf, sizeof(buf), lang == 1 ? "Chapitre %d : %s" : lang == 2 ? "Kapitel %d: %s" : "Chapter %d: %s",
+                      static_cast<int>(scenario), kChapterTitles[lang][scenario - 1]);
+    return buf;
+}
+
+std::string objective_place(s32 stage, s32 area, bool sharedMap) {
+    return location(port_language(), stage, area, sharedMap);
 }
 
 std::vector<std::string> objective_wrap(const std::string& text, s32 room, s32 size) {

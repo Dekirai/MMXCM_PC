@@ -32,7 +32,7 @@ src/platform   native platform layer
                  reads plain, RVZ/WIA (disc_wia.cpp), GCZ and CISO images
   discord_rpc.cpp      Discord Rich Presence: IPC client of the Discord app
   discord_presence.cpp what the game shows, read for the presence
-  quicksave.cpp  quick save and autosave slots beside the memory card (Saves)
+  quicksave.cpp  quick save, autosave and save slots beside the memory card (Saves)
   achievements.cpp achievements and play statistics, read only (Extras)
   bossrush.cpp   boss rush: story bosses back to back from a saved party (Extras)
   new_game_plus.cpp New Game+: a new game with a cleared game's progress (Extras)
@@ -1379,6 +1379,33 @@ floor there. The autosave watches the free field frames: a different stage
 and area than at the last one (none after the title or a load) saves into
 the autosave slot, at most every `autosave_interval` minutes of frames.
 
+The ten save slots of the field menu's Extras page Save slots
+(`menu/pause_ext_slots_manual.cpp`) are more slots of the same kind
+(`slot1.sav` .. `slot10.sav`, `quicksave::Slot` `kSlot1` on), written and
+read by the same code, so F5, F9 and the old `quick.sav` / `auto.sav` are
+unchanged. Each save writes a 192x144 picture beside its slot
+(`slotN.png`, `quick.png`, `auto.png`; PNG through a temporary file; a
+missing or unusable one only means "No picture"). `gx_capture_xfb` takes it
+from the last copied display picture (the XFB at the internal scale; with
+widescreen the game's 640 columns in its middle), box-filtered down in a
+framebuffer of its own: F5 and the autosave take the frame they save in,
+the page the frame before the field menu opened (`pause_ext_latch` calls
+`quicksave::menu_opened` before `make_cockpit` builds the menu, so the XFB
+still holds the field without it). `menu_opened` also decides there what
+the menu may do: `field_refusal` with the field menu's own pause
+(`g_pauseCount`, the display mode) left out, as the field was the frame
+before (the page saves while the menu is open; `build_slot` clears both
+anyway; checked: a page save and F5 after the menu closed differ only in
+the play time at `0x804A2068`). A page load sets the slot and closes the
+menu as its Y does (cockpit `w[1]` = 100); `quicksave::frame` then asks
+`request_load(slot, true)` at the first frame the field is free again (the
+same path as F9's confirmed load; given up after 600 frames or a reset).
+`slot_info` reads a slot's header once per change (`slot_generation`), and
+the chapter and place for the list come from the header and event flag 747
+in the decoded master work area. The randomizer, equipment set and cheat
+records know the places `slot1` .. `slot10`; `quicksave::remove` deletes
+both files and calls their `save_deleted`.
+
 ## Extras: achievements, statistics, enemy lexicon, boss rush
 
 `platform/achievements.cpp` runs once per game frame from `host_frame` and
@@ -1930,11 +1957,12 @@ the page line free). The page shown (and the Options cursor) stay in
 left. `closed` returns the note of a page that is not available yet:
 the page stays in the book and shows only its title and that note
 (centred at y 196) and takes no input. Order: the story's next step first,
-then the settings, then what the player tracks and looks up: Next
-objective, More options, Hints and markers, Checklist, Equipment sets,
-Statistics, Chapters and records, Mettaur dispatch, Force Metal recipes,
-Enemy lexicon, Achievements, and while the game in play is randomized the
-Randomizer (11 pages, 12 in a randomized game; checked 2026-12 with L/R
+then the saves, then the settings, then what the player tracks and looks
+up: Next objective, Save slots, More options, Hints and markers, Checklist,
+Equipment sets, Statistics, Chapters and records, Mettaur dispatch, Force
+Metal recipes, Enemy lexicon, Achievements, and while the game in play is
+randomized the Randomizer (12 pages, 13 in a randomized game; before Save
+slots came in, 11 and 12 were checked 2026-12 with L/R
 through all of them both ways, the wrap from the last listed page to the
 first and back, in E, F and G). A page of its own file
 (`menu/pause_ext_<name>_manual.cpp` with a small header, or declared in
@@ -1951,6 +1979,27 @@ the bars' 560 pixels (`objective_wrap`: word by word, measured with
 its bar is drawn in the 16 px font (the French title of chapter 5, the
 German silo deck of the Melda Ore Plant). The bottom line says the load
 recap shows the same.
+
+**Save slots** (`menu/pause_ext_slots_manual.cpp`, the files in
+`platform/quicksave.cpp`, Saves above) lists the quick save, the autosave
+and slots 1..10, seven rows at a time (y 65 + 41 n, 36 high), each a window
+built from the option bar (pattern 622, 592x32) clipped in pieces: its two
+ends for the sides, its top and bottom 16 rows for the edges, its rows
+8..24 for the middle; the clip rectangles live in a static ring until the
+frame is drawn. The picture is a GX texture of the page's own (`GXInitTexObj`
+RGBA8 over a static tile buffer, rebuilt when the cursor or the slots
+change), drawn by a draw command at the menu's priority with the render
+states `draw_sprite` sets; `g_currentTexture` is reset after it so the next
+sprite loads its own texture again. 192x144 is drawn 192x134 in the 640x448
+menu, which is shown at 4:3. Questions (overwrite, load, delete) take A for
+yes and B (`back`) for no; the page owns Y. Checked 2026-12 with copies of
+the user's saves: three slots saved in two stages (Central Tower shaft,
+Lagrano Ruins) and loaded back from the page, the state equal to
+`--test-quickload F:slotN` from the same frame (log digests, the master
+work area, the status block and the picture after the load; the RAM differs
+only where opening the field menu at all leaves it different), the files
+kept across processes, damaged slot files, a cut picture and a foreign file
+in E, F and G, the refusal from the debug stage select, and 16:9.
 
 **Equipment sets** (`menu/pause_ext_equip_manual.cpp`, the storage in
 `platform/equip_sets.cpp`) keeps three sets per character of what the
