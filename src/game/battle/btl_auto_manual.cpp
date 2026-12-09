@@ -31,7 +31,9 @@
 //   fighter has the Weapon Energy (unit +42824) for its cost (+42868 / +42870), then A. A turn that
 //   ended in anything else (the item menu, Hyper Mode, the Z shortcut, a party change, an Action
 //   Trigger) becomes a plain attack: auto battle never uses items, never starts Hyper Mode, never
-//   presses R and never takes part in an Action Trigger's or a Final Strike's timed presses.
+//   presses R and never takes part in an Action Trigger's or a Final Strike's timed presses. So a
+//   challenge run's rules (platform/challenge.h: the battle menu's and the Z shortcut's Item, Sub
+//   Tank, Hyper Mode and Run) never meet it, and it needs no check of its own.
 // - every mode: when an attack makes a Final Strike possible, the game asks (b_fs_check: A starts it,
 //   B or its 3 second timer let it go); auto battle presses B after half a second.
 // Each press is checked before the next one (the cursor moved, the sub weapon's pointer cleared); a

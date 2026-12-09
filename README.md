@@ -629,6 +629,19 @@ none of them changes how the game plays:
     (`challenge_select`, on by default): the Challenges window after the
     title's New Game (see Challenge runs below); off starts New Game at
     once, as the original does.
+  - **Challenges** (see Challenge runs below), right after the settings: in a
+    challenge run first the run's rules, one bar per rule with ON (green),
+    OFF (grey, not chosen) or Switched off (orange), then what the run can
+    still earn (a badge per rule on at the ending, or in orange why
+    nothing: a cheat, settings easier than Normal) and the rule for every
+    badge. Up/Down
+    choose; A on a rule that is on asks "Switch it off for this run?" (A
+    yes, X or another button no); a rule that is off only gives the
+    buzzer, it never comes back on. X shows the badges instead (and back):
+    the seven badges, each light yellow with the date it was earned or grey
+    with "Not earned". Outside a challenge run the page shows the badges
+    only, the count earned, and how to start a run (New Game, or first
+    Challenges on in Hints and markers).
   - **Checklist**: every treasure chest and hidden item of the game (the
     ones the Treasure Radar shows), per place and area with the game's own
     names and opened / total, and the game-wide count of chests and hidden
@@ -717,19 +730,6 @@ none of them changes how the game plays:
     held in this game and what it holds in the original game, the box's
     chapter and place at the bottom; B goes back. Never more than what was
     found (the whole spoiler log stays in F1 and `save/randomizer`).
-  - **Challenges** (see Challenge runs below), before the randomizer: in a
-    challenge run first the run's rules, one bar per rule with ON (green),
-    OFF (grey, not chosen) or Switched off (orange), then what the run can
-    still earn (a badge per rule on at the ending, or in orange why
-    nothing: a cheat, settings easier than Normal) and the rule for every
-    badge. Up/Down
-    choose; A on a rule that is on asks "Switch it off for this run?" (A
-    yes, X or another button no); a rule that is off only gives the
-    buzzer, it never comes back on. X shows the badges instead (and back):
-    the seven badges, each light yellow with the date it was earned or grey
-    with "Not earned". Outside a challenge run the page shows the badges
-    only, the count earned, and how to start a run (New Game, or first
-    Challenges on in Hints and markers).
   `off` keeps the original menu; a change applies the next time the menu
   opens.
 - Quick save: the quick save key (F5), the quick load key (F9), the two
@@ -1337,12 +1337,15 @@ battle" in a boss battle). Every rule blocks the
 action the way the game blocks things, never with a penalty afterwards, and
 no story battle needs a blocked action (the
 story's battles cannot be run from anyway, nothing scripted uses an item
-or Hyper Mode for you, key items are never sold).
+or Hyper Mode for you, key items are never sold). Auto battle (the Extras
+page Auto battle) presses only A, the D-pad, X / Y and B, never one of the
+entries a rule blocks, so it plays a challenge run by its rules as well.
 
-The rules belong to the playthrough: its memory card saves, the quick save
-and the autosave carry them (`save/challenges/saves.txt` records them per
-save place, by the save's bytes, as the randomizer's and the equipment
-sets' records; keep it with the saves). Loading any other save, the title
+The rules belong to the playthrough: its memory card saves, the quick save,
+the autosave and the save slots of the Extras page carry them
+(`save/challenges/saves.txt` records them per save place, by the save's
+bytes, as the randomizer's and the equipment sets' records; a deleted save
+slot loses its record; keep the file with the saves). Loading any other save, the title
 and a boss rush have no rules (a boss rush started from a challenge run's
 save fights without them; the save keeps its record). The field menu's Extras page Challenges
 lists them; a rule can be switched off there for the rest of the run

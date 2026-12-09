@@ -1874,10 +1874,12 @@ the F1 Extras tab "close the Challenges window first"
 Records: `save/challenges/saves.txt` holds "<place> <FNV-1a 64 of the
 master work area> <rules hex> <switched off hex> <marks hex>" per line (a
 line without the fifth field, from an older version, reads as no marks) for the places
-`quick`, `auto`, `card<N>`, kept as `save/equipsets/saves.txt` (the same
-hooks: `card_written` in `CARDWriteAsync`, `quick_saved` in the quick save
-writer, `loaded` in `randomizer_loaded` from `set_load_data`, `new_game`
-and `title` in `game.cpp`): a save of a challenge run replaces its place's
+`quick`, `auto`, `slot<N>` (the Extras page's save slots), `card<N>`, kept
+as `save/equipsets/saves.txt` (the same hooks: `card_written` in
+`CARDWriteAsync`, `quick_saved` in the quick save writer with the slot's
+place (`quicksave::place`), `save_deleted` when the Save slots page
+deletes a slot, `loaded` in `randomizer_loaded` from `set_load_data`,
+`new_game` and `title` in `game.cpp`): a save of a challenge run replaces its place's
 line, a save without rules removes it unless its bytes are a recorded
 save's, a load looks its bytes up, the title clears. A boss rush has no
 rules: `bossrush::title_start` calls `challenge::boss_rush_started` right
@@ -1947,6 +1949,14 @@ item shop's Buy (`--test-randomizer-shop`), the Extras page switching a
 rule off, a quick save (`quick ... 3E 01`) and a second process loading it
 with the rule still switched off; `--test-ngplus-join 1000:3` (Massimo's
 two starting Force Metals back in the stock).
+Save slots checked 2026-12 (hidden runs, E, F and G, pictures in
+`build/w9_shots/integration`): the user's chapter 2 quick save recorded as
+`quick ... 3F 00 00`, quick loaded; the Extras page Challenges switches No
+Hyper Mode off, the Save slots page saves into slot 1 (`challenge: slot 1
+recorded as slot1 (...): ... switched off no-hyper-mode`), its A loads the
+slot through the title (`the loaded save (...) is a challenge run: ...
+switched off no-hyper-mode`; the page shows it Switched off again), and X
+deletes the slot (`slot1 was deleted: its record removed`).
 Badges checked 2026-12 (hidden runs, pictures in `build/w9_shots/challenge_badges`):
 `--boot 1` with `work/dref/trans/ch10_clear.txt` (main repository) and the
 chapter 9 opening of `in_end_probe.txt`, A every 20 frames: with
@@ -2145,16 +2155,17 @@ the page line free). The page shown (and the Options cursor) stay in
 left. `closed` returns the note of a page that is not available yet:
 the page stays in the book and shows only its title and that note
 (centred at y 196) and takes no input. Order: the story's next step first,
-then the saves, then the settings, then what the player tracks and looks
+then the saves, then the settings and the challenge run's rules (switched
+off there, so next to the settings), then what the player tracks and looks
 up: Next objective, Save slots, More options, Auto battle, Hints and
-markers, Checklist, Equipment sets, Statistics, Chapters and records,
-Mettaur dispatch, Force Metal recipes, Enemy lexicon, Achievements,
-Challenges (see Challenge runs; listed always since its badges view), and
+markers, Challenges (see Challenge runs; listed always since its badges
+view), Checklist, Equipment sets, Statistics, Chapters and records,
+Mettaur dispatch, Force Metal recipes, Enemy lexicon, Achievements, and
 while the game in play is randomized the Randomizer (14 pages, 15 in a
-randomized game; before Save slots, Auto battle and Challenges came in, 11
-and 12 were checked 2026-12 with L/R
-through all of them both ways, the wrap from the last listed page to the
-first and back, in E, F and G). A page of its own file
+randomized game; checked 2026-12 with L/R through all of them, the wrap
+from the last listed page to the first and back, in E, F and G with the
+user's chapter 2 quick save, and the 15 of a randomized game in E with a
+randomizer record for that save). A page of its own file
 (`menu/pause_ext_<name>_manual.cpp` with a small header, or declared in
 `menu/menu_manual.h`) is one line of `kPages`.
 
@@ -2945,6 +2956,15 @@ the player. Test runs: `--boot 4` (the debug battle) with
 `CSTICK:0,-100 3` in the `--input` script once the battle stands; a party
 through the debug menu (Lv, LAYOUT, POS); `--test-quickload 850:auto` with
 `--encounter-rate 200` and a walk for field encounters.
+
+Challenge runs (`platform/challenge.h`): auto battle presses only A,
+D-pad down, X / Y and B; the rules block entries of the battle menu and of
+the Z shortcut (Item, Sub Tank, Hyper Mode, Run), which it never opens, so
+it keeps a run's rules without a check of its own. Checked 2026-12: the
+autosave's random battle (`--test-quickload 850:auto`, `--encounter-rate
+200`, `--auto-battle attack`, a push of the C stick at frame 1400) with
+and without `--test-challenge 0F` makes the same choices on the same
+frames, and no `challenge:` line refuses anything.
 
 ## Cheats
 

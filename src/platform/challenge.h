@@ -6,8 +6,9 @@
 //
 // The rules belong to the playthrough, never to the memory card data: save/challenges/saves.txt holds
 // "<place> <FNV-1a 64 of the saved master work area> <rules> <broken> <marks>" (hex masks) per line for
-// the places a challenge run saved to ("quick", "auto", "card<N>": the places of
-// save/randomizer/saves.txt), kept with the same hooks. A save replaces its place's line; a save of a
+// the places a challenge run saved to ("quick", "auto", "slot<N>": the Extras page "Save slots",
+// "card<N>": the places of save/randomizer/saves.txt), kept with the same hooks (a deleted save slot
+// loses its line). A save replaces its place's line; a save of a
 // game without rules removes it, unless its bytes are those of a recorded save (a copy). Loading a
 // save looks its bytes up: a record brings its rules back, no record gives none. The title and a new
 // game without a choice start without rules. A rule can be switched off during the run (the Extras
@@ -81,8 +82,11 @@ void boss_rush_started();  // bossrush::title_start, after set_load_data: a boss
 // CARDWriteAsync: a write to a memory card file (the game's slots: "RockmanX CM", 0x2000 bytes at
 // 0x4000 + slot * 0x2000, XOR 0x5A).
 void card_written(const std::string& file, s32 offset, const void* data, s32 length);
-// The quick save slot `slot` (0 quick, 1 auto) was written with this slot image (XOR 0x5A).
-void quick_saved(int slot, const u8* image);
+// A slot of quicksave.cpp was written with this slot image (XOR 0x5A): its place ("quick", "auto",
+// "slot1".."slot10": quicksave::place) and its name for the log.
+void quick_saved(const std::string& place, const u8* image, const char* what);
+// A slot of the Extras page "Save slots" was deleted: its place's line goes.
+void save_deleted(const std::string& place);
 
 // The rules as text for the log ("no-items no-escape"; "none").
 std::string text(u32 rules);

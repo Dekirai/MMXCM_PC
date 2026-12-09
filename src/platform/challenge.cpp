@@ -79,8 +79,11 @@ fs::path saves_path() { return host_save_dir() / "challenges" / "saves.txt"; }
 
 bool known_place(const std::string& p) {
     if (p == "quick" || p == "auto") return true;
-    return p.size() > 4 && p.size() <= 6 && p.rfind("card", 0) == 0 &&
-           std::all_of(p.begin() + 4, p.end(), [](char c) { return c >= '0' && c <= '9'; });
+    const auto numbered = [&](const char* prefix) {  // "card1", "slot10" (the Extras page's save slots)
+        return p.size() > 4 && p.size() <= 6 && p.rfind(prefix, 0) == 0 &&
+               std::all_of(p.begin() + 4, p.end(), [](char c) { return c >= '0' && c <= '9'; });
+    };
+    return numbered("card") || numbered("slot");
 }
 
 void read_saves() {
@@ -125,6 +128,21 @@ bool write_text(const fs::path& path, const std::string& text, std::string& erro
     return true;
 }
 
+// saves.txt from g_saves; false (logged) when it cannot be written.
+bool write_saves() {
+    std::string out;
+    char b[64];
+    for (const auto& [p, r] : g_saves) {
+        std::snprintf(b, sizeof(b), "%s %016llX %02X %02X %02X\n", p.c_str(), static_cast<unsigned long long>(r.hash),
+                      r.rules, r.broken, r.marks);
+        out += b;
+    }
+    std::string error;
+    if (write_text(saves_path(), out, error)) return true;
+    log_warn("challenge: %s", error.c_str());
+    return false;
+}
+
 // A save was written to `place`: its line is set (a challenge run), kept for a copy of a recorded
 // save, or removed. Nothing is written while the file has nothing to change.
 void remember(const std::string& place, const u8* master, const char* what) {
@@ -143,16 +161,8 @@ void remember(const std::string& place, const u8* master, const char* what) {
             return;
         g_saves[place] = rec;
     }
-    std::string out;
-    char b[64];
-    for (const auto& [p, r] : g_saves) {
-        std::snprintf(b, sizeof(b), "%s %016llX %02X %02X %02X\n", p.c_str(), static_cast<unsigned long long>(r.hash),
-                      r.rules, r.broken, r.marks);
-        out += b;
-    }
-    std::string error;
-    if (!write_text(saves_path(), out, error)) log_warn("challenge: %s", error.c_str());
-    else if (!rec.rules && !rec.broken) log_info("challenge: %s without rules: the old record (%s) removed", what, place.c_str());
+    if (!write_saves()) return;
+    if (!rec.rules && !rec.broken) log_info("challenge: %s without rules: the old record (%s) removed", what, place.c_str());
     else log_info("challenge: %s recorded as %s (%016llX): rules %s, switched off %s, marks %s", what, place.c_str(),
                   static_cast<unsigned long long>(hash), text(rec.rules).c_str(), text(rec.broken).c_str(),
                   mark_text(rec.marks).c_str());
@@ -355,10 +365,16 @@ void card_written(const std::string& file, s32 offset, const void* data, s32 len
     remember("card" + std::to_string(slot), master.data(), what.c_str());
 }
 
-void quick_saved(int slot, const u8* image) {
+void quick_saved(const std::string& place, const u8* image, const char* what) {
     std::vector<u8> master(image, image + kMasterSize);
     for (u8& b : master) b ^= 0x5A;
-    remember(slot == 1 ? "auto" : "quick", master.data(), slot == 1 ? "autosave" : "quick save");
+    remember(place, master.data(), what);
+}
+
+void save_deleted(const std::string& place) {
+    read_saves();
+    if (!g_saves.erase(place)) return;
+    if (write_saves()) log_info("challenge: %s was deleted: its record removed", place.c_str());
 }
 
 std::string text(u32 r) {

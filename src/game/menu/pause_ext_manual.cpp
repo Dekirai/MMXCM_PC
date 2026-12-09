@@ -1098,8 +1098,9 @@ void goal_draw(u8*, s16 dx) {
 
 // ------------------------------------------- the pages, in book order
 
-// The story's next step first, then the saves, then the settings, then what the player tracks and
-// looks up; the randomizer last (listed only in a randomized game).
+// The story's next step first, then the saves, then the settings and the challenge run's rules (which
+// are switched off there), then what the player tracks and looks up; the randomizer last (listed only
+// in a randomized game).
 const Page kPages[] = {
     {&kGoalTitle, goal_draw, nullptr, nullptr, nullptr},
     {&kSaveSlotsTitle, save_slots_draw, save_slots_input, nullptr, save_slots_leave, true,
@@ -1107,6 +1108,8 @@ const Page kPages[] = {
     {&kOptionsTitle, options_draw, options_input, nullptr, options_leave},
     {&kAutoTitle, auto_draw, auto_input, nullptr, options_leave},
     {&kHintsTitle, hints_draw, hints_input, nullptr, options_leave},
+    {&challenge_page_title(), challenge_page_draw, challenge_page_input, nullptr, challenge_page_leave, false,
+     challenge_page_back},  // pause_ext_challenge_manual.cpp
     {&checklist_title(), checklist_draw, checklist_input, nullptr, checklist_leave, false,
      checklist_back},  // pause_ext_checklist_manual.cpp
     {&kEquipSetsTitle, equip_sets_draw, equip_sets_input, nullptr, equip_sets_leave, true},  // pause_ext_equip_manual.cpp
@@ -1118,8 +1121,6 @@ const Page kPages[] = {
      lexicon_page_back},  // pause_ext_lexicon_manual.cpp
     {&kAchievementsTitle, achievements_page_draw, achievements_page_input, nullptr,
      nullptr},  // pause_ext_achievements_manual.cpp
-    {&challenge_page_title(), challenge_page_draw, challenge_page_input, nullptr, challenge_page_leave, false,
-     challenge_page_back},  // pause_ext_challenge_manual.cpp
     {&kRandomizerTitle, randomizer_page_draw, randomizer_page_input, nullptr, randomizer_page_leave, false,
      randomizer_page_back, randomizer_page_listed},  // pause_ext_randomizer_manual.cpp
 };

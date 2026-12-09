@@ -576,7 +576,7 @@ bool save_now(Slot kind) {
     const std::string where = base_name(kind), what = slot_name(kind);
     randomizer::quick_saved(where, img.slot.data(), what.c_str());
     equip_sets::quick_saved(where, img.slot.data(), what.c_str());
-    if (!menu_slot(kind)) challenge::quick_saved(kind, img.slot.data());  // (the save slots: not yet)
+    challenge::quick_saved(where, img.slot.data(), what.c_str());
     achievements::quick_saved(where, img.slot.data(), what.c_str());
     log_info("quick save: %s written to %s (frame %u): %s", what.c_str(), utf8(slot_path(kind)).c_str(),
              host_frame_count(), state_text().c_str());
@@ -924,6 +924,7 @@ bool remove(Slot slot) {
     const std::string where = base_name(slot);
     randomizer::save_deleted(where);
     equip_sets::save_deleted(where);
+    challenge::save_deleted(where);
     achievements::save_deleted(where);
     log_info("quick save: %s deleted%s", slot_name(slot).c_str(), removed ? "" : " (there was none)");
     return true;

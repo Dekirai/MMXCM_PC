@@ -348,9 +348,11 @@ Left/Right switch the rule under the cursor):
   they wait in the stock.
 Each rule blocks the action the way the game blocks things (a grey entry,
 the buzzer), also through the Z button's shortcut, and never punishes you
-afterwards; no story battle needs a blocked action. The rules stay with the
-playthrough: its memory card saves, quick saves and the autosave keep them
-(keep save\challenges\saves.txt with your saves); any other game has none.
+afterwards; no story battle needs a blocked action. Auto battle never uses
+a blocked action either, so it keeps the rules too. The rules stay with the
+playthrough: its memory card saves, quick saves, the autosave and the save
+slots of the Extras book keep them (keep save\challenges\saves.txt with
+your saves); any other game has none.
 The field menu's Extras page "Challenges" shows them; A switches a rule off
 for the rest of the run (it shows "Switched off" from then on), but a rule
 can never be switched on later. Hints and markers, Challenges: OFF (or
@@ -410,6 +412,10 @@ shown opens again. The pages, in the book's order:
   shines as a gold diamond on the field minimap and goes once opened; the
   game itself marks them only with a small cyan square, like an open
   door; hidden items stay for the Treasure Radar), the same way.
+- Challenges: in a challenge run each rule ON, OFF or Switched off and
+  what the run can still earn; A asks "Switch it off for this run?" (A
+  yes, X no); X shows the badges (earned with their date, the others
+  grey). Outside a run only the badges and how to start one.
 - Checklist: every treasure chest and hidden item (Treasure Radar), per
   place and area with opened / total and the totals for the whole game.
   Places you have not been to yet share one "???" row, areas you have not
@@ -453,10 +459,6 @@ shown opens again. The pages, in the book's order:
   list. Boss names and hidden achievements show only once unlocked.
   Up/Down choose, Left/Right jump 6, X filters (all, unlocked, locked).
   Orange: easier than Normal, these cannot unlock now.
-- Challenges: in a challenge run each rule ON, OFF or Switched off and
-  what the run can still earn; A asks "Switch it off for this run?" (A
-  yes, X no); X shows the badges (earned with their date, the others
-  grey). Outside a run only the badges and how to start one.
 - Randomizer (only while the game in play is randomized): the code, the
   seed and preset, the options, and how many shuffled treasure boxes are
   open. X asks "Show spoilers?"; A then lists the boxes you opened with
