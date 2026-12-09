@@ -135,8 +135,11 @@ void draw_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), bar_y
 // A change goes into host_config() and is marked for settings.ini (settings::changed) like a
 // change in the F1 menu, so it applies at once; the file is written when the page is left.
 //
-// More rows: one entry in kOptions. The read-only rows of a custom difficulty follow the last row;
-// with them the page has nine bars, so its bars are closer together than the other pages' (kOptStep).
+// Two pages of them: "More options" (kOptions: battles, text, encounters, difficulty; the read-only
+// rows of a custom difficulty follow its last row) and "Hints and markers" (kHintOptions: notices,
+// the load recap, the minimap's chest markers). More rows: one entry in either list; a page whose
+// bars do not fit at the other pages' step gets closer bars (opt_step, at most nine bars: 34 pixels,
+// 2 between the 32 high bars), and the static_asserts keep the last bar above the help line.
 struct Option {
     const PortText* label;
     const PortText* help;               // the bottom band's line while the row has the cursor
@@ -311,30 +314,63 @@ const PortText kHelpRecap{{"After loading: chapter, place and next objective.",
                            "Nach dem Laden: Kapitel, Ort und nächstes Ziel."},
                           592};
 
+// chest_markers (on / off: chest_markers_manual.cpp)
+int chests_get() { return host_config().chestMarkers ? 0 : 1; }
+bool chests_step(int dir) {
+    const bool on = dir < 0;
+    if (on == host_config().chestMarkers) return false;
+    host_config().chestMarkers = on;
+    return true;
+}
+const PortText kOptChests{{"Chest markers", "Repères coffres", "Truhen-Anzeige"}, 184};
+const PortText kHelpChests{{"Unopened chests shine gold on the minimap.",
+                            "Les coffres fermés brillent en or sur la carte.",
+                            "Ungeöffnete Truhen leuchten golden auf der Karte."},
+                           592};
+
 const Option kOptions[] = {
     {&kOptBattle, &kHelpBattle, "battle_speed", kBattleChoices, 4, battle_get, battle_step, nullptr},
     {&kOptText, &kHelpText, "text_speed", kTextChoices, 3, text_get, text_step, nullptr},
     {&kOptInfo, &kHelpInfo, "battle_info", nullptr, 0, nullptr, info_step, info_text},
     {&kOptRate, &kHelpRate, "encounter_rate", nullptr, 0, nullptr, rate_step, rate_text},
     {&kOptLevel, &kHelpLevel, "difficulty", nullptr, 0, nullptr, difficulty_step, difficulty_text},
+};
+const Option kHintOptions[] = {
     {&kOptNotify, &kHelpNotify, "dispatch_notify", kOnOff, 2, notify_get, notify_step, nullptr},
     {&kOptRecap, &kHelpRecap, "load_recap", kOnOff, 2, recap_get, recap_step, nullptr},
+    {&kOptChests, &kHelpChests, "chest_markers", kOnOff, 2, chests_get, chests_step, nullptr},
 };
 constexpr int kOptionCount = static_cast<int>(sizeof(kOptions) / sizeof(kOptions[0]));
-// The rows and the two custom bars end above the help line (y 380): the other pages' step while
-// they fit (eight bars), 34 (2 pixels between the 32 high bars) for nine.
-constexpr s16 kOptStep = kOptionCount + 2 <= 8 ? kBarStep : 34;
-static_assert(kBarY + kOptStep * (kOptionCount + 1) + 32 < kNoteY, "the options page's bars reach its help line");
-s16 opt_y(int row) { return static_cast<s16>(kBarY + kOptStep * row); }
-void draw_opt_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), opt_y(row), 622, 0xFFFFFFFF, 18, 5, nullptr); }
+constexpr int kHintCount = static_cast<int>(sizeof(kHintOptions) / sizeof(kHintOptions[0]));
+constexpr int kMaxOptionRows = 9;
+
+// The rows (and on the first page the two custom bars) end above the help line (y 380): the other
+// pages' step while they fit (eight bars), 34 (2 pixels between the 32 high bars) for nine.
+constexpr s16 opt_step(int bars) { return bars <= 8 ? kBarStep : 34; }
+constexpr bool opt_fits(int bars) { return bars <= kMaxOptionRows && kBarY + opt_step(bars) * (bars - 1) + 32 < kNoteY; }
+static_assert(opt_fits(kOptionCount + 2), "the options page's bars reach its help line");
+static_assert(opt_fits(kHintCount), "the hints page's bars reach its help line");
+
+// One page of option rows: its list, whether a custom difficulty's rows follow it, its cursor (kept
+// like the page) and the values drawn between arrows.
+struct OptionPage {
+    const Option* rows;
+    int count;
+    bool custom;
+    int row;
+    PortLine value[kMaxOptionRows];
+    s16 step() const { return opt_step(count + (custom ? 2 : 0)); }
+    s16 y(int r) const { return static_cast<s16>(kBarY + step() * r); }
+};
+OptionPage g_gameOptions{kOptions, kOptionCount, true, 0, {}};
+OptionPage g_hintOptions{kHintOptions, kHintCount, false, 0, {}};
+void draw_opt_bar(s16 y, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), y, 622, 0xFFFFFFFF, 18, 5, nullptr); }
 
 const PortText kColon{{":", ":", ":"}};
 const PortText kCustomEnemies{{"Enemies", "Ennemis", "Gegner"}, 184};
 const PortText kCustomRewards{{"Rewards", "Gains", "Belohnung"}, 184};
 
-int g_optRow = 0;       // the cursor's row (kept like the page)
 int g_arrowTick = 0;    // the arrows' movement on the cursor's row (0..30, as the game's Options page)
-PortLine g_optValue[kOptionCount];
 PortLine g_customLine[2];
 
 constexpr s16 kLabelX = 40, kColonX = 222, kValueLeft = 241, kValueRight = 581;
@@ -347,14 +383,14 @@ void draw_box(s16 x, s16 y, int middles, u32 color) {
     disp_sprite(static_cast<s16>(x + 2 + 24 * middles), y, 633, color, 18, 4, nullptr);
 }
 
-void options_draw(u8* w, s16 dx) {
+void draw_options(OptionPage& page, u8* w, s16 dx) {
     const u32 pulse = static_cast<u32>(static_cast<s32>(at<s16>(w, 36))) | 0xFF000000u;  // (the game's cursor box)
-    const bool arrowsMove = !kOptions[g_optRow].choices;
+    const bool arrowsMove = !page.rows[page.row].choices;
     g_arrowTick = arrowsMove ? (g_arrowTick + 1) % 31 : 0;
-    for (int r = 0; r < kOptionCount; ++r) {
-        const Option& o = kOptions[r];
-        const s16 y = opt_y(r), ty = static_cast<s16>(y + kTextDy);
-        draw_opt_bar(r, dx);
+    for (int r = 0; r < page.count; ++r) {
+        const Option& o = page.rows[r];
+        const s16 y = page.y(r), ty = static_cast<s16>(y + kTextDy);
+        draw_opt_bar(y, dx);
         disp_port_text(static_cast<s16>(kLabelX + dx), ty, *o.label);
         disp_port_text(static_cast<s16>(kColonX + dx), ty, kColon);
         if (o.choices) {
@@ -366,24 +402,24 @@ void options_draw(u8* w, s16 dx) {
             const int chosen = o.get();
             for (int c = 0; c < o.choiceCount; ++c) {
                 const s16 bx = static_cast<s16>(x0 + step * c + dx);
-                if (c == chosen) draw_box(bx, static_cast<s16>(y + 5), middles, r == g_optRow ? pulse : 0xFFFFu);
+                if (c == chosen) draw_box(bx, static_cast<s16>(y + 5), middles, r == page.row ? pulse : 0xFFFFu);
                 disp_port_text(static_cast<s16>(bx + boxW / 2), ty, *o.choices[c], 0, 4, 24, TextAlign::kCenter);
             }
         } else {
-            const s16 move = static_cast<s16>(r == g_optRow ? g_arrowTick / 3 : 0);
+            const s16 move = static_cast<s16>(r == page.row ? g_arrowTick / 3 : 0);
             disp_sprite(static_cast<s16>(kArrowLeftX - move + dx), static_cast<s16>(y + kArrowDy), 626, 0xFFFFFFFF, 18, 5,
                         nullptr);
             disp_sprite(static_cast<s16>(kArrowRightX + move + dx), static_cast<s16>(y + kArrowDy), 627, 0xFFFFFFFF, 18,
                         5, nullptr);
-            g_optValue[r].set(o.text());
-            check_width(g_optValue[r], kArrowRightX - kArrowLeftX - 24 - 16, "an option's value");
-            disp_port_line(static_cast<s16>((kArrowLeftX + 24 + kArrowRightX) / 2 + dx), ty, g_optValue[r], 0, 4, 24,
+            page.value[r].set(o.text());
+            check_width(page.value[r], kArrowRightX - kArrowLeftX - 24 - 16, "an option's value");
+            disp_port_line(static_cast<s16>((kArrowLeftX + 24 + kArrowRightX) / 2 + dx), ty, page.value[r], 0, 4, 24,
                            TextAlign::kCenter);
         }
     }
     // a custom difficulty: its four values, read-only (grey), set in F1
     const HostConfig& c = host_config();
-    const bool custom = c.difficulty == difficulty::kCustom;
+    const bool custom = page.custom && c.difficulty == difficulty::kCustom;
     if (custom) {
         char line[96];
         std::snprintf(line, sizeof(line), pick("LE %d %%   Damage %d %%", "EV %d %%   Dégâts %d %%", "LE %d %%   Schaden %d %%"),
@@ -393,9 +429,8 @@ void options_draw(u8* w, s16 dx) {
         g_customLine[1].set(line);
         const PortText* labels[2] = {&kCustomEnemies, &kCustomRewards};
         for (int i = 0; i < 2; ++i) {
-            const int row = kOptionCount + i;
-            const s16 ty = static_cast<s16>(opt_y(row) + kTextDy);
-            draw_opt_bar(row, dx);
+            const s16 y = page.y(page.count + i), ty = static_cast<s16>(y + kTextDy);
+            draw_opt_bar(y, dx);
             disp_port_text(static_cast<s16>(kLabelX + dx), ty, *labels[i], 7);
             disp_port_text(static_cast<s16>(kColonX + dx), ty, kColon, 7);
             check_width(g_customLine[i], kValueRight - kValueLeft, "a custom difficulty value");
@@ -403,7 +438,7 @@ void options_draw(u8* w, s16 dx) {
                            TextAlign::kCenter);
         }
     }
-    const Option& cur = kOptions[g_optRow];
+    const Option& cur = page.rows[page.row];
     const PortText* help = cur.help;
     if (cur.step == difficulty_step) {
         // easier fights unlock no boss feat or boss rush achievement (as the F1 Extras tab warns)
@@ -416,18 +451,18 @@ void options_draw(u8* w, s16 dx) {
     disp_port_text(24, kNoteY, *help);
 }
 
-void options_input(u8* w) {
+void input_options(OptionPage& page, u8* w) {
     const u16 rep = g_pad[0].repeat;
     if (rep & BTN_UP) {
-        g_optRow = (g_optRow + kOptionCount - 1) % kOptionCount;
+        page.row = (page.row + page.count - 1) % page.count;
         g_arrowTick = 0;
         at<u16>(w, 40) = 0;  // cursor sound
     } else if (rep & BTN_DOWN) {
-        g_optRow = (g_optRow + 1) % kOptionCount;
+        page.row = (page.row + 1) % page.count;
         g_arrowTick = 0;
         at<u16>(w, 40) = 0;
     } else if (rep & (BTN_LEFT | BTN_RIGHT)) {
-        const Option& o = kOptions[g_optRow];
+        const Option& o = page.rows[page.row];
         if (o.step((rep & BTN_LEFT) ? -1 : 1)) {
             settings::changed(o.key);
             log_info("pause extras: %s=%s (field menu)", o.key, settings::get(o.key).c_str());
@@ -445,6 +480,11 @@ void options_leave() {
 }
 
 const PortText kOptionsTitle{{"More options", "Autres options", "Weitere Optionen"}, 500};
+const PortText kHintsTitle{{"Hints and markers", "Aides et repères", "Hinweise und Markierungen"}, 500};
+void options_draw(u8* w, s16 dx) { draw_options(g_gameOptions, w, dx); }
+void options_input(u8* w) { input_options(g_gameOptions, w); }
+void hints_draw(u8* w, s16 dx) { draw_options(g_hintOptions, w, dx); }
+void hints_input(u8* w) { input_options(g_hintOptions, w); }
 
 // ------------------------------------------- statistics and records (platform/achievements.h)
 
@@ -915,9 +955,9 @@ void fm_draw(u8* w, s16 dx) {
 // of the story in up to four lines, each on a bar; the bottom band says the recap after loading
 // shows the same.
 const PortText kGoalTitle{{"Next objective", "Prochain objectif", "Nächstes Ziel"}, 500};
-const PortText kGoalNote{{"Also shown after loading a save (More options).",
-                          "Aussi affiché après chargement (Autres options).",
-                          "Auch nach dem Laden zu sehen (Weitere Optionen)."},
+const PortText kGoalNote{{"Also after loading a save (Hints and markers).",
+                          "Aussi après un chargement (Aides et repères).",
+                          "Auch nach dem Laden (Hinweise und Markierungen)."},
                          592};
 constexpr int kGoalLines = 4;
 PortLine g_goalTitle, g_goalPlace, g_goalLine[kGoalLines];
@@ -954,6 +994,7 @@ void goal_draw(u8*, s16 dx) {
 const Page kPages[] = {
     {&kGoalTitle, goal_draw, nullptr, nullptr, nullptr},
     {&kOptionsTitle, options_draw, options_input, nullptr, options_leave},
+    {&kHintsTitle, hints_draw, hints_input, nullptr, options_leave},
     {&kStatTitle, stats_draw, nullptr, nullptr, nullptr},
     {&kRecordTitle, records_draw, nullptr, nullptr, nullptr},
     {&kDispatchTitle, dispatch_draw, nullptr, dispatch_closed, nullptr},

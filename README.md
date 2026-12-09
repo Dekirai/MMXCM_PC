@@ -550,15 +550,24 @@ none of them changes how the game plays:
     The same window comes up for a few seconds after a save was loaded
     (`load_recap` = `on` / `off`, on by default; A or B closes it).
   - **More options**: battle speed, text speed, enemy info, random
-    encounters, difficulty, the dispatch notice and the load recap, the
-    same settings as in F1 (Gameplay and the Game tab; the load recap only
-    here and in `settings.ini`), as rows of the game's own Options page:
-    Up/Down choose a row (its help line is at the bottom), Left/Right
-    change it. A change applies at once and is saved to `settings.ini`
-    when the page is left. With a custom difficulty its four values are
-    shown below in grey: they are set in F1. Easier than Normal (enemy
-    life energy or damage below 100 %), the difficulty's help line says
-    that no boss achievements unlock.
+    encounters and difficulty, the same settings as in F1 (Gameplay), as
+    rows of the game's own Options page: Up/Down choose a row (its help
+    line is at the bottom), Left/Right change it. A change applies at once
+    and is saved to `settings.ini` when the page is left. With a custom
+    difficulty its four values are shown below in grey: they are set in
+    F1. Easier than Normal (enemy life energy or damage below 100 %), the
+    difficulty's help line says that no boss achievements unlock.
+  - **Hints and markers**: the dispatch notice (as in the Game tab), the
+    load recap and the chest markers (both only here and in
+    `settings.ini`), rows like the page before. Chest markers
+    (`chest_markers` = `on` / `off`, on by default): the field minimap
+    shows every unopened treasure chest of the area as a gold diamond
+    with a dark rim, gently brightening and dimming, gone the moment the
+    chest is opened. The game's own minimap already marks the same chests,
+    as small cyan squares that look like open doors; the markers show no
+    other chest than those (hidden items stay for the Treasure Radar) and
+    appear only where the minimap does (not in battles, cut scenes or
+    menus), in every widescreen and HUD placement.
   - **Statistics**: time played, battles won / fought, enemies and bosses
     defeated, Action Triggers, zenny earned / spent, Force Metals found and
     distance walked, as counted for the achievements (Extras tab).
@@ -1408,6 +1417,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--battle-info MODE` | test switch: `battle_info` (`off`, `hp`, `full`) for this run; automated runs keep `off` without it. A `save/lexicon.json` in the run folder decides which enemies `full` shows as known |
 | `--pause-extras` | test switch: the field menu's Extras entry (`pause_menu_extras=on`) in this run; automated runs (`--frames`, `--input`, `--turbo` ...) keep the original field menu without it |
 | `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
+| `--chest-markers` | test switch: the chest markers on the field minimap (`chest_markers=on`) in this run; automated runs draw none without it |
 | `--checklist-log` | test switch: at the first free field frame every chest and hidden item of the Extras page Checklist is logged with its area, flag, item and state (`checklist: ...`), then for every area entered the pickups the game built there against the page's table (`checklist: live pickups in stage S area A: ... -> match`) |
 | `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |

@@ -1940,8 +1940,12 @@ its bar is drawn in the 16 px font (the French title of chapter 5, the
 German silo deck of the Melda Ore Plant). The bottom line says the load
 recap shows the same.
 
-**More options** draws the game's Options page (`subwin_config_menu`) with
-the port's settings: one `opt_w00` bar per row (`kOptions`: label, help,
+**More options** and **Hints and markers** draw the game's Options page
+(`subwin_config_menu`) with the port's settings, one `OptionPage` each
+(`draw_options` / `input_options`): one `opt_w00` bar per row (`kOptions`:
+battle speed, text speed, enemy info, encounters, difficulty;
+`kHintOptions`: the dispatch notice, the load recap, the chest markers;
+each row: label, help,
 settings key, choices or an arrow value, get, step), the label at x 40 and
 a colon at 222; a row with few choices shows them side by side in the
 game's choice boxes (patterns 631/632/633: 2 + 24 n + 2 pixels, drawn
@@ -1974,12 +1978,15 @@ since its names are too wide for three choice boxes in German and French;
 at `full` its help line says that weak points show only for enemies
 defeated before (`kHelpInfoFull`). The change applies from the next
 battle frame (`battle_info_draw` reads `host_config()` each frame). A new
-row is one entry of `kOptions`. Seven rows and the two custom bars make
-nine bars, more than the 8 that fit above the help line (y 380) at the
-other pages' step of 37, so the page draws its bars `kOptStep` = 34 apart
-(`opt_y`, 2 pixels between the 32 high bars; the last custom bar ends at
-y 369, a `static_assert` checks it), the same with or without the custom
-bars, so no row moves when the difficulty becomes custom.
+row is one entry of `kOptions` or `kHintOptions` (each row keeps its
+`settings.ini` key, so moving one between the pages changes nothing
+saved). A page draws its bars the other pages' 37 apart while they fit
+above the help line (y 380, eight bars; the first page's five rows and two
+custom bars make seven), else 34 (`opt_step`, 2 pixels between the 32
+high bars, nine at most); `static_assert`s check both pages, and the
+first page counts the custom bars whether shown or not, so no row moves
+when the difficulty becomes custom. The two pages were one until the
+chest markers made it ten bars.
 
 **Statistics** and **Chapters and records** read `achievements::summary()`
 (the counters of `achievements.cpp`, also in automated runs, which load
@@ -2183,6 +2190,60 @@ builds the 15 figure boxes instead of its 3 chests and hidden item
 alone does not show that the four close; a walk there in chapter 3 would.
 Nothing else was found that closes after a story point, and the final
 chapter's pickups (stage 10) end with the game, so the page marks none.
+
+### Chest markers
+
+`menu/chest_markers_manual.cpp` (`chest_markers`, default on; off in
+automated runs unless `--chest-markers`, `host.cpp`, as `load_recap`).
+The game's minimap already marks the closed chests of its area:
+`make_itembox` enters each one into the minimap's table `0x8052F8B8` (32
+slots; the itembox task's MINIMAP_TBL at +152: +0 shown, +2 orientation
+-1, +4 type 0, +8 / +12 x and z), `disp_minimap_3d` draws type 0 with
+orientation -1 as the `cube` model at scale 1, flat, at y -100 in the
+cyan of an open door (`alpha | 0x00FFFF00`; 2 or 3 pixels), and itembox's
+mode 1 (the dash that opens it, `g_plMode` 1, `g_plStep` 2, within 1200)
+takes it out with `remove_minimap_tbl`, whose loop only clears the first
+28 slots. Hidden items (`gba_itembox`) are never entered. The field
+menu's area map (`disp_block_minimap`) marks the same chests from the
+area table the same way.
+
+`minimap` (minimap_manual.cpp) calls `chest_markers_draw(work)` after
+`disp_minimap_3d`, inside its `hud_edge(kHudRight)` bracket, so the marks
+share the minimap's sub viewport, its placement in every widescreen and
+`widescreen_hud` mode, its fade (work +8) and its zoom, and are drawn only
+while the game draws the minimap (`g_dispMode` 1, `g_plMode` 0 or 1:
+never in battles, cut scenes, the field menu or on lifts). For each
+closed chest, found in the task list (prio 0x24260000, kind +40 0/1/2/4,
+closed +216 = 1, the MINIMAP_TBL fields make_itembox writes: +154 -1,
++156 0, +160 / +164 equal to the position +60 / +68), two `cube` draws
+turned by 0x2000 (a diamond): a dark rim (scale 2.8, y -130,
+0x181000) and a gold diamond on it (scale 2.0, y -160, red FF, green
+0xA8..0xE6 and blue 0..0x3E over 64 frames, held while paused), both with
+the minimap's alpha, blend -17 like the game's cubes (command priority 8,
+drawn last queued first, so the diamond is queued before its rim). The
+marks lie above the game's (depth decides, the camera looks down from
+y -30000 / -39000), so the diamond covers the chest's cyan square and the
+view cone; standing right beside a chest it also covers part of the
+player's arrow. The matrices are port memory (48 marks at most); nothing
+writes game memory.
+
+The rule: exactly the chests the game's own minimap marks, the closed
+chests built in the area the player walks in (a visited area by the
+Checklist's rule), whether or not the minimap has shown the part of the
+map they lie in yet (the game's cyan squares show there too); found via
+the tasks, not the table, so a chest in a full table still gets its mark
+and an opened chest loses it at once even from a slot past 28. Hidden
+items get none: the GBA Treasure Radar is the game's way to find them.
+
+Checked (`--chest-markers`, `--boot 1` debug starts, `--ar` pinning
+`g_plX` / `g_plZ` 0x803E75B0 / 0x803E75B8 beside the chests and setting
+chest flags in `g_flags` 0x804A2094): stage 3 area 18 (two chests; a dash
+opens one and its mark goes in the same frame), stage 1 area 7 (1510 and
+1511 opened: marks at 1509 and 1512 only, where the game's squares are;
+the hidden item 1508 none), stage 9 area 16 (1873 and 1876 opened: marks
+at 1874 and 1875), in 4:3, 16:9 with the HUD centred and at the edges,
+21:9 at the edges and 32:9 with `widescreen_hud=16:9`; the field menu
+hides the minimap and its marks.
 
 ## Next objective and load recap
 

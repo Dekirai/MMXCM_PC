@@ -1,9 +1,11 @@
 // minimap.o functions reconstructed by hand: the field minimap task. Port: with native widescreen
 // and widescreen_hud=edges the minimap (its frame, the 3D map in its window and the 2D marks) belongs
 // to the right screen edge (hud_edge, engine.h). Without the option the task behaves as the draft
-// translation did (its body is the translator's). work/tools/gen_module.py skips every function
+// translation did (its body is the translator's). With chest_markers on, the unopened chests get a
+// clearer mark in the minimap's window (chest_markers_manual.cpp). work/tools/gen_module.py skips every function
 // listed here.
 #include "game/menu/menu.h"
+#include "game/menu/menu_manual.h"
 
 #include "game/decl_auto.h"
 #include "game/field.h"
@@ -98,6 +100,7 @@ void minimap(task_st* t) {
         g_panelFrame = host_frame_count() + 1;  // (port: the GBA radar's corner picture keeps clear of it)
         disp_panel(kPanel[0], kPanel[1], kPanel[2], kPanel[3], 0x8000u, -2, 12);
         disp_minimap_3d(P(v2));
+        chest_markers_draw(P(v2));  // (port: chest_markers, chest_markers_manual.cpp)
         result = disp_minimap_2d_cocpit(P(v2));
         hud_edge(kHudNone);
       }

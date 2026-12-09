@@ -336,14 +336,18 @@ pages:
 - Next objective: the chapter, the place and the next step of the story in
   a sentence or two, never more than the next step. The same window shows
   for a few seconds after you load a save (load_recap=on; A or B closes
-  it; More options switches it off).
-- More options: battle speed, text speed, enemy info, random encounters,
-  difficulty, the dispatch notice and the load recap (the same settings as
-  in F1, the load recap only here and in settings.ini), in the look of the
-  game's Options page: Up/Down choose, Left/Right change; saved to
-  settings.ini when you leave the page. A custom difficulty's four values
-  are shown in grey and set in F1. Easier than Normal, the difficulty's
-  help line says that no boss achievements unlock.
+  it; Hints and markers switches it off).
+- More options: battle speed, text speed, enemy info, random encounters
+  and difficulty (the same settings as in F1), in the look of the game's
+  Options page: Up/Down choose, Left/Right change; saved to settings.ini
+  when you leave the page. A custom difficulty's four values are shown in
+  grey and set in F1. Easier than Normal, the difficulty's help line says
+  that no boss achievements unlock.
+- Hints and markers: the dispatch notice, the load recap and the chest
+  markers (chest_markers=on: every unopened treasure chest of the area
+  shines as a gold diamond on the field minimap and goes once opened; the
+  game itself marks them only with a small cyan square, like an open
+  door; hidden items stay for the Treasure Radar), the same way.
 - Statistics: time played, battles, enemies and bosses defeated, Action
   Triggers, zenny earned and spent, Force Metals found, distance walked.
 - Chapters and records: time per chapter, achievements unlocked (of 58),

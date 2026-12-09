@@ -105,6 +105,9 @@ struct HostConfig {
     // A small window with the chapter, the place and the next objective after a save was loaded
     // (objective_manual.cpp); off in automated runs but --load-recap.
     bool loadRecap = true;
+    // A clearer mark for the unopened chests on the field minimap (chest_markers_manual.cpp); off in
+    // automated runs but --chest-markers.
+    bool chestMarkers = true;
     // Random encounters and difficulty (difficulty.h): the random field encounter rate in percent
     // (0 none, 100 the original; field.cpp check_encount), the difficulty (0 easy, 1 normal, 2 hard,
     // 3 custom) and the custom percents of the enemies' life energy, the damage they deal to the

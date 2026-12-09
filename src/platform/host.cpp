@@ -2339,6 +2339,7 @@ int main(int argc, char** argv) {
         else if (a == "--text-speed") optionSwitches.emplace_back("text_speed", next());
         else if (a == "--pause-extras") optionSwitches.emplace_back("pause_menu_extras", "on");
         else if (a == "--load-recap") optionSwitches.emplace_back("load_recap", "on");
+        else if (a == "--chest-markers") optionSwitches.emplace_back("chest_markers", "on");
         else if (a == "--objective-log") g_config.objectiveLog = true;
         else if (a == "--checklist-log") g_config.checklistLog = true;
         else if (a == "--battle-info") optionSwitches.emplace_back("battle_info", next());
@@ -2529,6 +2530,8 @@ int main(int argc, char** argv) {
     if (g_config.automated && !g_config.testSave) g_config.pauseMenuExtras = false;
     // the same for the load recap (--load-recap below turns it on)
     if (g_config.automated && !g_config.testSave) g_config.loadRecap = false;
+    // and the chest markers on the minimap (--chest-markers below turns them on)
+    if (g_config.automated && !g_config.testSave) g_config.chestMarkers = false;
     // --test-save-all: every key counts as changed, so the exit writes each as it was read (the
     // settings.ini round trip)
     if (testSaveAll) settings::change_all();

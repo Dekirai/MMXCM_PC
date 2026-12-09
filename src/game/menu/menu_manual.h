@@ -14,6 +14,9 @@ void load_gba_image(char* state);
 
 // minimap_manual.cpp
 void minimap(task_st* t);
+// chest_markers_manual.cpp: chest_markers, a clearer mark for the minimap's unopened chests (the
+// minimap task calls it after disp_minimap_3d with its work)
+void chest_markers_draw(u8* work);
 
 // pause_ext_manual.cpp: the "Extras" entry of the field menu (pause_menu_extras) and its pages. The
 // hooks in subwindow.cpp (work/tools/fixups.py) call these; with the entry off each one takes the

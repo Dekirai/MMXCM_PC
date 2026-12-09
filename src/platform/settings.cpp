@@ -690,10 +690,17 @@ const Entry kEntries[] = {
     {{"load_recap", "on",
       "After a save was loaded (memory card or quick load), a small window in the game's font shows the "
       "chapter, the place and the next objective for a few seconds (A or B closes it): on or off. Also on "
-      "the field menu's Extras page More options.",
+      "the field menu's Extras page Hints and markers.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_bool(v, c.loadRecap); },
      [](const HostConfig& c) { return std::string(c.loadRecap ? "on" : "off"); }},
+    {{"chest_markers", "on",
+      "The field minimap marks each unopened treasure chest of the area with a gold diamond (the game's own "
+      "mark is a small cyan square like an open door's): on or off. Hidden items stay for the GBA Treasure "
+      "Radar. Also on the field menu's Extras page Hints and markers.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_bool(v, c.chestMarkers); },
+     [](const HostConfig& c) { return std::string(c.chestMarkers ? "on" : "off"); }},
     {{"pause_on_focus_loss", "0", "Pause the game while its window is in the background.", Apply::Live, true},
      BOOL_KEY(pauseOnFocusLoss)},
     {{"screenshot_folder", "", "Folder of the screenshot key's pictures (empty: screenshots next to MMXCM_PC.exe).",
