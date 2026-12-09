@@ -79,7 +79,7 @@ void panel(s16 x0, s16 y0, s16 x1, s16 y1, u32 color, s16 prio = 5) { disp_panel
 
 void draw() {
     // the window (as the load recap's)
-    panel(kX0, kY0, kX1, kY1, 0x101840D8u, 6);
+    panel(kX0, kY0, kX1, kY1, 0x101840F4u, 6);  // (nearly opaque: the title logo behind it)
     panel(kX0, kY0, kX1, static_cast<s16>(kY0 + 2), 0x90B0F0FFu);
     panel(kX0, static_cast<s16>(kY1 - 2), kX1, kY1, 0x90B0F0FFu);
     panel(kX0, kY0, static_cast<s16>(kX0 + 2), kY1, 0x90B0F0FFu);
