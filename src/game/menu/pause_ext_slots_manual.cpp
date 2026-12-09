@@ -23,7 +23,6 @@
 #include "game/memory.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_manual.h"
-#include "platform/host.h"
 #include "platform/quicksave.h"
 
 #include <algorithm>
@@ -437,7 +436,7 @@ void save_slots_draw(u8* w, s16 dx) {
     } else {
         const PortText& help = own_slot(g_cursor) ? kHelpSlot
                                : g_cursor == quicksave::kQuick ? kHelpQuick
-                               : host_config().autosave == 1 ? kHelpAuto
+                               : quicksave::autosave_enabled() ? kHelpAuto
                                                              : kHelpAutoOff;
         disp_port_text(24, kNoteY, help);
     }

@@ -927,6 +927,7 @@ bool remove(Slot slot) {
 }
 
 bool title_idle() { return title_idle(scan_tasks()); }
+bool autosave_enabled() { return autosave_on(); }
 
 bool read_master(Slot slot, std::vector<u8>& master, s32& chapter, std::string& text, std::string& error) {
     Image img;

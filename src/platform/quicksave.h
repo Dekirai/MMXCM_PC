@@ -107,6 +107,8 @@ bool remove(Slot slot);
 
 // The title screen waits for Start or a menu choice (the boss rush starts from there as well).
 bool title_idle();
+// The autosave runs (autosave=area, or --test-autosave in an automated run).
+bool autosave_enabled();
 // A slot's game state for other modes that start from it (the boss rush): the master work area as
 // set_load_data takes it (XOR undone, CRC checked), the slot's chapter and its summary line. False
 // when there is no valid slot (`error` says why; empty: there is none).

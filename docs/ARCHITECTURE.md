@@ -1995,9 +1995,10 @@ sprite loads its own texture again. 192x144 is drawn 192x134 in the 640x448
 menu, which is shown at 4:3. Questions (overwrite, load, delete) take A for
 yes and B (`back`) for no; the page owns Y. A load leaves the page
 (`save_slots_leave`, as the book's Y does) before it closes the menu. The
-autosave row's help line follows `autosave` ("Saved when you enter an
-area." only while it is on, else "The autosave is off (F1)."; an older
-autosave still loads). Checked 2026-12 with copies of
+autosave row's help line follows whether the autosave runs
+(`quicksave::autosave_enabled()`: `autosave=area`, or `--test-autosave`):
+"Saved when you enter an area." only then, else "The autosave is off
+(F1)." (an older autosave still loads). Checked 2026-12 with copies of
 the user's saves: three slots saved in two stages (Central Tower shaft,
 Lagrano Ruins) and loaded back from the page, the state equal to
 `--test-quickload F:slotN` from the same frame (log digests, the master
