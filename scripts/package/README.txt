@@ -106,7 +106,9 @@ closes it and saves the changes in settings.ini.
   or at 2560 x 1080 with width and height in settings.ini; at 7x and 8x
   internal resolution the window's own shape is drawn narrower in a very
   wide window. Screen filter, brightness, gamma, anisotropic filtering,
-  the console's display filter, HD texture packs and texture dumping
+  the HD font (the game's own font redrawn at the internal resolution:
+  sharp text at 2x and above, same letters, colours and outline; off by
+  default), the console's display filter, HD texture packs and texture dumping
   (below). Accessibility: a colour vision filter for protanopia,
   deuteranopia or tritanopia with its strength (the picture in the
   window), the size of the menu and its text (100 to 200 %), and reduced

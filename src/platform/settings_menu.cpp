@@ -131,7 +131,7 @@ const char* const kGraphicsKeys[] = {"fullscreen", "fullscreen_mode", "fullscree
                                      "vsync", "frame_interpolation", "frame_interpolation_rate",
                                      "frame_interpolation_timed_inputs", "scale", "stretch",
                                      "integer_scale", "widescreen", "widescreen_hud", "screen_filter", "brightness",
-                                     "gamma", "anisotropy", "msaa", "deflicker", "color_filter",
+                                     "gamma", "anisotropy", "hd_font", "msaa", "deflicker", "color_filter",
                                      "color_filter_strength", "menu_scale", "reduce_flashing"};
 
 void reset_graphics() {
@@ -147,6 +147,7 @@ void reset_graphics() {
     g_pendingRes = c.fullscreenRes;
     host_request(kRequestDisplayMode | kRequestWindowSize | kRequestWidescreen);
     gx_set_anisotropy(c.anisotropy);
+    gx_set_hd_font(c.hdFont);
     gx_set_display_filter(c.deflicker);
     overlay::menu_scale_changed();
     settings_tabs::reset_texture_pack();
@@ -532,6 +533,16 @@ void draw_picture() {
             settings::changed("anisotropy");
         }
     }
+
+    const char* fontTip = "The game's own font redrawn at the internal resolution: text stays sharp at 2x and "
+                          "above instead of showing the font's large pixels. The letters, their colours, outline, "
+                          "sizes and spacing stay the same. Off is the console's font.";
+    row("HD font", fontTip);
+    if (ImGui::Checkbox("##hdfont", &c.hdFont)) {
+        gx_set_hd_font(c.hdFont);
+        settings::changed("hd_font");
+    }
+    tip(fontTip);
 
     const char* flickerTip = "The console's vertical filter on the picture: softer, like on a TV.";
     row("Console display filter", flickerTip);

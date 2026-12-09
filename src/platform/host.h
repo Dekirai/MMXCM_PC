@@ -49,6 +49,7 @@ struct HostConfig {
     int brightness = 100;        // window output, percent (50..150)
     int gamma = 100;             // window output, percent of 1.0 (50..200)
     int anisotropy = 1;          // forced anisotropic texture filtering (1 = off)
+    bool hdFont = false;         // the game's font pages rebuilt at the internal resolution (gx_hdfont.h)
     int msaa = 1;                // multisample anti-aliasing of the EFB: 1 (off), 2, 4 or 8 samples
     int widescreen = 0;          // native widescreen (Hor+, HostWide): the 3D view wider, the 2D centred
                                  // (gx_present.h); 0 off (4:3)

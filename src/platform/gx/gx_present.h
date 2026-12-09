@@ -93,6 +93,9 @@ bool gx_widescreen();
 int gx_efb_width();
 // Forced anisotropic filtering of the game's textures (1 = off, the original sampling).
 void gx_set_anisotropy(int level);
+// HD font (gx_hdfont.h): the game's font pages rebuilt at the internal resolution (off: the
+// original pixels); the pages are rebuilt on their next use.
+void gx_set_hd_font(bool on);
 // Binds the EFB again after a draw outside the GX path (the overlay).
 void gx_rebind();
 

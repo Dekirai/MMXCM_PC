@@ -502,6 +502,49 @@ render thread keeps the pack's PNG decoding and the dump's encoding on the
 main thread: both happen in `texture_get`, which needs the game's memory as
 the frame's commands are built; only the GL upload would move.
 
+### HD font
+
+`hd_font` (Graphics, off by default; automated runs only with `--hd-font`)
+makes text sharp at the internal resolution without new art
+(`platform/gx/gx_hdfont.cpp`). Every text of the game is drawn glyph by glyph
+by `draw_moji2` (`mdlware_text.cpp`: `print_mes`, `disp_mes2`, `disp_dic2`,
+`print_number_font*`, the port's `disp_codes2`) as one quad per glyph from the
+font pages `mj01e` (512x512, 24 px cells, 21 a row) or `mj02e` (344x344, 16 px
+cells, for 16x16 glyphs) of `common{E,F,G}.arc` (`mj03`..`mj05` are not on
+the PAL disc), sampled with nearest filtering. The pages are CI4 with four
+colours, the same in all three archives: transparent, a dark outline grey
+(51) at alpha 36 (`mj02e`: 109) one pixel around each glyph, a mid grey (123,
+opaque: the anti-aliasing steps of the outline font they were drawn from)
+and the fill (247); the text colour is the vertex colour times the texel.
+The hook is at the texture: `texture_get`'s rebuild branch knows a font page
+by its tagged chunk name (`gx_tag_texture`, `texture_name`) and, while
+`hdfont::scale()` (the internal resolution factor, 0 when off or at 1x) is
+set, hands its decoded level 0 to `hdfont::build` instead of uploading it.
+Per glyph cell (edges replicated, so nothing bleeds in from the next cell)
+two coverage fields are made: the fill (fill 1, mid grey its share 123/247,
+else 0) and everything drawn (alpha above 0). Each is convolved with a box
+(the pixel's square) times a Gaussian of sigma 0.4 pixels, separably at the
+new size, so a straight edge stays exactly on its pixel border, pixel steps
+of diagonals and curves become lines and single-pixel details (the dots of
+umlauts) stay above the half level; the half-way contour is drawn again with
+one anti-aliased texel (the field's distance from 0.5 over its slope). The
+page's colours are put back over it: fill grey at full alpha inside the
+fill contour, the outline grey and alpha between the two contours. The page
+is uploaded `scale` times larger as RG8 (intensity, alpha; swizzled to
+I, I, I, A: half the memory of RGBA8, 32 MiB for `mj01e` at 8x) and sampled
+linearly (at the internal resolution each pixel meets one texel's centre as
+with the game's nearest sampling; glyphs drawn larger or smaller stay
+smooth). The draws are unchanged (same quads, texture coordinates, colours,
+blending, the same number of draws: `--perf-log` counts are identical), so
+positions, sizes and spacing are the game's. The button prompt pages
+(`icon24` and the help pages, `gx_glyphs`) are no font pages and keep their
+path; a texture pack image for a font page wins; dumping writes the original
+pixels. A page is rebuilt when the setting or the internal resolution
+changes (`Entry::hdFont`); `mmxcm.log` names each rebuild (`mj01e` about
+15 ms at 2x, 50 ms at 4x, 100 ms at 6x, during the load of the archive that
+holds it: three times from boot into a game in the test runs). Off, `scale()` is 0 and the font pages take
+the original upload, so the bit-identity runs keep their checksums.
+
 ### Frame interpolation
 
 `frame_interpolation` shows in-between pictures between two game frames on

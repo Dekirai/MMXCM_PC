@@ -122,14 +122,18 @@ window or at an integer multiple of the internal height), the widescreen
 HUD (centred, at the screen edges or at the edges of a 16:9 area), the
 screen filter (bilinear,
 nearest, or area for clean downscaling), brightness and gamma of the window
-picture, anisotropic filtering, the console display filter and the texture
+picture, anisotropic filtering, the HD font (the game's own font redrawn at
+the internal resolution, so text stays sharp at 2x and above with the same
+letters, colours, outline, sizes and spacing; off by default), the console
+display filter and the texture
 packs (HD texture pack, its folder, texture dumping; see "Texture packs"
 below). Their `settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`),
 `fullscreen_resolution` (`1920x1080@60`, empty = desktop), `msaa` (1 = off,
 2, 4 or 8), `stretch`, `integer_scale`, `widescreen` (`0` off, `1` 16:9,
 `21:9`, `32:9`, `auto`), `widescreen_hud` (`center` / `edges` / `16:9`),
 `screen_filter` (`bilinear` / `nearest` / `area`),
-`brightness` and `gamma` (percent), `anisotropy` (1 = off, 2 … 16), `vsync`
+`brightness` and `gamma` (percent), `anisotropy` (1 = off, 2 … 16), `hd_font`
+(`off` / `on`), `vsync`
 (0 off, 1 on, 2 adaptive), `frame_interpolation` (0 / 1),
 `frame_interpolation_rate` (`auto`, `120`, `144`, `240`),
 `frame_interpolation_timed_inputs` (`off` / `on`), `texture_pack`
@@ -1378,6 +1382,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--music-pack DIR` | test switch: replacement music from DIR, also in automated runs (which otherwise never load one; the log gives the time each file took to open and, in automated runs, each loop jump) |
 | `--texture-pack DIR` | test switch: the texture pack folder DIR (`texture_folder`, holding `GXRP08/` ...) with `texture_pack=1`, also in automated runs; the log names each file used and the counts at exit |
 | `--texture-dump` | test switch: `texture_dump=1` also in automated runs (into `textures_dump/<GameID>/` next to the exe) |
+| `--hd-font` | test switch: `hd_font=on` also in automated runs (the font pages rebuilt at the internal resolution; `mmxcm.log` names each rebuild with its size and time) |
 | `--test-photo F:FILE` | test switch: after frame F the photo mode key is pressed (unless a controller combination of `--test-pad-input` asked for photo mode already); while photo mode is on, one command of FILE (`#` comments) runs per picture: `dump` (every draw and copy of the recorded frame with its priority and part: shadow pass, scene 3D, screen effect, HUD; `photo dump:` in `mmxcm.log`), `shot NAME` (the photo camera's picture as `shots/photo_NAME.png`), `window NAME` (the window picture with the help panel, `shots/photo_NAME_window.png`; needs the overlay: `--test-settings`), `reset`, `move X Y Z` (units along the camera's right, up and forward axes), `rise U` (along the world's up axis), `turn YAW PITCH ROLL` (degrees: left, up, the camera's top to the right), `zoom F`, `hud 0/1`, `panel 0/1`, `key NAME` (an SDL key name pressed through the event queue: `H`, `F12`, `Escape`...), `wait N` (pictures), `exit` (the photo mode key); a script that ends while photo mode is still on ends it in an automated run (with a warning in the log) |
 | `--test-texture-menu F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its texture pack section and writes its window picture `texture_pack_menu.png`, then it closes |
 | `--music-thread`, `--test-music-rescan F` | test switches: music pack files open on their loader thread as in a played game; the music folder is read again at frame F (Rescan) |

@@ -1,6 +1,7 @@
 // GameCube texture decoding, texture cache and EFB copy textures.
 #include "platform/gx/gx_internal.h"
 #include "platform/gx/gx_glyphs.h"
+#include "platform/gx/gx_hdfont.h"
 #include "platform/gx/gx_present.h"
 
 #include "common/log.h"
@@ -8,6 +9,7 @@
 #include "platform/texture_pack.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <map>
 #include <string>
@@ -43,6 +45,10 @@ struct Entry {
     u32 packGen = 0;
     f32 hdScale = 0.0f;
     bool hdArbitrary = false;
+    // HD font (gx_hdfont.h): the glyph cell size when the image is a font page (0: none), and the
+    // factor its texture was rebuilt at (0: the original pixels)
+    u8 fontCell = 0;
+    u8 hdFont = 0;
     // Frame interpolation: an EFB copy's texture as it was before the first copy into it in texture
     // frame backupFrame (draws of that frame before the copy sampled it so; a replay of the frame does
     // the same), at backupW x backupH texels.
@@ -379,6 +385,8 @@ GLuint texture_get(int map) {
         if (!rebuild && e.glyphPage && e.glyphKey != glyphs::key()) rebuild = true;
         // a texture pack or dumping was switched (texture_pack.h; stays 0 while both are off)
         if (!rebuild && e.packGen != texture_pack::generation()) rebuild = true;
+        // a font page whose HD font setting or internal resolution changed (stays 0 while it is off)
+        if (!rebuild && e.fontCell && e.hdFont != hdfont::scale()) rebuild = true;
         if (rebuild) {
             perf::Scope zone(perf::kTexUpload);
             perf::count(perf::kTexUploads);
@@ -404,6 +412,11 @@ GLuint texture_get(int map) {
             }
             e.glyphPage = glyphs::tagged(t.image);
             e.glyphKey = glyphs::key();
+            // HD font: a font page (no mip levels) is rebuilt at the internal resolution while it is on
+            const bool wasHdFont = e.hdFont != 0;
+            e.fontCell = static_cast<u8>(hdfont::cell_of(texture_name(t.image)));
+            e.hdFont = 0;
+            const int fontScale = e.fontCell && maxLevel == 0 ? hdfont::scale() : 0;
             // HD texture packs and dumping (texture_pack.h): the texture's name in Dolphin's format and
             // the pack's image for it. A button prompt page drawn with another controller's prompts
             // keeps the patched page (glyphs::patch); with the game's own GameCube prompts the pack
@@ -426,6 +439,25 @@ GLuint texture_get(int map) {
             for (int l = 0; l <= maxLevel && (!hd || dump); ++l) {
                 decode(level, t.format, lw, lh, tl ? tl->lut : nullptr, tl ? tl->format : 0, pixels);
                 if (dump) texture_pack::dump(packName, l, pixels.data(), lw, lh);
+                if (!hd && fontScale) {
+                    std::vector<u8> font;
+                    const auto start = std::chrono::steady_clock::now();
+                    if (hdfont::build(pixels, lw, lh, e.fontCell, fontScale, font)) {
+                        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                            std::chrono::steady_clock::now() - start).count();
+                        log_info("HD font: %s rebuilt at %dx (%dx%d) in %d ms", texture_name(t.image), fontScale,
+                                 lw * fontScale, lh * fontScale, static_cast<int>(ms));
+                        // (intensity and alpha: half the memory of RGBA8 at up to 8x)
+                        glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
+                        glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, lw * fontScale, lh * fontScale, 0, GL_RG,
+                                     GL_UNSIGNED_BYTE, font.data());
+                        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+                        const GLint swizzle[4] = {GL_RED, GL_RED, GL_RED, GL_GREEN};
+                        glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
+                        e.hdFont = static_cast<u8>(fontScale);
+                        break;
+                    }
+                }
                 if (!hd) {
                     // (the pages have no mip levels; patched, the image is uploaded `scale` times larger)
                     std::vector<u32> patched;
@@ -442,6 +474,10 @@ GLuint texture_get(int map) {
                 lw = std::max(lw >> 1, 1);
                 lh = std::max(lh >> 1, 1);
             }
+            if (wasHdFont && !e.hdFont) {
+                const GLint swizzle[4] = {GL_RED, GL_GREEN, GL_BLUE, GL_ALPHA};
+                glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
+            }
             if (hd) {
                 maxLevel = upload_pack_image(*hd, mip);
                 e.hdScale = static_cast<f32>(hd->width) / static_cast<f32>(t.width);
@@ -455,8 +491,11 @@ GLuint texture_get(int map) {
     glBindTexture(GL_TEXTURE_2D, texture);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap_mode(t.wrapS));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap_mode(t.wrapT));
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, min_filter(t.minFilter, mip && !e.efbCopy));
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, t.magFilter == 0 ? GL_NEAREST : GL_LINEAR);
+    // (an HD font page is sampled linearly: at the internal resolution each pixel meets one texel's
+    // centre, as with the game's nearest sampling, and glyphs drawn larger or smaller stay smooth)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
+                    e.hdFont ? GL_LINEAR : min_filter(t.minFilter, mip && !e.efbCopy));
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, e.hdFont || t.magFilter != 0 ? GL_LINEAR : GL_NEAREST);
     // GX derives the mip LOD from texel steps per 640x448 EFB pixel; this EFB is
     // efb_scale() times larger, so GL's LOD comes out log2(scale) lower. Bias it
     // back (plus the texture object's own bias) so the same mip levels are used.

@@ -287,6 +287,12 @@ const Entry kEntries[] = {
          return true;
      },
      [](const HostConfig& c) { return std::to_string(c.anisotropy); }},
+    {{"hd_font", "off",
+      "HD font: the game's own font redrawn at the internal resolution, so text stays sharp at 2x and above "
+      "(same letters, colours and outline): off or on.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_bool(v, c.hdFont); },
+     [](const HostConfig& c) { return std::string(c.hdFont ? "on" : "off"); }},
     {{"texture_pack", "0",
       "HD texture pack: images in Dolphin's custom texture format (tex1_*.png) in texture_folder/GXRP08 (or "
       "GXRE08, GXR) and its subfolders replace the game's textures.",

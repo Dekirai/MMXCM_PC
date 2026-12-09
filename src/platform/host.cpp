@@ -2379,6 +2379,7 @@ int main(int argc, char** argv) {
             optionSwitches.emplace_back("texture_pack", "1");
         }
         else if (a == "--texture-dump") optionSwitches.emplace_back("texture_dump", "1");
+        else if (a == "--hd-font") optionSwitches.emplace_back("hd_font", "on");
         else if (a == "--test-photo") {
             // F:FILE (photo_mode.cpp)
             const std::string v = next();
@@ -2658,6 +2659,7 @@ int main(int argc, char** argv) {
     if (g_config.msaa > 1) start_msaa();
     gx_set_display_filter(g_config.deflicker);
     if (g_config.anisotropy > 1) gx_set_anisotropy(g_config.anisotropy);
+    gx_set_hd_font(g_config.hdFont);
     if (!g_config.hidden || g_config.nullAudio) audio::init();
     if (!g_config.automated || g_config.testSettings) overlay::init(g_window, g_context);
     gba::init();
