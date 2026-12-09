@@ -324,8 +324,8 @@ bool chests_step(int dir) {
 }
 const PortText kOptChests{{"Chest markers", "Repères coffres", "Truhen-Anzeige"}, 184};
 const PortText kHelpChests{{"Unopened chests shine gold on the minimap.",
-                            "Les coffres fermés brillent en or sur la carte.",
-                            "Ungeöffnete Truhen leuchten golden auf der Karte."},
+                            "Mini-carte : les coffres fermés brillent en or.",
+                            "Minikarte: ungeöffnete Truhen leuchten golden."},
                            592};
 
 const Option kOptions[] = {

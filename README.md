@@ -591,11 +591,15 @@ none of them changes how the game plays:
   - **Checklist**: every treasure chest and hidden item of the game (the
     ones the Treasure Radar shows), per place and area with the game's own
     names and opened / total, and the game-wide count of chests and hidden
-    items at the bottom. A place the player has not been to yet is one
-    "???" row, an area not visited yet is "???" (an area counts as visited
-    once its minimap shows a part of it or one of its pickups is opened).
-    Up/Down choose (wrapping), Left/Right jump to the previous / next place,
-    A lists the area's pickups: opened ones with the item and the amount,
+    items at the bottom. The places the player has not been to yet share
+    one "???" row at the end, and an area not visited yet is "???" without
+    a count (an area counts as visited once its minimap shows a part of it
+    or one of its pickups is opened), so the list gives away neither how
+    many places are left nor what they hold; an area the game opens only
+    after it was cleared is not listed before then (its pickups still
+    count in the game-wide total). Up/Down choose (wrapping), Left/Right
+    jump to the previous / next place, A on a visited area lists its
+    pickups: opened ones with the item and the amount,
     unopened ones as "???" (never what they hold), hidden items marked
     "Radar"; Up/Down scroll, B goes back to the areas. What a box holds
     comes from the game data in memory, so a randomized game shows what its

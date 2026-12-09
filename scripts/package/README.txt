@@ -361,9 +361,10 @@ pages:
   Up/Down choose, Left/Right jump 8, X filters: all, known, ready.
 - Checklist: every treasure chest and hidden item (Treasure Radar), per
   place and area with opened / total and the totals for the whole game.
-  Places and areas you have not been to yet are "???". Up/Down choose,
-  Left/Right jump between places, A shows the area's pickups: opened ones
-  with item and amount, unopened ones as "???"; B goes back to the areas.
+  Places you have not been to yet share one "???" row, areas you have not
+  been to are "???" without a count. Up/Down choose, Left/Right jump
+  between places, A shows a visited area's pickups: opened ones with item
+  and amount, unopened ones as "???"; B goes back to the areas.
 Gameplay, "Extras in the field menu" (pause_menu_extras=off) gives the
 original menu back.
 

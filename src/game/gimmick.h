@@ -12,6 +12,11 @@
 void make_door(u8* info, task_st* parent);
 void make_door2(u8* info, task_st* parent);
 void make_itembox(u8* info, task_st* parent);
+// port: an item box's task (itembox; closed: its chest not opened yet, +216 = 1) and a hidden item's
+// (gba_itembox), told by the task function
+bool itembox_task(const task_st* t);
+bool itembox_closed(const task_st* t);
+bool gba_itembox_task(const task_st* t);
 void make_ibg_stopper(task_st* parent);
 void make_lift(u8* info, task_st* parent);
 void make_stopper(u8* info, task_st* parent);

@@ -2130,12 +2130,19 @@ save: Lagrano Ruins 5F: Test Hall 2, where chapter 1 ends in demo 3, has
 no minimap bits). Areas are named as the banner names them: `nammap` of
 the stage/area table `0x802EF474`, the place by `namstage` 1..10.
 
-The page: bars as the other pages; per stage a row with its name
-(yellow; grey "???" while no area of it is visited) and opened / total, its
-areas below it only once one is visited (name or "???", green when all are
-opened); the cursor is the Options page's choice box over the row, Up/Down
-wrap, Left/Right jump to the stage row before / after, A on an area shows
-its pickups (a bar with the area and its count, then one per pickup:
+The page: bars as the other pages; per stage with a visited area a row
+with its name (yellow) and opened / total, its areas below it (name and
+count, green when all are opened; an area not visited yet a grey "???"
+without a count); the stages with no visited area share one grey "???" row
+at the end, without a count, so the list tells neither how many places
+are left nor how many pickups they hold (only the game-wide total counts
+them). The Special Sealed Area (stage 2 area 1) is not listed, and not
+counted in the Central Tower row, before the game opens it: flag 1926,
+1912 or 747 set, or the area visited (`listed()`); its 35 pickups stay in
+the game-wide total. The cursor is the Options page's choice box over the
+row, Up/Down wrap, Left/Right jump to the stage row before / after, A on a
+visited area shows its pickups (the hint "{A}: Contents" only there; a
+bar with the area and its count, then one per pickup:
 "???" while unopened, the item and its amount once opened, "Radar" for
 hidden ones; Up/Down scroll, the range in the top band), and B goes back
 to the list through the book's `back` (the cancel sound; B on the list
@@ -2146,9 +2153,14 @@ page writes nothing.
 
 `--checklist-log` logs every pickup with its area, flag, item and state at
 the first free field frame, then for every area entered the pickups the
-game built there (the task list: `itembox` tasks by their work +40 kind,
-+150 flag, +216, +220 item; `gba_itembox` by +40 = 3, +108 flag, +112
-item) against the table's (chests, and hidden items not found yet):
+game built there (the task list: `itembox` tasks with their flag +150,
+`gba_itembox` tasks with +108, told by the task function,
+`gimmick.cpp` `itembox_task` / `gba_itembox_task`: `make_task` and
+`kill_task` clear no work data, and `eventeye` / `time_count`, built with
+the same priority on every area entry, write next to none of theirs, so a
+slot an item box had would still look like one; flags 1400..1999, not the
+Rare Item Storage Room's 1382) against the table's (chests, and hidden
+items not found yet):
 `match` for the user's chapter 2 save in Shaft 999F (1531..1534) and the
 debug starts in stage 4 area 2, stage 9 area 16, stage 6 area 11 and
 stage 3 area 18.
@@ -2213,9 +2225,10 @@ share the minimap's sub viewport, its placement in every widescreen and
 `widescreen_hud` mode, its fade (work +8) and its zoom, and are drawn only
 while the game draws the minimap (`g_dispMode` 1, `g_plMode` 0 or 1:
 never in battles, cut scenes, the field menu or on lifts). For each
-closed chest, found in the task list (prio 0x24260000, kind +40 0/1/2/4,
-closed +216 = 1, the MINIMAP_TBL fields make_itembox writes: +154 -1,
-+156 0, +160 / +164 equal to the position +60 / +68), two `cube` draws
+closed chest, found in the task list by its function (`gimmick.cpp`
+`itembox_closed`: an `itembox` task with +216 = 1; not by its work data,
+which a new task of the same priority, such as `eventeye`, keeps from the
+item box that had the slot before), two `cube` draws
 turned by 0x2000 (a diamond): a dark rim (scale 2.8, y -130,
 0x181000) and a gold diamond on it (scale 2.0, y -160, red FF, green
 0xA8..0xE6 and blue 0..0x3E over 64 frames, held while paused), both with
@@ -2224,8 +2237,12 @@ drawn last queued first, so the diamond is queued before its rim). The
 marks lie above the game's (depth decides, the camera looks down from
 y -30000 / -39000), so the diamond covers the chest's cyan square and the
 view cone; standing right beside a chest it also covers part of the
-player's arrow. The matrices are port memory (48 marks at most); nothing
-writes game memory.
+player's arrow. The matrices are port memory (48 marks at most); the
+marks stop before the frame's draw commands pass 480 (`g_cmdCount`
+0x805ABBD0, battle_info's budget: `alloc_cmd` hands out its last slot
+again and again once the 576 are used up, and a command queued twice into
+one list loops `exec_cmd` forever; the field used 124 at most in Shaft
+999F); nothing writes game memory.
 
 The rule: exactly the chests the game's own minimap marks, the closed
 chests built in the area the player walks in (a visited area by the

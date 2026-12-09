@@ -25,9 +25,11 @@
 //
 // What the player knows: an area counts as visited when the minimap marked a part of it (u16 bits
 // per stage and area at 0x804A21D0 + 2 * (32 * stage + area), minimap_flag_on from field.cpp
-// world(); saved with the game), one of its pickups is opened, or the player stands in it. A stage
-// with no visited area is one "???" row; an area not visited is "???"; an unopened pickup is "???"
-// (never its contents). Nothing here writes game memory.
+// world(); saved with the game), one of its pickups is opened, or the player stands in it. The stages
+// with no visited area share one "???" row at the end; an area not visited is "???" (no count, A does
+// not open it); the Special Sealed Area is not listed before the game opens it (listed()); an unopened
+// pickup is "???" (never its contents). Only the game-wide totals count everything. Nothing here
+// writes game memory.
 //
 // Missables: none are marked. docs/ARCHITECTURE.md ("Checklist") lists what was checked: the world
 // map returns to stages 1 and 3..9, the hub (stage 2) reaches all its box areas through portals
@@ -41,6 +43,7 @@
 #include "common/log.h"
 #include "game/field.h"
 #include "game/game.h"
+#include "game/gimmick.h"
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "game/port_text.h"
@@ -132,6 +135,14 @@ bool visited(const AreaRow& a) {
     return false;
 }
 
+// Whether the list names the area at all (as "???" before it is visited). Not the Special Sealed Area
+// (stage 2 area 1) before the game opens it: its portal's lock 1912 is set by script02_200 only after
+// the game was cleared (flag 1926, gamemain.cpp), and flag 747 is its way through Shaft 999F.
+bool listed(const AreaRow& a) {
+    if (a.stage != 2 || a.area != 1) return true;
+    return check_flag(1926) || check_flag(1912) || check_flag(747) || visited(a);
+}
+
 // ----------------------------------------------------------------- names
 
 const char* pick(const char* e, const char* f, const char* g) {
@@ -188,7 +199,7 @@ constexpr s16 kNoteY = 380, kHintRight = 512;
 constexpr int kRows = 8;
 
 struct Row {
-    int stage;  // 1..10
+    int stage;  // 1..10; 0: the one row for every place not visited yet
     int area;   // index into g_areas, -1 for the stage's own row
 };
 std::vector<Row> g_rows;
@@ -233,10 +244,12 @@ int area_opened(const AreaRow& a) {
     return n;
 }
 
-// The rows: per stage its own row, then its areas when any of them was visited.
+// The rows: per stage with a visited area its own row, then its listed areas; then one "???" row for
+// all the places not visited yet (so the list tells neither how many there are nor what they hold).
 void build_rows(std::vector<bool>& seen) {
     g_rows.clear();
     seen.assign(g_areas.size(), false);
+    bool unknown = false;
     for (int stage = 1; stage <= kStages; ++stage) {
         bool any = false;
         for (size_t i = 0; i < g_areas.size(); ++i)
@@ -244,11 +257,22 @@ void build_rows(std::vector<bool>& seen) {
                 seen[i] = visited(g_areas[i]);
                 any = any || seen[i];
             }
+        if (!any) {
+            unknown = true;
+            continue;
+        }
         g_rows.push_back({stage, -1});
-        if (any)
-            for (size_t i = 0; i < g_areas.size(); ++i)
-                if (g_areas[i].stage == stage) g_rows.push_back({stage, static_cast<int>(i)});
+        for (size_t i = 0; i < g_areas.size(); ++i)
+            if (g_areas[i].stage == stage && listed(g_areas[i])) g_rows.push_back({stage, static_cast<int>(i)});
     }
+    if (unknown) g_rows.push_back({0, -1});
+}
+
+// The area row under the cursor, when it may be opened with A (a visited one).
+int cursor_area(const std::vector<bool>& seen) {
+    if (g_rows.empty()) return -1;
+    const int area = g_rows[static_cast<size_t>(g_cursor)].area;
+    return area >= 0 && seen[static_cast<size_t>(area)] ? area : -1;
 }
 
 void place_cursor(int index) {
@@ -284,35 +308,39 @@ void list_draw(u8* w, s16 dx) {
         const int index = g_top + r;
         const Row& row = g_rows[static_cast<size_t>(index)];
         if (index == g_cursor) draw_box(static_cast<s16>(28 + dx), static_cast<s16>(bar_y(r) + 4), 24, pulse);
+        if (row.stage == 0) {  // the places not visited yet: no name, no count
+            disp_port_text(static_cast<s16>(kNameX + dx), static_cast<s16>(bar_y(r) + kTextDy), kUnknown, 7);
+            continue;
+        }
         int got = 0, total = 0;
         if (row.area < 0) {
-            bool any = false;
             for (size_t i = 0; i < g_areas.size(); ++i)
-                if (g_areas[i].stage == row.stage) {
+                if (g_areas[i].stage == row.stage && listed(g_areas[i])) {
                     got += area_opened(g_areas[i]);
                     total += g_areas[i].count;
-                    any = any || seen[i];
                 }
-            const s16 color = !any ? 7 : got == total ? 5 : 1;
+            const s16 color = got == total ? 5 : 1;
             const std::string value = of(got, total);
             g_value[r].set(value);
             const s32 room = kValueX - kNameX - codes_width(g_value[r].codes, g_value[r].count, 24) - 16;
-            draw_fitted(static_cast<s16>(kNameX + dx), r, g_name[r], any ? stage_name(row.stage, lang) : "???", room, color);
+            draw_fitted(static_cast<s16>(kNameX + dx), r, g_name[r], stage_name(row.stage, lang), room, color);
             draw_value(r, g_value[r], value, color, dx);
             continue;
         }
         const AreaRow& a = g_areas[static_cast<size_t>(row.area)];
+        if (!seen[static_cast<size_t>(row.area)]) {  // an area not visited yet: no name, no count
+            disp_port_text(static_cast<s16>(kAreaX + dx), static_cast<s16>(bar_y(r) + kTextDy), kUnknown, 7);
+            continue;
+        }
         got = area_opened(a);
-        const bool known = seen[static_cast<size_t>(row.area)];
-        const s16 color = !known ? 7 : got == a.count ? 5 : 0;
+        const s16 color = got == a.count ? 5 : 0;
         const std::string value = of(got, a.count);
         g_value[r].set(value);
         const s32 room = kValueX - kAreaX - codes_width(g_value[r].codes, g_value[r].count, 24) - 16;
-        draw_fitted(static_cast<s16>(kAreaX + dx), r, g_name[r], known ? area_name(a.stage, a.area, lang) : "???", room, color);
+        draw_fitted(static_cast<s16>(kAreaX + dx), r, g_name[r], area_name(a.stage, a.area, lang), room, color);
         draw_value(r, g_value[r], value, color, dx);
     }
-    if (!g_rows.empty() && g_rows[static_cast<size_t>(g_cursor)].area >= 0)
-        disp_port_text(kHintRight, 20, kHintOpen, 0, 4, 24, TextAlign::kRight);
+    if (cursor_area(seen) >= 0) disp_port_text(kHintRight, 20, kHintOpen, 0, 4, 24, TextAlign::kRight);
 }
 
 void detail_draw(s16 dx) {
@@ -377,10 +405,11 @@ void checklist_input(u8* w) {
     build_rows(seen);
     const int n = static_cast<int>(g_rows.size());
     if (!n) return;
+    place_cursor(g_cursor);
     if (g_pad[0].trig & BTN_A) {
-        const Row& row = g_rows[static_cast<size_t>(g_cursor)];
-        if (row.area >= 0) {
-            g_detail = row.area;
+        // (only a visited area: one not visited yet shows nothing of it, not even its count)
+        if (const int area = cursor_area(seen); area >= 0) {
+            g_detail = area;
             g_detailTop = 0;
             at<u16>(w, 40) = 1;  // decide sound
         }
@@ -415,10 +444,9 @@ void checklist_leave() { g_detail = -1; }
 
 namespace {
 
-// The pickups the game built in the area it shows (the itembox tasks: prio 0x24260000 as doors and
-// stoppers, told apart by their work: +40 kind 0/1/2/4, +150 flag, +216 0/1, +220 an item code; and
-// gba_itembox for a hidden item not found yet), for --checklist-log's check of the table against the
-// game.
+// The pickups the game built in the area it shows (the itembox tasks, flag +150, and the gba_itembox
+// tasks of hidden items not found yet, flag +108; told by their function, gimmick.cpp), for
+// --checklist-log's check of the table against the game.
 std::vector<int> live_chests() {
     std::vector<int> flags;
     constexpr u32 kTaskPool = 0x80481678u;  // gclib.cpp g_taskPool: [0] list head (as achievements.cpp walks it)
@@ -430,17 +458,9 @@ std::vector<int> live_chests() {
     const task_st* const end = reinterpret_cast<const task_st*>(static_cast<std::uintptr_t>(0xFFFFFFFFu));
     task_st* t = G<task_st>(kTaskPool).next;
     for (int count = 0; count < 256 && in_pool(t) && t->next != end; ++count, t = t->next) {
-        if (t->prio != 0x24260000u) continue;
-        const s32 kind = t->at<s32>(40), closed = t->at<s32>(216), item = t->at<s32>(220);
-        const s16 flag = t->at<s16>(150);
-        if ((kind == 0 || kind == 1 || kind == 2 || kind == 4) && flag >= 1400 && flag < 2000 && (closed == 0 || closed == 1) &&
-            item > 0 && (item >> 16) <= 8)
-            flags.push_back(flag);
-        // a hidden item not found yet (gba_itembox: +40 kind 3, +108 flag, +112 item; built for an unset flag)
-        const s16 hiddenFlag = t->at<s16>(108);
-        const s32 hiddenItem = t->at<s32>(112);
-        if (kind == 3 && hiddenFlag >= 1400 && hiddenFlag < 2000 && hiddenItem > 0 && (hiddenItem >> 16) <= 8)
-            flags.push_back(hiddenFlag);
+        // (the box's flag; the Rare Item Storage Room's rewards on flag 1382 are not counted, as on the page)
+        const s16 flag = itembox_task(t) ? t->at<s16>(150) : gba_itembox_task(t) ? t->at<s16>(108) : -1;
+        if (flag >= 1400 && flag < 2000) flags.push_back(flag);
     }
     std::sort(flags.begin(), flags.end());
     return flags;

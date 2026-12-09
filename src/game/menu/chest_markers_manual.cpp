@@ -16,15 +16,18 @@
 // minimap: never in battles, cut scenes or menus.
 //
 // Which chests (no more than the game shows): every closed chest the game built in the area the player
-// walks in, the ones its own minimap marks. The chests are found as the game's tasks (prio 0x24260000,
-// told apart from doors and stoppers by the MINIMAP_TBL fields make_itembox writes and the closed
-// state +216 = 1), not through the table: its 32 slots can fill up, and remove_minimap_tbl only clears
-// the first 28 (the original's loop), so a chest opened from a late slot keeps its cyan square while
-// its marker goes at once. Nothing here writes game memory; the matrices are port memory.
+// walks in, the ones its own minimap marks. The chests are found as the game's tasks, by their function
+// (gimmick.cpp itembox_closed: an itembox task in the closed state +216 = 1; not by their work data,
+// which make_task leaves as the slot's last task wrote it), not through the table: its 32 slots can
+// fill up, and remove_minimap_tbl only clears the first 28 (the original's loop), so a chest opened
+// from a late slot keeps its cyan square while its marker goes at once. The marks stop when the frame's
+// draw commands reach 480 (battle_info's budget: once the 576 are used up, alloc_cmd hands out its last
+// one again and again). Nothing here writes game memory; the matrices are port memory.
 #include "game/menu/menu.h"
 #include "game/menu/menu_manual.h"
 
 #include "game/game.h"
+#include "game/gimmick.h"
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "platform/host.h"
@@ -35,7 +38,8 @@ namespace {
 
 constexpr u32 kTaskPool = 0x80481678u;  // gclib.cpp g_taskPool: [0] the list head
 constexpr u32 kTaskPoolEnd = kTaskPool + 256u * sizeof(task_st);
-constexpr u32 kChestPrio = 0x24260000u;  // make_itembox's (doors and stoppers share it)
+constexpr u32 kCmdCount = 0x805ABBD0u;  // gclib.cpp g_cmdCount
+constexpr int kCmdBudget = 480;         // as battle_info's (btl_info_manual.cpp)
 constexpr int kMaxMarks = 48;
 
 // A diamond and its rim per chest; the draw commands keep pointers to them until the frame is drawn.
@@ -45,17 +49,6 @@ int g_tick = 0;  // the gold's brightness cycle (64 frames), held while the game
 bool in_pool(const task_st* t) {
     const std::uintptr_t a = reinterpret_cast<std::uintptr_t>(t);
     return a >= kTaskPool && a < kTaskPoolEnd;
-}
-
-// A closed chest: what make_itembox wrote for one (the minimap entry's type 0 and orientation -1, its
-// x and z copied from the task's position, a kind 0, 1, 2 or 4) and itembox's closed flag.
-bool closed_chest(const task_st* t) {
-    if (t->prio != kChestPrio) return false;
-    const s32 kind = t->at<s32>(40);
-    if (kind != 0 && kind != 1 && kind != 2 && kind != 4) return false;
-    if (t->at<s32>(216) != 1) return false;
-    if (t->at<s16>(154) != -1 || t->at<s16>(156) != 0) return false;
-    return t->at<f32>(160) == t->at<f32>(60) && t->at<f32>(164) == t->at<f32>(68);
 }
 
 // (the game's marks lie at y -100 over the map at 0, seen from above at -30000 or -39000: the markers
@@ -81,7 +74,8 @@ void chest_markers_draw(u8* work) {
     const task_st* const end = reinterpret_cast<const task_st*>(static_cast<std::uintptr_t>(0xFFFFFFFFu));
     const task_st* t = G<task_st>(kTaskPool).next;
     for (int count = 0; count < 256 && n < kMaxMarks && in_pool(t) && t->next != end; ++count, t = t->next) {
-        if (!closed_chest(t)) continue;
+        if (!itembox_closed(t)) continue;
+        if (mem<u16>(kCmdCount) + 2 > kCmdBudget) break;  // (two commands per chest)
         const f32 x = t->at<f32>(60), z = t->at<f32>(68);
         place(&g_mark[n][0], 2.8f, x, -130.0f, z);
         place(&g_mark[n][1], 2.0f, x, -160.0f, z);
