@@ -12,6 +12,7 @@
 #include "platform/randomizer.h"
 #include "platform/audio.h"
 #include "platform/bossrush.h"
+#include "platform/challenge.h"
 #include "platform/cheats.h"
 #include "platform/difficulty.h"
 #include "platform/disc_image.h"
@@ -1665,6 +1666,7 @@ void host_frame() {
     ngplus::frame();        // (between two frames: a New Game+ start on its way)
     randomizer::frame();    // (its test switch)
     difficulty::test_frame(g_frames);  // --test-difficulty F:NAME
+    challenge::frame();     // (after it: a cheat or easier fights mark a challenge run)
     photo_mode::test_frame(g_frames);  // --test-photo F:FILE
     for (const auto& [at, file] : g_config.windowShotsAt)
         if (static_cast<u32>(at) == g_frames && save_window_shot(file)) log_info("test: %s written", file.c_str());

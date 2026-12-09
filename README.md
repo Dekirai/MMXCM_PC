@@ -541,8 +541,8 @@ none of them changes how the game plays:
   Extras ("Bonus" in French), with pages of the port inside the game's own
   menu: the game's windows, font and button icons, in the game's language.
   It opens and closes like the game's own pages: it slides in, L and R
-  turn its pages ("{L}/{R}: Page 2/13" at the bottom right, wrapping from
-  the last page to the first; 14 pages in a randomized game), B goes back
+  turn its pages ("{L}/{R}: Page 2/14" at the bottom right, wrapping from
+  the last page to the first; 15 pages in a randomized game), B goes back
   to the list (the cursor stays on Extras; from an area's pickups in the
   checklist, an enemy's details in the enemy lexicon or the randomizer's
   spoilers, B goes back a step first) and Y closes the menu (on the
@@ -717,12 +717,18 @@ none of them changes how the game plays:
     held in this game and what it holds in the original game, the box's
     chapter and place at the bottom; B goes back. Never more than what was
     found (the whole spoiler log stays in F1 and `save/randomizer`).
-  - **Challenges**: only in the book while the game in play is a challenge
-    run (see Challenge runs below), before the randomizer: one bar per
-    rule with ON (green), OFF (grey, not chosen) or Switched off (orange).
-    Up/Down choose; A on a rule that is on asks "Switch it off for this
-    run?" (A yes, X or another button no); a rule that is off only gives
-    the buzzer, it never comes back on.
+  - **Challenges** (see Challenge runs below), before the randomizer: in a
+    challenge run first the run's rules, one bar per rule with ON (green),
+    OFF (grey, not chosen) or Switched off (orange), then what the run can
+    still earn (a badge per rule on at the ending, or in orange why
+    nothing: a cheat, easier fights) and the rule for every badge. Up/Down
+    choose; A on a rule that is on asks "Switch it off for this run?" (A
+    yes, X or another button no); a rule that is off only gives the
+    buzzer, it never comes back on. X shows the badges instead (and back):
+    the seven badges, each light yellow with the date it was earned or grey
+    with "Not earned". Outside a challenge run the page shows the badges
+    only, the count earned, and how to start a run (New Game, or first
+    Challenges on in Hints and markers).
   `off` keeps the original menu; a change applies the next time the menu
   opens.
 - Quick save: the quick save key (F5), the quick load key (F9), the two
@@ -1336,6 +1342,19 @@ lists them; a rule can be switched off there for the rest of the run
 (shown as Switched off from then on), but never switched on, neither a new
 one nor one switched off.
 
+Badges: clearing the game (the final chapter's clear after the ending and
+the staff roll) earns a badge for each rule still on (so on from the first
+minute: a rule can only be switched off), and one more, "Three or more
+rules at once", when three or more were on. A run earns none if a cheat
+was on or used, or the fights were easier than Normal (enemy life energy or
+damage below 100 %, as for the boss achievements), at any time of it, also
+before a save that was loaded (the save's record keeps the mark). Badges
+are kept for good, with the date, in `save/challenges/badges.json`, and
+shown on the Extras page Challenges (a file that cannot be read is kept as
+`badges.json.bad` and the badges start over). Discord Rich Presence adds
+"Challenge (N rules)" to the end of its second line while a challenge run
+with rules on is played (which rules it does not say).
+
 ### Cheats
 
 The Cheats tab (F1) offers the port's own cheats. Each one uses the game's
@@ -1519,6 +1538,7 @@ example "Chapter 1: Infiltrate Giga City!"):
 | Logos, title | Starting the game / Title screen | |
 | Opening movie | Watching the opening movie | |
 | Field | Lagrano Ruins - Entrance Hall | Chapter 1 · Lv. 12 · X, Zero, Axl |
+| Field, challenge run | Central Tower - Shaft 999F | Chapter 2 · Lv. 5 · X · Challenge (4 rules) |
 | Field menu, map, shop, save | Central Tower - Command Room | In the menu · Chapter 5 (Looking at the map, Shopping, Saving the game) |
 | Battle | In battle - Lagrano Ruins | Chapter 1 · Lv. 12 · X, Zero, Axl |
 | Boss battle | Boss battle vs. Silver Horn | Chapter 3 · Lv. 20 · X, Zero, Massimo |
@@ -1596,7 +1616,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
 | `--chest-markers` | test switch: the chest markers on the field minimap (`chest_markers=on`) in this run; automated runs draw none without it |
 | `--challenge` | test switch: the Challenges window after New Game (`challenge_select=on`) in this run; automated runs start New Game at once without it |
-| `--test-challenge HEX` | test switch: the challenge rules (bit 0 no items in battle, 1 no Sub Tanks, 2 no Hyper Mode, 3 no running, 4 no shop purchases, 5 no Force Metals) apply to every game of the run, also the debug boots; nothing is recorded for them (`challenge:` lines in `mmxcm.log` name every action refused) |
+| `--test-challenge HEX` | test switch: the challenge rules (bit 0 no items in battle, 1 no Sub Tanks, 2 no Hyper Mode, 3 no running, 4 no shop purchases, 5 no Force Metals) apply to every game of the run, also the debug boots; nothing is recorded for them (`challenge:` lines in `mmxcm.log` name every action refused). A clear of the game in such a run earns the badges as a played one would (`save/challenges/badges.json`; `challenge: the game is cleared ...` names them, or why none); with `--boot 1` and `work/dref/trans/ch10_clear.txt` of the main repository as `--ar` the clear comes within 3000 frames |
 | `--checklist-log` | test switch: at the first free field frame every chest and hidden item of the Extras page Checklist is logged with its area, flag, item and state (`checklist: ...`), then for every area entered the pickups the game built there against the page's table (`checklist: live pickups in stage S area A: ... -> match`) |
 | `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |

@@ -354,6 +354,13 @@ The field menu's Extras page "Challenges" shows them; A switches a rule off
 for the rest of the run (it shows "Switched off" from then on), but a rule
 can never be switched on later. Hints and markers, Challenges: OFF (or
 challenge_select=off) starts New Game at once, as in the original.
+Badges: clearing the game (after the ending and the staff roll) earns a
+badge for every rule still on, and one more for three or more rules at
+once. A run in which a cheat was on or the fights were easier than Normal
+at any time earns none. Badges stay for good, with their date
+(save\challenges\badges.json); the Extras page shows them (X switches
+between the run's rules and the badges). Discord shows "Challenge (N
+rules)" while such a run is played.
 
 Extras in the field menu
 ------------------------
@@ -442,8 +449,10 @@ shown opens again. The pages, in the book's order:
   list. Boss names and hidden achievements show only once unlocked.
   Up/Down choose, Left/Right jump 6, X filters (all, unlocked, locked).
   Orange: easier than Normal, these cannot unlock now.
-- Challenges (only in a challenge run): each rule ON, OFF or Switched off;
-  A asks "Switch it off for this run?" (A yes, X no).
+- Challenges: in a challenge run each rule ON, OFF or Switched off and
+  what the run can still earn; A asks "Switch it off for this run?" (A
+  yes, X no); X shows the badges (earned with their date, the others
+  grey). Outside a run only the badges and how to start one.
 - Randomizer (only while the game in play is randomized): the code, the
   seed and preset, the options, and how many shuffled treasure boxes are
   open. X asks "Show spoilers?"; A then lists the boxes you opened with

@@ -5,7 +5,7 @@
 // enforcement point).
 //
 // The rules belong to the playthrough, never to the memory card data: save/challenges/saves.txt holds
-// "<place> <FNV-1a 64 of the saved master work area> <rules> <broken>" (two hex masks) per line for
+// "<place> <FNV-1a 64 of the saved master work area> <rules> <broken> <marks>" (hex masks) per line for
 // the places a challenge run saved to ("quick", "auto", "card<N>": the places of
 // save/randomizer/saves.txt), kept with the same hooks. A save replaces its place's line; a save of a
 // game without rules removes it, unless its bytes are those of a recorded save (a copy). Loading a
@@ -13,6 +13,14 @@
 // game without a choice start without rules. A rule can be switched off during the run (the Extras
 // page "Challenges"), never on: it is then marked broken for this run. Nothing is written while there
 // is nothing to change, so a game without rules creates no file.
+//
+// Badges: one per rule, earned when the game is cleared (s_result counts the clear after the ending
+// and the staff roll) by a run that still has that rule on (a rule can only ever be switched off, so
+// it was on from the start), and one for a clear with three or more rules on. A run in which a cheat
+// was on or used, or the fights were easier than Normal (difficulty::fights_not_easier, the rule of
+// the boss achievements), at any time earns none: frame() marks the run (its records keep the mark,
+// a fifth hex field). Earned badges are global, with their date, in save/challenges/badges.json
+// (written through a temporary file; a file that cannot be read is kept as badges.json.bad).
 #pragma once
 
 #include "common/types.h"
@@ -43,7 +51,21 @@ void switch_off(Rule r);
 // The Challenges window's choice, taken by the next new game (new_game), then cleared.
 void choose(u32 rules);
 
+// What keeps the game in play from earning badges (bits, kept for the rest of the run).
+enum Mark : u32 { kMarkCheat = 1, kMarkEasier = 2 };
+u32 marks();
+
+// The badges: kRules (one per rule, in Rule order), then the clear with three or more rules on.
+constexpr int kBadgeThreeRules = kRules;
+constexpr int kBadges = kRules + 1;
+constexpr int kThreeRules = 3;
+// When badge `b` was earned ("2026-12-09 19:40"), empty: not earned.
+std::string badge_date(int b);
+int badges_earned();
+
 // ---- hooks
+void frame();                   // host_frame: a cheat or easier fights mark the run
+void game_cleared();            // s_result (gamemain.cpp): the clear of the final chapter is counted
 void new_game();                // start_new_game (the title's New Game, New Game+), the debug stage select
 void title();                   // the title task starts
 void loaded(const u8* master);  // set_load_data: the master work area being loaded (0x1898 bytes)

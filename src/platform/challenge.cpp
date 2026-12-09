@@ -1,13 +1,19 @@
-// Challenge runs: the rules of the game in play and their records per save place (challenge.h).
-// The same bookkeeping as the equipment sets' save/equipsets/saves.txt: one line per place, the
-// place's last save, so a memory card slot keeps its record however much is saved elsewhere.
+// Challenge runs: the rules of the game in play, their records per save place and the badges
+// (challenge.h). The same bookkeeping as the equipment sets' save/equipsets/saves.txt: one line per
+// place, the place's last save, so a memory card slot keeps its record however much is saved
+// elsewhere.
 #include "platform/challenge.h"
 
 #include "common/log.h"
+#include "platform/cheats.h"
+#include "platform/difficulty.h"
 #include "platform/host.h"
+#include "platform/mini_json.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -25,12 +31,16 @@ constexpr const char* kCardFile = "RockmanX CM";
 constexpr const char* kNames[kRules] = {"no-battle-items", "no-sub-tanks", "no-hyper-mode",
                                         "no-escape",       "no-shopping",  "no-force-metals"};
 
+constexpr const char* kThreeRulesId = "three-rules";  // (the badge of kBadgeThreeRules in badges.json)
+constexpr u32 kAllMarks = kMarkCheat | kMarkEasier;
+
 u32 g_rules = 0, g_broken = 0;  // the game in play
+u32 g_marks = 0;                // what keeps the game in play from earning badges (Mark)
 u32 g_chosen = 0;               // the Challenges window's choice for the next new game
 
 struct SaveRecord {
     u64 hash = 0;
-    u32 rules = 0, broken = 0;
+    u32 rules = 0, broken = 0, marks = 0;
 };
 std::map<std::string, SaveRecord> g_saves;  // per place
 bool g_savesRead = false;
@@ -39,6 +49,14 @@ u64 fnv64(const u8* p, size_t n) {
     u64 h = 0xCBF29CE484222325ull;
     for (size_t i = 0; i < n; ++i) h = (h ^ p[i]) * 0x100000001B3ull;
     return h;
+}
+
+// "a cheat", "easier fights", "a cheat and easier fights"; "none"
+std::string mark_text(u32 m) {
+    if ((m & kAllMarks) == kAllMarks) return "a cheat and easier fights";
+    if (m & kMarkCheat) return "a cheat";
+    if (m & kMarkEasier) return "easier fights";
+    return "none";
 }
 
 std::string utf8(const fs::path& p) {
@@ -62,10 +80,11 @@ void read_saves() {
     while (std::getline(f, line)) {
         char place[16] = {};
         unsigned long long hash = 0;
-        unsigned rules = 0, broken = 0;
-        if (std::sscanf(line.c_str(), "%15s %llx %x %x", place, &hash, &rules, &broken) != 4 || !known_place(place))
+        unsigned rules = 0, broken = 0, marks = 0;  // (marks: a fifth field, none in older lines)
+        if (std::sscanf(line.c_str(), "%15s %llx %x %x %x", place, &hash, &rules, &broken, &marks) < 4 ||
+            !known_place(place))
             continue;
-        g_saves[place] = {hash, rules & kAllRules, broken & kAllRules};
+        g_saves[place] = {hash, rules & kAllRules, broken & kAllRules, marks & kAllMarks};
     }
 }
 
@@ -100,7 +119,7 @@ bool write_text(const fs::path& path, const std::string& text, std::string& erro
 void remember(const std::string& place, const u8* master, const char* what) {
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
-    SaveRecord rec{hash, g_rules, g_broken};
+    SaveRecord rec{hash, g_rules, g_broken, g_marks};
     if (!rec.rules && !rec.broken)
         if (const SaveRecord* copy = find_save(hash)) rec = *copy;
     const auto it = g_saves.find(place);
@@ -109,22 +128,94 @@ void remember(const std::string& place, const u8* master, const char* what) {
         g_saves.erase(it);
     } else {
         if (it != g_saves.end() && it->second.hash == hash && it->second.rules == rec.rules &&
-            it->second.broken == rec.broken)
+            it->second.broken == rec.broken && it->second.marks == rec.marks)
             return;
         g_saves[place] = rec;
     }
     std::string out;
     char b[64];
     for (const auto& [p, r] : g_saves) {
-        std::snprintf(b, sizeof(b), "%s %016llX %02X %02X\n", p.c_str(), static_cast<unsigned long long>(r.hash), r.rules,
-                      r.broken);
+        std::snprintf(b, sizeof(b), "%s %016llX %02X %02X %02X\n", p.c_str(), static_cast<unsigned long long>(r.hash),
+                      r.rules, r.broken, r.marks);
         out += b;
     }
     std::string error;
     if (!write_text(saves_path(), out, error)) log_warn("challenge: %s", error.c_str());
     else if (!rec.rules && !rec.broken) log_info("challenge: %s without rules: the old record (%s) removed", what, place.c_str());
-    else log_info("challenge: %s recorded as %s (%016llX): rules %s, switched off %s", what, place.c_str(),
-                  static_cast<unsigned long long>(hash), text(rec.rules).c_str(), text(rec.broken).c_str());
+    else log_info("challenge: %s recorded as %s (%016llX): rules %s, switched off %s, marks %s", what, place.c_str(),
+                  static_cast<unsigned long long>(hash), text(rec.rules).c_str(), text(rec.broken).c_str(),
+                  mark_text(rec.marks).c_str());
+}
+
+// ---------------------------------------------------------------- badges
+
+std::string g_badges[kBadges];  // when each was earned, empty: not earned
+bool g_badgesRead = false;
+
+fs::path badges_path() { return host_save_dir() / "challenges" / "badges.json"; }
+
+const char* badge_id(int b) { return b == kBadgeThreeRules ? kThreeRulesId : kNames[b]; }
+
+// A date as the file keeps it: "2026-12-09 19:40" (anything else from a hand-edited file is dropped).
+bool valid_date(const std::string& s) {
+    int y = 0, m = 0, d = 0, h = 0, mi = 0;
+    return s.size() == 16 && std::sscanf(s.c_str(), "%4d-%2d-%2d %2d:%2d", &y, &m, &d, &h, &mi) == 5 && y >= 2000 &&
+           y <= 9999 && m >= 1 && m <= 12 && d >= 1 && d <= 31 && h >= 0 && h <= 23 && mi >= 0 && mi <= 59;
+}
+
+void read_badges() {
+    if (g_badgesRead) return;
+    g_badgesRead = true;
+    mini_json::Value root;
+    std::string error;
+    if (!mini_json::read_file(badges_path(), root, error)) {
+        if (!error.empty()) {
+            log_warn("challenge: %s is %s; it is kept as badges.json.bad and the badges start over",
+                     mini_json::utf8(badges_path()).c_str(), error.c_str());
+            std::error_code ec;
+            fs::path bad = badges_path();
+            bad += ".bad";
+            fs::rename(badges_path(), bad, ec);
+        }
+        return;
+    }
+    const mini_json::Value* list = root.get("badges");
+    int count = 0;
+    for (int b = 0; b < kBadges && list; ++b) {
+        const std::string date = list->str(badge_id(b));
+        if (date.empty()) continue;
+        if (!valid_date(date)) {
+            log_warn("challenge: badges.json: \"%s\" has no valid date; it counts as not earned", badge_id(b));
+            continue;
+        }
+        g_badges[b] = date;
+        ++count;
+    }
+    log_info("challenge: %d of %d badges earned", count, kBadges);
+}
+
+bool write_badges() {
+    mini_json::Writer w;
+    w.begin_object();
+    w.number("version", 1);
+    w.begin_object("badges");
+    for (int b = 0; b < kBadges; ++b)
+        if (!g_badges[b].empty()) w.string(badge_id(b), g_badges[b]);
+    w.end_object();
+    w.end_object();
+    std::string error;
+    if (mini_json::write_file(badges_path(), w.text, error)) return true;
+    log_warn("challenge: cannot write %s: %s", mini_json::utf8(badges_path()).c_str(), error.c_str());
+    return false;
+}
+
+std::string now_text() {
+    const std::time_t t = std::time(nullptr);
+    std::tm tm{};
+    if (localtime_s(&tm, &t) != 0) return "2000-01-01 00:00";
+    char buf[32];
+    std::strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M", &tm);
+    return buf;
 }
 
 // --test-challenge HEX: the rules of every game in play (automated checks of the enforcement)
@@ -135,6 +226,63 @@ bool test_override() { return host_config().testChallengeRules >= 0; }
 
 u32 rules() { return test_override() ? test_rules() & ~g_broken : g_rules; }
 u32 broken() { return g_broken; }
+u32 marks() { return g_marks; }
+
+std::string badge_date(int b) {
+    read_badges();
+    return b >= 0 && b < kBadges ? g_badges[b] : std::string();
+}
+
+int badges_earned() {
+    read_badges();
+    int n = 0;
+    for (const std::string& d : g_badges) n += !d.empty();
+    return n;
+}
+
+void frame() {
+    if (!rules()) return;  // (a run with rules on: nothing else can earn a badge)
+    u32 m = 0;
+    if (cheats::active()) m |= kMarkCheat;
+    if (!difficulty::fights_not_easier()) m |= kMarkEasier;
+    const u32 added = m & ~g_marks;
+    if (!added) return;
+    g_marks |= added;
+    log_info("challenge: %s in this run: it earns no badges (frame %u)", mark_text(added).c_str(), host_frame_count());
+}
+
+void game_cleared() {
+    frame();  // (this frame's state counts too)
+    const u32 r = rules();
+    if (!r) {
+        if (g_broken) log_info("challenge: the game is cleared, every rule switched off: no badges");
+        return;
+    }
+    if (g_marks) {
+        log_info("challenge: the game is cleared with the rules %s, but %s: no badges", text(r).c_str(),
+                 mark_text(g_marks).c_str());
+        return;
+    }
+    read_badges();
+    const std::string now = now_text();
+    std::string earned;
+    auto earn = [&](int b) {
+        if (!g_badges[b].empty()) return;
+        g_badges[b] = now;
+        earned += (earned.empty() ? "" : " ") + std::string(badge_id(b));
+    };
+    for (int i = 0; i < kRules; ++i)
+        if ((r >> i) & 1u) earn(i);
+    if (std::popcount(r) >= kThreeRules) earn(kBadgeThreeRules);
+    if (earned.empty()) {
+        log_info("challenge: the game is cleared with the rules %s: their badges were earned before", text(r).c_str());
+        return;
+    }
+    write_badges();
+    log_info("challenge: the game is cleared with the rules %s: badges earned: %s (%d of %d)", text(r).c_str(),
+             earned.c_str(), badges_earned(), kBadges);
+}
+
 bool blocks(Rule r) { return (rules() >> r) & 1u; }
 bool active() { return rules() || g_broken; }
 
@@ -150,24 +298,26 @@ void choose(u32 r) { g_chosen = r & kAllRules; }
 
 void new_game() {
     g_rules = g_chosen;
-    g_broken = 0;
+    g_broken = g_marks = 0;
     g_chosen = 0;
     if (g_rules) log_info("challenge: a new game with the rules %s", text(g_rules).c_str());
 }
 
 void title() {
-    g_rules = g_broken = g_chosen = 0;
+    g_rules = g_broken = g_marks = g_chosen = 0;
 }
 
 void loaded(const u8* master) {
     read_saves();
-    g_rules = g_broken = 0;
+    g_rules = g_broken = g_marks = 0;
     const u64 hash = fnv64(master, kMasterSize);
     if (const SaveRecord* r = find_save(hash)) {
         g_rules = r->rules;
         g_broken = r->broken;
-        log_info("challenge: the loaded save (%016llX) is a challenge run: rules %s, switched off %s",
-                 static_cast<unsigned long long>(hash), text(g_rules).c_str(), text(g_broken).c_str());
+        g_marks = r->marks;
+        log_info("challenge: the loaded save (%016llX) is a challenge run: rules %s, switched off %s, marks %s",
+                 static_cast<unsigned long long>(hash), text(g_rules).c_str(), text(g_broken).c_str(),
+                 mark_text(g_marks).c_str());
     } else if (test_override()) {
         log_info("challenge: the loaded save (%016llX) has no record (test rules %s)",
                  static_cast<unsigned long long>(hash), text(test_rules()).c_str());

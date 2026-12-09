@@ -1119,7 +1119,7 @@ const Page kPages[] = {
     {&kAchievementsTitle, achievements_page_draw, achievements_page_input, nullptr,
      nullptr},  // pause_ext_achievements_manual.cpp
     {&challenge_page_title(), challenge_page_draw, challenge_page_input, nullptr, challenge_page_leave, false,
-     challenge_page_back, challenge_page_listed},  // pause_ext_challenge_manual.cpp
+     challenge_page_back},  // pause_ext_challenge_manual.cpp
     {&kRandomizerTitle, randomizer_page_draw, randomizer_page_input, nullptr, randomizer_page_leave, false,
      randomizer_page_back, randomizer_page_listed},  // pause_ext_randomizer_manual.cpp
 };

@@ -1192,7 +1192,9 @@ table, world map, field, battle, ending, credits, game over), `g_pauseCount`
 (field menu, map), the area banner's stage/area table (`0x802EF474`, as
 `disp_stage_name`), `g_scenario`, the party list (`0x804A3294`) with the
 leader's level from the status block, and an event battle's boss (the battle
-table at `0x803242E8`, as `btl_boss_out`). Area, stage and boss names come
+table at `0x803242E8`, as `btl_boss_out`); a challenge run with rules on
+(`challenge::rules()`) ends the state line with "Challenge (N rules)", the
+count only. Area, stage and boss names come
 from the `namstage`, `nammap` and `namenemy` dictionaries of
 `files/data/common{E,F,G}.arc`, read from the disc files once by
 `platform/game_text.cpp` (every dictionary chunk of an archive, decoded to
@@ -1853,7 +1855,8 @@ B (sound 2) goes back to mode 3. With the setting off mode 3 runs
 window and no rules.
 
 Records: `save/challenges/saves.txt` holds "<place> <FNV-1a 64 of the
-master work area> <rules hex> <switched off hex>" per line for the places
+master work area> <rules hex> <switched off hex> <marks hex>" per line (a
+line without the fifth field, from an older version, reads as no marks) for the places
 `quick`, `auto`, `card<N>`, kept as `save/equipsets/saves.txt` (the same
 hooks: `card_written` in `CARDWriteAsync`, `quick_saved` in the quick save
 writer, `loaded` in `randomizer_loaded` from `set_load_data`, `new_game`
@@ -1864,12 +1867,44 @@ rule was switched off still has a line (all switched off). At the
 defaults nothing is written. `--test-challenge HEX` gives every game of a
 run those rules (the debug boots too) without recording them.
 
-The Extras page Challenges (`menu/pause_ext_challenge_manual.cpp`, listed
-while `challenge::active()`: rules or rules switched off) shows each rule
-ON / OFF / Switched off; A on a rule that is on asks, A again calls
+Badges (`challenge::game_cleared`, called by `s_result` in `gamemain.cpp`
+right before its chapter-10 branch counts the clear in `g_word21BC`: the
+ending movie, the staff roll, the epilogue and demo 104 are over): a badge
+per rule of `challenge::rules()` (on now, so on since the start: rules are
+only ever switched off), and `three-rules` when three or more are on.
+`challenge::frame()` (from `host_frame`, after `difficulty::test_frame`)
+marks a run with rules on: `kMarkCheat` while `cheats::active()` (a toggle
+on, or a one-shot cheat used in the last frames: the input of the
+achievements' cheat lock, read directly so a stale lock of an earlier game
+with `achievements=0` cannot mark a new run), `kMarkEasier` while
+`!difficulty::fights_not_easier()` (enemy life energy or damage below 100,
+the rule of the boss achievements). A marked run earns no badge; the mark
+lives with the run (cleared by `new_game` / `title`, set from the record by
+`loaded`, written into each record as its fifth field), so a save made after
+a cheat carries it, and a save made before it does not.
+`save/challenges/badges.json` (`mini_json`, through a temporary file)
+holds `{"version": 1, "badges": {"<id>": "YYYY-MM-DD HH:MM"}}` with the ids
+of `text()` plus `three-rules`; it is read on first use (the page, a clear),
+a file that does not parse is renamed `badges.json.bad` (a warning) and the
+badges start over, an entry that is no date of that form counts as not
+earned (a warning), unknown keys are ignored. It is written only when a
+clear earns a badge not earned before.
+
+The Extras page Challenges (`menu/pause_ext_challenge_manual.cpp`, always
+listed) has two views; a visit starts in the run view while
+`challenge::active()` (rules or rules switched off), in the badges view
+otherwise, and X switches between them in a run. The run view shows each
+rule ON / OFF / Switched off; A on a rule that is on asks, A again calls
 `challenge::switch_off` (the bit moves to the switched-off mask, which the
 next save records); a rule that is off gives the buzzer: a rule is never
-switched on during a run. Checked 2026-12 (hidden runs, pictures in
+switched on during a run. Its seventh bar says what the run can still earn
+(or, orange, the mark that keeps it from badges; grey: every rule off), the
+eighth the rule for every badge. The badges view lists the seven badges
+(light yellow name and the date in the game language's form, green, or a
+grey name and "Not earned"), the eighth bar explains them or, outside a run,
+how to start one (`challenge_select` on: New Game; off: the setting first),
+the bottom band the rule for every badge (in a marked run, why not), the top
+band "{X}: This run" or, outside a run, the count earned. Checked 2026-12 (hidden runs, pictures in
 `build/w9_shots/challenge`): the window in English, French and German, B
 back to the title and Start (`a new game with the rules ...`); `--boot 4`
 battles with all rules: the menu with four grey entries and the note (also
@@ -1882,6 +1917,20 @@ item shop's Buy (`--test-randomizer-shop`), the Extras page switching a
 rule off, a quick save (`quick ... 3E 01`) and a second process loading it
 with the rule still switched off; `--test-ngplus-join 1000:3` (Massimo's
 two starting Force Metals back in the stock).
+Badges checked 2026-12 (hidden runs, pictures in `build/w9_shots/challenge_badges`):
+`--boot 1` with `work/dref/trans/ch10_clear.txt` (main repository) and the
+chapter 9 opening of `in_end_probe.txt`, A every 20 frames: with
+`--test-challenge 3F` the clear (frame ~2400) earns all seven and writes
+`badges.json`; with `--cheat invincible` or `--difficulty easy` the log
+says "a cheat" / "easier fights": no badges, no file; a broken file becomes
+`badges.json.bad` and a fresh one, a date that is no date counts as not
+earned, earned badges stay (merge). A four-field record of the user's chapter 2
+quick save (four fields) loads with no marks; with `--cheat invincible` its
+quick save records `quick ... 07 00 01`, and a second process loading it
+without a cheat has the mark. The page in English, French and German, both
+views, with and without a run, a cheat and Easy (texts measured: no width
+warning), and Discord against `fake_discord.py`: "Chapter 2 · Lv. 5 · X ·
+Challenge (4 rules)".
 
 ## Game tab: Mettaur dispatch timers
 
@@ -2055,11 +2104,11 @@ the page stays in the book and shows only its title and that note
 then the saves, then the settings, then what the player tracks and looks
 up: Next objective, Save slots, More options, Auto battle, Hints and
 markers, Checklist, Equipment sets, Statistics, Chapters and records,
-Mettaur dispatch, Force Metal recipes, Enemy lexicon, Achievements, in a
-challenge run Challenges (see Challenge runs), and while the game in play
-is randomized the Randomizer (13 pages, 14 in a randomized game, one more
-in a challenge run; before Save slots and Auto battle came in, 11 and 12
-were checked 2026-12 with L/R
+Mettaur dispatch, Force Metal recipes, Enemy lexicon, Achievements,
+Challenges (see Challenge runs; listed always since its badges view), and
+while the game in play is randomized the Randomizer (14 pages, 15 in a
+randomized game; before Save slots, Auto battle and Challenges came in, 11
+and 12 were checked 2026-12 with L/R
 through all of them both ways, the wrap from the last listed page to the
 first and back, in E, F and G). A page of its own file
 (`menu/pause_ext_<name>_manual.cpp` with a small header, or declared in

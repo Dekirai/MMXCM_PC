@@ -20,11 +20,13 @@
 #include "game/field.h"
 #include "game/game.h"
 #include "game/memory.h"
+#include "platform/challenge.h"
 #include "platform/discord_rpc.h"
 #include "platform/game_text.h"
 #include "platform/host.h"
 #include "platform/randomizer.h"
 
+#include <bit>
 #include <cctype>
 #include <ctime>
 #include <optional>
@@ -331,6 +333,10 @@ std::optional<discord::Presence> build() {
     default:  // 11: back to the title screen
         return std::nullopt;
     }
+    // a challenge run with rules on: how many, at the end of the state line (which ones would say
+    // nothing to others, the count is enough)
+    if (const int rules = std::popcount(challenge::rules()))
+        p.state = join(p.state, "Challenge (" + std::to_string(rules) + (rules == 1 ? " rule)" : " rules)"));
     return p;
 }
 

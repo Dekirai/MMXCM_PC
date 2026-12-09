@@ -7,6 +7,7 @@
 #include "game/subsystems.h"
 #include "game/memory.h"
 #include "game/script.h"
+#include "platform/challenge.h"
 
 namespace {
 void gamemain(task_st* t) {
@@ -947,6 +948,8 @@ void s_result(task_st* t) {
             ++t->at<u8>(24);
             break;
           default:
+            if ( g_scenario == 10 )
+              challenge::game_cleared();  // port: the badges of a challenge run (platform/challenge.h)
             if ( g_scenario != 10 || (++g_word21BC, check_target_data(19), check_flag(1926)) )
             {
               set_fade_in();

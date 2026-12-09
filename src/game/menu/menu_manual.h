@@ -68,10 +68,9 @@ void challenge_select_open();
 s32 challenge_select_frame();  // 0 open, 1 Start (the rules chosen), -1 back to the title's menu
 
 // pause_ext_challenge_manual.cpp: the Extras page "Challenges" (registered in pause_ext_manual.cpp's
-// book), listed while the game in play is a challenge run
+// book), always listed: the rules of a challenge run and the badges
 const PortText& challenge_page_title();
 void challenge_page_draw(u8* work, s16 dx);
 void challenge_page_input(u8* work);
 void challenge_page_leave();
 bool challenge_page_back();
-bool challenge_page_listed();

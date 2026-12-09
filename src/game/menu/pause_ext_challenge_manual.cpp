@@ -1,12 +1,21 @@
 // port: the Extras book's page "Challenges" (pause_ext_manual.cpp, setting pause_menu_extras).
 //
-// Listed in the book only while the game in play is a challenge run (platform/challenge.h: a new game
-// started with rules from the Challenges window, or a save of one loaded). One bar per rule: its name
-// and its state, ON (green), OFF (grey: not chosen at the start) or "Switched off" (orange: switched
-// off during this run). Up/Down move the cursor (the Options page's choice box) over the rules; A on a
-// rule that is on asks "Switch off ... for this run?" ({A} yes, {X} or any other button of the page
-// no); a rule can never be switched on again, so OFF and "Switched off" rows give the buzzer. The
-// bottom line says so.
+// Always listed. Two views, X switches between them while the game in play is a challenge run
+// (platform/challenge.h: a new game started with rules from the Challenges window, or a save of one
+// loaded); outside one the page shows the badges only.
+//
+// This run (the first view in a challenge run): one bar per rule, its name and its state, ON (green),
+// OFF (grey: not chosen at the start) or "Switched off" (orange: switched off during this run). Up/Down
+// move the cursor (the Options page's choice box) over the rules; A on a rule that is on asks "Switch
+// it off for this run?" ({A} yes, {X} or any other button of the page no); a rule can never be
+// switched on again, so OFF and "Switched off" rows give the buzzer. The bar below says what the run
+// can still earn: a badge per rule on at the ending, or why nothing (a cheat, easier fights, every rule
+// off), and the next one the rule for every badge (no cheats, Normal or harder).
+//
+// Badges: one bar per badge (the six rules, then three or more rules at once): its name, light yellow
+// with the date it was earned (green) or grey with "Not earned". The bar below explains them, or
+// outside a run how to start one (New Game, or first the setting on Hints and markers); the bottom
+// band has the rule for every badge, or in a run that cannot earn any, why.
 #include "game/menu/menu_manual.h"
 
 #include "common/log.h"
@@ -17,35 +26,82 @@
 #include "platform/challenge.h"
 #include "platform/host.h"
 
+#include <cstdio>
+#include <string>
+
 namespace {
 
 constexpr s16 kBarX = 23, kBarY = 65, kBarStep = 37, kTextDy = 6;  // the other pages' bars
 constexpr s16 kNoteY = 380, kNameX = 40, kRight = 600;
+constexpr s16 kTopRight = 512;  // the top band, before the game's "{B}: Back"
 constexpr s16 kSoundCursor = 0, kSoundDecide = 1, kSoundCancel = 2, kSoundBuzzer = 3;
+constexpr int kOutlookBar = challenge::kRules, kRuleBar = challenge::kRules + 1;  // (the run view)
+constexpr int kExplainBar = challenge::kBadges;                                    // (the badges view)
 
 const PortText kTitle{{"Challenges", "Défis", "Challenges"}, 500};
-const PortText kNames[challenge::kRules] = {
+const PortText kNames[challenge::kBadges] = {
     {{"No items in battle", "Aucun objet en combat", "Keine Objekte im Kampf"}, 330},
     {{"No Sub Tanks", "Aucun Tank 2", "Kein Sub-Tank"}, 330},
     {{"No Hyper Mode", "Pas de Mode Hyper", "Kein Hypermodus"}, 330},
     {{"No running", "Aucune fuite", "Keine Flucht"}, 330},
     {{"No shop purchases", "Aucun achat", "Keine Einkäufe"}, 330},
     {{"No Force Metals", "Aucun Métal de force", "Kein Kraftmetall"}, 330},
+    {{"Three or more rules at once", "Trois règles ou plus à la fois", "Drei oder mehr Regeln zugleich"}, 380},
 };
 const PortText kOn{{"ON", "ACTIVÉ", "AN"}, 220}, kOff{{"OFF", "DÉSACTIVÉ", "AUS"}, 220};
 const PortText kBroken{{"Switched off", "Retiré", "Abgeschaltet"}, 220};
+const PortText kNotEarned{{"Not earned", "Non obtenu", "Nicht erhalten"}, 170};
 const PortText kNote{{"{A}: Switch off. A rule never comes back on.", "{A} : Retirer. Une règle ne revient jamais.",
                       "{A}: Abschalten. Eine Regel kommt nie zurück."},
                      592};
 const PortText kAsk{{"Switch it off for this run? {A}: Yes  {X}: No", "La retirer pour cette partie ? {A} : Oui  {X} : Non",
                      "Für diesen Durchgang abschalten? {A}: Ja  {X}: Nein"},
                     592};
+// the top band: the other view, or outside a run the badges earned ("%d/%d")
+const PortText kToBadges{{"{X}: Badges", "{X} : Badges", "{X}: Abzeichen"}, 300};
+const PortText kToRun{{"{X}: This run", "{X} : Cette partie", "{X}: Dieser Durchgang"}, 300};
+const char* const kEarnedCount[3] = {"Earned: %d/%d", "Obtenus : %d/%d", "Erhalten: %d/%d"};
+// what the run can still earn
+const PortText kOutlook{{"At the ending: a badge for each rule still on.", "À la fin : un badge par règle encore active.",
+                         "Am Ende: ein Abzeichen je Regel, die noch gilt."},
+                        560};
+const PortText kAllOff{{"Every rule is off: this run earns no badges.", "Toutes les règles retirées : aucun badge.",
+                        "Alle Regeln aus: dieser Durchgang bringt keine."},
+                       560};
+const PortText kMarkCheat{{"A cheat was on in this run: it earns no badges.",
+                           "Triche utilisée dans cette partie : aucun badge.",
+                           "Cheat in diesem Durchgang: keine Abzeichen."},
+                          560};
+const PortText kMarkEasier{{"Fights easier than Normal: this run earns none.",
+                            "Combats plus faciles que Normal : aucun badge.",
+                            "Kämpfe leichter als Normal: keine Abzeichen."},
+                           560};
+const PortText kCondition{{"Badges only without cheats, on Normal or harder.",
+                           "Badges : sans triche, en Normal ou plus difficile.",
+                           "Abzeichen nur ohne Cheats und ab Normal."},
+                          560};
+// the badges view's explanation, or outside a run how to start one
+const PortText kExplain{{"A badge for each rule kept on until the ending.", "Un badge par règle gardée jusqu'à la fin.",
+                         "Ein Abzeichen je Regel, die bis zum Ende gilt."},
+                        560};
+const PortText kHowTo{{"New Game: choose rules, keep them to the end.",
+                       "Nouvelle partie : prenez des règles, gardez-les.",
+                       "Neues Spiel: Regeln wählen und durchhalten."},
+                      560};
+const PortText kHowToOff{{"Turn on Challenges in Hints and markers first.", "Activez d'abord Défis dans Aides et repères.",
+                          "Erst Challenges in Hinweise und Markierungen an."},
+                         560};
 
 int g_cur = 0;
 bool g_asking = false;
+bool g_badgesView = false;
 u32 g_lastFrame = 0;
+PortLine g_dates[challenge::kBadges], g_count;
 
 s16 bar_y(int row) { return static_cast<s16>(kBarY + kBarStep * row); }
+s16 text_y(int row) { return static_cast<s16>(bar_y(row) + kTextDy); }
+
+void draw_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), bar_y(row), 622, 0xFFFFFFFF, 18, 5, nullptr); }
 
 void draw_box(s16 x, s16 y, int middles, u32 color) {  // a choice box of the Options page (631..633)
     disp_sprite(x, y, 631, color, 18, 4, nullptr);
@@ -53,33 +109,99 @@ void draw_box(s16 x, s16 y, int middles, u32 color) {  // a choice box of the Op
     disp_sprite(static_cast<s16>(x + 2 + 24 * middles), y, 633, color, 18, 4, nullptr);
 }
 
-// The question belongs to one visit: a frame without the page closes it.
+// A visit starts with a frame without the page before it: the question is gone, and the view is the
+// run's in a challenge run, the badges' outside one.
 void continuity() {
     const u32 now = host_frame_count();
-    if (now != g_lastFrame && now != g_lastFrame + 1) g_asking = false;
+    if (now != g_lastFrame && now != g_lastFrame + 1) {
+        g_asking = false;
+        g_badgesView = !challenge::active();
+    }
     g_lastFrame = now;
+    if (!challenge::active()) g_badgesView = true;
 }
 
-}  // namespace
+// "2026-12-09 19:40" as the language writes a date
+std::string date_of(const std::string& stamp) {
+    int y = 0, m = 0, d = 0;
+    if (std::sscanf(stamp.c_str(), "%d-%d-%d", &y, &m, &d) != 3) return stamp;
+    char buf[32];
+    const int lang = port_language();
+    if (lang == 1) std::snprintf(buf, sizeof(buf), "%02d/%02d/%04d", d, m, y);
+    else if (lang == 2) std::snprintf(buf, sizeof(buf), "%02d.%02d.%04d", d, m, y);
+    else std::snprintf(buf, sizeof(buf), "%04d-%02d-%02d", y, m, d);
+    return buf;
+}
 
-const PortText& challenge_page_title() { return kTitle; }
+// The reason a run earns no badges (orange), null: it can earn them.
+const PortText* mark_note() {
+    const u32 m = challenge::marks();
+    if (m & challenge::kMarkCheat) return &kMarkCheat;
+    if (m & challenge::kMarkEasier) return &kMarkEasier;
+    return nullptr;
+}
 
-bool challenge_page_listed() { return challenge::active(); }
-
-void challenge_page_draw(u8* w, s16 dx) {
-    continuity();
+void draw_run(u8* w, s16 dx) {
     const u32 pulse = static_cast<u32>(static_cast<s32>(at<s16>(w, 36))) | 0xFF000000u;  // (the game's cursor box)
     for (int r = 0; r < challenge::kRules; ++r) {
-        const s16 y = bar_y(r), ty = static_cast<s16>(y + kTextDy);
-        disp_sprite(static_cast<s16>(kBarX + dx), y, 622, 0xFFFFFFFF, 18, 5, nullptr);
-        if (r == g_cur) draw_box(static_cast<s16>(30 + dx), static_cast<s16>(y + 4), 24, pulse);
+        const s16 ty = text_y(r);
+        draw_bar(r, dx);
+        if (r == g_cur) draw_box(static_cast<s16>(30 + dx), static_cast<s16>(bar_y(r) + 4), 24, pulse);
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kNames[r]);
         const bool on = challenge::blocks(static_cast<challenge::Rule>(r));
         const bool broken = (challenge::broken() >> r) & 1u;
         disp_port_text(static_cast<s16>(kRight + dx), ty, on ? kOn : broken ? kBroken : kOff, on ? 5 : broken ? 2 : 7, 4,
                        24, TextAlign::kRight);
     }
+    // what the run can still earn, and the rule for every badge
+    draw_bar(kOutlookBar, dx);
+    draw_bar(kRuleBar, dx);
+    const s16 x = static_cast<s16>(kNameX + dx);
+    if (const PortText* mark = mark_note()) disp_port_text(x, text_y(kOutlookBar), *mark, 2);
+    else if (!challenge::rules()) disp_port_text(x, text_y(kOutlookBar), kAllOff, 7);
+    else disp_port_text(x, text_y(kOutlookBar), kOutlook);
+    disp_port_text(x, text_y(kRuleBar), kCondition, 7);
     disp_port_text(24, kNoteY, g_asking ? kAsk : kNote, g_asking ? 1 : 0);
+    disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
+}
+
+void draw_badges(s16 dx) {
+    const s16 x = static_cast<s16>(kNameX + dx);
+    for (int b = 0; b < challenge::kBadges; ++b) {
+        const s16 ty = text_y(b);
+        draw_bar(b, dx);
+        const std::string date = challenge::badge_date(b);
+        disp_port_text(x, ty, kNames[b], date.empty() ? 7 : 1);
+        if (date.empty()) {
+            disp_port_text(static_cast<s16>(kRight + dx), ty, kNotEarned, 7, 4, 24, TextAlign::kRight);
+        } else {
+            g_dates[b].set(date_of(date));
+            disp_port_line(static_cast<s16>(kRight + dx), ty, g_dates[b], 5, 4, 24, TextAlign::kRight);
+        }
+    }
+    draw_bar(kExplainBar, dx);
+    const bool run = challenge::active();
+    disp_port_text(x, text_y(kExplainBar), run ? kExplain : host_config().challengeSelect ? kHowTo : kHowToOff);
+    const PortText* mark = run ? mark_note() : nullptr;
+    disp_port_text(24, kNoteY, mark ? *mark : kCondition, mark ? 2 : 0);
+    if (run) {
+        disp_port_text(kTopRight, 20, kToRun, 0, 4, 24, TextAlign::kRight);
+    } else {
+        char line[64];
+        std::snprintf(line, sizeof(line), kEarnedCount[port_language()], challenge::badges_earned(), challenge::kBadges);
+        g_count.set(line);
+        disp_port_line(kTopRight, 20, g_count, 0, 4, 24, TextAlign::kRight);
+    }
+}
+
+}  // namespace
+
+const PortText& challenge_page_title() { return kTitle; }
+
+void challenge_page_draw(u8* w, s16 dx) {
+    continuity();
+    if (g_badgesView) draw_badges(dx);
+    else draw_run(w, dx);
 }
 
 void challenge_page_input(u8* w) {
@@ -98,6 +220,12 @@ void challenge_page_input(u8* w) {
         }
         return;
     }
+    if ((trig & BTN_X) && challenge::active()) {  // (outside a run there are only the badges)
+        g_badgesView = !g_badgesView;
+        at<u16>(w, 40) = kSoundCursor;
+        return;
+    }
+    if (g_badgesView) return;  // (the badges view only shows)
     if (rep & (BTN_UP | BTN_DOWN)) {
         g_cur = (g_cur + ((rep & BTN_UP) ? challenge::kRules - 1 : 1)) % challenge::kRules;
         at<u16>(w, 40) = kSoundCursor;
