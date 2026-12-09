@@ -11,10 +11,11 @@
 // own way into a page: the left window slides out and sw_set_menu sets page 13. The page then
 // behaves like the game's Help page: it slides in with Help's window row (row 13 of the slide table
 // 0x80311F74 is no page row, so never sw_leftwin_move(w, 13, ...)), B goes back to the list with the
-// cursor on the entry, Y closes the menu, and the sounds are the game's (cockpit plays +40).
+// cursor on the entry, Y closes the menu (unless the page owns Y: the equipment sets store with it),
+// and the sounds are the game's (cockpit plays +40).
 //
 // Extras is a book of pages (kPages): L and R turn the pages (the cursor sound), the bottom band
-// shows "{L}/{R}: Page 2/6", and the page shown is kept while the program runs, so the book opens
+// shows "{L}/{R}: Page 2/9", and the page shown is kept while the program runs, so the book opens
 // where it was left; the first page is the story's next objective (objective_manual.cpp). A page that is not available yet (the Mettaur dispatch before chapter 4, the
 // Force Metal recipes before the generator) stays in the book and shows a short note instead.
 //
@@ -32,6 +33,7 @@
 #include "game/game.h"
 #include "game/mdlware.h"
 #include "game/memory.h"
+#include "game/menu/pause_ext_equip_manual.h"
 #include "game/port_text.h"
 #include "platform/achievements.h"
 #include "platform/difficulty.h"
@@ -112,10 +114,11 @@ void check_room(s32 width, s32 room, const std::string& what) {
 struct Page {
     const PortText* title;           // the caption at the top left
     void (*draw)(u8* work, s16 dx);  // dx: the slide-in offset of the left window (0 once in place)
-    void (*input)(u8* work);         // the page's own buttons (B, Y, L and R are the book's); may be null
+    void (*input)(u8* work);         // the page's own buttons (B, L, R and Y are the book's, Y unless ownsY); may be null
     const PortText* (*closed)();     // while not available yet: the note shown instead; may be null
     void (*leave)();                 // the page is left (another page, the list, the menu closes); may be null
-    bool (*back)(u8* work);          // B: true when the page took it (a page of its own went back); may be null
+    bool ownsY = false;              // Y is the page's (the equipment sets store with it), not the book's close
+    bool (*back)(u8* work) = nullptr;  // B: true when the page took it (a page of its own went back); may be null
 };
 
 constexpr s16 kBarX = 23, kBarY = 65, kBarStep = 37;  // opt_w00 bars (pattern 622, 592x32), as the Options page
@@ -993,17 +996,18 @@ void goal_draw(u8*, s16 dx) {
 
 const Page kPages[] = {
     {&kGoalTitle, goal_draw, nullptr, nullptr, nullptr},
+    {&kEquipSetsTitle, equip_sets_draw, equip_sets_input, nullptr, equip_sets_leave, true},  // pause_ext_equip_manual.cpp
     {&kOptionsTitle, options_draw, options_input, nullptr, options_leave},
     {&kHintsTitle, hints_draw, hints_input, nullptr, options_leave},
     {&kStatTitle, stats_draw, nullptr, nullptr, nullptr},
     {&kRecordTitle, records_draw, nullptr, nullptr, nullptr},
     {&kDispatchTitle, dispatch_draw, nullptr, dispatch_closed, nullptr},
     {&kFmTitle, fm_draw, fm_input, fm_closed, nullptr},
-    {&checklist_title(), checklist_draw, checklist_input, nullptr, checklist_leave, checklist_back},
+    {&checklist_title(), checklist_draw, checklist_input, nullptr, checklist_leave, false, checklist_back},
 };
 constexpr int kPageCount = static_cast<int>(sizeof(kPages) / sizeof(kPages[0]));
 
-PortLine g_pageLine;  // "{L}/{R}: Page 2/4"
+PortLine g_pageLine;  // "{L}/{R}: Page 2/9"
 
 // The entries the game's list shows: 7 plus the four that story flags add (subwin_main_menu).
 s32 original_count() {
@@ -1081,7 +1085,8 @@ void pause_ext_page(task_st* t) {
     if (!w[1] && !w[55]) {                                 // not closing, in place
         const u32 trig = g_pad[0].trig;
         const Page& shown = kPages[g_page];
-        if (trig & BTN_Y) {
+        const bool pageY = shown.ownsY && !(shown.closed && shown.closed());  // (the page's own Y)
+        if ((trig & BTN_Y) && !pageY) {
             leave_page();
             w[1] = 100;  // close the menu
             at<u16>(w, 40) = 2;

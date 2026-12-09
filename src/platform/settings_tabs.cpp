@@ -823,7 +823,8 @@ void draw_gameplay() {
                  "front again.");
         checkbox("Extras in the field menu", "##pauseextras", c.pauseMenuExtras, "pause_menu_extras",
                  "The field menu (Y) gets one more entry at the end of its list, Extras, with pages of the port "
-                 "in the game's own windows, font and language, turned with L and R: the next objective, more "
+                 "in the game's own windows, font and language, turned with L and R: the next objective, "
+                 "equipment sets (three per character, kept with the saves), more "
                  "options (battle and text speed, enemy info, random encounters, difficulty, the dispatch notice, "
                  "the load recap), statistics, chapters and records, the Mettaur dispatch times and the Force Metal "
                  "recipes. Off: the original menu. "

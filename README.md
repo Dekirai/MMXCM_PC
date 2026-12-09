@@ -539,9 +539,10 @@ none of them changes how the game plays:
   Extras ("Bonus" in French), with pages of the port inside the game's own
   menu: the game's windows, font and button icons, in the game's language.
   It opens and closes like the game's own pages: it slides in, L and R
-  turn its pages ("{L}/{R}: Page 2/6" at the bottom right), B goes back to
-  the list (the cursor stays on Extras) and Y closes the menu. The page
-  last shown opens again while the program runs. The pages:
+  turn its pages ("{L}/{R}: Page 2/7" at the bottom right), B goes back to
+  the list (the cursor stays on Extras) and Y closes the menu (on the
+  equipment sets Y stores a set instead). The page last shown opens again
+  while the program runs. The pages:
   - **Next objective**: the chapter with its title, the place as the
     game's area banner names it, and the next step of the story in a
     sentence or two ("Search the camp for Nana, the system operator."),
@@ -549,6 +550,21 @@ none of them changes how the game plays:
     tells more than the next step: no names before the story shows them.
     The same window comes up for a few seconds after a save was loaded
     (`load_recap` = `on` / `off`, on by default; A or B closes it).
+  - **Equipment sets**: three sets per party member of what the game's
+    Weapon and Force Metal pages equip (the main weapon, the X and Y sub
+    weapons, the Force Metals). Left/Right choose the character, Up/Down
+    the row: Current (what is on now), Set 1..3; the right half shows the
+    row's equipment with the game's names, grey for what cannot be put on
+    now. Y stores the current equipment in the set (replacing one asks
+    first), A puts the set on with the game's own rules (an item is only
+    taken from stock: what is sold or worn by another character is
+    skipped, "2 items missing"; a slot whose item is missing stays empty;
+    the Force Metals only once the Force Metal page is in the menu), X
+    clears the set (asks first). "Immunity 11 > 9" is the game's erosion
+    check for the Force Metals the row would put on (orange: over it, they
+    overload in battle). The sets are kept with the saves in
+    `save/equipsets/saves.txt` (never in the memory card data): a save
+    keeps the sets it was made with, and loading it brings them back.
   - **More options**: battle speed, text speed, enemy info, random
     encounters and difficulty, the same settings as in F1 (Gameplay), as
     rows of the game's own Options page: Up/Down choose a row (its help
@@ -964,7 +980,7 @@ without it. The Cheats tab's **Dispatches return now** sets the time of
 every dispatch on its way to 0: the Game tab then shows it as "Back: open
 the dispatch menu at the Hunter Base" at once, with the notice.
 
-The same list is the fifth page (before the Force Metal recipes) of the
+The same list is the sixth page (before the Force Metal recipes) of the
 field menu's Extras entry (`pause_menu_extras`), in the game's own
 windows and font and in the language the game runs in: one bar per
 destination with the game's name
@@ -1513,7 +1529,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 Saves go to `save/cardA/` next to the executable (the quick save and the
 autosave to `save/quick/`, the achievements and statistics to
 `save/achievements.json`, the enemy lexicon to `save/lexicon.json`, the boss
-rush's best times to `save/bossrush.json`) and the screenshot key's
+rush's best times to `save/bossrush.json`, the field menu's equipment sets
+of each save to `save/equipsets/saves.txt`) and the screenshot key's
 pictures to `screenshots/`; the log is written to
 `mmxcm.log` (the run before's log stays as `mmxcm.previous.log`). A crash
 (an exception, `std::terminate`, `abort`, an invalid C runtime parameter) or

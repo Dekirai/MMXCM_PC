@@ -331,12 +331,22 @@ Extras in the field menu
 The field menu (Y) has one more entry at the end of its list: Extras
 ("Bonus" in French). It opens pages of the port inside the game's own menu,
 in the game's windows, font and language: L and R turn the pages, B goes
-back to the list, Y closes the menu; the page last shown opens again. The
-pages:
+back to the list, Y closes the menu (on Equipment sets Y stores a set);
+the page last shown opens again. The pages:
 - Next objective: the chapter, the place and the next step of the story in
   a sentence or two, never more than the next step. The same window shows
   for a few seconds after you load a save (load_recap=on; A or B closes
   it; Hints and markers switches it off).
+- Equipment sets: three sets per party member of the main weapon, the X
+  and Y sub weapons and the Force Metals. Left/Right choose the character,
+  Up/Down the row (Current, Set 1..3); the right half shows the row's
+  equipment, grey what cannot be put on now. Y stores what is on now
+  (replacing a set asks first), A puts the set on with the game's rules
+  (items sold or worn by another character are skipped: "2 items
+  missing"), X clears it (asks first). "Immunity 11 > 9" is the game's
+  erosion check for those Force Metals (orange: they would overload). The
+  sets are kept with your saves in save\equipsets\saves.txt (keep it with
+  them); loading a save brings back the sets it was made with.
 - More options: battle speed, text speed, enemy info, random encounters
   and difficulty (the same settings as in F1), in the look of the game's
   Options page: Up/Down choose, Left/Right change; saved to settings.ini
@@ -385,7 +395,7 @@ not shown, but the time is part of that roll: each unit that fails adds 5,
 team and destination hints at failed units; items, zenny and level gains
 stay hidden. The tab only reads the game's memory. After the cheat
 "Dispatches return now" (below) every dispatch on its way shows as Back.
-The same list, in the game's windows, font and language, is the fifth page
+The same list, in the game's windows, font and language, is the sixth page
 (before the Force Metal recipes) of the field menu's Extras entry: each
 destination's state (Deployable, Deployed with the time left, Returned,
 Explored, "???" while locked); the time keeps counting while that menu is

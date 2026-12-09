@@ -13,6 +13,7 @@
 #include "platform/discord_presence.h"
 #include "platform/host.h"
 #include "platform/overlay.h"
+#include "platform/equip_sets.h"
 #include "platform/randomizer.h"
 
 #include <imgui.h>
@@ -479,6 +480,7 @@ bool save_now(Slot kind) {
     }
     g_info[kind].read = false;
     randomizer::quick_saved(kind, img.slot.data());
+    equip_sets::quick_saved(kind, img.slot.data());
     achievements::quick_saved(kind, img.slot.data());
     log_info("quick save: %s written to %s (frame %u): %s", kSlotNames[kind], utf8(slot_path(kind)).c_str(),
              host_frame_count(), state_text().c_str());

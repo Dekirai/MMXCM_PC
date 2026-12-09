@@ -1873,7 +1873,8 @@ like the Help page: it slides in with Help's row of the slide table
 never `sw_leftwin_move(w, 13, ...)`), its content follows the window's x
 while it slides, B returns to the list as `subwin_help_menu` does (page 12,
 x -290, slide in, cursor rectangle of row 12, sound 2; +49/+50 stay, so the
-cursor is on Extras again), Y closes the menu (+1 = 100, sound 2), L and R
+cursor is on Extras again), Y closes the menu (+1 = 100, sound 2; a page
+with `ownsY`, the equipment sets, takes Y itself), L and R
 switch between the port's pages (cursor sound), and nothing reacts while
 the window slides or the menu closes. It draws the top and bottom bands,
 the page's title at (24, 20) and the game's own "{B}: Back" (`subgamen`
@@ -1909,10 +1910,10 @@ is used. A text that changes while it is shown (a time left) is a
 codes held in the object (static storage as well), and `disp_port_line`
 draws it like a `PortText`.
 
-The pages are a book (`kPages`: title, draw, input, closed, leave, back;
-`back` lets a page take B for a view of its own, the Checklist's area): L/R
-turn them (wrapping, the cursor sound, `leave` of the page left runs
-first), the bottom band shows "{L}/{R}: Page 2/6" right-aligned at
+The pages are a book (`kPages`: title, draw, input, closed, leave, ownsY,
+back; `back` lets a page take B for a view of its own, the Checklist's
+area): L/R turn them (wrapping, the cursor sound, `leave` of the page left
+runs first), the bottom band shows "{L}/{R}: Page 2/9" right-aligned at
 (612, 418) (a `PortLine`), and a page's own line (a note, the Options
 help) is at (24, 380); a game caption of two lines (the recipes) starts
 at y 372, so its second line (y 396) ends above the page line (measured:
@@ -1922,11 +1923,11 @@ line free). The page shown (and the Options cursor) stay in
 `pause_ext_manual.cpp` for the whole run, so the book opens where it was
 left. `closed` returns the note of a page that is not available yet:
 the page stays in the book and shows only its title and that note
-(centred at y 196) and takes no input. Order: Next objective, More
-options, Statistics, Chapters and records, Mettaur dispatch, Force Metal
-recipes, Checklist (a page of its own file,
-`menu/pause_ext_checklist_manual.cpp`, registered by one row of
-`kPages`).
+(centred at y 196) and takes no input. Order: Next objective, Equipment
+sets, More options, Hints and markers, Statistics, Chapters and records,
+Mettaur dispatch, Force Metal recipes, Checklist. A page of its own file
+(`menu/pause_ext_<name>_manual.cpp` with a small header, or declared in
+`menu/menu_manual.h`) is one line of `kPages`.
 
 **Next objective** (`goal_draw`) shows `objective_now()` of
 `menu/objective_manual.cpp`: bar 0 the chapter and its title (yellow; the
@@ -1939,6 +1940,90 @@ the bars' 560 pixels (`objective_wrap`: word by word, measured with
 its bar is drawn in the 16 px font (the French title of chapter 5, the
 German silo deck of the Melda Ore Plant). The bottom line says the load
 recap shows the same.
+
+**Equipment sets** (`menu/pause_ext_equip_manual.cpp`, the storage in
+`platform/equip_sets.cpp`) keeps three sets per character of what the
+game's Weapon page (`subwin_weapon_menu`) and Force Metal page
+(`subwin_fm_menu`) equip. The model, per status block (`0x804A2CA8 + 212
+* id`, the party's ids after the count at `0x804A3294`): +4 the id the
+equip checks take, +12 / +20 life energy and its maximum, +184 the main
+weapon (`nambuki`, never empty), +186 / +188 the X and Y sub weapons
+(`namsubw`, -1 none; one id may sit in both), +190 the Force Metal slots
+(s16; the Force Metal page offers that many of its four rows, the rest
+shows the lock), +192.. one s16 per slot (`namforce`, -1 none; at most 4:
+`b_get_status` takes four), +200 the immunity (s32, the page's "Immunity
+11 > 9"; `b_get_h_lv` overloads in battle above it, the menu never stops
+it). The stock lists are {u16 id, u8 in stock, u8 equipped}: weapons
+`0x804A34B8` (120), sub weapons `0x804A3698` (50), Force Metals
+`0x804A3328` (100); an item another character wears is counted as
+equipped, not in stock. A character who leaves the party gives its
+equipment back to the stock and keeps the ids in its block; `pl_add`
+takes them from the stock again, so only party members are offered.
+
+Bar 0 has the character between the Options page's arrows (Left/Right
+through the party, wrapping) and the name of the cursor's row in yellow
+on the right; the left halves of bars 1..4 are the rows (Up/Down,
+wrapping, the choice box as cursor): Current, Set 1..3 (grey "Empty", or
+green "Equipped" while the set is exactly what is on); the right half of
+bars 1..7 is the row's equipment by the game's dictionaries (`disp_dic`
+4, 11, 5, drawn only while `g_dic` holds that dictionary): {A} the
+weapon, {X} / {Y} the sub weapons, then the Force Metal slots ("-" for
+an empty one). For a set, an item the game would not put on now is grey
+(`plan`: the same rules as `apply`, without writing). Bar 7's left half
+has the game's own "Immunity" (`subgamen` 22) and "limit > erosion"
+(`b_get_pl_fm_sin` of the Force Metals the row would leave on; orange
+above the limit), shown while the field menu lists its Force Metal page
+(flag 22, as `subwin_main_menu`); before that the Force Metal rows are
+not shown and a set's Force Metals are not applied. The bottom line
+(24, 380) has the buttons ("{Y}: Store {A}: Equip {X}: Clear", on
+Current a hint) or for 300 frames what just happened.
+
+Y stores the current equipment (`ownsY`: the book leaves Y to the page;
+replacing a different set asks "Replace set 2? {A}: Yes {X}: No", any
+other button of the page answers no, B or L/R leave the question with the
+page); X asks the same before it clears; A puts the set on (`apply`)
+with the game's helpers and the cockpit work, as the game's pages call
+them: +58 the party member, +376 the slot, +377 + +379 the list row; the
+fields and the sound +40 are put back afterwards. First every sub weapon
+and Force Metal slot whose item changes is emptied (`sw_equip_remove(w,
+1)` / `(w, 2)`, which puts the item back into stock), then each item of
+the set goes on with `sw_equip`: the weapon (kind 0) by its row in the
+list `sw_equip` builds (`b_wep_equip_check` for the character, in stock
+or equipped), a sub weapon (kind 1, slot 1..2) or Force Metal (kind 2,
+slot 0..3) by its stock list entry with one in stock. `sw_equip` checks
+what the game checks (the character's equip check, one in stock) and
+moves the counts; an item it refuses (sold, worn by another character,
+the second of an item held once, a slot beyond +190) is counted as
+missing and its slot stays empty (the old weapon stays). After the Force
+Metals changed, +12 and +20 are set from `b_get_status` and +12 is
+clamped, exactly as `subwin_fm_menu` does after each change. Sounds:
+cursor 0, store / clear / questions 1 (decide), no 2 (cancel), an empty
+set, A or Y on Current and nothing put on 3 (the buzzer), a set put on 4
+(the equip sound). Messages: "Set 2 equipped.", "Set 2 equipped, 2 items
+missing.", "Set 2 is already equipped.", "Set 2: 1 item missing.", in
+French ("Favori 2 équipé ...") and German ("Set 2 angelegt ...").
+
+The sets belong to the save, never to the memory card data:
+`save/equipsets/saves.txt` holds "<place> <FNV-1a 64 of the master work
+area> <sets>" per line, a set as `<id>.<slot>=<weapon>,<sub>,<sub>,<fm>,
+<fm>,<fm>,<fm>`, for the places `quick`, `auto` and `card<N>`, kept as
+the randomizer keeps `save/randomizer/saves.txt` (the same hooks next to
+its own: `card_written` in `CARDWriteAsync`, `quick_saved` in the quick
+save writer, `loaded` in `randomizer_loaded` from `set_load_data`,
+`new_game` and `title` in `game.cpp`): a save replaces its place's line,
+a save without sets removes it unless its bytes are a recorded save's (a
+copy), loading looks the bytes up (a record gives its sets, none gives
+none), the title and a new game start without sets. Sets changed after
+the last save are lost with the game state when the game is not saved,
+like the equipment itself. At the defaults nothing is stored, so no file
+appears. Checked with the user's chapter 2 quick save (Zero added with
+`--test-ngplus-join 950:1`, sets recorded by a quick save and extended
+by hand in `saves.txt`): every step put on what the plan showed, the
+game's Weapon and Force Metal pages show the same equipment ("Immun 11 >
+3" on both), and the RAM dumps after each step keep each item's stock +
+equipped total, with the equipped count equal to the party's slots
+holding it; a quick save and a new process bring the sets back
+(`equipment sets: the loaded save has sets` in `mmxcm.log`).
 
 **More options** and **Hints and markers** draw the game's Options page
 (`subwin_config_menu`) with the port's settings, one `OptionPage` each
@@ -1997,7 +2082,7 @@ bar (chapters 1..5 left, the value right-aligned at x 300; 6..10 from x
 language's thousands separator (1,234 / 1 234 / 1.234). The bottom line
 says when nothing is counted (`achievements=0`, or the cheat lock).
 
-The fifth page (before the Force Metal recipes) is the **Mettaur
+The sixth page (before the Force Metal recipes) is the **Mettaur
 dispatch** (closed before chapter 4 while every destination is locked):
 eight `opt_w00` bars (pattern 622 at (23, 65 + 37 * d), the Options
 page's look), each with the destination's
