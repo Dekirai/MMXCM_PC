@@ -46,4 +46,17 @@ struct Loot {
 int enemy_count();
 bool loot(int id, Loot& out);
 
+// The battle info (battle_info=full, btl_info_manual.cpp): how often enemy `id` was defeated (0: never,
+// so its weak points stay hidden), and its element and status values from the enemy table: fire,
+// water, thunder 0..7 (the damage factor element_percent gives: 200, 150, 100, 75, 50, 25, 0, -100 %
+// = absorbed) and virus, bind, freeze, berserk, blind, DOA 0..10 (10: immune). False when the table
+// or the entry is missing.
+double defeated(int id);
+struct Resist {
+    int element[3] = {};
+    int status[6] = {};
+};
+bool resist(int id, Resist& out);
+int element_percent(int level);
+
 }  // namespace lexicon

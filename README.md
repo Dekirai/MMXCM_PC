@@ -478,6 +478,23 @@ none of them changes how the game plays:
   menus and help pages are shown at once by the game already. Unlike the
   options around it, `fast` and `instant` change the game's own timing: a
   page is complete sooner, so a recorded input plays differently.
+- Enemy info (`battle_info` = `off`, `hp`, `full`; off by default): a panel
+  at the top left of a battle, in the game's font and language, with one
+  entry per enemy: its name, a life energy bar (green, yellow below half,
+  red below a quarter) and the value, which moves towards a new value as
+  the party status panel's does. The value is the battle's own: the
+  difficulty's enemy life energy and the cheats (one-hit kills, the damage
+  percent: the damage numbers shown are what the bar loses) are in it.
+  `full` adds the elements that do not deal 100 % (`Fire 150%`, `Thunder
+  absorbs`, ...) and the status effects the enemy is immune to, with the
+  game's own words, but only for enemy types you have defeated at least
+  once (the enemy lexicon's count, Extras tab); the others show `???`.
+  The panel stays below the band of the battle messages and left of the
+  command navigator, moves to the left screen edge with the party status
+  panel (`widescreen_hud=edges`, `16:9`), and is hidden whenever the game
+  hides its party status panel (cut scenes, victory, results) and while a
+  battle menu, the analyzer, an Action Trigger or a Final Strike is on
+  screen. Damage numbers and target marks are drawn over it.
 - Difficulty (this section changes the game; the defaults are the original):
   - Random encounters (`encounter_rate`, percent of the original rate, 0 to
     200; the menu offers Off, 25 … 200 in steps of 25): how often a random
@@ -1370,6 +1387,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--shot-every N`, `--shot-from N`, `--screenshot FILE` | write screenshots (to `shots/`; `--shot-from` skips the frames before N) |
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--list-music` | print the song ids for music packs with their names and where they play, and quit |
+| `--battle-info MODE` | test switch: `battle_info` (`off`, `hp`, `full`) for this run; automated runs keep `off` without it. A `save/lexicon.json` in the run folder decides which enemies `full` shows as known |
 | `--pause-extras` | test switch: the field menu's Extras entry (`pause_menu_extras=on`) in this run; automated runs (`--frames`, `--input`, `--turbo` ...) keep the original field menu without it |
 | `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
 | `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |

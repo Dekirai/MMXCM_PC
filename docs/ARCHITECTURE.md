@@ -2098,6 +2098,58 @@ end (active) disarms it again.
 (`host.cpp`, as `pause_menu_extras`); with it off nothing is drawn and no
 game memory is touched, so the bit-identity runs stay as they were.
 
+## Battle info
+
+`battle_info` (`off` / `hp` / `full`, off by default and in automated runs
+unless `--battle-info`; F1 Gameplay, "Enemy info") draws enemy information
+in the game's own draw commands: `battle_cockpit` (`btl_cockpit_manual.cpp`,
+hand code, so no `HOOKS` entry) calls `battle_info_draw(cockpit flags)`
+(`battle/btl_info_manual.cpp`) after its own parts; with the option off it
+returns before it reads anything. It draws only while the game draws its
+party status panel (cockpit flag 1 and the battle work's HUD bit +614600 &
+4, the condition of `disp_data`), not while the Final Strike's counters and
+timer use the top left (cockpit flag 8), and not while a task of
+`b_menu_task`, the three Z menus, `b_analyzer_task` / `b_z_analyzer_task`,
+`battle_result`, `pl00_act_trg` ... `pl09_act_trg` or `b_final_strike` is in
+the task list (the battle menus' window and help line cover the left side
+and the top). Each enemy unit (3..6: +0 bit 0
+present, +2 enemy id, +336 / +344 life energy and maximum) that is present
+and alive gets an entry: a translucent `disp_panel` (prio 9), the name
+(`namenemy` through `discord_presence::game_name` in `port_language()`, a
+`PortLine` in the 16 px font), a bar (track prio 8, fill prio 7: the colours
+of `disp_data`'s Weapon Energy, 0x1FCB3A green, 0xE5DA12 yellow at half,
+0xFF2B6C below a quarter) and the value right aligned. The value moves
+towards the unit's life energy by 1/30 of the difference a frame
+(`disp_data`'s step) and starts over for a new enemy in the slot or after 2
+seconds without a draw. The unit's own values carry the difficulty
+(`difficulty_enemy_setup`) and the cheats (`cheat_damage_apply`, `--test-win`).
+
+`full` adds up to four lines per enemy from the lexicon's enemy table
+(`lexicon::resist`: fire, water, thunder at +108..+116, the status values at
++120..+140): every element whose factor is not 100 % (`Fire 150%` orange
+above 100, cyan below, grey at 0 %, green "absorbs" at -100 %; "Elements
+100%" when none) and the status effects at 10 ("Immune: Freeze, Berserk";
+all six: "Immune to status effects"), wrapped at the panel's 200 px. The
+element and status words are the game's (`namcap` 9..11 Fire / Water /
+Thunder, 12 DOA, 13 Berserk, 14 Blind, 15 Freeze, 16 Bind, 17 Virus in
+English; Feu / Eau / Foudre, Cp fatal, Furie, Cécité, Gel, Attache; Feuer /
+Wasser / Donner, DOA, Hass, Blind, Frost, Binden), the rest our own
+(absorbs / absorbe / absorbiert, Immune / Insensible / Immun). Enemy types
+with no defeat in `save/lexicon.json` (`lexicon::defeated`) show "???"; the
+lines are built once per enemy, language and known state.
+
+Placement, in the 640x448 picture: x 16..224 from y 58, below the band of
+battle messages (y 20..50, full width) and left of the command navigator
+(x 233.. at y 28..87), tagged `hud_edge(kHudLeft)` like the party status
+panel, so `widescreen_hud=edges` / `16:9` move it out with that panel and
+`center` keeps it in the 4:3 centre. Three enemies with `full` reach y 250,
+four with `hp` y 218; the battle menu's window (x 24..210, y 90..270) and
+its help line (y 20..50) would overlap, hence the task check. Priorities 7..9 are behind the game's HUD
+(3..6), the damage numbers (`damage_mess_disp`: 1..3) and the target marks.
+At most 9 commands per enemy, and none once the frame has used 480 of the
+576 commands (`g_cmdCount`, 0x805ABBD0): `alloc_cmd` would reuse its last
+command for the game's own draws after that.
+
 ## Cheats
 
 `platform/cheats.cpp` holds the Cheats tab's built-in cheats in one table

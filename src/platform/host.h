@@ -97,6 +97,9 @@ struct HostConfig {
     int ffSpeed = 0;             // fast-forward speed: 0 unlimited, else 2, 3 or 4 times
     int battleSpeed = 100;       // the game's speed while a battle is on screen, percent: 100, 150, 200 or 300
     int textSpeed = 0;           // message windows: 0 as the game sets it, 1 fast, 2 instant (mdlware_text.cpp)
+    // Enemy info in battles (btl_info_manual.cpp): 0 off, 1 life energy, 2 life energy and the weak points of
+    // enemies defeated before (the lexicon's counts); a menu key, so automated runs keep 0 unless --battle-info.
+    int battleInfo = 0;
     // The field menu's Extras entry (pause_ext_manual.cpp); off in automated runs but --pause-extras.
     bool pauseMenuExtras = true;
     // A small window with the chapter, the place and the next objective after a save was loaded

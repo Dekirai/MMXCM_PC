@@ -19,6 +19,10 @@ s32 disp_fs_navi(u8* a1);
 s32 disp_navi(u8* a1);
 s32 xorder_cursor_disp(s32 a1);
 
+// btl_info_manual.cpp: the port's enemy information (battle_info), drawn by battle_cockpit after its
+// own parts with the frame's cockpit flags; returns at once with the option off
+void battle_info_draw(u32 cockpitFlags);
+
 // btl_difficulty_manual.cpp: the difficulty options (platform/difficulty.h); fixups.py inserts the
 // calls into the translated functions
 void difficulty_enemy_setup(u32 unit);          // b_enemy_add, em24_skill185: life energy set up

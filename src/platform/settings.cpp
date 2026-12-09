@@ -670,6 +670,16 @@ const Entry kEntries[] = {
          static const char* const names[] = {"normal", "fast", "instant"};
          return std::string(names[std::clamp(c.textSpeed, 0, 2)]);
      }},
+    {{"battle_info", "off",
+      "Enemy info in battles, in the game's font at the top left: off, hp (a life energy bar and value per enemy) "
+      "or full (also the elements and status effects that work on it, for enemy types defeated before; others "
+      "show ???). Hidden while a battle menu, an Action Trigger, a Final Strike or the results are on screen.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "hp", "full"}, c.battleInfo); },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "hp", "full"};
+         return std::string(names[std::clamp(c.battleInfo, 0, 2)]);
+     }},
     {{"pause_menu_extras", "on",
       "The field menu (Y) gets an Extras entry at the end of its list with the port's own pages, in the game's "
       "look and language: on or off (the original menu). Applies the next time the menu opens.",

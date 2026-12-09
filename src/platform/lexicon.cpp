@@ -782,6 +782,23 @@ int enemy_count() {
     return g_tableOk ? static_cast<int>(g_enemies.size()) : 0;
 }
 
+double defeated(int id) {
+    const Record* r = record(id);
+    return r ? r->defeated : 0.0;
+}
+
+bool resist(int id, Resist& out) {
+    ensure_table();
+    if (!g_tableOk || id < 0 || id >= static_cast<int>(g_enemies.size())) return false;
+    const Enemy& e = g_enemies[static_cast<size_t>(id)];
+    if (!e.valid) return false;
+    for (int k = 0; k < 3; ++k) out.element[k] = e.element[k];
+    for (int k = 0; k < 6; ++k) out.status[k] = e.status[k];
+    return true;
+}
+
+int element_percent(int level) { return kElementFactor[std::clamp(level, 0, 7)]; }
+
 bool loot(int id, Loot& out) {
     ensure_table();
     if (!g_tableOk || id < 0 || id >= static_cast<int>(g_enemies.size())) return false;

@@ -133,7 +133,9 @@ closes it and saves the changes in settings.ini.
   faster; 2x and 3x need a fast CPU, a slower PC runs the battle as fast as
   it can, the sound following without gaps), the text speed of dialogue
   windows (normal as the game's own option, fast, or instant: the whole
-  page at once; A still turns the page); the difficulty (below);
+  page at once; A still turns the page); enemy info in battles (off, life
+  energy bars, or also the weak points of enemy types defeated before, at
+  the top left in the game's font); the difficulty (below);
   fast-forward held or switched on and off, at full speed or 2x/3x/4x (the
   sound plays faster then instead of skipping); pause in the background;
   the Extras entry of the field menu (below);

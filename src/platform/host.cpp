@@ -2340,6 +2340,7 @@ int main(int argc, char** argv) {
         else if (a == "--pause-extras") optionSwitches.emplace_back("pause_menu_extras", "on");
         else if (a == "--load-recap") optionSwitches.emplace_back("load_recap", "on");
         else if (a == "--objective-log") g_config.objectiveLog = true;
+        else if (a == "--battle-info") optionSwitches.emplace_back("battle_info", next());
         // test switches for the encounter rate and the difficulty (as the settings keys)
         else if (a == "--encounter-rate") optionSwitches.emplace_back("encounter_rate", next());
         else if (a == "--difficulty") optionSwitches.emplace_back("difficulty", next());
