@@ -896,6 +896,47 @@ adapter that Dolphin or the game played meanwhile needs); `--test-pad F` attache
 family's USB IDs so the detection and the binding profiles can be tested
 without hardware.
 
+`pad_feedback.cpp` drives what player 1's controller has beyond the
+motor: the DualSense / DualShock 4 light bar (`SDL_SetGamepadLED`), the
+DualSense's adaptive triggers (`SDL_SendGamepadEffect` with the 47 bytes
+that follow the report id of the controller's output report: byte 0 the
+valid flags, 0x04 right and 0x08 left trigger effect, bytes 10..20 the
+right and 21..31 the left effect; the modes are the documented ones, 0x05
+off, 0x21 feedback, 0x25 weapon, 0x26 vibration, over ten zones of the
+trigger's travel) and the trigger motors of Xbox One / Series controllers
+(`SDL_RumbleGamepadTriggers`). Only those families get anything, and only
+when SDL reports the capability. Once per game frame (`host_frame`, after
+the frame ran) it reads the scene from game memory, read-only, as the
+achievements do: the battle core task (`battle_core` / `battle_pause`, the
+turn phase byte +25 of `b_player_turn`: 1 the command input, 0x41
+`b_hyper_mode`), the acting unit (battle work +614712) and its unit (+2 the
+character, +336 / +344 the life energy and its maximum, +584 Hyper Mode: 1
+or 2 while on, set by `b_hyper_mode`, cleared by `b_cool_down`, +42824
+Weapon Energy), the party list and the status blocks (+12 / +20 life
+energy) for the field leader, the Action Trigger tasks with
+`game_state::input_phase`, and the field's walking state (`g_gameMode` 7,
+no `g_pauseCount`, `g_dispMode` below 2, `g_plMode` 0 / 1, no event camera).
+What L, R and Z do decides the effects: in the command input
+(`b_player_turn` phase 1) R starts the Action Trigger and is refused below
+50 Weapon Energy, L calls `b_player_chg` (more than three members), Z the
+shortcut of the options; while walking L / R turn the camera behind the
+player; Spider's card game (`pl02_act_trg`) draws new cards with R; menus
+turn pages with them, so the triggers relax there. The effect of a trigger
+follows the GameCube control its axis is bound to (`pad_*` / `pad_gc_*`).
+The moments (an Action Trigger fired or refused, a party change, Hyper Mode
+starting, the field camera, new cards) come from `g_pad[0].trig` of the
+frame that ran, taken in the scene before it, and only for the trigger
+that is pulled (a key press pulses nothing); a DualSense trigger then
+vibrates for a few frames, an Xbox trigger motor runs for 40..350 ms at
+`rumble_strength`. Reports go out only when something changes; the pause
+loop, a window without the focus, the title screen and shutdown relax the
+triggers and stop the motors, shutdown also gives the light bar SDL's
+colour for the controller's player index back and waits 60 ms, since SDL
+drops queued reports when it quits. Automated runs send nothing unless
+`--test-pad-feedback`, and then only to virtual controllers: the
+`--test-pad` controllers get SDL's `SetLED`, `SendEffect` and
+`RumbleTriggers` callbacks, which log what they receive.
+
 The button images (`platform/gx/gx_glyphs.cpp`) are replaced on the texture
 upload: `set_texture` tags every TPL image with its chunk name, size and the
 archive language (`gx_tag_texture`), and `texture_get` hands the decoded

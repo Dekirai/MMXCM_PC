@@ -498,6 +498,21 @@ const Entry kEntries[] = {
     {{"rumble", "1", "Controller rumble.", Apply::Live, true}, BOOL_KEY(controls.rumble)},
     {{"rumble_strength", "50", "Rumble strength in percent (50 is the original strength).", Apply::Live, true},
      RANGE_KEY(controls.rumbleStrength, 0, 100)},
+    {{"pad_lightbar", "1",
+      "DualSense / DualShock 4 light bar: the colour of the character in action, gold in Hyper Mode, flashing red "
+      "at low life energy.",
+      Apply::Live, true},
+     BOOL_KEY(controls.lightbar)},
+    {{"pad_adaptive_triggers", "1",
+      "DualSense adaptive triggers: resistance and clicks where L, R and Z do something, short pulses at a few "
+      "moments.",
+      Apply::Live, true},
+     BOOL_KEY(controls.adaptiveTriggers)},
+    {{"pad_trigger_rumble", "1",
+      "Xbox One / Series trigger rumble: the triggers' own motors pulse at the same moments (rumble_strength; off "
+      "while rumble is off).",
+      Apply::Live, true},
+     BOOL_KEY(controls.triggerRumble)},
     {{"pad_device", "", "Player 1's controller (an SDL GUID; empty: the one used last).", Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          if (!input::parse_guid(v)) return false;

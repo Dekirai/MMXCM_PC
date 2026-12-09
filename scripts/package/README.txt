@@ -63,6 +63,16 @@ use it. The controller photo on the help pages stays the GameCube one.
     "Nintendo controllers: Buttons by label" for A on the right.
   - GameCube controllers have their own bindings, 1:1 as printed, with the
     analog L / R and their click.
+  - DualSense and DualShock 4: the light bar shows the colour of the
+    character in action (in battle the one whose turn it is, in the field
+    the leader), turns gold in Hyper Mode and flashes red at low life
+    energy. DualSense adaptive triggers: in battle R (Action Trigger) pulls
+    like a gun's trigger with enough Weapon Energy and is stiff without,
+    L (change party members) resists softly, in the field L / R (camera)
+    click, and the triggers pulse when an Action Trigger or Hyper Mode
+    starts; menus and the pause relax them. Xbox One / Series controllers:
+    the trigger motors pulse at the same moments. Each can be switched off
+    in Settings, Controls, Gamepad.
   - The Switch 2 Pro Controller and the GameCube adapters need
     libusb-1.0.dll next to MMXCM_PC.exe (included). The official adapter
     and Mayflash adapters in "Wii U" mode need the WinUSB driver, installed
@@ -111,7 +121,8 @@ closes it and saves the changes in settings.ini.
   the control stick and the C stick, button layout presets (Xbox or
   GameCube positions), separate bindings for GameCube controllers, Nintendo
   buttons by position or label, the button prompts, a stick deadzone, rumble
-  strength, the controller for player 1, and the hotkeys. Click a slot,
+  strength, the light bar, adaptive triggers and trigger rumble, the
+  controller for player 1, and the hotkeys. Click a slot,
   then press the key or button; inputs bound twice are shown in orange.
   Gameplay: the battle speed (1.5x, 2x or 3x while a battle is on screen,
   from the encounter to the results; the battle itself plays as at 1x, only

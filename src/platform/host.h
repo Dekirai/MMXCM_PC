@@ -230,6 +230,9 @@ struct HostConfig {
     std::string testFamilySwitch;  // --test-family-switch N:F,...: ... and changes to F at frame N
     std::string testPad;         // --test-pad F: a virtual controller of family F (input.cpp)
     std::string testPadInput;    // --test-pad-input FILE: its presses
+    bool testPadFeedback = false;  // --test-pad-feedback: controller feedback in an automated run, only to
+                                   // the --test-pad controllers, which log every light bar colour, trigger
+                                   // effect and trigger rumble they get (pad_feedback.h)
     std::string discordPipe;     // --discord-pipe NAME: the Discord client uses the pipes NAME0..NAME9
                                  // (a test server) instead of Discord's discord-ipc-0..9
     bool discordTest = false;    // --discord-test: the Discord client runs in an automated run (only

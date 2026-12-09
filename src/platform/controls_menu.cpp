@@ -612,6 +612,29 @@ void draw_gamepad() {
         ImGui::SetItemTooltip("Rumbles player 1's controller briefly.");
         ImGui::EndDisabled();
         ImGui::EndDisabled();
+
+        const char* lightbarTip = "DualSense and DualShock 4: the light bar shows the colour of the character in "
+                                  "action (in battle the one whose turn it is, in the field the leader), turns gold "
+                                  "in Hyper Mode and flashes red at low life energy.";
+        row("Light bar", lightbarTip);
+        if (ImGui::Checkbox("##lightbar", &b.lightbar)) changed_other("pad_lightbar");
+        tip(lightbarTip);
+        const char* triggersTip = "DualSense: the triggers resist where they do something. In battle R (Action "
+                                  "Trigger) pulls like a gun's trigger when there is enough Weapon Energy and is "
+                                  "stiff when not, L (change party members) is soft; in the field L and R (camera) "
+                                  "click. Short pulses when an Action Trigger or Hyper Mode starts. Menus, the "
+                                  "pause and the settings menu relax them.";
+        row("Adaptive triggers", triggersTip);
+        if (ImGui::Checkbox("##adaptive", &b.adaptiveTriggers)) changed_other("pad_adaptive_triggers");
+        tip(triggersTip);
+        const char* triggerRumbleTip = "Xbox One and Series controllers: the motors in the triggers pulse when the "
+                                       "Action Trigger, a party change, Hyper Mode or the field camera's L / R "
+                                       "start, at the rumble strength.";
+        row("Trigger rumble", triggerRumbleTip);
+        ImGui::BeginDisabled(!b.rumble);
+        if (ImGui::Checkbox("##trigger_rumble", &b.triggerRumble)) changed_other("pad_trigger_rumble");
+        tip(triggerRumbleTip);
+        ImGui::EndDisabled();
         ImGui::EndTable();
     }
 

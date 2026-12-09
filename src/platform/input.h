@@ -114,6 +114,11 @@ struct Bindings {
     int deadzone = 0;         // percent of the stick range, radial and rescaled (0 = only the game's own)
     bool rumble = true;
     int rumbleStrength = 50;  // percent; 50 is the original strength (0x8000)
+    // Controller feedback beyond the motor (pad_feedback.h): the DualSense / DualShock 4 light bar,
+    // the DualSense's adaptive triggers, the Xbox One / Series trigger motors (also need rumble).
+    bool lightbar = true;          // pad_lightbar
+    bool adaptiveTriggers = true;  // pad_adaptive_triggers
+    bool triggerRumble = true;     // pad_trigger_rumble
     std::string device;       // SDL GUID of player 1's controller; empty = the one used last
     // nintendo_buttons=label: on Switch Pro, Switch 2 Pro and Wii U Pro controllers the names a, b,
     // x, y of the standard bindings mean the printed letters instead of the positions (A right,
@@ -144,8 +149,10 @@ inline constexpr const char* kHotkeySettings[kHotkeyCount] = {"hotkey_fast_forwa
                                                               "hotkey_quick_save", "hotkey_quick_load",
                                                               "hotkey_photo_mode"};
 // The other keys of the Gamepad page (shared by both profiles).
-inline constexpr const char* kPadOtherSettings[] = {"pad_deadzone", "rumble",           "rumble_strength",
-                                                    "pad_device",   "nintendo_buttons", "button_prompts"};
+inline constexpr const char* kPadOtherSettings[] = {"pad_deadzone",       "rumble",           "rumble_strength",
+                                                    "pad_device",         "nintendo_buttons", "button_prompts",
+                                                    "pad_lightbar",       "pad_adaptive_triggers",
+                                                    "pad_trigger_rumble"};
 
 // Names for the menu and its conflict notes.
 const char* control_name(int control);  // "A", "D-pad up", "Control stick left", "Walk"...

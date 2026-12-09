@@ -26,6 +26,7 @@
 #include "platform/music_pack.h"
 #include "platform/crash.h"
 #include "platform/overlay.h"
+#include "platform/pad_feedback.h"
 #include "platform/perf.h"
 #include "platform/photo_mode.h"
 #include "platform/png.h"
@@ -243,6 +244,7 @@ void shutdown() {
     texture_pack::shutdown();  // (the counts in the log)
     overlay::shutdown();
     audio::shutdown();
+    pad_feedback::shutdown();  // (triggers relaxed, the light bar as SDL had it)
     if (g_context) SDL_GL_DestroyContext(g_context);
     if (g_window) SDL_DestroyWindow(g_window);
     SDL_Quit();
@@ -1393,6 +1395,7 @@ void press_hotkey(int hotkey) {
 void pause_loop() {
     audio::set_paused(true);
     input::pause_rumble(true);
+    pad_feedback::pause(true);
     const u64 freq = SDL_GetPerformanceFrequency();
     while (game_paused() && !g_quit) {
         const u64 start = SDL_GetPerformanceCounter();
@@ -1429,6 +1432,7 @@ void pause_loop() {
     // (the fast-forward key may have been released, or switched to "hold", meanwhile)
     if (g_config.ffMode == 0 && g_ffActive) g_ffActive = input::hotkey_held(input::kHotkeyFastForward, 0);
     input::pause_rumble(false);
+    pad_feedback::pause(false);
     update_audio();
     audio::set_paused(false);
     g_nextFrame = 0;  // no catch-up burst after the pause
@@ -1654,6 +1658,7 @@ void host_frame() {
     quicksave::frame();  // (between two frames: test switches, the autosave, a quick load on its way)
     cheats::test_frame();   // (between two frames: --test-cheat-action)
     achievements::frame();  // (reads the game state of the frame that ran)
+    pad_feedback::frame(app_focused());  // (the same: light bar, adaptive triggers, trigger rumble)
     lexicon::frame();       // (the same)
     dispatch::frame();      // (the same: the notice when a dispatch's time is over; its test switch)
     bossrush::frame();      // (between two frames: a boss rush's next boss)
@@ -2310,6 +2315,7 @@ int main(int argc, char** argv) {
         else if (a == "--test-family-switch") g_config.testFamilySwitch = next();
         else if (a == "--test-pad") g_config.testPad = next();
         else if (a == "--test-pad-input") g_config.testPadInput = next();
+        else if (a == "--test-pad-feedback") g_config.testPadFeedback = true;
         // test switches for Discord Rich Presence (discord_presence.cpp): a test server's pipe
         else if (a == "--discord-pipe") g_config.discordPipe = next();
         else if (a == "--discord-test") g_config.discordTest = true;

@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -802,6 +803,36 @@ void load_test_script(const std::string& path) {
     log_info("test controller script: %zu events", g_testScript.size());
 }
 
+// --test-pad-feedback: what a virtual controller gets from pad_feedback.h, in the log (the
+// controller's slot in the order of --test-pad is the userdata).
+const char* test_pad_tag(void* userdata) {
+    static const char* const tags[] = {"#1", "#2", "#3", "#4"};
+    return tags[reinterpret_cast<std::uintptr_t>(userdata) & 3];
+}
+bool SDLCALL test_pad_led(void* userdata, Uint8 r, Uint8 g, Uint8 b) {
+    log_info("test controller %s: frame %u: light bar %u %u %u", test_pad_tag(userdata), host_frame_count(), r, g, b);
+    return true;
+}
+bool SDLCALL test_pad_effect(void* userdata, const void* data, int size) {
+    const u8* d = static_cast<const u8*>(data);
+    std::string hex;
+    char byte[4];
+    for (int i = 0; i < size; ++i) {
+        std::snprintf(byte, sizeof(byte), "%02x", d[i]);
+        if (i == 10 || i == 21 || i == 32) hex += " |";  // the right and the left trigger effect
+        if (i) hex += ' ';
+        hex += byte;
+    }
+    log_info("test controller %s: frame %u: effect report (%d bytes) %s", test_pad_tag(userdata), host_frame_count(),
+             size, hex.c_str());
+    return true;
+}
+bool SDLCALL test_pad_trigger_rumble(void* userdata, Uint16 left, Uint16 right) {
+    log_info("test controller %s: frame %u: trigger rumble %u %u", test_pad_tag(userdata), host_frame_count(), left,
+             right);
+    return true;
+}
+
 void attach_test_pad(Family family, u32 delay) {
     const FamilyDef& d = def_of(family == Family::kKeyboard ? Family::kGeneric : family);
     SDL_VirtualJoystickDesc desc;
@@ -817,6 +848,14 @@ void attach_test_pad(Family family, u32 delay) {
     desc.button_mask = (1u << buttons) - 1;
     desc.axis_mask = (1u << SDL_GAMEPAD_AXIS_COUNT) - 1;
     desc.name = d.deviceName;
+    if (host_config().testPadFeedback) {
+        // (the light bar, the trigger effects and the trigger motors only then: SDL reports the
+        // capabilities from these callbacks)
+        desc.userdata = reinterpret_cast<void*>(static_cast<std::uintptr_t>(g_testPads.size()));
+        desc.SetLED = test_pad_led;
+        desc.SendEffect = test_pad_effect;
+        desc.RumbleTriggers = test_pad_trigger_rumble;
+    }
     const SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
     if (!id) {
         log_warn("test controller: %s", SDL_GetError());

@@ -324,7 +324,9 @@ while held), the controller (up to two inputs per button, where a trigger or
 a stick direction also works and stays analog on L and R; which stick or
 the D-pad moves the control stick and the C stick; Xbox or GameCube button
 positions; a radial stick deadzone; rumble on/off and strength with a test;
-the controller of player 1; the button prompts) and the hotkeys (with the
+the DualSense / DualShock 4 light bar, the DualSense's adaptive triggers and
+the trigger rumble of Xbox One / Series controllers (see below); the
+controller of player 1; the button prompts) and the hotkeys (with the
 photo mode camera's move and turn speeds, `photo_move_speed` and
 `photo_look_speed`, 25 to 400 percent). A slot is
 set by clicking it and pressing the key or controller input within five
@@ -337,13 +339,45 @@ menu shows the names of the player's layout). Their `settings.ini` keys:
 `dpup`, `lefttrigger`, `misc3`, `left_up` …), `pad_stick` (`left` / `right` /
 `dpad`), `pad_cstick` (also `none`), `pad_gc_*` (the same for GameCube
 controllers, see below), `pad_deadzone` (percent), `rumble`,
-`rumble_strength` (50 = the original), `pad_device` (SDL GUID, empty = the
-controller used last), `nintendo_buttons`, `button_prompts`;
+`rumble_strength` (50 = the original), `pad_lightbar`,
+`pad_adaptive_triggers`, `pad_trigger_rumble` (0 / 1), `pad_device` (SDL
+GUID, empty = the controller used last), `nintendo_buttons`, `button_prompts`;
 `hotkey_fast_forward`, `hotkey_screenshot`, `hotkey_fullscreen`,
 `hotkey_pause`, `hotkey_quick_save`, `hotkey_quick_load`,
 `hotkey_photo_mode`. With the defaults the controller state the game reads is the
 same as with the fixed mapping before. The rumble stops while the menu is
 open and continues afterwards.
+
+Player 1's controller also gets feedback the GameCube controller did not
+have (on by default, each can be switched off; other controllers get
+nothing):
+
+- DualSense and DualShock 4 light bar (`pad_lightbar`): the colour of the
+  character in action, in battle the party member whose turn it is (or was
+  last, during the enemies' turns), in the field the leader: X blue, Zero
+  red, Spider violet, Massimo green, Marino magenta, Cinnamon pink, Axl
+  orange; gold while that character is in Hyper Mode; at a quarter of the
+  life energy or less it flashes red. On the title screen and when the game
+  ends it gets SDL's colour back.
+- DualSense adaptive triggers (`pad_adaptive_triggers`), on the triggers
+  bound to L, R and Z (the defaults: L and R): in a party member's command
+  input R (Action Trigger) pulls like a gun's trigger that breaks when there
+  is enough Weapon Energy (50) and is stiff when there is not, L (change
+  party members, more than three members) resists softly and Z clicks;
+  while walking in the field L and R (turn the camera behind the player)
+  click; in Spider's card game R (new cards) clicks. The triggers vibrate
+  briefly when an Action Trigger, a party change, Spider's new cards or a
+  Hyper Mode start. Everywhere else (menus, shops, conversations, enemy
+  turns, the battle's pause, the settings menu, the pause key, another
+  window in front) they relax, and when the game ends.
+- Xbox One / Series trigger rumble (`pad_trigger_rumble`): the motors in the
+  triggers pulse at those moments (also when the Action Trigger is refused
+  and when L / R turn the field camera), at `rumble_strength`; off while
+  `rumble` is off.
+
+The feedback only reads the game state, so the game runs as without it.
+Automated runs send nothing (`--test-pad-feedback` tests it on the virtual
+`--test-pad` controllers).
 
 Controllers are recognised when they connect (SDL's controller type, the
 USB IDs and the name): Xbox 360 / One / Series, DualShock 4, DualSense,
@@ -1384,6 +1418,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-pad-family F` | the device used last reads as family F without hardware (prompts, binding set, the Gamepad page): `keyboard`, `xbox`, `ps4`, `ps5`, `switchpro`, `switch2pro`, `wiiupro`, `gamecube`, `generic` |
 | `--test-family-switch N:F[,N:F...]` | from frame N on the device used last reads as family F (switches the automatic button prompts during a run: `--glyphs automatic`) |
 | `--test-pad F` | attaches a virtual SDL controller of family F with the USB IDs and name of the real one, so it goes through the same detection and binding set; every change of player 1's controller state is logged (`test controller: frame N: buttons ...`). `F@D,F@D...`: several controllers, each pressing the `--test-pad-input` script D frames late (D 0: one controller seen twice, as with DS4Windows; a larger D: a hand-over) |
+| `--test-pad-feedback` | the controller feedback (light bar, adaptive triggers, trigger rumble) in an automated run, only to the `--test-pad` controllers, which then report a light bar, trigger effects and trigger motors to SDL and log every colour, effect report (47 bytes: the valid flags, then the right and the left trigger effect) and trigger rumble they get (`test controller #N: frame F: ...`); the feedback's scene changes and moments are logged as `controller feedback: frame F: ...` |
 | `--test-pad-input FILE` | presses for the `--test-pad` controller: `FRAME INPUT[+INPUT] DURATION` per line with SDL names (`a b x y` = south east west north, `start`, `rightshoulder`, `misc3`, `dpup` …, `lefttrigger` fully pulled or `lefttrigger=16384`, `leftx=-32768`); with the presses of an `--input` script at the same frames the run is bit-identical to it |
 | `--discord-pipe NAME` | Discord Rich Presence uses the pipes `\\.\pipe\NAME0` … `NAME9` (a test server such as `work/discord/fake_discord.py`) instead of Discord's `discord-ipc-N`; names starting with `discord-ipc` are refused |
 | `--discord-test` | starts the Discord client in an automated run, only together with `--discord-pipe`; without it the client stays off in every run, interactive ones included, so a test never reaches the real Discord; every presence text is logged |
