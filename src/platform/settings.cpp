@@ -673,7 +673,8 @@ const Entry kEntries[] = {
     {{"battle_info", "off",
       "Enemy info in battles, in the game's font at the top left: off, hp (a life energy bar and value per enemy) "
       "or full (also the elements and status effects that work on it, for enemy types defeated before; others "
-      "show ???). Hidden while a battle menu, an Action Trigger, a Final Strike or the results are on screen.",
+      "show ???). Hidden while a battle menu, an Action Trigger, a Final Strike or the results are on screen. "
+      "Also on the field menu's Extras page More options.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "hp", "full"}, c.battleInfo); },
      [](const HostConfig& c) {

@@ -480,8 +480,9 @@ none of them changes how the game plays:
   menus and help pages are shown at once by the game already. Unlike the
   options around it, `fast` and `instant` change the game's own timing: a
   page is complete sooner, so a recorded input plays differently.
-- Enemy info (`battle_info` = `off`, `hp`, `full`; off by default): a panel
-  at the top left of a battle, in the game's font and language, with one
+- Enemy info (`battle_info` = `off`, `hp`, `full`; off by default; also on
+  the field menu's Extras page More options): a panel at the top left of a
+  battle, in the game's font and language, with one
   entry per enemy: its name, a life energy bar (green, yellow below half,
   red below a quarter) and the value, which moves towards a new value as
   the party status panel's does. The value is the battle's own: the
@@ -548,10 +549,10 @@ none of them changes how the game plays:
     tells more than the next step: no names before the story shows them.
     The same window comes up for a few seconds after a save was loaded
     (`load_recap` = `on` / `off`, on by default; A or B closes it).
-  - **More options**: battle speed, text speed, random encounters,
-    difficulty, the dispatch notice and the load recap, the same settings
-    as in F1 (Gameplay and the Game tab; the load recap only here and in
-    `settings.ini`), as rows of the game's own Options page:
+  - **More options**: battle speed, text speed, enemy info, random
+    encounters, difficulty, the dispatch notice and the load recap, the
+    same settings as in F1 (Gameplay and the Game tab; the load recap only
+    here and in `settings.ini`), as rows of the game's own Options page:
     Up/Down choose a row (its help line is at the bottom), Left/Right
     change it. A change applies at once and is saved to `settings.ini`
     when the page is left. With a custom difficulty its four values are

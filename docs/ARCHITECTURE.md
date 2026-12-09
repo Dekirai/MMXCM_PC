@@ -1964,9 +1964,19 @@ under the rows with its four values (set in F1). While achievements are
 on and enemy life energy or damage is below 100 %
 (`difficulty::fights_not_easier` false) the difficulty row's help line
 says that no boss achievements unlock (`kHelpEasier`, for a custom
-difficulty `kHelpCustomEasier`), as the F1 Extras tab warns. A new row
-is one entry of `kOptions` (the battle info overlay's `battle_info` is
-meant to be one); with the two custom bars the page holds eight bars.
+difficulty `kHelpCustomEasier`), as the F1 Extras tab warns. The enemy
+info row (`battle_info`, the third row, as in F1 Gameplay) is an arrow
+value (`info_step` / `info_text`: Off, Life energy, LE and weak points),
+since its names are too wide for three choice boxes in German and French;
+at `full` its help line says that weak points show only for enemies
+defeated before (`kHelpInfoFull`). The change applies from the next
+battle frame (`battle_info_draw` reads `host_config()` each frame). A new
+row is one entry of `kOptions`. Seven rows and the two custom bars make
+nine bars, more than the 8 that fit above the help line (y 380) at the
+other pages' step of 37, so the page draws its bars `kOptStep` = 34 apart
+(`opt_y`, 2 pixels between the 32 high bars; the last custom bar ends at
+y 369, a `static_assert` checks it), the same with or without the custom
+bars, so no row moves when the difficulty becomes custom.
 
 **Statistics** and **Chapters and records** read `achievements::summary()`
 (the counters of `achievements.cpp`, also in automated runs, which load
@@ -2122,7 +2132,8 @@ game memory is touched, so the bit-identity runs stay as they were.
 ## Battle info
 
 `battle_info` (`off` / `hp` / `full`, off by default and in automated runs
-unless `--battle-info`; F1 Gameplay, "Enemy info") draws enemy information
+unless `--battle-info`; F1 Gameplay, "Enemy info", and the field menu's
+Extras page More options) draws enemy information
 in the game's own draw commands: `battle_cockpit` (`btl_cockpit_manual.cpp`,
 hand code, so no `HOOKS` entry) calls `battle_info_draw(cockpit flags)`
 (`battle/btl_info_manual.cpp`) after its own parts; with the option off it

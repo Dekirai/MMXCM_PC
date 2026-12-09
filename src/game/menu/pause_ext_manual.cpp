@@ -133,8 +133,8 @@ void draw_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), bar_y
 // A change goes into host_config() and is marked for settings.ini (settings::changed) like a
 // change in the F1 menu, so it applies at once; the file is written when the page is left.
 //
-// More rows: one entry in kOptions (the battle info overlay's battle_info = off|hp|full is meant to
-// come here as a choice row). The read-only rows of a custom difficulty follow the last row.
+// More rows: one entry in kOptions. The read-only rows of a custom difficulty follow the last row;
+// with them the page has nine bars, so its bars are closer together than the other pages' (kOptStep).
 struct Option {
     const PortText* label;
     const PortText* help;               // the bottom band's line while the row has the cursor
@@ -172,6 +172,23 @@ bool text_step(int dir) {
     if (i == host_config().textSpeed) return false;
     host_config().textSpeed = i;
     return true;
+}
+
+// battle_info (off, life energy, life energy and weak points: btl_info_manual.cpp); a value between
+// arrows, as the three names are too wide for the choice boxes in German and French
+bool info_step(int dir) {
+    int& mode = host_config().battleInfo;
+    const int next = std::clamp(mode + dir, 0, 2);
+    if (next == mode) return false;
+    mode = next;
+    return true;
+}
+std::string info_text() {
+    switch (std::clamp(host_config().battleInfo, 0, 2)) {
+    case 1: return pick("Life energy", "Énergie vitale", "Lebensenergie");
+    case 2: return pick("LE and weak points", "EV et faiblesses", "LE und Schwächen");
+    default: return pick("Off", "Désactivées", "Aus");
+    }
 }
 
 // encounter_rate: the F1 menu's steps; a value of settings.ini between two steps moves to the next one
@@ -244,6 +261,7 @@ bool recap_step(int dir) {
 
 const PortText kOptBattle{{"Battle speed", "Vitesse combat", "Kampftempo"}, 184};
 const PortText kOptText{{"Text speed", "Vitesse texte", "Texttempo"}, 184};
+const PortText kOptInfo{{"Enemy info", "Infos ennemis", "Gegner-Infos"}, 184};
 const PortText kOptRate{{"Encounters", "Rencontres", "Zufallskämpfe"}, 184};
 const PortText kOptLevel{{"Difficulty", "Difficulté", "Schwierigkeit"}, 184};
 const PortText kOptNotify{{"Dispatch notice", "Alerte mission", "Einsatz-Hinweis"}, 184};
@@ -255,6 +273,14 @@ const PortText kHelpBattle{{"How fast battles run. Action Triggers stay at 1x.",
 const PortText kHelpText{{"How fast message windows write their text.", "Vitesse d'écriture des messages.",
                           "Wie schnell Nachrichten geschrieben werden."},
                          592};
+const PortText kHelpInfo{{"Shown at the top left during battles.", "Affichées en haut à gauche en combat.",
+                          "Wird im Kampf oben links angezeigt."},
+                         592};
+// (battle_info=full shows ??? for enemy types never defeated: the enemy lexicon's count)
+const PortText kHelpInfoFull{{"Weak points: only enemies defeated before.",
+                              "Faiblesses : ennemis déjà vaincus seulement.",
+                              "Schwächen nur bei schon besiegten Gegnern."},
+                             592};
 const PortText kHelpRate{{"How often random battles start in the field.", "Fréquence des combats aléatoires.",
                           "Wie oft Zufallskämpfe im Gelände beginnen."},
                          592};
@@ -286,12 +312,19 @@ const PortText kHelpRecap{{"After loading: chapter, place and next objective.",
 const Option kOptions[] = {
     {&kOptBattle, &kHelpBattle, "battle_speed", kBattleChoices, 4, battle_get, battle_step, nullptr},
     {&kOptText, &kHelpText, "text_speed", kTextChoices, 3, text_get, text_step, nullptr},
+    {&kOptInfo, &kHelpInfo, "battle_info", nullptr, 0, nullptr, info_step, info_text},
     {&kOptRate, &kHelpRate, "encounter_rate", nullptr, 0, nullptr, rate_step, rate_text},
     {&kOptLevel, &kHelpLevel, "difficulty", nullptr, 0, nullptr, difficulty_step, difficulty_text},
     {&kOptNotify, &kHelpNotify, "dispatch_notify", kOnOff, 2, notify_get, notify_step, nullptr},
     {&kOptRecap, &kHelpRecap, "load_recap", kOnOff, 2, recap_get, recap_step, nullptr},
 };
 constexpr int kOptionCount = static_cast<int>(sizeof(kOptions) / sizeof(kOptions[0]));
+// The rows and the two custom bars end above the help line (y 380): the other pages' step while
+// they fit (eight bars), 34 (2 pixels between the 32 high bars) for nine.
+constexpr s16 kOptStep = kOptionCount + 2 <= 8 ? kBarStep : 34;
+static_assert(kBarY + kOptStep * (kOptionCount + 1) + 32 < kNoteY, "the options page's bars reach its help line");
+s16 opt_y(int row) { return static_cast<s16>(kBarY + kOptStep * row); }
+void draw_opt_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), opt_y(row), 622, 0xFFFFFFFF, 18, 5, nullptr); }
 
 const PortText kColon{{":", ":", ":"}};
 const PortText kCustomEnemies{{"Enemies", "Ennemis", "Gegner"}, 184};
@@ -318,8 +351,8 @@ void options_draw(u8* w, s16 dx) {
     g_arrowTick = arrowsMove ? (g_arrowTick + 1) % 31 : 0;
     for (int r = 0; r < kOptionCount; ++r) {
         const Option& o = kOptions[r];
-        const s16 y = bar_y(r), ty = static_cast<s16>(y + kTextDy);
-        draw_bar(r, dx);
+        const s16 y = opt_y(r), ty = static_cast<s16>(y + kTextDy);
+        draw_opt_bar(r, dx);
         disp_port_text(static_cast<s16>(kLabelX + dx), ty, *o.label);
         disp_port_text(static_cast<s16>(kColonX + dx), ty, kColon);
         if (o.choices) {
@@ -359,8 +392,8 @@ void options_draw(u8* w, s16 dx) {
         const PortText* labels[2] = {&kCustomEnemies, &kCustomRewards};
         for (int i = 0; i < 2; ++i) {
             const int row = kOptionCount + i;
-            const s16 ty = static_cast<s16>(bar_y(row) + kTextDy);
-            draw_bar(row, dx);
+            const s16 ty = static_cast<s16>(opt_y(row) + kTextDy);
+            draw_opt_bar(row, dx);
             disp_port_text(static_cast<s16>(kLabelX + dx), ty, *labels[i], 7);
             disp_port_text(static_cast<s16>(kColonX + dx), ty, kColon, 7);
             check_width(g_customLine[i], kValueRight - kValueLeft, "a custom difficulty value");
@@ -375,6 +408,8 @@ void options_draw(u8* w, s16 dx) {
         const bool easier = c.achievements && !difficulty::fights_not_easier();
         if (custom) help = easier ? &kHelpCustomEasier : &kHelpCustom;
         else if (easier) help = &kHelpEasier;
+    } else if (cur.step == info_step && c.battleInfo == 2) {
+        help = &kHelpInfoFull;
     }
     disp_port_text(24, kNoteY, *help);
 }
