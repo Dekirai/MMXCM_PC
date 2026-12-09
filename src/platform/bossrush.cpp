@@ -22,6 +22,7 @@
 #include "game/sound.h"
 #include "game/subsystems.h"
 #include "platform/achievements.h"
+#include "platform/challenge.h"
 #include "platform/cheats.h"
 #include "platform/difficulty.h"
 #include "platform/discord_presence.h"
@@ -593,7 +594,8 @@ void frame() {
             g_state = State::kStarting;
             g_since = now;
         } else if (now - g_since > 300) {
-            overlay::notify("Boss rush: only from the title screen");
+            overlay::notify("Boss rush: %s", quicksave::challenges_window_open() ? "close the Challenges window first"
+                                                                              : "only from the title screen");
             g_state = State::kIdle;
         }
         break;
@@ -648,6 +650,7 @@ bool title_start() {
     heya_status_init();
     set_load_data(card.data());
     randomizer::boss_rush_started();  // (a randomized slot's tables are not the rush's)
+    challenge::boss_rush_started();   // (nor are a challenge run's rules)
     g_gameMode = 8;
     g_gameMode2 = 0x10000000 | kSteps[run.steps[0]].battle;
     g_run = std::move(run);

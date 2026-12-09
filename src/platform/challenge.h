@@ -17,10 +17,14 @@
 // Badges: one per rule, earned when the game is cleared (s_result counts the clear after the ending
 // and the staff roll) by a run that still has that rule on (a rule can only ever be switched off, so
 // it was on from the start), and one for a clear with three or more rules on. A run in which a cheat
-// was on or used, or the fights were easier than Normal (difficulty::fights_not_easier, the rule of
-// the boss achievements), at any time earns none: frame() marks the run (its records keep the mark,
-// a fifth hex field). Earned badges are global, with their date, in save/challenges/badges.json
-// (written through a temporary file; a file that cannot be read is kept as badges.json.bad).
+// was on or used, or the settings were easier than Normal at any time, earns none: frame() marks the
+// run (its records keep the mark, a fifth hex field). Easier than Normal: enemy life energy or damage
+// below 100 (difficulty::fights_not_easier, the rule of the boss achievements), EXP or zenny above
+// 100, or random encounters below the original rate (encounter_rate). A New Game+ whose source save
+// was made in a game with a cheat (the achievements' save/cheat_saves.txt) is marked from its start.
+// A boss rush has no rules (boss_rush_started; its way back to the title loads no game). Earned
+// badges are global, with their date, in save/challenges/badges.json (written through a temporary
+// file; a file that cannot be read is kept as badges.json.bad).
 #pragma once
 
 #include "common/types.h"
@@ -54,6 +58,8 @@ void choose(u32 rules);
 // What keeps the game in play from earning badges (bits, kept for the rest of the run).
 enum Mark : u32 { kMarkCheat = 1, kMarkEasier = 2 };
 u32 marks();
+// Marks the game in play if it has rules (`why` for the log).
+void mark(Mark m, const char* why);
 
 // The badges: kRules (one per rule, in Rule order), then the clear with three or more rules on.
 constexpr int kBadgeThreeRules = kRules;
@@ -68,7 +74,10 @@ void frame();                   // host_frame: a cheat or easier fights mark the
 void game_cleared();            // s_result (gamemain.cpp): the clear of the final chapter is counted
 void new_game();                // start_new_game (the title's New Game, New Game+), the debug stage select
 void title();                   // the title task starts
-void loaded(const u8* master);  // set_load_data: the master work area being loaded (0x1898 bytes)
+// set_load_data: the master work area being loaded (0x1898 bytes; the boss rush's way back to the
+// title loads no game: no rules)
+void loaded(const u8* master);
+void boss_rush_started();  // bossrush::title_start, after set_load_data: a boss rush has no rules
 // CARDWriteAsync: a write to a memory card file (the game's slots: "RockmanX CM", 0x2000 bytes at
 // 0x4000 + slot * 0x2000, XOR 0x5A).
 void card_written(const std::string& file, s32 offset, const void* data, s32 length);

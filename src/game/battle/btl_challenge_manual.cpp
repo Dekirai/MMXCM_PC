@@ -6,7 +6,9 @@
 //   5 Analyze) sets each entry's "can be chosen" byte (+98 + row of the menu work) once when the menu
 //   opens; challenge_battle_row clears it for a blocked entry, so the game draws it grey and A plays
 //   its buzzer. The Cooldown entry (Hyper Mode already on) stays. While the cursor is on an entry a
-//   rule greys, b_menu_task's help band shows challenge_battle_help's line instead of the game's.
+//   rule greyed (an entry the game itself greys, as Run in a boss battle, keeps the game's own help:
+//   "Cannot run from this battle"), b_menu_task's help band shows challenge_battle_help's line instead
+//   of the game's.
 // - The Z button's shortcut (the Options page: Sub Tank, Item, Hyper Mode, Run, ...): b_z_sub_tank,
 //   b_z_item and b_z_hyper_mode refuse with the buzzer and leave the fighter at its command input
 //   (challenge_z_refuse), as the game's own refusals end; b_pl_z_esc takes the game's own path of a
@@ -33,6 +35,10 @@ constexpr u32 kStatusBlocks = 0x804A2CA8u, kBlockSize = 212;
 constexpr u32 kFmStock = 0x804A3328u;  // {u16 id, u8 in stock, u8 equipped} x 100
 constexpr int kFmStockCount = 100, kFmSlots = 4;
 constexpr u32 kPartyList = 0x804A3294u;
+
+// The battle menu rows the rules greyed when the menu was last set up (bit per row; rows the game
+// itself greys are not set: their help stays the game's).
+u32 g_greyedRows = 0;
 
 const PortText kBlockedNote{{"Not allowed in this challenge run.", "Interdit dans ce défi.",
                              "In dieser Challenge nicht erlaubt."},
@@ -86,7 +92,13 @@ bool refused(challenge::Rule r, const char* what) {
 }  // namespace
 
 bool challenge_battle_row(s32 row, bool enabled) {
-    if (!enabled || !row_blocked(row, current_fighter())) return enabled;
+    if (row < 0 || row > 5) return enabled;
+    const u32 bit = 1u << row;
+    if (!enabled || !row_blocked(row, current_fighter())) {
+        g_greyedRows &= ~bit;
+        return enabled;
+    }
+    g_greyedRows |= bit;
     static const char* const kRows[6] = {"Sub Tank", "Item", "Defense", "Hyper Mode", "Run", "Analyze"};
     log_info("challenge: battle menu entry %s greyed", kRows[row]);
     return false;
@@ -95,7 +107,7 @@ bool challenge_battle_row(s32 row, bool enabled) {
 bool challenge_battle_help(u8* menu) {
     if (at<u16>(menu, 74)) return false;  // (a sub-menu is open: its own help)
     const s32 row = at<s16>(menu, 82);
-    if (row < 0 || row > 5 || !row_blocked(row, current_fighter())) return false;
+    if (row < 0 || row > 5 || !((g_greyedRows >> row) & 1u)) return false;
     disp_port_text(32, 24, kBlockedNote, 0, 5, 24);
     return true;
 }

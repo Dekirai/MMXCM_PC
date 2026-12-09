@@ -334,7 +334,8 @@ Challenge runs
 --------------
 After New Game on the title screen (also a New Game+) a window "Challenges"
 lets you choose rules for the new playthrough; all are off, so A on Start
-(or START) begins the game as always and B goes back to the title:
+(or START) begins the game as always and B goes back to the title (A or
+Left/Right switch the rule under the cursor):
 - No items in battle: the battle menu's Item is grey.
 - No Sub Tanks: Sub Tank is grey in battle, the field menu's Sub Tank page
   only buzzes.
@@ -356,8 +357,11 @@ can never be switched on later. Hints and markers, Challenges: OFF (or
 challenge_select=off) starts New Game at once, as in the original.
 Badges: clearing the game (after the ending and the staff roll) earns a
 badge for every rule still on, and one more for three or more rules at
-once. A run in which a cheat was on or the fights were easier than Normal
-at any time earns none. Badges stay for good, with their date
+once. A run in which a cheat was on or the settings were easier than
+Normal at any time earns none (easier: enemy life energy or damage below
+100 %, EXP or zenny above 100 %, or random encounters below 100 %); so
+does a New Game+ from a save made with a cheat. A boss rush has no rules.
+Badges stay for good, with their date
 (save\challenges\badges.json); the Extras page shows them (X switches
 between the run's rules and the badges). Discord shows "Challenge (N
 rules)" while such a run is played.

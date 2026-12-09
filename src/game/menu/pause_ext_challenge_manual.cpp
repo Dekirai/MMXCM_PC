@@ -9,8 +9,8 @@
 // move the cursor (the Options page's choice box) over the rules; A on a rule that is on asks "Switch
 // it off for this run?" ({A} yes, {X} or any other button of the page no); a rule can never be
 // switched on again, so OFF and "Switched off" rows give the buzzer. The bar below says what the run
-// can still earn: a badge per rule on at the ending, or why nothing (a cheat, easier fights, every rule
-// off), and the next one the rule for every badge (no cheats, Normal or harder).
+// can still earn: a badge per rule on at the ending, or why nothing (a cheat, settings easier than
+// Normal, every rule off), and the next one the rule for every badge (no cheats, Normal or harder).
 //
 // Badges: one bar per badge (the six rules, then three or more rules at once): its name, light yellow
 // with the date it was earned (green) or grey with "Not earned". The bar below explains them, or
@@ -66,15 +66,15 @@ const PortText kOutlook{{"At the ending: a badge for each rule still on.", "À l
                          "Am Ende: ein Abzeichen je Regel, die noch gilt."},
                         560};
 const PortText kAllOff{{"Every rule is off: this run earns no badges.", "Toutes les règles retirées : aucun badge.",
-                        "Alle Regeln aus: dieser Durchgang bringt keine."},
+                        "Alle Regeln aus: keine Abzeichen mehr."},
                        560};
 const PortText kMarkCheat{{"A cheat was on in this run: it earns no badges.",
                            "Triche utilisée dans cette partie : aucun badge.",
                            "Cheat in diesem Durchgang: keine Abzeichen."},
                           560};
-const PortText kMarkEasier{{"Fights easier than Normal: this run earns none.",
-                            "Combats plus faciles que Normal : aucun badge.",
-                            "Kämpfe leichter als Normal: keine Abzeichen."},
+const PortText kMarkEasier{{"Settings easier than Normal: no badges.",
+                            "Réglages plus faciles que Normal : aucun badge.",
+                            "Leichter als Normal eingestellt: keine Abzeichen."},
                            560};
 const PortText kCondition{{"Badges only without cheats, on Normal or harder.",
                            "Badges : sans triche, en Normal ou plus difficile.",
@@ -89,7 +89,7 @@ const PortText kHowTo{{"New Game: choose rules, keep them to the end.",
                        "Neues Spiel: Regeln wählen und durchhalten."},
                       560};
 const PortText kHowToOff{{"Turn on Challenges in Hints and markers first.", "Activez d'abord Défis dans Aides et repères.",
-                          "Erst Challenges in Hinweise und Markierungen an."},
+                          "Unter Hinweise und Markierungen einschalten."},
                          560};
 
 int g_cur = 0;

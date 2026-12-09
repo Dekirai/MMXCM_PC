@@ -5,6 +5,7 @@
 #include "platform/challenge.h"
 
 #include "common/log.h"
+#include "platform/bossrush.h"
 #include "platform/cheats.h"
 #include "platform/difficulty.h"
 #include "platform/host.h"
@@ -51,12 +52,22 @@ u64 fnv64(const u8* p, size_t n) {
     return h;
 }
 
-// "a cheat", "easier fights", "a cheat and easier fights"; "none"
+// "a cheat", "easier settings", "a cheat and easier settings"; "none"
 std::string mark_text(u32 m) {
-    if ((m & kAllMarks) == kAllMarks) return "a cheat and easier fights";
+    if ((m & kAllMarks) == kAllMarks) return "a cheat and easier settings";
     if (m & kMarkCheat) return "a cheat";
-    if (m & kMarkEasier) return "easier fights";
+    if (m & kMarkEasier) return "easier settings";
     return "none";
+}
+
+// Why the settings are easier than Normal (null: they are not): weaker enemies (the rule of the boss
+// achievements), more EXP or zenny, fewer random encounters.
+const char* easier_reason() {
+    if (!difficulty::fights_not_easier()) return "enemy life energy or damage below 100 %";
+    if (difficulty::percent(difficulty::kExp) > 100) return "EXP above 100 %";
+    if (difficulty::percent(difficulty::kZenny) > 100) return "zenny above 100 %";
+    if (host_config().encounterRate < 100) return "random encounters below 100 %";
+    return nullptr;
 }
 
 std::string utf8(const fs::path& p) {
@@ -242,13 +253,16 @@ int badges_earned() {
 
 void frame() {
     if (!rules()) return;  // (a run with rules on: nothing else can earn a badge)
-    u32 m = 0;
-    if (cheats::active()) m |= kMarkCheat;
-    if (!difficulty::fights_not_easier()) m |= kMarkEasier;
-    const u32 added = m & ~g_marks;
-    if (!added) return;
-    g_marks |= added;
-    log_info("challenge: %s in this run: it earns no badges (frame %u)", mark_text(added).c_str(), host_frame_count());
+    if (cheats::active() && !(g_marks & kMarkCheat)) mark(kMarkCheat, "a cheat is on");
+    if (!(g_marks & kMarkEasier))
+        if (const char* why = easier_reason()) mark(kMarkEasier, why);
+}
+
+void mark(Mark m, const char* why) {
+    if (!rules() || (g_marks & m) == m) return;
+    g_marks |= m;
+    log_info("challenge: %s in this run (%s): it earns no badges (frame %u)", mark_text(m).c_str(), why,
+             host_frame_count());
 }
 
 void game_cleared() {
@@ -308,8 +322,9 @@ void title() {
 }
 
 void loaded(const u8* master) {
-    read_saves();
     g_rules = g_broken = g_marks = 0;
+    if (bossrush::active()) return;  // (the rush's way back to the title: no game is loaded)
+    read_saves();
     const u64 hash = fnv64(master, kMasterSize);
     if (const SaveRecord* r = find_save(hash)) {
         g_rules = r->rules;
@@ -322,6 +337,11 @@ void loaded(const u8* master) {
         log_info("challenge: the loaded save (%016llX) has no record (test rules %s)",
                  static_cast<unsigned long long>(hash), text(test_rules()).c_str());
     }
+}
+
+void boss_rush_started() {
+    if (g_rules || g_broken) log_info("challenge: boss rush: no rules (the saved game's run keeps its record)");
+    g_rules = g_broken = g_marks = 0;
 }
 
 void card_written(const std::string& file, s32 offset, const void* data, s32 length) {

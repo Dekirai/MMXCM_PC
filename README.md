@@ -721,7 +721,8 @@ none of them changes how the game plays:
     challenge run first the run's rules, one bar per rule with ON (green),
     OFF (grey, not chosen) or Switched off (orange), then what the run can
     still earn (a badge per rule on at the ending, or in orange why
-    nothing: a cheat, easier fights) and the rule for every badge. Up/Down
+    nothing: a cheat, settings easier than Normal) and the rule for every
+    badge. Up/Down
     choose; A on a rule that is on asks "Switch it off for this run?" (A
     yes, X or another button no); a rule that is off only gives the
     buzzer, it never comes back on. X shows the badges instead (and back):
@@ -1311,9 +1312,12 @@ original game.
 After the title's New Game (and a New Game+ started from the Extras tab)
 a window "Challenges" in the game's font and language (English, French,
 German) offers rules for the new playthrough, all OFF: Up/Down choose, A
-or Left/Right switch a rule, A on Start or START begins the game with the
-rules chosen, B goes back to the title's menu. The line below the rules
-says what the cursor's rule blocks. `challenge_select=off` (Hints and
+or Left/Right switch a rule (once per press), A on Start or START begins
+the game with the rules chosen, B goes back to the title's menu. Under the
+title the window says that rules can later only be switched off; the line
+below Start says what the cursor's rule blocks, the last one the buttons.
+While the window is open, New Game+, a boss rush and a quick load wait
+until it is closed. `challenge_select=off` (Hints and
 markers, Challenges) skips the window: New Game starts at once, as in the
 original.
 
@@ -1327,7 +1331,9 @@ original.
 | No Force Metals | the Force Metal page gives the buzzer instead of putting one on (taking one off works); equipment sets leave Force Metals off; a character who joins, and the party of a New Game+, start with their Force Metals in the stock |
 
 While the cursor of the battle menu is on an entry a rule greys, the band
-at the top says "Not allowed in this challenge run." Every rule blocks the
+at the top says "Not allowed in this challenge run." (an entry the game
+greys itself keeps the game's own line, such as "Cannot run from this
+battle" in a boss battle). Every rule blocks the
 action the way the game blocks things, never with a penalty afterwards, and
 no story battle needs a blocked action (the
 story's battles cannot be run from anyway, nothing scripted uses an item
@@ -1337,7 +1343,8 @@ The rules belong to the playthrough: its memory card saves, the quick save
 and the autosave carry them (`save/challenges/saves.txt` records them per
 save place, by the save's bytes, as the randomizer's and the equipment
 sets' records; keep it with the saves). Loading any other save, the title
-and a boss rush have no rules. The field menu's Extras page Challenges
+and a boss rush have no rules (a boss rush started from a challenge run's
+save fights without them; the save keeps its record). The field menu's Extras page Challenges
 lists them; a rule can be switched off there for the rest of the run
 (shown as Switched off from then on), but never switched on, neither a new
 one nor one switched off.
@@ -1346,9 +1353,13 @@ Badges: clearing the game (the final chapter's clear after the ending and
 the staff roll) earns a badge for each rule still on (so on from the first
 minute: a rule can only be switched off), and one more, "Three or more
 rules at once", when three or more were on. A run earns none if a cheat
-was on or used, or the fights were easier than Normal (enemy life energy or
-damage below 100 %, as for the boss achievements), at any time of it, also
-before a save that was loaded (the save's record keeps the mark). Badges
+was on or used, or the settings were easier than Normal, at any time of
+it, also before a save that was loaded (the save's record keeps the mark).
+Easier than Normal: enemy life energy or damage below 100 % (as for the
+boss achievements), EXP or zenny above 100 % (Easy, or Custom), or random
+encounters below 100 % (`encounter_rate`). A New Game+ from a save made in
+a game with a cheat (the achievements' `save/cheat_saves.txt`) carries
+what the cheat gave, so it is marked from its start as well. Badges
 are kept for good, with the date, in `save/challenges/badges.json`, and
 shown on the Extras page Challenges (a file that cannot be read is kept as
 `badges.json.bad` and the badges start over). Discord Rich Presence adds

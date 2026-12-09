@@ -152,9 +152,6 @@ void title_layer(const char* tex, s16 y) {
     disp_free_sprite(v, 1, name2id(tex), 17, -1);
 }
 
-// port: the title mode of the Challenges window (challenge_select), a mode the game never uses
-constexpr s8 kChallengeMode = 12;
-
 void title_draw(task_st* t) {
     s8 m = t->mode;
     if (m == 7 || m == 11) return;
@@ -186,7 +183,7 @@ void title_draw(task_st* t) {
         dxOpt = -7;
     }
     s16 sel = t->at<s16>(40);
-    if (t->mode == kChallengeMode) {
+    if (t->mode == kTitleModeChallenges) {
         // port: the Challenges window covers the menu (challenge_select_manual.cpp draws it)
     } else if (t->mode >= 3) {
         if (sel)
@@ -240,7 +237,8 @@ bool g_challengeNgPlus = false;
 
 void begin_new_game(task_st* t, bool ngPlus) {
     start_new_game();
-    if (ngPlus) ngplus::apply();
+    if (ngPlus && ngplus::apply())  // (what a cheat gave the source game is carried over)
+        challenge::mark(challenge::kMarkCheat, "the New Game+ source save was made in a game with a cheat");
     challenge_party_start();  // port: no Force Metals: the party starts without them (New Game+)
     t->mode = 5;
 }
@@ -263,7 +261,7 @@ void title_task(task_st* t) {
         if (host_config().challengeSelect) {
             g_challengeNgPlus = true;
             challenge_select_open();
-            t->mode = kChallengeMode;
+            t->mode = kTitleModeChallenges;
         } else {
             begin_new_game(t, true);
         }
@@ -352,7 +350,7 @@ void title_task(task_st* t) {
                 Se_On(0, 1, nullptr);  // port: the Challenges window first
                 g_challengeNgPlus = false;
                 challenge_select_open();
-                t->mode = kChallengeMode;
+                t->mode = kTitleModeChallenges;
             } else if (sel == 0) {
                 start_new_game();
                 t->mode = static_cast<s8>(t->mode + 2);
@@ -402,7 +400,7 @@ void title_task(task_st* t) {
             ++t->mode;
         }
         break;
-    case kChallengeMode: {
+    case kTitleModeChallenges: {
         const s32 r = challenge_select_frame();
         if (r > 0) {
             begin_new_game(t, g_challengeNgPlus);

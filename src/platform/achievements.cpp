@@ -1416,10 +1416,10 @@ void set_boss_rush_active(bool active) {
 
 bool game_cheated() { return cheat_blocks(); }
 
-void save_loaded(const uint8_t* master, const char* what) {
+bool save_loaded(const uint8_t* master, const char* what) {
     if (bossrush::active()) {  // (the rush's way back to the title: no game is loaded)
         g_loadMark = false;
-        return;
+        return false;
     }
     read_cheat_saves();
     const bool marked = cheat_save_known(fnv64(master, kMasterSize));
@@ -1432,6 +1432,7 @@ void save_loaded(const uint8_t* master, const char* what) {
         g_cheatGame = false;
         log_info("achievements: %s has no cheat mark: achievements count again (frame %u)", what, host_frame_count());
     }
+    return marked;
 }
 
 void card_written(const std::string& file, int32_t offset, const void* data, int32_t length) {

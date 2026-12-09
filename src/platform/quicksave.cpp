@@ -382,6 +382,7 @@ const char* title_blocker(const Tasks& k) {
     case 2:
     case 4:
     case 5: return "not while the title screen fades out";  // (to the demo, a new game, a loaded save)
+    case kTitleModeChallenges: return "not while the Challenges window is open";
     default: return "not while the title screen fades in";  // (loading, mode 0, back from a menu)
     }
 }
@@ -930,6 +931,11 @@ bool remove(Slot slot) {
 
 bool title_idle() { return title_idle(scan_tasks()); }
 bool autosave_enabled() { return autosave_on(); }
+
+bool challenges_window_open() {
+    const Tasks k = scan_tasks();
+    return k.title && !k.gamemain && k.title->mode == kTitleModeChallenges;
+}
 
 bool read_master(Slot slot, std::vector<u8>& master, s32& chapter, std::string& text, std::string& error) {
     Image img;

@@ -109,6 +109,9 @@ bool remove(Slot slot);
 bool title_idle();
 // The autosave runs (autosave=area, or --test-autosave in an automated run).
 bool autosave_enabled();
+// The title screen shows the Challenges window (game.h kTitleModeChallenges): New Game+, the boss
+// rush and a quick load wait for it to close.
+bool challenges_window_open();
 // A slot's game state for other modes that start from it (the boss rush): the master work area as
 // set_load_data takes it (XOR undone, CRC checked), the slot's chapter and its summary line. False
 // when there is no valid slot (`error` says why; empty: there is none).

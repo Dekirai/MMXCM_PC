@@ -1828,7 +1828,12 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 While the cursor of the battle menu's main list is on an entry a rule
 cleared, `b_menu_task` draws "Not allowed in this challenge run." (port
 text, 24 px at (32, 24), priority 5) instead of the help line
-(`challenge_battle_help`). Every refusal writes a `challenge:` line to the
+(`challenge_battle_help`). `challenge_battle_row` keeps a bit per row it
+cleared itself (set or cleared for every row each time the menu is set
+up); a row the game cleared already (Run in a boss battle, Hyper Mode
+while the fighter's +152 or +154 is set or its +588 is 0) gets no bit, so
+its help stays the game's own (for Run message 16 "Cannot run from this
+battle"). Every refusal writes a `challenge:` line to the
 log. Checked against the story: the event battles cannot be run from
 anyway, no battle event (`battle_event_*`, `b_choice_event_check`: the
 enemies' choices) waits for an item, a Sub Tank or Hyper Mode, no script
@@ -1841,18 +1846,30 @@ Selection: `challenge_select` (`HostConfig::challengeSelect`, on by
 default, off in automated runs unless `--challenge`; also the fourth row of
 Hints and markers). The title's New Game (`title_task` mode 3, A on row 0)
 and a New Game+ request (`ngplus::title_start`, modes 1 and 3) go to title
-mode 12, a mode the game never uses, instead of `start_new_game`:
-`menu/challenge_select_manual.cpp` draws a window as the load recap's
-(`disp_panel`: the window at priority 6, its frame and the cursor's
-pulsing bar at 5, the text at 4: a lower number is drawn over a higher
-one), `title_draw` leaves the menu sprites out in that mode. Up/Down move
-(sound 0), A or Left/Right switch a rule (sound 1), A on Start or START
+mode 12 (`kTitleModeChallenges`, game.h), a mode the game never uses,
+instead of `start_new_game`: `menu/challenge_select_manual.cpp` draws a
+window as the load recap's (`disp_panel`: the window (96, 56)-(544, 404)
+at priority 6, its frame and the cursor's pulsing bar at 5, the text at
+4: a lower number is drawn over a higher one), `title_draw` leaves the
+menu sprites out in that mode. Under the title and the subtitle a grey
+line says rules can later only be switched off; under Start the cursor's
+help line, then the buttons. Each rule's name has 264 px from x 120, its
+value 120 px right-aligned at x 520 (a `static_assert` keeps 16 px
+between them, so the port text width check warns before the two could
+touch; the widest, French "Aucun objet en combat" and "DÉSACTIVÉ", fit).
+Up/Down move (sound 0, with the pad's repeat), A or Left/Right switch a
+rule (sound 1, on the press only: holding does not flip it back and
+forth), A on Start or START
 calls `challenge::choose` and then `start_new_game` (which plays the
 game's start sound and takes the choice in `challenge::new_game`), then
 `ngplus::apply` for a New Game+, `challenge_party_start`, mode 5 as before;
 B (sound 2) goes back to mode 3. With the setting off mode 3 runs
 `start_new_game` as the original. The debug stage select's start has no
-window and no rules.
+window and no rules. While the window is open the title is not idle
+(`quicksave::title_idle`): a quick load says "not while the Challenges
+window is open" (`title_blocker`), a New Game+ or boss rush request from
+the F1 Extras tab "close the Challenges window first"
+(`quicksave::challenges_window_open`).
 
 Records: `save/challenges/saves.txt` holds "<place> <FNV-1a 64 of the
 master work area> <rules hex> <switched off hex> <marks hex>" per line (a
@@ -1862,8 +1879,14 @@ hooks: `card_written` in `CARDWriteAsync`, `quick_saved` in the quick save
 writer, `loaded` in `randomizer_loaded` from `set_load_data`, `new_game`
 and `title` in `game.cpp`): a save of a challenge run replaces its place's
 line, a save without rules removes it unless its bytes are a recorded
-save's, a load looks its bytes up, the title clears. A game whose every
-rule was switched off still has a line (all switched off). At the
+save's, a load looks its bytes up, the title clears. A boss rush has no
+rules: `bossrush::title_start` calls `challenge::boss_rush_started` right
+after its `set_load_data` (whose `loaded` found the slot's record:
+`bossrush::active()` is not yet true there), and its way back to the title
+(`restore_snapshot`, `bossrush::active()`) loads no game, so `loaded`
+leaves the rules empty, as the randomizer and the achievements' cheat
+lock do. A game whose every rule was switched off still has a line (all
+switched off). At the
 defaults nothing is written. `--test-challenge HEX` gives every game of a
 run those rules (the debug boots too) without recording them.
 
@@ -1876,9 +1899,16 @@ only ever switched off), and `three-rules` when three or more are on.
 marks a run with rules on: `kMarkCheat` while `cheats::active()` (a toggle
 on, or a one-shot cheat used in the last frames: the input of the
 achievements' cheat lock, read directly so a stale lock of an earlier game
-with `achievements=0` cannot mark a new run), `kMarkEasier` while
-`!difficulty::fights_not_easier()` (enemy life energy or damage below 100,
-the rule of the boss achievements). A marked run earns no badge; the mark
+with `achievements=0` cannot mark a new run), `kMarkEasier` while the
+settings are easier than Normal: `!difficulty::fights_not_easier()` (enemy
+life energy or damage below 100, the rule of the boss achievements), EXP
+or zenny above 100 (Easy, Custom), or `encounter_rate` below 100 (fewer
+random battles make every rule cheaper to keep; the log names the
+reason). A New Game+ whose source save is in the achievements'
+`cheat_saves.txt` (`achievements::save_loaded`, called by `ngplus::apply`,
+returns the mark; `begin_new_game` then calls
+`challenge::mark(kMarkCheat, ...)`) starts marked: its levels, items and
+zenny come from that game. A marked run earns no badge; the mark
 lives with the run (cleared by `new_game` / `title`, set from the record by
 `loaded`, written into each record as its fifth field), so a save made after
 a cheat carries it, and a save made before it does not.
@@ -1922,7 +1952,7 @@ Badges checked 2026-12 (hidden runs, pictures in `build/w9_shots/challenge_badge
 chapter 9 opening of `in_end_probe.txt`, A every 20 frames: with
 `--test-challenge 3F` the clear (frame ~2400) earns all seven and writes
 `badges.json`; with `--cheat invincible` or `--difficulty easy` the log
-says "a cheat" / "easier fights": no badges, no file; a broken file becomes
+says "a cheat" / "easier fights" (since the review fixes "easier settings"): no badges, no file; a broken file becomes
 `badges.json.bad` and a fresh one, a date that is no date counts as not
 earned, earned badges stay (merge). A four-field record of the user's chapter 2
 quick save (four fields) loads with no marks; with `--cheat invincible` its
@@ -1931,6 +1961,20 @@ without a cheat has the mark. The page in English, French and German, both
 views, with and without a run, a cheat and Easy (texts measured: no width
 warning), and Discord against `fake_discord.py`: "Chapter 2 · Lv. 5 · X ·
 Challenge (4 rules)".
+Review fixes checked 2026-12 (hidden runs, pictures in
+`build/w9_shots/review_fixes`): `--test-bossrush 850:count=1` with the
+user's chapter 2 quick save recorded as `quick ... 3F 00 00`: the record is
+found, `boss rush: no rules`, the battle menu with every entry white; with
+`--test-challenge 0C` in that boss battle Hyper Mode shows the challenge
+note and Run the game's "Cannot run from this battle" (German); a card
+slot made a cleared game (count 1, flag 1926, CRC) and listed in
+`cheat_saves.txt`, `--challenge --test-ngplus 800:1`: the window (French),
+Right held 60 frames switches once, `--test-quickload 850` says "not while
+the Challenges window is open", Start gives `a cheat in this run (the New
+Game+ source save ...)`; the window in English, German and French with
+every rule ON; the Extras page with `--exp 200` (German), `--encounter-rate
+50` (English), `--zenny 150` (French): marked, each reason logged, no width
+warning; outside a run (German) and with every rule switched off.
 
 ## Game tab: Mettaur dispatch timers
 

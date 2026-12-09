@@ -39,8 +39,9 @@ void frame();
 // Hook in title_task (modes 1 and 3): a New Game+ start was asked for and its source save is
 // valid; the title then runs start_new_game, apply and goes on into the game as its New Game does.
 bool title_start();
-// Right after start_new_game: copies the carried fields of the source save onto the new game.
-void apply();
+// Right after start_new_game: copies the carried fields of the source save onto the new game. True
+// when the source save was made in a game with a cheat (achievements::save_loaded).
+bool apply();
 
 // pl_add (fixups.py hook): the character `id` joins; true when it keeps its set-up status block
 // (a New Game+ cycle and the block holds that character's data).

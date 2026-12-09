@@ -183,7 +183,8 @@ int g_testFrame = -1, g_testSlot = 0;
 
 void request(int slot) {
     if (!quicksave::title_idle()) {
-        overlay::notify("New Game+: only from the title screen");
+        overlay::notify("New Game+: %s", quicksave::challenges_window_open() ? "close the Challenges window first"
+                                                                            : "only from the title screen");
         return;
     }
     g_slot = slot;
@@ -271,10 +272,10 @@ bool title_start() {
     return true;
 }
 
-void apply() {
-    if (g_image.size() != kMasterSize) return;
+bool apply() {
+    if (g_image.size() != kMasterSize) return false;
     const u8* m = g_image.data();
-    achievements::save_loaded(m, "the New Game+ source save");  // (its cheat mark carries over)
+    const bool cheated = achievements::save_loaded(m, "the New Game+ source save");  // (its cheat mark carries over)
     auto copy = [&](u32 addr, u32 end) { std::memcpy(&G<u8>(addr), m + off(addr), end - addr); };
     // the new game's party (X), before the copy
     const u8 newCount = mem<u8>(kPartyList);
@@ -321,6 +322,7 @@ void apply() {
              static_cast<int>(mem<s32>(0x804A2C98u)), static_cast<unsigned>(mem<u8>(0x804A329Cu)));
     overlay::notify("New Game+ (cycle %d)", g_word21BC + 1);
     g_image.clear();
+    return cheated;
 }
 
 bool keep_on_join(s32 id) {

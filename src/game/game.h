@@ -8,6 +8,9 @@
 // card). Fields are accessed by their original addresses; named references
 // exist for the fields that are understood.
 constexpr u32 kMasterWork = 0x804A2060;
+// port: title_task's mode while the Challenges window is open (challenge_select), a mode the game
+// never uses
+constexpr s8 kTitleModeChallenges = 12;
 MMX_BSS(s32, g_frameCount, 0x804A2060);    // frames since boot
 MMX_BSS(u32, g_gameFrames, 0x804A2064);    // frames while not paused (play time)
 MMX_BSS(s32, g_skipFrames, 0x804A2068);
