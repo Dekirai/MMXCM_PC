@@ -2558,9 +2558,12 @@ present, +2 enemy id, +336 / +344 life energy and maximum) that is present
 and alive gets a small entry: a translucent `disp_panel` (prio 9), on one
 row the name (`namenemy` through `discord_presence::game_name` in
 `port_language()`, a `PortLine` at 12 px, 10 px when it does not fit beside
-the value) and the value right aligned at 12 px, below them a thin bar
-(track prio 8, fill prio 7: the colours of `disp_data`'s Weapon Energy,
-0x1FCB3A green, 0xE5DA12 yellow at half, 0xFF2B6C below a quarter). The value moves
+the value) and the value right aligned at 12 px, below them a thin bar of
+84 px (track prio 8, fill prio 7: the colours of `disp_data`'s Weapon Energy,
+0x1FCB3A green, 0xE5DA12 yellow at half, 0xFF2B6C below a quarter). All
+entries share one width, only as wide as the widest name with its value
+beside it (the width of the maximum, so the panel does not move while the
+value counts down), the bar or a line of `full` needs, at most 176 px. The value moves
 towards the unit's life energy by 1/30 of the difference a frame
 (`disp_data`'s step) and starts over for a new enemy in the slot or after 2
 seconds without a draw. The unit's own values carry the difficulty
@@ -2584,7 +2587,7 @@ against the 168 px (`battle info: its fixed words up to N px of 168` in
 in `save/lexicon.json` (`lexicon::defeated`) show "???"; the lines are
 built once per enemy, language and known state.
 
-Placement, in the 640x448 picture: x 16..192 from y 58, below the band of
+Placement, in the 640x448 picture: x 16..at most 192 from y 58, below the band of
 battle messages (y 20..50, full width) and left of the command navigator
 (x 233.. at y 28..87), tagged `hud_edge(kHudLeft)` like the party status
 panel, so `widescreen_hud=edges` / `16:9` move it out with that panel and

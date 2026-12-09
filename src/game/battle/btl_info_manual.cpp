@@ -15,12 +15,13 @@
 // counts as defeated at least once (lexicon::defeated); the others show "???", so nothing is given away
 // that the player has not fought yet.
 //
-// Where: the top left of the 4:3 picture (x 16..192 from y 58), below the band of the enemy's action name
+// Where: the top left of the 4:3 picture (x 16..at most 192 from y 58), below the band of the enemy's action name
 // (y 20..50) and left of the command navigator (x 233.. at y 28..87), tagged for the left screen edge like
 // the party status panel (hud_edge: widescreen_hud=edges and 16:9 move it out with that panel, center keeps
 // it in the 4:3 centre), ending above the party status panel (y 336; with full, entries give up their
 // lines from the last one up until the panel fits). Kept small: one 22 px row per enemy (name and value in
-// the 12 px font on one line, a thin bar below), full's lines in the same font. Shown only while the game shows its party status panel (cockpit flag 1 and the
+// the 12 px font on one line, a thin 84 px bar below), full's lines in the same font; all entries share
+// one width, only as wide as the widest name with its value (or a line of full) needs. Shown only while the game shows its party status panel (cockpit flag 1 and the
 // battle's HUD bit +614600 & 4), and not while a battle menu (b_menu_task and the Z menus: the item list
 // and its help line cover the left side and the top), the analyzer, an Action Trigger, a Final Strike
 // (its counters and timer use the top left: cockpit flag 8) or the results are on screen. Priorities 7..9:
@@ -64,6 +65,9 @@ constexpr s16 kFont = 12;                   // the size of every text of the pan
 constexpr s16 kNameFontSmall = 10;          // a name that does not fit beside the value
 constexpr s16 kHead = 22;                   // an entry's first row: name and value, the bar below
 constexpr s16 kLine = 13;                   // one line of battle_info=full
+constexpr s32 kRoom = kW - 8;               // the widest the inside gets (full's lines wrap at it)
+constexpr s32 kBar = 84;                    // the life energy bar's length
+constexpr s32 kNameGap = 8;                 // between the name and the value
 constexpr s16 kPrioBack = 9, kPrioTrack = 8, kPrioFront = 7;
 constexpr u32 kBackColor = 0x00081C80u;     // dark blue, translucent
 constexpr u32 kTrackColor = 0x26324CFFu;  // the bar's empty part
@@ -104,7 +108,7 @@ s32 text_width(const std::string& utf8) {
 // The lines below the bar for enemy `id` in language `lang` (battle_info=full), wrapped to the panel.
 std::vector<std::string> build_lines(int id, int lang) {
     std::vector<std::string> lines;
-    const s32 room = kW - 8;
+    const s32 room = kRoom;
     // (once: the words that are never wrapped fit the panel in every language)
     static bool checked = false;
     if (!checked) {
@@ -188,6 +192,9 @@ struct Slot {
     u32 frame = 0;  // host frame of the last draw
     PortLine name, value;
     PortLine line[4];
+    s32 max = -1;       // the maximum valueWidth was measured for
+    s32 valueWidth = 0;  // width of the maximum (the value never gets wider, so the panel does not jump)
+    s16 nameSize = kFont;
 };
 Slot g_slots[4];
 
@@ -242,13 +249,11 @@ void battle_info_draw(u32 cockpitFlags) {
         list[k].lines = 0;
     }
 
-    const s32 edge = hud_edge(kHudLeft);
-    s16 y = kY;
+    // the slots: names, values and lines of this frame
     for (int k = 0; k < count; ++k) {
         const int i = list[k].slot, id = list[k].id;
         const u32 u = work + kUnitSize * static_cast<u32>(3 + i);
         const s32 life = mem<s32>(u + 336), max = mem<s32>(u + 344);
-        if (mem<u16>(kCmdCount) >= kCmdBudget) break;
         Slot& s = g_slots[i];
         // a new enemy in the slot (or the first frame after a while): the value starts where it is
         if (s.id != id || s.lang != lang || now - s.frame > 120 || s.shown > max) {
@@ -268,23 +273,44 @@ void battle_info_draw(u32 cockpitFlags) {
             s.shown += step;
         }
         s.value.set(std::to_string(s.shown));
-
+        if (s.max != max) {
+            s.max = max;
+            s.valueWidth = text_width(std::to_string(max));
+        }
         const int lines = list[k].lines;
         if (lines) {
             const std::vector<std::string>& l = lines_of(id, lang);
             for (int j = 0; j < lines; ++j) s.line[j].set(l[static_cast<size_t>(j)]);
         }
+    }
+
+    // one width for all entries, as narrow as they allow: the widest name with its value beside it (a
+    // name too long for the room beside the value takes the smaller size), the bar, full's lines
+    s32 inner = kBar;
+    for (int k = 0; k < count; ++k) {
+        Slot& s = g_slots[list[k].slot];
+        const s32 beside = kRoom - kNameGap - s.valueWidth;
+        s.nameSize = codes_width(s.name.codes, s.name.count, kFont) <= beside ? kFont : kNameFontSmall;
+        inner = std::max(inner, codes_width(s.name.codes, s.name.count, s.nameSize) + kNameGap + s.valueWidth);
+        for (int j = 0; j < list[k].lines; ++j) inner = std::max(inner, codes_width(s.line[j].codes, s.line[j].count, kFont));
+    }
+    const s16 w = static_cast<s16>(std::min<s32>(inner, kRoom) + 8);
+
+    const s32 edge = hud_edge(kHudLeft);
+    s16 y = kY;
+    for (int k = 0; k < count; ++k) {
+        if (mem<u16>(kCmdCount) >= kCmdBudget) break;
+        const Slot& s = g_slots[list[k].slot];
+        const s32 max = s.max;
+        const int lines = list[k].lines;
         const s16 h = static_cast<s16>(height(lines));
-        disp_panel(kX, y, kX + kW, y + h, kBackColor, 18, kPrioBack);
-        // the name left, the value right on the same row (a name too long for the room beside the value
-        // takes the smaller size)
-        const s32 room = kW - 8 - codes_width(s.value.codes, s.value.count, kFont) - 6;
-        const s16 nameSize = codes_width(s.name.codes, s.name.count, kFont) <= room ? kFont : kNameFontSmall;
-        disp_port_line(kX + 4, y + 2, s.name, 0, kPrioFront, nameSize);
+        disp_panel(kX, y, kX + w, y + h, kBackColor, 18, kPrioBack);
+        // the name left, the value right on the same row, the short bar below the name
+        disp_port_line(kX + 4, y + 2, s.name, 0, kPrioFront, s.nameSize);
         const s16 textColor = s.shown * 4 <= max ? 2 : s.shown * 2 <= max ? 1 : 0;
-        disp_port_line(kX + kW - 4, y + 2, s.value, textColor, kPrioFront, kFont, TextAlign::kRight);
-        disp_panel(kX + 3, y + 15, kX + kW - 3, y + 20, kTrackColor, 18, kPrioTrack);
-        const s32 fill = static_cast<s32>(static_cast<s64>(kW - 8) * std::clamp(s.shown, 0, max) / max);
+        disp_port_line(kX + w - 4, y + 2, s.value, textColor, kPrioFront, kFont, TextAlign::kRight);
+        disp_panel(kX + 3, y + 15, kX + 5 + kBar, y + 20, kTrackColor, 18, kPrioTrack);
+        const s32 fill = static_cast<s32>(static_cast<s64>(kBar) * std::clamp(s.shown, 0, max) / max);
         const u32 color = s.shown * 4 <= max ? kRed : s.shown * 2 <= max ? kYellow : kGreen;
         if (fill > 0) disp_panel(kX + 4, y + 16, static_cast<s16>(kX + 4 + fill), y + 19, color, 18, kPrioFront);
         for (int j = 0; j < lines; ++j)
