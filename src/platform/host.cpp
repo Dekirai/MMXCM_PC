@@ -2213,6 +2213,8 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return i + 1 < argc ? argv[++i] : std::string(); };
+        // two chains: one else-if chain of every switch nests too deeply for MSVC (C1061)
+        bool matched = true;
         if (a == "--data") g_config.gameRoot = std::filesystem::u8path(next());
         else if (a == "--scale") g_config.renderScale = std::atoi(next().c_str());
         else if (a == "--fullscreen") g_config.fullscreen = true;
@@ -2324,8 +2326,10 @@ int main(int argc, char** argv) {
         else if (a == "--gba-shot-every") g_config.gbaShotEvery = std::atoi(next().c_str());
         else if (a == "--gba-window-shot") g_config.gbaWindowShot = next();
         else if (a == "--gba-log") g_config.gbaLog = true;
+        else matched = false;
+        if (matched) continue;
         // test switches for the speed and sound options (applied after an automated run's defaults)
-        else if (a == "--battle-speed") optionSwitches.emplace_back("battle_speed", next());
+        if (a == "--battle-speed") optionSwitches.emplace_back("battle_speed", next());
         else if (a == "--text-speed") optionSwitches.emplace_back("text_speed", next());
         else if (a == "--pause-extras") optionSwitches.emplace_back("pause_menu_extras", "on");
         else if (a == "--load-recap") optionSwitches.emplace_back("load_recap", "on");
