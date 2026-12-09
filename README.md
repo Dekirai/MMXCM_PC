@@ -485,7 +485,7 @@ none of them changes how the game plays:
   an enemy's feet, in the game's font. Which enemies: `battle_info_enemies`
   (Info for in the Extras page, Enemy info for in F1) `target` (default:
   only the enemy you aim at, while you choose a command and while it plays,
-  until the next command) or `all` (every enemy, each row half the size).
+  until the next command) or `all` (every enemy).
   The row: a short life energy bar (green,
   yellow below half, red below a quarter) and the value, which moves towards
   a new value as the party status panel's does. The value is the battle's

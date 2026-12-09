@@ -302,9 +302,9 @@ const PortText kHelpText{{"How fast message windows write their text.", "Vitesse
 const PortText kHelpInfo{{"Shown under the enemies in battles.", "Affichées sous les ennemis en combat.",
                           "Im Kampf unter den Gegnern angezeigt."},
                          592};
-const PortText kHelpWho{{"Target: the enemy aimed at. All: all, smaller.",
-                         "Cible : l'ennemi visé. Tous : tous, en petit.",
-                         "Ziel: anvisierter Gegner. Alle: alle, kleiner."},
+const PortText kHelpWho{{"Target: the enemy aimed at. All: every enemy.",
+                         "Cible : l'ennemi visé. Tous : chaque ennemi.",
+                         "Ziel: anvisierter Gegner. Alle: jeder Gegner."},
                         592};
 // (battle_info=full shows ??? for enemy types never defeated: the enemy lexicon's count)
 const PortText kHelpInfoFull{{"Weak points: only enemies defeated before.",

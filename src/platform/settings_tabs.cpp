@@ -787,9 +787,9 @@ void draw_gameplay() {
         static const char* const infoModes[] = {"Off", "Life energy", "Life energy and weak points"};
         if (combo("##battleinfo", c.battleInfo, infoModes, 3, infoTip)) settings::changed("battle_info");
         const char* whoTip = "Which enemies the enemy info shows. Target: only the enemy the party aims at, while "
-                             "a command is chosen and while it plays. All: every enemy, at half the size.";
+                             "a command is chosen and while it plays. All: every enemy.";
         row("Enemy info for", whoTip);
-        static const char* const whoModes[] = {"Target", "All enemies (smaller)"};
+        static const char* const whoModes[] = {"Target", "All enemies"};
         if (combo("##battleinfowho", c.battleInfoAll, whoModes, 2, whoTip)) settings::changed("battle_info_enemies");
         ImGui::EndTable();
     }

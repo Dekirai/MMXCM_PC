@@ -683,7 +683,7 @@ const Entry kEntries[] = {
      }},
     {{"battle_info_enemies", "target",
       "Which enemies the enemy info shows: target (only the one the party aims at: while a command is chosen and "
-      "while it plays) or all (every enemy, at half the size). Also on the field menu's Extras page More options.",
+      "while it plays) or all (every enemy). Also on the field menu's Extras page More options.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"target", "all"}, c.battleInfoAll); },
      [](const HostConfig& c) { return std::string(c.battleInfoAll ? "all" : "target"); }},

@@ -2567,8 +2567,7 @@ marked enemy stays (`g_target`) while the command plays, so the bar shows
 the damage, and through the enemies' turns until the next mark, but not
 past 2 seconds without a draw (an Action Trigger, the results, the next
 battle): before a battle's first command no row is drawn. `all` shows a
-row for every enemy at half the size (`kLookAll`: 24 px bar, 6 px text,
-rows 6 and 7 high, against `kLookTarget`'s 48 px, 12 px, 12 and 13).
+row for every enemy.
 
 Each enemy unit (3..6: +0 bit 0 present, +2 enemy id,
 +336 / +344 life energy and maximum, +72..+80 position) that is present and
@@ -2576,8 +2575,8 @@ alive gets a small row on the floor right under its feet: `b_get2d_adr` of
 its position (the game's marks and its own gauge during a Final Strike,
 `disp_fs`, use the mark point +84..+92 on the body), the row's top 6 below
 it, drawn untagged (`hud_edge(kHudNone)`, like the game's marks over the
-fighters, so it follows the 3D picture in every widescreen mode). The row
-(the target's measures): a faint `disp_panel` (prio 9), a 48 px bar (track prio 8, fill prio 7: the
+fighters, so it follows the 3D picture in every widescreen mode). The row:
+a faint `disp_panel` (prio 9), a 48 px bar (track prio 8, fill prio 7: the
 colours of `disp_data`'s Weapon Energy, 0x1FCB3A green, 0xE5DA12 yellow at
 half, 0xFF2B6C below a quarter) and the value beside it at 12 px (its room
 measured on the maximum, so nothing moves while the value counts down). No
