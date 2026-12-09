@@ -15,11 +15,12 @@
 // counts as defeated at least once (lexicon::defeated); the others show "???", so nothing is given away
 // that the player has not fought yet.
 //
-// Where: the top left of the 4:3 picture (x 16..224 from y 58), below the band of the enemy's action name
+// Where: the top left of the 4:3 picture (x 16..192 from y 58), below the band of the enemy's action name
 // (y 20..50) and left of the command navigator (x 233.. at y 28..87), tagged for the left screen edge like
 // the party status panel (hud_edge: widescreen_hud=edges and 16:9 move it out with that panel, center keeps
 // it in the 4:3 centre), ending above the party status panel (y 336; with full, entries give up their
-// lines from the last one up until the panel fits). Shown only while the game shows its party status panel (cockpit flag 1 and the
+// lines from the last one up until the panel fits). Kept small: one 22 px row per enemy (name and value in
+// the 12 px font on one line, a thin bar below), full's lines in the same font. Shown only while the game shows its party status panel (cockpit flag 1 and the
 // battle's HUD bit +614600 & 4), and not while a battle menu (b_menu_task and the Z menus: the item list
 // and its help line cover the left side and the top), the analyzer, an Action Trigger, a Final Strike
 // (its counters and timer use the top left: cockpit flag 8) or the results are on screen. Priorities 7..9:
@@ -56,12 +57,15 @@ constexpr u32 kTaskPoolEnd = kTaskPool + 256u * sizeof(task_st);
 constexpr u32 kCmdCount = 0x805ABBD0u;      // gclib.cpp g_cmdCount
 constexpr int kCmdBudget = 480;
 
-constexpr s16 kX = 16, kY = 58, kW = 208;  // 640x448 picture, left edge
-constexpr s16 kGap = 4;                     // between two entries
+constexpr s16 kX = 16, kY = 58, kW = 176;  // 640x448 picture, left edge
+constexpr s16 kGap = 3;                     // between two entries
 constexpr int kBottom = 336;                // the panel's end: the party status panel starts at y 345
-constexpr s16 kBarRight = kX + kW - 62;     // the value is right aligned at kX + kW - 4
+constexpr s16 kFont = 12;                   // the size of every text of the panel
+constexpr s16 kNameFontSmall = 10;          // a name that does not fit beside the value
+constexpr s16 kHead = 22;                   // an entry's first row: name and value, the bar below
+constexpr s16 kLine = 13;                   // one line of battle_info=full
 constexpr s16 kPrioBack = 9, kPrioTrack = 8, kPrioFront = 7;
-constexpr u32 kBackColor = 0x00081CA0u;     // dark blue, translucent
+constexpr u32 kBackColor = 0x00081C80u;     // dark blue, translucent
 constexpr u32 kTrackColor = 0x26324CFFu;  // the bar's empty part
 constexpr u32 kGreen = 0x1FCB3AFFu, kYellow = 0xE5DA12FFu, kRed = 0xFF2B6CFFu;  // disp_data's Weapon Energy
 
@@ -92,9 +96,9 @@ std::string caption(int index, const Words& fallback, int lang) {
     return n.empty() ? word(fallback, lang) : n;
 }
 
-s32 width16(const std::string& utf8) {
+s32 text_width(const std::string& utf8) {
     const std::vector<u16> c = game_text::encode(utf8);
-    return codes_width(c.data(), static_cast<s32>(c.size()), 16);
+    return codes_width(c.data(), static_cast<s32>(c.size()), kFont);
 }
 
 // The lines below the bar for enemy `id` in language `lang` (battle_info=full), wrapped to the panel.
@@ -111,7 +115,7 @@ std::vector<std::string> build_lines(int id, int lang) {
             for (int k = 0; k < 3; ++k)
                 fixed.push_back(std::string(word(kAbsorbs, l)) + " " + caption(kElementCaption[k], kElement[k], l));
             for (const std::string& f : fixed) {
-                const s32 w = width16(f);
+                const s32 w = text_width(f);
                 widest = std::max(widest, w);
                 if (w > room) log_warn("battle info: \"%s\" is %d px, the panel has %d", f.c_str(), w, room);
             }
@@ -131,7 +135,7 @@ std::vector<std::string> build_lines(int id, int lang) {
         std::string line;
         for (const std::string& t : tokens) {
             const std::string next = line.empty() ? t : line + sep + t;
-            if (!line.empty() && width16(next) > room) {
+            if (!line.empty() && text_width(next) > room) {
                 lines.push_back(line);
                 line = t;
             } else {
@@ -218,22 +222,23 @@ void battle_info_draw(u32 cockpitFlags) {
     const u32 now = host_frame_count();
     // the enemies shown and, with full, their lines: as many as fit above the party status panel (from
     // the last entry up, an entry gives up all its lines until the panel ends at kBottom; four entries
-    // without lines end at y 206)
+    // without lines end at y 155)
     struct Shown {
         int slot, id, lines;
     };
     Shown list[4];
     int count = 0, bottom = kY - kGap;
+    const auto height = [](int lines) { return kHead + (lines ? kLine * lines + 1 : 0); };
     for (int i = 0; i < 4; ++i) {
         const u32 u = work + kUnitSize * static_cast<u32>(3 + i);
         const int id = mem<s16>(u + 2);
         if (!(mem<u16>(u) & 1) || mem<s32>(u + 336) <= 0 || mem<s32>(u + 344) <= 0 || id < 0) continue;
         const int lines = mode >= 2 ? std::min<int>(static_cast<int>(lines_of(id, lang).size()), 4) : 0;
         list[count++] = {i, id, lines};
-        bottom += kGap + 34 + 16 * lines;
+        bottom += kGap + height(lines);
     }
     for (int k = count - 1; k >= 0 && bottom > kBottom; --k) {
-        bottom -= 16 * list[k].lines;
+        bottom -= height(list[k].lines) - kHead;
         list[k].lines = 0;
     }
 
@@ -269,17 +274,21 @@ void battle_info_draw(u32 cockpitFlags) {
             const std::vector<std::string>& l = lines_of(id, lang);
             for (int j = 0; j < lines; ++j) s.line[j].set(l[static_cast<size_t>(j)]);
         }
-        const s16 h = static_cast<s16>(34 + 16 * lines);
+        const s16 h = static_cast<s16>(height(lines));
         disp_panel(kX, y, kX + kW, y + h, kBackColor, 18, kPrioBack);
-        disp_port_line(kX + 4, y + 1, s.name, 0, kPrioFront, 16);
-        disp_panel(kX + 3, y + 21, kBarRight + 1, y + 28, kTrackColor, 18, kPrioTrack);
-        const s32 fill = static_cast<s32>(static_cast<s64>(kBarRight - kX - 4) * std::clamp(s.shown, 0, max) / max);
-        const u32 color = s.shown * 4 <= max ? kRed : s.shown * 2 <= max ? kYellow : kGreen;
-        if (fill > 0) disp_panel(kX + 4, y + 22, static_cast<s16>(kX + 4 + fill), y + 27, color, 18, kPrioFront);
+        // the name left, the value right on the same row (a name too long for the room beside the value
+        // takes the smaller size)
+        const s32 room = kW - 8 - codes_width(s.value.codes, s.value.count, kFont) - 6;
+        const s16 nameSize = codes_width(s.name.codes, s.name.count, kFont) <= room ? kFont : kNameFontSmall;
+        disp_port_line(kX + 4, y + 2, s.name, 0, kPrioFront, nameSize);
         const s16 textColor = s.shown * 4 <= max ? 2 : s.shown * 2 <= max ? 1 : 0;
-        disp_port_line(kX + kW - 4, y + 17, s.value, textColor, kPrioFront, 16, TextAlign::kRight);
+        disp_port_line(kX + kW - 4, y + 2, s.value, textColor, kPrioFront, kFont, TextAlign::kRight);
+        disp_panel(kX + 3, y + 15, kX + kW - 3, y + 20, kTrackColor, 18, kPrioTrack);
+        const s32 fill = static_cast<s32>(static_cast<s64>(kW - 8) * std::clamp(s.shown, 0, max) / max);
+        const u32 color = s.shown * 4 <= max ? kRed : s.shown * 2 <= max ? kYellow : kGreen;
+        if (fill > 0) disp_panel(kX + 4, y + 16, static_cast<s16>(kX + 4 + fill), y + 19, color, 18, kPrioFront);
         for (int j = 0; j < lines; ++j)
-            disp_port_line(kX + 4, static_cast<s16>(y + 33 + 16 * j), s.line[j], 0, kPrioFront, 16);
+            disp_port_line(kX + 4, static_cast<s16>(y + kHead + kLine * j), s.line[j], 0, kPrioFront, kFont);
         y = static_cast<s16>(y + h + kGap);
     }
     hud_edge(edge);

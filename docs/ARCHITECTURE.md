@@ -2555,11 +2555,12 @@ timer use the top left (cockpit flag 8), and not while a task of
 the task list (the battle menus' window and help line cover the left side
 and the top). Each enemy unit (3..6: +0 bit 0
 present, +2 enemy id, +336 / +344 life energy and maximum) that is present
-and alive gets an entry: a translucent `disp_panel` (prio 9), the name
-(`namenemy` through `discord_presence::game_name` in `port_language()`, a
-`PortLine` in the 16 px font), a bar (track prio 8, fill prio 7: the colours
-of `disp_data`'s Weapon Energy, 0x1FCB3A green, 0xE5DA12 yellow at half,
-0xFF2B6C below a quarter) and the value right aligned. The value moves
+and alive gets a small entry: a translucent `disp_panel` (prio 9), on one
+row the name (`namenemy` through `discord_presence::game_name` in
+`port_language()`, a `PortLine` at 12 px, 10 px when it does not fit beside
+the value) and the value right aligned at 12 px, below them a thin bar
+(track prio 8, fill prio 7: the colours of `disp_data`'s Weapon Energy,
+0x1FCB3A green, 0xE5DA12 yellow at half, 0xFF2B6C below a quarter). The value moves
 towards the unit's life energy by 1/30 of the difference a frame
 (`disp_data`'s step) and starts over for a new enemy in the slot or after 2
 seconds without a draw. The unit's own values carry the difficulty
@@ -2572,27 +2573,28 @@ above 100, cyan below, grey at 0 %, green "Absorbs Water" / "Absorbe : Eau"
 / "Absorbiert Wasser" at -100 %; "All elements normal" / "Éléments : dégâts
 normaux" / "Alle Elemente normal" when none) and the status effects at 10
 ("Immune: Freeze, Berserk"; all six: "Immune to status effects"), wrapped at
-the panel's 200 px. The element and status words are the game's (`namcap`
+the panel's 168 px in the 12 px font. The element and status words are the game's (`namcap`
 9..11 Fire / Water / Thunder, 12 DOA, 13 Berserk, 14 Blind, 15 Freeze, 16
 Bind, 17 Virus in English; Feu / Eau / Foudre, Cp fatal, Furie, Cécité, Gel,
 Attache; Feuer / Wasser / Donner, DOA, Hass, Blind, Frost, Binden), the rest
 our own (Absorbs / Absorbe : / Absorbiert, Immune / Insensible / Immun). The
 first build checks the words that are never wrapped in all three languages
-against the 200 px (`battle info: its fixed words up to N px of 200` in
+against the 168 px (`battle info: its fixed words up to N px of 168` in
 `mmxcm.log`, a warning for one that is wider). Enemy types with no defeat
 in `save/lexicon.json` (`lexicon::defeated`) show "???"; the lines are
 built once per enemy, language and known state.
 
-Placement, in the 640x448 picture: x 16..224 from y 58, below the band of
+Placement, in the 640x448 picture: x 16..192 from y 58, below the band of
 battle messages (y 20..50, full width) and left of the command navigator
 (x 233.. at y 28..87), tagged `hud_edge(kHudLeft)` like the party status
 panel, so `widescreen_hud=edges` / `16:9` move it out with that panel and
 `center` keeps it in the 4:3 centre. The panel ends at y 336 at the
 latest, above the party status panel (`disp_data` starts at y 345): an entry
-takes 34 + 16 x lines pixels and 4 between two, and while the whole panel
-would end below 336, entries give up all their lines from the last one up
-(four enemies without lines end at y 206; three with `full` and 3, 1, 2
-lines end at y 264, four with 3 lines each would have reached y 402). The
+takes 22 pixels plus 13 x lines + 1 with `full`, and 3 between two; while
+the whole panel would end below 336, entries give up all their lines from
+the last one up (four enemies without lines end at y 155; three with
+`full` and 3, 1, 2 lines end at y 211; four with 3 lines each end at y 315,
+four with 4 lines each would reach y 367). The
 battle menu's window (x 24..210, y 90..270) and
 its help line (y 20..50) would overlap, hence the task check. Priorities 7..9 are behind the game's HUD
 (3..6), the damage numbers (`damage_mess_disp`: 1..3) and the target marks.

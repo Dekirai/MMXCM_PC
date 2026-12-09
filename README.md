@@ -481,7 +481,7 @@ none of them changes how the game plays:
   options around it, `fast` and `instant` change the game's own timing: a
   page is complete sooner, so a recorded input plays differently.
 - Enemy info (`battle_info` = `off`, `hp`, `full`; off by default; also on
-  the field menu's Extras page More options): a panel at the top left of a
+  the field menu's Extras page More options): a small panel at the top left of a
   battle, in the game's font and language, with one
   entry per enemy: its name, a life energy bar (green, yellow below half,
   red below a quarter) and the value, which moves towards a new value as
