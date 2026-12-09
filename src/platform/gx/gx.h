@@ -212,6 +212,10 @@ void gx_ws_hint(int hint);
 // archive loader offers every message chunk for the one text patch.
 void gx_tag_texture(const void* image, u64 name, int index, int width, int height, int language);
 void gx_tag_messages(u64 name, void* info, void* codes, int count, int language);
+// Port specific, HD font (gx_hdfont.h): set_texture offers every TPL image without mip levels, once
+// named, with its format and palette; a font page is rebuilt in the background while the archive
+// loads (nothing while hd_font is off).
+void gx_prepare_texture(const void* image, int format, int width, int height, const void* tlut, int tlutFormat);
 // Port specific, frame interpolation (gx_present.h gx_interp_*): exec_cmd names the draw command it
 // runs (its function and parameter block; nullptr after it), so the draws it makes can be found
 // again in the next frame, and its priority (34 .. 0; photo mode tells the shadow pass, the scene and

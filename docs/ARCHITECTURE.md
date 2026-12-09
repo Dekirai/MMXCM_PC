@@ -540,10 +540,24 @@ positions, sizes and spacing are the game's. The button prompt pages
 (`icon24` and the help pages, `gx_glyphs`) are no font pages and keep their
 path; a texture pack image for a font page wins; dumping writes the original
 pixels. A page is rebuilt when the setting or the internal resolution
-changes (`Entry::hdFont`); `mmxcm.log` names each rebuild (`mj01e` about
-15 ms at 2x, 50 ms at 4x, 100 ms at 6x, during the load of the archive that
-holds it: three times from boot into a game in the test runs). Off, `scale()` is 0 and the font pages take
-the original upload, so the bit-identity runs keep their checksums.
+changes: `Entry::hdFontKey` keeps the factor asked for at the last upload
+whether the page was rebuilt or not (a pack image, a page `build` refuses),
+so those are not uploaded again every draw; `Entry::hdFont` the factor it was
+rebuilt at (filter, swizzle). The build itself (`mj01e` about 15 ms at 2x,
+50 ms at 4x, 100..150 ms at 6x; `mj02e` 40..80 ms at 6x) runs in the
+background from the archive's load: `set_texture` offers every image
+without mip levels to `gx_prepare_texture` with its format and palette,
+which decodes a font page and starts `hdfont::prepare` (`std::async`);
+`texture_get` takes the result at the page's first draw (`hdfont::take`:
+same pixels, cell size and factor, else it builds there as before) and
+uploads it, so `mj02e` no longer stalls the first command input of a
+battle. `mmxcm.log` names each rebuild with its build time and the wait at
+its first draw ("... in 82 ms while loading, 0 ms at its first draw"; the
+first `mj01e` at boot is drawn about 70 ms before its build ends with
+`--turbo`). A prepared page that is not used is dropped when its archive
+is freed (`texture_untag_names`) or a pack image replaces it. Off, `scale()`
+is 0, nothing is prepared and the font pages take the original upload, so
+the bit-identity runs keep their checksums.
 
 ### Frame interpolation
 
@@ -966,6 +980,13 @@ shortcut of the options; while walking L / R turn the camera behind the
 player; Spider's card game (`pl02_act_trg`) draws new cards with R; menus
 turn pages with them, so the triggers relax there. The effect of a trigger
 follows the GameCube control its axis is bound to (`pad_*` / `pad_gc_*`).
+The game counts L / R as pressed from the analog value 0x40 of 255 on
+(`get_control`: a quarter of the travel; the digital bit `input.cpp` sets
+above 200 is not what it reads), so the weapon effects start at zone 2, the
+first one the mode allows, and the effect changes in the frame the press is
+taken (a `--test-pad-input` pull to 20000 of 32767 turns the field camera).
+The light bar's low life energy flash follows real time (333 ms a colour),
+not game frames, so fast-forward and `battle_speed` do not speed it up.
 The moments (an Action Trigger fired or refused, a party change, Hyper Mode
 starting, the field camera, new cards) come from `g_pad[0].trig` of the
 frame that ran, taken in the scene before it, and only for the trigger
@@ -2127,23 +2148,32 @@ seconds without a draw. The unit's own values carry the difficulty
 `full` adds up to four lines per enemy from the lexicon's enemy table
 (`lexicon::resist`: fire, water, thunder at +108..+116, the status values at
 +120..+140): every element whose factor is not 100 % (`Fire 150%` orange
-above 100, cyan below, grey at 0 %, green "absorbs" at -100 %; "Elements
-100%" when none) and the status effects at 10 ("Immune: Freeze, Berserk";
-all six: "Immune to status effects"), wrapped at the panel's 200 px. The
-element and status words are the game's (`namcap` 9..11 Fire / Water /
-Thunder, 12 DOA, 13 Berserk, 14 Blind, 15 Freeze, 16 Bind, 17 Virus in
-English; Feu / Eau / Foudre, Cp fatal, Furie, Cécité, Gel, Attache; Feuer /
-Wasser / Donner, DOA, Hass, Blind, Frost, Binden), the rest our own
-(absorbs / absorbe / absorbiert, Immune / Insensible / Immun). Enemy types
-with no defeat in `save/lexicon.json` (`lexicon::defeated`) show "???"; the
-lines are built once per enemy, language and known state.
+above 100, cyan below, grey at 0 %, green "Absorbs Water" / "Absorbe : Eau"
+/ "Absorbiert Wasser" at -100 %; "All elements normal" / "Éléments : dégâts
+normaux" / "Alle Elemente normal" when none) and the status effects at 10
+("Immune: Freeze, Berserk"; all six: "Immune to status effects"), wrapped at
+the panel's 200 px. The element and status words are the game's (`namcap`
+9..11 Fire / Water / Thunder, 12 DOA, 13 Berserk, 14 Blind, 15 Freeze, 16
+Bind, 17 Virus in English; Feu / Eau / Foudre, Cp fatal, Furie, Cécité, Gel,
+Attache; Feuer / Wasser / Donner, DOA, Hass, Blind, Frost, Binden), the rest
+our own (Absorbs / Absorbe : / Absorbiert, Immune / Insensible / Immun). The
+first build checks the words that are never wrapped in all three languages
+against the 200 px (`battle info: its fixed words up to N px of 200` in
+`mmxcm.log`, a warning for one that is wider). Enemy types with no defeat
+in `save/lexicon.json` (`lexicon::defeated`) show "???"; the lines are
+built once per enemy, language and known state.
 
 Placement, in the 640x448 picture: x 16..224 from y 58, below the band of
 battle messages (y 20..50, full width) and left of the command navigator
 (x 233.. at y 28..87), tagged `hud_edge(kHudLeft)` like the party status
 panel, so `widescreen_hud=edges` / `16:9` move it out with that panel and
-`center` keeps it in the 4:3 centre. Three enemies with `full` reach y 250,
-four with `hp` y 218; the battle menu's window (x 24..210, y 90..270) and
+`center` keeps it in the 4:3 centre. The panel ends at y 336 at the
+latest, above the party status panel (`disp_data` starts at y 345): an entry
+takes 34 + 16 x lines pixels and 4 between two, and while the whole panel
+would end below 336, entries give up all their lines from the last one up
+(four enemies without lines end at y 206; three with `full` and 3, 1, 2
+lines end at y 264, four with 3 lines each would have reached y 402). The
+battle menu's window (x 24..210, y 90..270) and
 its help line (y 20..50) would overlap, hence the task check. Priorities 7..9 are behind the game's HUD
 (3..6), the damage numbers (`damage_mess_disp`: 1..3) and the target marks.
 At most 9 commands per enemy, and none once the frame has used 480 of the

@@ -18,7 +18,8 @@
 // Where: the top left of the 4:3 picture (x 16..224 from y 58), below the band of the enemy's action name
 // (y 20..50) and left of the command navigator (x 233.. at y 28..87), tagged for the left screen edge like
 // the party status panel (hud_edge: widescreen_hud=edges and 16:9 move it out with that panel, center keeps
-// it in the 4:3 centre). Shown only while the game shows its party status panel (cockpit flag 1 and the
+// it in the 4:3 centre), ending above the party status panel (y 336; with full, entries give up their
+// lines from the last one up until the panel fits). Shown only while the game shows its party status panel (cockpit flag 1 and the
 // battle's HUD bit +614600 & 4), and not while a battle menu (b_menu_task and the Z menus: the item list
 // and its help line cover the left side and the top), the analyzer, an Action Trigger, a Final Strike
 // (its counters and timer use the top left: cockpit flag 8) or the results are on screen. Priorities 7..9:
@@ -56,6 +57,8 @@ constexpr u32 kCmdCount = 0x805ABBD0u;      // gclib.cpp g_cmdCount
 constexpr int kCmdBudget = 480;
 
 constexpr s16 kX = 16, kY = 58, kW = 208;  // 640x448 picture, left edge
+constexpr s16 kGap = 4;                     // between two entries
+constexpr int kBottom = 336;                // the panel's end: the party status panel starts at y 345
 constexpr s16 kBarRight = kX + kW - 62;     // the value is right aligned at kX + kW - 4
 constexpr s16 kPrioBack = 9, kPrioTrack = 8, kPrioFront = 7;
 constexpr u32 kBackColor = 0x00081CA0u;     // dark blue, translucent
@@ -72,8 +75,8 @@ const int kStatusCaption[6] = {17, 16, 15, 13, 14, 12};
 struct Words {
     const char* text[3];
 };
-const Words kAbsorbs = {{"absorbs", "absorbe", "absorbiert"}};
-const Words kNeutral = {{"Elements 100%", "Éléments 100%", "Elemente 100%"}};
+const Words kAbsorbs = {{"Absorbs", "Absorbe :", "Absorbiert"}};  // (before the element: "Absorbs Water")
+const Words kNeutral = {{"All elements normal", "Éléments : dégâts normaux", "Alle Elemente normal"}};
 const Words kImmune = {{"Immune:", "Insensible :", "Immun:"}};
 const Words kImmuneAll = {{"Immune to status effects", "Insensible aux altérations", "Immun gegen Statuseffekte"}};
 const Words kUnknown = {{"???", "???", "???"}};
@@ -97,6 +100,24 @@ s32 width16(const std::string& utf8) {
 // The lines below the bar for enemy `id` in language `lang` (battle_info=full), wrapped to the panel.
 std::vector<std::string> build_lines(int id, int lang) {
     std::vector<std::string> lines;
+    const s32 room = kW - 8;
+    // (once: the words that are never wrapped fit the panel in every language)
+    static bool checked = false;
+    if (!checked) {
+        checked = true;
+        s32 widest = 0;
+        for (int l = 0; l < 3; ++l) {
+            std::vector<std::string> fixed = {word(kNeutral, l), word(kImmuneAll, l)};
+            for (int k = 0; k < 3; ++k)
+                fixed.push_back(std::string(word(kAbsorbs, l)) + " " + caption(kElementCaption[k], kElement[k], l));
+            for (const std::string& f : fixed) {
+                const s32 w = width16(f);
+                widest = std::max(widest, w);
+                if (w > room) log_warn("battle info: \"%s\" is %d px, the panel has %d", f.c_str(), w, room);
+            }
+        }
+        log_info("battle info: its fixed words up to %d px of %d", widest, room);
+    }
     if (lexicon::defeated(id) <= 0) {
         lines.push_back(std::string("{c7}") + word(kUnknown, lang) + "{/c}");
         return lines;
@@ -106,7 +127,6 @@ std::vector<std::string> build_lines(int id, int lang) {
         lines.push_back(std::string("{c7}") + word(kUnknown, lang) + "{/c}");
         return lines;
     }
-    const s32 room = kW - 8;
     const auto flow = [&](const std::vector<std::string>& tokens, const char* sep) {
         std::string line;
         for (const std::string& t : tokens) {
@@ -125,7 +145,7 @@ std::vector<std::string> build_lines(int id, int lang) {
         const int pct = lexicon::element_percent(r.element[k]);
         if (pct == 100) continue;
         const std::string name = caption(kElementCaption[k], kElement[k], lang);
-        if (pct < 0) el.push_back("{c5}" + name + " " + word(kAbsorbs, lang) + "{/c}");
+        if (pct < 0) el.push_back("{c5}" + std::string(word(kAbsorbs, lang)) + " " + name + "{/c}");
         else if (pct == 0) el.push_back("{c7}" + name + " 0%{/c}");
         else el.push_back((pct > 100 ? "{c2}" : "{c4}") + name + " " + std::to_string(pct) + "%{/c}");
     }
@@ -196,13 +216,33 @@ void battle_info_draw(u32 cockpitFlags) {
 
     const int lang = port_language();
     const u32 now = host_frame_count();
-    const s32 edge = hud_edge(kHudLeft);
-    s16 y = kY;
+    // the enemies shown and, with full, their lines: as many as fit above the party status panel (from
+    // the last entry up, an entry gives up all its lines until the panel ends at kBottom; four entries
+    // without lines end at y 206)
+    struct Shown {
+        int slot, id, lines;
+    };
+    Shown list[4];
+    int count = 0, bottom = kY - kGap;
     for (int i = 0; i < 4; ++i) {
         const u32 u = work + kUnitSize * static_cast<u32>(3 + i);
         const int id = mem<s16>(u + 2);
+        if (!(mem<u16>(u) & 1) || mem<s32>(u + 336) <= 0 || mem<s32>(u + 344) <= 0 || id < 0) continue;
+        const int lines = mode >= 2 ? std::min<int>(static_cast<int>(lines_of(id, lang).size()), 4) : 0;
+        list[count++] = {i, id, lines};
+        bottom += kGap + 34 + 16 * lines;
+    }
+    for (int k = count - 1; k >= 0 && bottom > kBottom; --k) {
+        bottom -= 16 * list[k].lines;
+        list[k].lines = 0;
+    }
+
+    const s32 edge = hud_edge(kHudLeft);
+    s16 y = kY;
+    for (int k = 0; k < count; ++k) {
+        const int i = list[k].slot, id = list[k].id;
+        const u32 u = work + kUnitSize * static_cast<u32>(3 + i);
         const s32 life = mem<s32>(u + 336), max = mem<s32>(u + 344);
-        if (!(mem<u16>(u) & 1) || life <= 0 || max <= 0 || id < 0) continue;
         if (mem<u16>(kCmdCount) >= kCmdBudget) break;
         Slot& s = g_slots[i];
         // a new enemy in the slot (or the first frame after a while): the value starts where it is
@@ -224,11 +264,10 @@ void battle_info_draw(u32 cockpitFlags) {
         }
         s.value.set(std::to_string(s.shown));
 
-        int lines = 0;
-        if (mode >= 2) {
+        const int lines = list[k].lines;
+        if (lines) {
             const std::vector<std::string>& l = lines_of(id, lang);
-            lines = std::min<int>(static_cast<int>(l.size()), 4);
-            for (int k = 0; k < lines; ++k) s.line[k].set(l[static_cast<size_t>(k)]);
+            for (int j = 0; j < lines; ++j) s.line[j].set(l[static_cast<size_t>(j)]);
         }
         const s16 h = static_cast<s16>(34 + 16 * lines);
         disp_panel(kX, y, kX + kW, y + h, kBackColor, 18, kPrioBack);
@@ -239,9 +278,9 @@ void battle_info_draw(u32 cockpitFlags) {
         if (fill > 0) disp_panel(kX + 4, y + 22, static_cast<s16>(kX + 4 + fill), y + 27, color, 18, kPrioFront);
         const s16 textColor = s.shown * 4 <= max ? 2 : s.shown * 2 <= max ? 1 : 0;
         disp_port_line(kX + kW - 4, y + 17, s.value, textColor, kPrioFront, 16, TextAlign::kRight);
-        for (int k = 0; k < lines; ++k)
-            disp_port_line(kX + 4, static_cast<s16>(y + 33 + 16 * k), s.line[k], 0, kPrioFront, 16);
-        y = static_cast<s16>(y + h + 4);
+        for (int j = 0; j < lines; ++j)
+            disp_port_line(kX + 4, static_cast<s16>(y + 33 + 16 * j), s.line[j], 0, kPrioFront, 16);
+        y = static_cast<s16>(y + h + kGap);
     }
     hud_edge(edge);
 }

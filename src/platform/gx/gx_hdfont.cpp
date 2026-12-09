@@ -6,12 +6,29 @@
 #include "common/log.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstring>
+#include <future>
+#include <map>
+#include <memory>
 
 namespace {
 
 bool g_on = false;
+
+// The pages prepare() builds in the background (only the main thread touches the map).
+struct Built {
+    bool ok = false;
+    std::vector<u8> bytes;
+    int ms = 0;
+};
+struct Prepared {
+    std::shared_ptr<const std::vector<u32>> pixels;
+    int w = 0, h = 0, cell = 0, scale = 0;
+    std::future<Built> result;  // (std::async: its destructor waits for a build still running)
+};
+std::map<const u8*, Prepared> g_prepared;
 
 // Width of the Gaussian (in the page's pixels) the coverage is smoothed with: wide enough to turn
 // the pixel steps of the diagonals and curves into lines, narrow enough to keep single-pixel
@@ -181,6 +198,44 @@ bool build(const std::vector<u32>& pixels, int w, int h, int cell, int scale, st
             }
         }
     return true;
+}
+
+void prepare(const void* image, int cell, int scale, std::vector<u32> pixels, int w, int h) {
+    if (!image || cell <= 0 || scale < 2) return;
+    Prepared p;
+    p.pixels = std::make_shared<const std::vector<u32>>(std::move(pixels));
+    p.w = w;
+    p.h = h;
+    p.cell = cell;
+    p.scale = scale;
+    p.result = std::async(std::launch::async, [px = p.pixels, w, h, cell, scale] {
+        Built b;
+        const auto start = std::chrono::steady_clock::now();
+        b.ok = build(*px, w, h, cell, scale, b.bytes);
+        b.ms = static_cast<int>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count());
+        return b;
+    });
+    g_prepared[static_cast<const u8*>(image)] = std::move(p);
+}
+
+bool take(const void* image, const std::vector<u32>& pixels, int w, int h, int cell, int scale, std::vector<u8>& out,
+          int& ms) {
+    const auto it = g_prepared.find(static_cast<const u8*>(image));
+    if (it == g_prepared.end()) return false;
+    Prepared p = std::move(it->second);
+    g_prepared.erase(it);
+    if (p.w != w || p.h != h || p.cell != cell || p.scale != scale || *p.pixels != pixels) return false;
+    Built b = p.result.get();
+    if (!b.ok) return false;
+    out = std::move(b.bytes);
+    ms = b.ms;
+    return true;
+}
+
+void forget(const void* start, u32 size) {
+    const u8* lo = static_cast<const u8*>(start);
+    g_prepared.erase(g_prepared.lower_bound(lo), g_prepared.lower_bound(lo + size));
 }
 
 }  // namespace hdfont

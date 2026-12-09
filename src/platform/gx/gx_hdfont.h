@@ -27,4 +27,17 @@ int scale();
 // translucent outline grey, opaque greys).
 bool build(const std::vector<u32>& pixels, int w, int h, int cell, int scale, std::vector<u8>& out);
 
+// A font page is rebuilt in the background as soon as the game loads it (gx_prepare_texture from
+// set_texture, while the archive loads), so the first draw that uses it only uploads it: built
+// there, mj02e (512 x 512) takes some 40 ms at 6x, a stall in the middle of a battle's first
+// command input. prepare() starts the build of `image` from its level 0 as decoded now; take()
+// hands it to texture_get when it was made from the same pixels at the same cell size and factor
+// (waiting for it if it still runs; `ms` its build time) and drops it either way, false when there
+// is none or it does not fit (texture_get then calls build() itself). forget() drops the prepared
+// pages of the images in [start, start + size) (an archive freed, a texture pack's image used).
+void prepare(const void* image, int cell, int scale, std::vector<u32> pixels, int w, int h);
+bool take(const void* image, const std::vector<u32>& pixels, int w, int h, int cell, int scale, std::vector<u8>& out,
+          int& ms);
+void forget(const void* start, u32 size);
+
 }  // namespace hdfont

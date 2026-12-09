@@ -369,7 +369,9 @@ nothing):
   is enough Weapon Energy (50) and is stiff when there is not, L (change
   party members, more than three members) resists softly and Z clicks;
   while walking in the field L and R (turn the camera behind the player)
-  click; in Spider's card game R (new cards) clicks. The triggers vibrate
+  click; in Spider's card game R (new cards) clicks. The resistances start
+  just before the point where the game counts L or R as pressed (a quarter
+  of the trigger's travel). The triggers vibrate
   briefly when an Action Trigger, a party change, Spider's new cards or a
   Hyper Mode start. Everywhere else (menus, shops, conversations, enemy
   turns, the battle's pause, the settings menu, the pause key, another
@@ -485,12 +487,13 @@ none of them changes how the game plays:
   the party status panel's does. The value is the battle's own: the
   difficulty's enemy life energy and the cheats (one-hit kills, the damage
   percent: the damage numbers shown are what the bar loses) are in it.
-  `full` adds the elements that do not deal 100 % (`Fire 150%`, `Thunder
-  absorbs`, ...) and the status effects the enemy is immune to, with the
+  `full` adds the elements that do not deal 100 % (`Fire 150%`, `Absorbs
+  Thunder`, ...) and the status effects the enemy is immune to, with the
   game's own words, but only for enemy types you have defeated at least
   once (the enemy lexicon's count, Extras tab); the others show `???`.
-  The panel stays below the band of the battle messages and left of the
-  command navigator, moves to the left screen edge with the party status
+  The panel stays below the band of the battle messages, left of the
+  command navigator and above the party status panel (with many enemies
+  the last entries leave out their weak points so it fits), moves to the left screen edge with the party status
   panel (`widescreen_hud=edges`, `16:9`), and is hidden whenever the game
   hides its party status panel (cut scenes, victory, results) and while a
   battle menu, the analyzer, an Action Trigger or a Final Strike is on

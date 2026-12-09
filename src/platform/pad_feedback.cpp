@@ -250,7 +250,9 @@ const Rgb kCharacterColours[7] = {
 };
 const Rgb kHyperColour = {255, 200, 40};  // gold
 const Rgb kLowColour = {255, 0, 0};
-constexpr u32 kFlashFrames = 20;  // low life energy: red and the colour take turns this long
+// Low life energy: red and the colour take turns this long, in real time (the game's frames run
+// faster while fast-forwarding and with battle_speed; each change is an output report).
+constexpr u64 kFlashMs = 333;
 // The colour SDL gives a DualSense / DualShock 4 for its player index (SDL's hidapi drivers, the list
 // of the Linux driver): the light bar goes back to it when this file is done with the controller.
 const Rgb kSdlPlayerColours[7] = {{0x00, 0x00, 0x40}, {0x40, 0x00, 0x00}, {0x00, 0x40, 0x00}, {0x20, 0x00, 0x20},
@@ -261,7 +263,11 @@ Rgb sdl_colour(SDL_Gamepad* pad) {
     return kSdlPlayerColours[i >= 0 ? i % 7 : 0];
 }
 
-// The resistances (DualSense).
+// The resistances (DualSense). The game counts L and R as pressed from the analog value 0x40 of 255
+// on (get_control in gclib.cpp: a quarter of the travel, inside zone 2 of 0..9; input.cpp's digital
+// bit above 200 is not what it reads), and the effect changes the frame the press is taken (the
+// scene changes): so they start at zone 2, the first a weapon effect can, and the press comes in
+// the first part of their resistance.
 TriggerEffect click() { return effect_weapon(2, 3, 3); }       // light click where the game counts the press
 TriggerEffect fire() { return effect_weapon(2, 5, 8); }        // the Action Trigger: a firm pull that breaks
 TriggerEffect locked() { return effect_feedback(2, 8); }       // not enough Weapon Energy: stiff
@@ -330,7 +336,7 @@ const char* moment_name(Moment m) {
 
 constexpr int kLeft = 0, kRight = 1;
 const int kAxes[2] = {SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER};
-constexpr int kPulledAxis = 8192;  // a trigger past a quarter: the press came from it
+constexpr int kPulledAxis = 8192;  // a trigger past a quarter (get_control: 0x40 of 255): the press came from it
 
 // What player 1's controller has from this file.
 struct Sent {
@@ -344,7 +350,6 @@ struct Sent {
 };
 Sent g_sent;
 State g_prev;
-u32 g_frame = 0;
 bool g_paused = false;
 struct Running {
     TriggerEffect effect = effect_off();
@@ -444,7 +449,6 @@ std::vector<Moment> moments(const State& prev, const State& now, u16 trig) {
 }  // namespace
 
 void frame(bool focused) {
-    ++g_frame;
     if (!allowed()) return;
     const State now = read_state();
     const State prev = g_prev;
@@ -507,7 +511,7 @@ void frame(bool focused) {
         std::optional<Rgb> want;
         if (bind.lightbar && now.scene != Scene::kNone && now.character >= 0) {
             want = now.hyper ? kHyperColour : kCharacterColours[now.character];
-            if (now.low && (g_frame / kFlashFrames) % 2 == 0) want = kLowColour;
+            if (now.low && (SDL_GetTicks() / kFlashMs) % 2 == 0) want = kLowColour;
         }
         if (want != g_sent.colour) set_colour(pad, want);
     }

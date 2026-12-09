@@ -45,9 +45,12 @@ struct Entry {
     u32 packGen = 0;
     f32 hdScale = 0.0f;
     bool hdArbitrary = false;
-    // HD font (gx_hdfont.h): the glyph cell size when the image is a font page (0: none), and the
-    // factor its texture was rebuilt at (0: the original pixels)
+    // HD font (gx_hdfont.h): the glyph cell size when the image is a font page (0: none), the
+    // factor asked for when the texture was last built (hdfont::scale(), kept whether the page was
+    // rebuilt or not: a texture pack's image, a page build() refuses) and the factor its texture
+    // was rebuilt at (0: the original pixels or the pack's)
     u8 fontCell = 0;
+    u8 hdFontKey = 0;
     u8 hdFont = 0;
     // Frame interpolation: an EFB copy's texture as it was before the first copy into it in texture
     // frame backupFrame (draws of that frame before the copy sampled it so; a replay of the frame does
@@ -386,7 +389,7 @@ GLuint texture_get(int map) {
         // a texture pack or dumping was switched (texture_pack.h; stays 0 while both are off)
         if (!rebuild && e.packGen != texture_pack::generation()) rebuild = true;
         // a font page whose HD font setting or internal resolution changed (stays 0 while it is off)
-        if (!rebuild && e.fontCell && e.hdFont != hdfont::scale()) rebuild = true;
+        if (!rebuild && e.fontCell && e.hdFontKey != hdfont::scale()) rebuild = true;
         if (rebuild) {
             perf::Scope zone(perf::kTexUpload);
             perf::count(perf::kTexUploads);
@@ -415,6 +418,7 @@ GLuint texture_get(int map) {
             // HD font: a font page (no mip levels) is rebuilt at the internal resolution while it is on
             const bool wasHdFont = e.hdFont != 0;
             e.fontCell = static_cast<u8>(hdfont::cell_of(texture_name(t.image)));
+            e.hdFontKey = static_cast<u8>(hdfont::scale());
             e.hdFont = 0;
             const int fontScale = e.fontCell && maxLevel == 0 ? hdfont::scale() : 0;
             // HD texture packs and dumping (texture_pack.h): the texture's name in Dolphin's format and
@@ -433,6 +437,8 @@ GLuint texture_get(int map) {
                 if (!e.glyphPage || e.glyphKey == 0) hd = texture_pack::find(packName);
                 dump = texture_pack::dumping();
             }
+            // (a page prepared while loading that is not used: the pack's image wins, or no HD font now)
+            if (e.fontCell && (hd || !fontScale)) hdfont::forget(t.image, 1);
             const u8* level = t.image;
             int lw = t.width, lh = t.height;
             // (with a pack image the original levels are only decoded for the dump)
@@ -442,11 +448,22 @@ GLuint texture_get(int map) {
                 if (!hd && fontScale) {
                     std::vector<u8> font;
                     const auto start = std::chrono::steady_clock::now();
-                    if (hdfont::build(pixels, lw, lh, e.fontCell, fontScale, font)) {
-                        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                            std::chrono::steady_clock::now() - start).count();
-                        log_info("HD font: %s rebuilt at %dx (%dx%d) in %d ms", texture_name(t.image), fontScale,
-                                 lw * fontScale, lh * fontScale, static_cast<int>(ms));
+                    // (built in the background while the archive loaded, hdfont::prepare; else here)
+                    int built = -1;
+                    bool ok = hdfont::take(t.image, pixels, lw, lh, e.fontCell, fontScale, font, built);
+                    if (!ok) {
+                        built = -1;
+                        ok = hdfont::build(pixels, lw, lh, e.fontCell, fontScale, font);
+                    }
+                    if (ok) {
+                        const int ms = static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                                            std::chrono::steady_clock::now() - start).count());
+                        if (built >= 0)
+                            log_info("HD font: %s rebuilt at %dx (%dx%d) in %d ms while loading, %d ms at its first draw",
+                                     texture_name(t.image), fontScale, lw * fontScale, lh * fontScale, built, ms);
+                        else
+                            log_info("HD font: %s rebuilt at %dx (%dx%d) in %d ms", texture_name(t.image), fontScale,
+                                     lw * fontScale, lh * fontScale, ms);
                         // (intensity and alpha: half the memory of RGBA8 at up to 8x)
                         glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
                         glTexImage2D(GL_TEXTURE_2D, 0, GL_RG8, lw * fontScale, lh * fontScale, 0, GL_RG,
@@ -676,9 +693,21 @@ void texture_tag_name(const void* image, std::string name, int snap) {
 void texture_untag_names(const void* start, u32 size) {
     const u8* lo = static_cast<const u8*>(start);
     g_named.erase(g_named.lower_bound(lo), g_named.lower_bound(lo + size));
+    hdfont::forget(start, size);
 }
 
 }  // namespace gxi
+
+void gx_prepare_texture(const void* image, int format, int width, int height, const void* tlut, int tlutFormat) {
+    // (HD font only: every other image, and every image while it is off, is left to texture_get)
+    const int scale = hdfont::scale();
+    if (!scale || !image) return;
+    const int cell = hdfont::cell_of(gxi::texture_name(image));
+    if (!cell) return;
+    std::vector<u32> pixels;
+    decode(static_cast<const u8*>(image), format, width, height, static_cast<const u8*>(tlut), tlutFormat, pixels);
+    hdfont::prepare(image, cell, scale, std::move(pixels), width, height);
+}
 
 void gx_set_anisotropy(int level) {
     const int maxLevel = gx_caps().maxAnisotropy;
