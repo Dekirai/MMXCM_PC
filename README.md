@@ -480,10 +480,26 @@ none of them changes how the game plays:
   Extras ("Bonus" in French), with pages of the port inside the game's own
   menu: the game's windows, font and button icons, in the game's language.
   It opens and closes like the game's own pages: it slides in, L and R
-  switch between its pages (once there are several), B goes back to the
-  list (the cursor stays on Extras) and Y closes the menu. Its first page
-  is the Mettaur dispatch (see Mettaur dispatch timers below). `off` keeps
-  the original menu; a change applies the next time the menu opens.
+  turn its pages ("{L}/{R}: Page 2/4" at the bottom right), B goes back to
+  the list (the cursor stays on Extras) and Y closes the menu. The page
+  last shown opens again while the program runs. The pages:
+  - **More options**: battle speed, text speed, random encounters,
+    difficulty and the dispatch notice, the same settings as in F1
+    (Gameplay and the Game tab), as rows of the game's own Options page:
+    Up/Down choose a row (its help line is at the bottom), Left/Right
+    change it. A change applies at once and is saved to `settings.ini`
+    when the page is left. With a custom difficulty its four values are
+    shown below in grey: they are set in F1.
+  - **Statistics**: time played, battles won / fought, enemies and bosses
+    defeated, Action Triggers, zenny earned / spent, Force Metals found and
+    distance walked, as counted for the achievements (Extras tab).
+  - **Chapters and records**: the time played in each chapter, the
+    achievements unlocked (of 58), the fastest boss victory and the games
+    cleared.
+  - **Dispatched units**: the Mettaur dispatch (see Mettaur dispatch timers
+    below); before chapter 4 the page only says from when it is available.
+  `off` keeps the original menu; a change applies the next time the menu
+  opens.
 - Quick save: the quick save key (F5), the quick load key (F9), the two
   slots with their chapter, area, play time and date and a Load button each,
   Save now, the autosave (`autosave` = `off` / `area`, at least
@@ -840,7 +856,7 @@ without it. The Cheats tab's **Dispatches return now** sets the time of
 every dispatch on its way to 0: the Game tab then shows it as "Back: open
 the dispatch menu at the Hunter Base" at once, with the notice.
 
-The same list is the first page of the field menu's Extras entry
+The same list is the last page of the field menu's Extras entry
 (`pause_menu_extras`), in the game's own windows and font and in the
 language the game runs in: one bar per destination with the game's name
 for it ("???" while it is locked), the dispatch menu's own word for its

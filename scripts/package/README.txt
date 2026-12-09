@@ -315,10 +315,21 @@ Extras in the field menu
 ------------------------
 The field menu (Y) has one more entry at the end of its list: Extras
 ("Bonus" in French). It opens pages of the port inside the game's own menu,
-in the game's windows, font and language: L and R switch pages (once there
-are several), B goes back to the list, Y closes the menu. Its first page is
-the Mettaur dispatch (below). Gameplay, "Extras in the field menu"
-(pause_menu_extras=off) gives the original menu back.
+in the game's windows, font and language: L and R turn the pages, B goes
+back to the list, Y closes the menu; the page last shown opens again. The
+pages:
+- More options: battle speed, text speed, random encounters, difficulty and
+  the dispatch notice (the same settings as in F1), in the look of the
+  game's Options page: Up/Down choose, Left/Right change; saved to
+  settings.ini when you leave the page. A custom difficulty's four values
+  are shown in grey and set in F1.
+- Statistics: time played, battles, enemies and bosses defeated, Action
+  Triggers, zenny earned and spent, Force Metals found, distance walked.
+- Chapters and records: time per chapter, achievements unlocked (of 58),
+  the fastest boss victory, games cleared.
+- Dispatched units: the Mettaur dispatch (below), from chapter 4 on.
+Gameplay, "Extras in the field menu" (pause_menu_extras=off) gives the
+original menu back.
 
 Mettaur dispatch timers
 -----------------------
@@ -337,7 +348,7 @@ not shown, but the time is part of that roll: each unit that fails adds 5,
 team and destination hints at failed units; items, zenny and level gains
 stay hidden. The tab only reads the game's memory. After the cheat
 "Dispatches return now" (below) every dispatch on its way shows as Back.
-The same list, in the game's windows, font and language, is the first page
+The same list, in the game's windows, font and language, is the last page
 of the field menu's Extras entry: each destination's state (Deployable,
 Deployed with the time left, Returned, Explored, "???" while locked); the
 time keeps counting while that menu is open. The units sent are named in

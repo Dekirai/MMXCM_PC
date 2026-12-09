@@ -1457,6 +1457,38 @@ void boss_rush_progress(const RushResult& r) {
     check_unlocks();
 }
 
+Summary summary() {
+    const Stats& s = g_stats;
+    Summary r;
+    r.tracking = tracking();
+    r.cheated = cheat_blocks();
+    r.playSeconds = s.playFrames / kFrameRate;
+    for (int c = 1; c <= 10; ++c) r.chapterSeconds[c] = s.chapterFrames[c] / kFrameRate;
+    r.battlesFought = s.battlesFought;
+    r.battlesWon = s.battlesWon;
+    r.battlesFled = s.battlesFled;
+    r.battlesLost = s.battlesLost;
+    r.enemies = s.enemies;
+    r.bosses = s.bosses;
+    r.gameOvers = s.gameOvers;
+    r.actionTriggers = s.actionTriggers;
+    r.hyperModes = s.hyperModes;
+    r.finalStrikes = s.finalStrikes;
+    r.zennyEarned = s.zennyEarned;
+    r.zennySpent = s.zennySpent;
+    r.fmObtained = s.fmObtainedBest;
+    r.fmMade = s.fmMadeBest;
+    r.fmKinds = kFmCount;
+    r.meters = s.distance / kUnitsPerMeter;
+    for (const BossRecord& b : s.boss)
+        if (b.bestFrames > 0 && (r.fastestBoss <= 0 || b.bestFrames / kFrameRate < r.fastestBoss))
+            r.fastestBoss = b.bestFrames / kFrameRate;
+    r.clears = s.clears;
+    r.unlocked = unlocked_count();
+    r.achievementCount = kDefCount;
+    return r;
+}
+
 std::string unlocked_list() {
     std::string s;
     for (int i = 0; i < kDefCount; ++i)

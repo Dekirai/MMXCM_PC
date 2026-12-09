@@ -71,6 +71,26 @@ void card_written(const std::string& file, int32_t offset, const void* data, int
 void quick_saved(int slot, const uint8_t* image);
 void save_loaded(const uint8_t* master, const char* what);
 
+// The field menu's Extras pages (game/menu/pause_ext_manual.cpp): the statistics as counted so far,
+// in the units they are shown in.
+struct Summary {
+    bool tracking = false;  // achievements=1 (nothing counts while it is off)
+    bool cheated = false;   // the cheat lock (game_cheated): nothing counts meanwhile
+    double playSeconds = 0;
+    double chapterSeconds[11] = {};  // chapters 1..10 (10: the final chapter); 0 unused
+    double battlesFought = 0, battlesWon = 0, battlesFled = 0, battlesLost = 0;
+    double enemies = 0, bosses = 0, gameOvers = 0;
+    double actionTriggers = 0, hyperModes = 0, finalStrikes = 0;
+    double zennyEarned = 0, zennySpent = 0;
+    double fmObtained = 0, fmMade = 0;  // kinds, in the best game seen
+    int fmKinds = 0;
+    double meters = 0;          // distance walked
+    double fastestBoss = 0;     // seconds of the fastest boss win (0: none)
+    double clears = 0;          // games cleared
+    int unlocked = 0, achievementCount = 0;
+};
+Summary summary();
+
 // --test-achievements: the achievement ids unlocked so far (test log).
 std::string unlocked_list();
 

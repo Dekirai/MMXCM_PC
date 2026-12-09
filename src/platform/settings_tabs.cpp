@@ -814,8 +814,10 @@ void draw_gameplay() {
                  "front again.");
         checkbox("Extras in the field menu", "##pauseextras", c.pauseMenuExtras, "pause_menu_extras",
                  "The field menu (Y) gets one more entry at the end of its list, Extras, with pages of the port "
-                 "in the game's own windows, font and language (first: the Mettaur dispatch times). Off: the "
-                 "original menu. Applies the next time the menu opens.");
+                 "in the game's own windows, font and language, turned with L and R: more options (battle and "
+                 "text speed, random encounters, difficulty, the dispatch notice), statistics, chapters and "
+                 "records, and the Mettaur dispatch times. Off: the original menu. Applies the next time the "
+                 "menu opens.");
         ImGui::EndTable();
     }
 

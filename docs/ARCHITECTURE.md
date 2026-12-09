@@ -1804,10 +1804,55 @@ is used. A text that changes while it is shown (a time left) is a
 codes held in the object (static storage as well), and `disp_port_line`
 draws it like a `PortText`.
 
-The pages are a table (`kPages`: title, draw, input); L/R and their hint
-in the bottom band ("{L}/{R}: Switch page" at (24, 410), a page's own line
-then moves up to y 380) only appear with more than one page. The first
-page is the **Mettaur dispatch**: eight `opt_w00` bars (pattern 622 at
+The pages are a book (`kPages`: title, draw, input, closed, leave): L/R
+turn them (wrapping, the cursor sound, `leave` of the page left runs
+first), the bottom band shows "{L}/{R}: Page 2/4" right-aligned at
+(612, 410) (a `PortLine`), and a page's own line (a note, the Options
+help) is at (24, 380). The page shown (and the Options cursor) stay in
+`pause_ext_manual.cpp` for the whole run, so the book opens where it was
+left. `closed` returns the note of a page that is not available yet:
+the page stays in the book and shows only its title and that note
+(centred at y 196) and takes no input. Order: More options, Statistics,
+Chapters and records, Mettaur dispatch.
+
+**More options** draws the game's Options page (`subwin_config_menu`) with
+the port's settings: one `opt_w00` bar per row (`kOptions`: label, help,
+settings key, choices or an arrow value, get, step), the label at x 40 and
+a colon at 222; a row with few choices shows them side by side in the
+game's choice boxes (patterns 631/632/633: 2 + 24 n + 2 pixels, drawn
+piece by piece with `disp_sprite`, so no `SPPAT2_TBL` of our own is
+needed; 4 choices: boxes 76 wide 88 apart, 3: 100 / 120, 2: 124 / 160,
+centred between x 241 and 581, at the bar's y + 5), the chosen one boxed
+in blue (colour 0xFFFF) and, on the cursor's row, in the pulsing colour
+the game uses (`(s16) work +36 | 0xFF000000`); a row with many values
+(random encounters, difficulty) shows its value centred between the blue
+arrows 626/627 (x 247 and 557, y + 8; the game has 241 and 553, but our
+colon sits at 222, after the longer German and French names), which move
+outward by tick / 3 (0..10 px over 31 frames) while the row has the
+cursor, as the game's Sound row. Up/Down (pad `repeat`, wrapping) and Left/Right (no wrap; a
+value of `settings.ini` between the steps of the encounter rate moves to
+the next step) play the cursor sound (+40 = 0, as the game's page). A
+change writes `host_config()` and calls `settings::changed(key)` exactly
+as the F1 menu does, so it applies at once (battle speed from the next
+battle frame, encounters from the next roll, difficulty as its F1 tooltip
+says); `options_leave` (L/R, B or Y) writes `settings.ini` with
+`settings::save` when something changed (automated runs never write it,
+`--test-save` runs do). A custom difficulty adds two read-only grey bars
+under the rows with its four values (set in F1). A new row is one entry
+of `kOptions` (the battle info overlay's `battle_info` is meant to be
+one); with the two custom bars the page holds eight bars.
+
+**Statistics** and **Chapters and records** read `achievements::summary()`
+(the counters of `achievements.cpp`, also in automated runs, which load
+`save/achievements.json` but never write it): eight bars with a name at x
+40 and its value right-aligned at x 600; the chapter times sit two to a
+bar (chapters 1..5 left, the value right-aligned at x 300; 6..10 from x
+330), grey "-:--:--" for a chapter never played. Numbers use the
+language's thousands separator (1,234 / 1 234 / 1.234). The bottom line
+says when nothing is counted (`achievements=0`, or the cheat lock).
+
+The last page is the **Mettaur dispatch** (closed before chapter 4 while
+every destination is locked): eight `opt_w00` bars (pattern 622 at
 (23, 65 + 37 * d), the Options page's look), each with the destination's
 name drawn by the game itself from its loaded dictionary (`disp_dic2(x,
 y, 8, d + 1, ...)`: `namstage` of `common{E,F,G}.arc`, loaded for the
