@@ -351,6 +351,19 @@ bool chests_step(int dir) {
     return true;
 }
 const PortText kOptChests{{"Chest markers", "Repères coffres", "Truhen-Anzeige"}, 184};
+
+// challenge_select (on / off: the Challenges window after the title's New Game, game.cpp)
+int challenges_get() { return host_config().challengeSelect ? 0 : 1; }
+bool challenges_step(int dir) {
+    const bool on = dir < 0;
+    if (on == host_config().challengeSelect) return false;
+    host_config().challengeSelect = on;
+    return true;
+}
+const PortText kOptChallenges{{"Challenges", "Défis", "Challenges"}, 184};
+const PortText kHelpChallenges{{"New Game first offers challenge rules.", "Nouvelle partie : propose des défis.",
+                                "Neues Spiel bietet zuerst Challenges an."},
+                               592};
 const PortText kHelpChests{{"Unopened chests shine gold on the minimap.",
                             "Mini-carte : les coffres fermés brillent en or.",
                             "Minikarte: ungeöffnete Truhen leuchten golden."},
@@ -422,6 +435,7 @@ const Option kHintOptions[] = {
     {&kOptNotify, &kHelpNotify, "dispatch_notify", kOnOff, 2, notify_get, notify_step, nullptr},
     {&kOptRecap, &kHelpRecap, "load_recap", kOnOff, 2, recap_get, recap_step, nullptr},
     {&kOptChests, &kHelpChests, "chest_markers", kOnOff, 2, chests_get, chests_step, nullptr},
+    {&kOptChallenges, &kHelpChallenges, "challenge_select", kOnOff, 2, challenges_get, challenges_step, nullptr},
 };
 constexpr int kOptionCount = static_cast<int>(sizeof(kOptions) / sizeof(kOptions[0]));
 constexpr int kAutoCount = static_cast<int>(sizeof(kAutoOptions) / sizeof(kAutoOptions[0]));
@@ -1104,6 +1118,8 @@ const Page kPages[] = {
      lexicon_page_back},  // pause_ext_lexicon_manual.cpp
     {&kAchievementsTitle, achievements_page_draw, achievements_page_input, nullptr,
      nullptr},  // pause_ext_achievements_manual.cpp
+    {&challenge_page_title(), challenge_page_draw, challenge_page_input, nullptr, challenge_page_leave, false,
+     challenge_page_back, challenge_page_listed},  // pause_ext_challenge_manual.cpp
     {&kRandomizerTitle, randomizer_page_draw, randomizer_page_input, nullptr, randomizer_page_leave, false,
      randomizer_page_back, randomizer_page_listed},  // pause_ext_randomizer_manual.cpp
 };

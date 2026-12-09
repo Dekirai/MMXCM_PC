@@ -1908,7 +1908,7 @@ LABEL_135:
     }
     if ( (g_pad[0].trig & 0x100) != 0 )
     {
-      if ( v59 )
+      if ( v59 || challenge_blocks_purchase() )  // port: challenge runs
       {
         at<u16>(a1, 36) = 3;
       }
@@ -3017,6 +3017,8 @@ s32 shop_buy_menu(u8* a1) {
         v129 = b_get_item_nedan(v128);
       }
       if ( mem<s32>(gc<u8>(0x804A2C94)) - v129 < 0 )
+        v127 = 0;
+      if ( challenge_blocks_purchase() )  // port: challenge runs
         v127 = 0;
       if ( v127 )
       {

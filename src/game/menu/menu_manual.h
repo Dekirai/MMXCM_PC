@@ -61,3 +61,17 @@ std::string objective_place(s32 stage, s32 area, bool sharedMap);
 std::string objective_chapter_title(s32 scenario);
 void objective_recap_arm();     // a save was loaded (set_load_data, btl_randomizer_manual.cpp)
 void objective_field_frame();   // field mode 4, every frame: the recap window, --objective-log
+
+// challenge_select_manual.cpp: the Challenges window after the title's New Game (challenge_select,
+// platform/challenge.h); title_task (game.cpp) opens it and runs it once a frame
+void challenge_select_open();
+s32 challenge_select_frame();  // 0 open, 1 Start (the rules chosen), -1 back to the title's menu
+
+// pause_ext_challenge_manual.cpp: the Extras page "Challenges" (registered in pause_ext_manual.cpp's
+// book), listed while the game in play is a challenge run
+const PortText& challenge_page_title();
+void challenge_page_draw(u8* work, s16 dx);
+void challenge_page_input(u8* work);
+void challenge_page_leave();
+bool challenge_page_back();
+bool challenge_page_listed();

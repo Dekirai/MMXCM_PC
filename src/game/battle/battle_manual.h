@@ -57,3 +57,17 @@ bool ngplus_keep_on_join(s32 id);  // pl_add: the joining character keeps its ca
 // btl_randomizer_manual.cpp: the randomizer (platform/randomizer.h); fixups.py inserts the call into
 // set_load_data (memcard.cpp)
 void randomizer_loaded(const u8* master);  // set_load_data: the master work area just loaded
+
+// btl_challenge_manual.cpp: challenge runs (platform/challenge.h); fixups.py inserts the calls into the
+// translated functions (b_menu_main, b_menu_task, b_z_sub_tank, b_z_item, b_z_hyper_mode, b_pl_z_esc,
+// subwin_subtank_menu, subwin_fm_menu, shop_buy_menu, shop_trade_menu, pl_add)
+bool challenge_battle_row(s32 row, bool enabled);  // b_menu_main: a battle menu entry can be chosen
+bool challenge_battle_help(u8* menu);              // b_menu_task: true when it drew the help band's line
+bool challenge_z_blocked(s32 kind);                // the Z shortcut: 0 Sub Tank, 1 Item, 3 Hyper Mode
+s32 challenge_z_refuse(u8* work);                  // the buzzer, back to the command input
+bool challenge_blocks_escape();                    // b_pl_z_esc: as a battle that cannot be run from
+bool challenge_blocks_sub_tank();                  // subwin_subtank_menu: as too little energy
+bool challenge_blocks_force_metals();              // subwin_fm_menu: putting one on
+bool challenge_blocks_purchase();                  // shop_buy_menu, shop_trade_menu
+void challenge_on_join(s32 id);                    // pl_add: before pl_status_set
+void challenge_party_start();                      // a new game's party (New Game+ carries Force Metals)

@@ -2339,6 +2339,8 @@ int main(int argc, char** argv) {
         else if (a == "--text-speed") optionSwitches.emplace_back("text_speed", next());
         else if (a == "--pause-extras") optionSwitches.emplace_back("pause_menu_extras", "on");
         else if (a == "--load-recap") optionSwitches.emplace_back("load_recap", "on");
+        else if (a == "--challenge") optionSwitches.emplace_back("challenge_select", "on");
+        else if (a == "--test-challenge") g_config.testChallengeRules = static_cast<int>(std::strtol(next().c_str(), nullptr, 16));
         else if (a == "--chest-markers") optionSwitches.emplace_back("chest_markers", "on");
         else if (a == "--objective-log") g_config.objectiveLog = true;
         else if (a == "--checklist-log") g_config.checklistLog = true;
@@ -2537,6 +2539,8 @@ int main(int argc, char** argv) {
     if (g_config.automated && !g_config.testSave) g_config.chestMarkers = false;
     // and auto battle (--auto-battle below sets its mode; the C stick still turns it on in battle)
     if (g_config.automated && !g_config.testSave) g_config.autoBattle = 0;
+    // and the Challenges window after New Game (--challenge below turns it on)
+    if (g_config.automated && !g_config.testSave) g_config.challengeSelect = false;
     // --test-save-all: every key counts as changed, so the exit writes each as it was read (the
     // settings.ini round trip)
     if (testSaveAll) settings::change_all();

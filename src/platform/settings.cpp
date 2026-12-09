@@ -724,6 +724,15 @@ const Entry kEntries[] = {
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_bool(v, c.loadRecap); },
      [](const HostConfig& c) { return std::string(c.loadRecap ? "on" : "off"); }},
+    {{"challenge_select", "on",
+      "After the title's New Game (also New Game+) a window in the game's look lets you choose challenge "
+      "rules for the new playthrough (no items in battle, no Sub Tanks, no Hyper Mode, no running, no shop "
+      "purchases, no Force Metals; all off by default): on or off (New Game starts at once, as in the "
+      "original). The rules stay with that playthrough's saves. Also on the field menu's Extras page Hints "
+      "and markers.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_bool(v, c.challengeSelect); },
+     [](const HostConfig& c) { return std::string(c.challengeSelect ? "on" : "off"); }},
     {{"chest_markers", "on",
       "The field minimap marks each unopened treasure chest of the area with a gold diamond (the game's own "
       "mark is a small cyan square like an open door's): on or off. Hidden items stay for the GBA Treasure "

@@ -7,6 +7,7 @@
 #include "common/log.h"
 #include "platform/achievements.h"
 #include "platform/host.h"
+#include "platform/challenge.h"
 #include "platform/equip_sets.h"
 #include "platform/randomizer.h"
 
@@ -268,6 +269,7 @@ s32 CARDWriteAsync(CARDFileInfo* info, const void* addr, s32 length, s32 offset,
     save_file(*f);
     randomizer::card_written(f->name, offset, addr, length);  // (a randomized game's save is recorded)
     equip_sets::card_written(f->name, offset, addr, length);  // (so are the equipment sets of a save)
+    challenge::card_written(f->name, offset, addr, length);   // (and the rules of a challenge run)
     achievements::card_written(f->name, offset, addr, length);  // (so is the save of a game with a cheat)
     // writes the sectors, then the directory (the file's modification time)
     return finish(0, CARD_RESULT_READY, cb, 0, round_up(static_cast<u64>(length), kBlockSize) + kBlockSize);

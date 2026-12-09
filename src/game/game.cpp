@@ -5,7 +5,11 @@
 #include "game/sound.h"
 #include "game/subsystems.h"
 #include "game/field.h"
+#include "game/battle/battle.h"
+#include "game/menu/menu_manual.h"
 #include "platform/bossrush.h"
+#include "platform/challenge.h"
+#include "platform/host.h"
 #include "platform/new_game_plus.h"
 #include "platform/quicksave.h"
 #include "platform/equip_sets.h"
@@ -148,6 +152,9 @@ void title_layer(const char* tex, s16 y) {
     disp_free_sprite(v, 1, name2id(tex), 17, -1);
 }
 
+// port: the title mode of the Challenges window (challenge_select), a mode the game never uses
+constexpr s8 kChallengeMode = 12;
+
 void title_draw(task_st* t) {
     s8 m = t->mode;
     if (m == 7 || m == 11) return;
@@ -179,7 +186,9 @@ void title_draw(task_st* t) {
         dxOpt = -7;
     }
     s16 sel = t->at<s16>(40);
-    if (t->mode >= 3) {
+    if (t->mode == kChallengeMode) {
+        // port: the Challenges window covers the menu (challenge_select_manual.cpp draws it)
+    } else if (t->mode >= 3) {
         if (sel)
             disp_sprite(static_cast<s16>(dxNew + 249), 312, 66, 0x808080FFu, 17, 2, nullptr);
         else
@@ -222,6 +231,18 @@ void start_new_game() {
     set_fade_out();
     randomizer::new_game();  // port: the randomizer's tables for the new game (or the original ones)
     equip_sets::new_game();  // port: a new game has no equipment sets
+    challenge::new_game();   // port: the rules the Challenges window chose (none without it)
+}
+
+// port: the Challenges window (challenge_select) before a new game: New Game opens it instead of
+// starting, and so does a New Game+ the F1 Extras tab asked for (its source save was read already).
+bool g_challengeNgPlus = false;
+
+void begin_new_game(task_st* t, bool ngPlus) {
+    start_new_game();
+    if (ngPlus) ngplus::apply();
+    challenge_party_start();  // port: no Force Metals: the party starts without them (New Game+)
+    t->mode = 5;
 }
 }  // namespace
 
@@ -239,14 +260,19 @@ void title_task(task_st* t) {
     // port: New Game+ (platform/new_game_plus.h) starts as the title's New Game does, then carries
     // the cleared game's data over onto the new game's before the first frame of the game
     if ((t->mode == 1 || t->mode == 3) && ngplus::title_start()) {
-        start_new_game();
-        ngplus::apply();
-        t->mode = 5;
+        if (host_config().challengeSelect) {
+            g_challengeNgPlus = true;
+            challenge_select_open();
+            t->mode = kChallengeMode;
+        } else {
+            begin_new_game(t, true);
+        }
     }
     switch (static_cast<u8>(t->mode)) {
     case 0xFE:
         randomizer::title();  // port: the original tables until a new game starts or a save is loaded
         equip_sets::title();  // port: no equipment sets until a save is loaded
+        challenge::title();   // port: no challenge rules until a new game chooses them or a save brings them
         load_arc(g_language == 0 ? 20 : (g_language == 1 ? 21 : 22));
         ++t->mode;
         break;
@@ -322,6 +348,11 @@ void title_task(task_st* t) {
                 Stream_FadeOut_Stereo(500);
                 set_fade_out();
                 t->mode = 10;
+            } else if (sel == 0 && host_config().challengeSelect) {
+                Se_On(0, 1, nullptr);  // port: the Challenges window first
+                g_challengeNgPlus = false;
+                challenge_select_open();
+                t->mode = kChallengeMode;
             } else if (sel == 0) {
                 start_new_game();
                 t->mode = static_cast<s8>(t->mode + 2);
@@ -371,6 +402,17 @@ void title_task(task_st* t) {
             ++t->mode;
         }
         break;
+    case kChallengeMode: {
+        const s32 r = challenge_select_frame();
+        if (r > 0) {
+            begin_new_game(t, g_challengeNgPlus);
+        } else if (r < 0) {
+            timer = 0;
+            t->at<s32>(36) = 0;
+            t->mode = 3;
+        }
+        break;
+    }
     case 11:
         if (t->child_done == 2) {
             t->mode = 5;
@@ -490,6 +532,7 @@ void play(task_st* t) {
             set_flag_on();
             randomizer::new_game();  // port: a debug start is a new game for the randomizer
             equip_sets::new_game();
+            challenge::new_game();  // (no window: no rules)
             if (area) {
                 g_gameMode = 7;
                 g_gameMode2 = (pos + 65) | (stage << 16) | (area << 8);

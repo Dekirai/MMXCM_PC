@@ -625,7 +625,10 @@ none of them changes how the game plays:
     as small cyan squares that look like open doors; the markers show no
     other chest than those (hidden items stay for the Treasure Radar) and
     appear only where the minimap does (not in battles, cut scenes or
-    menus), in every widescreen and HUD placement.
+    menus), in every widescreen and HUD placement. Challenges
+    (`challenge_select`, on by default): the Challenges window after the
+    title's New Game (see Challenge runs below); off starts New Game at
+    once, as the original does.
   - **Checklist**: every treasure chest and hidden item of the game (the
     ones the Treasure Radar shows), per place and area with the game's own
     names and opened / total, and the game-wide count of chests and hidden
@@ -714,6 +717,12 @@ none of them changes how the game plays:
     held in this game and what it holds in the original game, the box's
     chapter and place at the bottom; B goes back. Never more than what was
     found (the whole spoiler log stays in F1 and `save/randomizer`).
+  - **Challenges**: only in the book while the game in play is a challenge
+    run (see Challenge runs below), before the randomizer: one bar per
+    rule with ON (green), OFF (grey, not chosen) or Switched off (orange).
+    Up/Down choose; A on a rule that is on asks "Switch it off for this
+    run?" (A yes, X or another button no); a rule that is off only gives
+    the buzzer, it never comes back on.
   `off` keeps the original menu; a change applies the next time the menu
   opens.
 - Quick save: the quick save key (F5), the quick load key (F9), the two
@@ -1291,6 +1300,42 @@ original game.
   and on request ("Show spoilers?") what the boxes already opened held,
   never more.
 
+### Challenge runs
+
+After the title's New Game (and a New Game+ started from the Extras tab)
+a window "Challenges" in the game's font and language (English, French,
+German) offers rules for the new playthrough, all OFF: Up/Down choose, A
+or Left/Right switch a rule, A on Start or START begins the game with the
+rules chosen, B goes back to the title's menu. The line below the rules
+says what the cursor's rule blocks. `challenge_select=off` (Hints and
+markers, Challenges) skips the window: New Game starts at once, as in the
+original.
+
+| Rule | What is blocked, and how |
+| --- | --- |
+| No items in battle | the battle menu's Item is grey (A gives the buzzer); the Z button's Item shortcut gives the buzzer |
+| No Sub Tanks | the battle menu's Sub Tank is grey, the Z shortcut and the field menu's Sub Tank page give the buzzer (as with too little energy) |
+| No Hyper Mode | the battle menu's Hyper Mode is grey and the Z shortcut gives the buzzer; Cooldown of a Hyper Mode already on stays |
+| No running | the battle menu's Run is grey; the Z shortcut shows the game's own "Cannot run from this battle", as a boss battle does |
+| No shop purchases | a shop's Buy and the weapon trade-in give the buzzer on an article (as without the zenny); selling works |
+| No Force Metals | the Force Metal page gives the buzzer instead of putting one on (taking one off works); equipment sets leave Force Metals off; a character who joins, and the party of a New Game+, start with their Force Metals in the stock |
+
+While the cursor of the battle menu is on an entry a rule greys, the band
+at the top says "Not allowed in this challenge run." Every rule blocks the
+action the way the game blocks things, never with a penalty afterwards, and
+no story battle needs a blocked action (the
+story's battles cannot be run from anyway, nothing scripted uses an item
+or Hyper Mode for you, key items are never sold).
+
+The rules belong to the playthrough: its memory card saves, the quick save
+and the autosave carry them (`save/challenges/saves.txt` records them per
+save place, by the save's bytes, as the randomizer's and the equipment
+sets' records; keep it with the saves). Loading any other save, the title
+and a boss rush have no rules. The field menu's Extras page Challenges
+lists them; a rule can be switched off there for the rest of the run
+(shown as Switched off from then on), but never switched on, neither a new
+one nor one switched off.
+
 ### Cheats
 
 The Cheats tab (F1) offers the port's own cheats. Each one uses the game's
@@ -1550,6 +1595,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--pause-extras` | test switch: the field menu's Extras entry (`pause_menu_extras=on`) in this run; automated runs (`--frames`, `--input`, `--turbo` ...) keep the original field menu without it |
 | `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
 | `--chest-markers` | test switch: the chest markers on the field minimap (`chest_markers=on`) in this run; automated runs draw none without it |
+| `--challenge` | test switch: the Challenges window after New Game (`challenge_select=on`) in this run; automated runs start New Game at once without it |
+| `--test-challenge HEX` | test switch: the challenge rules (bit 0 no items in battle, 1 no Sub Tanks, 2 no Hyper Mode, 3 no running, 4 no shop purchases, 5 no Force Metals) apply to every game of the run, also the debug boots; nothing is recorded for them (`challenge:` lines in `mmxcm.log` name every action refused) |
 | `--checklist-log` | test switch: at the first free field frame every chest and hidden item of the Extras page Checklist is logged with its area, flag, item and state (`checklist: ...`), then for every area entered the pickups the game built there against the page's table (`checklist: live pickups in stage S area A: ... -> match`) |
 | `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |

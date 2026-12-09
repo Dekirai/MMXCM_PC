@@ -7102,7 +7102,9 @@ LABEL_86:
         {
           at<u16>(a1, 40) = 4;
           v9 = P((gc<u8>(0x804A3328) + 2 * (2 * (s8)a1[377] + 2 * (s8)a1[379])));
-          if ( mem<u8>(reinterpret_cast<u8*>(v9) + 2) + mem<u8>(reinterpret_cast<u8*>(v9) + 3) >= 1 )
+          if ( mem<u8>(reinterpret_cast<u8*>(v9) + 2) + mem<u8>(reinterpret_cast<u8*>(v9) + 3) >= 1 && challenge_blocks_force_metals() )  // port: challenge runs
+            at<u16>(a1, 40) = 3;
+          else if ( mem<u8>(reinterpret_cast<u8*>(v9) + 2) + mem<u8>(reinterpret_cast<u8*>(v9) + 3) >= 1 )
             sw_equip(P(a1), 2);
           else
             sw_equip_remove(P(a1), 2);
@@ -8255,7 +8257,8 @@ s32 subwin_subtank_menu(u8* a1) {
       {
         result = (s32)gc<u8>(0x802692C4);
         v40 = (s8)a1[376];
-        if ( mem<s16>(gc<u8>(0x804A329E)) < (s32)(mem<u32>(gc<u8>(0x802692C4) + 4 * (v40))) )
+        if ( challenge_blocks_sub_tank()  // port: challenge runs
+             || mem<s16>(gc<u8>(0x804A329E)) < (s32)(mem<u32>(gc<u8>(0x802692C4) + 4 * (v40))) )
         {
           at<u16>(a1, 40) = 3;
         }

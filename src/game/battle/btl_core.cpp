@@ -6100,6 +6100,8 @@ s32 b_guard(u8* a1, u8* a2, task_st* t) {
 
 // 8010399C b_z_sub_tank__FP12_BATTLE_WORKP11BTL_FIGHTERP7task_st
 s32 b_z_sub_tank(u8* a1, u8* a2, task_st* t) {
+    if ( !a1[2] && challenge_z_blocked(0) )  // port: challenge runs
+      return challenge_z_refuse(a1);
     u8* v3 = nullptr;
     s32 v4 = 0;
     s32 v5 = 0;
@@ -6192,6 +6194,8 @@ s32 b_z_sub_tank(u8* a1, u8* a2, task_st* t) {
 
 // 80103CDC b_z_item__FP12_BATTLE_WORKP11BTL_FIGHTERP7task_st
 s32 b_z_item(u8* a1, u8* a2, task_st* t) {
+    if ( !a1[2] && challenge_z_blocked(1) )  // port: challenge runs
+      return challenge_z_refuse(a1);
     u8* v3 = nullptr;
     s32 v4 = 0;
     s32 v5 = 0;
@@ -6367,6 +6371,10 @@ s32 b_z_hyper_mode(u8* a1, u8* a2, task_st* t) {
       a1 = P((u8*)v3[2]);
       v3[2] = (u8)a1 + 1;
     }
+    else if ( at<u32>(a2, 588) && challenge_z_blocked(3) )  // port: challenge runs
+    {
+      return challenge_z_refuse(a1);
+    }
     else if ( at<u32>(a2, 588) )
     {
       mem<u32>(G<s32>(0x805ABDF8) + 1921536) &= ~2u;
@@ -6533,7 +6541,7 @@ s32 b_pl_z_esc(u8* a1, u8* a2, task_st* t) {
   }
   else if ( !a1[2] )
   {
-    if ( (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 1) != 0 )
+    if ( (mem<u16>(G<s32>(0x805ABDF8) + 614552) & 1) != 0 || challenge_blocks_escape() )  // port: challenge runs
     {
       Se_On(0, 3, 0);
       b_mess_entry(at<s16>(a2, 12), 0, 16, 1);

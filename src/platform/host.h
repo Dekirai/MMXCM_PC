@@ -117,6 +117,9 @@ struct HostConfig {
     // A clearer mark for the unopened chests on the field minimap (chest_markers_manual.cpp); off in
     // automated runs but --chest-markers.
     bool chestMarkers = true;
+    // The Challenges window after the title's New Game (game.cpp, platform/challenge.h); off in automated
+    // runs but --challenge.
+    bool challengeSelect = true;
     // Random encounters and difficulty (difficulty.h): the random field encounter rate in percent
     // (0 none, 100 the original; field.cpp check_encount), the difficulty (0 easy, 1 normal, 2 hard,
     // 3 custom) and the custom percents of the enemies' life energy, the damage they deal to the
@@ -310,6 +313,7 @@ struct HostConfig {
     bool testRandomizerCodes = false;  // --test-randomizer-codes: the flags strings' self-test (log)
     int testRandomizerShop = -1;       // --test-randomizer-shop F[:KIND]: a shop of KIND (0..3) opens after frame F
     int testRandomizerShopKind = 0;
+    int testChallengeRules = -1;       // --test-challenge HEX: the challenge rules of every game in play (challenge.h)
     std::vector<int> testRandomizerBox;  // --test-randomizer-box F[,F...]: the area's boxes logged, X next to a closed one
     int testRandomizerUi = -1;           // --test-randomizer-ui F: the Extras tab's randomizer section tested after frame F
     int testNgPlus = -1;            // --test-ngplus F[:SLOT]: New Game+ from memory card slot SLOT (1..8)

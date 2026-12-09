@@ -330,6 +330,31 @@ MMXCMR1-0000D-W000C-1SK.txt (also "Show spoiler log" in the section); keep
 save\randomizer\saves.txt with your saves. Enemy strength, EXP and zenny:
 Gameplay, Difficulty.
 
+Challenge runs
+--------------
+After New Game on the title screen (also a New Game+) a window "Challenges"
+lets you choose rules for the new playthrough; all are off, so A on Start
+(or START) begins the game as always and B goes back to the title:
+- No items in battle: the battle menu's Item is grey.
+- No Sub Tanks: Sub Tank is grey in battle, the field menu's Sub Tank page
+  only buzzes.
+- No Hyper Mode: Hyper Mode is grey in battle (its Cooldown stays).
+- No running: Run is grey, as in a boss battle ("Cannot run from this
+  battle").
+- No shop purchases: Buy and the weapon trade-in only buzz; selling works.
+- No Force Metals: the Force Metal page puts none on (taking one off
+  works); characters who join (and a New Game+ party) start without theirs,
+  they wait in the stock.
+Each rule blocks the action the way the game blocks things (a grey entry,
+the buzzer), also through the Z button's shortcut, and never punishes you
+afterwards; no story battle needs a blocked action. The rules stay with the
+playthrough: its memory card saves, quick saves and the autosave keep them
+(keep save\challenges\saves.txt with your saves); any other game has none.
+The field menu's Extras page "Challenges" shows them; A switches a rule off
+for the rest of the run (it shows "Switched off" from then on), but a rule
+can never be switched on later. Hints and markers, Challenges: OFF (or
+challenge_select=off) starts New Game at once, as in the original.
+
 Extras in the field menu
 ------------------------
 The field menu (Y) has one more entry at the end of its list: Extras
@@ -417,6 +442,8 @@ shown opens again. The pages, in the book's order:
   list. Boss names and hidden achievements show only once unlocked.
   Up/Down choose, Left/Right jump 6, X filters (all, unlocked, locked).
   Orange: easier than Normal, these cannot unlock now.
+- Challenges (only in a challenge run): each rule ON, OFF or Switched off;
+  A asks "Switch it off for this run?" (A yes, X no).
 - Randomizer (only while the game in play is randomized): the code, the
   seed and preset, the options, and how many shuffled treasure boxes are
   open. X asks "Show spoilers?"; A then lists the boxes you opened with

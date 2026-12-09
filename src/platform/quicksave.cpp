@@ -10,6 +10,7 @@
 #include "game/sound.h"
 #include "game/subsystems.h"
 #include "platform/achievements.h"
+#include "platform/challenge.h"
 #include "platform/discord_presence.h"
 #include "platform/host.h"
 #include "platform/overlay.h"
@@ -574,6 +575,7 @@ bool save_now(Slot kind) {
     const std::string where = base_name(kind), what = slot_name(kind);
     randomizer::quick_saved(where, img.slot.data(), what.c_str());
     equip_sets::quick_saved(where, img.slot.data(), what.c_str());
+    if (!menu_slot(kind)) challenge::quick_saved(kind, img.slot.data());  // (the save slots: not yet)
     achievements::quick_saved(where, img.slot.data(), what.c_str());
     log_info("quick save: %s written to %s (frame %u): %s", what.c_str(), utf8(slot_path(kind)).c_str(),
              host_frame_count(), state_text().c_str());

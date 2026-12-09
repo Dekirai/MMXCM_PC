@@ -5137,6 +5137,7 @@ LABEL_4:
       }
       v183 = P((s32*)((char*)v183 + 2));
     }
+    challenge_on_join(v3);  // port: challenge runs
     pl_status_set(v3);
     result = (s32)&(&g_frameCount)[v122];
     mem<u32>(result + 3156) = P(mem<s32>(gc<u8>(0x804A2060) + 4 * (v122 + 791)));

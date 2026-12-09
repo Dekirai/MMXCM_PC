@@ -1918,7 +1918,7 @@ LABEL_75:
         v1 = 1;
       }
 LABEL_33:
-      v3[v9 + 98] = v1;
+      v3[v9 + 98] = challenge_battle_row(v9, v1);  // port: challenge runs
       ++v9;
     }
     v12 = mem<s16>(gc<u8>(0x80327AC8) + 2 * (at<s16>(v3, 82)));
@@ -2013,7 +2013,8 @@ void b_menu_task(task_st* t) {
     disp_sprite2(v14, v13, P((gc<u8>(0x80327A90))), 0xFFFFFFFF, 18, 6);
     if ( at<u16>(v2, 78) )
     {
-      print_mes2(32, 24, 24, -1, -1, at<u64>(v2, 16), at<u16>(v2, 76), 5);
+      if ( !challenge_battle_help(v2) )  // port: challenge runs
+        print_mes2(32, 24, 24, -1, -1, at<u64>(v2, 16), at<u16>(v2, 76), 5);
       return disp_sprite(0, 22, 540, 0xFFFFFFFF, 18, 6, nullptr);
     }
   }

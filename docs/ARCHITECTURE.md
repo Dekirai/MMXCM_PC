@@ -1788,6 +1788,101 @@ from `game_text` (`namitem`, `nambuki`, `namforce`, `namsubw`, `namspitm`,
 Not covered: the boxes scripts place with their own contents (`script02`,
 `script04` tables), the items events hand over and the enemies' own values.
 
+### Challenge runs
+
+`platform/challenge.cpp` holds the rules of the game in play (a mask of
+six bits, `challenge::Rule`, and a mask of the rules switched off during
+the run); `battle/btl_challenge_manual.cpp` enforces them through
+`work/tools/fixups.py` hooks (its `HOOKS` list, applied only where that
+file exists). Every rule blocks the action the way the game blocks one:
+the battle menu's own "can be chosen" byte (grey, A gives the buzzer), the
+buzzer (`Se_On(0, 3)`), or the game's own path of a battle that cannot be
+run from. Nothing is taken away afterwards, and no game value is invented.
+
+The battle menu (`b_menu` -> `b_menu_task`, menu work at task +24: +74 the
+open sub-menu (0 the main list, 1 Sub Tank, 2 Item, 3 the Hyper Mode
+armour list), +82 the cursor row, +98 + row "can be chosen"; `b_menu_main`
+fills the six bytes once when the menu opens: 0 Sub Tank, 1 Item, 2
+Defense, 3 Hyper Mode (or Cooldown while the fighter's +584 says Hyper
+Mode is on), 4 Run (`614552 & 1` clear), 5 Analyze (an alive member with
+Force Metal 79); `disp_main_menu` draws a cleared entry grey, A on it plays
+sound 3 and stays). The battle texts are the `battle` message chunk of
+`data/battle/{en,fr,ge}/b_mes.arc` (32-byte entries of eight lines: 1..7
+the menu's names, 9..17 its help lines, 15 "Cannot activate Hyper Mode",
+16 "Cannot run from this battle"). The Z button's shortcut is the fighter's
+action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
+1 `b_z_item`, 2 or above 5 `b_guard`, 3 `b_z_hyper_mode`, 4 `b_pl_z_esc`,
+5 `b_z_analyzer`); B opens the menu (+224), L the unit change (+216).
+
+| Rule (bit) | Enforcement points |
+| --- | --- |
+| No items in battle (0) | `b_menu_main` row 1 cleared (`challenge_battle_row`); `b_z_item` step 0 refuses (`challenge_z_refuse`: sound 3, the action's state +1 = 1 and +2 = 0, where `b_z_hyper_mode`'s own refusal ends, the command input) |
+| No Sub Tanks (1) | `b_menu_main` row 0; `b_z_sub_tank` step 0; the field menu's Sub Tank page (`subwin_subtank_menu`): A on a recovery takes the branch of too little energy (cockpit sound +40 = 3) |
+| No Hyper Mode (2) | `b_menu_main` row 3 unless the fighter's +584 (Hyper Mode on: the Cooldown stays); `b_z_hyper_mode` step 0, after its own refusals (+152, +584) and before it opens the armour list |
+| No running (3) | `b_menu_main` row 4 (its help line is then the game's message 16); `b_pl_z_esc` takes the branch of `614552 & 1` (sound 3, `b_mess_entry` message 16) |
+| No shop purchases (4) | `shop_buy_menu`: A on an article clears the "can buy" flag the stock count and zenny set (sound +36 = 3, as without the zenny); `shop_trade_menu` (the weapon trade-in, which costs the price difference): A takes the branch of its refusals (+36 = 3). `shop_sell_menu` stays |
+| No Force Metals (5) | `subwin_fm_menu`: A on a Force Metal of the list (one in stock or equipped) gives sound 3 instead of `sw_equip(w, 2)`; the empty row (`sw_equip_remove`) stays. `pl_add`: right before `pl_status_set`, after its end took the equipment from the stock, `challenge_on_join` puts the joining character's Force Metals (+192.., the starting values of Spider, Massimo, Marino and Zero's return have some) back into the stock list (`0x804A3328`: equipped -1, in stock +1, the slot -1), as `pl_del` does; at the start of a new game (`challenge_party_start`, after `ngplus::apply`) the same for the party, with life energy and its maximum from `b_get_status` as `subwin_fm_menu` sets them. The equipment sets page (`pause_ext_equip_manual.cpp`) leaves Force Metals off (shown grey, counted as missing) |
+
+While the cursor of the battle menu's main list is on an entry a rule
+cleared, `b_menu_task` draws "Not allowed in this challenge run." (port
+text, 24 px at (32, 24), priority 5) instead of the help line
+(`challenge_battle_help`). Every refusal writes a `challenge:` line to the
+log. Checked against the story: the event battles cannot be run from
+anyway, no battle event (`battle_event_*`, `b_choice_event_check`: the
+enemies' choices) waits for an item, a Sub Tank or Hyper Mode, no script
+buys or equips for the player, and the shops sell no key item; so no rule
+makes the game unwinnable. Not covered: the vending machines (tokens,
+`vender_sys_*`) and the Force Metal Generator stay, both are no purchase
+with zenny and no Force Metal put on.
+
+Selection: `challenge_select` (`HostConfig::challengeSelect`, on by
+default, off in automated runs unless `--challenge`; also the fourth row of
+Hints and markers). The title's New Game (`title_task` mode 3, A on row 0)
+and a New Game+ request (`ngplus::title_start`, modes 1 and 3) go to title
+mode 12, a mode the game never uses, instead of `start_new_game`:
+`menu/challenge_select_manual.cpp` draws a window as the load recap's
+(`disp_panel`: the window at priority 6, its frame and the cursor's
+pulsing bar at 5, the text at 4: a lower number is drawn over a higher
+one), `title_draw` leaves the menu sprites out in that mode. Up/Down move
+(sound 0), A or Left/Right switch a rule (sound 1), A on Start or START
+calls `challenge::choose` and then `start_new_game` (which plays the
+game's start sound and takes the choice in `challenge::new_game`), then
+`ngplus::apply` for a New Game+, `challenge_party_start`, mode 5 as before;
+B (sound 2) goes back to mode 3. With the setting off mode 3 runs
+`start_new_game` as the original. The debug stage select's start has no
+window and no rules.
+
+Records: `save/challenges/saves.txt` holds "<place> <FNV-1a 64 of the
+master work area> <rules hex> <switched off hex>" per line for the places
+`quick`, `auto`, `card<N>`, kept as `save/equipsets/saves.txt` (the same
+hooks: `card_written` in `CARDWriteAsync`, `quick_saved` in the quick save
+writer, `loaded` in `randomizer_loaded` from `set_load_data`, `new_game`
+and `title` in `game.cpp`): a save of a challenge run replaces its place's
+line, a save without rules removes it unless its bytes are a recorded
+save's, a load looks its bytes up, the title clears. A game whose every
+rule was switched off still has a line (all switched off). At the
+defaults nothing is written. `--test-challenge HEX` gives every game of a
+run those rules (the debug boots too) without recording them.
+
+The Extras page Challenges (`menu/pause_ext_challenge_manual.cpp`, listed
+while `challenge::active()`: rules or rules switched off) shows each rule
+ON / OFF / Switched off; A on a rule that is on asks, A again calls
+`challenge::switch_off` (the bit moves to the switched-off mask, which the
+next save records); a rule that is off gives the buzzer: a rule is never
+switched on during a run. Checked 2026-12 (hidden runs, pictures in
+`build/w9_shots/challenge`): the window in English, French and German, B
+back to the title and Start (`a new game with the rules ...`); `--boot 4`
+battles with all rules: the menu with four grey entries and the note (also
+German and French), A on Run, the Z shortcut set by an AR
+byte write of `g_option21C5` to Item, Run (the game's message 16) and
+Hyper Mode, each back at the command input and the battle going on; the
+user's chapter 2 quick save with a hand-made record: the Sub Tank page,
+the Force Metal page ("Equip X Heart?" refused, the slot stays empty), an
+item shop's Buy (`--test-randomizer-shop`), the Extras page switching a
+rule off, a quick save (`quick ... 3E 01`) and a second process loading it
+with the rule still switched off; `--test-ngplus-join 1000:3` (Massimo's
+two starting Force Metals back in the stock).
+
 ## Game tab: Mettaur dispatch timers
 
 `platform/dispatch.cpp` draws the settings menu's Game tab (`kTabs` in
@@ -1960,10 +2055,11 @@ the page stays in the book and shows only its title and that note
 then the saves, then the settings, then what the player tracks and looks
 up: Next objective, Save slots, More options, Auto battle, Hints and
 markers, Checklist, Equipment sets, Statistics, Chapters and records,
-Mettaur dispatch, Force Metal recipes, Enemy lexicon, Achievements, and
-while the game in play is randomized the Randomizer (13 pages, 14 in a
-randomized game; before Save slots and Auto battle came in, 11 and 12 were
-checked 2026-12 with L/R
+Mettaur dispatch, Force Metal recipes, Enemy lexicon, Achievements, in a
+challenge run Challenges (see Challenge runs), and while the game in play
+is randomized the Randomizer (13 pages, 14 in a randomized game, one more
+in a challenge run; before Save slots and Auto battle came in, 11 and 12
+were checked 2026-12 with L/R
 through all of them both ways, the wrap from the last listed page to the
 first and back, in E, F and G). A page of its own file
 (`menu/pause_ext_<name>_manual.cpp` with a small header, or declared in
@@ -2106,7 +2202,7 @@ Options page (`subwin_config_menu`) with the port's settings, one
 row (`kOptions`: battle speed, text speed, enemy info, info for,
 encounters, difficulty; `kAutoOptions`: the auto battle's mode, its boss
 battles; `kHintOptions`: the dispatch notice, the load recap, the chest
-markers;
+markers, the Challenges window (`challenge_select`);
 each row: label, help,
 settings key, choices or an arrow value, get, step), the label at x 40 and
 a colon at 222; a row with few choices shows them side by side in the

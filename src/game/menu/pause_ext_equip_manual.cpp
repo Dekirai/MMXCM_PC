@@ -37,6 +37,7 @@
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "game/menu/menu.h"
+#include "platform/challenge.h"
 #include "platform/equip_sets.h"
 
 #include <algorithm>
@@ -64,6 +65,9 @@ u32 status(int id) { return kStatus + kStatusSize * static_cast<u32>(id); }
 s32 who(int id) { return mem<s32>(status(id) + kWho); }  // (what the equip checks take)
 int fm_slots(int id) { return std::clamp<int>(mem<s16>(status(id) + kFmSlots), 0, equip_sets::kFms); }
 bool fm_page() { return check_flag(kFlagFmPage) != 0; }
+// A challenge run without Force Metals (platform/challenge.h) puts none on: as the Force Metal page's
+// A, a set's Force Metals stay off (shown grey, counted as missing); the slots keep what they hold.
+bool fm_blocked() { return challenge::blocks(challenge::kNoForceMetals); }
 int party_count() { return std::clamp<int>(mem<u8>(kParty), 0, 7); }
 int party_id(int index) { return mem<u8>(kParty + 1u + static_cast<u32>(index)); }
 int party_index(int id) {
@@ -181,7 +185,13 @@ Plan plan(int id, const Set& set) {
     }
     plan_kind(now.sub, set.sub, equip_sets::kSubs, kInvSub, kInvSubCount, w, b_sub_wep_equip_check, p.ok + 1,
               p.clear + 1, p.missing, p.change);
-    if (fm_page()) {
+    if (fm_page() && fm_blocked()) {
+        for (int k = 0; k < equip_sets::kFms; ++k) {
+            p.ok[3 + k] = set.fm[k] <= 0 || set.fm[k] == now.fm[k];
+            if (!p.ok[3 + k]) ++p.missing;
+            p.fms[k] = now.fm[k];
+        }
+    } else if (fm_page()) {
         plan_kind(now.fm, set.fm, fm_slots(id), kInvFm, kInvFmCount, w, b_fm_equip_check, p.ok + 3, p.clear + 3,
                   p.missing, p.change);
         // (a slot whose item is missing keeps its Force Metal)
@@ -258,7 +268,7 @@ int apply(u8* w, int id, const Set& set, bool& changed) {
         }
     };
     kind(1, kSubs, 1, equip_sets::kSubs, equip_sets::kSubs, set.sub, p.ok + 1, p.clear + 1, kInvSub, kInvSubCount);
-    if (fm_page()) {
+    if (fm_page() && !fm_blocked()) {
         const Set before = current(id);
         kind(2, kFms, 0, fm_slots(id), equip_sets::kFms, set.fm, p.ok + 3, p.clear + 3, kInvFm, kInvFmCount);
         if (!(current(id) == before)) {
