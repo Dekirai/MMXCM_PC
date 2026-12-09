@@ -481,21 +481,19 @@ none of them changes how the game plays:
   options around it, `fast` and `instant` change the game's own timing: a
   page is complete sooner, so a recorded input plays differently.
 - Enemy info (`battle_info` = `off`, `hp`, `full`; off by default; also on
-  the field menu's Extras page More options): a small panel at the top left of a
-  battle, in the game's font and language, with one
-  entry per enemy: its name, a life energy bar (green, yellow below half,
-  red below a quarter) and the value, which moves towards a new value as
-  the party status panel's does. The value is the battle's own: the
-  difficulty's enemy life energy and the cheats (one-hit kills, the damage
-  percent: the damage numbers shown are what the bar loses) are in it.
-  `full` adds the elements that do not deal 100 % (`Fire 150%`, `Absorbs
-  Thunder`, ...) and the status effects the enemy is immune to, with the
+  the field menu's Extras page More options): a small row on the floor under
+  each enemy's feet, in the game's font: a short life energy bar (green,
+  yellow below half, red below a quarter) and the value, which moves towards
+  a new value as the party status panel's does. The value is the battle's
+  own: the difficulty's enemy life energy and the cheats (one-hit kills, the
+  damage percent: the damage numbers shown are what the bar loses) are in it.
+  `full` adds one small line below with the elements that do not deal 100 %
+  (`Fire 150%`, `Absorbs Thunder`, ...; nothing when all are normal), with the
   game's own words, but only for enemy types you have defeated at least
-  once (the enemy lexicon's count, Extras tab); the others show `???`.
-  The panel stays below the band of the battle messages, left of the
-  command navigator and above the party status panel (with many enemies
-  the last entries leave out their weak points so it fits), moves to the left screen edge with the party status
-  panel (`widescreen_hud=edges`, `16:9`), and is hidden whenever the game
+  once (the enemy lexicon's count); the others show `???`. Status immunities
+  are on the enemy lexicon's page in the Extras book. The rows stay below the
+  band of the battle messages and above the party status panel, follow the
+  enemies in every widescreen mode, and are hidden whenever the game
   hides its party status panel (cut scenes, victory, results) and while a
   battle menu, the analyzer, an Action Trigger or a Final Strike is on
   screen. Damage numbers and target marks are drawn over it.

@@ -2553,57 +2553,45 @@ timer use the top left (cockpit flag 8), and not while a task of
 `b_menu_task`, the three Z menus, `b_analyzer_task` / `b_z_analyzer_task`,
 `battle_result`, `pl00_act_trg` ... `pl09_act_trg` or `b_final_strike` is in
 the task list (the battle menus' window and help line cover the left side
-and the top). Each enemy unit (3..6: +0 bit 0
-present, +2 enemy id, +336 / +344 life energy and maximum) that is present
-and alive gets a small entry: a translucent `disp_panel` (prio 9), on one
-row the name (`namenemy` through `discord_presence::game_name` in
-`port_language()`, a `PortLine` at 12 px, 10 px when it does not fit beside
-the value) and the value right aligned at 12 px, below them a thin bar of
-84 px (track prio 8, fill prio 7: the colours of `disp_data`'s Weapon Energy,
-0x1FCB3A green, 0xE5DA12 yellow at half, 0xFF2B6C below a quarter). All
-entries share one width, only as wide as the widest name with its value
-beside it (the width of the maximum, so the panel does not move while the
-value counts down), the bar or a line of `full` needs, at most 176 px. The value moves
-towards the unit's life energy by 1/30 of the difference a frame
-(`disp_data`'s step) and starts over for a new enemy in the slot or after 2
-seconds without a draw. The unit's own values carry the difficulty
-(`difficulty_enemy_setup`) and the cheats (`cheat_damage_apply`, `--test-win`).
+and the top). Each enemy unit (3..6: +0 bit 0 present, +2 enemy id,
++336 / +344 life energy and maximum, +72..+80 position) that is present and
+alive gets a small row on the floor right under its feet: `b_get2d_adr` of
+its position (the game's marks and its own gauge during a Final Strike,
+`disp_fs`, use the mark point +84..+92 on the body), the row's top 6 below
+it, drawn untagged (`hud_edge(kHudNone)`, like the game's marks over the
+fighters, so it follows the 3D picture in every widescreen mode). The row:
+a faint `disp_panel` (prio 9), a 48 px bar (track prio 8, fill prio 7: the
+colours of `disp_data`'s Weapon Energy, 0x1FCB3A green, 0xE5DA12 yellow at
+half, 0xFF2B6C below a quarter) and the value beside it at 12 px (its room
+measured on the maximum, so nothing moves while the value counts down). No
+name: the game names the target itself. The value moves towards the unit's
+life energy by 1/30 of the difference a frame (`disp_data`'s step) and
+starts over for a new enemy in the slot or after 2 seconds without a draw.
+The unit's own values carry the difficulty (`difficulty_enemy_setup`) and
+the cheats (`cheat_damage_apply`, `--test-win`). A row stays between y 54
+(below the band of the enemy's action name) and 336 (above the party status
+panel, `disp_data` from y 345), and moves down past a row already placed
+there (two enemies one behind the other).
 
-`full` adds up to four lines per enemy from the lexicon's enemy table
-(`lexicon::resist`: fire, water, thunder at +108..+116, the status values at
-+120..+140): every element whose factor is not 100 % (`Fire 150%` orange
-above 100, cyan below, grey at 0 %, green "Absorbs Water" / "Absorbe : Eau"
-/ "Absorbiert Wasser" at -100 %; "All elements normal" / "Éléments : dégâts
-normaux" / "Alle Elemente normal" when none) and the status effects at 10
-("Immune: Freeze, Berserk"; all six: "Immune to status effects"), wrapped at
-the panel's 168 px in the 12 px font. The element and status words are the game's (`namcap`
-9..11 Fire / Water / Thunder, 12 DOA, 13 Berserk, 14 Blind, 15 Freeze, 16
-Bind, 17 Virus in English; Feu / Eau / Foudre, Cp fatal, Furie, Cécité, Gel,
-Attache; Feuer / Wasser / Donner, DOA, Hass, Blind, Frost, Binden), the rest
-our own (Absorbs / Absorbe : / Absorbiert, Immune / Insensible / Immun). The
-first build checks the words that are never wrapped in all three languages
-against the 168 px (`battle info: its fixed words up to N px of 168` in
-`mmxcm.log`, a warning for one that is wider). Enemy types with no defeat
-in `save/lexicon.json` (`lexicon::defeated`) show "???"; the lines are
-built once per enemy, language and known state.
+`full` adds one line centred below the bar from the lexicon's enemy table
+(`lexicon::resist`, fire, water, thunder at +108..+116): the elements whose
+factor is not 100 % (`Fire 150%` orange above 100, cyan below, grey at 0 %,
+green "Absorbs Water" / "Absorbe : Eau" / "Absorbiert Wasser" at -100 %),
+nothing when all are normal. The status immunities are left to the enemy
+lexicon's page: under every enemy they were too much. The element words are
+the game's (`namcap` 9..11 Fire / Water / Thunder; Feu / Eau / Foudre;
+Feuer / Wasser / Donner), "Absorbs" / "Absorbe :" / "Absorbiert" our own.
+The first build checks the longest line in all three languages against
+200 px (`battle info: its longest line N px of 200` in `mmxcm.log`). Enemy
+types with no defeat in `save/lexicon.json` (`lexicon::defeated`) show
+"???"; the line is built once per enemy, language and known state.
 
-Placement, in the 640x448 picture: x 16..at most 192 from y 58, below the band of
-battle messages (y 20..50, full width) and left of the command navigator
-(x 233.. at y 28..87), tagged `hud_edge(kHudLeft)` like the party status
-panel, so `widescreen_hud=edges` / `16:9` move it out with that panel and
-`center` keeps it in the 4:3 centre. The panel ends at y 336 at the
-latest, above the party status panel (`disp_data` starts at y 345): an entry
-takes 22 pixels plus 13 x lines + 1 with `full`, and 3 between two; while
-the whole panel would end below 336, entries give up all their lines from
-the last one up (four enemies without lines end at y 155; three with
-`full` and 3, 1, 2 lines end at y 211; four with 3 lines each end at y 315,
-four with 4 lines each would reach y 367). The
-battle menu's window (x 24..210, y 90..270) and
-its help line (y 20..50) would overlap, hence the task check. Priorities 7..9 are behind the game's HUD
-(3..6), the damage numbers (`damage_mess_disp`: 1..3) and the target marks.
-At most 9 commands per enemy, and none once the frame has used 480 of the
-576 commands (`g_cmdCount`, 0x805ABBD0): `alloc_cmd` would reuse its last
-command for the game's own draws after that.
+The battle menu's window (x 24..210, y 90..270) and its help line (y
+20..50) would overlap, hence the task check. Priorities 7..9 are behind the
+game's HUD (3..6), the damage numbers (`damage_mess_disp`: 1..3) and the
+target marks. At most 5 commands per enemy, and none once the frame has
+used 480 of the 576 commands (`g_cmdCount`, 0x805ABBD0): `alloc_cmd` would
+reuse its last command for the game's own draws after that.
 
 ## Cheats
 

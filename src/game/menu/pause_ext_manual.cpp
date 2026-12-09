@@ -287,8 +287,8 @@ const PortText kHelpBattle{{"How fast battles run. Action Triggers stay at 1x.",
 const PortText kHelpText{{"How fast message windows write their text.", "Vitesse d'écriture des messages.",
                           "Wie schnell Nachrichten geschrieben werden."},
                          592};
-const PortText kHelpInfo{{"Shown at the top left during battles.", "Affichées en haut à gauche en combat.",
-                          "Wird im Kampf oben links angezeigt."},
+const PortText kHelpInfo{{"Shown under each enemy in battles.", "Affichées sous chaque ennemi en combat.",
+                          "Im Kampf unter jedem Gegner angezeigt."},
                          592};
 // (battle_info=full shows ??? for enemy types never defeated: the enemy lexicon's count)
 const PortText kHelpInfoFull{{"Weak points: only enemies defeated before.",

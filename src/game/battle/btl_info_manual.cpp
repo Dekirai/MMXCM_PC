@@ -4,30 +4,26 @@
 // draws exactly as without it.
 //
 // What it shows, per enemy unit that is present and alive (units 3..6 of the battle work, 43896 bytes
-// each: +0 bit 0 present, +2 enemy id, +336 life energy, +344 its maximum): the enemy's name from the
-// game's namenemy dictionary in the game language, a life energy bar and the value. The values are the
-// unit's own, so the difficulty (difficulty_enemy_setup scaled both when the enemy was set up) and the
-// cheats (one-hit kills, --test-win) are in them, and the damage numbers the game shows (after the damage
-// cheat) are what the bar loses. Like the party status panel (disp_data) the value moves towards the unit's
-// life energy by 1/30 of the difference a frame. battle_info=full adds the enemy table's elements (fire,
-// water, thunder: the factor of b_get_atr_d_atr when it is not 100 %) and the status effects it is immune
-// to (virus ... DOA at 10), with the game's own words (namcap), but only for enemy types the enemy lexicon
+// each: +0 bit 0 present, +2 enemy id, +336 life energy, +344 its maximum, +72..+80 its position and
+// +84..+92 the offset of its mark point): a small row on the floor right under the enemy's feet
+// (b_get2d_adr of its position; the game's marks and its own gauge during a Final Strike, disp_fs, use the
+// mark point on the body): a short life energy bar and the value beside it. The values are the unit's own, so the difficulty (difficulty_enemy_setup
+// scaled both when the enemy was set up) and the cheats (one-hit kills, --test-win) are in them, and the
+// damage numbers the game shows (after the damage cheat) are what the bar loses. Like the party status
+// panel (disp_data) the value moves towards the unit's life energy by 1/30 of the difference a frame.
+// battle_info=full adds one line below: the elements whose factor (b_get_atr_d_atr) is not 100 %, with
+// the game's own words (namcap), nothing when all are normal, but only for enemy types the enemy lexicon
 // counts as defeated at least once (lexicon::defeated); the others show "???", so nothing is given away
 // that the player has not fought yet.
 //
-// Where: the top left of the 4:3 picture (x 16..at most 192 from y 58), below the band of the enemy's action name
-// (y 20..50) and left of the command navigator (x 233.. at y 28..87), tagged for the left screen edge like
-// the party status panel (hud_edge: widescreen_hud=edges and 16:9 move it out with that panel, center keeps
-// it in the 4:3 centre), ending above the party status panel (y 336; with full, entries give up their
-// lines from the last one up until the panel fits). Kept small: one 22 px row per enemy (name and value in
-// the 12 px font on one line, a thin 84 px bar below), full's lines in the same font; all entries share
-// one width, only as wide as the widest name with its value (or a line of full) needs. Shown only while the game shows its party status panel (cockpit flag 1 and the
-// battle's HUD bit +614600 & 4), and not while a battle menu (b_menu_task and the Z menus: the item list
-// and its help line cover the left side and the top), the analyzer, an Action Trigger, a Final Strike
-// (its counters and timer use the top left: cockpit flag 8) or the results are on screen. Priorities 7..9:
-// behind the game's HUD (3..6), the damage numbers (damage_mess_disp: 1..3) and the target marks, so a
-// number that rises over the panel stays readable. Draw commands: at most about 9 per enemy, and none
-// once the frame has used 480 of the 576 the game has (alloc_cmd reuses the last one after that).
+// Where: under each enemy on the 3D picture (untagged, like the game's marks over the fighters), kept
+// between y 54 (below the band of the enemy's action name) and 336 (above the party status panel), and
+// moved down past a row already placed there (two enemies one behind the other). Shown only while the
+// game shows its party status panel (cockpit flag 1 and the battle's HUD bit +614600 & 4), and not while a
+// battle menu (b_menu_task and the Z menus), the analyzer, an Action Trigger, a Final Strike (cockpit
+// flag 8) or the results are on screen. Priorities 7..9: behind the game's HUD (3..6), the damage numbers
+// (damage_mess_disp: 1..3) and the target marks. Draw commands: at most 5 per enemy, and none once the
+// frame has used 480 of the 576 the game has (alloc_cmd reuses the last one after that).
 #include "game/battle/battle.h"
 #include "game/battle/battle_manual.h"
 
@@ -58,40 +54,32 @@ constexpr u32 kTaskPoolEnd = kTaskPool + 256u * sizeof(task_st);
 constexpr u32 kCmdCount = 0x805ABBD0u;      // gclib.cpp g_cmdCount
 constexpr int kCmdBudget = 480;
 
-constexpr s16 kX = 16, kY = 58, kW = 176;  // 640x448 picture, left edge
-constexpr s16 kGap = 3;                     // between two entries
-constexpr int kBottom = 336;                // the panel's end: the party status panel starts at y 345
-constexpr s16 kFont = 12;                   // the size of every text of the panel
-constexpr s16 kNameFontSmall = 10;          // a name that does not fit beside the value
-constexpr s16 kHead = 22;                   // an entry's first row: name and value, the bar below
-constexpr s16 kLine = 13;                   // one line of battle_info=full
-constexpr s32 kRoom = kW - 8;               // the widest the inside gets (full's lines wrap at it)
-constexpr s32 kBar = 84;                    // the life energy bar's length
-constexpr s32 kNameGap = 8;                 // between the name and the value
+constexpr s32 kTop = 54;                    // below the band of the enemy's action name (y 20..50)
+constexpr s32 kBottom = 336;                // above the party status panel (it starts at y 345)
+constexpr s32 kBelow = 6;                   // the row's top below the enemy's feet
+constexpr s16 kFont = 12;                   // the size of every text
+constexpr s32 kRow = 12;                    // the bar and the value
+constexpr s32 kLine = 13;                   // full's line below them
+constexpr s32 kBar = 48;                    // the life energy bar's length
+constexpr s32 kValueGap = 4;                // between the bar and the value
+constexpr s32 kRoom = 200;                  // the widest full's line gets
 constexpr s16 kPrioBack = 9, kPrioTrack = 8, kPrioFront = 7;
 constexpr u32 kBackColor = 0x00081C80u;     // dark blue, translucent
 constexpr u32 kTrackColor = 0x26324CFFu;  // the bar's empty part
 constexpr u32 kGreen = 0x1FCB3AFFu, kYellow = 0xE5DA12FFu, kRed = 0xFF2B6CFFu;  // disp_data's Weapon Energy
 
-// The game's own words for the elements and the status effects: entries of the namcap dictionary
-// (common{E,F,G}.arc; 9 Fire, 10 Water, 11 Thunder, 12 DOA, 13 Berserk, 14 Blind, 15 Freeze, 16 Bind,
-// 17 Virus), in the enemy table's order (fire, water, thunder; virus, bind, freeze, berserk, blind, DOA).
+// The game's own words for the elements: entries of the namcap dictionary (common{E,F,G}.arc; 9 Fire,
+// 10 Water, 11 Thunder), in the enemy table's order.
 const int kElementCaption[3] = {9, 10, 11};
-const int kStatusCaption[6] = {17, 16, 15, 13, 14, 12};
 
 // The port's own words, one per game language (English, French, German).
 struct Words {
     const char* text[3];
 };
 const Words kAbsorbs = {{"Absorbs", "Absorbe :", "Absorbiert"}};  // (before the element: "Absorbs Water")
-const Words kNeutral = {{"All elements normal", "Éléments : dégâts normaux", "Alle Elemente normal"}};
-const Words kImmune = {{"Immune:", "Insensible :", "Immun:"}};
-const Words kImmuneAll = {{"Immune to status effects", "Insensible aux altérations", "Immun gegen Statuseffekte"}};
 const Words kUnknown = {{"???", "???", "???"}};
 // The game's words (namcap) as fallbacks while the dictionaries cannot be read.
 const Words kElement[3] = {{{"Fire", "Feu", "Feuer"}}, {{"Water", "Eau", "Wasser"}}, {{"Thunder", "Foudre", "Donner"}}};
-const Words kStatus[6] = {{{"Virus", "Virus", "Virus"}},  {{"Bind", "Attache", "Binden"}}, {{"Freeze", "Gel", "Frost"}},
-                          {{"Berserk", "Furie", "Hass"}}, {{"Blind", "Cécité", "Blind"}},  {{"DOA", "Cp fatal", "DOA"}}};
 
 const char* word(const Words& w, int lang) { return w.text[std::clamp(lang, 0, 2)]; }
 
@@ -105,26 +93,24 @@ s32 text_width(const std::string& utf8) {
     return codes_width(c.data(), static_cast<s32>(c.size()), kFont);
 }
 
-// The lines below the bar for enemy `id` in language `lang` (battle_info=full), wrapped to the panel.
+// The line below the bar for enemy `id` in language `lang` (battle_info=full): the elements whose factor
+// is not 100 %, nothing when all are normal, "???" for an enemy type not defeated yet. (The status
+// immunities are on the enemy lexicon's page; under every enemy they were too much.)
 std::vector<std::string> build_lines(int id, int lang) {
     std::vector<std::string> lines;
-    const s32 room = kRoom;
-    // (once: the words that are never wrapped fit the panel in every language)
+    // (once: the longest line fits in every language)
     static bool checked = false;
     if (!checked) {
         checked = true;
         s32 widest = 0;
         for (int l = 0; l < 3; ++l) {
-            std::vector<std::string> fixed = {word(kNeutral, l), word(kImmuneAll, l)};
+            std::string all;
             for (int k = 0; k < 3; ++k)
-                fixed.push_back(std::string(word(kAbsorbs, l)) + " " + caption(kElementCaption[k], kElement[k], l));
-            for (const std::string& f : fixed) {
-                const s32 w = text_width(f);
-                widest = std::max(widest, w);
-                if (w > room) log_warn("battle info: \"%s\" is %d px, the panel has %d", f.c_str(), w, room);
-            }
+                all += (k ? "  " : "") + std::string(word(kAbsorbs, l)) + " " + caption(kElementCaption[k], kElement[k], l);
+            widest = std::max(widest, text_width(all));
         }
-        log_info("battle info: its fixed words up to %d px of %d", widest, room);
+        if (widest > kRoom) log_warn("battle info: the longest line is %d px, the room %d", widest, kRoom);
+        log_info("battle info: its longest line %d px of %d", widest, kRoom);
     }
     if (lexicon::defeated(id) <= 0) {
         lines.push_back(std::string("{c7}") + word(kUnknown, lang) + "{/c}");
@@ -135,41 +121,18 @@ std::vector<std::string> build_lines(int id, int lang) {
         lines.push_back(std::string("{c7}") + word(kUnknown, lang) + "{/c}");
         return lines;
     }
-    const auto flow = [&](const std::vector<std::string>& tokens, const char* sep) {
-        std::string line;
-        for (const std::string& t : tokens) {
-            const std::string next = line.empty() ? t : line + sep + t;
-            if (!line.empty() && text_width(next) > room) {
-                lines.push_back(line);
-                line = t;
-            } else {
-                line = next;
-            }
-        }
-        if (!line.empty()) lines.push_back(line);
-    };
-    std::vector<std::string> el;
+    std::string line;
     for (int k = 0; k < 3; ++k) {
         const int pct = lexicon::element_percent(r.element[k]);
         if (pct == 100) continue;
         const std::string name = caption(kElementCaption[k], kElement[k], lang);
-        if (pct < 0) el.push_back("{c5}" + std::string(word(kAbsorbs, lang)) + " " + name + "{/c}");
-        else if (pct == 0) el.push_back("{c7}" + name + " 0%{/c}");
-        else el.push_back((pct > 100 ? "{c2}" : "{c4}") + name + " " + std::to_string(pct) + "%{/c}");
+        std::string t;
+        if (pct < 0) t = "{c5}" + std::string(word(kAbsorbs, lang)) + " " + name + "{/c}";
+        else if (pct == 0) t = "{c7}" + name + " 0%{/c}";
+        else t = (pct > 100 ? "{c2}" : "{c4}") + name + " " + std::to_string(pct) + "%{/c}";
+        line += (line.empty() ? "" : "  ") + t;
     }
-    if (el.empty()) el.push_back(word(kNeutral, lang));
-    flow(el, "  ");
-    std::vector<std::string> st;
-    for (int k = 0; k < 6; ++k)
-        if (r.status[k] >= 10) st.push_back(caption(kStatusCaption[k], kStatus[k], lang));
-    if (st.size() == 6) {
-        lines.push_back(std::string("{c7}") + word(kImmuneAll, lang) + "{/c}");
-    } else if (!st.empty()) {
-        std::vector<std::string> tokens;
-        tokens.push_back(std::string("{c7}") + word(kImmune, lang) + "{/c} " + st[0]);
-        for (size_t i = 1; i < st.size(); ++i) tokens.back() += ",", tokens.push_back(st[i]);
-        flow(tokens, " ");
-    }
+    if (!line.empty()) lines.push_back(line);
     return lines;
 }
 
@@ -187,14 +150,12 @@ const std::vector<std::string>& lines_of(int id, int lang) {
 }
 
 struct Slot {
-    int id = -1, lang = -1;
+    int id = -1;
     s32 shown = 0;
     u32 frame = 0;  // host frame of the last draw
-    PortLine name, value;
-    PortLine line[4];
-    s32 max = -1;       // the maximum valueWidth was measured for
-    s32 valueWidth = 0;  // width of the maximum (the value never gets wider, so the panel does not jump)
-    s16 nameSize = kFont;
+    PortLine value, line;
+    s32 max = -1;        // the maximum valueWidth was measured for
+    s32 valueWidth = 0;  // width of the maximum (the value never gets wider, so the row does not move)
 };
 Slot g_slots[4];
 
@@ -227,43 +188,27 @@ void battle_info_draw(u32 cockpitFlags) {
 
     const int lang = port_language();
     const u32 now = host_frame_count();
-    // the enemies shown and, with full, their lines: as many as fit above the party status panel (from
-    // the last entry up, an entry gives up all its lines until the panel ends at kBottom; four entries
-    // without lines end at y 155)
-    struct Shown {
-        int slot, id, lines;
+    struct Box {
+        s32 x0, y0, x1, y1;
     };
-    Shown list[4];
-    int count = 0, bottom = kY - kGap;
-    const auto height = [](int lines) { return kHead + (lines ? kLine * lines + 1 : 0); };
+    Box placed[4];
+    int placedCount = 0;
+    const s32 edge = hud_edge(kHudNone);  // (over the enemies: follows the 3D picture like the game's marks)
     for (int i = 0; i < 4; ++i) {
+        if (mem<u16>(kCmdCount) + 5 > kCmdBudget) break;
         const u32 u = work + kUnitSize * static_cast<u32>(3 + i);
         const int id = mem<s16>(u + 2);
-        if (!(mem<u16>(u) & 1) || mem<s32>(u + 336) <= 0 || mem<s32>(u + 344) <= 0 || id < 0) continue;
-        const int lines = mode >= 2 ? std::min<int>(static_cast<int>(lines_of(id, lang).size()), 4) : 0;
-        list[count++] = {i, id, lines};
-        bottom += kGap + height(lines);
-    }
-    for (int k = count - 1; k >= 0 && bottom > kBottom; --k) {
-        bottom -= height(list[k].lines) - kHead;
-        list[k].lines = 0;
-    }
-
-    // the slots: names, values and lines of this frame
-    for (int k = 0; k < count; ++k) {
-        const int i = list[k].slot, id = list[k].id;
-        const u32 u = work + kUnitSize * static_cast<u32>(3 + i);
         const s32 life = mem<s32>(u + 336), max = mem<s32>(u + 344);
+        if (!(mem<u16>(u) & 1) || life <= 0 || max <= 0 || id < 0) continue;
+        // the enemy's feet on the screen: its position (+72..+80, without the offset of the mark point the
+        // game's marks and disp_fs's gauge use, which is on the body)
+        f32 sx = 0.0f, sy = 0.0f;
+        if (!b_get2d_adr(mem<f32>(u + 72), mem<f32>(u + 76), mem<f32>(u + 80), &sx, &sy)) continue;
+
         Slot& s = g_slots[i];
         // a new enemy in the slot (or the first frame after a while): the value starts where it is
-        if (s.id != id || s.lang != lang || now - s.frame > 120 || s.shown > max) {
-            if (s.id != id || s.lang != lang) {
-                std::string n = discord_presence::game_name(discord_presence::NameList::kEnemies, id, lang);
-                if (n.empty()) n = discord_presence::game_name(discord_presence::NameList::kEnemies, id, 0);
-                s.name.set(n.empty() ? "???" : n);
-            }
+        if (s.id != id || now - s.frame > 120 || s.shown > max) {
             s.id = id;
-            s.lang = lang;
             s.shown = life;
         }
         s.frame = now;
@@ -277,45 +222,46 @@ void battle_info_draw(u32 cockpitFlags) {
             s.max = max;
             s.valueWidth = text_width(std::to_string(max));
         }
-        const int lines = list[k].lines;
-        if (lines) {
+        const std::string* line = nullptr;
+        if (mode >= 2) {
             const std::vector<std::string>& l = lines_of(id, lang);
-            for (int j = 0; j < lines; ++j) s.line[j].set(l[static_cast<size_t>(j)]);
+            if (!l.empty()) line = &l[0];
         }
-    }
+        if (line) s.line.set(*line);
+        const s32 lineWidth = line ? codes_width(s.line.codes, s.line.count, kFont) : 0;
 
-    // one width for all entries, as narrow as they allow: the widest name with its value beside it (a
-    // name too long for the room beside the value takes the smaller size), the bar, full's lines
-    s32 inner = kBar;
-    for (int k = 0; k < count; ++k) {
-        Slot& s = g_slots[list[k].slot];
-        const s32 beside = kRoom - kNameGap - s.valueWidth;
-        s.nameSize = codes_width(s.name.codes, s.name.count, kFont) <= beside ? kFont : kNameFontSmall;
-        inner = std::max(inner, codes_width(s.name.codes, s.name.count, s.nameSize) + kNameGap + s.valueWidth);
-        for (int j = 0; j < list[k].lines; ++j) inner = std::max(inner, codes_width(s.line[j].codes, s.line[j].count, kFont));
-    }
-    const s16 w = static_cast<s16>(std::min<s32>(inner, kRoom) + 8);
+        // a row centred under the enemy's feet: the short bar, the value
+        // beside it, full's line below; kept inside the picture and off the party status panel, and moved
+        // down past an entry already placed there (two enemies one behind the other)
+        const s32 w = kBar + kValueGap + s.valueWidth;
+        const s32 h = kRow + (line ? kLine : 0);
+        s32 x0 = static_cast<s32>(sx) - w / 2;
+        s32 y0 = std::clamp(static_cast<s32>(sy) + kBelow, kTop, kBottom - h);
+        for (int pass = 0; pass < 4; ++pass) {
+            bool moved = false;
+            for (int k = 0; k < placedCount; ++k) {
+                const Box& b = placed[k];
+                const s32 lx0 = std::min(x0, x0 + w / 2 - lineWidth / 2), lx1 = std::max(x0 + w, x0 + w / 2 + lineWidth / 2);
+                if (lx0 < b.x1 && lx1 > b.x0 && y0 < b.y1 && y0 + h > b.y0) {
+                    y0 = b.y1 + 2;
+                    moved = true;
+                }
+            }
+            if (!moved) break;
+        }
+        placed[placedCount++] = {std::min(x0, x0 + w / 2 - lineWidth / 2), y0, std::max(x0 + w, x0 + w / 2 + lineWidth / 2),
+                                 y0 + h};
 
-    const s32 edge = hud_edge(kHudLeft);
-    s16 y = kY;
-    for (int k = 0; k < count; ++k) {
-        if (mem<u16>(kCmdCount) >= kCmdBudget) break;
-        const Slot& s = g_slots[list[k].slot];
-        const s32 max = s.max;
-        const int lines = list[k].lines;
-        const s16 h = static_cast<s16>(height(lines));
-        disp_panel(kX, y, kX + w, y + h, kBackColor, 18, kPrioBack);
-        // the name left, the value right on the same row, the short bar below the name
-        disp_port_line(kX + 4, y + 2, s.name, 0, kPrioFront, s.nameSize);
-        const s16 textColor = s.shown * 4 <= max ? 2 : s.shown * 2 <= max ? 1 : 0;
-        disp_port_line(kX + w - 4, y + 2, s.value, textColor, kPrioFront, kFont, TextAlign::kRight);
-        disp_panel(kX + 3, y + 15, kX + 5 + kBar, y + 20, kTrackColor, 18, kPrioTrack);
-        const s32 fill = static_cast<s32>(static_cast<s64>(kBar) * std::clamp(s.shown, 0, max) / max);
+        const s16 X = static_cast<s16>(x0), Y = static_cast<s16>(y0);
+        disp_panel(X - 2, Y - 1, static_cast<s16>(X + w + 2), static_cast<s16>(Y + kRow), kBackColor, 18, kPrioBack);
+        disp_panel(X, Y + 4, static_cast<s16>(X + kBar), Y + 9, kTrackColor, 18, kPrioTrack);
+        const s32 fill = static_cast<s32>(static_cast<s64>(kBar - 2) * std::clamp(s.shown, 0, max) / max);
         const u32 color = s.shown * 4 <= max ? kRed : s.shown * 2 <= max ? kYellow : kGreen;
-        if (fill > 0) disp_panel(kX + 4, y + 16, static_cast<s16>(kX + 4 + fill), y + 19, color, 18, kPrioFront);
-        for (int j = 0; j < lines; ++j)
-            disp_port_line(kX + 4, static_cast<s16>(y + kHead + kLine * j), s.line[j], 0, kPrioFront, kFont);
-        y = static_cast<s16>(y + h + kGap);
+        if (fill > 0) disp_panel(X + 1, Y + 5, static_cast<s16>(X + 1 + fill), Y + 8, color, 18, kPrioFront);
+        const s16 textColor = s.shown * 4 <= max ? 2 : s.shown * 2 <= max ? 1 : 0;
+        disp_port_line(static_cast<s16>(X + w), Y, s.value, textColor, kPrioFront, kFont, TextAlign::kRight);
+        if (line) disp_port_line(static_cast<s16>(X + w / 2), static_cast<s16>(Y + kRow), s.line, 0, kPrioFront, kFont,
+                                 TextAlign::kCenter);
     }
     hud_edge(edge);
 }

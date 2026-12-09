@@ -777,12 +777,12 @@ void draw_gameplay() {
         row("Text speed", textTip);
         static const char* const textSpeeds[] = {"Normal (game option)", "Fast", "Instant"};
         if (combo("##textspeed", c.textSpeed, textSpeeds, 3, textTip)) settings::changed("text_speed");
-        const char* infoTip = "Enemy information at the top left of a battle, in the game's font and language. Life "
-                              "energy: a bar and the value per enemy, as the battle counts it (difficulty and "
-                              "cheats included). With weak points: also the elements that hurt it more or less and "
-                              "the status effects it is immune to, once you have defeated that enemy type at least "
-                              "once (the enemy lexicon's count); others show ???. Hidden while a battle menu, an "
-                              "Action Trigger, a Final Strike or the results are on screen.";
+        const char* infoTip = "Enemy information in a small row under each enemy, in the game's font. Life "
+                              "energy: a short bar and the value, as the battle counts it (difficulty and "
+                              "cheats included). With weak points: also the elements that hurt it more or less, "
+                              "once you have defeated that enemy type at least once (the enemy lexicon's count); "
+                              "others show ???. Hidden while a battle menu, an Action Trigger, a Final Strike or "
+                              "the results are on screen.";
         row("Enemy info", infoTip);
         static const char* const infoModes[] = {"Off", "Life energy", "Life energy and weak points"};
         if (combo("##battleinfo", c.battleInfo, infoModes, 3, infoTip)) settings::changed("battle_info");
