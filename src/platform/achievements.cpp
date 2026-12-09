@@ -1489,6 +1489,28 @@ Summary summary() {
     return r;
 }
 
+int count() { return kDefCount; }
+
+Info info(int index) {
+    Info r;
+    if (index < 0 || index >= kDefCount) return r;
+    const Def& d = kDefs[index];
+    r.id = d.id;
+    r.title = d.title;
+    r.description = d.desc;
+    r.lockedText = d.locked;
+    if (d.metric == Metric::kBoss && std::strstr(d.desc, "%s")) r.bossBattle = kBosses[d.value].nameBattle;
+    r.hidden = d.hidden;
+    r.progress = d.progress && !d.hidden;
+    r.hours = d.metric == Metric::kPlayHours;
+    r.easierBlocks = d.metric == Metric::kFlawlessBoss || d.metric == Metric::kFastBoss ||
+                     d.metric == Metric::kRushFirst || d.metric == Metric::kRushFinish ||
+                     d.metric == Metric::kRushFull || d.metric == Metric::kRushIron;
+    r.unlocked = g_unlocked[index];
+    if (r.progress) measure(d, r.value, r.target);
+    return r;
+}
+
 std::string unlocked_list() {
     std::string s;
     for (int i = 0; i < kDefCount; ++i)

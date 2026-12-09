@@ -458,5 +458,8 @@ std::string stage_name(int stage) {
 }
 
 std::string event_boss(int battle) { return boss_name(names_for(0), 0x10000000 | battle); }
+std::string event_boss(int battle, int lang) {
+    return boss_name(names_for(lang >= 0 && lang <= 2 ? lang : 0), 0x10000000 | battle);
+}
 
 }  // namespace discord_presence

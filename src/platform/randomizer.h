@@ -16,6 +16,7 @@
 #include "common/types.h"
 
 #include <string>
+#include <vector>
 
 namespace randomizer {
 
@@ -83,6 +84,17 @@ std::string spoiler_path();
 // Drop `slot` (0, 1) of enemy `id` in the game in play (the enemy lexicon): false when that game's
 // drops are not randomized; otherwise true with its item code.
 bool active_drop(int id, int slot, s32& item);
+// The field menu's Extras page "Randomizer" (game/menu/pause_ext_randomizer_manual.cpp): the treasure
+// boxes of the game in play whose contents the randomizer shuffles, and which of them were opened
+// (the box's own flag is set). Item codes as the tables hold them; the page names them in the game
+// language. Empty while no randomized game runs or its treasure boxes are unchanged.
+struct OpenedBox {
+    int stage = 0, area = 0, chapter = 0;
+    s32 item = 0;      // what it held in this game
+    s32 original = 0;  // what it holds in the original game
+};
+int boxes_shuffled();
+std::vector<OpenedBox> boxes_opened();
 
 // --test-randomizer-ui (host.cpp): step `step` of the Extras section's test (presets, custom
 // options, the flags pasted back, the spoiler view); the log names each result.

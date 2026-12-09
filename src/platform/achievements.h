@@ -91,6 +91,25 @@ struct Summary {
 };
 Summary summary();
 
+// The field menu's Extras page of achievements (game/menu/pause_ext_achievements_manual.cpp): every
+// achievement in the F1 list's order, read only. Texts are the English ones (the page has its own
+// French and German, found by id); a boss's name is not part of them (bossBattle names it).
+struct Info {
+    const char* id = "";
+    const char* title = "";
+    const char* description = "";      // once unlocked; "%s": the boss of bossBattle
+    const char* lockedText = nullptr;  // the description while locked (no boss name), null: description
+    int bossBattle = 0;                // the event battle whose boss the description names (0: none)
+    bool hidden = false;               // its title and description show only once unlocked
+    bool progress = false;             // while locked: value of target (F1 shows a progress bar)
+    bool hours = false;                // value and target are hours of play
+    bool easierBlocks = false;         // fights easier than Normal never unlock it (flawless / fast boss, boss rush)
+    std::string unlocked;              // when it unlocked ("2026-11-27 14:03"), empty: locked
+    double value = 0, target = 1;
+};
+int count();
+Info info(int index);
+
 // --test-achievements: the achievement ids unlocked so far (test log).
 std::string unlocked_list();
 

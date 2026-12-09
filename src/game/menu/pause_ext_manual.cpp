@@ -15,8 +15,9 @@
 // checklist's area), Y closes the menu (unless the page owns Y: the equipment sets store with it),
 // and the sounds are the game's (cockpit plays +40).
 //
-// Extras is a book of pages (kPages): L and R turn the pages (the cursor sound), the bottom band
-// shows "{L}/{R}: Page 2/10", and the page shown is kept while the program runs, so the book opens
+// Extras is a book of pages (kPages): L and R turn the pages (the cursor sound; a page that is not
+// listed now is skipped: the randomizer outside a randomized game), the bottom band shows
+// "{L}/{R}: Page 2/11", and the page shown is kept while the program runs, so the book opens
 // where it was left; the first page is the story's next objective (objective_manual.cpp). A page that is not available yet (the Mettaur dispatch before chapter 4, the
 // Force Metal recipes before the generator) stays in the book and shows a short note instead.
 //
@@ -34,8 +35,10 @@
 #include "game/game.h"
 #include "game/mdlware.h"
 #include "game/memory.h"
+#include "game/menu/pause_ext_achievements_manual.h"
 #include "game/menu/pause_ext_equip_manual.h"
 #include "game/menu/pause_ext_lexicon_manual.h"
+#include "game/menu/pause_ext_randomizer_manual.h"
 #include "game/port_text.h"
 #include "platform/achievements.h"
 #include "platform/difficulty.h"
@@ -121,6 +124,7 @@ struct Page {
     void (*leave)();                 // the page is left (another page, the list, the menu closes); may be null
     bool ownsY = false;              // Y is the page's (the equipment sets store with it), not the book's close
     bool (*back)() = nullptr;        // B: the page's own step back first (true: taken, a details view); may be null
+    bool (*listed)() = nullptr;      // the page is in the book now (the randomizer: a randomized game); null: always
 };
 
 constexpr s16 kBarX = 23, kBarY = 65, kBarStep = 37;  // opt_w00 bars (pattern 622, 592x32), as the Options page
@@ -1003,15 +1007,31 @@ const Page kPages[] = {
     {&kHintsTitle, hints_draw, hints_input, nullptr, options_leave},
     {&kStatTitle, stats_draw, nullptr, nullptr, nullptr},
     {&kRecordTitle, records_draw, nullptr, nullptr, nullptr},
+    {&kAchievementsTitle, achievements_page_draw, achievements_page_input, nullptr,
+     nullptr},  // pause_ext_achievements_manual.cpp
     {&kLexiconTitle, lexicon_page_draw, lexicon_page_input, lexicon_page_closed, lexicon_page_leave, false,
      lexicon_page_back},  // pause_ext_lexicon_manual.cpp
     {&kDispatchTitle, dispatch_draw, nullptr, dispatch_closed, nullptr},
     {&kFmTitle, fm_draw, fm_input, fm_closed, nullptr},
     {&checklist_title(), checklist_draw, checklist_input, nullptr, checklist_leave, false, checklist_back},
+    {&kRandomizerTitle, randomizer_page_draw, randomizer_page_input, nullptr, randomizer_page_leave, false,
+     randomizer_page_back, randomizer_page_listed},  // pause_ext_randomizer_manual.cpp
 };
 constexpr int kPageCount = static_cast<int>(sizeof(kPages) / sizeof(kPages[0]));
 
-PortLine g_pageLine;  // "{L}/{R}: Page 2/10"
+PortLine g_pageLine;  // "{L}/{R}: Page 2/11"
+
+bool page_listed(int p) { return !kPages[p].listed || kPages[p].listed(); }
+
+// The next page in the book from `p` in direction `dir` (+1 / -1), wrapping, skipping pages not
+// listed now (the first page always is).
+int next_page(int p, int dir) {
+    for (int i = 0; i < kPageCount; ++i) {
+        p = (p + dir + kPageCount) % kPageCount;
+        if (page_listed(p)) return p;
+    }
+    return 0;
+}
 
 // The entries the game's list shows: 7 plus the four that story flags add (subwin_main_menu).
 s32 original_count() {
@@ -1080,6 +1100,7 @@ void pause_ext_page(task_st* t) {
         g_fresh = false;
         g_arrowTick = 0;
     }
+    if (!page_listed(g_page)) g_page = next_page(g_page, 1);  // (the randomized game ended since)
     disp_sprite(0, 0, 540, 0xFFFFFFFF, 18, -1, nullptr);   // top band
     disp_sprite(0, 368, 541, 0xFFFFFFFF, 18, 6, nullptr);  // bottom band
     sw_leftwin_move(w, 8, 12, 0);                          // slides in with Help's row: +28 from -290 to 24
@@ -1101,9 +1122,9 @@ void pause_ext_page(task_st* t) {
                 leave_page();
                 back_to_list(w);
             }
-        } else if ((trig & (BTN_L | BTN_R)) && kPageCount > 1) {
+        } else if ((trig & (BTN_L | BTN_R)) && next_page(g_page, 1) != g_page) {
             leave_page();
-            g_page = (g_page + (trig & BTN_R ? 1 : kPageCount - 1)) % kPageCount;
+            g_page = next_page(g_page, trig & BTN_R ? 1 : -1);
             g_arrowTick = 0;
             at<u16>(w, 40) = 0;  // cursor sound
         } else if (shown.input && !(shown.closed && shown.closed())) {
@@ -1118,10 +1139,16 @@ void pause_ext_page(task_st* t) {
     disp_port_text(24, 20, *page.title);
     // the game's "{B}: Back" (sw_disp_caption draws Help's for page 8, so not on the frame B leaves it)
     if (w[52] == kPauseExtEntry) disp_mes(528, 20, name2id("subgamen"), 360, 0, 255, 4);
-    if (kPageCount > 1) {
+    int shown = 0, listed = 0;  // (the pages listed now: the randomizer's only in a randomized game)
+    for (int p = 0; p < kPageCount; ++p)
+        if (page_listed(p)) {
+            ++listed;
+            if (p <= g_page) ++shown;
+        }
+    if (listed > 1) {
         char line[64];
         std::snprintf(line, sizeof(line), pick("{L}/{R}: Page %d/%d", "{L}/{R}: Page %d/%d", "{L}/{R}: Seite %d/%d"),
-                      g_page + 1, kPageCount);
+                      shown, listed);
         g_pageLine.set(line);
         disp_port_line(612, kFootY, g_pageLine, 0, 4, 24, TextAlign::kRight);
     }

@@ -30,6 +30,8 @@ std::string location(int stage, int area);
 std::string stage_name(int stage);
 // The boss of event battle `battle` (the battle table at 0x803242E8; empty: none).
 std::string event_boss(int battle);
+// The same in language `lang` (0 English, 1 French, 2 German).
+std::string event_boss(int battle, int lang);
 
 // The game's own names (the dictionaries of files/data/common{E,F,G}.arc, read once per language):
 // lang 0 English, 1 French, 2 German; empty when the entry or the file is missing. kCaptions is

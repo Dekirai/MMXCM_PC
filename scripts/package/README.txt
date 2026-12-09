@@ -332,8 +332,8 @@ Extras in the field menu
 The field menu (Y) has one more entry at the end of its list: Extras
 ("Bonus" in French). It opens pages of the port inside the game's own menu,
 in the game's windows, font and language: L and R turn the pages, B goes
-back to the list (from an enemy's details first back to the lexicon's
-list), Y closes the menu (on Equipment sets Y stores a set);
+back to the list (from an enemy's details or the randomizer's spoilers
+first a step back), Y closes the menu (on Equipment sets Y stores a set);
 the page last shown opens again. The pages:
 - Next objective: the chapter, the place and the next step of the story in
   a sentence or two, never more than the next step. The same window shows
@@ -364,6 +364,12 @@ the page last shown opens again. The pages:
   Triggers, zenny earned and spent, Force Metals found, distance walked.
 - Chapters and records: time per chapter, achievements unlocked (of 58),
   the fastest boss victory, games cleared.
+- Achievements: the 58 achievements (Extras tab in F1) in English, French
+  or German: the date once unlocked, otherwise "Locked" or the count so
+  far ("9 / 100"); the description of the one under the cursor below the
+  list. Boss names and hidden achievements show only once unlocked.
+  Up/Down choose, Left/Right jump 6, X filters (all, unlocked, locked).
+  Orange: easier than Normal, these cannot unlock now.
 - Enemy lexicon: the enemy lexicon (above) in the game's names: every
   enemy by number, "???" until met, then its name and how often you met
   and defeated it. Up/Down choose, Left/Right jump 7, X filters (all, met,
@@ -386,6 +392,11 @@ the page last shown opens again. The pages:
   been to are "???" without a count. Up/Down choose, Left/Right jump
   between places, A shows a visited area's pickups: opened ones with item
   and amount, unopened ones as "???"; B goes back to the areas.
+- Randomizer (only while the game in play is randomized): the code, the
+  seed and preset, the options, and how many shuffled treasure boxes are
+  open. X asks "Show spoilers?"; A then lists the boxes you opened with
+  what each held and what it holds in the original game (B goes back).
+  Nothing you have not found is shown.
 Gameplay, "Extras in the field menu" (pause_menu_extras=off) gives the
 original menu back.
 
@@ -406,7 +417,7 @@ not shown, but the time is part of that roll: each unit that fails adds 5,
 team and destination hints at failed units; items, zenny and level gains
 stay hidden. The tab only reads the game's memory. After the cheat
 "Dispatches return now" (below) every dispatch on its way shows as Back.
-The same list, in the game's windows, font and language, is the seventh page
+The same list, in the game's windows, font and language, is the eighth page
 (before the Force Metal recipes) of the field menu's Extras entry: each
 destination's state (Deployable, Deployed with the time left, Returned,
 Explored, "???" while locked); the time keeps counting while that menu is

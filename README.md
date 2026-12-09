@@ -539,9 +539,10 @@ none of them changes how the game plays:
   Extras ("Bonus" in French), with pages of the port inside the game's own
   menu: the game's windows, font and button icons, in the game's language.
   It opens and closes like the game's own pages: it slides in, L and R
-  turn its pages ("{L}/{R}: Page 2/8" at the bottom right), B goes back to
-  the list (the cursor stays on Extras; from an enemy's details in the
-  enemy lexicon, B goes back to its list first) and Y closes the menu (on
+  turn its pages ("{L}/{R}: Page 2/9" at the bottom right; 10 pages in a
+  randomized game), B goes back to the list (the cursor stays on Extras;
+  from an enemy's details in the enemy lexicon or the randomizer's
+  spoilers, B goes back a step first) and Y closes the menu (on
   the equipment sets Y stores a set instead). The page last shown opens again
   while the program runs. The pages:
   - **Next objective**: the chapter with its title, the place as the
@@ -591,6 +592,17 @@ none of them changes how the game plays:
   - **Chapters and records**: the time played in each chapter, the
     achievements unlocked (of 58), the fastest boss victory and the games
     cleared.
+  - **Achievements**: the 58 achievements of the F1 Extras tab with our
+    own English, French and German names and descriptions: light yellow
+    with the date once unlocked, otherwise "Locked" or the count so far
+    where the F1 list has a progress bar ("9 / 100", "0:37:04 / 1:00:00").
+    The description of the one under the cursor is shown below the list. A
+    boss's name shows only once its achievement is unlocked, a hidden
+    achievement only as "Hidden achievement" until then. Up/Down choose
+    (wrapping), Left/Right jump 6, X filters (all, unlocked, locked). The
+    bottom line counts the unlocked ones, or says why nothing unlocks
+    (`achievements=0`, a cheat); easier than Normal, the boss feats and
+    boss rush achievements that cannot unlock then are orange.
   - **Enemy lexicon**: the enemy lexicon of the F1 Extras tab (Enemy
     lexicon below) in the game's own names and words: every enemy by its
     number, "???" until you meet it, then its name with how often you met
@@ -638,6 +650,14 @@ none of them changes how the game plays:
     boxes held. No pickup is marked as missable: the check of the game's
     code (docs/ARCHITECTURE.md, "Checklist") found none that closes after a
     story point.
+  - **Randomizer**: only in the book while the game in play is randomized
+    (see Randomizer below): the code (flags), the seed and preset, each
+    option, and how many of the shuffled treasure boxes are open. Nothing
+    of the tables is shown unless asked: X asks "Show spoilers?" and A
+    opens a list of the treasure boxes already opened, each with what it
+    held in this game and what it holds in the original game, the box's
+    chapter and place at the bottom; B goes back. Never more than what was
+    found (the whole spoiler log stays in F1 and `save/randomizer`).
   `off` keeps the original menu; a change applies the next time the menu
   opens.
 - Quick save: the quick save key (F5), the quick load key (F9), the two
@@ -1003,7 +1023,7 @@ without it. The Cheats tab's **Dispatches return now** sets the time of
 every dispatch on its way to 0: the Game tab then shows it as "Back: open
 the dispatch menu at the Hunter Base" at once, with the notice.
 
-The same list is the seventh page (before the Force Metal recipes) of the
+The same list is the eighth page (before the Force Metal recipes) of the
 field menu's Extras entry (`pause_menu_extras`), in the game's own
 windows and font and in the language the game runs in: one bar per
 destination with the game's name
@@ -1203,6 +1223,10 @@ original game.
   rush.
 - Discord Rich Presence adds "Randomizer" after the chapter while a
   randomized game is played.
+- The field menu's Extras entry gets a page Randomizer while a randomized
+  game is played: its code, seed and options and the treasure boxes opened,
+  and on request ("Show spoilers?") what the boxes already opened held,
+  never more.
 
 ### Cheats
 

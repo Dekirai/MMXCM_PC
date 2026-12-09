@@ -1912,11 +1912,15 @@ codes held in the object (static storage as well), and `disp_port_line`
 draws it like a `PortText`.
 
 The pages are a book (`kPages`: title, draw, input, closed, leave, ownsY,
-back): L/R turn them (wrapping, the cursor sound, `leave` of the page left
-runs first), B asks the page's `back` first (true: the page went a step
-back itself, the enemy lexicon's details or the Checklist's area to its
-list, with the cancel sound; otherwise the book goes back to the main
-list), the bottom band shows "{L}/{R}: Page 2/10" right-aligned at
+back, listed): L/R turn them (wrapping, the cursor sound, `leave` of the
+page left runs first, a page whose `listed` says no is skipped: the
+randomizer outside a randomized game; when the book opens on a page no
+longer listed it moves on to the next one), B asks the page's `back` first
+(true: the page went a step back itself, the enemy lexicon's details or the
+Checklist's area to its list, the randomizer's spoilers to its summary,
+with the cancel sound; otherwise the book goes back to the main list), the
+bottom band shows "{L}/{R}: Page 2/11" (the place among the pages listed
+now) right-aligned at
 (612, 418) (a `PortLine`), and a page's own line (a note, the Options
 help) is at (24, 380); a game caption of two lines (the recipes) starts
 at y 372, so its second line (y 396) ends above the page line (measured:
@@ -1928,9 +1932,10 @@ left. `closed` returns the note of a page that is not available yet:
 the page stays in the book and shows only its title and that note
 (centred at y 196) and takes no input. Order: Next objective, Equipment
 sets, More options, Hints and markers, Statistics, Chapters and records,
-Enemy lexicon, Mettaur dispatch, Force Metal recipes, Checklist. A page of
-its own file (`menu/pause_ext_<name>_manual.cpp` with a small header, or
-declared in `menu/menu_manual.h`) is one line of `kPages`.
+Achievements, Enemy lexicon, Mettaur dispatch, Force Metal recipes,
+Checklist, and while the game in play is randomized the Randomizer. A page
+of its own file (`menu/pause_ext_<name>_manual.cpp` with a small header,
+or declared in `menu/menu_manual.h`) is one line of `kPages`.
 
 **Next objective** (`goal_draw`) shows `objective_now()` of
 `menu/objective_manual.cpp`: bar 0 the chapter and its title (yellow; the
@@ -2085,6 +2090,39 @@ bar (chapters 1..5 left, the value right-aligned at x 300; 6..10 from x
 language's thousands separator (1,234 / 1 234 / 1.234). The bottom line
 says when nothing is counted (`achievements=0`, or the cheat lock).
 
+**Achievements** (`menu/pause_ext_achievements_manual.cpp`) lists the 58
+achievements of `achievements.cpp` in the F1 list's order through
+`achievements::count()` / `info(i)` (read only: id, the English title and
+descriptions, the battle whose boss a description names, hidden, whether
+F1 shows a progress bar and its value and target from `measure`, whether
+easier fights keep it locked: the flawless and fast boss feats and the
+boss rush ones, and the unlock date). French and German titles and
+descriptions are the page's own (`kTexts`, by id; an id missing there shows
+English). It tells what the F1 list tells: a locked boss achievement says
+"the boss of chapter 2" (`locked`), an unlocked one names the boss with
+the game's own name in the game language
+(`discord_presence::event_boss(battle, lang)`), and a hidden one is grey
+"Hidden achievement" with "Keep playing to find out what it is." until it
+unlocks. Bars 0..5 are the list (the title at x 40, light yellow once
+unlocked; right-aligned at x 600 the date in green, written as the
+language writes dates, or grey "Locked" or the count "9 / 100" /
+"0:37:04 / 1:00:00" where F1 has a progress bar; orange while
+`difficulty::fights_not_easier()` is false for one easier fights cannot
+unlock; a title wider than its room goes to the 16 px font), the cursor
+the Options page's choice box; bars 6..7 the cursor's description,
+wrapped word by word at 24 px (and at most a `PortLine`'s 64 codes per
+line), in the 16 px font when two lines are not enough. Up/Down (pad
+`repeat`, wrapping), Left/Right jump 6, X cycles the filter (all,
+unlocked, locked) shown with the place in the top band ("{X}: All 3/58",
+right-aligned at x 512). The bottom line says why nothing unlocks
+(`achievements=0`, the cheat lock), else that the orange ones stay locked
+at an easier difficulty, else "Unlocked: 7 of 58 (12 %)". The first draw
+in a language measures every title (against the widest state) and every
+description (locked and unlocked, with the boss's name) and logs the
+result (`achievements page:`; in English, French and German every title
+fits at 24 px, the widest 330 pixels in French, and every description in
+two lines at 24 px).
+
 **Enemy lexicon** (`menu/pause_ext_lexicon_manual.cpp`) shows the F1
 lexicon (`platform/lexicon.cpp`: the enemy table of `battle/b_enc.arc`
 and the counts of `save/lexicon.json`) through four read-only functions
@@ -2137,7 +2175,7 @@ language logs the widest name and how many names need the small font
 (`enemy lexicon page:`). The table not readable: the page is closed with
 "Not available right now.".
 
-The seventh page (before the Force Metal recipes) is the **Mettaur
+The eighth page (before the Force Metal recipes) is the **Mettaur
 dispatch** (closed before chapter 4 while every destination is locked):
 eight `opt_w00` bars (pattern 622 at (23, 65 + 37 * d), the Options
 page's look), each with the destination's
@@ -2222,6 +2260,36 @@ energy), `--test-cheat-action F:items,sub_weapons` for ingredients and
 `--ar` for Cinnamon in the party (`004A3294 00000002`, `004A3296
 00000005`, level `044A30CC`, id `044A30D0 00000005`) and a made bit
 (`044A2C68 00000100`: Force Metal 1).
+
+The **Randomizer** (`menu/pause_ext_randomizer_manual.cpp`) is in the book
+only while `randomizer::active()` (`listed`): a new game with the
+randomizer on, or a save recorded in `save/randomizer/saves.txt` loaded.
+Its eight bars: the code (`active_flags`), the seed with the preset
+(`preset_of`: Light, Standard, Chaos or Custom), the treasure boxes, shops,
+prices ("+/- 10 %"), enemy drops and random battles as set or grey
+"Unchanged", and the boxes opened of those shuffled
+(`randomizer::boxes_shuffled()` / `boxes_opened()`: the boxes of
+`g_boxes`, one per flag, whose flag `check_flag` finds set; "-" while the
+boxes are unchanged). It shows nothing of the tables: the bottom line
+offers "{X}: Spoilers (boxes opened)"; X asks "Show spoilers? {A}: Yes
+{X}: No" (decide sound; A opens, X or a direction says no with the cancel
+sound, B leaves the question through `back`), and the spoiler view lists
+only the boxes already opened: bar 0 the heads (Found, Original game),
+bars 1..7 one box each, the item it held in this game (`OpenedBox.item`,
+from `g_tables`) and right-aligned in grey what it holds in the original
+game, named by the code's kind from the game's dictionaries in the game
+language (Force Metal Energy and zenny as amounts with the game's
+abbreviation FME / EMF / KME), the cursor's box's chapter and place
+(`discord_presence::location(stage, area, lang)`) in cyan in the bottom
+band, its place in the list in the top band. Up/Down (wrapping),
+Left/Right jump 7, B back to the summary; leaving the page (`leave`) or
+any frame without it (`host_frame_count` not the next one: the menu closed
+by another way) closes the view and the question, so each visit asks
+again. The full spoiler log
+stays in F1 and `save/randomizer/<flags>.txt`. Test fixture: a line
+"quick <FNV-1a 64 of the quick save's master work area> <flags>" in a
+test folder's `saves.txt` makes a copy of a played quick save load as
+randomized (the user's chapter 2 save: 14 of 308 boxes opened).
 
 ### Checklist
 

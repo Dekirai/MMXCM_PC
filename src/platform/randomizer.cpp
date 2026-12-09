@@ -1321,6 +1321,27 @@ const Options& active_options() { return g_options; }
 std::string active_flags() { return g_active ? encode(g_options) : std::string(); }
 std::string spoiler_path() { return g_spoiler; }
 
+// (a box is counted once per flag: the game opens it by its flag)
+int boxes_shuffled() {
+    if (!g_active || !g_options.chests) return 0;
+    std::set<s16> flags;
+    for (const Box& b : g_boxes)
+        if (b.flag > 0 && b.flag < 2048) flags.insert(b.flag);
+    return static_cast<int>(flags.size());
+}
+
+std::vector<OpenedBox> boxes_opened() {
+    std::vector<OpenedBox> r;
+    if (!g_active || !g_options.chests) return r;
+    std::set<s16> seen;
+    for (size_t i = 0; i < g_boxes.size() && i < g_tables.boxes.size(); ++i) {
+        const Box& b = g_boxes[i];
+        if (b.flag <= 0 || b.flag >= 2048 || !seen.insert(b.flag).second || check_flag(b.flag) != 1) continue;
+        r.push_back({b.stage, b.area, b.chapter, g_tables.boxes[i], b.item});
+    }
+    return r;
+}
+
 // ---------------------------------------------------------------- the Extras tab
 
 namespace {
