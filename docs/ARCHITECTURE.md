@@ -1920,22 +1920,25 @@ longer listed it moves on to the next one), B asks the page's `back` first
 Checklist's area to its list, the randomizer's spoilers to its summary,
 with the cancel sound; otherwise the book goes back to the main list), the
 bottom band shows "{L}/{R}: Page 2/11" (the place among the pages listed
-now) right-aligned at
-(612, 418) (a `PortLine`), and a page's own line (a note, the Options
-help) is at (24, 380); a game caption of two lines (the recipes) starts
-at y 372, so its second line (y 396) ends above the page line (measured:
-the widest second line of the 92 German captions and of the French
-hints and captions of a chapter 2 save ends at x 578 and leaves the page
-line free). The page shown (and the Options cursor) stay in
+now) right-aligned at (612, 418) (a `PortLine`), and a page's own line (a
+note, the Options help) is at (24, 380); a game caption of two lines (the
+recipes) starts at y 372, so its second line (y 396) ends above the page
+line (measured: the widest second line of the 92 German captions and of
+the French hints and captions of a chapter 2 save ends at x 578 and leaves
+the page line free). The page shown (and the Options cursor) stay in
 `pause_ext_manual.cpp` for the whole run, so the book opens where it was
 left. `closed` returns the note of a page that is not available yet:
 the page stays in the book and shows only its title and that note
-(centred at y 196) and takes no input. Order: Next objective, Equipment
-sets, More options, Hints and markers, Statistics, Chapters and records,
-Achievements, Enemy lexicon, Mettaur dispatch, Force Metal recipes,
-Checklist, and while the game in play is randomized the Randomizer. A page
-of its own file (`menu/pause_ext_<name>_manual.cpp` with a small header,
-or declared in `menu/menu_manual.h`) is one line of `kPages`.
+(centred at y 196) and takes no input. Order: the story's next step first,
+then the settings, then what the player tracks and looks up: Next
+objective, More options, Hints and markers, Checklist, Equipment sets,
+Statistics, Chapters and records, Mettaur dispatch, Force Metal recipes,
+Enemy lexicon, Achievements, and while the game in play is randomized the
+Randomizer (11 pages, 12 in a randomized game; checked 2026-12 with L/R
+through all of them both ways, the wrap from the last listed page to the
+first and back, in E, F and G). A page of its own file
+(`menu/pause_ext_<name>_manual.cpp` with a small header, or declared in
+`menu/menu_manual.h`) is one line of `kPages`.
 
 **Next objective** (`goal_draw`) shows `objective_now()` of
 `menu/objective_manual.cpp`: bar 0 the chapter and its title (yellow; the

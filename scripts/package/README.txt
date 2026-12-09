@@ -332,24 +332,14 @@ Extras in the field menu
 The field menu (Y) has one more entry at the end of its list: Extras
 ("Bonus" in French). It opens pages of the port inside the game's own menu,
 in the game's windows, font and language: L and R turn the pages, B goes
-back to the list (from an enemy's details or the randomizer's spoilers
-first a step back), Y closes the menu (on Equipment sets Y stores a set);
-the page last shown opens again. The pages:
+back to the list (from an area's pickups in the checklist, an enemy's
+details or the randomizer's spoilers first a step back), Y closes the menu
+(on Equipment sets Y stores a set); the page last shown opens again. The
+pages, in the book's order:
 - Next objective: the chapter, the place and the next step of the story in
   a sentence or two, never more than the next step. The same window shows
   for a few seconds after you load a save (load_recap=on; A or B closes
   it; Hints and markers switches it off).
-- Equipment sets: three sets per party member of the main weapon, the X
-  and Y sub weapons and the Force Metals. Left/Right choose the character,
-  Up/Down the row (Current, Set 1..3); the right half shows the row's
-  equipment, grey what cannot be put on now. Y stores what is on now
-  (replacing a set asks first), A puts the set on with the game's rules
-  (items sold or worn by another character are skipped: "2 items
-  missing", and their slots keep what is on), X clears it (asks first).
-  "Immunity 11 > 9" is the game's
-  erosion check for those Force Metals (orange: they would overload). The
-  sets are kept with your saves in save\equipsets\saves.txt (keep it with
-  them); loading a save brings back the sets it was made with.
 - More options: battle speed, text speed, enemy info, random encounters
   and difficulty (the same settings as in F1), in the look of the game's
   Options page: Up/Down choose, Left/Right change; saved to settings.ini
@@ -361,16 +351,34 @@ the page last shown opens again. The pages:
   shines as a gold diamond on the field minimap and goes once opened; the
   game itself marks them only with a small cyan square, like an open
   door; hidden items stay for the Treasure Radar), the same way.
+- Checklist: every treasure chest and hidden item (Treasure Radar), per
+  place and area with opened / total and the totals for the whole game.
+  Places you have not been to yet share one "???" row, areas you have not
+  been to are "???" without a count. Up/Down choose, Left/Right jump
+  between places, A shows a visited area's pickups: opened ones with item
+  and amount, unopened ones as "???"; B goes back to the areas.
+- Equipment sets: three sets per party member of the main weapon, the X
+  and Y sub weapons and the Force Metals. Left/Right choose the character,
+  Up/Down the row (Current, Set 1..3); the right half shows the row's
+  equipment, grey what cannot be put on now. Y stores what is on now
+  (replacing a set asks first), A puts the set on with the game's rules
+  (items sold or worn by another character are skipped: "2 items
+  missing", and their slots keep what is on), X clears it (asks first).
+  "Immunity 11 > 9" is the game's erosion check for those Force Metals
+  (orange: they would overload). The sets are kept with your saves in
+  save\equipsets\saves.txt (keep it with them); loading a save brings back
+  the sets it was made with.
 - Statistics: time played, battles, enemies and bosses defeated, Action
   Triggers, zenny earned and spent, Force Metals found, distance walked.
 - Chapters and records: time per chapter, achievements unlocked (of 58),
   the fastest boss victory, games cleared.
-- Achievements: the 58 achievements (Extras tab in F1) in English, French
-  or German: the date once unlocked, otherwise "Locked" or the count so
-  far ("9 / 100"); the description of the one under the cursor below the
-  list. Boss names and hidden achievements show only once unlocked.
-  Up/Down choose, Left/Right jump 6, X filters (all, unlocked, locked).
-  Orange: easier than Normal, these cannot unlock now.
+- Dispatched units: the Mettaur dispatch (below), from chapter 4 on.
+- Force Metal recipes: every recipe of the Force Metal Generator, showing
+  no more than the generator itself does (from when it is in the field
+  menu): unknown names as "???", the required level, the energy used and
+  in stock, ingredients in stock / needed, refined before (a star), ready
+  now, and the description or the game's hint how to get the recipe.
+  Up/Down choose, Left/Right jump 8, X filters: all, known, ready.
 - Enemy lexicon: the enemy lexicon (above) in the game's names: every
   enemy by number, "???" until met, then its name and how often you met
   and defeated it. Up/Down choose, Left/Right jump 7, X filters (all, met,
@@ -380,19 +388,12 @@ the page last shown opens again. The pages:
   it (before that its name, counts and "???"). Up/Down there step through
   the enemies met, B goes back to the list. At the bottom: met and
   defeated of all 115.
-- Dispatched units: the Mettaur dispatch (below), from chapter 4 on.
-- Force Metal recipes: every recipe of the Force Metal Generator, showing
-  no more than the generator itself does (from when it is in the field
-  menu): unknown names as "???", the required level, the energy used and
-  in stock, ingredients in stock / needed, refined before (a star), ready
-  now, and the description or the game's hint how to get the recipe.
-  Up/Down choose, Left/Right jump 8, X filters: all, known, ready.
-- Checklist: every treasure chest and hidden item (Treasure Radar), per
-  place and area with opened / total and the totals for the whole game.
-  Places you have not been to yet share one "???" row, areas you have not
-  been to are "???" without a count. Up/Down choose, Left/Right jump
-  between places, A shows a visited area's pickups: opened ones with item
-  and amount, unopened ones as "???"; B goes back to the areas.
+- Achievements: the 58 achievements (Extras tab in F1) in English, French
+  or German: the date once unlocked, otherwise "Locked" or the count so
+  far ("9 / 100"); the description of the one under the cursor below the
+  list. Boss names and hidden achievements show only once unlocked.
+  Up/Down choose, Left/Right jump 6, X filters (all, unlocked, locked).
+  Orange: easier than Normal, these cannot unlock now.
 - Randomizer (only while the game in play is randomized): the code, the
   seed and preset, the options, and how many shuffled treasure boxes are
   open. X asks "Show spoilers?"; A then lists the boxes you opened with

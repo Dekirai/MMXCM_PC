@@ -1000,20 +1000,23 @@ void goal_draw(u8*, s16 dx) {
 
 // ------------------------------------------- the pages, in book order
 
+// The story's next step first, then the settings, then what the player tracks and looks up; the
+// randomizer last (listed only in a randomized game).
 const Page kPages[] = {
     {&kGoalTitle, goal_draw, nullptr, nullptr, nullptr},
-    {&kEquipSetsTitle, equip_sets_draw, equip_sets_input, nullptr, equip_sets_leave, true},  // pause_ext_equip_manual.cpp
     {&kOptionsTitle, options_draw, options_input, nullptr, options_leave},
     {&kHintsTitle, hints_draw, hints_input, nullptr, options_leave},
+    {&checklist_title(), checklist_draw, checklist_input, nullptr, checklist_leave, false,
+     checklist_back},  // pause_ext_checklist_manual.cpp
+    {&kEquipSetsTitle, equip_sets_draw, equip_sets_input, nullptr, equip_sets_leave, true},  // pause_ext_equip_manual.cpp
     {&kStatTitle, stats_draw, nullptr, nullptr, nullptr},
     {&kRecordTitle, records_draw, nullptr, nullptr, nullptr},
-    {&kAchievementsTitle, achievements_page_draw, achievements_page_input, nullptr,
-     nullptr},  // pause_ext_achievements_manual.cpp
-    {&kLexiconTitle, lexicon_page_draw, lexicon_page_input, lexicon_page_closed, lexicon_page_leave, false,
-     lexicon_page_back},  // pause_ext_lexicon_manual.cpp
     {&kDispatchTitle, dispatch_draw, nullptr, dispatch_closed, nullptr},
     {&kFmTitle, fm_draw, fm_input, fm_closed, nullptr},
-    {&checklist_title(), checklist_draw, checklist_input, nullptr, checklist_leave, false, checklist_back},
+    {&kLexiconTitle, lexicon_page_draw, lexicon_page_input, lexicon_page_closed, lexicon_page_leave, false,
+     lexicon_page_back},  // pause_ext_lexicon_manual.cpp
+    {&kAchievementsTitle, achievements_page_draw, achievements_page_input, nullptr,
+     nullptr},  // pause_ext_achievements_manual.cpp
     {&kRandomizerTitle, randomizer_page_draw, randomizer_page_input, nullptr, randomizer_page_leave, false,
      randomizer_page_back, randomizer_page_listed},  // pause_ext_randomizer_manual.cpp
 };

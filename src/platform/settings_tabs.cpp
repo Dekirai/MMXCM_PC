@@ -823,13 +823,13 @@ void draw_gameplay() {
                  "front again.");
         checkbox("Extras in the field menu", "##pauseextras", c.pauseMenuExtras, "pause_menu_extras",
                  "The field menu (Y) gets one more entry at the end of its list, Extras, with pages of the port "
-                 "in the game's own windows, font and language, turned with L and R: the next objective, "
-                 "equipment sets (three per character, kept with the saves), more "
-                 "options (battle and text speed, enemy info, random encounters, difficulty, the dispatch notice, "
-                 "the load recap), statistics, chapters and records, achievements, the enemy lexicon, the Mettaur "
-                 "dispatch times and the Force Metal recipes (in a randomized game also the randomizer). Off: the "
-                 "original menu. "
-                 "Applies the next time the menu opens.");
+                 "in the game's own windows, font and language, turned with L and R: the next objective, more "
+                 "options (battle and text speed, enemy info, random encounters, difficulty), hints and markers "
+                 "(the dispatch notice, the load recap, the chest markers), a checklist of the treasure chests, "
+                 "equipment sets (three per character, kept with the saves), statistics, chapters and records, "
+                 "the Mettaur dispatch times, the Force Metal recipes, the enemy lexicon and achievements (in a "
+                 "randomized game also the randomizer). Off: the original menu. Applies the next time the menu "
+                 "opens.");
         ImGui::EndTable();
     }
 
