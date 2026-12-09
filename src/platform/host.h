@@ -202,6 +202,7 @@ struct HostConfig {
 
     // Run kind and test switches (command line only).
     bool objectiveLog = false;  // --objective-log: each change of the next objective in the field is logged
+    bool checklistLog = false;  // --checklist-log: every chest and hidden item with its state, at the first free field frame
     bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
                                  // written, the settings menu keys above keep their defaults
     bool testSettings = false;   // --test-settings: automated run with the menu keys and the overlay

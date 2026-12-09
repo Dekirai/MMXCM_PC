@@ -799,6 +799,7 @@ void field(task_st* t) {
     }
     case 4:
         objective_field_frame();  // port: the load recap window (objective_manual.cpp); reads only
+        checklist_field_frame();  // port: --checklist-log (pause_ext_checklist_manual.cpp); reads only
         // port: a confirmed quick load ends the field the way a game over's Continue does
         if (quicksave::leave_field()) t->child_done = 1;
         if (t->child_done) {

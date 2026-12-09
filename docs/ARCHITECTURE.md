@@ -1909,7 +1909,8 @@ is used. A text that changes while it is shown (a time left) is a
 codes held in the object (static storage as well), and `disp_port_line`
 draws it like a `PortText`.
 
-The pages are a book (`kPages`: title, draw, input, closed, leave): L/R
+The pages are a book (`kPages`: title, draw, input, closed, leave, back;
+`back` lets a page take B for a view of its own, the Checklist's area): L/R
 turn them (wrapping, the cursor sound, `leave` of the page left runs
 first), the bottom band shows "{L}/{R}: Page 2/6" right-aligned at
 (612, 418) (a `PortLine`), and a page's own line (a note, the Options
@@ -1923,7 +1924,9 @@ left. `closed` returns the note of a page that is not available yet:
 the page stays in the book and shows only its title and that note
 (centred at y 196) and takes no input. Order: Next objective, More
 options, Statistics, Chapters and records, Mettaur dispatch, Force Metal
-recipes.
+recipes, Checklist (a page of its own file,
+`menu/pause_ext_checklist_manual.cpp`, registered by one row of
+`kPages`).
 
 **Next objective** (`goal_draw`) shows `objective_now()` of
 `menu/objective_manual.cpp`: bar 0 the chapter and its title (yellow; the
@@ -2072,6 +2075,114 @@ energy), `--test-cheat-action F:items,sub_weapons` for ingredients and
 `--ar` for Cinnamon in the party (`004A3294 00000002`, `004A3296
 00000005`, level `044A30CC`, id `044A30D0 00000005`) and a made bit
 (`044A2C68 00000100`: Force Metal 1).
+
+### Checklist
+
+`menu/pause_ext_checklist_manual.cpp` lists every pickup of the field, read
+from `main.dol` in memory the first time the page is shown (no table of
+ours):
+
+- the area table `0x802BDD08` (32 areas per stage), part type 2: 20-byte
+  boxes {s32 kind, f32 x, f32 z, s32 item, s16 flag}, built by
+  `make_itembox` (`gamemain.cpp` `make_part`): kinds 0, 1, 2, 4 are chests
+  (`itembox`), kind 3 a hidden item (`gba_itembox`, only there while the
+  GBA Treasure Radar is linked), -1 an empty slot. Stages 1..10 hold 315
+  chests and 71 hidden items (stages 0 and 11 only empty slots), as the
+  achievements and the randomizer count them;
+- the four tables script 123 (`script02_080` case `'{'`, the floor triggers
+  of stage 2 areas 1 and 2) builds, as those areas' own lists are empty:
+  the Special Sealed Area (area 1) `0x802DC214` without flag 749 and
+  `0x802DC2DC` with it (10 figure and file boxes each), Shaft 999F (area 2)
+  `0x802DC3A4` with flag 747 (15) and `0x802DBE2C` without it (3 chests and
+  a hidden item). Flag 1912, the lock of one of Shaft 999F's two scripted
+  portals, is set by `script02_200` only while flag 1926 is set (the game
+  was cleared, `gamemain.cpp`). While flag 747 is set the
+  area banner names every area of stage 2 after area 1 (`disp_stage_name`),
+  so the 15 boxes of the flag-747 Shaft count for the Special Sealed Area
+  (35 there, 4 in Shaft 999F): 353 chests and 72 hidden items in all.
+
+Not counted: script04's boxes in `0x802FA540` (the Rare Item Storage
+Room's rewards: built from `g_areaTimer`, several boxes on one flag, 1382)
+and items events hand over. A pickup is opened when its flag is set
+(`itembox` / `gba_itembox` call `flag_on` when the item is taken; flags
+1468..1906, no two boxes share one). The item is read from the table when
+it is shown (category << 16 | index: 0 `namitem`, 1 `nambuki`, 2
+`namforce`, 3 `namsubw`, 4 `namspitm`, 5 Force Metal Energy and 6 zenny
+with the amount as index, `item_add` adds them to `0x804A2C98` /
+`0x804A2C94`, 7 `namkey`, 8 `namomake`), so a randomized game shows what
+its boxes held; names come from `game_text` in the game language, the
+amount of energy as the generator's FME / EMF / KME.
+
+Visited: an area whose minimap marked a part (`0x804A21D0`, u16 per
+`32 * stage + area`, set by `minimap_flag_on` from `world()` while the
+player walks; saved with the game; `0x804A2450..` for stage 10 lies after
+the 640 bytes a new game clears and before the dispatch states at
+`0x804A2490`), an area with an opened pickup, or the area the player is
+in. An area seen only in a cut scene stays "???" (the user's chapter 2
+save: Lagrano Ruins 5F: Test Hall 2, where chapter 1 ends in demo 3, has
+no minimap bits). Areas are named as the banner names them: `nammap` of
+the stage/area table `0x802EF474`, the place by `namstage` 1..10.
+
+The page: bars as the other pages; per stage a row with its name
+(yellow; grey "???" while no area of it is visited) and opened / total, its
+areas below it only once one is visited (name or "???", green when all are
+opened); the cursor is the Options page's choice box over the row, Up/Down
+wrap, Left/Right jump to the stage row before / after, A on an area shows
+its pickups (a bar with the area and its count, then one per pickup:
+"???" while unopened, the item and its amount once opened, "Radar" for
+hidden ones; Up/Down scroll, the range in the top band), and B goes back
+to the list through the book's `back` (the cancel sound; B on the list
+returns to the menu as on every page). The bottom line holds the game-wide
+"Chests 189/353   Hidden items 43/72". Names wider than their room are
+drawn in the 16 px font (none in E, F or G in the test pictures). The
+page writes nothing.
+
+`--checklist-log` logs every pickup with its area, flag, item and state at
+the first free field frame, then for every area entered the pickups the
+game built there (the task list: `itembox` tasks by their work +40 kind,
++150 flag, +216, +220 item; `gba_itembox` by +40 = 3, +108 flag, +112
+item) against the table's (chests, and hidden items not found yet):
+`match` for the user's chapter 2 save in Shaft 999F (1531..1534) and the
+debug starts in stage 4 area 2, stage 9 area 16, stage 6 area 11 and
+stage 3 area 18.
+
+Missables (none marked; what the code shows):
+
+- The world map (`worldmap.cpp`) offers destination d (1..9) while d <
+  `g_scenario` and sets flag 385 for 1 and 386..392 for 3..9; the
+  transporter (`transporter.cpp`) then sends the player to stage 1 area 18
+  or to area 1 of stages 3..9. So every stage but 10 can be revisited in
+  later chapters; stage 10 is the final chapter's.
+- Flags only accumulate, apart from explicit `flag_off`: the lock flags of
+  portals (part 6, +24), doors (part 0, +28) and stoppers (part 5, +22)
+  never get cleared except for 910 (stage 4 area 14's portal: `script04`
+  sets it again from chapter 5 on), 939 (stage 5 area 6, set again by
+  `set_flag_on` from chapter 6), 1096 and 1115 (stage 8 areas 12 and 4,
+  set again from chapter 9), 1162 (stage 9 area 7's way into the revolver
+  rooms, a one-shot flag the revolver switch in the same area, script 547,
+  sets again; `set_flag_on` clears it at chapter 10's start), 354 (stage 2
+  area 13's portal, cleared by the retry after the chapter 2 countdown ran
+  out, `time_count`, set again by `set_flag_on` from chapter 3), the stage
+  6 rocks 1363..1376 (part 5 kind 5, broken again with the dash) and 363 /
+  368 (below). `set_flag_on` (every chapter start) sets no box flag.
+- The stage scripts of stages 1 and 3..9 read `g_scenario` once
+  (`script04` case 8, flag 910 above); stage 2, the hub, reaches every
+  area with pickups from its transporter's area 5 through portals whose
+  lock flags (4, 352, 354, 1916) are set for good.
+
+Open point, not proven either way: `set_flag_on` clears 353, 358 and 368
+at chapter 3's start (`g_flags[11] &= 0xFFFEFFBD`; chapter 2's start sets
+353 and 368), and stoppers block while their flag is off: Shaft 999F
+(stage 2 area 2) has two kind-0 stoppers on 368 (x 8500..12330, z
+8000..12250) and one kind-7 on 363, the Air City Gate (area 3) one kind-2
+on 368 (x -21000..-15000, z -16500..-14500). Only script 123's flag-747
+way in sets 363 / 368 again (case `'w'`), and with 747 set the Shaft
+builds the 15 figure boxes instead of its 3 chests and hidden item
+(1531..1534). The stoppers lie away from area 3's portal into the Shaft
+(0, -18000) and from the Shaft's boxes (x -15000..-12000), so the code
+alone does not show that the four close; a walk there in chapter 3 would.
+Nothing else was found that closes after a story point, and the final
+chapter's pickups (stage 10) end with the game, so the page marks none.
 
 ## Next objective and load recap
 

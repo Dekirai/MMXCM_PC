@@ -579,6 +579,20 @@ none of them changes how the game plays:
     shows the Force Metal's description, or for a recipe not known yet the
     game's own hint how to get it. Up/Down choose (wrapping), Left/Right
     jump 8, X filters: all, known recipes, ready now.
+  - **Checklist**: every treasure chest and hidden item of the game (the
+    ones the Treasure Radar shows), per place and area with the game's own
+    names and opened / total, and the game-wide count of chests and hidden
+    items at the bottom. A place the player has not been to yet is one
+    "???" row, an area not visited yet is "???" (an area counts as visited
+    once its minimap shows a part of it or one of its pickups is opened).
+    Up/Down choose (wrapping), Left/Right jump to the previous / next place,
+    A lists the area's pickups: opened ones with the item and the amount,
+    unopened ones as "???" (never what they hold), hidden items marked
+    "Radar"; Up/Down scroll, B goes back to the areas. What a box holds
+    comes from the game data in memory, so a randomized game shows what its
+    boxes held. No pickup is marked as missable: the check of the game's
+    code (docs/ARCHITECTURE.md, "Checklist") found none that closes after a
+    story point.
   `off` keeps the original menu; a change applies the next time the menu
   opens.
 - Quick save: the quick save key (F5), the quick load key (F9), the two
@@ -1394,6 +1408,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--battle-info MODE` | test switch: `battle_info` (`off`, `hp`, `full`) for this run; automated runs keep `off` without it. A `save/lexicon.json` in the run folder decides which enemies `full` shows as known |
 | `--pause-extras` | test switch: the field menu's Extras entry (`pause_menu_extras=on`) in this run; automated runs (`--frames`, `--input`, `--turbo` ...) keep the original field menu without it |
 | `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
+| `--checklist-log` | test switch: at the first free field frame every chest and hidden item of the Extras page Checklist is logged with its area, flag, item and state (`checklist: ...`), then for every area entered the pickups the game built there against the page's table (`checklist: live pickups in stage S area A: ... -> match`) |
 | `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |
 | `--encounter-rate N`, `--difficulty NAME`, `--enemy-hp N`, `--enemy-damage N`, `--exp N`, `--zenny N` | test switches: `encounter_rate`, `difficulty`, `enemy_hp`, `enemy_damage`, `exp`, `zenny` for this run, also in automated runs (`mmxcm.log` names each enemy's life energy, each hit on the party in automated runs and the results' EXP and zenny when they are changed: `difficulty:`) |

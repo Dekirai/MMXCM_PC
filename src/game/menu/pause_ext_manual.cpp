@@ -24,6 +24,7 @@
 // The cockpit work is only written the way the game's own pages write it (+1 close, +40 sound and
 // the return to the list); the pages' own state lives here.
 #include "game/menu/menu.h"
+#include "game/menu/menu_manual.h"
 
 #include "common/log.h"
 #include "game/battle/battle.h"
@@ -114,6 +115,7 @@ struct Page {
     void (*input)(u8* work);         // the page's own buttons (B, Y, L and R are the book's); may be null
     const PortText* (*closed)();     // while not available yet: the note shown instead; may be null
     void (*leave)();                 // the page is left (another page, the list, the menu closes); may be null
+    bool (*back)(u8* work);          // B: true when the page took it (a page of its own went back); may be null
 };
 
 constexpr s16 kBarX = 23, kBarY = 65, kBarStep = 37;  // opt_w00 bars (pattern 622, 592x32), as the Options page
@@ -956,6 +958,7 @@ const Page kPages[] = {
     {&kRecordTitle, records_draw, nullptr, nullptr, nullptr},
     {&kDispatchTitle, dispatch_draw, nullptr, dispatch_closed, nullptr},
     {&kFmTitle, fm_draw, fm_input, fm_closed, nullptr},
+    {&checklist_title(), checklist_draw, checklist_input, nullptr, checklist_leave, checklist_back},
 };
 constexpr int kPageCount = static_cast<int>(sizeof(kPages) / sizeof(kPages[0]));
 
@@ -1042,8 +1045,10 @@ void pause_ext_page(task_st* t) {
             w[1] = 100;  // close the menu
             at<u16>(w, 40) = 2;
         } else if (trig & BTN_B) {
-            leave_page();
-            back_to_list(w);
+            if (!shown.back || !shown.back(w)) {
+                leave_page();
+                back_to_list(w);
+            }
         } else if ((trig & (BTN_L | BTN_R)) && kPageCount > 1) {
             leave_page();
             g_page = (g_page + (trig & BTN_R ? 1 : kPageCount - 1)) % kPageCount;

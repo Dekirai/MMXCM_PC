@@ -355,6 +355,11 @@ pages:
   in stock, ingredients in stock / needed, refined before (a star), ready
   now, and the description or the game's hint how to get the recipe.
   Up/Down choose, Left/Right jump 8, X filters: all, known, ready.
+- Checklist: every treasure chest and hidden item (Treasure Radar), per
+  place and area with opened / total and the totals for the whole game.
+  Places and areas you have not been to yet are "???". Up/Down choose,
+  Left/Right jump between places, A shows the area's pickups: opened ones
+  with item and amount, unopened ones as "???"; B goes back to the areas.
 Gameplay, "Extras in the field menu" (pause_menu_extras=off) gives the
 original menu back.
 

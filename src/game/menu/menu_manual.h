@@ -26,6 +26,16 @@ bool pause_ext_label(s32 entry, s16 x, s16 y);
 bool pause_ext_caption(s32 entry);
 void pause_ext_page(task_st* t);
 
+// pause_ext_checklist_manual.cpp: the Extras page "Checklist" (every chest and hidden item per area;
+// registered in pause_ext_manual.cpp's book).
+struct PortText;
+const PortText& checklist_title();
+void checklist_draw(u8* work, s16 dx);
+void checklist_input(u8* work);
+bool checklist_back(u8* work);  // B on the page: true when it went back from an area's pickups to the list
+void checklist_leave();
+void checklist_field_frame();  // field mode 4, every frame: --checklist-log
+
 // objective_manual.cpp: the story's next objective (the Extras page "Next objective") and the load
 // recap (load_recap), read from the chapter, the place and the event flags; the game language's text.
 #include <string>
