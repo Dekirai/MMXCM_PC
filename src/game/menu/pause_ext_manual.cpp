@@ -15,8 +15,8 @@
 //
 // Extras is a book of pages (kPages): L and R turn the pages (the cursor sound), the bottom band
 // shows "{L}/{R}: Page 2/4", and the page shown is kept while the program runs, so the book opens
-// where it was left. A page that is not available yet (the Mettaur dispatch before chapter 4) stays
-// in the book and shows a short note instead.
+// where it was left. A page that is not available yet (the Mettaur dispatch before chapter 4, the
+// Force Metal recipes before the generator) stays in the book and shows a short note instead.
 //
 // With the setting off (and in automated runs without --pause-extras) every hook takes the game's
 // own path, so the menu is the original one. The setting is read when the menu opens
@@ -26,6 +26,7 @@
 #include "game/menu/menu.h"
 
 #include "common/log.h"
+#include "game/battle/battle.h"
 #include "game/field.h"
 #include "game/game.h"
 #include "game/mdlware.h"
@@ -98,6 +99,13 @@ void check_width(const PortLine& l, s32 room, const char* where) {
                  w - room, where);
 }
 
+// The same for text of the game's dictionaries or our fixed texts: `what` names it in the log.
+void check_room(s32 width, s32 room, const std::string& what) {
+    static std::set<std::string> logged;
+    if (width > room && logged.insert(what).second)
+        log_warn("pause extras: %s is %d pixels wide, %d more than its place has", what.c_str(), width, width - room);
+}
+
 // ----------------------------------------------------------------- the book
 
 struct Page {
@@ -110,7 +118,8 @@ struct Page {
 
 constexpr s16 kBarX = 23, kBarY = 65, kBarStep = 37;  // opt_w00 bars (pattern 622, 592x32), as the Options page
 constexpr s16 kTextDy = 6;                            // a bar's text line
-constexpr s16 kNoteY = 380, kFootY = 410;             // the bottom band: a page's line, the page indicator line
+constexpr s16 kNoteY = 380, kFootY = 418;             // the bottom band: a page's line, the page indicator line
+constexpr s16 kCaptionY = 372;                        // a game caption of up to two lines (the recipes)
 
 s16 bar_y(int row) { return static_cast<s16>(kBarY + kBarStep * row); }
 void draw_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), bar_y(row), 622, 0xFFFFFFFF, 18, 5, nullptr); }
@@ -562,6 +571,274 @@ void dispatch_draw(u8*, s16 dx) {
     else if (back) disp_port_text(24, kNoteY, kNoteBack);
 }
 
+// ------------------------------------------- Force Metal recipes (the generator's own rules)
+
+// Every recipe of the Force Metal Generator (subwin_fmg_menu), told exactly as much as the game's
+// own generator list tells: the list's rule decides the name (shown once the Force Metal was ever
+// obtained or when it can be made now; otherwise one '?' per letter, cyan while the recipe is open
+// and grey while it is not), the cursor's recipe shows what the generator's panel shows (the
+// required level, the energy used, the ingredients and the Force Metal's caption while the recipe
+// is open; the hint how to open it, the game's recipe caption, while it is not) plus what the
+// panel only shows by colour (the ingredients in stock against the count needed, the energy in
+// stock) and whether it was made before (the Data library's flag 999 + id). The checks are the
+// game's: sw_recipe_cheak (open, Cinnamon in the party with the level, ingredients, energy, fewer
+// than 9 carried), shop_search_num for the counts, b_get_fm_recipe for the recipe. Nothing is
+// written; the whole page is closed while the generator is not in the field menu (flag 1352).
+// Left half of the bars: the list (Up/Down, Left/Right a page of 8, X the filter); right half: the
+// cursor's recipe; bottom band: the caption, the filter and the page.
+constexpr int kFmCount = 92;                 // Force Metal ids 1..92 (the generator's list)
+constexpr s32 kFlagGenerator = 1352;         // the field menu lists the generator (subwin_main_menu)
+constexpr u32 kDvFlags = 0x804A2BECu;        // Data library bits: 500 + id obtained, 999 + id made
+constexpr u32 kFmEnergy = 0x804A2C98u;       // Force Metal Energy in stock
+constexpr u32 kCinnamonLevel = 0x804A30CCu;  // status block of character 5, +0 (the panel's colour)
+constexpr s32 kDicItem = 3, kDicWeapon = 4, kDicFm = 5, kDicSubWeapon = 11;
+constexpr int kFmRows = 8;
+constexpr s16 kFmCountRight = 300, kFmStarX = 256, kFmBadgeX = 262;  // the list's half
+constexpr s16 kFmLabelX = 330;                                       // the recipe's half (values at kValueX)
+constexpr s16 kFmFilterRight = 512;                                  // the top band, before the game's "{B}: Back"
+
+const PortText kFmTitle{{"Force Metal recipes", "Recettes de métaux", "Kraftmetall-Rezepte"}, 500};
+const PortText kFmLater{{"Available once the generator is in this menu.",
+                         "Disponible quand le générateur sera dans ce menu.",
+                         "Verfügbar, sobald der Generator in diesem Menü ist."},
+                        592};
+// (the generator's own words: "Refining Force Metal" / "Perfectionnement du Métal de force" /
+// "Kraftmetall veredeln", "FME Used:" / "EMF utilisée :" / "Benutzte KME:")
+const PortText kFmStock{{"FME Stock:", "EMF en stock :", "KME-Vorrat:"}, 190};
+const PortText kFmMade{{"★ Refined before", "★ Déjà créé", "★ Schon veredelt"}};
+const PortText kFmNotMade{{"Never refined", "Jamais créé", "Nie veredelt"}};
+const PortText kFmReady{{"Ready", "Prêt", "Bereit"}};
+const PortText kFmStar{{"★", "★", "★"}};
+const PortText kFmEmpty[3] = {
+    {{"No recipe.", "Aucune recette.", "Kein Rezept."}, 560},
+    {{"No recipe known yet.", "Aucune recette connue.", "Noch kein Rezept bekannt."}, 560},
+    {{"Nothing to refine right now.", "Rien à perfectionner pour l'instant.", "Gerade lässt sich nichts veredeln."}, 560},
+};
+
+struct FmState {
+    bool closed = true;    // the recipe is not open (flag 1249 + id)
+    s32 unmet = 1;         // sw_recipe_cheak: conditions not met (0: can be made now)
+    bool obtained = false;
+    bool made = false;
+    s32 owned = 0;         // in stock and equipped, as the generator's list counts them
+};
+
+int g_fmFilter = 0;  // 0 all, 1 open recipes, 2 can be made now (kept like the page)
+int g_fmId = 1;      // the cursor's recipe
+int g_fmTop = 0;     // the first row shown
+FmState g_fm[kFmCount + 1];
+int g_fmList[kFmCount], g_fmCount = 0;
+PortLine g_fmMask[kFmRows], g_fmOwned[kFmRows], g_fmValue[8], g_fmFilterLine;
+
+bool dv_bit(int n) { return ((mem<u32>(kDvFlags + 4u * static_cast<u32>(n >> 5)) >> (n & 31)) & 1u) != 0; }
+
+// A dictionary of the game's common archive is loaded with entry `entry` (namitem, nambuki,
+// namforce, namsubw stay loaded for the whole game; checked anyway, as the dispatch page does).
+bool dic_loaded(s32 dic, const char* name, int entry) {
+    const MesEntry& d = g_dic[dic];
+    return d.info && d.codes && d.count > entry && d.id == name2id(name);
+}
+bool fm_names() { return dic_loaded(kDicFm, "namforce", kFmCount); }
+
+// The caption message (loaded for the whole game: battle, shops and every field menu page use it).
+bool caption_loaded() {
+    const u64 id = name2id("caption");
+    for (const MesEntry& m : g_mes)
+        if (m.id == id && m.info && m.codes) return true;
+    return false;
+}
+
+const PortText* fm_closed() { return check_flag(kFlagGenerator) ? nullptr : &kFmLater; }
+
+// The list's name rule (subwin_fmg_menu): obtained once, or it can be made now.
+bool fm_known(const FmState& s) { return s.obtained || s.unmet == 0; }
+
+// The states of all recipes and the list the filter keeps (every frame: the page shows live state).
+void fm_update(u8* w) {
+    g_fmCount = 0;
+    for (int id = 1; id <= kFmCount; ++id) {
+        FmState& s = g_fm[id];
+        s32 closed = 0;
+        s.unmet = sw_recipe_cheak(w, id, &closed, 0);
+        s.closed = closed != 0;
+        s.obtained = dv_bit(500 + id);
+        s.made = dv_bit(999 + id);
+        s.owned = shop_search_num(id, 3, 2);
+        const bool keep = g_fmFilter == 0 || (g_fmFilter == 1 && !s.closed) || (g_fmFilter == 2 && s.unmet == 0);
+        if (keep) g_fmList[g_fmCount++] = id;
+    }
+}
+
+int fm_cursor() {
+    for (int i = 0; i < g_fmCount; ++i)
+        if (g_fmList[i] == g_fmId) return i;
+    return -1;
+}
+
+// The cursor stays on its recipe when the list changes (the filter, a recipe made elsewhere); a
+// recipe no longer listed gives its place to the first one.
+void fm_place(int index) {
+    if (!g_fmCount) return;
+    index = std::clamp(index, 0, g_fmCount - 1);
+    g_fmId = g_fmList[index];
+    if (index < g_fmTop) g_fmTop = index;
+    if (index >= g_fmTop + kFmRows) g_fmTop = index - kFmRows + 1;
+    g_fmTop = std::clamp(g_fmTop, 0, std::max(0, g_fmCount - kFmRows));
+}
+
+void fm_input(u8* w) {
+    fm_update(w);
+    const u16 rep = g_pad[0].repeat;
+    const int cur = std::max(0, fm_cursor());
+    if (g_pad[0].trig & BTN_X) {
+        g_fmFilter = (g_fmFilter + 1) % 3;
+        fm_update(w);
+        fm_place(std::max(0, fm_cursor()));
+        at<u16>(w, 40) = 0;
+    } else if (g_fmCount > 1 && (rep & (BTN_UP | BTN_DOWN))) {
+        fm_place((cur + ((rep & BTN_UP) ? g_fmCount - 1 : 1)) % g_fmCount);  // (wraps, as the game's list)
+        at<u16>(w, 40) = 0;
+    } else if (g_fmCount > 1 && (rep & (BTN_LEFT | BTN_RIGHT))) {
+        const int next = std::clamp(cur + ((rep & BTN_LEFT) ? -kFmRows : kFmRows), 0, g_fmCount - 1);
+        if (next != cur) {
+            fm_place(next);
+            at<u16>(w, 40) = 0;
+        }
+    }
+}
+
+// One value of the recipe's half: a label (the game's own text from subgamen, or ours) and a value
+// right-aligned at x 600.
+void fm_value(int row, const std::string& text, s16 color, s16 dx) {
+    g_fmValue[row].set(text);
+    disp_port_line(static_cast<s16>(kValueX + dx), static_cast<s16>(bar_y(row) + kTextDy), g_fmValue[row], color, 4, 24,
+                   TextAlign::kRight);
+}
+void fm_game_label(int row, s16 index, s16 dx) {
+    disp_mes(static_cast<s16>(kFmLabelX + dx), static_cast<s16>(bar_y(row) + kTextDy), name2id("subgamen"), index, 0, 255, 4);
+}
+
+bool cinnamon_in_party() {
+    const int count = mem<u8>(0x804A3294u);
+    for (int i = 0; i < count && i < 7; ++i)
+        if (mem<s8>(0x804A3295u + static_cast<u32>(i)) == 5) return true;
+    return false;
+}
+
+void fm_draw(u8* w, s16 dx) {
+    fm_update(w);
+    int cur = fm_cursor();
+    if (cur < 0 && g_fmCount) {
+        fm_place(0);
+        cur = 0;
+    }
+    fm_place(cur);
+    const bool names = fm_names();
+    const u32 pulse = static_cast<u32>(static_cast<s32>(at<s16>(w, 36))) | 0xFF000000u;
+    for (int row = 0; row < kFmRows; ++row) draw_bar(row, dx);
+    // the list
+    for (int row = 0; row < kFmRows && g_fmTop + row < g_fmCount; ++row) {
+        const int index = g_fmTop + row, id = g_fmList[index];
+        const FmState& s = g_fm[id];
+        const s16 y = bar_y(row), ty = static_cast<s16>(y + kTextDy);
+        if (index == cur) draw_box(static_cast<s16>(32 + dx), static_cast<s16>(y + 4), 11, pulse);
+        const bool known = fm_known(s);
+        s16 color;
+        if (known) color = s.unmet ? 7 : s.obtained ? 0 : 3;  // (the game's colours)
+        else color = s.closed ? 7 : 4;
+        if (known && names) {
+            disp_dic(static_cast<s16>(kNameX + dx), ty, kDicFm, id, color, 255, 4);
+            check_room(get_dic2(static_cast<s16>(kDicFm), static_cast<s16>(id)), kFmStarX - kNameX - 8,
+                       "Force Metal " + std::to_string(id) + " in the recipe list");
+        } else {
+            s16 letters = 7;
+            if (names) get_dic(kDicFm, static_cast<s16>(id), &letters);
+            g_fmMask[row].set(std::string(static_cast<size_t>(std::clamp<s16>(letters, 1, 20)), '?'));
+            disp_port_line(static_cast<s16>(kNameX + dx), ty, g_fmMask[row], color);
+        }
+        if (!s.obtained && !s.closed) {
+            disp_sprite(static_cast<s16>(kFmBadgeX + dx), static_cast<s16>(y + 4), 587, 0xFFFFFFFF, 18, 4, nullptr);  // "new"
+        } else if (known) {
+            g_fmOwned[row].set(std::to_string(s.owned));
+            disp_port_line(static_cast<s16>(kFmCountRight + dx), ty, g_fmOwned[row], color, 4, 24, TextAlign::kRight);
+        }
+        if (s.made) disp_port_text(static_cast<s16>(kFmStarX + dx), ty, kFmStar, 5);
+    }
+    if (!g_fmCount) disp_port_text(static_cast<s16>(kNameX + dx), static_cast<s16>(bar_y(0) + kTextDy), kFmEmpty[g_fmFilter], 7);
+    // the cursor's recipe
+    s32 caption = 0;
+    if (g_fmCount) {
+        const int id = g_fmList[cur];
+        const FmState& s = g_fm[id];
+        if (!s.closed) {
+            alignas(4) u8 recipe[60] = {};
+            b_get_fm_recipe(recipe, id);
+            const s32 parts = std::clamp<s32>(at<s32>(recipe, 0), 0, 4);
+            const s32 cost = at<s32>(recipe, 4), level = at<s32>(recipe, 8);
+            const s32 stock = mem<s32>(kFmEnergy);
+            const bool levelOk = cinnamon_in_party() && mem<s32>(kCinnamonLevel) >= level;
+            fm_game_label(0, 87, dx);  // required level
+            fm_value(0, std::to_string(level), levelOk ? 0 : 7, dx);
+            fm_game_label(1, 88, dx);  // energy used
+            fm_value(1, number(cost), stock >= cost ? 0 : 7, dx);
+            disp_port_text(static_cast<s16>(kFmLabelX + dx), static_cast<s16>(bar_y(2) + kTextDy), kFmStock);
+            fm_value(2, number(stock), 0, dx);
+            const PortText& made = s.made ? kFmMade : kFmNotMade;
+            disp_port_text(static_cast<s16>(kFmLabelX + dx), static_cast<s16>(bar_y(3) + kTextDy), made, s.made ? 5 : 7);
+            if (!s.unmet) disp_port_text(static_cast<s16>(kValueX + dx), static_cast<s16>(bar_y(3) + kTextDy), kFmReady, 5, 4, 24,
+                                         TextAlign::kRight);
+            check_room(port_text_width(made), kValueX - kFmLabelX - port_text_width(kFmReady) - 12,
+                       std::string("\"") + made.text[port_language()] + "\" next to \"" + kFmReady.text[port_language()] + "\"");
+            for (s32 i = 0; i < parts; ++i) {
+                const s32 kind = at<s32>(recipe, 12 + 12 * i), part = at<s32>(recipe, 16 + 12 * i);
+                const s32 need = at<s32>(recipe, 20 + 12 * i);
+                // kind 0 item, 1 weapon, 2 Force Metal, 3 sub weapon (b_get_fm_recipe); the lists of
+                // shop_search_num are 0 items, 1 weapons, 2 sub weapons, 3 Force Metals
+                static constexpr s32 kDics[4] = {kDicItem, kDicWeapon, kDicFm, kDicSubWeapon};
+                static constexpr const char* kDicNames[4] = {"namitem", "nambuki", "namforce", "namsubw"};
+                static constexpr s32 kLists[4] = {0, 1, 3, 2};
+                if (kind < 0 || kind > 3) continue;
+                const s32 have = shop_search_num(part, kLists[kind], 0);  // (in stock, as the generator takes them)
+                const s16 color = have >= need ? 0 : 7;
+                const int row = 4 + i;
+                fm_value(row, std::to_string(have) + "/" + std::to_string(need), color, dx);
+                if (dic_loaded(kDics[kind], kDicNames[kind], part)) {
+                    disp_dic(static_cast<s16>(kFmLabelX + dx), static_cast<s16>(bar_y(row) + kTextDy), kDics[kind], part, color, 255, 4);
+                    check_room(get_dic2(static_cast<s16>(kDics[kind]), static_cast<s16>(part)),
+                               kValueX - kFmLabelX - codes_width(g_fmValue[row].codes, g_fmValue[row].count, 24) - 12,
+                               std::string("ingredient ") + kDicNames[kind] + " " + std::to_string(part));
+                }
+            }
+            caption = b_get_fm_caption(id);
+            if (caption > 0) b_set_fm_caption_string(id);
+        } else {
+            const s32 hint = b_get_fm_recipe_caption(id);
+            // the generator's words: 90 above the hint how to open the recipe, 91 for none
+            fm_game_label(0, hint > 0 ? 90 : 91, dx);
+            if (hint > 0) {
+                caption = hint;
+            } else if (s.owned > 0) {
+                caption = b_get_fm_caption(id);
+                if (caption > 0) b_set_fm_caption_string(id);
+            }
+        }
+    }
+    // (8 pixels above the page's line of the other pages: a caption can take two lines, the second
+    // one ends above the page indicator)
+    if (caption > 0 && caption_loaded())
+        print_mes2(24, kCaptionY, 24, -1, -1, name2id("caption"), static_cast<s16>(caption), 4);
+    char line[96];
+    // the filter in the top band, between the title and the game's "{B}: Back" (a caption can take
+    // two lines of the bottom band)
+    const char* filter = g_fmFilter == 0   ? pick("All", "Toutes", "Alle")
+                         : g_fmFilter == 1 ? pick("Known", "Connues", "Bekannte")
+                                           : pick("Ready", "Prêtes", "Bereit");
+    std::snprintf(line, sizeof(line), "{X}: %s %d/%d", filter, g_fmCount ? cur + 1 : 0, g_fmCount);
+    g_fmFilterLine.set(line);
+    disp_port_line(kFmFilterRight, 20, g_fmFilterLine, 0, 4, 24, TextAlign::kRight);
+    check_width(g_fmFilterLine, kFmFilterRight - 24 - port_text_width(kFmTitle) - 24, "the recipe filter");
+}
+
 // ------------------------------------------- the pages, in book order
 
 const Page kPages[] = {
@@ -569,6 +846,7 @@ const Page kPages[] = {
     {&kStatTitle, stats_draw, nullptr, nullptr, nullptr},
     {&kRecordTitle, records_draw, nullptr, nullptr, nullptr},
     {&kDispatchTitle, dispatch_draw, nullptr, dispatch_closed, nullptr},
+    {&kFmTitle, fm_draw, fm_input, fm_closed, nullptr},
 };
 constexpr int kPageCount = static_cast<int>(sizeof(kPages) / sizeof(kPages[0]));
 

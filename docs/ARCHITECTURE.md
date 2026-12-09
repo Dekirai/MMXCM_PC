@@ -1806,14 +1806,18 @@ draws it like a `PortText`.
 
 The pages are a book (`kPages`: title, draw, input, closed, leave): L/R
 turn them (wrapping, the cursor sound, `leave` of the page left runs
-first), the bottom band shows "{L}/{R}: Page 2/4" right-aligned at
-(612, 410) (a `PortLine`), and a page's own line (a note, the Options
-help) is at (24, 380). The page shown (and the Options cursor) stay in
+first), the bottom band shows "{L}/{R}: Page 2/5" right-aligned at
+(612, 418) (a `PortLine`), and a page's own line (a note, the Options
+help) is at (24, 380); a game caption of two lines (the recipes) starts
+at y 372, so its second line (y 396) ends above the page line (measured:
+the widest second line of the 92 German captions and of the French
+hints and captions of a chapter 2 save ends at x 578 and leaves the page
+line free). The page shown (and the Options cursor) stay in
 `pause_ext_manual.cpp` for the whole run, so the book opens where it was
 left. `closed` returns the note of a page that is not available yet:
 the page stays in the book and shows only its title and that note
 (centred at y 196) and takes no input. Order: More options, Statistics,
-Chapters and records, Mettaur dispatch.
+Chapters and records, Mettaur dispatch, Force Metal recipes.
 
 **More options** draws the game's Options page (`subwin_config_menu`) with
 the port's settings: one `opt_w00` bar per row (`kOptions`: label, help,
@@ -1880,6 +1884,58 @@ pictures (640x448 coordinates): the longest name (Laboratoire Gaudile)
 ends at x 248, the longest state word (Zurückgekehrt) at 448, the longest
 one next to a time (Im Einsatz) at 412, a time starts at about 517, the
 longest bottom line (the French one) ends at 554; the bars end at 615.
+
+The **Force Metal recipes** (closed while the field menu has no generator
+entry: flag 1352, `subwin_main_menu`'s entry 4) tell what the game's
+generator (`subwin_fmg_menu`) tells and no more. Each frame `fm_update`
+asks the game's own checks for ids 1..92: `sw_recipe_cheak(work, id,
+&closed, 0)` (closed: flag 1249 + id off, set by `recipe_open` and the
+story; the count of conditions not met: closed, Cinnamon (status id 5)
+in the party with the recipe's level, each ingredient in stock, the
+energy at `0x804A2C98`, fewer than 9 of the Force Metal carried; 0 = it
+can be made now), the Data library's bits 500 + id (obtained) and 999 +
+id (made: `subwin_fmg_menu` step 11 sets bit 1000 + cursor), and
+`shop_search_num(id, 3, 2)` (in stock and equipped, the list's count).
+The list follows the generator's rule: the name (`namforce`, dictionary
+5, drawn by the game) shows when the Force Metal was obtained or can be
+made now, white when both, pink (3) when it can be made but was never
+obtained, grey when obtained but not makeable; otherwise one '?' per
+letter (`get_dic`'s count; the game draws dictionary 10's masks), cyan
+while the recipe is open, grey while it is closed; the generator's "New"
+badge (pattern 587) for an open recipe never obtained, else the count
+right-aligned at x 300, and a star (5, green) at x 256 for one made
+before. The left half of the eight `opt_w00` bars is the list (the
+cursor is the Options page's choice box, 11 middles, pulsing; Up/Down
+wrap as the generator's list, Left/Right move 8, X cycles the filter:
+all, open recipes, can be made now; the filter, the cursor's place and
+the count stand in the top band right-aligned at x 512, before the
+game's "{B}: Back"). The right half (from x 330, values right-aligned at
+600) is the cursor's recipe: while it is open `b_get_fm_recipe` (count,
+energy, level, then {kind 0 item / 1 weapon / 2 Force Metal / 3 sub
+weapon, id, count}) gives the generator's own labels `subgamen` 87
+(required level, grey unless Cinnamon is in the party at that level;
+the game greys by the level at `0x804A30CC` only), 88 (energy used, grey
+above the stock), our energy in stock, refined before or never (and
+"Ready" when it can be made now), and up to four ingredients by their
+dictionary (`namitem` 3, `nambuki` 4, `namforce` 5, `namsubw` 11) with
+"in stock / needed" (`shop_search_num(id, list, 0)`: lists 0 items, 1
+weapons, 2 sub weapons, 3 Force Metals, as the generator takes them;
+grey when short); the bottom band prints the Force Metal's caption
+(`b_set_fm_caption_string` then `print_mes2` of `caption` entry
+`b_get_fm_caption`, both as the generator does). While it is closed the
+right half has `subgamen` 90 ("NO DATA") and the bottom band the game's
+hint (`b_get_fm_recipe_caption`, "[Conditions for obtaining recipe]");
+with no hint, 91 and the Force Metal's caption only while one is carried
+(the generator's rule). Nothing is written. Measured (640x448): the
+widest name in the list (Force Metal 66, German) is 206 pixels and ends
+at 246, before the star; "★ Schon veredelt" ends at 522 and "Bereit"
+starts at 532. Test fixture without new code: the game's own controller-2
+debug keys when the field menu opens (`--cheat debug_controller2`,
+`P2_R` held: flag 1352; `P2_B`: all recipes open; `P2_A`: 10,000
+energy), `--test-cheat-action F:items,sub_weapons` for ingredients and
+`--ar` for Cinnamon in the party (`004A3294 00000002`, `004A3296
+00000005`, level `044A30CC`, id `044A30D0 00000005`) and a made bit
+(`044A2C68 00000100`: Force Metal 1).
 
 ## Cheats
 

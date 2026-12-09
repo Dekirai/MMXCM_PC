@@ -816,8 +816,8 @@ void draw_gameplay() {
                  "The field menu (Y) gets one more entry at the end of its list, Extras, with pages of the port "
                  "in the game's own windows, font and language, turned with L and R: more options (battle and "
                  "text speed, random encounters, difficulty, the dispatch notice), statistics, chapters and "
-                 "records, and the Mettaur dispatch times. Off: the original menu. Applies the next time the "
-                 "menu opens.");
+                 "records, the Mettaur dispatch times and the Force Metal recipes. Off: the original menu. "
+                 "Applies the next time the menu opens.");
         ImGui::EndTable();
     }
 

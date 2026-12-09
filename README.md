@@ -480,7 +480,7 @@ none of them changes how the game plays:
   Extras ("Bonus" in French), with pages of the port inside the game's own
   menu: the game's windows, font and button icons, in the game's language.
   It opens and closes like the game's own pages: it slides in, L and R
-  turn its pages ("{L}/{R}: Page 2/4" at the bottom right), B goes back to
+  turn its pages ("{L}/{R}: Page 2/5" at the bottom right), B goes back to
   the list (the cursor stays on Extras) and Y closes the menu. The page
   last shown opens again while the program runs. The pages:
   - **More options**: battle speed, text speed, random encounters,
@@ -498,6 +498,18 @@ none of them changes how the game plays:
     cleared.
   - **Dispatched units**: the Mettaur dispatch (see Mettaur dispatch timers
     below); before chapter 4 the page only says from when it is available.
+  - **Force Metal recipes**: every recipe of the Force Metal Generator,
+    told exactly as much as the generator's own list tells (closed until
+    the generator is in the field menu): a name shows once that Force
+    Metal was obtained or when it can be made now, otherwise one "?" per
+    letter (cyan: the recipe is known, grey: not yet; "New" as in the
+    generator). The recipe under the cursor shows the required level, the
+    Force Metal Energy used and in stock, whether it was refined before
+    (a star in the list too) and "Ready" when it can be made now, and the
+    ingredients as in stock / needed (grey: missing); the bottom band
+    shows the Force Metal's description, or for a recipe not known yet the
+    game's own hint how to get it. Up/Down choose (wrapping), Left/Right
+    jump 8, X filters: all, known recipes, ready now.
   `off` keeps the original menu; a change applies the next time the menu
   opens.
 - Quick save: the quick save key (F5), the quick load key (F9), the two

@@ -328,6 +328,12 @@ pages:
 - Chapters and records: time per chapter, achievements unlocked (of 58),
   the fastest boss victory, games cleared.
 - Dispatched units: the Mettaur dispatch (below), from chapter 4 on.
+- Force Metal recipes: every recipe of the Force Metal Generator, showing
+  no more than the generator itself does (from when it is in the field
+  menu): unknown names as "???", the required level, the energy used and
+  in stock, ingredients in stock / needed, refined before (a star), ready
+  now, and the description or the game's hint how to get the recipe.
+  Up/Down choose, Left/Right jump 8, X filters: all, known, ready.
 Gameplay, "Extras in the field menu" (pause_menu_extras=off) gives the
 original menu back.
 
