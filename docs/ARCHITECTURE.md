@@ -1806,7 +1806,7 @@ draws it like a `PortText`.
 
 The pages are a book (`kPages`: title, draw, input, closed, leave): L/R
 turn them (wrapping, the cursor sound, `leave` of the page left runs
-first), the bottom band shows "{L}/{R}: Page 2/5" right-aligned at
+first), the bottom band shows "{L}/{R}: Page 2/6" right-aligned at
 (612, 418) (a `PortLine`), and a page's own line (a note, the Options
 help) is at (24, 380); a game caption of two lines (the recipes) starts
 at y 372, so its second line (y 396) ends above the page line (measured:
@@ -1816,8 +1816,21 @@ line free). The page shown (and the Options cursor) stay in
 `pause_ext_manual.cpp` for the whole run, so the book opens where it was
 left. `closed` returns the note of a page that is not available yet:
 the page stays in the book and shows only its title and that note
-(centred at y 196) and takes no input. Order: More options, Statistics,
-Chapters and records, Mettaur dispatch, Force Metal recipes.
+(centred at y 196) and takes no input. Order: Next objective, More
+options, Statistics, Chapters and records, Mettaur dispatch, Force Metal
+recipes.
+
+**Next objective** (`goal_draw`) shows `objective_now()` of
+`menu/objective_manual.cpp`: bar 0 the chapter and its title (yellow; the
+s_title pictures' words, as the Discord presence has them), bar 1 the
+place as the area banner names it (cyan; `disp_stage_name`'s rule: the
+stage/area table at `0x802EF474` into namstage and nammap, read from the
+disc files by `game_text::entry`), a gap, then the objective wrapped to
+the bars' 560 pixels (`objective_wrap`: word by word, measured with
+`codes_width` at 24 px) on up to four bars. A title or place wider than
+its bar is drawn in the 16 px font (the French title of chapter 5, the
+German silo deck of the Melda Ore Plant). The bottom line says the load
+recap shows the same.
 
 **More options** draws the game's Options page (`subwin_config_menu`) with
 the port's settings: one `opt_w00` bar per row (`kOptions`: label, help,
@@ -1936,6 +1949,58 @@ energy), `--test-cheat-action F:items,sub_weapons` for ingredients and
 `--ar` for Cinnamon in the party (`004A3294 00000002`, `004A3296
 00000005`, level `044A30CC`, id `044A30D0 00000005`) and a made bit
 (`044A2C68 00000100`: Force Metal 1).
+
+## Next objective and load recap
+
+`menu/objective_manual.cpp` reads the story state the save data holds and
+picks the first rule that matches; it writes nothing. Inputs: the chapter
+`g_scenario`, the place `g_stage` / `g_area`, the event flags
+(`check_flag`), the party (count `0x804A3294`, ids after it) for one step
+of chapter 3. The flags are the ones the event scripts set right before
+the cut scene or event battle of a story step (`flag_on` next to
+`g_gameMode = 4` / `8` in `scriptNN.cpp`; the demo table at `0x802C3958`
+names each demo's file, stage and area; the cut scenes' captions,
+`data/demo/cap/{eng,fre,ger}/u*.arc`, tell what happens). The base
+(stage 2) sends the player to the chapter's place by its transporter (the
+transporter's table `0x802FCEC8` holds stage N, area 1 for chapters 3..10;
+the world map only offers the stages of earlier chapters), "go" before
+the place's first-arrival flag, "back" after it. An earlier stage gives
+"return to the base". The rules (flag set = step done):
+
+| Chapter | Steps (rule: condition) |
+|---|---|
+| 1 Lagrano Ruins | enter: !9 (entrance hall demo 1); climb: !7 (Zero joins, demo 2); top: !11 (5F, demo 3) |
+| 2 New Hope / Central Tower | look: !342 (East Square, demo 6); north: !343 (demo 7); gate: !344 (Aile, demo 9); tower: !346 (demo 12); search: until 369; bomb: 369 (the countdown, `g_areaTimer` 7200) and !355 (stopped); heliport: 355 and !348 (demo 16) |
+| 3 Tianna Camp | go/back: 800 (arrival, demo 19); nana: !802 (demo 21); deeper: !805 (demo 23, `pl_del(3)`); massimo: Massimo (id 3) not in the party; warden: !806 (demo 25) |
+| 4 Gaudile Laboratory | go/back: 901 (demo 28); in: !902 (demo 29); prof: !906 (demo 33); chase: !908 (demo 35); rescue: !909 (demo 36); fight |
+| 5 Ulfat Factory | go/back: 932 (Axl, demo 39); search; axl: !933 (demo 40); boss: !935 (demo 42); fight |
+| 6 Gimialla Mine | base: wait !962 (demo 47, leaving for the Base Gateway), nana !963 (demo 48); go/back: 964 (demo 49); down: !965 (demo 50); lab: !968 (demo 53); fight |
+| 7 Vanallia Desert | go/back: 1027 (demo 57); sand; under: !1028 (demo 59); jammer: !1029 (demo 60); fight |
+| 8 Melda Ore Plant | go/back: 1103 (demo 63); look: !1104 (demo 64); photos: !1105 (demo 65), counting 1112..1114 (demos 92..94); missile: !1106 (demo 66); key: !1107 (demo 68); west: !1108 (demo 70, area 4); thief: !1110 (demo 72, area 11); warhead: !1111 (demo 73) |
+| 9 Grave Ruins Base | base: report !1147 (Nana, demo 77); go; levels: areas 1..6; revolver: areas 7..15; hall: areas 16..; fight: 1153 (demo 79) |
+| 10 Far East HQ | go (base); find: !1212 (demo 86); lift: areas 13..18; chase |
+
+Every chapter ends in a generic line of its own for a state no rule
+knows, so a wrong guess never names a later step. Checked with
+`--objective-log` on 57 story states (the debug start `--boot 1` with
+stage, area and chapter as `work/tools/dref_story_sweep.sh` enters them,
+which runs `set_flag_on`, plus `--ar` byte writes of the step flags and
+the party) and the user's chapter 2 save (look).
+
+The load recap: `set_load_data`'s port hook (`randomizer_loaded`,
+`battle/btl_randomizer_manual.cpp`; the memory card's load, a quick load,
+not the boss rush) arms it; field mode 4 calls `objective_field_frame()`
+every frame (before the player task, which has the higher task number),
+and at the first frame Mega Man X walks freely (`g_pauseCount` 0,
+`g_plMode` 0 or 1, no fade) it shows for 360 frames (15 frames fade in and
+out) a window at the bottom left: `disp_panel` x 24..452 (the minimap
+starts at x 460, the area banner is at the top), the chapter and place
+in the 16 px font, the objective at 24 px on up to four lines. A or B
+fades it out early and is taken from `g_pad[0].trig` that frame (no talk,
+no save point); the field menu, an event, a battle or a door end it.
+`load_recap` (default on) is off in automated runs unless `--load-recap`
+(`host.cpp`, as `pause_menu_extras`); with it off nothing is drawn and no
+game memory is touched, so the bit-identity runs stay as they were.
 
 ## Cheats
 

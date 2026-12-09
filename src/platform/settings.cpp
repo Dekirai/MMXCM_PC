@@ -655,6 +655,13 @@ const Entry kEntries[] = {
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_bool(v, c.pauseMenuExtras); },
      [](const HostConfig& c) { return std::string(c.pauseMenuExtras ? "on" : "off"); }},
+    {{"load_recap", "on",
+      "After a save was loaded (memory card or quick load), a small window in the game's font shows the "
+      "chapter, the place and the next objective for a few seconds (A or B closes it): on or off. Also on "
+      "the field menu's Extras page More options.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_bool(v, c.loadRecap); },
+     [](const HostConfig& c) { return std::string(c.loadRecap ? "on" : "off"); }},
     {{"pause_on_focus_loss", "0", "Pause the game while its window is in the background.", Apply::Live, true},
      BOOL_KEY(pauseOnFocusLoss)},
     {{"screenshot_folder", "", "Folder of the screenshot key's pictures (empty: screenshots next to MMXCM_PC.exe).",

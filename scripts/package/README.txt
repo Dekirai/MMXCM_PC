@@ -318,8 +318,13 @@ The field menu (Y) has one more entry at the end of its list: Extras
 in the game's windows, font and language: L and R turn the pages, B goes
 back to the list, Y closes the menu; the page last shown opens again. The
 pages:
-- More options: battle speed, text speed, random encounters, difficulty and
-  the dispatch notice (the same settings as in F1), in the look of the
+- Next objective: the chapter, the place and the next step of the story in
+  a sentence or two, never more than the next step. The same window shows
+  for a few seconds after you load a save (load_recap=on; A or B closes
+  it; More options switches it off).
+- More options: battle speed, text speed, random encounters, difficulty,
+  the dispatch notice and the load recap (the same settings as in F1, the
+  load recap only here and in settings.ini), in the look of the
   game's Options page: Up/Down choose, Left/Right change; saved to
   settings.ini when you leave the page. A custom difficulty's four values
   are shown in grey and set in F1.

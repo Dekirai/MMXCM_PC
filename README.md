@@ -480,12 +480,20 @@ none of them changes how the game plays:
   Extras ("Bonus" in French), with pages of the port inside the game's own
   menu: the game's windows, font and button icons, in the game's language.
   It opens and closes like the game's own pages: it slides in, L and R
-  turn its pages ("{L}/{R}: Page 2/5" at the bottom right), B goes back to
+  turn its pages ("{L}/{R}: Page 2/6" at the bottom right), B goes back to
   the list (the cursor stays on Extras) and Y closes the menu. The page
   last shown opens again while the program runs. The pages:
+  - **Next objective**: the chapter with its title, the place as the
+    game's area banner names it, and the next step of the story in a
+    sentence or two ("Search the camp for Nana, the system operator."),
+    read from the chapter, the place and the game's event flags. It never
+    tells more than the next step: no names before the story shows them.
+    The same window comes up for a few seconds after a save was loaded
+    (`load_recap` = `on` / `off`, on by default; A or B closes it).
   - **More options**: battle speed, text speed, random encounters,
-    difficulty and the dispatch notice, the same settings as in F1
-    (Gameplay and the Game tab), as rows of the game's own Options page:
+    difficulty, the dispatch notice and the load recap, the same settings
+    as in F1 (Gameplay and the Game tab; the load recap only here and in
+    `settings.ini`), as rows of the game's own Options page:
     Up/Down choose a row (its help line is at the bottom), Left/Right
     change it. A change applies at once and is saved to `settings.ini`
     when the page is left. With a custom difficulty its four values are
@@ -1322,6 +1330,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--list-music` | print the song ids for music packs with their names and where they play, and quit |
 | `--pause-extras` | test switch: the field menu's Extras entry (`pause_menu_extras=on`) in this run; automated runs (`--frames`, `--input`, `--turbo` ...) keep the original field menu without it |
+| `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
+| `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |
 | `--encounter-rate N`, `--difficulty NAME`, `--enemy-hp N`, `--enemy-damage N`, `--exp N`, `--zenny N` | test switches: `encounter_rate`, `difficulty`, `enemy_hp`, `enemy_damage`, `exp`, `zenny` for this run, also in automated runs (`mmxcm.log` names each enemy's life energy, each hit on the party in automated runs and the results' EXP and zenny when they are changed: `difficulty:`) |
 | `--test-encounter-count` | test switch: every random encounter of the field is logged (`test: random encounter N`) and the walk goes on instead of starting the battle (the encounter counters reset as at a battle) |

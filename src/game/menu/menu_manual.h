@@ -25,3 +25,21 @@ s32 pause_ext_entry_at(s32 index, const u32* list);
 bool pause_ext_label(s32 entry, s16 x, s16 y);
 bool pause_ext_caption(s32 entry);
 void pause_ext_page(task_st* t);
+
+// objective_manual.cpp: the story's next objective (the Extras page "Next objective") and the load
+// recap (load_recap), read from the chapter, the place and the event flags; the game language's text.
+#include <string>
+#include <vector>
+struct ObjectiveInfo {
+    std::string id;     // the rule ("c3.nana"), for the log
+    s32 chapter = 0;    // g_scenario
+    std::string title;  // "Chapter 3: The Paper Hero" (empty outside chapters 1..10)
+    std::string place;  // the area banner's names: "Tianna Camp - Dark Room"
+    std::string text;   // the objective
+    bool generic = false;  // the chapter's generic line (no rule knew the state)
+};
+ObjectiveInfo objective_now();
+// `text` in lines of at most `room` pixels in the game font of `size` pixels.
+std::vector<std::string> objective_wrap(const std::string& text, s32 room, s32 size);
+void objective_recap_arm();     // a save was loaded (set_load_data, btl_randomizer_manual.cpp)
+void objective_field_frame();   // field mode 4, every frame: the recap window, --objective-log

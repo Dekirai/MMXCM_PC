@@ -98,6 +98,9 @@ struct HostConfig {
     int textSpeed = 0;           // message windows: 0 as the game sets it, 1 fast, 2 instant (mdlware_text.cpp)
     // The field menu's Extras entry (pause_ext_manual.cpp); off in automated runs but --pause-extras.
     bool pauseMenuExtras = true;
+    // A small window with the chapter, the place and the next objective after a save was loaded
+    // (objective_manual.cpp); off in automated runs but --load-recap.
+    bool loadRecap = true;
     // Random encounters and difficulty (difficulty.h): the random field encounter rate in percent
     // (0 none, 100 the original; field.cpp check_encount), the difficulty (0 easy, 1 normal, 2 hard,
     // 3 custom) and the custom percents of the enemies' life energy, the damage they deal to the
@@ -194,6 +197,7 @@ struct HostConfig {
     int dispatchNames = 0;
 
     // Run kind and test switches (command line only).
+    bool objectiveLog = false;  // --objective-log: each change of the next objective in the field is logged
     bool automated = false;      // scripted or hidden run: no settings menu, settings.ini is never
                                  // written, the settings menu keys above keep their defaults
     bool testSettings = false;   // --test-settings: automated run with the menu keys and the overlay

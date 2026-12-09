@@ -2328,6 +2328,8 @@ int main(int argc, char** argv) {
         else if (a == "--battle-speed") optionSwitches.emplace_back("battle_speed", next());
         else if (a == "--text-speed") optionSwitches.emplace_back("text_speed", next());
         else if (a == "--pause-extras") optionSwitches.emplace_back("pause_menu_extras", "on");
+        else if (a == "--load-recap") optionSwitches.emplace_back("load_recap", "on");
+        else if (a == "--objective-log") g_config.objectiveLog = true;
         // test switches for the encounter rate and the difficulty (as the settings keys)
         else if (a == "--encounter-rate") optionSwitches.emplace_back("encounter_rate", next());
         else if (a == "--difficulty") optionSwitches.emplace_back("difficulty", next());
@@ -2512,6 +2514,8 @@ int main(int argc, char** argv) {
     // automated runs keep the game's own field menu (players get the Extras entry by default):
     // --pause-extras below turns it on; --test-save runs keep the value read (settings.ini round trip)
     if (g_config.automated && !g_config.testSave) g_config.pauseMenuExtras = false;
+    // the same for the load recap (--load-recap below turns it on)
+    if (g_config.automated && !g_config.testSave) g_config.loadRecap = false;
     // --test-save-all: every key counts as changed, so the exit writes each as it was read (the
     // settings.ini round trip)
     if (testSaveAll) settings::change_all();

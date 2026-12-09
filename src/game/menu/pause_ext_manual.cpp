@@ -14,8 +14,8 @@
 // cursor on the entry, Y closes the menu, and the sounds are the game's (cockpit plays +40).
 //
 // Extras is a book of pages (kPages): L and R turn the pages (the cursor sound), the bottom band
-// shows "{L}/{R}: Page 2/4", and the page shown is kept while the program runs, so the book opens
-// where it was left. A page that is not available yet (the Mettaur dispatch before chapter 4, the
+// shows "{L}/{R}: Page 2/6", and the page shown is kept while the program runs, so the book opens
+// where it was left; the first page is the story's next objective (objective_manual.cpp). A page that is not available yet (the Mettaur dispatch before chapter 4, the
 // Force Metal recipes before the generator) stays in the book and shows a short note instead.
 //
 // With the setting off (and in automated runs without --pause-extras) every hook takes the game's
@@ -233,11 +233,21 @@ bool notify_step(int dir) {
     return true;
 }
 
+// load_recap (on / off, the game's own words as the dispatch notice)
+int recap_get() { return host_config().loadRecap ? 0 : 1; }
+bool recap_step(int dir) {
+    const bool on = dir < 0;
+    if (on == host_config().loadRecap) return false;
+    host_config().loadRecap = on;
+    return true;
+}
+
 const PortText kOptBattle{{"Battle speed", "Vitesse combat", "Kampftempo"}, 184};
 const PortText kOptText{{"Text speed", "Vitesse texte", "Texttempo"}, 184};
 const PortText kOptRate{{"Encounters", "Rencontres", "Zufallskämpfe"}, 184};
 const PortText kOptLevel{{"Difficulty", "Difficulté", "Schwierigkeit"}, 184};
 const PortText kOptNotify{{"Dispatch notice", "Alerte mission", "Einsatz-Hinweis"}, 184};
+const PortText kOptRecap{{"Load recap", "Récapitulatif", "Lade-Rückblick"}, 184};
 const PortText kHelpBattle{{"How fast battles run. Action Triggers stay at 1x.",
                             "Vitesse des combats, Action Trigger à 1x.",
                             "Tempo der Kämpfe. Action Trigger bleiben bei 1x."},
@@ -259,12 +269,18 @@ const PortText kHelpNotify{{"A notice when a Mettaur dispatch's time is over.",
                             "Hinweis, wenn eine Mettaur-Entsendung zurück ist."},
                            592};
 
+const PortText kHelpRecap{{"After loading a save: the chapter, the place and the next objective.",
+                           "Après un chargement : chapitre, lieu et prochain objectif.",
+                           "Nach dem Laden: Kapitel, Ort und nächstes Ziel in einem Fenster."},
+                          592};
+
 const Option kOptions[] = {
     {&kOptBattle, &kHelpBattle, "battle_speed", kBattleChoices, 4, battle_get, battle_step, nullptr},
     {&kOptText, &kHelpText, "text_speed", kTextChoices, 3, text_get, text_step, nullptr},
     {&kOptRate, &kHelpRate, "encounter_rate", nullptr, 0, nullptr, rate_step, rate_text},
     {&kOptLevel, &kHelpLevel, "difficulty", nullptr, 0, nullptr, difficulty_step, difficulty_text},
     {&kOptNotify, &kHelpNotify, "dispatch_notify", kOnOff, 2, notify_get, notify_step, nullptr},
+    {&kOptRecap, &kHelpRecap, "load_recap", kOnOff, 2, recap_get, recap_step, nullptr},
 };
 constexpr int kOptionCount = static_cast<int>(sizeof(kOptions) / sizeof(kOptions[0]));
 
@@ -839,9 +855,50 @@ void fm_draw(u8* w, s16 dx) {
     check_width(g_fmFilterLine, kFmFilterRight - 24 - port_text_width(kFmTitle) - 24, "the recipe filter");
 }
 
+// ------------------------------------------- the next objective (objective_manual.cpp)
+
+// The chapter and its title, the place as the area banner names it, and after a gap the next step
+// of the story in up to four lines, each on a bar; the bottom band says the recap after loading
+// shows the same.
+const PortText kGoalTitle{{"Next objective", "Prochain objectif", "Nächstes Ziel"}, 500};
+const PortText kGoalNote{{"Also shown after loading a save (More options).",
+                          "Aussi affiché après un chargement (Autres options).",
+                          "Auch nach dem Laden zu sehen (Weitere Optionen)."},
+                         592};
+constexpr int kGoalLines = 4;
+PortLine g_goalTitle, g_goalPlace, g_goalLine[kGoalLines];
+
+void goal_draw(u8*, s16 dx) {
+    const ObjectiveInfo o = objective_now();
+    constexpr s32 kRoom = kValueX - kNameX;
+    const s16 x = static_cast<s16>(kNameX + dx);
+    // a title or a place wider than its bar is drawn in the small font (16 pixels, centred on the bar)
+    auto fitted = [&](int row, PortLine& line, const std::string& text, s16 color) {
+        draw_bar(row, dx);
+        line.set(text);
+        const bool small = codes_width(line.codes, line.count, 24) > kRoom;
+        disp_port_line(x, static_cast<s16>(bar_y(row) + kTextDy + (small ? 4 : 0)), line, color, 4, small ? 16 : 24);
+        if (small && codes_width(line.codes, line.count, 16) > kRoom) check_width(line, kRoom, "a title or place");
+    };
+    fitted(0, g_goalTitle, o.title, 1);
+    fitted(1, g_goalPlace, o.place, 4);
+    std::vector<std::string> lines = objective_wrap(o.text, kRoom, 24);
+    if (static_cast<int>(lines.size()) > kGoalLines) {
+        log_warn("pause extras: the objective \"%s\" needs %d lines", o.text.c_str(), static_cast<int>(lines.size()));
+        lines.resize(kGoalLines);
+    }
+    for (int i = 0; i < static_cast<int>(lines.size()); ++i) {
+        draw_bar(3 + i, dx);
+        g_goalLine[i].set(lines[i]);
+        disp_port_line(x, static_cast<s16>(bar_y(3 + i) + kTextDy), g_goalLine[i]);
+    }
+    disp_port_text(24, kNoteY, kGoalNote);
+}
+
 // ------------------------------------------- the pages, in book order
 
 const Page kPages[] = {
+    {&kGoalTitle, goal_draw, nullptr, nullptr, nullptr},
     {&kOptionsTitle, options_draw, options_input, nullptr, options_leave},
     {&kStatTitle, stats_draw, nullptr, nullptr, nullptr},
     {&kRecordTitle, records_draw, nullptr, nullptr, nullptr},
