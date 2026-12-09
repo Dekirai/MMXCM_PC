@@ -327,7 +327,8 @@ pages:
   load recap only here and in settings.ini), in the look of the
   game's Options page: Up/Down choose, Left/Right change; saved to
   settings.ini when you leave the page. A custom difficulty's four values
-  are shown in grey and set in F1.
+  are shown in grey and set in F1. Easier than Normal, the difficulty's
+  help line says that no boss achievements unlock.
 - Statistics: time played, battles, enemies and bosses defeated, Action
   Triggers, zenny earned and spent, Force Metals found, distance walked.
 - Chapters and records: time per chapter, achievements unlocked (of 58),
@@ -359,11 +360,11 @@ not shown, but the time is part of that roll: each unit that fails adds 5,
 team and destination hints at failed units; items, zenny and level gains
 stay hidden. The tab only reads the game's memory. After the cheat
 "Dispatches return now" (below) every dispatch on its way shows as Back.
-The same list, in the game's windows, font and language, is the last page
-of the field menu's Extras entry: each destination's state (Deployable,
-Deployed with the time left, Returned, Explored, "???" while locked); the
-time keeps counting while that menu is open. The units sent are named in
-the Game tab only.
+The same list, in the game's windows, font and language, is the fifth page
+(before the Force Metal recipes) of the field menu's Extras entry: each
+destination's state (Deployable, Deployed with the time left, Returned,
+Explored, "???" while locked); the time keeps counting while that menu is
+open. The units sent are named in the Game tab only.
 
 Cheats
 ------

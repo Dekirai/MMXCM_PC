@@ -497,7 +497,9 @@ none of them changes how the game plays:
     Up/Down choose a row (its help line is at the bottom), Left/Right
     change it. A change applies at once and is saved to `settings.ini`
     when the page is left. With a custom difficulty its four values are
-    shown below in grey: they are set in F1.
+    shown below in grey: they are set in F1. Easier than Normal (enemy
+    life energy or damage below 100 %), the difficulty's help line says
+    that no boss achievements unlock.
   - **Statistics**: time played, battles won / fought, enemies and bosses
     defeated, Action Triggers, zenny earned / spent, Force Metals found and
     distance walked, as counted for the achievements (Extras tab).
@@ -876,9 +878,10 @@ without it. The Cheats tab's **Dispatches return now** sets the time of
 every dispatch on its way to 0: the Game tab then shows it as "Back: open
 the dispatch menu at the Hunter Base" at once, with the notice.
 
-The same list is the last page of the field menu's Extras entry
-(`pause_menu_extras`), in the game's own windows and font and in the
-language the game runs in: one bar per destination with the game's name
+The same list is the fifth page (before the Force Metal recipes) of the
+field menu's Extras entry (`pause_menu_extras`), in the game's own
+windows and font and in the language the game runs in: one bar per
+destination with the game's name
 for it ("???" while it is locked), the dispatch menu's own word for its
 state (Deployable, Deployed, Returned) or Explored, and for units on their
 way the time left, which keeps counting while the menu is open (the game's

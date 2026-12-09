@@ -534,8 +534,9 @@ std::vector<std::string> objective_wrap(const std::string& text, s32 room, s32 s
 }
 
 void objective_recap_arm() {
-    if (bossrush::active()) return;
-    g_recapArmed = true;
+    // (the boss rush loads its slot's party at its start, before it counts as active, and puts the
+    // game state back at its end: that load disarms what the start armed)
+    g_recapArmed = !bossrush::active();
     g_recapFrame = -1;
 }
 
@@ -568,7 +569,7 @@ void objective_field_frame() {
         g_recapFrame = -1;
         return;
     }
-    if (g_recapFrame >= kRecapFade && (trig & (BTN_A | BTN_B))) {
+    if (g_recapFrame >= kRecapFade && g_recapFrame < kRecapFrames - kRecapFade && (trig & (BTN_A | BTN_B))) {
         g_pad[0].trig = static_cast<u16>(trig & ~(BTN_A | BTN_B));  // (not also a talk or a save point)
         g_recapFrame = kRecapFrames - kRecapFade;  // fades out
     }

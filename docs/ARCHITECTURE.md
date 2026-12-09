@@ -1855,9 +1855,13 @@ battle frame, encounters from the next roll, difficulty as its F1 tooltip
 says); `options_leave` (L/R, B or Y) writes `settings.ini` with
 `settings::save` when something changed (automated runs never write it,
 `--test-save` runs do). A custom difficulty adds two read-only grey bars
-under the rows with its four values (set in F1). A new row is one entry
-of `kOptions` (the battle info overlay's `battle_info` is meant to be
-one); with the two custom bars the page holds eight bars.
+under the rows with its four values (set in F1). While achievements are
+on and enemy life energy or damage is below 100 %
+(`difficulty::fights_not_easier` false) the difficulty row's help line
+says that no boss achievements unlock (`kHelpEasier`, for a custom
+difficulty `kHelpCustomEasier`), as the F1 Extras tab warns. A new row
+is one entry of `kOptions` (the battle info overlay's `battle_info` is
+meant to be one); with the two custom bars the page holds eight bars.
 
 **Statistics** and **Chapters and records** read `achievements::summary()`
 (the counters of `achievements.cpp`, also in automated runs, which load
@@ -1868,9 +1872,10 @@ bar (chapters 1..5 left, the value right-aligned at x 300; 6..10 from x
 language's thousands separator (1,234 / 1 234 / 1.234). The bottom line
 says when nothing is counted (`achievements=0`, or the cheat lock).
 
-The last page is the **Mettaur dispatch** (closed before chapter 4 while
-every destination is locked): eight `opt_w00` bars (pattern 622 at
-(23, 65 + 37 * d), the Options page's look), each with the destination's
+The fifth page (before the Force Metal recipes) is the **Mettaur
+dispatch** (closed before chapter 4 while every destination is locked):
+eight `opt_w00` bars (pattern 622 at (23, 65 + 37 * d), the Options
+page's look), each with the destination's
 name drawn by the game itself from its loaded dictionary (`disp_dic2(x,
 y, 8, d + 1, ...)`: `namstage` of `common{E,F,G}.arc`, loaded for the
 whole game, in the game's language; drawn only while `g_dic[8]` is that
@@ -1939,7 +1944,10 @@ grey when short); the bottom band prints the Force Metal's caption
 right half has `subgamen` 90 ("NO DATA") and the bottom band the game's
 hint (`b_get_fm_recipe_caption`, "[Conditions for obtaining recipe]");
 with no hint, 91 and the Force Metal's caption only while one is carried
-(the generator's rule). Nothing is written. Measured (640x448): the
+(the generator's rule). Nothing is written but the message string slots
+51..54 and 60..68 that `b_set_fm_caption_string` fills before a caption,
+as the generator does (their only writer; it sets them again before each
+caption). Measured (640x448): the
 widest name in the list (Force Metal 66, German) is 206 pixels and ends
 at 246, before the star; "★ Schon veredelt" ends at 522 and "Bereit"
 starts at 532. Test fixture without new code: the game's own controller-2
@@ -1997,7 +2005,11 @@ out) a window at the bottom left: `disp_panel` x 24..452 (the minimap
 starts at x 460, the area banner is at the top), the chapter and place
 in the 16 px font, the objective at 24 px on up to four lines. A or B
 fades it out early and is taken from `g_pad[0].trig` that frame (no talk,
-no save point); the field menu, an event, a battle or a door end it.
+no save point), between its fade-in and its fade-out only (a press while
+it fades reaches the game); the field menu, an event, a battle or a door
+end it. The boss rush's own loads leave no recap: the load at its start
+(not yet active) arms it, the load that puts the game state back at its
+end (active) disarms it again.
 `load_recap` (default on) is off in automated runs unless `--load-recap`
 (`host.cpp`, as `pause_menu_extras`); with it off nothing is drawn and no
 game memory is touched, so the bit-identity runs stay as they were.

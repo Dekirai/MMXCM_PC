@@ -264,14 +264,23 @@ const PortText kHelpLevel{{"Enemy strength and battle rewards.", "Force des enne
 const PortText kHelpCustom{{"Custom: the values below are set in F1.", "Personnalisée : valeurs réglées dans F1.",
                             "Eigene Werte: werden in F1 eingestellt."},
                            592};
+// (below 100 % enemy life energy or damage: no boss feat and no boss rush achievement, achievements.cpp)
+const PortText kHelpEasier{{"Easier than Normal: no boss achievements.",
+                            "Plus facile que Normale : pas de succès de boss.",
+                            "Leichter als Normal: keine Boss-Erfolge."},
+                           592};
+const PortText kHelpCustomEasier{{"Set in F1. Easier: no boss achievements.",
+                                  "Réglée dans F1. Plus facile : sans succès de boss.",
+                                  "In F1 eingestellt. Leichter: keine Boss-Erfolge."},
+                                 592};
 const PortText kHelpNotify{{"A notice when a Mettaur dispatch's time is over.",
                             "Avis quand une mission de Mettaur est terminée.",
                             "Hinweis, wenn eine Mettaur-Entsendung zurück ist."},
                            592};
 
-const PortText kHelpRecap{{"After loading a save: the chapter, the place and the next objective.",
-                           "Après un chargement : chapitre, lieu et prochain objectif.",
-                           "Nach dem Laden: Kapitel, Ort und nächstes Ziel in einem Fenster."},
+const PortText kHelpRecap{{"After loading: chapter, place and next objective.",
+                           "Après un chargement : chapitre, lieu et objectif.",
+                           "Nach dem Laden: Kapitel, Ort und nächstes Ziel."},
                           592};
 
 const Option kOptions[] = {
@@ -360,8 +369,14 @@ void options_draw(u8* w, s16 dx) {
         }
     }
     const Option& cur = kOptions[g_optRow];
-    const bool customHelp = custom && cur.step == difficulty_step;
-    disp_port_text(24, kNoteY, customHelp ? kHelpCustom : *cur.help);
+    const PortText* help = cur.help;
+    if (cur.step == difficulty_step) {
+        // easier fights unlock no boss feat or boss rush achievement (as the F1 Extras tab warns)
+        const bool easier = c.achievements && !difficulty::fights_not_easier();
+        if (custom) help = easier ? &kHelpCustomEasier : &kHelpCustom;
+        else if (easier) help = &kHelpEasier;
+    }
+    disp_port_text(24, kNoteY, *help);
 }
 
 void options_input(u8* w) {
@@ -599,7 +614,9 @@ void dispatch_draw(u8*, s16 dx) {
 // stock) and whether it was made before (the Data library's flag 999 + id). The checks are the
 // game's: sw_recipe_cheak (open, Cinnamon in the party with the level, ingredients, energy, fewer
 // than 9 carried), shop_search_num for the counts, b_get_fm_recipe for the recipe. Nothing is
-// written; the whole page is closed while the generator is not in the field menu (flag 1352).
+// written but the message string slots 51..54 and 60..68 that b_set_fm_caption_string fills
+// before a caption, as the generator does (their only writer; it sets them again before each caption);
+// the whole page is closed while the generator is not in the field menu (flag 1352).
 // Left half of the bars: the list (Up/Down, Left/Right a page of 8, X the filter); right half: the
 // cursor's recipe; bottom band: the caption, the filter and the page.
 constexpr int kFmCount = 92;                 // Force Metal ids 1..92 (the generator's list)
@@ -862,7 +879,7 @@ void fm_draw(u8* w, s16 dx) {
 // shows the same.
 const PortText kGoalTitle{{"Next objective", "Prochain objectif", "Nächstes Ziel"}, 500};
 const PortText kGoalNote{{"Also shown after loading a save (More options).",
-                          "Aussi affiché après un chargement (Autres options).",
+                          "Aussi affiché après chargement (Autres options).",
                           "Auch nach dem Laden zu sehen (Weitere Optionen)."},
                          592};
 constexpr int kGoalLines = 4;
