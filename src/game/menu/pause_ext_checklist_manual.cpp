@@ -433,10 +433,9 @@ void checklist_input(u8* w) {
     }
 }
 
-bool checklist_back(u8* w) {
+bool checklist_back() {
     if (g_detail < 0) return false;
-    g_detail = -1;
-    at<u16>(w, 40) = 2;  // cancel sound
+    g_detail = -1;  // (the book plays the cancel sound)
     return true;
 }
 

@@ -799,6 +799,44 @@ bool resist(int id, Resist& out) {
 
 int element_percent(int level) { return kElementFactor[std::clamp(level, 0, 7)]; }
 
+const std::vector<int>& listed_enemies() {
+    static std::vector<int> list;
+    static bool built = false;
+    if (!built) {
+        ensure_table();
+        list = g_tableOk ? listed() : std::vector<int>();
+        built = !list.empty();  // (the names may not be readable yet: tried again next time)
+    }
+    return list;
+}
+
+double met_count(int id) {
+    const Record* r = record(id);
+    return r ? r->seen : 0.0;
+}
+
+bool entry(int id, Entry& out) {
+    ensure_table();
+    if (!g_tableOk || id < 0 || id >= static_cast<int>(g_enemies.size())) return false;
+    const Enemy& e = g_enemies[static_cast<size_t>(id)];
+    if (!e.valid) return false;
+    out.level = e.level;
+    out.life = static_cast<int>(scaled(e.life, difficulty::percent(difficulty::kEnemyHp), 1, 999999));
+    out.kind = e.kind;
+    out.boss = e.boss;
+    for (int k = 0; k < 3; ++k) out.element[k] = e.element[k];
+    for (int k = 0; k < 6; ++k) out.status[k] = e.status[k];
+    for (int k = 0; k < 4; ++k) {
+        out.rate[k] = e.rate[k];
+        out.item[k] = e.item[k];
+    }
+    for (int k = 0; k < 2; ++k) {
+        s32 item = e.item[k];
+        if (e.rate[k] > 0 && randomizer::active_drop(id, k, item)) out.item[k] = item;
+    }
+    return true;
+}
+
 bool loot(int id, Loot& out) {
     ensure_table();
     if (!g_tableOk || id < 0 || id >= static_cast<int>(g_enemies.size())) return false;

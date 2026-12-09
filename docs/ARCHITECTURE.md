@@ -1516,7 +1516,8 @@ names (enemies, items, areas, kinds) come from the dictionaries of
 `platform/game_text.cpp`: every dictionary chunk of the archive decoded once
 per language), in the language `lexicon_names` asks for. `lexicon::loot`
 hands the randomizer the drops and steals of an entry and whether it is a
-boss.
+boss; `listed_enemies`, `met_count` and `entry` feed the field menu's
+Extras page Enemy lexicon (Field menu extras below), which shows less.
 
 Meeting and defeating are read like the achievements' battles (memory only,
 once per frame from `host_frame`): while the battle core task (prio
@@ -1911,9 +1912,11 @@ codes held in the object (static storage as well), and `disp_port_line`
 draws it like a `PortText`.
 
 The pages are a book (`kPages`: title, draw, input, closed, leave, ownsY,
-back; `back` lets a page take B for a view of its own, the Checklist's
-area): L/R turn them (wrapping, the cursor sound, `leave` of the page left
-runs first), the bottom band shows "{L}/{R}: Page 2/9" right-aligned at
+back): L/R turn them (wrapping, the cursor sound, `leave` of the page left
+runs first), B asks the page's `back` first (true: the page went a step
+back itself, the enemy lexicon's details or the Checklist's area to its
+list, with the cancel sound; otherwise the book goes back to the main
+list), the bottom band shows "{L}/{R}: Page 2/10" right-aligned at
 (612, 418) (a `PortLine`), and a page's own line (a note, the Options
 help) is at (24, 380); a game caption of two lines (the recipes) starts
 at y 372, so its second line (y 396) ends above the page line (measured:
@@ -1925,9 +1928,9 @@ left. `closed` returns the note of a page that is not available yet:
 the page stays in the book and shows only its title and that note
 (centred at y 196) and takes no input. Order: Next objective, Equipment
 sets, More options, Hints and markers, Statistics, Chapters and records,
-Mettaur dispatch, Force Metal recipes, Checklist. A page of its own file
-(`menu/pause_ext_<name>_manual.cpp` with a small header, or declared in
-`menu/menu_manual.h`) is one line of `kPages`.
+Enemy lexicon, Mettaur dispatch, Force Metal recipes, Checklist. A page of
+its own file (`menu/pause_ext_<name>_manual.cpp` with a small header, or
+declared in `menu/menu_manual.h`) is one line of `kPages`.
 
 **Next objective** (`goal_draw`) shows `objective_now()` of
 `menu/objective_manual.cpp`: bar 0 the chapter and its title (yellow; the
@@ -2082,7 +2085,59 @@ bar (chapters 1..5 left, the value right-aligned at x 300; 6..10 from x
 language's thousands separator (1,234 / 1 234 / 1.234). The bottom line
 says when nothing is counted (`achievements=0`, or the cheat lock).
 
-The sixth page (before the Force Metal recipes) is the **Mettaur
+**Enemy lexicon** (`menu/pause_ext_lexicon_manual.cpp`) shows the F1
+lexicon (`platform/lexicon.cpp`: the enemy table of `battle/b_enc.arc`
+and the counts of `save/lexicon.json`) through four read-only functions
+of `lexicon.h`: `listed_enemies()` (the 115 entries with an English
+name, by number, built once), `met_count(id)`, `defeated(id)` and
+`entry(id)` (level, life energy scaled by `difficulty::percent(kEnemyHp)`
+as `difficulty_enemy_setup` scales it, kind, elements, the six status
+values, the drop and steal chances and items; a drop the randomizer
+changed in the game in play comes as `randomizer::active_drop` gives it).
+It tells no more than `battle_info=full`: an enemy never met is a grey
+"???", one met shows its name (`namenemy` in the game language through
+`discord_presence::game_name`, English where that language has none) and
+its counts, and only one defeated at least once shows its values.
+
+List: bar 0 the column heads (light yellow: Enemy, Met, Defeated), bars
+1..7 one enemy each: its number in the whole list ("012", grey,
+right-aligned at x 84), the name at x 96 (light yellow for a boss
+defeated before; a name wider than its 274 pixels is drawn in the 16 px
+font), met right-aligned at x 476 and defeated at x 600 (grey while 0);
+the cursor is the Options page's choice box (24 middles from x 30, the
+pulsing colour). Up/Down move (pad `repeat`, wrapping), Left/Right jump 7
+(no wrap), X cycles the filter (all, met, defeated; cursor sound), A opens
+a met enemy (decide sound; the buzzer on "???"). The top band shows
+"{X}: All 3/115" right-aligned at x 512 (as the recipes' filter), the
+bottom line "{A}: Details" (or orange "Counting is off (F1)" with
+`achievements=0`) and right-aligned the kinds met and defeated of all.
+
+Details: bar 0 the number, the name (yellow) and the kind right-aligned
+in cyan (the game's word, `namcap` 23 + kind); bar 1 level (value at x
+300) and life energy (x 600); bar 2 fire, water and thunder in thirds of
+the bar (from x 40, 226, 412: the game's word, `namcap` 9..11, then 12
+pixels on the factor of `b_get_atr_d_atr`, in the 16 px font where it would
+reach the next third, coloured as the battle info: orange above 100 %,
+cyan below, grey 0 %, green "Absorbs" / "Absorbe" / "Heilt"); bar 3 the
+status effects at 10 (the
+game's words `namcap` 17, 16, 15, 13, 14, 12), "Immune to all status
+effects" or a grey "No status immunities"; bars 4..7 the two drops and the
+two steals (the game's item names by code kind: `namitem`, `nambuki`,
+`namforce`, `namsubw`, special items) with their chances right-aligned,
+grey "None" for a pair without any. An enemy only met shows the labels
+with grey "???" and at the bottom right "Details once defeated". The bottom
+line has its met and defeated counts, the top band its place in the
+filtered list. Up/Down step to the previous / next enemy met in the
+list's order (the list's cursor follows), B goes back to the list
+(`back`), and leaving the page (L/R, B on the list, Y) closes the details.
+Every changing line is a `PortLine` of its own (a draw command keeps a
+pointer to its codes); lines that could be too wide are measured
+(`codes_width`) and named in the log once, and the first draw in a
+language logs the widest name and how many names need the small font
+(`enemy lexicon page:`). The table not readable: the page is closed with
+"Not available right now.".
+
+The seventh page (before the Force Metal recipes) is the **Mettaur
 dispatch** (closed before chapter 4 while every destination is locked):
 eight `opt_w00` bars (pattern 622 at (23, 65 + 37 * d), the Options
 page's look), each with the destination's

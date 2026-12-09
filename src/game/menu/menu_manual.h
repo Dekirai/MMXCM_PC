@@ -35,7 +35,8 @@ struct PortText;
 const PortText& checklist_title();
 void checklist_draw(u8* work, s16 dx);
 void checklist_input(u8* work);
-bool checklist_back(u8* work);  // B on the page: true when it went back from an area's pickups to the list
+// B on the page: true when it went back from an area's pickups to the list (the book plays the cancel sound)
+bool checklist_back();
 void checklist_leave();
 void checklist_field_frame();  // field mode 4, every frame: --checklist-log
 

@@ -539,9 +539,10 @@ none of them changes how the game plays:
   Extras ("Bonus" in French), with pages of the port inside the game's own
   menu: the game's windows, font and button icons, in the game's language.
   It opens and closes like the game's own pages: it slides in, L and R
-  turn its pages ("{L}/{R}: Page 2/7" at the bottom right), B goes back to
-  the list (the cursor stays on Extras) and Y closes the menu (on the
-  equipment sets Y stores a set instead). The page last shown opens again
+  turn its pages ("{L}/{R}: Page 2/8" at the bottom right), B goes back to
+  the list (the cursor stays on Extras; from an enemy's details in the
+  enemy lexicon, B goes back to its list first) and Y closes the menu (on
+  the equipment sets Y stores a set instead). The page last shown opens again
   while the program runs. The pages:
   - **Next objective**: the chapter with its title, the place as the
     game's area banner names it, and the next step of the story in a
@@ -590,6 +591,21 @@ none of them changes how the game plays:
   - **Chapters and records**: the time played in each chapter, the
     achievements unlocked (of 58), the fastest boss victory and the games
     cleared.
+  - **Enemy lexicon**: the enemy lexicon of the F1 Extras tab (Enemy
+    lexicon below) in the game's own names and words: every enemy by its
+    number, "???" until you meet it, then its name with how often you met
+    and defeated it (bosses in yellow once defeated). Up/Down choose
+    (wrapping), Left/Right jump 7, X filters (all, met, defeated), A opens
+    the enemy: level, life energy (at the difficulty set now), the damage
+    it takes from fire, water and thunder (orange: weak, cyan: resists,
+    grey: immune, green: absorbs), the status effects it is immune to, its
+    two drops (as the game in play drops them, randomized ones included)
+    and the two items that can be stolen, with their chances. Those values
+    show only for an enemy defeated at least once (as the battle info's
+    weak points); one only met shows its name, its counts and "???". In
+    the details Up/Down step through the enemies met and B goes back to
+    the list. The bottom line counts the enemies met and defeated of all
+    115 (or says that nothing is counted: `achievements=0`).
   - **Dispatched units**: the Mettaur dispatch (see Mettaur dispatch timers
     below); before chapter 4 the page only says from when it is available.
   - **Force Metal recipes**: every recipe of the Force Metal Generator,
@@ -944,6 +960,13 @@ the Extras tab), and "Reset the lexicon..." starts it over. Like
 (after the first battle); `achievements=0` stops both. Automated runs count
 in memory only (unless `--test-lexicon`).
 
+The field menu's Extras entry has the same lexicon as its page Enemy
+lexicon, in the game's windows, font and language (the names always in the
+game's language there). It shows less than this tab: no values at all
+before an enemy was defeated once (as the battle info's weak points), and
+then only what a player looks up in a fight: level, life energy, the
+elements, the status immunities, drops and steals.
+
 ### Mettaur dispatch timers
 
 From chapter 4 on, the dispatch center at the Hunter Base sends up to
@@ -980,7 +1003,7 @@ without it. The Cheats tab's **Dispatches return now** sets the time of
 every dispatch on its way to 0: the Game tab then shows it as "Back: open
 the dispatch menu at the Hunter Base" at once, with the notice.
 
-The same list is the sixth page (before the Force Metal recipes) of the
+The same list is the seventh page (before the Force Metal recipes) of the
 field menu's Extras entry (`pause_menu_extras`), in the game's own
 windows and font and in the language the game runs in: one bar per
 destination with the game's name

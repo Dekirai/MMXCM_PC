@@ -11,11 +11,12 @@
 // own way into a page: the left window slides out and sw_set_menu sets page 13. The page then
 // behaves like the game's Help page: it slides in with Help's window row (row 13 of the slide table
 // 0x80311F74 is no page row, so never sw_leftwin_move(w, 13, ...)), B goes back to the list with the
-// cursor on the entry, Y closes the menu (unless the page owns Y: the equipment sets store with it),
+// cursor on the entry (unless the page takes B a step back first: the enemy lexicon's details, the
+// checklist's area), Y closes the menu (unless the page owns Y: the equipment sets store with it),
 // and the sounds are the game's (cockpit plays +40).
 //
 // Extras is a book of pages (kPages): L and R turn the pages (the cursor sound), the bottom band
-// shows "{L}/{R}: Page 2/9", and the page shown is kept while the program runs, so the book opens
+// shows "{L}/{R}: Page 2/10", and the page shown is kept while the program runs, so the book opens
 // where it was left; the first page is the story's next objective (objective_manual.cpp). A page that is not available yet (the Mettaur dispatch before chapter 4, the
 // Force Metal recipes before the generator) stays in the book and shows a short note instead.
 //
@@ -34,6 +35,7 @@
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "game/menu/pause_ext_equip_manual.h"
+#include "game/menu/pause_ext_lexicon_manual.h"
 #include "game/port_text.h"
 #include "platform/achievements.h"
 #include "platform/difficulty.h"
@@ -118,7 +120,7 @@ struct Page {
     const PortText* (*closed)();     // while not available yet: the note shown instead; may be null
     void (*leave)();                 // the page is left (another page, the list, the menu closes); may be null
     bool ownsY = false;              // Y is the page's (the equipment sets store with it), not the book's close
-    bool (*back)(u8* work) = nullptr;  // B: true when the page took it (a page of its own went back); may be null
+    bool (*back)() = nullptr;        // B: the page's own step back first (true: taken, a details view); may be null
 };
 
 constexpr s16 kBarX = 23, kBarY = 65, kBarStep = 37;  // opt_w00 bars (pattern 622, 592x32), as the Options page
@@ -1001,13 +1003,15 @@ const Page kPages[] = {
     {&kHintsTitle, hints_draw, hints_input, nullptr, options_leave},
     {&kStatTitle, stats_draw, nullptr, nullptr, nullptr},
     {&kRecordTitle, records_draw, nullptr, nullptr, nullptr},
+    {&kLexiconTitle, lexicon_page_draw, lexicon_page_input, lexicon_page_closed, lexicon_page_leave, false,
+     lexicon_page_back},  // pause_ext_lexicon_manual.cpp
     {&kDispatchTitle, dispatch_draw, nullptr, dispatch_closed, nullptr},
     {&kFmTitle, fm_draw, fm_input, fm_closed, nullptr},
     {&checklist_title(), checklist_draw, checklist_input, nullptr, checklist_leave, false, checklist_back},
 };
 constexpr int kPageCount = static_cast<int>(sizeof(kPages) / sizeof(kPages[0]));
 
-PortLine g_pageLine;  // "{L}/{R}: Page 2/9"
+PortLine g_pageLine;  // "{L}/{R}: Page 2/10"
 
 // The entries the game's list shows: 7 plus the four that story flags add (subwin_main_menu).
 s32 original_count() {
@@ -1091,7 +1095,9 @@ void pause_ext_page(task_st* t) {
             w[1] = 100;  // close the menu
             at<u16>(w, 40) = 2;
         } else if (trig & BTN_B) {
-            if (!shown.back || !shown.back(w)) {
+            if (shown.back && !(shown.closed && shown.closed()) && shown.back()) {
+                at<u16>(w, 40) = 2;  // (the page went a step back itself: cancel sound)
+            } else {
                 leave_page();
                 back_to_list(w);
             }

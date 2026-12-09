@@ -11,6 +11,8 @@
 // They are kept in save/lexicon.json; automated runs count in memory only, unless --test-lexicon.
 #pragma once
 
+#include <vector>
+
 namespace lexicon {
 
 // After the command line and settings are read: loads save/lexicon.json and the enemy table.
@@ -58,5 +60,23 @@ struct Resist {
 };
 bool resist(int id, Resist& out);
 int element_percent(int level);
+
+// The Extras book's page "Enemy lexicon" in the field menu (pause_ext_lexicon_manual.cpp): the
+// enemies the lexicon lists (the entries of the table with an English name, by number; empty when the
+// table cannot be read), how often enemy `id` was met (defeated() above), and what the page shows of
+// it: level, life energy at the difficulty set now (as difficulty_enemy_setup scales it), kind (0..7,
+// namcap 23 + kind), elements and status values as resist() gives them, and its drops (as the game in
+// play drops them: the randomizer's, when its drops are randomized) and the items that can be stolen.
+const std::vector<int>& listed_enemies();
+double met_count(int id);
+struct Entry {
+    int level = 0, life = 0, kind = 0;
+    bool boss = false;
+    int element[3] = {};
+    int status[6] = {};
+    int rate[4] = {};  // drops 0, 1; steals 2, 3 (percent)
+    int item[4] = {};  // item codes as Loot's
+};
+bool entry(int id, Entry& out);
 
 }  // namespace lexicon

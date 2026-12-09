@@ -288,7 +288,8 @@ what can be stolen from it, as the game's enemy table holds them, with how
 often you met and defeated it and where you met it first (save\lexicon.json;
 counted while achievements are tracked). Bosses are shown in gold; a search,
 an order and "Bosses only" help to find one. At another difficulty than
-Normal it also shows the life energy enemies have in battle.
+Normal it also shows the life energy enemies have in battle. The field
+menu's Extras entry has it as a page too (below).
 The boss rush (Extras, from the title screen) fights the story bosses in
 story order back to back with the party of your quick save or autosave
 (make one with F5 in the field), the bosses of the chapters that save has
@@ -331,7 +332,8 @@ Extras in the field menu
 The field menu (Y) has one more entry at the end of its list: Extras
 ("Bonus" in French). It opens pages of the port inside the game's own menu,
 in the game's windows, font and language: L and R turn the pages, B goes
-back to the list, Y closes the menu (on Equipment sets Y stores a set);
+back to the list (from an enemy's details first back to the lexicon's
+list), Y closes the menu (on Equipment sets Y stores a set);
 the page last shown opens again. The pages:
 - Next objective: the chapter, the place and the next step of the story in
   a sentence or two, never more than the next step. The same window shows
@@ -362,6 +364,15 @@ the page last shown opens again. The pages:
   Triggers, zenny earned and spent, Force Metals found, distance walked.
 - Chapters and records: time per chapter, achievements unlocked (of 58),
   the fastest boss victory, games cleared.
+- Enemy lexicon: the enemy lexicon (above) in the game's names: every
+  enemy by number, "???" until met, then its name and how often you met
+  and defeated it. Up/Down choose, Left/Right jump 7, X filters (all, met,
+  defeated), A opens the enemy: level, life energy, fire / water / thunder
+  (orange weak, cyan resists, grey immune, green absorbs), status
+  immunities, drops and steals with their chances, only once you defeated
+  it (before that its name, counts and "???"). Up/Down there step through
+  the enemies met, B goes back to the list. At the bottom: met and
+  defeated of all 115.
 - Dispatched units: the Mettaur dispatch (below), from chapter 4 on.
 - Force Metal recipes: every recipe of the Force Metal Generator, showing
   no more than the generator itself does (from when it is in the field
@@ -395,7 +406,7 @@ not shown, but the time is part of that roll: each unit that fails adds 5,
 team and destination hints at failed units; items, zenny and level gains
 stay hidden. The tab only reads the game's memory. After the cheat
 "Dispatches return now" (below) every dispatch on its way shows as Back.
-The same list, in the game's windows, font and language, is the sixth page
+The same list, in the game's windows, font and language, is the seventh page
 (before the Force Metal recipes) of the field menu's Extras entry: each
 destination's state (Deployable, Deployed with the time left, Returned,
 Explored, "???" while locked); the time keeps counting while that menu is
