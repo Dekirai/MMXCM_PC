@@ -13,8 +13,11 @@ Rules:
 
 - Keep all source code, identifiers, comments, documentation, commit
   messages and application text in English.
-- Never commit game data, disassembly or decompiler output. `work/` is the
-  local research area (IDA databases, pseudocode exports) and is ignored.
+- Never commit game data, disassembly, IDA databases or raw decompiler
+  exports. The reconstructed modules in `src/game` (with their `// ADDRESS`
+  headers) are the only form in which the game's code is committed. `work/`
+  is the local research area (IDA databases, pseudocode exports, the
+  translator) and is ignored.
 - Build and test locally; do not add GitHub Actions workflows.
 - Reconstructed game modules mirror the original object files
   (`gclib.o` -> `src/game/gclib.cpp`, ...). Keep the original function names

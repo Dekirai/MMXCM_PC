@@ -12,6 +12,13 @@ settings.ini
 __pycache__/
 *.pyc
 
+# Logs, crash dumps and run folders of a game started inside the checkout
+*.log
+*.dmp
+/save/
+/screenshots/
+/GameData/
+
 # Original game content always stays on the user's machine.
 *.iso
 *.gcm

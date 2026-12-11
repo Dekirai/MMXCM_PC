@@ -29,6 +29,8 @@ powershell -NoProfile -Command "if ((Get-FileHash '%TMPDIR%\libusb.tar.bz2' -Alg
 if errorlevel 1 exit /b 1
 tar -xjf "%TMPDIR%\libusb.tar.bz2" -C "%TMPDIR%" || exit /b 1
 set "SRC=%TMPDIR%\libusb-%VERSION%"
+rem (the DLL names its PDB without a folder: no path of this machine in the binary)
+set "LINK=/PDBALTPATH:%%_PDB%%"
 "%VSROOT%\MSBuild\Current\Bin\MSBuild.exe" "%SRC%\msvc\libusb_dll.vcxproj" /nologo /v:minimal /m /p:Configuration=Release-MT /p:Platform=Win32
 if errorlevel 1 exit /b 1
 for /r "%SRC%\build" %%f in (libusb-1.0.dll) do if exist "%%f" set "DLLDIR=%%~dpf"

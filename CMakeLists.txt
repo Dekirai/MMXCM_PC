@@ -11,6 +11,17 @@ if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
                       "Use the x86 compiler environment (vcvarsamd64_x86.bat), see scripts/build.cmd.")
 endif()
 
+# No path of the build machine in the binaries: __FILE__ (SDL's asserts, log lines) keeps only the
+# part below the build or the source folder (work/deps included), for every target from here on, the
+# fetched libraries too; MSVC /d1trimfile, the first matching prefix applies (the longer one first).
+# The executable names its PDB without a folder (/PDBALTPATH below), and scripts/package.cmd builds
+# from a substituted drive so that the PDB holds no profile path either.
+if(MSVC)
+  foreach(prefix "${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}")
+    add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/d1trimfile:${prefix}/>")
+  endforeach()
+endif()
+
 # Third-party sources: a local copy in work/deps (offline builds) or pinned downloads.
 set(MMXCM_DEPS_DIR "${CMAKE_SOURCE_DIR}/work/deps" CACHE PATH
     "Directory with sdl3/, imgui/, zstd/, zlib/, bzip2/ and lzmasdk/ sources")
@@ -157,7 +168,8 @@ target_link_libraries(mmxcm PRIVATE SDL3::SDL3-static OpenGL::GL mmxcm_imgui mmx
                       mmxcm_audiodec)
 if(MSVC)
   target_compile_options(mmxcm PRIVATE /W3 /permissive- /utf-8 /bigobj /wd4244 /wd4267 /wd4305 /Zi /Oy-)
-  target_link_options(mmxcm PRIVATE /LARGEADDRESSAWARE /SUBSYSTEM:CONSOLE /DEBUG /OPT:REF /OPT:ICF)
+  target_link_options(mmxcm PRIVATE /LARGEADDRESSAWARE /SUBSYSTEM:CONSOLE /DEBUG /OPT:REF /OPT:ICF
+                      /PDBALTPATH:%_PDB%)
 endif()
 set_target_properties(mmxcm PROPERTIES OUTPUT_NAME "MMXCM_PC")
 # MMXCM_PC_LIBUSB: the game logs whether SDL was built with libusb

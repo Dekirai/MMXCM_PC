@@ -2455,7 +2455,7 @@ language logs the widest name and how many names need the small font
 (`enemy lexicon page:`). The table not readable: the page is closed with
 "Not available right now.".
 
-The eighth page (before the Force Metal recipes) is the **Mettaur
+The eleventh page (before the Force Metal recipes) is the **Mettaur
 dispatch** (closed before chapter 4 while every destination is locked):
 eight `opt_w00` bars (pattern 622 at (23, 65 + 37 * d), the Options
 page's look), each with the destination's

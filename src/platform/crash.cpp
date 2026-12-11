@@ -375,7 +375,7 @@ void crash_note_frame() {}
 void crash_watch_frames(bool) {}
 int capture_return_addresses(void**, int) { return 0; }
 bool describe_code_address(void*, char* out, unsigned size) {
-    if (size) out[0] = ' ';
+    if (size) out[0] = '\0';
     return false;
 }
 #endif

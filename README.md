@@ -87,7 +87,7 @@ An already extracted game works as before, either set once in
 `settings.ini` next to the executable:
 
 ```ini
-path=E:\Games\Mega Man X Command Mission - Extracted
+path=D:\Games\MMXCM - Extracted
 ```
 
 or on the command line with `--data <folder>`. Automated runs (`--frames`,
@@ -1102,7 +1102,7 @@ without it. The Cheats tab's **Dispatches return now** sets the time of
 every dispatch on its way to 0: the Game tab then shows it as "Back: open
 the dispatch menu at the Hunter Base" at once, with the notice.
 
-The same list is the eighth page (before the Force Metal recipes) of the
+The same list is the eleventh page (before the Force Metal recipes) of the
 field menu's Extras entry (`pause_menu_extras`), in the game's own
 windows and font and in the language the game runs in: one bar per
 destination with the game's name
@@ -1740,6 +1740,11 @@ corrupted heap) leave neither.
 
 ## Legal
 
-Mega Man X Command Mission is © Capcom. This project is not affiliated
-with or endorsed by Capcom or Nintendo, and it does not distribute any of
-their code or assets.
+Mega Man X Command Mission is © Capcom. MMXCM_PC is a fan project, not
+affiliated with or endorsed by Capcom or Nintendo. The repository and the
+release packages contain no game data (no disc files, graphics, sound, text
+or movies) and no original executable bytes: the game logic is C++
+reconstructed from an analysis of the original `main.dol` (including the
+libraries linked into it, such as the MusyX sound system and the Metrowerks
+runtime), and everything else is read from your own copy of the game at run
+time. Please use your own legally obtained copy.

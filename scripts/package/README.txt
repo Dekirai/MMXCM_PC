@@ -57,7 +57,8 @@ last becomes player 1's, and the button prompts follow the controller or
 keyboard used last (settings menu, Controls, Gamepad: Button prompts): the
 game's button images (texts, battle screens, menus, "Press START") change
 to that controller's buttons, or to the keys you play with, as soon as you
-use it. The controller photo on the help pages stays the GameCube one.
+use it. The help pages draw that controller (or a keyboard) in place of
+the GameCube controller photo.
   - Nintendo controllers (Switch Pro, Switch 2 Pro, Wii U Pro): by default
     the buttons go by position (the bottom button is the GameCube A); set
     "Nintendo controllers: Buttons by label" for A on the right.
@@ -484,8 +485,8 @@ not shown, but the time is part of that roll: each unit that fails adds 5,
 team and destination hints at failed units; items, zenny and level gains
 stay hidden. The tab only reads the game's memory. After the cheat
 "Dispatches return now" (below) every dispatch on its way shows as Back.
-The same list, in the game's windows, font and language, is the eighth page
-(before the Force Metal recipes) of the field menu's Extras entry: each
+The same list, in the game's windows, font and language, is the eleventh
+page (before the Force Metal recipes) of the field menu's Extras entry: each
 destination's state (Deployable, Deployed with the time left, Returned,
 Explored, "???" while locked); the time keeps counting while that menu is
 open. The units sent are named in the Game tab only.
@@ -535,7 +536,9 @@ please include both files too.
 
 Legal
 -----
-Mega Man X Command Mission is (c) Capcom. This project is not affiliated
-with or endorsed by Capcom or Nintendo, and it does not distribute any of
-their code or assets. Third-party licenses: THIRD_PARTY_NOTICES.txt (the
+Mega Man X Command Mission is (c) Capcom. MMXCM_PC is a fan project, not
+affiliated with or endorsed by Capcom or Nintendo. It contains no game data
+(no disc files, graphics, sound, text or movies): the game logic is C++
+reconstructed from an analysis of the original program, and everything else
+is read from your own copy of the game. Third-party licenses: THIRD_PARTY_NOTICES.txt (the
 source of libusb, which is under the LGPL, is in third_party_source).

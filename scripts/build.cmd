@@ -1,6 +1,6 @@
 @echo off
 rem Builds MMXCM_PC (32-bit x86) into build\x86-<Config>.
-rem Usage: scripts\build.cmd [Release|Debug|RelWithDebInfo]
+rem Usage: scripts\build.cmd [Release|Debug|RelWithDebInfo] [build folder]
 setlocal
 set CONFIG=%1
 if "%CONFIG%"=="" set CONFIG=Release
@@ -19,6 +19,7 @@ set "CMAKE=%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake
 if not exist "%CMAKE%" set CMAKE=cmake
 cd /d %~dp0\..
 set BUILDDIR=build\x86-%CONFIG%
+if not "%~2"=="" set "BUILDDIR=%~2"
 if not exist %BUILDDIR%\CMakeCache.txt (
   "%CMAKE%" -S . -B %BUILDDIR% -G Ninja -DCMAKE_BUILD_TYPE=%CONFIG%
   if errorlevel 1 exit /b 1

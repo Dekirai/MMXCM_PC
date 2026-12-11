@@ -4,11 +4,35 @@ rem dist\MMXCM_PC-<version>-<commit>-win32.zip with MMXCM_PC.exe, its PDB (the
 rem crash handler names functions with it), libusb-1.0.dll with its source
 rem archive (when work\deps\libusb exists), a commented settings.ini,
 rem README.txt and THIRD_PARTY_NOTICES.txt. No game data is packed.
+rem The build runs in build\x86-Package from a substituted drive letter (subst, removed again
+rem at the end) with TMP below it: the executable and its PDB then hold no path of this machine
+rem (no user profile folder). The zip is written with forward slashes (Windows tar).
 rem Usage: scripts\package.cmd
 setlocal
 cd /d %~dp0\..
-call scripts\build.cmd Release
+set PKGDRIVE=
+for %%d in (P Q R S T U V W Y Z) do if not defined PKGDRIVE if not exist %%d:\ set PKGDRIVE=%%d
+if not defined PKGDRIVE (
+  echo no free drive letter for the package build
+  exit /b 1
+)
+subst %PKGDRIVE%: "%CD%"
 if errorlevel 1 exit /b 1
+call :package
+set RESULT=%errorlevel%
+cd /d %~dp0\..
+subst %PKGDRIVE%: /d
+exit /b %RESULT%
+
+:package
+cd /d %PKGDRIVE%:\
+if not exist build\tmp mkdir build\tmp
+set "TMP=%PKGDRIVE%:\build\tmp"
+set "TEMP=%PKGDRIVE%:\build\tmp"
+set "BUILD=build\x86-Package"
+call scripts\build.cmd Release %BUILD%
+if errorlevel 1 exit /b 1
+cd /d %PKGDRIVE%:\
 for /f "tokens=4 delims=( " %%v in ('findstr /b /c:"project(MMXCM_PC VERSION" CMakeLists.txt') do set VERSION=%%v
 for /f %%h in ('git rev-parse --short HEAD') do set COMMIT=%%h
 set NAME=MMXCM_PC-%VERSION%-%COMMIT%-win32
@@ -16,17 +40,17 @@ set OUT=dist\%NAME%
 if exist "%OUT%" rmdir /s /q "%OUT%"
 if exist "dist\%NAME%.zip" del "dist\%NAME%.zip"
 mkdir "%OUT%"
-copy /y build\x86-Release\MMXCM_PC.exe "%OUT%\" >nul || exit /b 1
-copy /y build\x86-Release\MMXCM_PC.pdb "%OUT%\" >nul
+copy /y %BUILD%\MMXCM_PC.exe "%OUT%\" >nul || exit /b 1
+copy /y %BUILD%\MMXCM_PC.pdb "%OUT%\" >nul
 copy /y scripts\package\settings.ini "%OUT%\" >nul || exit /b 1
 copy /y scripts\package\README.txt "%OUT%\" >nul || exit /b 1
 rem libusb (LGPL 2.1): a separate DLL that SDL loads at runtime (Switch 2 Pro controller, GameCube
 rem controller adapters); its source archive goes along for the LGPL (scripts\build_libusb.cmd)
 set "LIBUSB=work\deps\libusb"
 set HAVE_LIBUSB=0
-if exist "build\x86-Release\libusb-1.0.dll" if exist "%LIBUSB%\COPYING" set HAVE_LIBUSB=1
+if exist "%BUILD%\libusb-1.0.dll" if exist "%LIBUSB%\COPYING" set HAVE_LIBUSB=1
 if "%HAVE_LIBUSB%"=="1" (
-  copy /y build\x86-Release\libusb-1.0.dll "%OUT%\" >nul || exit /b 1
+  copy /y %BUILD%\libusb-1.0.dll "%OUT%\" >nul || exit /b 1
   mkdir "%OUT%\third_party_source"
   copy /y "%LIBUSB%\libusb-1.0.30.tar.bz2" "%OUT%\third_party_source\" >nul || exit /b 1
 ) else (
@@ -35,20 +59,25 @@ if "%HAVE_LIBUSB%"=="1" (
 
 rem third-party licenses (the libraries are linked into the executable)
 set "SDL_LIC=work\deps\sdl3\LICENSE.txt"
-if not exist "%SDL_LIC%" set "SDL_LIC=build\x86-Release\_deps\sdl3-src\LICENSE.txt"
+if not exist "%SDL_LIC%" set "SDL_LIC=%BUILD%\_deps\sdl3-src\LICENSE.txt"
 set "IMGUI_LIC=work\deps\imgui\LICENSE.txt"
-if not exist "%IMGUI_LIC%" set "IMGUI_LIC=build\x86-Release\_deps\imgui-src\LICENSE.txt"
+if not exist "%IMGUI_LIC%" set "IMGUI_LIC=%BUILD%\_deps\imgui-src\LICENSE.txt"
 set "ZSTD_LIC=work\deps\zstd\LICENSE"
-if not exist "%ZSTD_LIC%" set "ZSTD_LIC=build\x86-Release\_deps\zstd-src\LICENSE"
+if not exist "%ZSTD_LIC%" set "ZSTD_LIC=%BUILD%\_deps\zstd-src\LICENSE"
 set "ZLIB_LIC=work\deps\zlib\LICENSE"
-if not exist "%ZLIB_LIC%" set "ZLIB_LIC=build\x86-Release\_deps\zlib-src\LICENSE"
+if not exist "%ZLIB_LIC%" set "ZLIB_LIC=%BUILD%\_deps\zlib-src\LICENSE"
 set "BZIP2_LIC=work\deps\bzip2\LICENSE"
-if not exist "%BZIP2_LIC%" set "BZIP2_LIC=build\x86-Release\_deps\bzip2-src\LICENSE"
+if not exist "%BZIP2_LIC%" set "BZIP2_LIC=%BUILD%\_deps\bzip2-src\LICENSE"
 set "N=%OUT%\THIRD_PARTY_NOTICES.txt"
 > "%N%" echo MMXCM_PC includes the following third-party software.
 >> "%N%" echo.
 >> "%N%" echo === SDL 3 (zlib license) ===
 if exist "%SDL_LIC%" (type "%SDL_LIC%" >> "%N%") else (echo SDL license file not found & exit /b 1)
+>> "%N%" echo.
+>> "%N%" echo === HIDAPI (BSD-style license; part of SDL 3, game controllers) ===
+set "HIDAPI_LIC=work\deps\sdl3\src\hidapi\LICENSE-bsd.txt"
+if not exist "%HIDAPI_LIC%" set "HIDAPI_LIC=%BUILD%\_deps\sdl3-src\src\hidapi\LICENSE-bsd.txt"
+if exist "%HIDAPI_LIC%" (type "%HIDAPI_LIC%" >> "%N%") else (echo HIDAPI license file not found & exit /b 1)
 >> "%N%" echo.
 >> "%N%" echo === Dear ImGui (MIT license) ===
 if exist "%IMGUI_LIC%" (type "%IMGUI_LIC%" >> "%N%") else (echo Dear ImGui license file not found & exit /b 1)
@@ -101,6 +130,9 @@ if exist "third_party\miniaudio\LICENSE" (type "third_party\miniaudio\LICENSE" >
 >> "%N%" echo DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
 >> "%N%" echo OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-powershell -NoProfile -Command "Compress-Archive -Force -Path '%OUT%\*' -DestinationPath 'dist\%NAME%.zip'"
+set FILES=MMXCM_PC.exe MMXCM_PC.pdb settings.ini README.txt THIRD_PARTY_NOTICES.txt
+if "%HAVE_LIBUSB%"=="1" set FILES=%FILES% libusb-1.0.dll third_party_source
+"%SystemRoot%\System32\tar.exe" -a -c -f "dist\%NAME%.zip" -C "%OUT%" %FILES%
 if errorlevel 1 exit /b 1
 echo dist\%NAME%.zip
+exit /b 0
