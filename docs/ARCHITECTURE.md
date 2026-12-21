@@ -3084,7 +3084,9 @@ before `achievements::frame`), each at the first allowed frame, and logs the
 state before and after (`log_state`).
 
 The cheat lock: `cheats::active()` holds while a toggle or value is not at
-its default, and for 4 drawn frames after an action (`note_used`, counted
+its default, and for 4 drawn frames after an action that changed something
+(`run_action` compares the saved work area `0x804A2060` + 0x1898 before and
+after it: "no team is under way" marks nothing; `note_used`, counted
 down in `cheats::run()`), so `achievements::frame()` sets `g_cheatGame` and
 a running boss rush sets `Run::cheated` even when the action ran while the
 menu paused the game. `achievements.cpp` keeps `g_cheatGame` until a frame

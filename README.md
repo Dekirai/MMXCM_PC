@@ -1434,7 +1434,9 @@ settings; the buttons (one-shot cheats) run once. Buttons only work while
 Mega Man X walks freely in the field (not in battles, events, menus or
 transitions: the tab says why when they are greyed out), and those that
 change your game ask first. All off, Reset tab and Reset all switch every
-cheat off; what a button did stays.
+cheat off; what a button did stays. A button that finds nothing to change
+(no team is under way, the party is healed already...) does not count as a
+cheat used.
 
 While any cheat is on, and in a game where one was on or used until you
 load a save made without a cheat or start a new game with every cheat off,

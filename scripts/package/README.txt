@@ -509,6 +509,7 @@ only while Mega Man X walks freely in the field; those that change your
 game ask first): full heal, party level +1 / +10 / to 99, 10 full sub tanks,
 9,999,999 zenny or Force Metal Energy, all items, Force Metals, weapons and
 sub weapons (key items are never touched), dispatched teams back now.
+A button that finds nothing to change does not count as a cheat used.
 While any cheat is on, and in a game where one was on or used until you
 load a save made without a cheat or start a new game with every cheat off,
 achievements do not unlock and their statistics do not count; the boss
