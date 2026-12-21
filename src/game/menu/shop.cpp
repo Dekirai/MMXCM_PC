@@ -1163,7 +1163,7 @@ LABEL_49:
         v40 = P(gc<u8>(0x8026D8C8));
         for ( j = 0; j < v33; ++j )
         {
-          disp_sprite(P(mem<u32>(v29) + mem<u32>(v40)), mem<u16>(reinterpret_cast<u8*>(v29) + 4) + mem<u16>(v39), 566, 0xFFFF00FF, 17, 5, nullptr);
+          disp_sprite(P(mem<u32>(v29) + mem<u32>(v40)), P(mem<u32>(reinterpret_cast<u8*>(v29) + 4) + mem<u32>(v39)), 566, 0xFFFF00FF, 17, 5, nullptr);
           v39 += 2;
           ++v40;
         }
