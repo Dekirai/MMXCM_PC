@@ -1569,7 +1569,7 @@ LABEL_186:
       if ( (s16)loword(mem<s32>(gc<u8>(0x804A2064) + 4 * (3 * v57 + 659))) > 0 )
         ++v59;
       result = (s32)&(&g_skipFrames)[3 * v57];
-      if ( shiword(mem<s32>(gc<u8>(0x804A2064) + 4 * (3 * v57 + 660))) > 0 )
+      if ( mem<s16>(gc<u8>(0x804A2064) + 4 * (3 * v57 + 660)) > 0 )
         ++v59;
       if ( mem<s16>(result + 2638) > 0 )
         ++v59;
@@ -1662,7 +1662,7 @@ LABEL_186:
     }
     else
     {
-      t->at<u8>(28) = P(mem<u16>(&t[2 * v25 + 40]));
+      t->at<u8>(28) = P(t->at<s16>(2 * v25 + 40));
       v26 = P(&(&g_frameCount)[3 * (s8)t->at<u8>(28)]);
       v27 = mem<s16>(reinterpret_cast<u8*>(v26) + 2636) > 0;
       if ( mem<s16>(reinterpret_cast<u8*>(v26) + 2638) > 0 )
@@ -2099,7 +2099,7 @@ s32 vender_sys_01(s32 a1, task_st* t) {
       if ( (s16)loword(mem<s32>(gc<u8>(0x804A2064) + 4 * (3 * v51 + 659))) > 0 )
         ++v53;
       result = (s32)&(&g_skipFrames)[3 * v51];
-      if ( shiword(mem<s32>(gc<u8>(0x804A2064) + 4 * (3 * v51 + 660))) > 0 )
+      if ( mem<s16>(gc<u8>(0x804A2064) + 4 * (3 * v51 + 660)) > 0 )
         ++v53;
       if ( mem<s16>(result + 2638) > 0 )
         ++v53;
@@ -2593,7 +2593,7 @@ void vender_sys_00(task_st* t) {
         if ( (s16)loword(mem<s32>(gc<u8>(0x804A2064) + 4 * (3 * v125 + 659))) > 0 )
           ++v127;
         a1 = P((u32)&(&g_skipFrames)[3 * v125]);
-        if ( shiword(mem<s32>(gc<u8>(0x804A2064) + 4 * (3 * v125 + 660))) > 0 )
+        if ( mem<s16>(gc<u8>(0x804A2064) + 4 * (3 * v125 + 660)) > 0 )
           ++v127;
         if ( mem<s16>(a1 + 2638) > 0 )
           ++v127;
