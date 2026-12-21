@@ -386,7 +386,8 @@ void trans(task_st* t) {
     u64 v62 = 0;
 
   v4 = 0;
-  get_distance(t->at<f32>(44), t->at<f32>(48));
+  // the pad lifts X only within 1500 units of it (on the pad: 300 units)
+  v5 = get_distance(t->at<f32>(44), t->at<f32>(48));
   v6 = v5;
   if ( v5 <= 1500.0f )
   {
