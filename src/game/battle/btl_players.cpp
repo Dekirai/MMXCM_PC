@@ -3344,7 +3344,7 @@ void p02_view_task(task_st* t) {
     mem<u16>(t->at<u32>(228) + 12) = 0;
     mem<u16>(t->at<u32>(228) + 14) = 1;
     set_chr_anim(P(t->at<u32>(228)));
-    t->at<u16>(238) = P(mem<u16>(v5) - 18);
+    t->at<u16>(238) = P(mem<u32>(v5) - 18);
     v6 = name2id("p02_wep0");
     t->at<u32>(232) = P(alloc_chr_info(v6));
     t->at<u16>(240) = 30;
@@ -6550,7 +6550,7 @@ void p06_view_task(task_st* t) {
     set_chr_anim(P(mem<u32>(reinterpret_cast<u8*>(v1) + 204)));
     v6 = P(v1);
     v7 = 0;
-    at<u16>(v1, 218) = P(mem<u16>(v5) - 40);
+    at<u16>(v1, 218) = P(mem<u32>(v5) - 40);
     v8 = 0;
     do
     {
