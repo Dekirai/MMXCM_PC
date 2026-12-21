@@ -3812,7 +3812,7 @@ void terminal_battle_sys(task_st* t) {
     s32 v15 = 0;
     u32* v16 = nullptr;
     s32 v17 = 0;
-  for ( s32 k_ = 0; k_ < 112; ++k_ ) mem<u16>(reinterpret_cast<u8*>(v19) + 4 + 2 * k_) = mem<u16>(gc<u8>(0x8026B210) + 4 + 2 * k_);
+  for ( s32 k_ = 0; k_ < 56; ++k_ ) mem<u32>(reinterpret_cast<u8*>(v19) + 4 + 4 * k_) = mem<u32>(gc<u8>(0x8026B210) + 4 + 4 * k_);
   v19[0] = mem<s16>(gc<u8>(0x8026B328));
   disp_sprite(14, 62, 793, 0xFFFFFFFF, 18, 6, nullptr);
   disp_sprite(114, 316, 796, 0xFFFFFFFF, 18, 6, nullptr);
