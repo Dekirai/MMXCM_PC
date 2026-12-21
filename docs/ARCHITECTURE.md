@@ -469,7 +469,7 @@ the menu): `<folder>/GXRP08`, `GXRE08` and `GXR` (the disc's ID from
 `tex1_*.png` by lower-case name, the first file of a name wins, `_arb`
 stripped (and remembered). `find` tries the full name, then the `$` wildcard
 for the TLUT hash; the PNG (`png_read_rgba`, zlib inflate) is decoded on
-first use on the main thread and must have the original's shape (else it is
+first use (in the background in played games, see below) and must have the original's shape (else it is
 logged once and skipped); `_mip<n>` files are the pack's levels as long as
 each halves the one before. `png_read_rgba` decodes at most 64 megapixels
 (16384 a side) and catches allocation failures, so a damaged or huge file is
@@ -497,10 +497,48 @@ Off (the defaults) `init` returns at once, `generation()` stays 0 and
 `active()` false: no name is computed, no file read or written, and the
 uploads and the LOD bias are the original ones (the bit-identity runs keep
 their checksums; with `--texture-dump` too, which writes files but uploads
-the same pixels). The planned
-render thread keeps the pack's PNG decoding and the dump's encoding on the
-main thread: both happen in `texture_get`, which needs the game's memory as
-the frame's commands are built; only the GL upload would move.
+the same pixels).
+
+**In the background.** A 4x image takes 10 to 70 ms to read, and a new area
+needs dozens at its first frame, so played games (`texture_pack_async`, on by
+default; automated runs only with `--texture-pack-async`) never wait for one:
+
+- `texture_pack.cpp` owns the worker threads (1 to 3, below normal priority,
+  started with the first job and joined in `texture_pack::shutdown`). They
+  touch neither the game's memory nor GL: a job carries copied names, paths and
+  texel bytes, results are collected by the main thread. Images being decoded
+  at one time are limited to 96 MB (from the size in the PNG's header), and
+  the decoded cache shrinks from 256 to 64 MB while less than 1 GB of the
+  address space is free. A rescan or a switch of the option raises
+  `generation()`; queued jobs are dropped and a result of an older generation
+  is thrown away.
+- `gx/gx_texstream.cpp` (main thread) keeps one stream per game image that has
+  a file in the pack: waiting, being read, being uploaded, done. The game's
+  `set_texture` (an archive's textures are set up) offers every image
+  (`gx_prefetch_texture`): a worker finds its Dolphin name from a copy of the
+  bytes, and a match is read before anything draws it. `texture_get` asks
+  `want` at a texture's first draw and `poll` at the later ones; until the
+  texture is handed over the entry holds the original pixels, with the
+  original's LOD bias. A stream belongs to the image's name: when the pixels
+  or the palette change while its image is on its way, the next draw asks with
+  the new name and the old result is dropped; `texture_invalidate` forgets the
+  images in the memory it covers.
+- Uploads run in `gx_stream_textures` once a frame (`host_frame`, after the
+  picture was presented, and the pause loop), for at most a fifth of a frame
+  (3.3 ms at 60 Hz) and 32 MB. A level goes up in one `glTexImage2D` when the
+  measured upload rate says it fits, else 1 MB of rows at a time. An image that is
+  decoded already when it is drawn first (an area visited again) is uploaded by
+  the draw, up to twice that time a frame. What large images cost to get rid
+  of is spread, too: textures dropped before anything drew them are deleted
+  one a frame, decoded images are freed by a worker.
+
+The log says at exit how many images were decoded again after the cache had
+dropped them and how many textures were drawn with the original pixels first;
+`--perf-log` counts the uploads (`c_tex_stream_kib`).
+
+A render thread would keep the dump's encoding and the pack's names on the main
+thread: both happen in `texture_get`, which needs the game's memory as the
+frame's commands are built; only the GL uploads would move.
 
 ### HD font
 

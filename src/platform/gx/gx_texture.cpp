@@ -3,6 +3,7 @@
 #include "platform/gx/gx_glyphs.h"
 #include "platform/gx/gx_hdfont.h"
 #include "platform/gx/gx_present.h"
+#include "platform/gx/gx_texstream.h"
 
 #include "common/log.h"
 #include "platform/perf.h"
@@ -45,6 +46,7 @@ struct Entry {
     u32 packGen = 0;
     f32 hdScale = 0.0f;
     bool hdArbitrary = false;
+    bool packPending = false;  // the pack's image is still read (gx_texstream.h): the original until then
     // HD font (gx_hdfont.h): the glyph cell size when the image is a font page (0: none), the
     // factor asked for when the texture was last built (hdfont::scale(), kept whether the page was
     // rebuilt or not: a texture pack's image, a page build() refuses) and the factor its texture
@@ -220,6 +222,18 @@ void decode(const u8* src, int fmt, int w, int h, const u8* lut, int lutFmt, std
         if (x < w && y < h) out[static_cast<size_t>(y) * w + x] = c;
     };
     const u8* p = src;
+    // (CI4, CI8: the palette's colours converted once; only the ones the texels name are looked at)
+    u32 colors[256];
+    if (fmt == GX_TF_CI4 || fmt == GX_TF_CI8) {
+        bool named[256] = {};
+        const u32 size = texture_size(fmt, w, h);
+        for (u32 i = 0; i < size; ++i) {
+            if (fmt == GX_TF_CI8) named[src[i]] = true;
+            else named[src[i] >> 4] = named[src[i] & 15] = true;
+        }
+        for (u32 i = 0; i < 256; ++i)
+            if (named[i]) colors[i] = lut ? palette_color(lut, lutFmt, i) : 0xFFFFFFFF;
+    }
     for (int ty = 0; ty < tilesY; ++ty) {
         for (int tx = 0; tx < tilesX; ++tx) {
             int bx = tx * t.w, by = ty * t.h;
@@ -271,15 +285,15 @@ void decode(const u8* src, int fmt, int w, int h, const u8* lut, int lutFmt, std
                 for (int y = 0; y < 8; ++y)
                     for (int x = 0; x < 8; x += 2) {
                         u8 b = *p++;
-                        put(bx + x, by + y, lut ? palette_color(lut, lutFmt, b >> 4) : 0xFFFFFFFF);
-                        put(bx + x + 1, by + y, lut ? palette_color(lut, lutFmt, b & 15) : 0xFFFFFFFF);
+                        put(bx + x, by + y, colors[b >> 4]);
+                        put(bx + x + 1, by + y, colors[b & 15]);
                     }
                 break;
             case GX_TF_CI8:
                 for (int y = 0; y < 4; ++y)
                     for (int x = 0; x < 8; ++x) {
                         u8 b = *p++;
-                        put(bx + x, by + y, lut ? palette_color(lut, lutFmt, b) : 0xFFFFFFFF);
+                        put(bx + x, by + y, colors[b]);
                     }
                 break;
             case GX_TF_CI14:
@@ -342,6 +356,23 @@ int upload_pack_image(const texture_pack::Image& img, bool mip) {
     return full;
 }
 
+// The entry's texture is the pack image's, read in the background, from now on.
+void adopt(Entry& e, const texstream::Ready& hd) {
+    if (e.texture) glDeleteTextures(1, &e.texture);
+    e.texture = hd.texture;
+    e.hdScale = hd.scale;
+    e.hdArbitrary = hd.arbitrary;
+    e.hdFont = 0;
+    e.packPending = false;
+}
+
+// What a texture pack names the texture by, with its palette (nullptr: none loaded).
+texture_pack::Source pack_source(const TexObjData& t, const u8* lut) {
+    const bool ci = t.format == GX_TF_CI4 || t.format == GX_TF_CI8 || t.format == GX_TF_CI14;
+    return {t.image, t.format, t.width, t.height, texture_size(t.format, t.width, t.height), ci ? lut : nullptr,
+            t.minFilter >= 2};
+}
+
 GLint wrap_mode(int w) {
     switch (w) {
     case 0: return GL_CLAMP_TO_EDGE;
@@ -388,6 +419,13 @@ GLuint texture_get(int map) {
         if (!rebuild && e.glyphPage && e.glyphKey != glyphs::key()) rebuild = true;
         // a texture pack or dumping was switched (texture_pack.h; stays 0 while both are off)
         if (!rebuild && e.packGen != texture_pack::generation()) rebuild = true;
+        // the pack's image was read meanwhile (or cannot be used: built without it)
+        texstream::Ready hdReady;
+        if (!rebuild && e.packPending) {
+            const texstream::State state = texstream::poll(t.image, hdReady);
+            if (state == texstream::State::kReady) adopt(e, hdReady);
+            else if (state == texstream::State::kNone) rebuild = true;
+        }
         // a font page whose HD font setting or internal resolution changed (stays 0 while it is off)
         if (!rebuild && e.fontCell && e.hdFontKey != hdfont::scale()) rebuild = true;
         if (rebuild) {
@@ -420,32 +458,44 @@ GLuint texture_get(int map) {
             e.fontCell = static_cast<u8>(hdfont::cell_of(texture_name(t.image)));
             e.hdFontKey = static_cast<u8>(hdfont::scale());
             e.hdFont = 0;
-            const int fontScale = e.fontCell && maxLevel == 0 ? hdfont::scale() : 0;
+            int fontScale = e.fontCell && maxLevel == 0 ? hdfont::scale() : 0;
             // HD texture packs and dumping (texture_pack.h): the texture's name in Dolphin's format and
             // the pack's image for it. A button prompt page drawn with another controller's prompts
             // keeps the patched page (glyphs::patch); with the game's own GameCube prompts the pack
             // image wins. Neither is looked at while both are off.
             e.packGen = texture_pack::generation();
             e.hdScale = 0.0f;
+            e.packPending = false;
             std::shared_ptr<const texture_pack::Image> hd;
+            bool hdDone = false;  // ... or its texture, made in the background (gx_texstream.h)
             texture_pack::Name packName;
             bool dump = false;
             if (texture_pack::active()) {
-                const bool ci = t.format == GX_TF_CI4 || t.format == GX_TF_CI8 || t.format == GX_TF_CI14;
-                packName = texture_pack::name({t.image, t.format, t.width, t.height, e.byteSize,
-                                               ci && tl ? tl->lut : nullptr, t.minFilter >= 2});
-                if (!e.glyphPage || e.glyphKey == 0) hd = texture_pack::find(packName);
+                const texture_pack::Source source = pack_source(t, tl ? tl->lut : nullptr);
+                if (!texstream::name_of(t.image, source, e.hash, e.tlutHash, packName))
+                    packName = texture_pack::name(source);
+                const bool prompts = e.glyphPage && e.glyphKey != 0;
+                if (!prompts && texture_pack::async()) {
+                    const texstream::State state = texstream::want(t.image, packName, mip, hdReady);
+                    hdDone = state == texstream::State::kReady;
+                    e.packPending = state == texstream::State::kPending;
+                    if (e.packPending) fontScale = 0;  // (the pack's page is on its way)
+                    glBindTexture(GL_TEXTURE_2D, e.texture);
+                } else if (!prompts) {
+                    hd = texture_pack::find(packName);
+                }
                 dump = texture_pack::dumping();
             }
+            const bool replaced = hd || hdDone;
             // (a page prepared while loading that is not used: the pack's image wins, or no HD font now)
-            if (e.fontCell && (hd || !fontScale)) hdfont::forget(t.image, 1);
+            if (e.fontCell && (replaced || !fontScale)) hdfont::forget(t.image, 1);
             const u8* level = t.image;
             int lw = t.width, lh = t.height;
             // (with a pack image the original levels are only decoded for the dump)
-            for (int l = 0; l <= maxLevel && (!hd || dump); ++l) {
+            for (int l = 0; l <= maxLevel && (!replaced || dump); ++l) {
                 decode(level, t.format, lw, lh, tl ? tl->lut : nullptr, tl ? tl->format : 0, pixels);
                 if (dump) texture_pack::dump(packName, l, pixels.data(), lw, lh);
-                if (!hd && fontScale) {
+                if (!replaced && fontScale) {
                     std::vector<u8> font;
                     const auto start = std::chrono::steady_clock::now();
                     // (built in the background while the archive loaded, hdfont::prepare; else here)
@@ -475,7 +525,7 @@ GLuint texture_get(int map) {
                         break;
                     }
                 }
-                if (!hd) {
+                if (!replaced) {
                     // (the pages have no mip levels; patched, the image is uploaded `scale` times larger)
                     std::vector<u32> patched;
                     int scale = 1;
@@ -499,6 +549,11 @@ GLuint texture_get(int map) {
                 maxLevel = upload_pack_image(*hd, mip);
                 e.hdScale = static_cast<f32>(hd->width) / static_cast<f32>(t.width);
                 e.hdArbitrary = hd->arbitrary;
+            }
+            if (hdDone) {
+                adopt(e, hdReady);
+                glBindTexture(GL_TEXTURE_2D, e.texture);
+                maxLevel = hdReady.maxLevel;
             }
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, maxLevel);
         }
@@ -581,6 +636,7 @@ void texture_copy_efb(void* dest, int srcX, int srcY, int srcW, int srcH, int ds
 }
 
 void texture_invalidate(const void* start, u32 size) {
+    texstream::forget(start, size);
     const u8* lo = static_cast<const u8*>(start);
     const u8* hi = lo + size;
     for (auto it = g_cache.begin(); it != g_cache.end();) {
@@ -707,6 +763,24 @@ void gx_prepare_texture(const void* image, int format, int width, int height, co
     std::vector<u32> pixels;
     decode(static_cast<const u8*>(image), format, width, height, static_cast<const u8*>(tlut), tlutFormat, pixels);
     hdfont::prepare(image, cell, scale, std::move(pixels), width, height);
+}
+
+bool gx_prefetch_texture(const GXTexObj* obj, const GXTlutObj* tlut) {
+    if (!texture_pack::async()) return false;
+    TexObjData t;
+    std::memcpy(&t, obj, sizeof(t));
+    // (a button prompt page drawn with another controller's prompts keeps the game's image)
+    if (!t.image || (glyphs::tagged(t.image) && glyphs::key() != 0)) return false;
+    TlutObjData tl{};
+    if (tlut) std::memcpy(&tl, tlut, sizeof(tl));
+    texstream::Offer o;
+    o.source = pack_source(t, tl.lut);
+    o.tlutBytes = o.source.tlut ? tl.entries * 2u : 0;
+    o.hash = data_hash(t.image, o.source.byteSize);
+    o.tlutHash = tl.lut ? fnv(tl.lut, tl.entries * 2u, 4) : 0;
+    o.mip = t.mipmap && t.maxLod > 0.0f;
+    // (whether the HD font has to rebuild its pages is asked now)
+    return texstream::offer(t.image, o, hdfont::scale() && hdfont::cell_of(gxi::texture_name(t.image)));
 }
 
 void gx_set_anisotropy(int level) {

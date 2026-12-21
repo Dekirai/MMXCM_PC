@@ -41,7 +41,8 @@ const char* const kZoneNames[kZoneCount] = {"render",  "interp_record", "place",
                                             "swap"};
 const char* const kCounterNames[kCounterCount] = {"draws",     "vertices",   "program_binds", "shader_builds",
                                                   "uniform_calls", "tex_binds", "tex_hashes",  "tex_hash_kib",
-                                                  "tex_uploads", "efb_copies", "peeks",       "pictures"};
+                                                  "tex_uploads", "efb_copies", "peeks",       "pictures",
+                                                  "tex_stream_kib"};
 
 bool g_logging = false;   // --perf-log
 bool g_sampling = false;  // --perf-sample

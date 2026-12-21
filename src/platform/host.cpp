@@ -242,7 +242,7 @@ void shutdown() {
     discord_presence::shutdown();  // (its thread must end before std::exit)
     achievements::shutdown();
     lexicon::shutdown();
-    texture_pack::shutdown();  // (the counts in the log)
+    texture_pack::shutdown();  // (its threads end; the counts in the log)
     overlay::shutdown();
     audio::shutdown();
     pad_feedback::shutdown();  // (triggers relaxed, the light bar as SDL had it)
@@ -1390,6 +1390,14 @@ void press_hotkey(int hotkey) {
     push_key(code, SDL_GetKeyFromScancode(code, SDL_KMOD_NONE, false), false);
 }
 
+// Texture pack images read in the background go to the graphics card a part at a time, in at most a
+// fifth of the game's frame time (3.3 ms at 60 Hz).
+void stream_textures() {
+    bool unlimited = false;
+    const u64 period = frame_period(unlimited);
+    gx_stream_textures(static_cast<double>(period) * 1000.0 / static_cast<double>(SDL_GetPerformanceFrequency()) / 5.0);
+}
+
 // While the settings menu is open, or the game is paused with the pause key or in the background,
 // the game waits here, at the frame boundary: nothing of the emulated machine runs (its clock,
 // sound interrupts and drive callbacks all run on this thread).
@@ -1404,6 +1412,7 @@ void pause_loop() {
         pump_events();
         apply_pending_actions();
         update_cursor();
+        stream_textures();  // (photo mode draws with them)
         if (photo_mode::active()) {
             // photo mode: its camera's picture (the in-between display copy) instead of the display copy
             gx_present_interp(photo_mode::update());
@@ -1734,6 +1743,7 @@ void host_frame() {
     update_audio();
     update_cursor();
     photo_mode::frame_end();  // (photo mode starts once its recorded frames are there)
+    stream_textures();
     if (game_paused()) pause_loop();
     g_testDialogFrame = -1;  // (its confirmation is over, or did not open)
     if (g_quit || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
@@ -2388,6 +2398,7 @@ int main(int argc, char** argv) {
             optionSwitches.emplace_back("texture_folder", next());
             optionSwitches.emplace_back("texture_pack", "1");
         }
+        else if (a == "--texture-pack-async") optionSwitches.emplace_back("texture_pack_async", "1");
         else if (a == "--texture-dump") optionSwitches.emplace_back("texture_dump", "1");
         else if (a == "--hd-font") optionSwitches.emplace_back("hd_font", "on");
         else if (a == "--test-photo") {
@@ -2543,6 +2554,8 @@ int main(int argc, char** argv) {
     if (g_config.automated && !g_config.testSave) g_config.autoBattle = 0;
     // and the Challenges window after New Game (--challenge below turns it on)
     if (g_config.automated && !g_config.testSave) g_config.challengeSelect = false;
+    // and texture packs read in the background (--texture-pack-async below): every run draws the same
+    if (g_config.automated && !g_config.testSave) g_config.texturePackAsync = false;
     // --test-save-all: every key counts as changed, so the exit writes each as it was read (the
     // settings.ini round trip)
     if (testSaveAll) settings::change_all();

@@ -138,7 +138,9 @@ below). Their `settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`
 `frame_interpolation_rate` (`auto`, `120`, `144`, `240`),
 `frame_interpolation_timed_inputs` (`off` / `on`), `texture_pack`
 (0 / 1), `texture_folder` (empty = `textures` next to the exe) and
-`texture_dump` (0 / 1). Every default is the original presentation; the screen filter,
+`texture_dump` (0 / 1). One more is only in the file: `texture_pack_async` (1 =
+the pack's images are read in the background, 0 = where they are first drawn).
+Every default is the original presentation; the screen filter,
 aspect ratio, brightness and gamma act on the window only, never on
 screenshots (MSAA, the internal resolution and anisotropic filtering change
 the rendered picture, so screenshots show them). MSAA smooths polygon edges
@@ -853,10 +855,16 @@ kind comes with the port.
   palette, and `_arb` for mip levels with their own content. An image may
   have any size with the original's shape (a whole multiple is best) up to
   16384 pixels a side and 64 megapixels (larger files are skipped with a note
-  in the log); it replaces the texture where the game draws it. A file is read the first time
-  its texture is drawn (Rescan in the menu reads the folder again after
-  changes); the log names each file used and, at exit, how many were used and
-  unused. Pictures the game copies from the screen (blur and transition
+  in the log); it replaces the texture where the game draws it. The files are
+  read in the background, most of them while the game loads the area or battle
+  that needs them, and until its image is ready a texture is drawn as the game
+  has it: with a large pack some textures turn sharp a moment after they
+  appear instead of holding the game up (`texture_pack_async=0` in
+  `settings.ini` waits for each file at its first draw instead). Rescan in the
+  menu reads the folder again after changes; the log names each file used and,
+  at exit, how many were used and unused and how many images had to be read
+  again because the memory for them ran out (more than a few: the pack's
+  images are larger than the port can keep, 4x is a good size). Pictures the game copies from the screen (blur and transition
   effects) and the movies are never replaced (as in Dolphin; the port plays
   the movies itself, so their frames have no texture names). The button
   prompts win over a pack on their pages while another controller's prompts
@@ -869,7 +877,8 @@ kind comes with the port.
   them, keep the names, and put them into `textures/GXRP08`.
 
 Automated runs read no pack and dump nothing unless `--texture-pack DIR` or
-`--texture-dump` asks for it.
+`--texture-dump` asks for it, and they read each file where it is first drawn
+(the same pictures every run) unless `--texture-pack-async` is given.
 
 ### Photo mode
 
@@ -1641,6 +1650,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--music-volume N`, `--sfx-volume N`, `--voice-volume N`, `--movie-volume N` | test switches: the volume of that part of the sound for this run, also in automated runs |
 | `--music-pack DIR` | test switch: replacement music from DIR, also in automated runs (which otherwise never load one; the log gives the time each file took to open and, in automated runs, each loop jump) |
 | `--texture-pack DIR` | test switch: the texture pack folder DIR (`texture_folder`, holding `GXRP08/` ...) with `texture_pack=1`, also in automated runs; the log names each file used and the counts at exit |
+| `--texture-pack-async` | test switch: the pack's images are read in the background as in played games (`texture_pack_async=1`), also in automated runs, whose pictures then depend on the PC's speed |
 | `--texture-dump` | test switch: `texture_dump=1` also in automated runs (into `textures_dump/<GameID>/` next to the exe) |
 | `--hd-font` | test switch: `hd_font=on` also in automated runs (the font pages rebuilt at the internal resolution; `mmxcm.log` names each rebuild with its size and time) |
 | `--test-photo F:FILE` | test switch: after frame F the photo mode key is pressed (unless a controller combination of `--test-pad-input` asked for photo mode already); while photo mode is on, one command of FILE (`#` comments) runs per picture: `dump` (every draw and copy of the recorded frame with its priority and part: shadow pass, scene 3D, screen effect, HUD; `photo dump:` in `mmxcm.log`), `shot NAME` (the photo camera's picture as `shots/photo_NAME.png`), `window NAME` (the window picture with the help panel, `shots/photo_NAME_window.png`; needs the overlay: `--test-settings`), `reset`, `move X Y Z` (units along the camera's right, up and forward axes), `rise U` (along the world's up axis), `turn YAW PITCH ROLL` (degrees: left, up, the camera's top to the right), `zoom F`, `hud 0/1`, `panel 0/1`, `key NAME` (an SDL key name pressed through the event queue: `H`, `F12`, `Escape`...), `wait N` (pictures), `exit` (the photo mode key); a script that ends while photo mode is still on ends it in an automated run (with a warning in the log) |

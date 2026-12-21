@@ -1292,8 +1292,9 @@ s16 set_texture(u8* tpl, s32, u64 id, s16 index) {
         e.id = i == 0 ? id : static_cast<u64>(static_cast<s64>(index));
         // (port: the button prompt pages are found by their chunk name, gx_glyphs.h)
         gx_tag_texture(ptr(img->data), id, static_cast<int>(i), img->width, img->height, g_language);
-        // (port: the HD font's pages are rebuilt in the background while the archive loads, gx_hdfont.h)
-        if (!mip)
+        // (port: a texture pack's image for it is read in the background while the archive loads,
+        // gx_texstream.h; without one the HD font's pages are rebuilt then, gx_hdfont.h)
+        if (!gx_prefetch_texture(&e.texObj, pal ? &e.tlutObj : nullptr) && !mip)
             gx_prepare_texture(ptr(img->data), static_cast<int>(img->format), img->width, img->height,
                                pal ? ptr(pal->data) : nullptr, pal ? static_cast<int>(pal->format) : 0);
     }

@@ -216,6 +216,10 @@ void gx_tag_messages(u64 name, void* info, void* codes, int count, int language)
 // named, with its format and palette; a font page is rebuilt in the background while the archive
 // loads (nothing while hd_font is off).
 void gx_prepare_texture(const void* image, int format, int width, int height, const void* tlut, int tlutFormat);
+// Port specific, HD texture packs (gx_texstream.h): set_texture offers every TPL image, set up as it
+// will be drawn, so a pack's image for it is read in the background while the archive loads. True when
+// the pack has one (nothing happens without a pack, or with texture_pack_async off).
+bool gx_prefetch_texture(const GXTexObj* obj, const GXTlutObj* tlut);
 // Port specific, frame interpolation (gx_present.h gx_interp_*): exec_cmd names the draw command it
 // runs (its function and parameter block; nullptr after it), so the draws it makes can be found
 // again in the next frame, and its priority (34 .. 0; photo mode tells the shadow pass, the scene and
