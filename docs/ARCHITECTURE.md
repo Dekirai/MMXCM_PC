@@ -1429,9 +1429,9 @@ byte +25) for a party member. Outside battles it samples `g_scenario`, the
 games-cleared count `g_word21BC` (chapter K is cleared once `g_scenario` is
 above K; the last one once the count is above 0), the party list, the
 levels, the Force Metals (below), zenny (each change between two samples of one game: a new
-`gamemain` starts the baseline over), the event flags of the item boxes of
-every area (part type 2 of the area table at `0x802BDD08`; kind 3 is a
-hidden item the GBA radar shows: 71 of them) and X's position while he walks
+`gamemain` starts the baseline over), the event flags of the game's 353
+chests and 72 hidden items (`game/pickups.cpp`, the list of the Checklist
+page) and X's position while he walks
 in the field. Only the story counts: no `--boot` debug menus, not during a
 boss rush; play time is the frames `gamemain` runs (not the logos, the movie
 or the title), shown at 59.94 Hz like every other time. The item box lists
@@ -2573,9 +2573,10 @@ randomized (the user's chapter 2 save: 14 of 308 boxes opened).
 
 ### Checklist
 
-`menu/pause_ext_checklist_manual.cpp` lists every pickup of the field, read
-from `main.dol` in memory the first time the page is shown (no table of
-ours):
+`menu/pause_ext_checklist_manual.cpp` lists every pickup of the field.
+`game/pickups.cpp` (`pickups()`, also used by the achievements, so both
+count the same) reads them from `main.dol` in memory on first use (no table
+of ours):
 
 - the area table `0x802BDD08` (32 areas per stage), part type 2: 20-byte
   boxes {s32 kind, f32 x, f32 z, s32 item, s16 flag}, built by
@@ -2583,7 +2584,7 @@ ours):
   (`itembox`), kind 3 a hidden item (`gba_itembox`, only there while the
   GBA Treasure Radar is linked), -1 an empty slot. Stages 1..10 hold 315
   chests and 71 hidden items (stages 0 and 11 only empty slots), as the
-  achievements and the randomizer count them;
+  randomizer counts them;
 - the four tables script 123 (`script02_080` case `'{'`, the floor triggers
   of stage 2 areas 1 and 2) builds, as those areas' own lists are empty:
   the Special Sealed Area (area 1) `0x802DC214` without flag 749 and
