@@ -55,6 +55,9 @@ bool gx_capture_xfb(int w, int h, std::vector<u8>& rgba);
 // Once a frame (and per picture of a pause): texture pack images read in the background are uploaded,
 // a part of them at a time, in about ms milliseconds at most (gx_texstream.h).
 void gx_stream_textures(double ms);
+// Exit, while the GL context exists: the programs compiled in this run go to shader_cache.bin
+// (gx_shadercache.h).
+void gx_save_shaders();
 // Draws a top-down RGBA8 image into the EFB rectangle (x, y, w, h) in
 // 640x448 EFB coordinates (movie frames; centred with native widescreen).
 void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, int h);

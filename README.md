@@ -138,9 +138,12 @@ below). Their `settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`
 `frame_interpolation_rate` (`auto`, `120`, `144`, `240`),
 `frame_interpolation_timed_inputs` (`off` / `on`), `texture_pack`
 (0 / 1), `texture_folder` (empty = `textures` next to the exe) and
-`texture_dump` (0 / 1). One more is only in the file: `texture_pack_async` (1 =
-the pack's images are read in the background, 0 = where they are first drawn).
-Every default is the original presentation; the screen filter,
+`texture_dump` (0 / 1). Two more are only in the file: `texture_pack_async` (1 =
+the pack's images are read in the background, 0 = where they are first drawn)
+and `shader_cache` (1 = compiled shaders are kept in `shader_cache.bin` next to
+`MMXCM_PC.exe`, so the next session does not compile them again; the file
+belongs to one graphics driver version, is made anew after an update and can be
+deleted at any time). Every default is the original presentation; the screen filter,
 aspect ratio, brightness and gamma act on the window only, never on
 screenshots (MSAA, the internal resolution and anisotropic filtering change
 the rendered picture, so screenshots show them). MSAA smooths polygon edges
@@ -1651,6 +1654,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--music-pack DIR` | test switch: replacement music from DIR, also in automated runs (which otherwise never load one; the log gives the time each file took to open and, in automated runs, each loop jump) |
 | `--texture-pack DIR` | test switch: the texture pack folder DIR (`texture_folder`, holding `GXRP08/` ...) with `texture_pack=1`, also in automated runs; the log names each file used and the counts at exit |
 | `--texture-pack-async` | test switch: the pack's images are read in the background as in played games (`texture_pack_async=1`), also in automated runs, whose pictures then depend on the PC's speed |
+| `--shader-cache` | test switch: `shader_cache.bin` next to the exe is read and written (`shader_cache=1`), also in automated runs |
 | `--texture-dump` | test switch: `texture_dump=1` also in automated runs (into `textures_dump/<GameID>/` next to the exe) |
 | `--hd-font` | test switch: `hd_font=on` also in automated runs (the font pages rebuilt at the internal resolution; `mmxcm.log` names each rebuild with its size and time) |
 | `--test-photo F:FILE` | test switch: after frame F the photo mode key is pressed (unless a controller combination of `--test-pad-input` asked for photo mode already); while photo mode is on, one command of FILE (`#` comments) runs per picture: `dump` (every draw and copy of the recorded frame with its priority and part: shadow pass, scene 3D, screen effect, HUD; `photo dump:` in `mmxcm.log`), `shot NAME` (the photo camera's picture as `shots/photo_NAME.png`), `window NAME` (the window picture with the help panel, `shots/photo_NAME_window.png`; needs the overlay: `--test-settings`), `reset`, `move X Y Z` (units along the camera's right, up and forward axes), `rise U` (along the world's up axis), `turn YAW PITCH ROLL` (degrees: left, up, the camera's top to the right), `zoom F`, `hud 0/1`, `panel 0/1`, `key NAME` (an SDL key name pressed through the event queue: `H`, `F12`, `Escape`...), `wait N` (pictures), `exit` (the photo mode key); a script that ends while photo mode is still on ends it in an automated run (with a warning in the log) |

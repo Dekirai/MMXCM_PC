@@ -243,6 +243,7 @@ void shutdown() {
     achievements::shutdown();
     lexicon::shutdown();
     texture_pack::shutdown();  // (its threads end; the counts in the log)
+    if (g_context) gx_save_shaders();
     overlay::shutdown();
     audio::shutdown();
     pad_feedback::shutdown();  // (triggers relaxed, the light bar as SDL had it)
@@ -2398,6 +2399,7 @@ int main(int argc, char** argv) {
             optionSwitches.emplace_back("texture_folder", next());
             optionSwitches.emplace_back("texture_pack", "1");
         }
+        else if (a == "--shader-cache") optionSwitches.emplace_back("shader_cache", "1");
         else if (a == "--texture-pack-async") optionSwitches.emplace_back("texture_pack_async", "1");
         else if (a == "--texture-dump") optionSwitches.emplace_back("texture_dump", "1");
         else if (a == "--hd-font") optionSwitches.emplace_back("hd_font", "on");
@@ -2556,6 +2558,8 @@ int main(int argc, char** argv) {
     if (g_config.automated && !g_config.testSave) g_config.challengeSelect = false;
     // and texture packs read in the background (--texture-pack-async below): every run draws the same
     if (g_config.automated && !g_config.testSave) g_config.texturePackAsync = false;
+    // and the shader cache file (--shader-cache below): test folders stay as they are
+    if (g_config.automated && !g_config.testSave) g_config.shaderCache = false;
     // --test-save-all: every key counts as changed, so the exit writes each as it was read (the
     // settings.ini round trip)
     if (testSaveAll) settings::change_all();

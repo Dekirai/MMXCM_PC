@@ -27,6 +27,7 @@
     X(PFNGLBINDATTRIBLOCATIONPROC, BindAttribLocation)                                         \
     X(PFNGLBINDFRAGDATALOCATIONPROC, BindFragDataLocation)                                     \
     X(PFNGLLINKPROGRAMPROC, LinkProgram)                                                       \
+    X(PFNGLDELETEPROGRAMPROC, DeleteProgram)                                                   \
     X(PFNGLGETPROGRAMIVPROC, GetProgramiv)                                                     \
     X(PFNGLGETPROGRAMINFOLOGPROC, GetProgramInfoLog)                                           \
     X(PFNGLUSEPROGRAMPROC, UseProgram)                                                         \
@@ -58,13 +59,17 @@
     X(PFNGLTEXIMAGE2DMULTISAMPLEPROC, TexImage2DMultisample)
 
 // Functions used when the driver has them (nullptr otherwise): persistent mapped vertex buffers
-// (OpenGL 4.4 / ARB_buffer_storage, with the fences of OpenGL 3.2).
+// (OpenGL 4.4 / ARB_buffer_storage, with the fences of OpenGL 3.2), linked programs as binaries
+// (OpenGL 4.1 / ARB_get_program_binary).
 #define MMX_GL_OPTIONAL_FUNCS(X)                                                               \
     X(PFNGLBUFFERSTORAGEPROC, BufferStorage)                                                   \
     X(PFNGLMAPBUFFERRANGEPROC, MapBufferRange)                                                 \
     X(PFNGLFENCESYNCPROC, FenceSync)                                                           \
     X(PFNGLCLIENTWAITSYNCPROC, ClientWaitSync)                                                 \
-    X(PFNGLDELETESYNCPROC, DeleteSync)
+    X(PFNGLDELETESYNCPROC, DeleteSync)                                                         \
+    X(PFNGLGETPROGRAMBINARYPROC, GetProgramBinary)                                             \
+    X(PFNGLPROGRAMBINARYPROC, ProgramBinary)                                                   \
+    X(PFNGLPROGRAMPARAMETERIPROC, ProgramParameteri)
 
 struct GlFuncs {
 #define MMX_GL_DECLARE(type, name) type name = nullptr;

@@ -315,6 +315,11 @@ const Entry kEntries[] = {
       "textures_dump/GXRP08 next to MMXCM_PC.exe (to make texture packs).",
       Apply::Live, true},
      BOOL_KEY(textureDump)},
+    {{"shader_cache", "1",
+      "Compiled shaders are kept in shader_cache.bin next to MMXCM_PC.exe, so they are not compiled again in the "
+      "next session (the file can be deleted at any time): 1 on, 0 off.",
+      Apply::Restart, true},
+     BOOL_KEY(shaderCache)},
     {{"msaa", "1",
       "Multisample anti-aliasing (smooth polygon edges): 1 (off), 2, 4 or 8; limited by the graphics card and "
       "the internal resolution.",

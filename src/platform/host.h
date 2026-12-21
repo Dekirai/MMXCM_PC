@@ -71,6 +71,9 @@ struct HostConfig {
     // The pack's images are read in the background and the original texture is shown until its image is
     // there (off: the game waits for each file); off in automated runs but --texture-pack-async.
     bool texturePackAsync = true;
+    // The compiled GX programs are kept in shader_cache.bin (gx_shadercache.h); off in automated runs
+    // but --shader-cache.
+    bool shaderCache = true;
     bool textureDump = false;
     // Frame interpolation (gx_present.h gx_interp_*): in-between pictures of the last two game frames
     // on displays faster than 60 Hz, at most interpRate a second (0: the display's refresh rate)

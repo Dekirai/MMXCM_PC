@@ -540,6 +540,21 @@ A render thread would keep the dump's encoding and the pack's names on the main
 thread: both happen in `texture_get`, which needs the game's memory as the
 frame's commands are built; only the GL uploads would move.
 
+### Shader cache file
+
+Compiling and linking a GX program takes a driver without its own cache about
+12 ms (measured: up to six in one frame, 50 to 80 ms). `gx/gx_shadercache.cpp`
+keeps the linked programs (`glGetProgramBinary`, OpenGL 4.1 or
+`ARB_get_program_binary`; without it nothing happens) in `shader_cache.bin`
+beside the exe (`shader_cache`, on by default; automated runs only with
+`--shader-cache`). The file's head holds a hash of the driver's vendor,
+renderer and version strings, each program is named by the XXH64 of its vertex
+and fragment source and carries a checksum. A file of another driver is
+ignored and written anew, a damaged one is used up to the damage, and a
+program the driver refuses is compiled again; the sources themselves are the
+key, so a changed shader generator needs no version number. New programs are
+written at exit (`gx_save_shaders`, before the GL context goes).
+
 ### HD font
 
 `hd_font` (Graphics, off by default; automated runs only with `--hd-font`)
