@@ -1673,6 +1673,47 @@ stock, and `pl_add`'s end takes it from there. The new party is X alone, so
 back to stock (and the other way for one that is in the new party only),
 and refills X's life and weapon energy as `pl_add`'s end does.
 
+The player can leave groups of this behind (`ngplus::CarryGroup`, the choice
+in `HostConfig::ngplusCarry` / `ngplusCustom`; `apply` reads it after the
+Challenges window stored it). With all five the copy is the table above,
+byte for byte what 0.1.0 copied:
+
+| Group | Bytes |
+| --- | --- |
+| levels | `0x804A2CA4` (Cinnamon's counter), the status blocks without +184..+199, `0x804A3274..0x804A3293` |
+| equipment | the blocks' +184..+199, the lists `0x804A3328..0x804A375F` |
+| items | the item list `0x804A32A8..0x804A3327`, the sub tanks `0x804A329C..0x804A329F` |
+| money | `0x804A2C94..0x804A2CA3` |
+| library | the Data library bits 500..599 and 800..1099 |
+
+The stats are no function of the level: `pl_status_set` and `pl_lvup` add
+the level's row of `0x803282D8` to what is there, and items raise them for
+good (`b_item_use_sub_gamen`: 15 life, 16..19 power, armor, shield, speed, 28
+the Weapon Energy, 30 the Hyper gauge's maximum), so those boosts cannot be
+told apart and belong to the levels. The count of open Force Metal slots
+(+190) belongs to the equipment; the game never changes it after a join
+(`pl_add` takes it from the starting table), so it is equal either way.
+
+Levels without equipment (`levels_without_equipment`): X keeps the new
+game's equipment; every other carried block gets the equipment fields of
+its row of the starting table `0x80327C38` and the mark +204 = 1 (an s16 of
+the block the game copies and never reads, so it is part of every save). At
+the character's first join `keep_on_join` clears the mark and adds that
+equipment to the stock with `item_add`, as `pl_add`'s own branch does; its
+end then takes it from there. Equipment without levels
+(`equipment_without_levels`): a block is the starting table's with the
+carried equipment fields, `pl_status_set` and the Action Trigger level of a
+first join; `stow_heavy_force_metals` then takes off the heaviest Force
+Metals until `b_get_h_lv` (their erosion against +200, what the level bears)
+is 0, since a level 1 X with endgame Force Metals would lose most of its life
+to the Force Metal Hazard at the start of every battle. The maximum of the
+life energy (+20, with the Force Metals' bonus) is worked out again in both
+cases. Without the library group the bits of the carried weapons and Force
+Metals are set all the same, as the field menu does for whatever is in the
+lists. A joining character whose carried weapon is no longer in the stock
+(sold) gets the starting weapon, or `pl_add` would count one as equipped
+that the block does not hold.
+
 `pl_add` sets a joining character up from the table of starting values
 (`0x80327C38`, 212 bytes per id), adds its default equipment with `item_add`
 and resets its Action Trigger level; only `pl_add(17)` (Zero),
@@ -1705,11 +1746,13 @@ a playthrough that was started with `randomizer=1`. At start (`init`, after
 | Prices | `b_get_item_nedan` `0x803263E8` (36 bytes, +12), `b_get_wep_nedan` `0x80345508` (44, +12), `b_get_sub_wep_nedan` `0x80343868` (36, +12), `b_get_fm_nedan` `0x80324510` (84, +16); flag 4 of the u16 after the price: not for sale | 286 prices above 0 of things for sale (buying and selling use them) |
 | Enemy drops | `b_enc.arc` chunk 0x14, loaded into `g_enemyDat` by `set_arc` at every `make_battle`; 880 bytes per enemy, the drop chances at +200 / +204, their item codes at +216 / +220 (`b_enemy_bonus`) | the two item codes of every enemy that is no boss (kind 7, or an event battle's boss slot: `lexicon::loot`), written right after `set_arc` resolved the chunk (`battle_data_loaded`); the chances, the steals (+208 / +212, +224 / +228) and the bosses stay |
 | Random encounter groups | `b_enc.arc` chunk 0x12 ({be u32 table, be u32 data, be s32 count}: `g_encTable`, `g_encData`, `g_encCount`, set by `set_arc` at every `make_battle`). `check_encount` builds the battle id from the area's encounter entry (+0: the encounter, the id's low byte); `battle_in_init` reads the encounter's 16-byte table entry {u64 the battle background, s32 the first record}, rolls `rand % 256` and takes the first record whose byte 0 (the cumulative chance) is at or above it, at most 16, the last one 255; `battle_tbl_set` copies the record into the random battle's info (`0x80320A98`): byte 1 the layout's slots (+16), +2 the layout (+54), +4..+11 four s16 enemy ids, -1 none (+20..+26), +12 / +14 two u16 (+44 / +46) | bytes 1..15 (the group) of 975 records of the 177 encounters the areas of stages 1..10 name (encounter 0, the debug stages' and the fallback, and the encounters no area names stay; so does every record with a boss), written right after `set_arc` set the chunk (`encounters_loaded`); byte 0, the record's chance, stays |
+| Weapon stats | `0x80345508`, 44 bytes per weapon id: s16 power +26, armor +28, shield +30, speed +32 (+22 kind and element, +24 the owners' mask, a bit per character, +34..+42 hits and bonuses); every reader (`b_get_status`, the weapon page, the shop's comparison, the descriptions) takes them from there when it needs them | the four values of the 118 weapons whose ids are listed at `0x802699F0` (the rest of the table belongs to others); only with `randomizer_weapon_stats` |
 
 Generation (`generate`): every feature has its own random stream
 (splitmix64 seeded from the seed and the feature number), so a seed gives
 the same tables on every build and switching one feature off leaves the
-others as they were. Boxes: a Fisher-Yates shuffle, or with "chapter"
+others as they were (1 boxes, 2 shops, 3 prices, 4 drops, 5 encounter
+groups, 6 weapon stats). Boxes: a Fisher-Yates shuffle, or with "chapter"
 40 x N random swaps that are only taken when both items stay within one
 chapter of the box they came from (the chapter of a box is its stage, 1..10:
 the stages are numbered in story order). Shops (`draw_shop_rows`): per kind
@@ -1755,6 +1798,15 @@ fights start the area's first encounter like a random battle
 `script04`, `script05`, `script07` case 5, `script09` command 0x232), so
 `battle_in_init` rolls their group from the shuffled records too; the
 player-facing texts say so instead of claiming every story fight stays.
+Weapon stats (stream 6): shuffled, 40 x N random swaps of the four values
+together between two weapons of one owner mask, taken when both get a power
+between half and twice their own original one; the starting weapons (the
+weapon of each row of `0x80327C38` and of Zero's return, `0x803282BC`) and
+weapon 145 (power 0) are left out. +-n percent: each value by itself,
+`value * (100 +- n) / 100` rounded, a power of at least 1, the starting
+weapons with n at most 10. `--test-randomizer-codes` checks 200 seeds per
+option: the ranges, that a shuffle keeps each owner's set of values, and
+that no other table changes with the option.
 
 The life cycle (`g_applied`: memory differs from the originals; at the
 defaults nothing is ever written, so the reference runs stay bit-identical):
@@ -1807,9 +1859,10 @@ The code (`encode` / `decode`): `MMXCMR1-` and 13 characters of Crockford's
 base 32 in groups of 5: 60 bits (the 32-bit seed, then 28 option bits: 0
 boxes, 1 by chapter, 2 shops, 3..4 the price variance index, 5 drops, 6..7
 the encounter groups (0 off, 1 chapter, 2 wide; 3 is refused as "a newer
-version"), the rest 0) and a check character (FNV-1a 64 of the payload mod 32, about 95 %
-of the typos fail). Decoding ignores case, spaces and dashes, reads O / I / L
-as 0 / 1 / 1, and refuses other versions (`MMXCMR2...`) and option bits this
+version"), 8..9 the weapon stats (0 off, 1 shuffled, 2 +-25 %, 3 +-50 %;
+0.1.0 left them 0 and refuses a code that has them), the rest 0) and a check
+character (FNV-1a 64 of the payload mod 32, about 95 % of the typos fail).
+Decoding ignores case, spaces and dashes, reads O / I / L as 0 / 1 / 1, and refuses other versions (`MMXCMR2...`) and option bits this
 version does not know ("a newer version"). `--test-randomizer-codes` checks
 500 random round trips, the loose spellings, typos and the error cases;
 `--randomizer-tables` writes the generated tables as numbers (two runs of a
@@ -1901,8 +1954,8 @@ Hints and markers). The title's New Game (`title_task` mode 3, A on row 0)
 and a New Game+ request (`ngplus::title_start`, modes 1 and 3) go to title
 mode 12 (`kTitleModeChallenges`, game.h), a mode the game never uses,
 instead of `start_new_game`: `menu/challenge_select_manual.cpp` draws a
-window as the load recap's (`disp_panel`: the window (96, 56)-(544, 404)
-at priority 6, its frame and the cursor's pulsing bar at 5, the text at
+window as the load recap's (`disp_panel`: the window from x 96 to 544,
+centred on line 224, as high as its rows need, at priority 6, its frame and the cursor's pulsing bar at 5, the text at
 4: a lower number is drawn over a higher one), `title_draw` leaves the
 menu sprites out in that mode. Under the title and the subtitle a grey
 line says rules can later only be switched off; under Start the cursor's
@@ -1916,7 +1969,13 @@ forth), A on Start or START
 calls `challenge::choose` and then `start_new_game` (which plays the
 game's start sound and takes the choice in `challenge::new_game`), then
 `ngplus::apply` for a New Game+, `challenge_party_start`, mode 5 as before;
-B (sound 2) goes back to mode 3. With the setting off mode 3 runs
+B (sound 2) goes back to mode 3. `challenge_select_open(true)` (New Game+)
+adds the row "Carry over" above the rules and its second page with the five
+groups; Start stores the choice (`ngplus_carry`, `ngplus_custom`, written to
+settings.ini) before `apply` reads it, B on the first page leaves the old
+one. The line above Start is `randomizer_line`: off, or
+`randomizer::preset_of` the options and their code (`encode`; "new seed"
+while the seed is empty). With the setting off mode 3 runs
 `start_new_game` as the original. The debug stage select's start has no
 window and no rules. While the window is open the title is not idle
 (`quicksave::title_idle`): a quick load says "not while the Challenges

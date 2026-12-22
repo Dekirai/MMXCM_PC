@@ -310,6 +310,14 @@ of a cleared game: a memory card save made after the ending (the game's
 clear data). The story, the party and the treasure start over; characters
 who join later bring their levels and equipment along. The memory card is
 only read; save the new game in another slot to keep the cleared one.
+What comes along is your choice: the window that opens before the New Game+
+starts (see Challenge runs) has a line "Carry over" with Everything, Levels
+only and Custom (Left/Right; A opens the page with the groups Levels and
+stats, Equipment, Items and Sub Tanks, Money and Data library, each ON or
+OFF). Without Equipment everybody, also who joins later, starts with the
+original weapons and Force Metals; with Equipment but without Levels, Force
+Metals too strong for the starting levels wait in the stock. The last choice
+is remembered (ngplus_carry and ngplus_custom in settings.ini).
 While it runs the Extras tab shows "New Game+ (cycle 2)" (the game's own
 count of cleared games, which also opens the vending machines' extra lines).
 The randomizer (Extras) shuffles what the treasure boxes hold, what the
@@ -317,9 +325,13 @@ shops sell (within one chapter of where it was sold; everything that was
 for sale is still sold somewhere), the prices (+-10, 25 or 50 %), what
 enemies drop and the enemy groups of random encounters (within the
 chapter, only where the group that was there had its strongest enemy
-within 3 levels; "wide": a neighbouring chapter too, 6 levels). It applies
-to the NEXT new game (New Game or New Game+ from the title), from a seed
-(empty: a new one every game) or a shared code such as
+within 3 levels; "wide": a neighbouring chapter too, 6 levels). If you ask
+for it ("Weapon stats", part of no preset) also the power, armor, shield
+and speed of the main weapons: shuffled among a character's weapons, or
+every value within +-25 or 50 % (the starting weapons keep theirs, or
+change by at most 10 %). It applies to the NEXT new game (New Game or New
+Game+ from the title), from a seed (empty: a new one every game) or a shared
+code such as
 MMXCMR1-0000D-W000C-1SK (Copy / Paste in the section). A randomized game
 stays randomized in its saves; every other game, the title and a boss rush
 are the original. Key items, the GBA radar's hidden treasures, the
@@ -337,7 +349,9 @@ Challenge runs
 After New Game on the title screen (also a New Game+) a window "Challenges"
 lets you choose rules for the new playthrough; all are off, so A on Start
 (or START) begins the game as always and B goes back to the title (A or
-Left/Right switch the rule under the cursor):
+Left/Right switch the rule under the cursor). Before a New Game+ its first
+line, "Carry over", chooses what comes along; the line above Start tells
+what the randomizer does with this new game (off, or its preset and code):
 - No items in battle: the battle menu's Item is grey.
 - No Sub Tanks: Sub Tank is grey in battle, the field menu's Sub Tank page
   only buzzes.
