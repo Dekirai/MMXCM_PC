@@ -1008,8 +1008,11 @@ void interp_present(u64 now) {
     const u64 due = g_nextPresent == kNoPresent ? 0 : g_nextPresent;
     g_nextPresent = due && now < due + step ? due + step : now + step;
     const u64 shownAt = SDL_GetPerformanceCounter();
-    // (the whole picture: drawing it, the overlay and the swap, which waits for the display with VSync)
-    if (blended) g_pictureTicks += (static_cast<double>(shownAt - start) - g_pictureTicks) * 0.2;
+    // (the whole picture: drawing it, the overlay and the swap; with VSync without its wait for the display's
+    // next refresh, for which host_frame adds a refresh)
+    const double swapped =
+        g_swapInterval != 0 ? std::min(g_pictures.wait / 1000.0, 1.0 / g_displayHz) * static_cast<double>(freq) : 0.0;
+    if (blended) g_pictureTicks += (static_cast<double>(shownAt - start) - swapped - g_pictureTicks) * 0.2;
     interp_note(shownAt, true, blended, false, false, static_cast<double>(shownAt - start) * 1000.0 / static_cast<double>(freq));
     if (g_interpCsv) {
         // (shows_ms: the time on the game frames' time line the picture shows, the newest frame's
@@ -1089,7 +1092,7 @@ void update_audio() {
     // as far as the PC reaches the speed)
     float speed = g_ffActive && g_config.ffSpeed >= 2 && !g_config.turbo ? static_cast<float>(g_config.ffSpeed) : 1.0f;
     speed *= battle_percent() / 100.0f;
-    audio::set_speed(speed, reached_speed(speed));
+    audio::set_speed(speed, reached_speed(speed), g_ffActive && speed <= 1.0f);
     audio::set_movie_volume(g_config.movieVolume);
 }
 

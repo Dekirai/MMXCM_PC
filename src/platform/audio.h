@@ -21,7 +21,9 @@ void set_gain(float gain);
 // emulated time), so the output plays it at the reached speed (at most `wanted`), nudged by up to
 // 5 % toward 80 ms of waiting sound: a PC that cannot reach the speed asked for gets no gaps of
 // silence, and no blocks are dropped. Never below 1; nothing is called while `wanted` stays 1.
-void set_speed(float wanted, float reached);
+// Back at 1 the sound made before still plays at its own speed; not with atOnce (fast-forward without a
+// speed limit: more sound comes than is played, it would never end).
+void set_speed(float wanted, float reached, bool atOnce);
 // For the logs of automated runs (--null-audio): the output frames mixed so far, how many of them
 // the game's sound did not fill (gaps of silence) or had to drop (too much waiting), the game's
 // sound waiting for the output (frames, smoothed) and the speed it plays at.

@@ -6,7 +6,7 @@
 #include <cstdlib>
 
 void PictureTimes::reset() {
-    m_frame = m_hidden = m_tooLong = 0;
+    m_frame = m_hidden = m_steady = m_tooLong = 0;
     m_fixed = 1;
     m_quicker = m_slow = m_most = m_mostAge = 0;
     m_askAgain = kAskAgain;
@@ -35,7 +35,7 @@ void PictureTimes::game_frame(double cost, double field) {
         if (m_frame > 0 && m_frameAge <= 30) {
             m_frame += (cost - m_frame) / 4;
         } else {
-            m_askAgain = std::abs(cost - m_frame) > 1 ? kAskAgain : std::min(2 * m_askAgain, 16 * kAskAgain);
+            m_askAgain = std::abs(cost - m_frame) > 2 ? kAskAgain : std::min(2 * m_askAgain, 16 * kAskAgain);
             m_frame = cost;
         }
         m_frameAge = 0;
@@ -47,18 +47,20 @@ void PictureTimes::game_frame(double cost, double field) {
     // (quicker than one alone 8 times in a row: that one loaded, or the scene is a lighter one now)
     m_quicker = over < -2 ? m_quicker + 1 : 0;
     if (m_quicker >= 8) over = m_frame = 0;
-    // (every frame is shown: is it still the time of one alone? At once when it takes longer now: a wait or a
-    // slower scene)
-    leaveOut = m_frame <= 0 || m_frameAge > (over <= 2 ? m_askAgain : longest > 2 ? kAskAgain : 30);
-    if (over > 2) {
+    m_steady += (std::min(over, m_hidden) - m_steady) / 8;
+    const bool waits = over > 2 && m_steady > (longest > 2 ? 1 : 2);
+    // (every frame is shown: is it still the time of one alone? Soon when the frames take longer now: a wait
+    // or a slower scene)
+    leaveOut = m_frame <= 0 || m_frameAge > (!waits ? m_askAgain : longest > 2 ? kAskAgain : 30);
+    if (waits && !leaveOut) {
         const double hidden = std::min(over, m_hidden);
         shownAt += hidden;
         wait += hidden;
         waited += hidden;
         longest = std::max(longest, wait);
         cost -= hidden;
-    } else if (over < 0 && over >= -2) {
-        m_frame += over / 4;
+    } else if (over >= -2 && over <= 2) {
+        m_frame += over / 8;
     }
     m_hidden = std::max(over, 0.0);
     computed += cost;
@@ -110,8 +112,11 @@ bool PictureTimes::another_frame_pays(double now, double period, double field, b
     const bool early = !due && shown * r < 0.9 * field;
     // about 30 pictures a second at least: the refreshes nearest to two fields
     const double most = std::max(1.0, std::round(2 * field / r)) + 0.01;
+    // (time to spare: more to begin with several frames a picture than to go on with it, or frame times near
+    // the limit would switch between the two all the time)
+    const double spare = m_framesShown > 1 ? 0.3 : 0.5 + r / 32;
     for (int more = 1; more < 64 && refreshes(more, 0.0) <= most; ++more) {
-        const double n = refreshes(more, 0.5);
+        const double n = refreshes(more, spare);
         if ((m_frames + more) / n > reached * (early && n * r < 1.3 * field ? 0.999 : 1.05)) return true;
     }
     return false;

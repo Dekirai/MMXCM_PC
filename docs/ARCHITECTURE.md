@@ -1020,15 +1020,21 @@ instead of 4 frames.
 frames cost. Some drivers do not wait in the swap but in the first drawing
 after it. That wait is the time the frame after a picture takes longer than a
 frame that follows none, two pictures in a row (one alone built a texture or a
-shader); while every frame is shown, a picture is left out now and then to know
-that time (`leaveOut`: at first, half a second after the frames get slower,
-else every 4 seconds and more rarely while nothing changes). A game that is
+shader) and on average over the last pictures (`m_steady`: with VSync off, frame
+times that go up and down by 2 or 3 ms looked like waits, and a slow PC showed
+50 pictures a second instead of 60); while every frame is shown, a picture is
+left out now and then to know that time (`leaveOut`: at first, half a second
+after the frames get slower, else every 4 seconds and more rarely while nothing
+changes). A game that is
 late all the same (`leave_out`: the wait for one more picture could take it
 past the 4 fields) weighs each picture (`another_frame_pays`): a picture waits
 for whole refreshes of the display, so another frame before it pays only when
 more frames a refresh come out of it. At 60 Hz a PC with 8 ms a frame shows
 every third frame (1.5x, 30 pictures a second), one with 12 ms every frame (1x
-either way). A picture is left out only while the next one is expected within
+either way). To begin with several frames a picture takes more time to spare
+than to go on with it (1 ms and 0.3 ms at 60 Hz), so that a PC between the two
+(about 11 ms) does not switch many times a second. A picture is left out only
+while the next one is expected within
 about two fields of the last (30 a second at 60 Hz); a frame that takes longer
 than expected can still make it a refresh later, which happens near 16 ms a
 frame. The waits themselves tell the exceptions: drivers that take several
@@ -1052,7 +1058,8 @@ follow that), and `audio::set_speed` takes it (up to the speed asked for) and
 nudges it by up to 5 % toward 80 ms of waiting sound, never below 1 (the drop
 limit of `output_push` is 200 ms of playing time then, 100 ms at 1x). Back at
 1x the waiting sound first plays out at the speed it was made for, down to
-40 ms.
+20 ms and what the output takes in one frame; fast-forward without a speed
+limit goes back to 1x at once, because its sound never runs out.
 `text_speed` is an option inside the game code: `print_mes`
 (`mdlware_text.cpp`) reveals 3 glyphs a frame or the whole page on pages that wait for A, which changes
 when a page is complete. The difficulty options are the others (below). The volumes of music, sound effects and voices act

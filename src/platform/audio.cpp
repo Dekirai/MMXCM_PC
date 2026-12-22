@@ -198,7 +198,7 @@ void set_gain(float gain) {
     if (!SDL_SetAudioStreamGain(g_out, gain)) log_warn("audio: cannot set the volume: %s", SDL_GetError());
 }
 
-void set_speed(float wanted, float reached) {
+void set_speed(float wanted, float reached, bool atOnce) {
     if (!g_out) return;
     float ratio = 1.0f;
     double waiting = 0.0;
@@ -216,8 +216,9 @@ void set_speed(float wanted, float reached) {
         ratio = std::max(1.0f, static_cast<float>(std::clamp(reached, 1.0f, wanted) * (1.0 + nudge)));
     } else {
         g_waiting = -1.0;
-        // (back at the original speed: the sound made before plays out at its own speed, down to 40 ms)
-        if (g_speed > 1.0f && waiting > 0.04 * kRate) return;
+        // (back at the original speed: the sound made before plays out at its own speed, down to 20 ms
+        // and what the output takes until the next frame asks again)
+        if (g_speed > 1.0f && !atOnce && waiting > 0.02 * kRate + g_speed * kRate / 60) return;
     }
     // (changes below 0.2 % wait: no call every frame)
     if (ratio == g_speed || (ratio != 1.0f && std::fabs(ratio - g_speed) < 0.002f)) return;

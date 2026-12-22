@@ -4,7 +4,8 @@
 //
 // A picture may wait for the display: in its swap, or, with some drivers, in the first drawing after it.
 // The second kind shows only in the frame that follows the picture, which takes longer than the ones
-// that follow none; two such frames in a row are a wait (one alone built a texture or a shader).
+// that follow none; two such frames in a row are a wait (one alone built a texture or a shader) when the
+// ones after the last pictures took longer on average, too (frame times that go up and down do not).
 #pragma once
 
 #include "common/types.h"
@@ -67,4 +68,5 @@ private:
 
     double m_rateFrames = 0, m_rateTime = 0, m_rateAt = 0;
     int m_rateCount = 0;    // the game's frames up to the last picture since m_rateAt
+    double m_steady = 0;    // m_hidden, smoothed, with the quicker frames counted against it
 };
