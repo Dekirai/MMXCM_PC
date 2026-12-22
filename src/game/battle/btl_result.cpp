@@ -734,6 +734,7 @@ void battle_result(task_st* t) {
     f64 v138 = 0;
     s32 v139 = 0;
 
+  const PartyResults fightersOnly;  // port: fighters in battle
   v4 = 0;
   v5 = P(&t->at<u8>(24));
   v6 = 0;

@@ -51,8 +51,20 @@ bool cheat_always_escape();                            // b_pl_esc: after the es
 s32 cheat_fm_hazard_level(s32 level);                  // b_fm_hz_check: the overload level
 void cheat_results();                                  // make_result: EXP, zenny, Force Metal Energy
 
-// btl_ngplus_manual.cpp: New Game+ (platform/new_game_plus.h); fixups.py inserts the call into pl_add
+// btl_ngplus_manual.cpp: New Game+ (platform/new_game_plus.h) and Spider after chapter 6
+// (platform/party_options.h); fixups.py inserts the call into pl_add
 bool ngplus_keep_on_join(s32 id);  // pl_add: the joining character keeps its carried status block
+
+// btl_party_manual.cpp: how many of the party fight (platform/party_options.h); fixups.py inserts the
+// calls into the translated functions
+void party_battle_built(s32 battle);  // make_battle_core, battle_event_die: after b_player_layout
+void party_battle_over();             // battle_in_fin: the battle hands over to the next mode
+struct PartyResults {                 // battle_result: while it lives the party is the fighters only
+    PartyResults();
+    ~PartyResults();
+    PartyResults(const PartyResults&) = delete;
+    PartyResults& operator=(const PartyResults&) = delete;
+};
 
 // btl_randomizer_manual.cpp: the randomizer (platform/randomizer.h); fixups.py inserts the call into
 // set_load_data (memcard.cpp)

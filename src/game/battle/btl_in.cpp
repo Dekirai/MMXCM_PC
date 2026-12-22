@@ -33,6 +33,7 @@ void battle_in_fin(task_st* t) {
     s32 result = 0;
     s32 v4 = 0;
 
+  party_battle_over();  // port: fighters in battle
   v2 = t->at<u32>(44);
   if ( v2 == 7 || (result = (s32)&g_frameCount, !g_word2090) )
   {

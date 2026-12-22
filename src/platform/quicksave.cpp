@@ -14,6 +14,7 @@
 #include "platform/discord_presence.h"
 #include "platform/host.h"
 #include "platform/overlay.h"
+#include "platform/party_options.h"
 #include "platform/equip_sets.h"
 #include "platform/gx/gx_present.h"
 #include "platform/png.h"
@@ -315,6 +316,7 @@ bool start_position_known() {
 // no timed escape.
 Refusal field_refusal(const Tasks& k, bool load, bool menu = false) {
     if (g_gameMode == 8) return Refusal::kBattle;  // (also the debug battle menu, without gamemain)
+    if (party_options::list_cut()) return Refusal::kBattle;  // (never a party without its reserves)
     if (!k.gamemain) return Refusal::kNotField;
     switch (g_gameMode) {
     case 7: break;

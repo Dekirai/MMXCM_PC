@@ -27,6 +27,7 @@
 #include "platform/music_pack.h"
 #include "platform/crash.h"
 #include "platform/overlay.h"
+#include "platform/party_options.h"
 #include "platform/pad_feedback.h"
 #include "platform/perf.h"
 #include "platform/photo_mode.h"
@@ -1667,6 +1668,7 @@ void host_frame() {
         g_testDialogFrame = 0;
     }
     pump_events();
+    party_options::frame();  // (between two frames, before the autosave: Spider, a party cut for a battle)
     quicksave::frame();  // (between two frames: test switches, the autosave, a quick load on its way)
     cheats::test_frame();   // (between two frames: --test-cheat-action)
     achievements::frame();  // (reads the game state of the frame that ran)
@@ -2365,6 +2367,8 @@ int main(int argc, char** argv) {
         // test switches for the encounter rate and the difficulty (as the settings keys)
         else if (a == "--encounter-rate") optionSwitches.emplace_back("encounter_rate", next());
         else if (a == "--difficulty") optionSwitches.emplace_back("difficulty", next());
+        else if (a == "--fighters") optionSwitches.emplace_back("battle_fighters", next());
+        else if (a == "--spider-stays") optionSwitches.emplace_back("spider_stays", next());
         else if (a == "--color-filter") optionSwitches.emplace_back("color_filter", next());
         else if (a == "--color-filter-strength") optionSwitches.emplace_back("color_filter_strength", next());
         else if (a == "--menu-scale") optionSwitches.emplace_back("menu_scale", next());

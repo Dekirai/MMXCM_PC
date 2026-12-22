@@ -134,6 +134,10 @@ struct HostConfig {
     // Mega Man X's free walking speed in the field in percent (100 the original, 150, 200); the original
     // one where a clock, a guard or an alarm runs (field.cpp walk_speed). A convenience, no cheat.
     int walkSpeed = 100;
+    // The party (party_options.h): how many of it fight, 3 (the original), 2 or 1, and whether Spider is
+    // in it from chapter 7 on (the original: he leaves after chapter 6). Neutral for badges and achievements.
+    int battleFighters = 3;
+    bool spiderStays = false;
     int difficulty = 1;
     int customEnemyHp = 100;
     int customEnemyDamage = 100;

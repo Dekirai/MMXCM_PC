@@ -697,6 +697,21 @@ const Entry kEntries[] = {
      },
      [](const HostConfig& c) { return std::string(c.walkSpeed >= 200 ? "2" : c.walkSpeed >= 150 ? "1.5" : "1"); },
      "cheat_walk_speed"},  // (0.1.0, when it was a cheat)
+    {{"battle_fighters", "3",
+      "How many of the party fight: 3 (original), 2 or 1, from the next battle on: the first ones of the field "
+      "menu's formation. The others stay in the party but sit the battle out (no EXP, no Change; no Final Strike "
+      "below 3). Three story battles keep their own lineup, and the boss rush always fights with 3. No effect on "
+      "badges and achievements. Also on the field menu's Extras page More options.",
+      Apply::Live, true},
+     RANGE_KEY(battleFighters, 1, 3)},
+    {{"spider_stays", "off",
+      "Spider after chapter 6: off (original: he leaves the party) or on (from chapter 7 on he is back in the "
+      "party with his level and equipment, also in a game that is past chapter 6 already). Off again takes him "
+      "out; his equipment goes back into the stock. No effect on badges and achievements. Also on the field "
+      "menu's Extras page More options.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_bool(v, c.spiderStays); },
+     [](const HostConfig& c) { return std::string(c.spiderStays ? "on" : "off"); }},
     {{"battle_info", "off",
       "Enemy info in battles, a small row under each enemy in the game's font: off, hp (a life energy bar and "
       "value) or full (also the elements that hurt it more or less, for enemy types defeated before; others "
