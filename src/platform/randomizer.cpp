@@ -45,11 +45,13 @@
 //   0x80345508: s16 power (+26), armor (+28), shield (+30) and speed (+32); the owner's bit (+24), the
 //   kind and element (+22), the hits, the capture, the price and the bonuses (+34..+42) stay. Every
 //   reader takes them from this table when it needs them (battle, status pages, shop comparison,
-//   weapon descriptions), so the changed values show everywhere. Shuffled: the four values move
-//   together among the weapons of one character by random swaps that leave every weapon with a power
-//   between half and twice its own original one; the starting weapons (0x80327C38 and 0x80328204) and
-//   Marino's weapon without power keep theirs. +-N percent: every value rolled by itself (a power stays
-//   at least 1), the starting weapons within +-10 percent.
+//   weapon descriptions), so the changed values show everywhere (only Spider's cards have no field for
+//   their speed in the description, as on the disc). Shuffled: the four values move together among the
+//   weapons of one character by random swaps that leave every weapon with a power between half and
+//   twice its own original one; the starting weapons (0x80327C38 and 0x80328204), Marino's weapon
+//   without power and Zero's Red Lotus Saber (0 armor, shield and speed on the disc, and its
+//   description names none of the three) keep theirs. +-N percent: every value rolled by itself (a
+//   power stays at least 1), the starting weapons within +-10 percent.
 //
 // Every feature draws from its own random stream of the seed, so switching one feature off leaves
 // the others' tables as they were. The random numbers are this file's own (splitmix64), so a seed
@@ -129,6 +131,7 @@ constexpr int kWeaponCount = 118;
 constexpr u32 kWeaponTable = 0x80345508u, kWeaponSize = 44;
 constexpr u32 kWeaponOwner = 24, kWeaponStat = 26;  // u16 a bit per character; s16 power, armor, shield, speed
 constexpr int kStartWeaponVariance = 10;    // +-percent at most for a weapon a character starts with
+constexpr int kRedLotusSaber = 67;          // its description shows the power only ("Armor and shield change to power")
 constexpr const char* kEncArc = "data/battle/b_enc.arc";
 constexpr int kEncMaxRecords = 16;          // battle_in_init looks at no more records than this
 
@@ -204,6 +207,7 @@ struct Weapon {
     u16 owner;                // a bit per character
     std::array<s16, 4> stat;  // power, armor, shield, speed
     bool start;               // a character joins with it
+    bool stays;               // the shuffle leaves it alone
 };
 std::vector<Weapon> g_weapons;
 
@@ -339,11 +343,12 @@ void read_originals() {
     std::set<int> starts{mem<s16>(0x803282BCu)};
     for (u32 id = 0; id < 7; ++id) starts.insert(mem<s16>(0x80327C38u + 212u * id + 184u));
     for (int i = 0; i < kWeaponCount; ++i) {
-        Weapon w{mem<s16>(kWeaponIds + 2u * static_cast<u32>(i)), 0, {}, false};
+        Weapon w{mem<s16>(kWeaponIds + 2u * static_cast<u32>(i)), 0, {}, false, false};
         const u32 e = kWeaponTable + kWeaponSize * static_cast<u32>(w.id);
         w.owner = mem<u16>(e + kWeaponOwner);
         for (u32 k = 0; k < 4; ++k) w.stat[k] = mem<s16>(e + kWeaponStat + 2 * k);
         w.start = starts.count(w.id) != 0;
+        w.stays = w.start || w.stat[0] <= 0 || w.id == kRedLotusSaber;
         g_weapons.push_back(w);
     }
     log_info("randomizer: %zu treasure boxes, %zu prices in main.dol, %zu random encounter groups of %zu encounters, "
@@ -545,7 +550,7 @@ Tables generate(const Options& o) {
         for (u32 k = 0; k < 40 * count; ++k) {
             const u32 i = r.below(count), j = r.below(count);
             const Weapon &a = g_weapons[i], &b = g_weapons[j];
-            if (i == j || a.owner != b.owner || a.start || b.start || a.stat[0] <= 0 || b.stat[0] <= 0) continue;
+            if (i == j || a.owner != b.owner || a.stays || b.stays) continue;
             if (!fits(t.weapons[j][0], i) || !fits(t.weapons[i][0], j)) continue;
             std::swap(t.weapons[i], t.weapons[j]);
         }
@@ -1273,8 +1278,9 @@ void test_shops() {
 
 // --test-randomizer-codes, part 3: the weapon stats of 200 seeds per option. Shuffled: every
 // character's weapons hold the same sets of values as before, each with a power between half and twice its
-// own; +-N percent: every value within its range (and the rounding), a power of at least 1. The
-// starting weapons keep their values or stay within 10 percent, and the option changes no other table.
+// own, and the weapons left out of it (the starting weapons, the one without power, the Red Lotus Saber)
+// theirs; +-N percent: every value within its range (and the rounding), a power of at least 1, the
+// starting weapons within 10 percent. The option changes no other table.
 void test_weapons() {
     int checks = 0, failed = 0;
     std::string firstFail;
@@ -1296,7 +1302,8 @@ void test_weapons() {
                 was[w.owner].insert(w.stat);
                 now[w.owner].insert(n);
                 if (option == kWeaponsShuffled) {
-                    if (w.start && n != w.stat) why = "a starting weapon changed";
+                    if ((w.start || w.stat[0] <= 0 || w.id == kRedLotusSaber) && n != w.stat)
+                        why = "a weapon changed that keeps its values";
                     if (n[0] * 2 < w.stat[0] || n[0] > w.stat[0] * 2) why = "a power out of its range";
                 } else {
                     const int most = w.start ? kStartWeaponVariance : weapon_variance(option);
