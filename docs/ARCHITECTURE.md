@@ -1107,7 +1107,13 @@ help page opens): opening the page again only copies it. `glyphs::key()` (0
 for the GameCube set) follows `input::glyph_generation()`, the scale and
 whether the diagrams use the Wii U layout (a Wii U Pro and a Switch Pro
 controller show the same glyphs); a cached page built for another key is
-rebuilt when it is next bound, so a change of device shows in the same frame. With the GameCube set nothing is patched and
+rebuilt when it is next bound, so a change of device shows in the same frame.
+A key cap shows the letter of the keyboard
+layout in use (`key_label`). SDL asks `ToUnicode` for it when it starts, and
+Windows then adds a dead key (^, ´) that any program left pending to the first
+letters, for which SDL stores U+FFFD: such a key's letter comes from
+`MapVirtualKey` (`host_key_character`). A letter the stroke font does not
+have (Cyrillic, Greek) is replaced by the key's US name. With the GameCube set nothing is patched and
 the uploads are the original ones, which keeps automated runs bit-identical.
 The only text that spells a button, common mes[18] "Hold START for 2 seconds
 to skip", gets the START icon code instead of the word while another set is

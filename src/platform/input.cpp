@@ -957,7 +957,8 @@ bool parse_guid(const std::string& text) {
 }
 
 std::string key_label(u16 scancode) {
-    const SDL_Keycode key = SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(scancode), SDL_KMOD_NONE, false);
+    SDL_Keycode key = SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(scancode), SDL_KMOD_NONE, false);
+    if (key == 0xFFFD) key = host_key_character(scancode);  // (SDL found no single character)
     const char* name = key != SDLK_UNKNOWN ? SDL_GetKeyName(key) : nullptr;
     if (name && *name) return name;
     return scancode_name(scancode);

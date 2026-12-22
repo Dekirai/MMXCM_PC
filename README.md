@@ -431,7 +431,9 @@ one: arrows for the arrow keys, otherwise the first key). Each image shows the c
 that GameCube input on the device, so a rebinding changes it too: Xbox
 coloured letters on dark buttons, PlayStation coloured symbols, Nintendo
 letters by position (the GameCube A is the bottom button, labelled B on
-Nintendo controllers), key caps with the key's name for the keyboard. All of
+Nintendo controllers), key caps with the key's name for the keyboard (the
+letter on the keyboard layout in use; a letter the stroke font does not have,
+as on a Cyrillic layout, is shown as the key's US name). All of
 them are drawn by the port from shapes and its own stroke font, nothing is
 copied from console makers' art. The GBA pictures of the help (the Game Boy
 Advance's own buttons) stay as they are.

@@ -15,6 +15,7 @@
 #include "platform/png.h"
 
 #include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_timer.h>
 
@@ -381,9 +382,13 @@ char32_t base_letter(char32_t c, bool& dots) {
     case U'Ä': case U'ä': dots = true; return U'A';
     case U'Ö': case U'ö': dots = true; return U'O';
     case U'Ü': case U'ü': dots = true; return U'U';
-    case U'É': case U'é': case U'È': case U'è': return U'E';
-    case U'À': case U'à': return U'A';
+    case U'É': case U'é': case U'È': case U'è': case U'Ê': case U'ê': return U'E';
+    case U'À': case U'à': case U'Á': case U'á': case U'Â': case U'â': return U'A';
+    case U'Ì': case U'ì': case U'Í': case U'í': case U'Î': case U'î': return U'I';
+    case U'Ò': case U'ò': case U'Ó': case U'ó': case U'Ô': case U'ô': return U'O';
+    case U'Ù': case U'ù': case U'Ú': case U'ú': case U'Û': case U'û': return U'U';
     case U'Ç': case U'ç': return U'C';
+    case U'Ñ': case U'ñ': return U'N';
     case U'´': return U'\'';
     default: break;
     }
@@ -561,6 +566,14 @@ struct Visual {
     std::array<u16, 4> keys{};
 };
 
+// Whether the font has every character of a key's name.
+bool drawable(const std::string& s) {
+    bool dots = false;
+    for (const char32_t c : utf32(s))
+        if (c != U' ' && c != U'ß' && !font().count(base_letter(c, dots))) return false;
+    return true;
+}
+
 std::string upper(std::string s) {
     for (char& c : s)
         if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
@@ -599,6 +612,8 @@ std::string key_cap(u16 sc) {
     default: break;
     }
     std::string name = input::key_label(sc);
+    // (Cyrillic, Greek...: the letter such keyboards have beside it, the key's name on a US one)
+    if (!drawable(name)) name = SDL_GetScancodeName(static_cast<SDL_Scancode>(sc));
     if (name.rfind("Keypad ", 0) == 0) name = name.substr(7);
     name = upper(name);
     const std::u32string cps = utf32(name);
