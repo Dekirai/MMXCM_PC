@@ -91,6 +91,13 @@ struct EditJob {
     u32 id = 0;
     std::shared_ptr<const Image> image;
     Edit edit;
+    u32 generation = 0;
+    bool again = false;  // the second try after memory ran out
+};
+struct EditDone {
+    EditJob job;  // (its image and edit only when memory ran out)
+    std::shared_ptr<const Image> image;
+    bool noMemory = false;
 };
 struct Pool {
     std::mutex mutex;
@@ -99,7 +106,7 @@ struct Pool {
     std::deque<EditJob> edits;
     std::deque<Job> urgent, later;
     std::vector<Named> named;
-    std::vector<Edited> edited;
+    std::vector<EditDone> edited;
     std::vector<Done> done;
     std::vector<std::shared_ptr<const Image>> garbage;  // to be freed
     size_t decoding = 0;  // bytes of the images being decoded
@@ -317,13 +324,17 @@ void worker(Pool& pool) {
             continue;
         }
         if (!pool.edits.empty()) {
-            EditJob j = std::move(pool.edits.front());
+            EditDone d;
+            d.job = std::move(pool.edits.front());
             pool.edits.pop_front();
             lock.unlock();
-            Edited e{j.id, j.edit.run(*j.image)};
-            j = {};
+            d.image = d.job.edit.run(*d.job.image, d.noMemory);
+            if (!d.noMemory) {
+                d.job.image.reset();
+                d.job.edit = {};
+            }
             lock.lock();
-            pool.edited.push_back(std::move(e));
+            pool.edited.push_back(std::move(d));
             continue;
         }
         std::deque<Job>& queue = pool.urgent.empty() ? pool.later : pool.urgent;
@@ -664,15 +675,33 @@ void edit_later(u32 id, std::shared_ptr<const Image> image, const Edit& edit) {
     Pool& p = pool();
     {
         std::lock_guard<std::mutex> lock(p.mutex);
-        p.edits.push_back({id, std::move(image), edit});
+        p.edits.push_back({id, std::move(image), edit, g_generation});
     }
     p.work.notify_one();
 }
 
 void collect_edited(std::vector<Edited>& out) {
     if (!g_pool) return;
-    std::lock_guard<std::mutex> lock(g_pool->mutex);
-    out.swap(g_pool->edited);
+    std::vector<EditDone> done;
+    {
+        std::lock_guard<std::mutex> lock(g_pool->mutex);
+        done.swap(g_pool->edited);
+    }
+    for (EditDone& d : done) {
+        if (d.job.generation != g_generation) continue;  // (begun before a rescan)
+        if (d.noMemory && !d.job.again) {
+            // once more with the memory of the cached images
+            drop_images();
+            d.job.again = true;
+            {
+                std::lock_guard<std::mutex> lock(g_pool->mutex);
+                g_pool->edits.push_back(std::move(d.job));
+            }
+            g_pool->work.notify_one();
+            continue;
+        }
+        out.push_back({d.job.id, std::move(d.image), d.noMemory});
+    }
 }
 
 void note_used(const std::string& key, int width, int height, int levels, u32 waited) {

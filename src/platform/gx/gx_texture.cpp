@@ -392,7 +392,8 @@ texture_pack::Edit prompts_edit(const TexObjData& t, const TlutObjData* tl) {
     edit.key = glyphs::key();
     edit.run = [patch = std::move(patch), texels = std::move(texels), palette = std::move(palette), w = t.width,
                 h = t.height, format = t.format,
-                tlutFormat = tl ? tl->format : 0](const texture_pack::Image& hd) -> std::shared_ptr<const texture_pack::Image> {
+                tlutFormat = tl ? tl->format : 0](const texture_pack::Image& hd,
+                                                  bool& noMemory) -> std::shared_ptr<const texture_pack::Image> {
         try {
             std::vector<u32> pixels;
             decode(texels.data(), format, w, h, palette.empty() ? nullptr : palette.data(), tlutFormat, pixels);
@@ -405,7 +406,8 @@ texture_pack::Edit prompts_edit(const TexObjData& t, const TlutObjData* tl) {
             out->bytes = out->levels[0].size() * 4;
             return out;
         } catch (const std::bad_alloc&) {
-            log_warn("button prompts: no memory for a texture pack's page: the game's page is used");
+            log_warn("button prompts: no memory to draw them on a texture pack's page");
+            noMemory = true;
             return nullptr;
         }
     };
@@ -536,7 +538,8 @@ GLuint texture_get(int map) {
                     glBindTexture(GL_TEXTURE_2D, e.texture);
                 } else {
                     hd = texture_pack::find(packName);
-                    if (hd && edit.run) hd = edit.run(*hd);
+                    bool noMemory = false;  // (then the game's page until the texture is built again)
+                    if (hd && edit.run) hd = edit.run(*hd, noMemory);
                 }
                 dump = texture_pack::dumping();
             }

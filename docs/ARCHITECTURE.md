@@ -540,7 +540,11 @@ default; automated runs only with `--texture-pack-async`) never wait for one:
   stream, so a change of controller makes a new image; until it is there (a
   frame or two) the page with the old prompts stays, instead of the game's
   page flashing up. Images an edit refused are remembered until the pack is
-  read again and count as not there.
+  read again and count as not there. An edit that runs out of memory
+  (`noMemory`) is not a refusal: it is made once more with the cached images
+  dropped, as a file's decoding is, and when that fails too the game's page is
+  used until the texture is built again (its archive is loaded again, the
+  prompts change).
 - Uploads run in `gx_stream_textures` once a frame (`host_frame`, after the
   picture was presented, and the pause loop), for at most a fifth of a frame
   (3.3 ms at 60 Hz) and 32 MB. A level goes up in one `glTexImage2D` when the

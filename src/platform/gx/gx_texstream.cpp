@@ -1,6 +1,7 @@
 // Texture pack images in the background (gx_texstream.h).
 #include "platform/gx/gx_texstream.h"
 
+#include "common/log.h"
 #include "platform/gx/gx_present.h"
 #include "platform/perf.h"
 
@@ -263,6 +264,11 @@ State want(const u8* image, const texture_pack::Name& name, bool mip, const text
         return State::kNone;
     }
     Stream& s = stream_for(image, name, key, mip, edit);
+    if (s.step == Stream::kFailed) {
+        // (no memory for its edit: the original pixels, until the texture is built again and asks again)
+        drop(g_streams.find(image));
+        return State::kNone;
+    }
     if (!s.wanted) {
         s.wanted = true;
         s.since = g_frame;
@@ -282,10 +288,11 @@ State poll(const u8* image, Ready& out) {
     const auto it = g_streams.find(image);
     if (it == g_streams.end()) return State::kNone;
     Stream& s = it->second;
-    if (s.step == Stream::kFailed || s.generation != texture_pack::generation()) {
+    if (s.generation != texture_pack::generation()) {
         drop(it);
         return State::kNone;
     }
+    if (s.step == Stream::kFailed) return State::kNone;  // (want() comes next and drops it)
     if (s.step != Stream::kDone) {
         if (s.drawnAt != g_frame) ++s.drawn;
         s.drawnAt = g_frame;
@@ -361,7 +368,8 @@ void gx_stream_textures(double ms) {
                     begin_upload(s, std::move(e.image));
                 } else {
                     s.step = Stream::kFailed;
-                    if (!unfit(s.key, s.edit)) g_unfit.insert(s.key);
+                    if (e.noMemory) log_warn("texture pack: %s is not used for now (no memory)", s.key.c_str());
+                    else if (!unfit(s.key, s.edit)) g_unfit.insert(s.key);
                 }
                 break;
             }

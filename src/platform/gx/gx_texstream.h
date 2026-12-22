@@ -9,7 +9,9 @@
 // once, as long as that takes no more of the frame than decoding the game's texture would.
 //
 // A button prompt page gets the controller's glyphs on the pack's image first (texture_pack::Edit), also
-// on a worker thread; an image its edit cannot use counts as none.
+// on a worker thread; an image its edit cannot use counts as none. An edit that runs out of memory is
+// made once more without the cached images; when that fails too the texture keeps its original pixels
+// until it is built again (its archive is loaded again, other prompts).
 //
 // The memory in use at a time is limited (a 32-bit process): decoded images on their way (kLoadBudget,
 // less for offered ones) and textures made for images that were not drawn yet (kPreparedBudget).
