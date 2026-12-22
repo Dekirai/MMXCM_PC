@@ -1142,8 +1142,9 @@ selecting it shows what the game's enemy table holds for it:
   takes as much for a lower one, or immune;
 - its two drops with their chances (rolled after a won battle, only while
   you carry fewer than 9 of the item; each "Good Luck" Force Metal worn in
-  the party adds 3 %, not to a 1 % chance) and the two items Marino's "I'll
-  Take That!" or the sub weapon "Item Capture" can steal;
+  the party adds 3 %, or what a game with randomized Force Metal values made
+  of it, not to a 1 % chance) and the two items Marino's "I'll Take That!"
+  or the sub weapon "Item Capture" can steal;
 - where you met it first (the area, or "in a boss rush") and when.
 
 Bosses (the table's own Boss kind, and the boss of every event battle) are

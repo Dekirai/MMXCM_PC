@@ -1693,7 +1693,7 @@ layout as a party member's status block), the whole entry the copy at
 | +176, +180 | zenny and Force Metal Energy (`b_enemy_bonus`, 0x804A3834 / 0x804A383C) |
 | +188 | a weapon of the table at 0x80345508 (22 s16 each; +13 power, +14 armor, +15 shield, +16 speed are added) |
 | +192 | the kind: `namcap` entry 23 + kind (Mechaniloid, Preon, Mettaur, Beast, Human, Insect, Energy, Boss); the analyzer names it, kind-slaying Force Metals test it |
-| +200, +204 | the chances of the two drops: `b_enemy_bonus` rolls `rand % 101 <= chance` after a won battle; each "Good Luck" Force Metal (id 91) worn in the party adds 3 (0x803262F8), not to a chance of 1; `get_item_add` keeps 8 kinds and only while fewer than 9 are carried |
+| +200, +204 | the chances of the two drops: `b_enemy_bonus` rolls `rand % 101 <= chance` after a won battle; each "Good Luck" Force Metal (id 91) worn in the party adds 3 (0x803262F8; the lexicon's text reads it there, because the randomizer's Force Metal values change it), not to a chance of 1; `get_item_add` keeps 8 kinds and only while fewer than 9 are carried |
 | +208, +212 | the chances of the two items that can be stolen: Marino's "I'll Take That!" (`pl_waza147_calc`) takes the first one left, "Item Capture" (`pl_swep029_calc`) rolls them; a stolen one is set to -1 in the unit |
 | +216..+228 | the four item codes: 0x0xxxx item, 0x1xxxx weapon, 0x2xxxx Force Metal, 0x3xxxx sub weapon, 0x4xxxx special item (dictionaries 3, 4, 5, 11, 12: `namitem`, `nambuki`, `namforce`, `namsubw`, `namspitm`) |
 | +232..+292 | flags and behaviour words (+284 the unit's flags at +552), then from +396 the 3 x 5 action records the loader resolves into pointers |
