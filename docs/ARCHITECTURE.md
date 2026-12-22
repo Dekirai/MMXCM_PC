@@ -935,8 +935,10 @@ past the 4 fields) weighs each picture (`another_frame_pays`): a picture waits
 for whole refreshes of the display, so another frame before it pays only when
 more frames a refresh come out of it. At 60 Hz a PC with 8 ms a frame shows
 every third frame (1.5x, 30 pictures a second), one with 12 ms every frame (1x
-either way), and no picture comes later than about two fields after the last
-one for it. The waits themselves tell the exceptions: drivers that take several
+either way). A picture is left out only while the next one is expected within
+about two fields of the last (30 a second at 60 Hz); a frame that takes longer
+than expected can still make it a refresh later, which happens near 16 ms a
+frame. The waits themselves tell the exceptions: drivers that take several
 pictures at once and displays with a variable refresh rate (a picture then
 waits only when it comes too soon), a display that runs slower than its mode
 says, and a graphics card that falls behind and makes a picture wait for all
