@@ -27,6 +27,7 @@ src/platform   native platform layer
   music_pack.cpp music packs: the player's files instead of the game's songs
                  (audio_decoders.c: miniaudio and stb_vorbis from third_party/)
   game_state.cpp what the game shows (battle_speed's battle state), read only
+  picture_times.cpp what pictures and game frames cost (battle_speed's pacing)
   movie.cpp      THP movie player (jpeg.cpp: THP's JPEG frames)
   disc_image.cpp first-run extraction of the user's disc image; disc_reader.h
                  reads plain, RVZ/WIA (disc_wia.cpp), GCZ and CISO images
@@ -903,39 +904,60 @@ in frames, and shortly before. `kInputPhases` names the steps (task +0x18) of
 each of these tasks that read the controller, checked against every `g_pad`
 access in them, and how the step before ends, for the lead-in: from the "Go"
 of `disp_at_ready_go` (32 frames), 30 frames before the camera sequence's event
-that ends the step (`b_seq`: X and his Ultimate Armor, Spider, Marino), or for
-the Final Strike from its question answered with A until its task starts. The
-Final Strike and X's Fire armour play their last blows out after their time is
-up, in the same step: there the timer (battle work +1937828, task +32) ends
-the phase.
+that ends the step (`b_seq`: X and his Ultimate Armor, Spider, Marino). The
+Final Strike's question (`b_fs_check`, step 1: the target and A within 180
+frames, battle work +1937840) is timed as well, and so is the time from its
+answer until the strike's task starts (`strike_coming`). The Final Strike and
+X's Fire armour play their last blows out after their time is up, in the same
+step: there the timer (battle work +1937828, task +32) ends the phase.
 
-`present_due` chooses the frames shown above 1x. Where the swap returns at
-once it is the frame nearest to each field by the clock (59.94 a second,
-whatever rate the PC reaches). Where a picture waits for the display
-(`swap_waits`: VSync on, or one of the last swaps took more than 2 ms, as with
-VSync forced in the driver) the clock cannot choose: after a wait of a refresh
-every frame is a field late, so every frame was shown, waited in its turn, and
-2x and 3x fell to 1x for as long as a display near 60 Hz kept that phase to
-the field. There one frame is shown for each field of the game's own time
-(`g_owedFields`), the frames between two pictures make up for the wait, and
-the schedule (`g_nextFrame`) forgives up to 4 fields of lateness at every
-speed instead of 4 frames. A game that is late all the same leaves out
-pictures (`too_late_for_picture`) down to about 30 a second (`keep_showing`).
-In-between pictures of frame interpolation follow the same two rules, and
-fast-forward does under a driver that forces VSync. `--test-swap-block`
-simulates such a display (59.94 to 60.02 Hz at 2x: 1.0x to 1.2x before,
-2.0x now; 3x likewise). `log_slow_stretch` names 120 battle frames below 85 %
-of the speed in the log with the waits, the computing time and the textures
-and shaders built in them (`perf::kept`, the two zones that are always
+`present_due` chooses the frames shown above 1x. Where the swap returns at once
+it is the frame nearest to each field by the clock (59.94 a second, whatever
+rate the PC reaches). Where a picture waits for the display (`pictures_wait`:
+VSync on, or one of the last pictures waited more than 2 ms, as with VSync
+forced in the driver) the clock cannot choose: after a wait of a refresh every
+frame is a field late, so every frame was shown, waited in its turn, and 2x and
+3x fell to 1x for as long as a display near 60 Hz kept that phase to the field.
+There one frame is shown for each field of the game's own time
+(`g_owedFields`), the frames between two pictures make up for the wait, and the
+schedule (`g_nextFrame`) forgives up to 4 fields of lateness at every speed
+instead of 4 frames.
+
+`PictureTimes` (`picture_times.cpp`) measures what the pictures and the game's
+frames cost. Some drivers do not wait in the swap but in the first drawing
+after it. That wait is the time the frame after a picture takes longer than a
+frame that follows none, two pictures in a row (one alone built a texture or a
+shader); while every frame is shown, a picture is left out now and then to know
+that time (`leaveOut`: at first, half a second after the frames get slower,
+else every 4 seconds and more rarely while nothing changes). A game that is
+late all the same (`leave_out`: the wait for one more picture could take it
+past the 4 fields) weighs each picture (`another_frame_pays`): a picture waits
+for whole refreshes of the display, so another frame before it pays only when
+more frames a refresh come out of it. At 60 Hz a PC with 8 ms a frame shows
+every third frame (1.5x, 30 pictures a second), one with 12 ms every frame (1x
+either way), and no picture comes later than about two fields after the last
+one for it. The waits themselves tell the exceptions: drivers that take several
+pictures at once and displays with a variable refresh rate (a picture then
+waits only when it comes too soon), a display that runs slower than its mode
+says, and a graphics card that falls behind and makes a picture wait for all
+the frames before it. In-between pictures of frame interpolation follow the
+same rules, and fast-forward does under a driver that forces VSync.
+`--test-swap-block` simulates all of these (59.94 to 60.02 Hz at 2x: 1.0x to
+1.2x before, 2.0x now; 3x likewise). `log_slow_stretch` names 120 battle frames
+below 85 % of the speed in the log with the waits, the computing time and the
+textures and shaders built in them (`perf::kept`, the two zones that are always
 counted).
 
 The game makes its sound in step with its frames (the AI timer counts emulated
 time), so the output's frequency ratio is the speed reached, not the one
 asked for (fixed fast-forward speeds as well): `reached_speed` is the mean of
-the last 12 frames (whole pictures at every speed), and `audio::set_speed`
-takes it (up to the speed asked for) and nudges it by up to 5 % toward 40 ms of
-waiting sound, never below 1 (the drop limit of `output_push` is 100 ms of
-playing time).
+about the last 0.35 s from picture to picture (`PictureTimes::rate`: with VSync
+a slow PC shows pictures 1, 2 or 3 refreshes apart, and the pitch must not
+follow that), and `audio::set_speed` takes it (up to the speed asked for) and
+nudges it by up to 5 % toward 80 ms of waiting sound, never below 1 (the drop
+limit of `output_push` is 200 ms of playing time then, 100 ms at 1x). Back at
+1x the waiting sound first plays out at the speed it was made for, down to
+40 ms.
 `text_speed` is an option inside the game code: `print_mes`
 (`mdlware_text.cpp`) reveals 3 glyphs a frame or the whole page on pages that wait for A, which changes
 when a page is complete. The difficulty options are the others (below). The volumes of music, sound effects and voices act

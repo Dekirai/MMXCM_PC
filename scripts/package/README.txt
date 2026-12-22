@@ -131,9 +131,9 @@ closes it and saves the changes in settings.ini.
   from the encounter to the results; the battle itself plays as at 1x, only
   quicker; the timed presses of Action Triggers and Final Strikes stay at
   1x, so their timing is the original one, while holding a direction in a
-  battle menu repeats faster; VSync does not limit it; 2x and 3x need a
-  fast CPU, a slower PC runs the battle as fast as it can, the sound
-  following without gaps, and mmxcm.log names the reasons), the text
+  battle menu repeats faster; 2x and 3x need a fast CPU, which VSync does
+  not hold back; a slower PC runs the battle as fast as it can, the sound
+  following, and mmxcm.log names the reasons), the text
   speed of dialogue windows (normal as the game's own option, fast, or
   instant: the whole page at once; A still turns the page); enemy info in
   battles (off, life energy bars, or also the weak points of enemy types

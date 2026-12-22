@@ -760,9 +760,9 @@ void draw_gameplay() {
                                 "1x, only quicker. The timed presses of Action Triggers and Final Strikes run at 1x "
                                 "(from half a second before them), so their timing stays the original one; the rest of "
                                 "their scenes is quicker, and holding a direction in a battle menu repeats faster. "
-                                "VSync does not limit the speed. 2x and 3x need a fast CPU: a slower PC runs the "
-                                "battle as fast as it can (with VSync it shows fewer pictures; the sound follows the "
-                                "speed reached), and mmxcm.log names the reasons. With the fast-forward key held the "
+                                "2x and 3x need a fast CPU, which VSync does not hold back: a slower PC runs the "
+                                "battle as fast as it can (with VSync it may show fewer pictures; the sound follows "
+                                "the speed reached), and mmxcm.log names the reasons. With the fast-forward key held the "
                                 "speeds multiply.";
         row("Battle speed", battleTip);
         static const char* const battleSpeeds[] = {"1x (original)", "1.5x", "2x", "3x"};
