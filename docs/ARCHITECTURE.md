@@ -822,24 +822,27 @@ driver) the clock is the wrong guide: a refresh had to be kept free before each
 game frame, so at 144 Hz about 64 pictures a second were shown and 56 % of the
 refreshes repeated one. There `RefreshPacing` (`refresh_pacing.cpp`) shows one
 picture for each refresh, still from the one thread. The ends of the waits tell
-when the refreshes are (`RefreshClock`; for drivers that return from the swap at
-once and wait in the drawing after it, `finish_swap` waits for a fence instead),
-so the refresh the next swap waits for is known, its picture shows the game's
+when the refreshes are (`RefreshClock`). `finish_swap` waits for a fence after each
+swap: some drivers return from the swap at once and wait in the drawing after it,
+others take two or three pictures in advance, each a refresh of latency. So
+the refresh the next swap waits for is known, its picture shows the game's
 time half a refresh before it, and the game is let go right after the last
-picture that does not need the next frame, up to about one and a half refreshes
-before its time (its clock stays as scheduled). A game frame then falls between
+picture that does not need the next frame, within about a refresh of its time (its clock stays as scheduled). A game frame then falls between
 two refreshes and must fit there with the first picture after it. A wait's end
 that comes late (Windows wakes the thread up to some ms after the refresh) must
 not move the clock: whole refreshes are counted down, a refresh counted as
-missed is taken back when the next wait ends as if none was, the phase follows
-only ends near a refresh (or three in a row that agree on another one), the
-step stays within 2 % of the mode's, and no picture shows an earlier time than
-the one before it.
-It gives up, and the clock paces the pictures as above, when the median of the
-last game frames and a picture do not fit into a refresh, when more than about
-30 % of the pictures miss theirs, when the game stays behind its schedule, or
-when the pictures turn out not to wait (VSync off, a covered window); it tries
-again after 5 seconds, then 10, then every 15. It is not used with a
+missed is taken back when the next wait ends as if none was, the phase and the
+step follow only ends near a refresh (three in a row that agree on another phase
+move it there), and no picture shows an earlier time than the one before it.
+It gives up, and the clock paces the pictures as above, when a game frame and a
+picture (the medians of the last ones) do not fit into a refresh, when more than
+about 30 % of the pictures miss theirs or when the game stays behind its
+schedule; it tries again after 5 seconds, then 10, then every 15. Pictures that
+turn out not to wait (VSync off here or in the driver, a covered window) let the
+game's time run ahead of the clock, so it gives up at 3 refreshes. That try is
+made once with VSync off, unless swaps are seen to wait, and otherwise repeated
+after 5 seconds, then 10, up to 5 minutes; the window coming to the front, another
+display or VSync setting start it at once. It is not used with a
 `frame_interpolation_rate` below the display's rate, and starts anew after the
 menu, fast-forward and loading. `--interp-clock` switches it off for
 comparisons. A present thread with a GL context of its own was built and

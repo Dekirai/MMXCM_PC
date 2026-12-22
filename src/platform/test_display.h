@@ -23,6 +23,8 @@ struct TestDisplay {
     void compute_frame();
     // The first drawing after a swap (MODE 2 and 3 wait here).
     void before_drawing() { wait_until(m_until); }
+    // Waits until the last picture is on the display, as for a fence after its swap.
+    void finish() { if (mode >= 2) wait_until(m_shown[2]); }
     // A swap with this interval has returned from the driver: waits as the display does. Returns when the
     // picture is on the display.
     u64 swapped(int interval);

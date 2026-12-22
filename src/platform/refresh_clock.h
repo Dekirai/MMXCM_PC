@@ -19,17 +19,13 @@ public:
 
 private:
     void judge_phase(double after);
-    void measure_step(double now);
 
     double m_mode = 0;            // the time between two refreshes by the display's mode ...
-    double m_step = 0;            // ... and as measured
+    double m_step = 0;            // ... and as the waits show it
     double m_next = 0;
-    double m_last = 0;            // the last wait's end (0: the last swap did not wait)
     bool m_locked = false;        // a wait has shown a refresh
     bool m_inPhase = false;
     int m_missed = 0;             // the refreshes the last wait's end said were missed
     double m_after[8] = {};       // how long after a refresh the last waits in a row ended that were not in
     int m_afterCount = 0;         // phase, in steps
-    double m_gaps[31] = {};       // the times between the last waits' ends (measure_step)
-    int m_gapCount = 0;
 };
