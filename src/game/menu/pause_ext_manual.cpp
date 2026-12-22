@@ -295,9 +295,9 @@ const PortText kOptRate{{"Encounters", "Rencontres", "Zufallskämpfe"}, 184};
 const PortText kOptLevel{{"Difficulty", "Difficulté", "Schwierigkeit"}, 184};
 const PortText kOptNotify{{"Dispatch notice", "Alerte mission", "Einsatz-Hinweis"}, 184};
 const PortText kOptRecap{{"Load recap", "Récapitulatif", "Lade-Rückblick"}, 184};
-const PortText kHelpBattle{{"How fast battles run. Action Triggers stay at 1x.",
-                            "Vitesse des combats, Action Trigger à 1x.",
-                            "Tempo der Kämpfe. Action Trigger bleiben bei 1x."},
+const PortText kHelpBattle{{"How fast battles run. Timed presses stay at 1x.",
+                            "Vitesse des combats, saisies minutées à 1x.",
+                            "Kampftempo. Eingaben auf Zeit bleiben bei 1x."},
                            592};
 const PortText kHelpText{{"How fast message windows write their text.", "Vitesse d'écriture des messages.",
                           "Wie schnell Nachrichten geschrieben werden."},

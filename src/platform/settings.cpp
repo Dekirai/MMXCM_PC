@@ -643,8 +643,8 @@ const Entry kEntries[] = {
      [](const HostConfig& c) { return std::to_string(c.ffSpeed); }},
     {{"battle_speed", "1",
       "Game speed while a battle is on screen (encounter to results): 1 (original), 1.5, 2 or 3 (times; the sound "
-      "plays faster). Action Triggers and Final Strikes stay at 1; 2 and 3 need a fast CPU (a slower PC runs the "
-      "battle as fast as it can). Works together with fast-forward.",
+      "plays faster). The timed presses of Action Triggers and Final Strikes stay at 1; 2 and 3 need a fast CPU (a "
+      "slower PC runs the battle as fast as it can). Works together with fast-forward.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          static const char* const names[] = {"1", "1.5", "2", "3"};
