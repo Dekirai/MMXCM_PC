@@ -2,6 +2,7 @@
 #include "game/be_check.h"
 #include "game/mdlware.h"
 
+#include "common/log.h"
 #include "game/game.h"
 #include "platform/host.h"
 
@@ -247,10 +248,19 @@ u8* get_dic(s16 dic, s16 entry, s16* count) {
 
 void* make_tag2(s16 x, s16 y, s16 lineStep, s16 centerX, s16 centerY, u64 mesId, s16 index, s16 size) {
     MesEntry* m = find_mes(mesId);
-    u8* info = m->info + 32 * index;
+    // port: an empty text for a message whose archive is not loaded (seen only in the debug stage
+    // select's stage 0, whose archive is not on the disc); the original reads low memory there
+    if (!m->info) {
+        static u64 logged = 0;
+        if (logged != mesId)
+            log_warn("message %08X%08X/%d: its archive is not loaded", static_cast<u32>(mesId >> 32),
+                     static_cast<u32>(mesId), index);
+        logged = mesId;
+    }
+    const u8* info = m->info ? m->info + 32 * index : nullptr;
     s16 half = static_cast<s16>(size / 2);
-    const u8* codes = m->codes + 2 * fd16(info, 0);
-    u16 codeCount = fd16(info, 2);
+    const u8* codes = info ? m->codes + 2 * fd16(info, 0) : nullptr;
+    u16 codeCount = info ? fd16(info, 2) : 0;
     s32 cx = x;
     s16 cy = y;
     s16 wait = static_cast<s16>(g_textSpeed + 1);
