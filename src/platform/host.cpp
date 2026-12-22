@@ -2353,6 +2353,12 @@ int main(int argc, char** argv) {
         else if (a == "--pause-extras") optionSwitches.emplace_back("pause_menu_extras", "on");
         else if (a == "--load-recap") optionSwitches.emplace_back("load_recap", "on");
         else if (a == "--challenge") optionSwitches.emplace_back("challenge_select", "on");
+        else if (a == "--ngplus-carry") {  // everything, levels, or groups of ngplus_custom ("levels,money")
+            const std::string v = next();
+            const bool choice = v == "everything" || v == "levels" || v == "custom";
+            optionSwitches.emplace_back("ngplus_carry", choice ? v : "custom");
+            if (!choice) optionSwitches.emplace_back("ngplus_custom", v);
+        }
         else if (a == "--test-challenge") g_config.testChallengeRules = static_cast<int>(std::strtol(next().c_str(), nullptr, 16));
         else if (a == "--chest-markers") optionSwitches.emplace_back("chest_markers", "on");
         else if (a == "--objective-log") g_config.objectiveLog = true;
@@ -2491,9 +2497,12 @@ int main(int argc, char** argv) {
         }
         else if (a == "--test-ngplus-join") {
             const std::string v = next();
-            g_config.testNgPlusJoin = std::max(0, std::atoi(v.c_str()));
-            if (const size_t n = v.find(':'); n != std::string::npos)
-                g_config.testNgPlusJoinId = std::clamp(std::atoi(v.c_str() + n + 1), 0, 6);
+            for (size_t at = 0; at < v.size();) {
+                const size_t n = v.find(':', at), comma = std::min(v.find(',', at), v.size());
+                const int id = n < comma ? std::clamp(std::atoi(v.c_str() + n + 1), -6, 38) : 1;
+                g_config.testNgPlusJoin.emplace_back(std::max(0, std::atoi(v.c_str() + at)), id);
+                at = comma + 1;
+            }
         }
         else if (a == "--test-accessibility") {
             g_config.testAccessibility = std::max(0, std::atoi(next().c_str()));

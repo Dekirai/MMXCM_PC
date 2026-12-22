@@ -6,9 +6,17 @@
 // and Start. Up/Down move (wrapping, the cursor sound), A or Left/Right switch the cursor's rule (the
 // decide sound; once per press), A on Start or START starts the new game with the rules chosen
 // (challenge::choose, taken by start_new_game), B goes back to the title's menu (the cancel sound).
-// Under the subtitle: rules can later only be switched off. Under Start: what the cursor's rule
-// blocks, then the buttons. Each name has room up to the widest ON/OFF value (the width check of
-// port_text warns before the two could touch). Nothing of the game's memory is used.
+// Under the subtitle: rules can later only be switched off. Above Start: what the randomizer does with
+// the next new game (its settings are the F1 Extras tab's: off, or the preset with the code or "new
+// seed"). Under Start: what the cursor's rule blocks, then the buttons. Each name has room up to the
+// widest ON/OFF value (the width check of port_text warns before the two could touch). Nothing of the
+// game's memory is used.
+//
+// A New Game+ has one more line above the rules: what comes along from the cleared game (new_game_plus.h).
+// Left/Right go through Everything, Levels only and Custom; A opens a second page with the choice and
+// its five groups, each ON or OFF (switching one makes the choice Custom; Custom remembers its groups).
+// The window opens with the last choice; Start keeps it in settings.ini (ngplus_carry, ngplus_custom),
+// where ngplus::apply reads it.
 #include "game/menu/menu_manual.h"
 
 #include "common/log.h"
@@ -19,15 +27,27 @@
 #include "game/port_text.h"
 #include "game/sound.h"
 #include "platform/challenge.h"
+#include "platform/host.h"
+#include "platform/new_game_plus.h"
+#include "platform/randomizer.h"
+#include "platform/settings.h"
+
+#include <algorithm>
+#include <string>
 
 namespace {
 
-constexpr int kRows = challenge::kRules + 1;  // the rules, then Start
-constexpr s16 kX0 = 96, kX1 = 544, kY0 = 56, kY1 = 404;
-constexpr s16 kNameX = 120, kValueX = 520, kRowY = 138, kRowStep = 30, kStartY = kRowY + kRowStep * challenge::kRules + 6;
+constexpr s16 kX0 = 96, kX1 = 544, kMiddle = 224;  // (centred on the 448 lines)
+constexpr s16 kNameX = 120, kValueX = 520;
+constexpr s16 kHead = 82;      // the window's top to the first row
+constexpr s16 kFoot = 104;     // the last row's end to the window's bottom: the randomizer, Start, help, buttons
+constexpr s16 kStartDy = 24;   // the last row's end to Start
 // a name and its value: kNameW + kValueW + a 16 px gap = kValueX - kNameX
 constexpr int kNameW = 264, kValueW = 120;
 static_assert(kNameX + kNameW + 16 <= kValueX - kValueW);
+// ... and of the line "Carry over", whose values are longer than ON / OFF
+constexpr int kCarryNameW = 170, kCarryValueW = 214;
+static_assert(kNameX + kCarryNameW + 16 <= kValueX - kCarryValueW);
 
 const PortText kTitle{{"Challenges", "Défis", "Challenges"}, 380};
 const PortText kSubtitle{{"Rules for this playthrough, all optional", "Règles de cette partie, toutes facultatives",
@@ -69,71 +89,289 @@ const PortText kNoChange{{"Rules can be switched off later, never on.", "Une rè
                           "Regeln lassen sich später nur abschalten."},
                          380};
 
+// ---- New Game+: what comes along
+const PortText kCarry{{"Carry over", "À conserver", "Mitnehmen"}, kCarryNameW};
+const PortText kCarryChoice[ngplus::kCarryChoices] = {
+    {{"Everything", "Tout", "Alles"}, kCarryValueW},
+    {{"Levels only", "Niveaux seuls", "Nur Level"}, kCarryValueW},
+    {{"Custom", "Personnalisé", "Eigene Wahl"}, kCarryValueW},
+};
+const PortText kCarryChoiceHelp[ngplus::kCarryChoices] = {
+    {{"The whole cleared game comes along.", "Tout vient de la partie terminée.", "Alles aus dem beendeten Spiel kommt mit."},
+     380},
+    {{"Levels and stats only, the rest starts over.", "Niveaux et stats, le reste repart à zéro.",
+      "Nur Level und Werte, der Rest beginnt neu."},
+     380},
+    {{"Your own choice of five groups.", "À vous de choisir parmi cinq groupes.", "Deine eigene Wahl aus fünf Gruppen."},
+     380},
+};
+const PortText kCarryButtons{{"{A}: Details  {START}: Start  {B}: Back", "{A} : Détails  {START} : Commencer  {B} : Retour",
+                              "{A}: Einzeln  {START}: Starten  {B}: Zurück"},
+                             380};
+const PortText kCarryTitle{{"New Game+", "Nouvelle partie+", "Neues Spiel+"}, 380};
+const PortText kCarrySubtitle{{"What comes along from the cleared game", "Ce qui reste de la partie terminée",
+                               "Was aus dem beendeten Spiel mitkommt"},
+                              380};
+const PortText kCarryCount{{"The count of cleared games always does.", "Le nombre de parties finies reste toujours.",
+                            "Die Zahl der Abschlüsse kommt immer mit."},
+                           380};
+const PortText kCarryRow{{"Choice", "Choix", "Auswahl"}, kCarryNameW};
+const PortText kGroups[ngplus::kCarryGroups] = {
+    {{"Levels and stats", "Niveaux et stats", "Level und Werte"}, kNameW},
+    {{"Equipment", "Équipement", "Ausrüstung"}, kNameW},
+    {{"Items and Sub Tanks", "Objets et Tanks 2", "Objekte und Sub-Tanks"}, kNameW},
+    {{"Money", "Argent", "Geld"}, kNameW},
+    {{"Data library", "Base de données", "Datenbank"}, kNameW},
+};
+// (two lines each: what the group holds; for ON and OFF)
+const PortText kGroupHelp[ngplus::kCarryGroups][2] = {
+    {{{"EXP, stats, Action Trigger levels", "EXP, stats, niveaux Gâchette Action", "EXP, Werte, Action-Trigger-Level"}, 400},
+     {{"and Hyper Mode data.", "et données du Mode Hyper.", "und Hypermodus-Daten."}, 400}},
+    {{{"Weapons, Sub Weapons, Force Metals", "Armes, sous-armes, Métaux de force", "Waffen, Sub-Waffen, Kraftmetall"}, 400},
+     {{"and the Force Metal slots.", "et emplacements de Métal de force.", "und die Kraftmetall-Plätze."}, 400}},
+    {{{"All items, the Sub Tanks", "Tous les objets, les Tanks 2", "Alle Objekte, die Sub-Tanks"}, 400},
+     {{"and their energy.", "et leur énergie.", "und ihre Energie."}, 400}},
+    {{{"Zenny, Force Metal Energy", "Zenny, énergie de Métal de force", "Zenny, Kraftmetall-Energie"}, 400},
+     {{"and vending machine tokens.", "et jetons de distributeur.", "und Automaten-Marken."}, 400}},
+    {{{"The records of weapons", "Les fiches des armes", "Die Einträge der Waffen"}, 400},
+     {{"and Force Metals.", "et des Métaux de force.", "und Kraftmetalle."}, 400}},
+};
+const PortText kNoGear[2] = {
+    {{"OFF: everyone starts with the original", "DÉSACTIVÉ : équipement et emplacements",
+      "AUS: ursprüngliche Ausrüstung und"},
+     400},
+    {{"equipment and Force Metal slots.", "de Métal de force d'origine pour tous.", "Kraftmetall-Plätze für alle."}, 400},
+};
+// (Equipment without Levels and stats: ngplus::apply puts those into the stock)
+const PortText kHeavy[2] = {
+    {{"Force Metals too strong for the start", "Les Métaux de force trop forts pour", "Kraftmetall, das für den Anfang zu stark"},
+     400},
+    {{"levels wait in the stock, unequipped.", "le niveau de départ ne sont pas équipés.", "ist, liegt erst einmal im Bestand."},
+     400},
+};
+const PortText kDone{{"Done", "Terminé", "Fertig"}, 300};
+const PortText kDoneHelp{{"Back to the rules.", "Retour aux règles.", "Zurück zu den Regeln."}, 380};
+const PortText kGroupButtons{{"{A}: Change  {B}: Back", "{A} : Choisir  {B} : Retour", "{A}: Ändern  {B}: Zurück"}, 380};
+
 u32 g_rules = 0;
 int g_cursor = 0;
 int g_tick = 0;
+bool g_ngPlus = false;    // the window of a New Game+
+bool g_carryPage = false;  // its second page
+int g_choice = 0;         // ngplus::CarryChoice
+u32 g_custom = ngplus::kCarryAll;  // the groups of Custom
+int g_mainCursor = 0;     // the first page's cursor while the second one is open
+PortLine g_randomizer;
+
+// The first page's rows: the line "Carry over" (New Game+), the rules, Start. The second page's: the choice, the
+// groups, Done.
+int extra_rows() { return g_ngPlus && !g_carryPage ? 1 : 0; }
+int option_rows() { return g_carryPage ? 1 + ngplus::kCarryGroups : extra_rows() + challenge::kRules; }
+
+// The window keeps its size while the second page is open.
+int window_rows() { return challenge::kRules + (g_ngPlus ? 1 : 0); }
+s16 row_step() { return g_ngPlus ? 28 : 30; }
+s16 window_height() { return static_cast<s16>(kHead + row_step() * window_rows() + kFoot); }
+s16 window_top() { return static_cast<s16>(kMiddle - window_height() / 2); }
+s16 row_y(int row) { return static_cast<s16>(window_top() + kHead + row_step() * row); }
+s16 start_y() { return static_cast<s16>(row_y(window_rows()) + kStartDy); }
+s16 done_y() { return static_cast<s16>(row_y(option_rows()) + 6); }
+
+const char* pick(const char* e, const char* f, const char* g) {
+    const int l = port_language();
+    return l == 1 ? f : l == 2 ? g : e;
+}
+
+// What the randomizer makes of the next new game.
+std::string randomizer_line(s16& color) {
+    const char* name = pick("Randomizer: ", "Randomizer : ", "Randomizer: ");
+    color = 7;
+    if (!host_config().randomizer) return std::string(name) + pick("Off", "Désactivé", "Aus");
+    color = 1;
+    const randomizer::Options o = randomizer::options_from_settings();
+    static const char* const presets[randomizer::kPresetCount + 1][3] = {{"Light", "Léger", "Leicht"},
+                                                                         {"Standard", "Standard", "Standard"},
+                                                                         {"Chaos", "Chaos", "Chaos"},
+                                                                         {"Custom", "Personnalisé", "Eigene Wahl"}};
+    const int p = randomizer::preset_of(o);
+    const auto& preset = presets[p < 0 ? randomizer::kPresetCount : p];
+    return std::string(name) + pick(preset[0], preset[1], preset[2]) + ", " +
+           (o.seed ? randomizer::encode(o) : std::string(pick("new seed", "nouvelle graine", "neuer Seed")));
+}
 
 // (a lower priority number is drawn over a higher one: the window 6, its frame and the cursor's bar 5,
 // the text 4)
 void panel(s16 x0, s16 y0, s16 x1, s16 y1, u32 color, s16 prio = 5) { disp_panel(x0, y0, x1, y1, color, 18, prio); }
 
+void draw_help(s16 y, const PortText& t) { disp_port_text(320, y, t, 4, 4, 16, TextAlign::kCenter); }
+
+void draw_switch(s16 y, const PortText& name, bool on) {
+    disp_port_text(kNameX, y, name, 0);
+    disp_port_text(kValueX, y, on ? kOn : kOff, on ? 5 : 7, 4, 24, TextAlign::kRight);
+}
+
+void draw_choice(s16 y, const PortText& name) {
+    disp_port_text(kNameX, y, name, 0);
+    disp_port_text(kValueX, y, kCarryChoice[g_choice], 5, 4, 24, TextAlign::kRight);
+}
+
+void draw_rules() {
+    disp_port_text(320, static_cast<s16>(window_top() + 8), kTitle, 1, 4, 24, TextAlign::kCenter);
+    disp_port_text(320, static_cast<s16>(window_top() + 36), kSubtitle, 7, 4, 16, TextAlign::kCenter);
+    disp_port_text(320, static_cast<s16>(window_top() + 54), kNoChange, 7, 4, 16, TextAlign::kCenter);
+    const int extra = extra_rows();
+    if (extra) draw_choice(row_y(0), kCarry);
+    for (int r = 0; r < challenge::kRules; ++r) draw_switch(row_y(extra + r), kNames[r], (g_rules >> r) & 1u);
+    s16 color = 7;
+    g_randomizer.set(randomizer_line(color));
+    disp_port_line(320, static_cast<s16>(start_y() - 20), g_randomizer, color, 4, 16, TextAlign::kCenter);
+    disp_port_text(320, start_y(), kStart, 1, 4, 24, TextAlign::kCenter);
+    const int rule = g_cursor - extra;
+    draw_help(static_cast<s16>(start_y() + 28), rule < 0                     ? kCarryChoiceHelp[g_choice]
+                                                : rule < challenge::kRules ? kHelp[rule]
+                                                                           : kStartHelp);
+    disp_port_text(320, static_cast<s16>(start_y() + 46), rule < 0 ? kCarryButtons : kButtons, 0, 4, 16, TextAlign::kCenter);
+}
+
+void draw_carry() {
+    disp_port_text(320, static_cast<s16>(window_top() + 8), kCarryTitle, 1, 4, 24, TextAlign::kCenter);
+    disp_port_text(320, static_cast<s16>(window_top() + 36), kCarrySubtitle, 7, 4, 16, TextAlign::kCenter);
+    disp_port_text(320, static_cast<s16>(window_top() + 54), kCarryCount, 7, 4, 16, TextAlign::kCenter);
+    draw_choice(row_y(0), kCarryRow);
+    const u32 groups = ngplus::carry_groups(g_choice, g_custom);
+    for (int g = 0; g < ngplus::kCarryGroups; ++g) draw_switch(row_y(1 + g), kGroups[g], (groups >> g) & 1u);
+    disp_port_text(320, done_y(), kDone, 1, 4, 24, TextAlign::kCenter);
+    const s16 y = static_cast<s16>(start_y() + 8);
+    const int group = g_cursor - 1;
+    if (group < 0) draw_help(y, kCarryChoiceHelp[g_choice]);
+    else if (group >= ngplus::kCarryGroups) draw_help(y, kDoneHelp);
+    else {
+        const PortText* help = kGroupHelp[group];
+        if (group == ngplus::kCarryEquipment) {
+            if (!(groups >> group & 1u)) help = kNoGear;
+            else if (!(groups >> ngplus::kCarryLevels & 1u)) help = kHeavy;
+        }
+        draw_help(y, help[0]);
+        draw_help(static_cast<s16>(y + 18), help[1]);
+    }
+    disp_port_text(320, static_cast<s16>(start_y() + 46), kGroupButtons, 0, 4, 16, TextAlign::kCenter);
+}
+
 void draw() {
     // the window (as the load recap's)
-    panel(kX0, kY0, kX1, kY1, 0x101840F4u, 6);  // (nearly opaque: the title logo behind it)
-    panel(kX0, kY0, kX1, static_cast<s16>(kY0 + 2), 0x90B0F0FFu);
-    panel(kX0, static_cast<s16>(kY1 - 2), kX1, kY1, 0x90B0F0FFu);
-    panel(kX0, kY0, static_cast<s16>(kX0 + 2), kY1, 0x90B0F0FFu);
-    panel(static_cast<s16>(kX1 - 2), kY0, kX1, kY1, 0x90B0F0FFu);
-    disp_port_text(320, 64, kTitle, 1, 4, 24, TextAlign::kCenter);
-    disp_port_text(320, 92, kSubtitle, 7, 4, 16, TextAlign::kCenter);
-    disp_port_text(320, 110, kNoChange, 7, 4, 16, TextAlign::kCenter);
+    const s16 y0 = window_top(), y1 = static_cast<s16>(y0 + window_height());
+    panel(kX0, y0, kX1, y1, 0x101840F4u, 6);  // (nearly opaque: the title logo behind it)
+    panel(kX0, y0, kX1, static_cast<s16>(y0 + 2), 0x90B0F0FFu);
+    panel(kX0, static_cast<s16>(y1 - 2), kX1, y1, 0x90B0F0FFu);
+    panel(kX0, y0, static_cast<s16>(kX0 + 2), y1, 0x90B0F0FFu);
+    panel(static_cast<s16>(kX1 - 2), y0, kX1, y1, 0x90B0F0FFu);
     // the cursor's row: a pulsing bar behind it
     g_tick = (g_tick + 1) % 60;
     const u32 pulse = static_cast<u32>(0x60 + (g_tick < 30 ? g_tick : 60 - g_tick) * 2);
-    const s16 cy = g_cursor < challenge::kRules ? static_cast<s16>(kRowY + kRowStep * g_cursor) : kStartY;
+    const s16 cy = g_cursor < option_rows() ? row_y(g_cursor) : g_carryPage ? done_y() : start_y();
     panel(static_cast<s16>(kX0 + 12), static_cast<s16>(cy - 3), static_cast<s16>(kX1 - 12), static_cast<s16>(cy + 27),
           0x3050B000u | pulse);
-    for (int r = 0; r < challenge::kRules; ++r) {
-        const s16 y = static_cast<s16>(kRowY + kRowStep * r);
-        const bool on = (g_rules >> r) & 1u;
-        disp_port_text(kNameX, y, kNames[r], 0);
-        disp_port_text(kValueX, y, on ? kOn : kOff, on ? 5 : 7, 4, 24, TextAlign::kRight);
+    if (g_carryPage) draw_carry();
+    else draw_rules();
+}
+
+// The choice goes into settings.ini (a run of the tests only keeps it in memory).
+void keep_choice() {
+    HostConfig& c = host_config();
+    if (c.ngplusCarry != g_choice || c.ngplusCustom != g_custom) {
+        c.ngplusCarry = g_choice;
+        c.ngplusCustom = g_custom;
+        settings::changed("ngplus_carry");
+        settings::changed("ngplus_custom");
+        std::string error;
+        if (!settings::save(error)) log_warn("%s", error.c_str());
     }
-    disp_port_text(320, kStartY, kStart, 1, 4, 24, TextAlign::kCenter);
-    const PortText& help = g_cursor < challenge::kRules ? kHelp[g_cursor] : kStartHelp;
-    disp_port_text(320, static_cast<s16>(kStartY + 28), help, 4, 4, 16, TextAlign::kCenter);
-    disp_port_text(320, static_cast<s16>(kStartY + 46), kButtons, 0, 4, 16, TextAlign::kCenter);
+    log_info("new game+: comes along: %s", ngplus::carry_text(ngplus::carry_groups(g_choice, g_custom)).c_str());
+}
+
+// Up/Down (wrapping; the row after the options is Start or Done).
+void move_cursor(u16 rep) {
+    const int rows = option_rows() + 1;
+    g_cursor = (g_cursor + ((rep & BTN_UP) ? rows - 1 : 1)) % rows;
+    Se_On(0, 0, nullptr);
+}
+
+// Left/Right on the choice (both pages).
+void next_choice(bool back) {
+    g_choice = (g_choice + (back ? ngplus::kCarryChoices - 1 : 1)) % ngplus::kCarryChoices;
+    Se_On(0, 1, nullptr);
+}
+
+void close_carry_page(s16 sound) {
+    g_carryPage = false;
+    g_cursor = g_mainCursor;
+    Se_On(0, sound, nullptr);
+}
+
+// The second page (New Game+).
+void carry_page_input(u16 trig, u16 rep) {
+    const int group = g_cursor - 1;
+    if (trig & BTN_B) {
+        close_carry_page(2);
+    } else if ((trig & BTN_START) || ((trig & BTN_A) && group == ngplus::kCarryGroups)) {
+        close_carry_page(1);
+    } else if (rep & (BTN_UP | BTN_DOWN)) {
+        move_cursor(rep);
+    } else if (group < 0 && (trig & (BTN_A | BTN_LEFT | BTN_RIGHT))) {
+        next_choice(trig & BTN_LEFT);
+    } else if (group < ngplus::kCarryGroups && (trig & (BTN_A | BTN_LEFT | BTN_RIGHT))) {
+        g_custom = ngplus::carry_groups(g_choice, g_custom) ^ (1u << group);  // (from what the page shows)
+        g_choice = ngplus::kCarryCustom;
+        Se_On(0, 1, nullptr);
+    }
 }
 
 }  // namespace
 
-void challenge_select_open() {
+void challenge_select_open(bool ngPlus) {
     g_rules = 0;
-    g_cursor = 0;
+    g_cursor = g_mainCursor = 0;
     g_tick = 0;
-    log_info("challenge: the Challenges window opens");
+    g_ngPlus = ngPlus;
+    g_carryPage = false;
+    g_choice = std::clamp<int>(host_config().ngplusCarry, 0, ngplus::kCarryChoices - 1);
+    g_custom = host_config().ngplusCustom & ngplus::kCarryAll;
+    log_info("challenge: the Challenges window opens%s", ngPlus ? " (New Game+)" : "");
 }
 
 s32 challenge_select_frame() {
     const u16 trig = g_pad[0].trig, rep = g_pad[0].repeat;
-    s32 result = 0;
+    if (g_carryPage) {
+        carry_page_input(trig, rep);
+        draw();
+        return 0;
+    }
     if (trig & BTN_B) {
         Se_On(0, 2, nullptr);
         log_info("challenge: the Challenges window closed (back to the title)");
         return -1;
     }
-    if ((trig & BTN_START) || ((trig & BTN_A) && g_cursor == challenge::kRules)) {
+    if ((trig & BTN_START) || ((trig & BTN_A) && g_cursor == option_rows())) {
+        if (g_ngPlus) keep_choice();
         challenge::choose(g_rules);
         log_info("challenge: Start with the rules %s", challenge::text(g_rules).c_str());
         return 1;  // (start_new_game plays the game's start sound)
     }
     if (rep & (BTN_UP | BTN_DOWN)) {
-        g_cursor = (g_cursor + ((rep & BTN_UP) ? kRows - 1 : 1)) % kRows;
-        Se_On(0, 0, nullptr);
-    } else if (g_cursor < challenge::kRules && (trig & (BTN_A | BTN_LEFT | BTN_RIGHT))) {
-        g_rules ^= 1u << g_cursor;
+        move_cursor(rep);
+    } else if (g_cursor < extra_rows()) {
+        if (trig & (BTN_LEFT | BTN_RIGHT)) {
+            next_choice(trig & BTN_LEFT);
+        } else if (trig & BTN_A) {
+            g_mainCursor = g_cursor;
+            g_carryPage = true;
+            g_cursor = 0;
+            Se_On(0, 1, nullptr);
+        }
+    } else if (g_cursor < option_rows() && (trig & (BTN_A | BTN_LEFT | BTN_RIGHT))) {
+        g_rules ^= 1u << (g_cursor - extra_rows());
         Se_On(0, 1, nullptr);
     }
     draw();
-    return result;
+    return 0;
 }

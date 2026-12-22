@@ -64,7 +64,7 @@ void objective_field_frame();   // field mode 4, every frame: the recap window, 
 
 // challenge_select_manual.cpp: the Challenges window after the title's New Game (challenge_select,
 // platform/challenge.h); title_task (game.cpp) opens it and runs it once a frame
-void challenge_select_open();
+void challenge_select_open(bool ngPlus);  // ngPlus: with the line of what comes along (new_game_plus.h)
 s32 challenge_select_frame();  // 0 open, 1 Start (the rules chosen), -1 back to the title's menu
 
 // pause_ext_challenge_manual.cpp: the Extras page "Challenges" (registered in pause_ext_manual.cpp's
