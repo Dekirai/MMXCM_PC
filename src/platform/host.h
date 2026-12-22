@@ -296,7 +296,8 @@ struct HostConfig {
     std::vector<std::string> testQuickLoad;  // --test-quickload F[:auto][,...]: a confirmed quick load after F
     int testQuickLoadDialog = -1;  // --test-quickload-dialog F[:KEYS]: the quick load key and its confirmation
     std::string testQuickLoadKeys = "return";  // (KEYS: the keys that answer it, '+' between them)
-    int testLoadPopup = -1;        // --test-load-popup F: the Gameplay tab's Load confirmation, Esc, F1
+    int testLoadPopup = -1;        // --test-load-popup F[:N]: the Gameplay tab's Load confirmation, Esc, F1
+    int testLoadPopupSlot = 0;     // (N 1..10: of that save slot; 0: of the quick save)
     int testAutosave = -1;         // --test-autosave M: autosave on area change, at least M minutes apart
     // Achievements, statistics and the boss rush (achievements.cpp, bossrush.cpp)
     bool testAchievements = false;  // --test-achievements: written and shown in an automated run, debug

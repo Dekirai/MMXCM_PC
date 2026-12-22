@@ -152,8 +152,10 @@ closes it and saves the changes in settings.ini.
   walking speed, the difficulty and the radar change the game itself (the
   radar as a GBA on a console does).
   Extras: achievements and play statistics, the enemy lexicon, the boss
-  rush and New Game+ (below).
-  Game: the Mettaur dispatches with the time each one has left (below).
+  rush, New Game+ and the randomizer (below; buttons at the top jump to the
+  last three).
+  Game: the Mettaur dispatches with the time each one has left, and a button
+  that calls them back at once (below).
   Cheats: the port's own cheats (below).
   About: version, graphics card, buttons that open the game data, save,
   screenshot and log folders and settings.ini, and the current controls.
@@ -276,7 +278,8 @@ area") saves into a second slot when you enter another area, at most every
 (Gameplay). They hold what a memory card save holds and are files in
 save\quick\; they never change the memory card. Ten more slots with a
 picture of the scene are on the field menu's Extras page Save slots
-(below).
+(below); the settings menu (Gameplay) loads the used ones too, also on the
+title screen.
 
 Achievements, statistics and boss rush
 --------------------------------------

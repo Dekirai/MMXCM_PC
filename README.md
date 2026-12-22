@@ -556,8 +556,10 @@ the Difficulty section none of them changes how the game plays:
   background. A "Paused" box shows which.
 - Extras in the field menu (`pause_menu_extras` = `on` / `off`, on by
   default): the field menu (Y) gets one more entry at the end of its list,
-  Extras ("Bonus" in French), with pages of the port inside the game's own
-  menu: the game's windows, font and button icons, in the game's language.
+  Extras ("Bonus" in French; the line at the top names what is in it: "Save
+  slots, options, checklist and more"), with pages of the port inside the
+  game's own menu: the game's windows, font and button icons, in the game's
+  language.
   It opens and closes like the game's own pages: it slides in, L and R
   turn its pages ("{L}/{R}: Page 2/14" at the bottom right, wrapping from
   the last page to the first; 15 pages in a randomized game), B goes back
@@ -781,6 +783,10 @@ the Difficulty section none of them changes how the game plays:
   it changes the game as a GBA on a controller socket does on the console:
   with it on, the field menu's Treasure Radar finds a GBA.
 
+The top of the Extras tab says what the field menu's Extras entry holds
+(save slots, checklist, challenges...) and has buttons that jump to its own
+sections Boss rush, New Game+ and Randomizer.
+
 The Extras tab lists the achievements (unlocked with their date, locked
 ones with a progress bar where there is something to count, hidden ones
 masked until they unlock) and the play statistics, switches the tracking
@@ -994,9 +1000,12 @@ records. A quick save does not count as a save for the game's own records
 The settings menu's Gameplay tab shows both slots (chapter, area, play time,
 when they were saved) with a Load button each (in the field after the same
 confirmation; Esc or B cancel it, and closing the menu drops it) and a Save
-now button for controllers. A slot whose file is damaged or belongs to
-another game is refused with a notification. The ten save slots are on the
-field menu's Extras page Save slots (above); the side files of the
+now button for controllers. Below them it says where the ten save slots are
+(the field menu's Extras page Save slots, above) and lists the used ones, one
+line each with a Load button, which works the same way and on the title
+screen too; saving into them and deleting them stays on that page. A slot
+whose file is damaged or belongs to another game is refused with a
+notification. The side files of the
 randomizer, the equipment sets and the cheat marks know them as `slot1` ..
 `slot10`, and deleting a slot there removes its lines.
 
@@ -1731,7 +1740,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-quicksave F[,F...]` | test switch: the quick save key after frame F (saved, or the reason it is refused, in `mmxcm.log` with the state saved: chapter, stage, area, entrance, position, play time, party, and CRCs of the event flags, the status block and the rest of the save data) |
 | `--test-quickload F[:auto\|:slotN][,...]` | test switch: a confirmed quick load of the quick save (`:auto`: the autosave, `:slot3`: save slot 3 of the Extras page) after frame F; on the title screen at once, in the field back through the title; the state at the first free frame in the field is logged (`quick save: back in the field`) |
 | `--test-quickload-dialog F[:KEYS]` | as `--test-settings`, and after frame F the quick load key: in the field the confirmation opens, its window picture is written as `quickload_dialog.png` and the keys KEYS answer it, one every 4 frames (`+` between them: `return`, `space`, `escape`, `left`, `right`; default `return`; `right+return` moves to Cancel and presses Return there); still open 20 frames later, it is closed |
-| `--test-load-popup F` | as `--test-settings`, and after frame F the settings menu opens at Gameplay and the quick save slot's Load button asks for its confirmation (`load_popup.png`); Escape answers it, the menu stays open (`load_popup_escape.png`); asked again, F1 closes the menu; a frame later the menu opens at Gameplay again without it (`load_popup_reopened.png`) and closes |
+| `--test-load-popup F[:N]` | as `--test-settings`, and after frame F the settings menu opens at Gameplay, scrolls to the quick save section, and the quick save slot's Load button, or that of save slot N (1..10), asks for its confirmation (`load_popup.png`; on the title screen it loads at once); Escape answers it, the menu stays open (`load_popup_escape.png`); asked again, F1 closes the menu; a frame later the menu opens at Gameplay again without it (`load_popup_reopened.png`) and closes |
 | `--test-autosave M` | autosave on area change in this run, at least M minutes apart (automated runs otherwise keep `autosave=off`) |
 | `--test-load-entrance` | quick loads start at the area's entrance (`quick_load_position=entrance`) |
 | `--test-achievements` | as `--test-settings`; achievements and statistics are written to `save/achievements.json` and unlocks show their popup in an automated run (each popup's window picture is written as `achievement_<id>.png`), battles of the debug menus count, and `mmxcm.log` names every battle's end, Action Trigger, Hyper Mode and Final Strike, and the Force Metal counts and the party's Force Metal slots whenever they change |

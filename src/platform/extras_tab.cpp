@@ -14,6 +14,9 @@
 #include <imgui.h>
 
 namespace settings_tabs {
+
+void scroll_extras(int section);  // (below; overlay.h)
+
 namespace {
 
 int g_scrollTo = -1;  // --open-settings / --test-extras: 0 statistics, 1 boss rush, 2 the list's end,
@@ -34,6 +37,24 @@ void draw_extras() {
     if (g_scrollTo == 5 && g_scrollFrames > 0) {
         ImGui::SetScrollY(0.0f);
         if (--g_scrollFrames == 0) g_scrollTo = -1;
+    }
+    // (what the player may look for here: the field menu's Extras, a book of its own, and the sections
+    // at the end of this page)
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("The field menu (Y) has an Extras entry of its own: ten save slots, the checklist, challenges and "
+                        "badges, equipment sets, more options and records.");
+    ImGui::PopTextWrapPos();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("On this page:");
+    static const struct {
+        const char* name;
+        int section;
+    } kJumps[] = {{"Boss rush", 1}, {"New Game+", 8}, {"Randomizer", 9}};
+    for (const auto& j : kJumps) {
+        ImGui::SameLine();
+        ImGui::PushID(j.section);  // (the section titles have the same words)
+        if (ImGui::SmallButton(j.name)) scroll_extras(j.section);
+        ImGui::PopID();
     }
     ImGui::SeparatorText("Achievements");
     achievements::draw_achievements();

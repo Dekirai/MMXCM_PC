@@ -418,28 +418,70 @@ void reset_texture_pack() {
 namespace {
 
 int g_scrollGba = 0;  // --open-settings: menu frames that scroll the page to the GBA radar's section
+int g_scrollQuick = 0;  // --test-load-popup: ... to the quick save section
 int g_confirmSlot = -1;  // the slot whose Load button asks for a confirmation (-1: none)
 
-// A quick save slot: what it holds, when it was saved, and its Load button.
-void slot_row(const char* label, quicksave::Slot slot, const std::string& loadBlocker, const char* tooltip) {
-    const quicksave::Info info = quicksave::info(slot);
-    row(label, tooltip);
-    ImGui::PushID(label);
-    ImGui::BeginDisabled(!info.valid || !loadBlocker.empty());
-    if (ImGui::SmallButton("Load")) {
-        if (quicksave::load_needs_confirmation()) {
-            g_confirmSlot = slot;
-        } else {
-            quicksave::request_load(slot, true);
-            overlay::request_close();
-        }
+// "quick save", "autosave", "save slot 3"
+std::string slot_words(int slot) {
+    if (slot == quicksave::kQuick) return "quick save";
+    if (slot == quicksave::kAuto) return "autosave";
+    return "save slot " + std::to_string(slot - quicksave::kSlot1 + 1);
+}
+
+// A Load button was pressed: on the title screen the slot loads at once, else a confirmation comes first.
+void press_load(quicksave::Slot slot) {
+    if (quicksave::load_needs_confirmation()) {
+        g_confirmSlot = slot;
+    } else {
+        quicksave::request_load(slot, true);
+        overlay::request_close();
     }
+}
+
+void load_button(quicksave::Slot slot, const quicksave::Info& info, const std::string& loadBlocker) {
+    ImGui::PushID(static_cast<int>(slot));
+    ImGui::BeginDisabled(!info.valid || !loadBlocker.empty());
+    if (ImGui::SmallButton("Load")) press_load(slot);
     ImGui::EndDisabled();
     if (!info.valid) ImGui::SetItemTooltip("Nothing to load yet.");
     else if (!loadBlocker.empty()) ImGui::SetItemTooltip("Loading is %s.", loadBlocker.c_str());
     else ImGui::SetItemTooltip("Loads it (in the field after a confirmation).");
     ImGui::PopID();
     ImGui::SameLine();
+}
+
+// The ten slots of the field menu's Extras page Save slots: where they are, and one line per slot that
+// holds a save. They are saved in the field menu; loading works from here as well, also on the title
+// screen.
+void menu_slots(const std::string& loadBlocker) {
+    note("Ten more save slots, each with a picture, are in the field menu (Y): Extras, page Save slots. The used ones "
+         "can be loaded here too, also on the title screen.");
+    int used = 0;
+    if (ImGui::BeginTable("menuslots", 2, ImGuiTableFlags_SizingFixedFit)) {
+        for (int i = 0; i < quicksave::kMenuSlots; ++i) {
+            const auto slot = static_cast<quicksave::Slot>(quicksave::kSlot1 + i);
+            const quicksave::Info info = quicksave::info(slot);
+            if (!info.valid) continue;
+            ++used;
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::AlignTextToFramePadding();
+            ImGui::Text("Slot %d", i + 1);
+            ImGui::TableSetColumnIndex(1);
+            load_button(slot, info, loadBlocker);
+            ImGui::TextUnformatted(info.text.c_str());
+            tip(info.when.c_str());
+        }
+        ImGui::EndTable();
+    }
+    if (!used) ImGui::TextDisabled("No slot is used yet.");
+}
+
+// A quick save slot: what it holds, when it was saved, and its Load button.
+void slot_row(const char* label, quicksave::Slot slot, const std::string& loadBlocker, const char* tooltip) {
+    const quicksave::Info info = quicksave::info(slot);
+    row(label, tooltip);
+    load_button(slot, info, loadBlocker);
     if (info.valid) {
         ImGui::TextWrapped("%s", info.text.c_str());
         ImGui::TableNextRow();
@@ -455,8 +497,7 @@ void draw_load_popup() {
     const char* const kPopup = "Load the saved game?";
     if (g_confirmSlot >= 0 && !ImGui::IsPopupOpen(kPopup)) {
         ImGui::OpenPopup(kPopup);
-        log_info("quick save: the %s slot's Load button asks for a confirmation",
-                 g_confirmSlot == quicksave::kAuto ? "autosave" : "quick save");
+        log_info("quick save: the Load button of the %s asks for a confirmation", slot_words(g_confirmSlot).c_str());
     }
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
@@ -466,9 +507,9 @@ void draw_load_popup() {
             ImGui::EndPopup();
             return;
         }
-        const quicksave::Slot slot = g_confirmSlot == quicksave::kAuto ? quicksave::kAuto : quicksave::kQuick;
+        const auto slot = static_cast<quicksave::Slot>(g_confirmSlot);
         const quicksave::Info info = quicksave::info(slot);
-        ImGui::TextUnformatted(slot == quicksave::kAuto ? "Load the autosave?" : "Load the quick save?");
+        ImGui::Text(slot >= quicksave::kSlot1 ? "Load %s?" : "Load the %s?", slot_words(slot).c_str());
         ImGui::TextUnformatted(info.text.c_str());
         ImGui::TextDisabled("%s", info.when.c_str());
         ImGui::TextUnformatted("Progress since then is lost. The memory card is not changed.");
@@ -496,6 +537,10 @@ void draw_load_popup() {
 
 // Quick save and autosave (quicksave.h).
 void draw_quicksave(HostConfig& c) {
+    if (g_scrollQuick > 0) {
+        ImGui::SetScrollHereY(0.0f);
+        --g_scrollQuick;
+    }
     ImGui::SeparatorText("Quick save");
     const std::string saveBlocker = quicksave::save_blocker();
     const std::string loadBlocker = quicksave::load_blocker();
@@ -543,9 +588,10 @@ void draw_quicksave(HostConfig& c) {
             settings::changed("quick_load_position");
         ImGui::EndTable();
     }
-    note("Quick saves and autosaves are files of their own (save\\quick next to MMXCM_PC.exe): they never change "
-         "the memory card, and the game's save points still save to it. They hold what a memory card save holds "
-         "(chapter, area, party, items, events, play time).");
+    menu_slots(loadBlocker);
+    note("Quick saves, autosaves and the save slots are files of their own (save\\quick next to MMXCM_PC.exe): they "
+         "never change the memory card, and the game's save points still save to it. They hold what a memory card "
+         "save holds (chapter, area, party, items, events, play time).");
     draw_load_popup();
 }
 
@@ -751,7 +797,10 @@ void closed() {
     log_info("quick save: the Load button's confirmation dropped (the menu closed)");
 }
 
-void test_load_popup() { g_confirmSlot = quicksave::kQuick; }
+void test_load_button(int slot) {
+    g_scrollQuick = 4;
+    press_load(static_cast<quicksave::Slot>(slot));
+}
 
 void draw_gameplay() {
     poll_folder();

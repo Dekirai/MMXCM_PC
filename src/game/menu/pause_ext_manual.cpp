@@ -66,7 +66,10 @@ int g_page = 0;        // the page shown (kept while the program runs: the book 
 // (their room: a list row up to the scroll bar, the top band up to the game's "{B}: Back", the bottom
 // band up to where the list page has its "{Z}" hint)
 const PortText kLabel{{"Extras", "Bonus", "Extras"}, 170};  // the main list's row
-const PortText kCaption{{"Show extras", "Visualiser les bonus", "Extras anzeigen"}, 500};
+// (what the book holds, first of all the save slots, which nothing else in the menu points to)
+const PortText kCaption{{"Save slots, options, checklist and more", "Sauvegardes, options, inventaire, etc.",
+                         "Spielstände, Optionen, Fundliste und mehr"},
+                        500};
 
 // The text of the game language (port_language: 0 English, 1 French, 2 German).
 const char* pick(const char* e, const char* f, const char* g) {

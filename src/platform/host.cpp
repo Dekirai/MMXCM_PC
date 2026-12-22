@@ -1173,16 +1173,17 @@ void test_dialog_frame() {
     }
 }
 
-// --test-load-popup F: after frame F the settings menu opens at Gameplay (host_frame) and the quick
-// save slot's Load button asks for its confirmation (window picture load_popup.png); Escape answers
-// it and the menu stays open (load_popup_escape.png); asked again, F1 closes the menu. One frame
-// later the menu opens at Gameplay again without the confirmation (load_popup_reopened.png), and
-// closes.
+// --test-load-popup F[:N]: after frame F the settings menu opens at Gameplay (host_frame) and the
+// quick save slot's Load button, or that of save slot N (1..10), asks for its confirmation (window
+// picture load_popup.png); Escape answers it and the menu stays open (load_popup_escape.png); asked
+// again, F1 closes the menu. One frame later the menu opens at Gameplay again without the
+// confirmation (load_popup_reopened.png), and closes. (On the title screen the button loads at once.)
 void test_popup_frame() {
+    const int slot = g_config.testLoadPopupSlot > 0 ? quicksave::kSlot1 + g_config.testLoadPopupSlot - 1 : quicksave::kQuick;
     const int frame = g_testPopupFrame++;
     switch (frame) {
     case 2:
-    case 18: settings_tabs::test_load_popup(); break;
+    case 18: settings_tabs::test_load_button(slot); break;
     case 8: save_window_shot("load_popup.png"); break;
     case 10:
         push_key(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, true);
@@ -2432,7 +2433,11 @@ int main(int argc, char** argv) {
             g_config.testSettings = true;  // (the confirmation is part of the overlay)
         }
         else if (a == "--test-load-popup") {
-            g_config.testLoadPopup = std::atoi(next().c_str());
+            const std::string v = next();
+            const size_t colon = v.find(':');
+            g_config.testLoadPopup = std::atoi(v.c_str());
+            if (colon != std::string::npos)
+                g_config.testLoadPopupSlot = std::clamp(std::atoi(v.c_str() + colon + 1), 0, quicksave::kMenuSlots);
             g_config.testSettings = true;  // (the settings menu)
         }
         else if (a == "--test-autosave") g_config.testAutosave = std::max(0, std::atoi(next().c_str()));
