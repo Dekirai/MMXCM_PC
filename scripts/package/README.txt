@@ -109,7 +109,8 @@ closes it and saves the changes in settings.ini.
   wide window. Screen filter, brightness, gamma, anisotropic filtering,
   the HD font (the game's own font redrawn at the internal resolution:
   sharp text at 2x and above, same letters, colours and outline; off by
-  default), the console's display filter, HD texture packs and texture dumping
+  default; "On, over a pack's font" also replaces the font of a texture
+  pack), the console's display filter, HD texture packs and texture dumping
   (below). Accessibility: a colour vision filter for protanopia,
   deuteranopia or tritanopia with its strength (the picture in the
   window), the size of the menu and its text (100 to 200 %), and reduced
@@ -241,8 +242,11 @@ written once as a PNG into textures_dump/GXRP08 next to MMXCM_PC.exe under
 its Dolphin name. Edit or upscale them (keep the names and the shape) and
 put them into textures/GXRP08 (at most 16384 pixels a side and 64
 megapixels; larger files are skipped). Screen effects and the movies are
-never replaced. While another controller's button prompts are shown, the
-prompt pictures win over the pack.
+never replaced. While another controller's button prompts are shown, its
+buttons are drawn on the pack's pictures; that needs pictures of 2, 3, 4 ...
+times the original size (for any other size the game's own picture is shown
+there). If the pack has its own font, that font is shown; to see the port's
+HD font instead, set HD font to "On, over a pack's font".
 
 Discord
 -------

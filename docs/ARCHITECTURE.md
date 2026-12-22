@@ -488,9 +488,21 @@ positions (`log2(efb_scale / pack scale)`, as Dolphin's arbitrary mipmaps;
 forced anisotropic filtering stays off for those, since it would move the
 levels farther away again).
 EFB copies never reach that branch. Button prompt pages (`gx_glyphs`): with
-another controller's prompts (`glyphs::key() != 0`) the patched page wins and
-the pack is not consulted; with the GameCube prompts (key 0) the pack's page
-is used, so controller glyphs keep working by default. Dumping decodes and
+the GameCube prompts (`glyphs::key()` 0) the pack's page is used as it is.
+With another controller's prompts the pack's image gets the glyphs first: a
+`texture_pack::Edit` (`prompts_edit`), a function with copies of all it needs
+(texels, palette, the glyphs' names and shapes), so any thread can run it. It
+calls what `glyphs::pack_patch` returns: `patch_pack_page` clears the old
+buttons with the same areas and rules as `patch_page`, but on the pack's art
+(brought down to the page's size to find the fill, whose colours are blended
+in over half a texel at the area's edge), puts kept lines, rings and arrows
+back with the pack's own pixels by their coverage, and draws the glyphs at
+the pack's scale (at the internal resolution's, 2x or 4x, where that is
+finer: the pack's pixels are then repeated). An image that is no whole
+multiple of its page is refused (logged): the page falls back to
+`glyphs::patch` on the game's own image. So do the two controller diagrams,
+which are drawn anew and keep nothing of the page. Without a pack image
+`glyphs::patch` runs as before. Dumping decodes and
 writes the original levels (before any glyph patch; `png_write_rgba_z`,
 zlib's compressor) once per name, skipping files already there. Switching
 either option bumps `generation()`, which every cache entry compares, so all
@@ -525,7 +537,17 @@ default; automated runs only with `--texture-pack-async`) never wait for one:
   original's LOD bias. A stream belongs to the image's name: when the pixels
   or the palette change while its image is on its way, the next draw asks with
   the new name and the old result is dropped; `texture_invalidate` forgets the
-  images in the memory it covers.
+  images in the memory it covers. A button prompt page with another
+  controller's prompts has one step more between reading and uploading: a
+  worker runs its `Edit`. The edit's key (`glyphs::key()`) belongs to the
+  stream, so a change of controller makes a new image; until it is there (a
+  frame or two) the page with the old prompts stays, instead of the game's
+  page flashing up. Images an edit refused are remembered until the pack is
+  read again and count as not there. An edit that runs out of memory
+  (`noMemory`) is not a refusal: it is made once more with the cached images
+  dropped, as a file's decoding is, and when that fails too the game's page is
+  used until the texture is built again (its archive is loaded again, the
+  prompts change).
 - Images a draw waits for are started while less than 128 MB of them are on
   their way decoded, offers while less than 64 MB of both kinds are, from the
   cache as well as from files. The two are counted apart: a decoded offer waits
@@ -600,9 +622,17 @@ smooth). The draws are unchanged (same quads, texture coordinates, colours,
 blending, the same number of draws: `--perf-log` counts are identical), so
 positions, sizes and spacing are the game's. The button prompt pages
 (`icon24` and the help pages, `gx_glyphs`) are no font pages and keep their
-path; a texture pack image for a font page wins; dumping writes the original
+path. A texture pack image for a font page wins (`hd_font=on`), and the page
+is then neither prepared nor built: `gx_prefetch_texture` looks up the name
+of a font page at the archive's load, also when the pack's files are read
+where they are drawn. With `hd_font=over_pack` (`hdfont::over_pack`, only
+while `scale()` is set) the pack is not asked for font pages. The log says
+once per page which of the two is shown (`note_pack_page`), and the settings
+menu shows a note while the pack's font wins (`pack_has_font`). Dumping
+writes the original
 pixels. A page is rebuilt when the setting or the internal resolution
-changes: `Entry::hdFontKey` keeps the factor asked for at the last upload
+changes: `Entry::hdFontKey` keeps the state asked for at the last upload
+(`hdfont::key`: the factor and `over_pack`)
 whether the page was rebuilt or not (a pack image, a page `build` refuses),
 so those are not uploaded again every draw; `Entry::hdFont` the factor it was
 rebuilt at (filter, swizzle). The build itself (`mj01e` about 15 ms at 2x,
@@ -1116,7 +1146,14 @@ help page opens): opening the page again only copies it. `glyphs::key()` (0
 for the GameCube set) follows `input::glyph_generation()`, the scale and
 whether the diagrams use the Wii U layout (a Wii U Pro and a Switch Pro
 controller show the same glyphs); a cached page built for another key is
-rebuilt when it is next bound, so a change of device shows in the same frame. With the GameCube set nothing is patched and
+rebuilt when it is next bound, so a change of device shows in the same frame
+(a page of a texture pack read in the background: a frame or two later, see
+"Texture packs and dumping"). A key cap shows the letter of the keyboard
+layout in use (`key_label`). SDL asks `ToUnicode` for it when it starts, and
+Windows then adds a dead key (^, ´) that any program left pending to the first
+letters, for which SDL stores U+FFFD: such a key's letter comes from
+`MapVirtualKey` (`host_key_character`). A letter the stroke font does not
+have (Cyrillic, Greek) is replaced by the key's US name. With the GameCube set nothing is patched and
 the uploads are the original ones, which keeps automated runs bit-identical.
 The only text that spells a button, common mes[18] "Hold START for 2 seconds
 to skip", gets the START icon code instead of the word while another set is

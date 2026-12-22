@@ -49,7 +49,8 @@ struct HostConfig {
     int brightness = 100;        // window output, percent (50..150)
     int gamma = 100;             // window output, percent of 1.0 (50..200)
     int anisotropy = 1;          // forced anisotropic texture filtering (1 = off)
-    bool hdFont = false;         // the game's font pages rebuilt at the internal resolution (gx_hdfont.h)
+    int hdFont = 0;              // the game's font pages rebuilt at the internal resolution (gx_hdfont.h): 0
+                                 // off, 1 on (a texture pack's font pages win), 2 over_pack (the HD font wins)
     int msaa = 1;                // multisample anti-aliasing of the EFB: 1 (off), 2, 4 or 8 samples
     int widescreen = 0;          // native widescreen (Hor+, HostWide): the 3D view wider, the 2D centred
                                  // (gx_present.h); 0 off (4:3)
@@ -422,6 +423,10 @@ bool host_window_shot(const std::string& path);
 // not be written. host_save_picture writes the same picture to `path` (test switches).
 std::string host_take_screenshot(bool photo);
 bool host_save_picture(const std::string& path, bool photo);
+// The character of a key (an SDL scancode) without modifiers, as the keyboard layout itself says; 0: none
+// known. SDL's own key map asks ToUnicode, which adds a dead key (^) that any program on the PC left
+// pending at that moment to the key's character: SDL then has U+FFFD for that key.
+u32 host_key_character(int scancode);
 // Opens a folder in Explorer or a file with its program (host_shell.cpp).
 bool host_open(const std::filesystem::path& path);
 

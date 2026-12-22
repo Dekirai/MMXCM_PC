@@ -124,8 +124,9 @@ screen filter (bilinear,
 nearest, or area for clean downscaling), brightness and gamma of the window
 picture, anisotropic filtering, the HD font (the game's own font redrawn at
 the internal resolution, so text stays sharp at 2x and above with the same
-letters, colours, outline, sizes and spacing; off by default), the console
-display filter and the texture
+letters, colours, outline, sizes and spacing; off by default; a texture pack
+that has its own font wins, unless "On, over a pack's font" is chosen), the
+console display filter and the texture
 packs (HD texture pack, its folder, texture dumping; see "Texture packs"
 below). Their `settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`),
 `fullscreen_resolution` (`1920x1080@60`, empty = desktop), `msaa` (1 = off,
@@ -133,7 +134,7 @@ below). Their `settings.ini` keys: `fullscreen_mode` (`borderless` / `exclusive`
 `21:9`, `32:9`, `auto`), `widescreen_hud` (`center` / `edges` / `16:9`),
 `screen_filter` (`bilinear` / `nearest` / `area`),
 `brightness` and `gamma` (percent), `anisotropy` (1 = off, 2 … 16), `hd_font`
-(`off` / `on`), `vsync`
+(`off` / `on` / `over_pack`), `vsync`
 (0 off, 1 on, 2 adaptive), `frame_interpolation` (0 / 1),
 `frame_interpolation_rate` (`auto`, `120`, `144`, `240`),
 `frame_interpolation_timed_inputs` (`off` / `on`), `texture_pack`
@@ -431,7 +432,9 @@ one: arrows for the arrow keys, otherwise the first key). Each image shows the c
 that GameCube input on the device, so a rebinding changes it too: Xbox
 coloured letters on dark buttons, PlayStation coloured symbols, Nintendo
 letters by position (the GameCube A is the bottom button, labelled B on
-Nintendo controllers), key caps with the key's name for the keyboard. All of
+Nintendo controllers), key caps with the key's name for the keyboard (the
+letter on the keyboard layout in use; a letter the stroke font does not have,
+as on a Cyrillic layout, is shown as the key's US name). All of
 them are drawn by the port from shapes and its own stroke font, nothing is
 copied from console makers' art. The GBA pictures of the help (the Game Boy
 Advance's own buttons) stay as they are.
@@ -870,10 +873,22 @@ kind comes with the port.
   pack's images are large for that; 4x is a good size). Pictures the game
   copies from the screen (blur and transition effects) and the movies are never
   replaced (as in Dolphin; the port plays the movies itself, so their frames
-  have no texture names). The button
-  prompts win over a pack on their pages while another controller's prompts
-  are shown; with the GameCube prompts the pack's page is used. DDS files and
-  interlaced PNGs are not read (the log says so for a PNG).
+  have no texture names). DDS files and interlaced PNGs are not read (the log
+  says so for a PNG).
+- **Button prompts**: with the GameCube prompts the pack's pages are used as
+  they are. While another controller's prompts are shown, its button images
+  are drawn on the pack's pages, at the pack's resolution: the pack's art
+  and labels stay, only the GameCube buttons are replaced. An image of such
+  a page has to be a whole multiple of the original's size (2x, 3x, 4x ...);
+  for any other the game's own page is used, and the log says so. The two
+  help pages with the controller and its callout lines are always drawn by
+  the port for another controller.
+- **Font**: a pack that has the game's font pages (`mj01e` and `mj02e` on the
+  PAL disc) wins over the port's HD font, so its letters match the rest of
+  the pack; the log says so once, and Graphics shows a note below HD font. HD
+  font "On, over a pack's font" (`hd_font=over_pack`) shows the port's HD
+  font instead (at an internal resolution of 2x and above) and keeps the
+  rest of the pack.
 - **Making a pack**: switch on Graphics, Dump textures (`texture_dump=1`):
   every texture the game draws is written once, with its mip levels, into
   `textures_dump/GXRP08` next to `MMXCM_PC.exe` (a file already there is
@@ -1659,7 +1674,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--texture-pack-async` | test switch: the pack's images are read in the background as in played games (`texture_pack_async=1`), also in automated runs, whose pictures then depend on the PC's speed |
 | `--shader-cache` | test switch: `shader_cache.bin` next to the exe is read and written (`shader_cache=1`), also in automated runs |
 | `--texture-dump` | test switch: `texture_dump=1` also in automated runs (into `textures_dump/<GameID>/` next to the exe) |
-| `--hd-font` | test switch: `hd_font=on` also in automated runs (the font pages rebuilt at the internal resolution; `mmxcm.log` names each rebuild with its size and time) |
+| `--hd-font [MODE]` | test switch: `hd_font=on`, or MODE (`off`, `on`, `over_pack`), also in automated runs (the font pages rebuilt at the internal resolution; `mmxcm.log` names each rebuild with its size and time, and which font is shown when a texture pack has one) |
 | `--test-photo F:FILE` | test switch: after frame F the photo mode key is pressed (unless a controller combination of `--test-pad-input` asked for photo mode already); while photo mode is on, one command of FILE (`#` comments) runs per picture: `dump` (every draw and copy of the recorded frame with its priority and part: shadow pass, scene 3D, screen effect, HUD; `photo dump:` in `mmxcm.log`), `shot NAME` (the photo camera's picture as `shots/photo_NAME.png`), `window NAME` (the window picture with the help panel, `shots/photo_NAME_window.png`; needs the overlay: `--test-settings`), `reset`, `move X Y Z` (units along the camera's right, up and forward axes), `rise U` (along the world's up axis), `turn YAW PITCH ROLL` (degrees: left, up, the camera's top to the right), `zoom F`, `hud 0/1`, `panel 0/1`, `key NAME` (an SDL key name pressed through the event queue: `H`, `F12`, `Escape`...), `wait N` (pictures), `exit` (the photo mode key); a script that ends while photo mode is still on ends it in an automated run (with a warning in the log) |
 | `--test-texture-menu F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its texture pack section and writes its window picture `texture_pack_menu.png`, then it closes |
 | `--music-thread`, `--test-music-rescan F` | test switches: music pack files open on their loader thread as in a played game; the music folder is read again at frame F (Rescan) |

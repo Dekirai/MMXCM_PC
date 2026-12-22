@@ -31,6 +31,7 @@
 #include "common/types.h"
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -80,6 +81,14 @@ struct Image {
     bool arbitrary = false;                // "_arb": mip levels with their own content
     size_t bytes = 0;
 };
+// A change made to the pack's image before it is drawn (button prompt pages: the controller's glyphs).
+// run() has all it needs and may be called on any thread; it returns the new image, or nullptr when the
+// pack's image cannot be used, or not now (noMemory, else left alone). key: another key, another result
+// (0: no change, run is empty).
+struct Edit {
+    u32 key = 0;
+    std::function<std::shared_ptr<const Image>(const Image&, bool& noMemory)> run;
+};
 // The pack's image for a texture (nullptr: none, or the file could not be used: logged once), read
 // here and now if it is not in the cache.
 std::shared_ptr<const Image> find(const Name& n);
@@ -114,6 +123,16 @@ void collect_names(std::vector<Named>& out);
 std::shared_ptr<const Image> cached(const std::string& key);
 // A texture was drawn with this file in this run: likely to be drawn again where it is offered.
 bool drawn(const std::string& key);
+// An edit of an image by a worker: the results since the last call come from collect_edited with the id
+// given here (nullptr: the edit cannot use the image, or with noMemory there was no memory for it, not
+// even with the cached images dropped: another time it may work).
+void edit_later(u32 id, std::shared_ptr<const Image> image, const Edit& edit);
+struct Edited {
+    u32 id;
+    std::shared_ptr<const Image> image;
+    bool noMemory;
+};
+void collect_edited(std::vector<Edited>& out);
 // A texture is drawn with this image (its size and number of levels) from now on, for the counts and
 // the log, after it was drawn with the original pixels for `waited` frames.
 void note_used(const std::string& key, int width, int height, int levels, u32 waited);

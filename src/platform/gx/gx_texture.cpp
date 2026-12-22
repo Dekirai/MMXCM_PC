@@ -13,6 +13,7 @@
 #include <chrono>
 #include <cmath>
 #include <map>
+#include <new>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -48,9 +49,9 @@ struct Entry {
     bool hdArbitrary = false;
     bool packPending = false;  // the pack's image is still read (gx_texstream.h): the original until then
     // HD font (gx_hdfont.h): the glyph cell size when the image is a font page (0: none), the
-    // factor asked for when the texture was last built (hdfont::scale(), kept whether the page was
-    // rebuilt or not: a texture pack's image, a page build() refuses) and the factor its texture
-    // was rebuilt at (0: the original pixels or the pack's)
+    // hdfont::key() the texture was last built for (kept whether the page was rebuilt or not: a
+    // texture pack's image, a page build() refuses) and the factor its texture was rebuilt at (0: the
+    // original pixels or the pack's)
     u8 fontCell = 0;
     u8 hdFontKey = 0;
     u8 hdFont = 0;
@@ -373,6 +374,46 @@ texture_pack::Source pack_source(const TexObjData& t, const u8* lut) {
             t.minFilter >= 2};
 }
 
+// A button prompt page drawn with another controller's prompts, on a texture pack's image of it
+// (glyphs::pack_patch): the change to make to that image. It holds copies of all it needs, as a worker
+// makes it (gx_texstream.h). No run: the page keeps glyphs::patch's image.
+texture_pack::Edit prompts_edit(const TexObjData& t, const TlutObjData* tl) {
+    glyphs::PackPatch patch = glyphs::pack_patch(t.image, t.width, t.height);
+    if (!patch) return {};
+    const texture_pack::Source source = pack_source(t, tl ? tl->lut : nullptr);
+    std::vector<u8> texels(t.image, t.image + source.byteSize), palette;
+    if (source.tlut) {
+        // (every entry a texel can name; none is read beyond the palette's own)
+        const u32 most = t.format == GX_TF_CI4 ? 32 : t.format == GX_TF_CI8 ? 512 : 32768;
+        palette.assign(source.tlut, source.tlut + std::min(tl->entries * 2u, most));
+        palette.resize(most);
+    }
+    texture_pack::Edit edit;
+    edit.key = glyphs::key();
+    edit.run = [patch = std::move(patch), texels = std::move(texels), palette = std::move(palette), w = t.width,
+                h = t.height, format = t.format,
+                tlutFormat = tl ? tl->format : 0](const texture_pack::Image& hd,
+                                                  bool& noMemory) -> std::shared_ptr<const texture_pack::Image> {
+        try {
+            std::vector<u32> pixels;
+            decode(texels.data(), format, w, h, palette.empty() ? nullptr : palette.data(), tlutFormat, pixels);
+            auto out = std::make_shared<texture_pack::Image>();
+            out->levels.emplace_back();  // (the pages have no mip levels)
+            int scale = 1;
+            if (!patch(pixels, hd.levels[0].data(), hd.width, hd.height, out->levels[0], scale)) return nullptr;
+            out->width = w * scale;
+            out->height = h * scale;
+            out->bytes = out->levels[0].size() * 4;
+            return out;
+        } catch (const std::bad_alloc&) {
+            log_warn("button prompts: no memory to draw them on a texture pack's page");
+            noMemory = true;
+            return nullptr;
+        }
+    };
+    return edit;
+}
+
 GLint wrap_mode(int w) {
     switch (w) {
     case 0: return GL_CLAMP_TO_EDGE;
@@ -416,7 +457,8 @@ GLuint texture_get(int map) {
             if (tl && (tl->lut != e.tlut || fnv(tl->lut, tl->entries * 2u, 4) != e.tlutHash)) rebuild = true;
         }
         // a button prompt page built for other prompts (never with the GameCube set: key 0)
-        if (!rebuild && e.glyphPage && e.glyphKey != glyphs::key()) rebuild = true;
+        const bool otherPrompts = !rebuild && e.glyphPage && e.glyphKey != glyphs::key();
+        if (otherPrompts) rebuild = true;
         // a texture pack or dumping was switched (texture_pack.h; stays 0 while both are off)
         if (!rebuild && e.packGen != texture_pack::generation()) rebuild = true;
         // the pack's image was read meanwhile (or cannot be used: built without it)
@@ -427,7 +469,7 @@ GLuint texture_get(int map) {
             else if (state == texstream::State::kNone) rebuild = true;
         }
         // a font page whose HD font setting or internal resolution changed (stays 0 while it is off)
-        if (!rebuild && e.fontCell && e.hdFontKey != hdfont::scale()) rebuild = true;
+        if (!rebuild && e.fontCell && e.hdFontKey != hdfont::key()) rebuild = true;
         if (rebuild) {
             perf::Scope zone(perf::kTexUpload);
             perf::count(perf::kTexUploads);
@@ -456,14 +498,16 @@ GLuint texture_get(int map) {
             // HD font: a font page (no mip levels) is rebuilt at the internal resolution while it is on
             const bool wasHdFont = e.hdFont != 0;
             e.fontCell = static_cast<u8>(hdfont::cell_of(texture_name(t.image)));
-            e.hdFontKey = static_cast<u8>(hdfont::scale());
+            e.hdFontKey = static_cast<u8>(hdfont::key());
             e.hdFont = 0;
             int fontScale = e.fontCell && maxLevel == 0 ? hdfont::scale() : 0;
             // HD texture packs and dumping (texture_pack.h): the texture's name in Dolphin's format and
             // the pack's image for it. A button prompt page drawn with another controller's prompts
-            // keeps the patched page (glyphs::patch); with the game's own GameCube prompts the pack
-            // image wins. Neither is looked at while both are off.
+            // gets them on the pack's image (prompts_edit); where that cannot be (the diagrams that
+            // are drawn anew, an image that is no whole multiple of the page) it keeps the game's
+            // patched page (glyphs::patch). Neither is looked at while both are off.
             e.packGen = texture_pack::generation();
+            const f32 shownScale = e.hdScale;
             e.hdScale = 0.0f;
             e.packPending = false;
             std::shared_ptr<const texture_pack::Image> hd;
@@ -474,28 +518,46 @@ GLuint texture_get(int map) {
                 const texture_pack::Source source = pack_source(t, tl ? tl->lut : nullptr);
                 if (!texstream::name_of(t.image, source, e.hash, e.tlutHash, packName))
                     packName = texture_pack::name(source);
-                const bool prompts = e.glyphPage && e.glyphKey != 0;
-                if (!prompts && texture_pack::async()) {
-                    const texstream::State state = texstream::want(t.image, packName, mip, hdReady);
+                if (e.fontCell) hdfont::note_pack_page(texture_name(t.image), packName);
+                // (hd_font=over_pack: the HD font's pages are not the pack's)
+                bool ask = !(fontScale && hdfont::over_pack());
+                texture_pack::Edit edit;
+                std::string file;
+                if (e.glyphPage && e.glyphKey != 0 &&
+                    texture_pack::lookup(packName, file) != texture_pack::Lookup::kNone) {
+                    if (maxLevel == 0) edit = prompts_edit(t, tl);
+                    ask = edit.run != nullptr;
+                }
+                if (!ask) {
+                    texstream::forget(t.image, 1);  // (asked for before a setting or the prompts changed)
+                } else if (texture_pack::async()) {
+                    const texstream::State state = texstream::want(t.image, packName, mip, edit, hdReady);
                     hdDone = state == texstream::State::kReady;
                     e.packPending = state == texstream::State::kPending;
                     if (e.packPending) fontScale = 0;  // (the pack's page is on its way)
                     glBindTexture(GL_TEXTURE_2D, e.texture);
-                } else if (!prompts) {
+                } else {
                     hd = texture_pack::find(packName);
+                    bool noMemory = false;  // (then the game's page until the texture is built again)
+                    if (hd && edit.run) hd = edit.run(*hd, noMemory);
                 }
                 dump = texture_pack::dumping();
             }
             const bool replaced = hd || hdDone;
+            // (only the prompts changed: the pack's page with the old ones stays until the new one is
+            // there, a frame or two, instead of the game's page flashing up between them)
+            const bool stays = e.packPending && otherPrompts && shownScale != 0.0f;
+            if (stays) e.hdScale = shownScale;
+            const bool build = !replaced && !stays;
             // (a page prepared while loading that is not used: the pack's image wins, or no HD font now)
             if (e.fontCell && (replaced || !fontScale)) hdfont::forget(t.image, 1);
             const u8* level = t.image;
             int lw = t.width, lh = t.height;
             // (with a pack image the original levels are only decoded for the dump)
-            for (int l = 0; l <= maxLevel && (!replaced || dump); ++l) {
+            for (int l = 0; l <= maxLevel && (build || dump); ++l) {
                 decode(level, t.format, lw, lh, tl ? tl->lut : nullptr, tl ? tl->format : 0, pixels);
                 if (dump) texture_pack::dump(packName, l, pixels.data(), lw, lh);
-                if (!replaced && fontScale) {
+                if (build && fontScale) {
                     std::vector<u8> font;
                     const auto start = std::chrono::steady_clock::now();
                     // (built in the background while the archive loaded, hdfont::prepare; else here)
@@ -525,7 +587,7 @@ GLuint texture_get(int map) {
                         break;
                     }
                 }
-                if (!replaced) {
+                if (build) {
                     // (the pages have no mip levels; patched, the image is uploaded `scale` times larger)
                     std::vector<u32> patched;
                     int scale = 1;
@@ -766,11 +828,15 @@ void gx_prepare_texture(const void* image, int format, int width, int height, co
 }
 
 bool gx_prefetch_texture(const GXTexObj* obj, const GXTlutObj* tlut) {
-    if (!texture_pack::async()) return false;
+    if (!texture_pack::active()) return false;
     TexObjData t;
     std::memcpy(&t, obj, sizeof(t));
-    // (a button prompt page drawn with another controller's prompts keeps the game's image)
-    if (!t.image || (glyphs::tagged(t.image) && glyphs::key() != 0)) return false;
+    if (!t.image) return false;
+    // (whether the HD font has to rebuild its pages is asked here and now, also when the pack's files
+    // are read where they are drawn: a page the pack replaces is not built)
+    const char* const page = gxi::texture_name(t.image);
+    const bool font = hdfont::scale() && hdfont::cell_of(page);
+    if (font ? hdfont::over_pack() : !texture_pack::async()) return false;
     TlutObjData tl{};
     if (tlut) std::memcpy(&tl, tlut, sizeof(tl));
     texstream::Offer o;
@@ -779,8 +845,19 @@ bool gx_prefetch_texture(const GXTexObj* obj, const GXTlutObj* tlut) {
     o.hash = data_hash(t.image, o.source.byteSize);
     o.tlutHash = tl.lut ? fnv(tl.lut, tl.entries * 2u, 4) : 0;
     o.mip = t.mipmap && t.maxLod > 0.0f;
-    // (whether the HD font has to rebuild its pages is asked now)
-    return texstream::offer(t.image, o, hdfont::scale() && hdfont::cell_of(gxi::texture_name(t.image)));
+    const bool prompts = glyphs::tagged(t.image) && glyphs::key() != 0;
+    if (font || prompts) {
+        o.name = texture_pack::name(o.source);
+        std::string file;
+        const bool has = texture_pack::lookup(o.name, file) != texture_pack::Lookup::kNone;
+        if (font) hdfont::note_pack_page(page, o.name);
+        if (!texture_pack::async()) return has;
+        if (prompts && has) {
+            if (!o.mip) o.edit = prompts_edit(t, tlut ? &tl : nullptr);
+            if (!o.edit.run) return false;  // (the page keeps the game's image)
+        }
+    }
+    return texstream::offer(t.image, std::move(o));
 }
 
 void gx_set_anisotropy(int level) {
