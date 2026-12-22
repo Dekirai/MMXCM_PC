@@ -810,11 +810,13 @@ void draw_gameplay() {
     if (begin_options("speed")) {
         const char* battleTip = "The game runs this much faster while a battle is on screen, from the encounter to the "
                                 "end of the results screen; the sound plays faster too. The battle itself plays as at "
-                                "1x, only quicker. Action Triggers and Final Strikes run at 1x, so their timing stays "
-                                "the original one; holding a direction in a battle menu repeats faster. 2x and 3x need "
-                                "a fast CPU: a slower PC runs the battle as fast as it can (the picture stays smooth, "
-                                "the sound follows the speed reached). With the fast-forward key held the speeds "
-                                "multiply.";
+                                "1x, only quicker. The timed presses of Action Triggers and Final Strikes run at 1x "
+                                "(from half a second before them), so their timing stays the original one; the rest of "
+                                "their scenes is quicker, and holding a direction in a battle menu repeats faster. "
+                                "2x and 3x need a fast CPU, which VSync does not hold back: a slower PC runs the "
+                                "battle as fast as it can (with VSync it may show fewer pictures; the sound follows "
+                                "the speed reached), and mmxcm.log names the reasons. With the fast-forward key held the "
+                                "speeds multiply.";
         row("Battle speed", battleTip);
         static const char* const battleSpeeds[] = {"1x (original)", "1.5x", "2x", "3x"};
         static const int percents[] = {100, 150, 200, 300};

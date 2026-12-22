@@ -10,7 +10,10 @@ enum class Battle {
     OnScreen,  // a battle is on screen
     // ... and the player's timing counts: an Action Trigger (the acting character's
     // pl00_act_trg..pl09_act_trg task: its press windows, gauges and roulettes count frames) or a
-    // Final Strike (the b_final_strike task: the frames left for the attack presses)
+    // Final Strike (the b_final_strike task: the frames left for the attack presses) reads the
+    // player's presses, as input_phase, or is about to: the last half second before them counts too
+    // (the "Go" of the mini games, the end of the camera's move), and the Final Strike's question with
+    // its 3 seconds to choose and accept. Not the rest of the intro and not the attack after the presses.
     TimedInput,
 };
 
