@@ -2402,7 +2402,11 @@ int main(int argc, char** argv) {
         else if (a == "--shader-cache") optionSwitches.emplace_back("shader_cache", "1");
         else if (a == "--texture-pack-async") optionSwitches.emplace_back("texture_pack_async", "1");
         else if (a == "--texture-dump") optionSwitches.emplace_back("texture_dump", "1");
-        else if (a == "--hd-font") optionSwitches.emplace_back("hd_font", "on");
+        else if (a == "--hd-font") {
+            // (over_pack may follow)
+            const bool value = i + 1 < argc && std::strncmp(argv[i + 1], "--", 2) != 0;
+            optionSwitches.emplace_back("hd_font", value ? next() : "on");
+        }
         else if (a == "--test-photo") {
             // F:FILE (photo_mode.cpp)
             const std::string v = next();

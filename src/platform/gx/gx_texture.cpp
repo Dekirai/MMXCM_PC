@@ -48,9 +48,9 @@ struct Entry {
     bool hdArbitrary = false;
     bool packPending = false;  // the pack's image is still read (gx_texstream.h): the original until then
     // HD font (gx_hdfont.h): the glyph cell size when the image is a font page (0: none), the
-    // factor asked for when the texture was last built (hdfont::scale(), kept whether the page was
-    // rebuilt or not: a texture pack's image, a page build() refuses) and the factor its texture
-    // was rebuilt at (0: the original pixels or the pack's)
+    // hdfont::key() the texture was last built for (kept whether the page was rebuilt or not: a
+    // texture pack's image, a page build() refuses) and the factor its texture was rebuilt at (0: the
+    // original pixels or the pack's)
     u8 fontCell = 0;
     u8 hdFontKey = 0;
     u8 hdFont = 0;
@@ -427,7 +427,7 @@ GLuint texture_get(int map) {
             else if (state == texstream::State::kNone) rebuild = true;
         }
         // a font page whose HD font setting or internal resolution changed (stays 0 while it is off)
-        if (!rebuild && e.fontCell && e.hdFontKey != hdfont::scale()) rebuild = true;
+        if (!rebuild && e.fontCell && e.hdFontKey != hdfont::key()) rebuild = true;
         if (rebuild) {
             perf::Scope zone(perf::kTexUpload);
             perf::count(perf::kTexUploads);
@@ -456,7 +456,7 @@ GLuint texture_get(int map) {
             // HD font: a font page (no mip levels) is rebuilt at the internal resolution while it is on
             const bool wasHdFont = e.hdFont != 0;
             e.fontCell = static_cast<u8>(hdfont::cell_of(texture_name(t.image)));
-            e.hdFontKey = static_cast<u8>(hdfont::scale());
+            e.hdFontKey = static_cast<u8>(hdfont::key());
             e.hdFont = 0;
             int fontScale = e.fontCell && maxLevel == 0 ? hdfont::scale() : 0;
             // HD texture packs and dumping (texture_pack.h): the texture's name in Dolphin's format and
@@ -474,14 +474,18 @@ GLuint texture_get(int map) {
                 const texture_pack::Source source = pack_source(t, tl ? tl->lut : nullptr);
                 if (!texstream::name_of(t.image, source, e.hash, e.tlutHash, packName))
                     packName = texture_pack::name(source);
-                const bool prompts = e.glyphPage && e.glyphKey != 0;
-                if (!prompts && texture_pack::async()) {
+                if (e.fontCell) hdfont::note_pack_page(texture_name(t.image), packName);
+                // (hd_font=over_pack: the HD font's pages are not the pack's)
+                const bool ask = !(e.glyphPage && e.glyphKey != 0) && !(fontScale && hdfont::over_pack());
+                if (!ask) {
+                    texstream::forget(t.image, 1);  // (asked for before a setting or the prompts changed)
+                } else if (texture_pack::async()) {
                     const texstream::State state = texstream::want(t.image, packName, mip, hdReady);
                     hdDone = state == texstream::State::kReady;
                     e.packPending = state == texstream::State::kPending;
                     if (e.packPending) fontScale = 0;  // (the pack's page is on its way)
                     glBindTexture(GL_TEXTURE_2D, e.texture);
-                } else if (!prompts) {
+                } else {
                     hd = texture_pack::find(packName);
                 }
                 dump = texture_pack::dumping();
@@ -766,11 +770,16 @@ void gx_prepare_texture(const void* image, int format, int width, int height, co
 }
 
 bool gx_prefetch_texture(const GXTexObj* obj, const GXTlutObj* tlut) {
-    if (!texture_pack::async()) return false;
+    if (!texture_pack::active()) return false;
     TexObjData t;
     std::memcpy(&t, obj, sizeof(t));
     // (a button prompt page drawn with another controller's prompts keeps the game's image)
     if (!t.image || (glyphs::tagged(t.image) && glyphs::key() != 0)) return false;
+    // (whether the HD font has to rebuild its pages is asked here and now, also when the pack's files
+    // are read where they are drawn: a page the pack replaces is not built)
+    const char* const page = gxi::texture_name(t.image);
+    const bool font = hdfont::scale() && hdfont::cell_of(page);
+    if (font ? hdfont::over_pack() : !texture_pack::async()) return false;
     TlutObjData tl{};
     if (tlut) std::memcpy(&tl, tlut, sizeof(tl));
     texstream::Offer o;
@@ -779,8 +788,13 @@ bool gx_prefetch_texture(const GXTexObj* obj, const GXTlutObj* tlut) {
     o.hash = data_hash(t.image, o.source.byteSize);
     o.tlutHash = tl.lut ? fnv(tl.lut, tl.entries * 2u, 4) : 0;
     o.mip = t.mipmap && t.maxLod > 0.0f;
-    // (whether the HD font has to rebuild its pages is asked now)
-    return texstream::offer(t.image, o, hdfont::scale() && hdfont::cell_of(gxi::texture_name(t.image)));
+    if (font) {
+        const texture_pack::Name name = texture_pack::name(o.source);
+        std::string file;
+        hdfont::note_pack_page(page, name);
+        if (!texture_pack::async()) return texture_pack::lookup(name, file) != texture_pack::Lookup::kNone;
+    }
+    return texstream::offer(t.image, o, font);
 }
 
 void gx_set_anisotropy(int level) {

@@ -591,9 +591,17 @@ smooth). The draws are unchanged (same quads, texture coordinates, colours,
 blending, the same number of draws: `--perf-log` counts are identical), so
 positions, sizes and spacing are the game's. The button prompt pages
 (`icon24` and the help pages, `gx_glyphs`) are no font pages and keep their
-path; a texture pack image for a font page wins; dumping writes the original
+path. A texture pack image for a font page wins (`hd_font=on`), and the page
+is then neither prepared nor built: `gx_prefetch_texture` looks up the name
+of a font page at the archive's load, also when the pack's files are read
+where they are drawn. With `hd_font=over_pack` (`hdfont::over_pack`, only
+while `scale()` is set) the pack is not asked for font pages. The log says
+once per page which of the two is shown (`note_pack_page`), and the settings
+menu shows a note while the pack's font wins (`pack_has_font`). Dumping
+writes the original
 pixels. A page is rebuilt when the setting or the internal resolution
-changes: `Entry::hdFontKey` keeps the factor asked for at the last upload
+changes: `Entry::hdFontKey` keeps the state asked for at the last upload
+(`hdfont::key`: the factor and `over_pack`)
 whether the page was rebuilt or not (a pack image, a page `build` refuses),
 so those are not uploaded again every draw; `Entry::hdFont` the factor it was
 rebuilt at (filter, swizzle). The build itself (`mj01e` about 15 ms at 2x,

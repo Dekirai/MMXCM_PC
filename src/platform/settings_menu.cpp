@@ -3,6 +3,7 @@
 // (a chosen internal resolution also when the menu closes); every other option applies as it is
 // changed. Changed keys are saved when the menu closes.
 #include "common/log.h"
+#include "platform/gx/gx_hdfont.h"
 #include "platform/gx/gx_present.h"
 #include "platform/cheats.h"
 #include "platform/dispatch.h"
@@ -536,13 +537,19 @@ void draw_picture() {
 
     const char* fontTip = "The game's own font redrawn at the internal resolution: text stays sharp at 2x and "
                           "above instead of showing the font's large pixels. The letters, their colours, outline, "
-                          "sizes and spacing stay the same. Off is the console's font.";
+                          "sizes and spacing stay the same. Off is the console's font. A texture pack with a font of "
+                          "its own wins, unless the third choice puts the HD font over it.";
     row("HD font", fontTip);
-    if (ImGui::Checkbox("##hdfont", &c.hdFont)) {
+    static const char* const fonts[] = {"Off", "On", "On, over a pack's font"};
+    if (combo("##hdfont", c.hdFont, fonts, 3, fontTip)) {
         gx_set_hd_font(c.hdFont);
         settings::changed("hd_font");
     }
-    tip(fontTip);
+    if (hdfont::pack_has_font() && !hdfont::over_pack()) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("The texture pack has its own font: that one is shown.");
+        ImGui::PopTextWrapPos();
+    }
 
     const char* flickerTip = "The console's vertical filter on the picture: softer, like on a TV.";
     row("Console display filter", flickerTip);

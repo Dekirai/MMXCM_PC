@@ -7,9 +7,13 @@
 // texture coordinates); only the texels behind them are finer. Nothing else is changed: the
 // button prompt pages (gx_glyphs) and every other texture keep their path, and with the setting
 // off (automated runs unless --hd-font) the font pages are uploaded exactly as before.
+// A texture pack's image for a font page (texture_pack.h) wins over the HD font, and the page is then
+// not rebuilt; with hd_font=over_pack it is the other way round while the internal resolution is above
+// 1x: the pack is not asked for the font pages.
 #pragma once
 
 #include "common/types.h"
+#include "platform/texture_pack.h"
 
 #include <vector>
 
@@ -21,6 +25,15 @@ int cell_of(const char* name);
 // The factor font pages are to be built at now: 0 while hd_font is off or the internal resolution
 // is 1x, else the internal resolution factor.
 int scale();
+// The HD font comes before a texture pack's font pages now (hd_font=over_pack, and scale() is not 0).
+bool over_pack();
+// Changes when a font page's texture must be built again: scale() and over_pack().
+int key();
+// texture_get and gx_prefetch_texture found a font page's name in texture packs; the log says once
+// which font is shown when the pack has an image for it. pack_has_font: the pack read now has one for
+// a font page named so far (the settings menu's note).
+void note_pack_page(const char* page, const texture_pack::Name& name);
+bool pack_has_font();
 // Rebuilds a font page's decoded level 0 (w x h RGBA, rows top-down) `scale` times larger, as
 // intensity and alpha bytes per texel (uploaded as RG8 shown as I, I, I, A). False and nothing
 // written when the page is not made of the expected colours (transparent, at most one

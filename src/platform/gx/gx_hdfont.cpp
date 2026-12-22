@@ -12,10 +12,14 @@
 #include <future>
 #include <map>
 #include <memory>
+#include <set>
+#include <string>
 
 namespace {
 
-bool g_on = false;
+int g_mode = 0;  // hd_font: 0 off, 1 on, 2 over_pack
+std::map<std::string, texture_pack::Name> g_packNames;  // the font pages' names in texture packs
+std::set<std::string> g_noted;                          // what note_pack_page logged
 
 // The pages prepare() builds in the background (only the main thread touches the map).
 struct Built {
@@ -110,7 +114,7 @@ void coverage(const std::vector<float>& f, int n, std::vector<float>& out) {
 
 }  // namespace
 
-void gx_set_hd_font(bool on) { g_on = on; }
+void gx_set_hd_font(int mode) { g_mode = mode; }
 
 namespace hdfont {
 
@@ -123,7 +127,31 @@ int cell_of(const char* name) {
 
 int scale() {
     const int s = gxi::efb_scale();
-    return g_on && s > 1 ? s : 0;
+    return g_mode && s > 1 ? s : 0;
+}
+
+bool over_pack() { return g_mode == 2 && scale() != 0; }
+
+int key() { return scale() | (over_pack() ? 0x80 : 0); }
+
+void note_pack_page(const char* page, const texture_pack::Name& name) {
+    g_packNames[page] = name;
+    std::string file;
+    if (texture_pack::lookup(name, file) == texture_pack::Lookup::kNone) return;
+    const bool ours = over_pack();
+    if (!g_noted.insert(std::string(page) + (ours ? " HD" : " pack")).second) return;
+    if (ours)
+        log_info("HD font: used for %s instead of the texture pack's page %s (hd_font=over_pack)", page, file.c_str());
+    else
+        log_info("HD font: the texture pack has its own page for %s (%s): that one is shown%s", page, file.c_str(),
+                 scale() ? " (hd_font=over_pack would show the HD font)" : "");
+}
+
+bool pack_has_font() {
+    std::string file;
+    return std::any_of(g_packNames.begin(), g_packNames.end(), [&](const auto& p) {
+        return texture_pack::lookup(p.second, file) != texture_pack::Lookup::kNone;
+    });
 }
 
 bool build(const std::vector<u32>& pixels, int w, int h, int cell, int scale, std::vector<u8>& out) {
