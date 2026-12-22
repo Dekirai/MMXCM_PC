@@ -263,6 +263,7 @@ struct HostConfig {
     int interpShotSteps = 0;
     std::string interpLog;
     bool interpClock = false;    // --interp-clock: with VSync, too, the pictures go by the game's clock (refresh_pacing.h)
+    bool testEarlyInput = false; // --test-early-input: the controller is read before the wait for the next frame only
     int testVsync = 0;           // --test-vsync N: vsync=N in an automated run
     int testFfFrom = -1;         // --test-ff F0:F1: the fast-forward key held for frames F0..F1
     int testFfTo = -1;

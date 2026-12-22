@@ -168,6 +168,18 @@ uploads to ARAM (246 CPU cycles per 32 bytes), where the CPU busy-waits:
 (comparison runs) boots in PAL 50 Hz like the console: fields follow the
 TV mode of the game's `VIConfigure` calls until the EuRGB60 question.
 
+A frame takes a few ms and the wait for the next one is the rest of the 16.7 ms,
+so the controller is read at the end of that wait (`let_go` in `host.cpp`), not
+only before it: `pump_events` runs a second time, with everything that belongs to
+it (the device in use, the hotkeys, the inputs masked for the menu), and
+`game_paused` stops the game there as it does before the wait. It is still the
+boundary between two frames, nothing of the emulated machine runs meanwhile. On
+the development PC the input a frame uses was 16.7 ms old when the frame was done
+and is 2.4 ms old now; with frame interpolation at 144 Hz it was 32 ms old on the
+display and is 20 ms old. The first reading stays: the autosave, photo mode and
+the pause act on it before the wait, and without a wait (`--turbo`, a slow PC)
+there is no second one. `--test-early-input` leaves it out for comparisons.
+
 ## Graphics
 
 `src/platform/gx` implements the subset of GX the game uses on OpenGL:

@@ -1766,6 +1766,30 @@ void host_fatal(const char* fmt, ...) {
     std::exit(1);
 }
 
+namespace {
+
+// The wait is over: the game computes its next frame, which its clock had set for g_nextFrame. The controller
+// read before the wait is most of a frame old by now, so it is read again, with everything that belongs to it
+// (the device in use, the hotkeys, the inputs masked for the menu): what the player pressed during the wait is
+// in this frame. The menu, the pause key or a lost focus stop the game here as they do before the wait.
+void let_go(u64 period) {
+    g_letGo = SDL_GetPerformanceCounter();
+    if (g_letGo - g_inputRead > SDL_GetPerformanceFrequency() / 1000 && !g_config.testEarlyInput) {
+        perf::phase(perf::kHost);
+        pump_events();
+        g_inputRead = SDL_GetPerformanceCounter();
+        if (game_paused()) {
+            pause_loop();
+            g_letGo = g_inputRead = g_nextFrame = SDL_GetPerformanceCounter();
+        }
+    }
+    g_interpRelease = g_nextFrame;
+    g_nextFrame += period;
+    perf::frame_end(g_frames);
+}
+
+}  // namespace
+
 void host_frame() {
     crash_note_frame();
     if (g_testDisplay.on()) {
@@ -1993,10 +2017,7 @@ void host_frame() {
         if (g_refreshPacing.update(static_cast<double>(now), static_cast<double>(freq) / g_displayHz, g_swapInterval != 0,
                                    g_waitRun >= 8) &&
             refresh_pictures()) {
-            g_letGo = SDL_GetPerformanceCounter();
-            g_interpRelease = g_nextFrame;
-            g_nextFrame += period;
-            perf::frame_end(g_frames);
+            let_go(period);
             return;
         }
         now = SDL_GetPerformanceCounter();
@@ -2034,10 +2055,7 @@ void host_frame() {
         if (remain * 1000 / freq > 2) SDL_Delay(static_cast<u32>(remain * 1000 / freq - 1));
         now = SDL_GetPerformanceCounter();
     }
-    g_letGo = now;
-    g_interpRelease = g_nextFrame;
-    g_nextFrame += period;
-    perf::frame_end(g_frames);
+    let_go(period);
 }
 
 static bool validate_root(const std::filesystem::path& root, std::string& error) {
@@ -2551,6 +2569,7 @@ int main(int argc, char** argv) {
             g_testDisplay.parse(next().c_str());
         }
         else if (a == "--interp-clock") g_config.interpClock = true;
+        else if (a == "--test-early-input") g_config.testEarlyInput = true;
         else if (a == "--test-vsync") g_config.testVsync = std::atoi(next().c_str());
         // test switches for the controller detection and the button prompts (input.cpp)
         else if (a == "--glyphs") g_config.glyphs = next();
