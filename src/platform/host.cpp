@@ -125,7 +125,7 @@ u64 frame_work() {
 // When the controller was read last, and for the newest frame and the one before (--interp-log).
 u64 g_inputRead = 0, g_inputFrame = 0, g_inputBefore = 0;
 RefreshPacing g_refreshPacing;  // with VSync: a picture for each refresh of the display (refresh_pictures)
-int g_waitRun = 0;              // the last pictures in a row that took 1 ms and more, as those that wait do
+int g_waitRun = 0;              // the last pictures in a row whose swap took 1 ms and more, as one that waits does
 // automated runs: the pictures shown, summed up every 2 seconds in the log (interp_note)
 struct InterpWindow {
     u64 since = 0, last = 0;
@@ -334,10 +334,12 @@ double display_hz() {
     return mode && mode->refresh_rate > 0.0f ? mode->refresh_rate : 60.0;
 }
 
-// Some drivers return from the swap at once and wait in the drawing after it: waits here instead, for the
-// picture that was swapped, so that the end of the wait is known (refresh_pacing.h).
+// Waits for the graphics card to be done with the swap. Some drivers return from it at once and wait in the
+// drawing after it, others take pictures in advance and wait when they have two or three, each of which is a
+// refresh of latency: so the end of the wait is known, and the next picture is the only one on its way
+// (refresh_pacing.h).
 void finish_swap() {
-    if (g_testDisplay.on()) g_testDisplay.before_drawing();
+    if (g_testDisplay.on()) g_testDisplay.finish();
     if (!gl.FenceSync || !gl.ClientWaitSync || !gl.DeleteSync) return;
     const GLsync fence = gl.FenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.ClientWaitSync(fence, GL_SYNC_FLUSH_COMMANDS_BIT, 50000000);  // (50 ms at most)
@@ -369,7 +371,7 @@ void present_window(bool gbaWindow = true) {
         g_swapStart = SDL_GetPerformanceCounter();
         SDL_GL_SwapWindow(g_window);
         g_swapShown = g_testDisplay.on() ? g_testDisplay.swapped(g_swapInterval) : 0;
-        if (g_refreshPacing.active() && to_ms(SDL_GetPerformanceCounter() - g_swapStart) < 0.25) finish_swap();
+        if (g_refreshPacing.active()) finish_swap();
         g_swapEnd = SDL_GetPerformanceCounter();
         g_pictures.shown(to_ms(drawn), to_ms(g_swapStart), to_ms(g_swapEnd));
     }
@@ -622,6 +624,7 @@ bool app_focused() { return g_focused || gba::window_focused(); }
 // only (over the radar window the cursor stays visible).
 void focus_changed(bool focused) {
     g_focused = focused;
+    if (focused) g_refreshPacing.forget();
     g_mouseMoved = SDL_GetTicks();
     // (a held fast-forward key can miss its release while another program has the focus; a focus
     // moving between the game's and the radar's window does not end it here, but SDL releases every
@@ -1019,7 +1022,7 @@ void interp_present(u64 now) {
     // (shows: the time on the game frames' time line the picture shows, the newest frame's release plus
     // the blend position times its frame time; 0: a frame that is held)
     alpha = std::clamp(alpha, 0.0, 1.0);
-    g_waitRun = to_ms(shownAt - start) > 1.0 ? g_waitRun + 1 : 0;
+    g_waitRun = to_ms(g_swapEnd - g_swapStart) > 1.0 ? g_waitRun + 1 : 0;
     note_picture(alpha, blended,
                  g_interpFrom && g_interpSpan ? static_cast<double>(g_interpFrom) + alpha * static_cast<double>(g_interpSpan) : 0.0);
 }
@@ -1027,13 +1030,11 @@ void interp_present(u64 now) {
 // With pictures that wait for the display: the ones for each of its refreshes until the game is to be let go
 // (refresh_pacing.h). False: they do not wait for it, and the game's clock paces them.
 bool refresh_pictures() {
-    bool first = true;
     do {
         const u64 drawn = SDL_GetPerformanceCounter();
         interp_present(static_cast<u64>(g_refreshPacing.shows()));
-        if (!g_refreshPacing.shown(static_cast<double>(drawn), static_cast<double>(g_swapStart), static_cast<double>(g_swapEnd), first))
+        if (!g_refreshPacing.shown(static_cast<double>(drawn), static_cast<double>(g_swapStart), static_cast<double>(g_swapEnd)))
             return false;
-        first = false;
     } while (g_refreshPacing.shows() < static_cast<double>(g_nextFrame));
     return true;
 }
@@ -1760,6 +1761,7 @@ void host_fatal(const char* fmt, ...) {
     std::vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
     log_error("%s", buf);
+    picture_log::write();
     crash_watch_frames(false);  // the message box waits for the player
     if (!g_config.hidden) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MMXCM_PC", buf, g_window);
     shutdown();
