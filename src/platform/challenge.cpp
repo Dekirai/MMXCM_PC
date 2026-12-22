@@ -5,12 +5,12 @@
 #include "platform/challenge.h"
 
 #include "common/log.h"
+#include "game/game.h"
 #include "platform/bossrush.h"
 #include "platform/cheats.h"
 #include "platform/difficulty.h"
 #include "platform/host.h"
 #include "platform/mini_json.h"
-#include "platform/quicksave.h"
 
 #include <algorithm>
 #include <bit>
@@ -270,7 +270,7 @@ int encounter_rate() { return blocks(kNoRandomBattles) ? 0 : host_config().encou
 bool rate_pending() { return g_ratePending && host_config().encounterRate < 100; }
 
 void frame() {
-    if (g_ratePending && quicksave::save_blocker().empty()) g_ratePending = false;  // (he walks: the menu is closed)
+    if (g_ratePending && !g_pauseCount) g_ratePending = false;  // (the field menu, which holds it at 2, is closed)
     if (!rules()) return;  // (a run with rules on: nothing else can earn a badge)
     if (cheats::active() && !(g_marks & kMarkCheat)) mark(kMarkCheat, "a cheat is on");
     if (!(g_marks & kMarkEasier))

@@ -69,8 +69,8 @@ void switch_off(Rule r);
 int battle_fighters();
 int encounter_rate();
 // No random battles was just switched off while encounter_rate is below 100: the rate counts against
-// the run from the first free step in the field on, so the field menu, whose row was locked until
-// then, can raise it before.
+// the run from the moment the field menu closes, so the menu, whose row was locked until then, can
+// raise it before.
 bool rate_pending();
 
 // The Challenges window's choice, taken by the next new game (new_game), then cleared.

@@ -2057,7 +2057,7 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 | No shop purchases (4) | `shop_buy_menu`: A on an article clears the "can buy" flag the stock count and zenny set (sound +36 = 3, as without the zenny); `shop_trade_menu` (the weapon trade-in, which costs the price difference): A takes the branch of its refusals (+36 = 3). `shop_sell_menu` stays |
 | No Force Metals (5) | `subwin_fm_menu`: A on a Force Metal of the list (one in stock or equipped) gives sound 3 instead of `sw_equip(w, 2)`; the empty row (`sw_equip_remove`) stays. `pl_add`: right before `pl_status_set`, after its end took the equipment from the stock, `challenge_on_join` puts the joining character's Force Metals (+192.., the starting values of Spider, Massimo, Marino and Zero's return have some) back into the stock list (`0x804A3328`: equipped -1, in stock +1, the slot -1), as `pl_del` does, and works the maximum life energy (+20) out again without them (`get_pl_max_le`: a block carried by New Game+ holds it with their bonus, and `pl_add`'s end fills the life energy up to it); at the start of a new game (`challenge_party_start`, after `ngplus::apply`) the same for the party, with life energy and its maximum from `b_get_status` as `subwin_fm_menu` sets them. The equipment sets page (`pause_ext_equip_manual.cpp`) leaves Force Metals off (shown grey, counted as missing) |
 | Solo battles (6) | `battle_party` (`party_options.cpp`) cuts the party to `challenge::battle_fighters()`: 1 with the rule, else the setting. What stays uncut there (battles 2, 10, 73, the boss rush, the debug battle menu) stays uncut |
-| No random battles (7) | `check_encount` (`field.cpp`) reads `challenge::encounter_rate()`: 0 with the rule, else the setting. The scripts start their battles themselves (`g_gameMode` 8), also the ones that take the battle from the area's encounter table (`script03`, `script05`) |
+| No random battles (7) | `check_encount` (`field.cpp`) reads `challenge::encounter_rate()`: 0 with the rule, else the setting. The scripts start their battles themselves (`g_gameMode` 8), also the ones that take the battle from the area's encounter table (`script03`, `script04`, `script05`, `script07` case 5, `script09` command 0x232) |
 
 Rules 6 and 7 never write `HostConfig` (so nothing gets into
 `settings.ini`): the two functions above give the value in force, and
@@ -2177,17 +2177,17 @@ the player asked for none at all, which costs the EXP, and the rule has its
 own badge. When the rule is switched off with the setting below 100,
 `challenge::rate_pending()` holds the mark back while the menu is open (its
 row was fixed until now, so the player could not have raised it): the page
-says "Set Encounters to 100 % now, or no badges.", and the first frame in
-which Mega Man X walks freely again (`quicksave::save_blocker()` empty), a
-clear or a load ends the respite; a setting still below 100 then marks the
-run. A New Game+ whose source save is in the achievements'
-`cheat_saves.txt` (`achievements::save_loaded`, called by `ngplus::apply`,
-returns the mark; `begin_new_game` then calls
-`challenge::mark(kMarkCheat, ...)`) starts marked: its levels, items and
-zenny come from that game. A marked run earns no badge; the mark
-lives with the run (cleared by `new_game` / `title`, set from the record by
-`loaded`, written into each record as its fifth field), so a save made after
-a cheat carries it, and a save made before it does not.
+says "Set Encounters to 100 % now, or no badges.", and the closing of the
+menu (`g_pauseCount` back at 0, also in places where the game cannot be
+saved, such as chapter 2's countdown), a clear or a load ends the respite;
+a setting still below 100 then marks the run. A New Game+ whose source
+save is in the achievements' `cheat_saves.txt`
+(`achievements::save_loaded`, called by `ngplus::apply`, returns the mark;
+`begin_new_game` then calls `challenge::mark(kMarkCheat, ...)`) starts
+marked: its levels, items and zenny come from that game. A marked run earns
+no badge; the mark lives with the run (cleared by `new_game` / `title`, set
+from the record by `loaded`, written into each record as its fifth field),
+so a save made after a cheat carries it, and a save made before it does not.
 `save/challenges/badges.json` (`mini_json`, through a temporary file)
 holds `{"version": 1, "badges": {"<id>": "YYYY-MM-DD HH:MM"}}` with the ids
 of `text()` plus `three-rules`; it is read on first use (the page, a clear),
