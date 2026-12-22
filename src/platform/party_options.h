@@ -22,7 +22,8 @@
 // (battle_in_fin), before the story adds anybody; the results screen, which can still run then, sees
 // the fighters only (PartyResults). A battle that ends any other way (the game is reset) gets the full
 // list back between two frames. Event battles that put members in front themselves (Zero in battles 2
-// and 73, Spider in battle 10) keep the game's lineup, and the boss rush ignores the option.
+// and 73, Spider in battle 10) keep the game's lineup, and the boss rush ignores the option. A
+// challenge run with the rule Solo battles (challenge.h) fights as at 1, whatever the option says.
 #pragma once
 
 #include "common/types.h"

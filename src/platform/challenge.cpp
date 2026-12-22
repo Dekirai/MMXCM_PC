@@ -10,6 +10,7 @@
 #include "platform/difficulty.h"
 #include "platform/host.h"
 #include "platform/mini_json.h"
+#include "platform/quicksave.h"
 
 #include <algorithm>
 #include <bit>
@@ -29,8 +30,8 @@ constexpr u32 kMasterSize = 0x1898;  // the master work area set_load_data copie
 constexpr s32 kCardSlots = 0x4000;   // the first slot's offset in "RockmanX CM"
 constexpr s32 kCardSlotSize = 0x2000;
 constexpr const char* kCardFile = "RockmanX CM";
-constexpr const char* kNames[kRules] = {"no-battle-items", "no-sub-tanks", "no-hyper-mode",
-                                        "no-escape",       "no-shopping",  "no-force-metals"};
+constexpr const char* kNames[kRules] = {"no-battle-items", "no-sub-tanks",    "no-hyper-mode", "no-escape",
+                                        "no-shopping",     "no-force-metals", "solo-battles",  "no-random-battles"};
 
 constexpr const char* kThreeRulesId = "three-rules";  // (the badge of kBadgeThreeRules in badges.json)
 constexpr u32 kAllMarks = kMarkCheat | kMarkEasier;
@@ -38,6 +39,7 @@ constexpr u32 kAllMarks = kMarkCheat | kMarkEasier;
 u32 g_rules = 0, g_broken = 0;  // the game in play
 u32 g_marks = 0;                // what keeps the game in play from earning badges (Mark)
 u32 g_chosen = 0;               // the Challenges window's choice for the next new game
+bool g_ratePending = false;     // rate_pending()
 
 struct SaveRecord {
     u64 hash = 0;
@@ -61,12 +63,14 @@ std::string mark_text(u32 m) {
 }
 
 // Why the settings are easier than Normal (null: they are not): weaker enemies (the rule of the boss
-// achievements), more EXP or zenny, fewer random encounters.
+// achievements), more EXP or zenny, fewer random encounters (No random battles makes the rate
+// meaningless, and right after it was switched off the player gets to raise it: rate_pending).
 const char* easier_reason() {
     if (!difficulty::fights_not_easier()) return "enemy life energy or damage below 100 %";
     if (difficulty::percent(difficulty::kExp) > 100) return "EXP above 100 %";
     if (difficulty::percent(difficulty::kZenny) > 100) return "zenny above 100 %";
-    if (host_config().encounterRate < 100) return "random encounters below 100 %";
+    if (host_config().encounterRate < 100 && !blocks(kNoRandomBattles) && !g_ratePending)
+        return "random encounters below 100 %";
     return nullptr;
 }
 
@@ -261,7 +265,12 @@ int badges_earned() {
     return n;
 }
 
+int battle_fighters() { return blocks(kSoloBattles) ? 1 : host_config().battleFighters; }
+int encounter_rate() { return blocks(kNoRandomBattles) ? 0 : host_config().encounterRate; }
+bool rate_pending() { return g_ratePending && host_config().encounterRate < 100; }
+
 void frame() {
+    if (g_ratePending && quicksave::save_blocker().empty()) g_ratePending = false;  // (he walks: the menu is closed)
     if (!rules()) return;  // (a run with rules on: nothing else can earn a badge)
     if (cheats::active() && !(g_marks & kMarkCheat)) mark(kMarkCheat, "a cheat is on");
     if (!(g_marks & kMarkEasier))
@@ -276,6 +285,7 @@ void mark(Mark m, const char* why) {
 }
 
 void game_cleared() {
+    g_ratePending = false;
     frame();  // (this frame's state counts too)
     const u32 r = rules();
     if (!r) {
@@ -314,8 +324,13 @@ void switch_off(Rule r) {
     if (r < 0 || r >= kRules || !blocks(r)) return;
     g_rules &= ~(1u << r);
     g_broken |= 1u << r;
-    log_info("challenge: %s switched off for this run (rules now %s, switched off %s)", kNames[r], text(g_rules).c_str(),
+    log_info("challenge: %s switched off for this run (rules now %s, switched off %s)", kNames[r], text(rules()).c_str(),
              text(g_broken).c_str());
+    if (r == kSoloBattles) log_info("challenge: battle_fighters=%d counts again from the next battle", host_config().battleFighters);
+    if (r == kNoRandomBattles) {
+        g_ratePending = host_config().encounterRate < 100;
+        log_info("challenge: encounter_rate=%d counts again", host_config().encounterRate);
+    }
 }
 
 void choose(u32 r) { g_chosen = r & kAllRules; }
@@ -324,15 +339,18 @@ void new_game() {
     g_rules = g_chosen;
     g_broken = g_marks = 0;
     g_chosen = 0;
+    g_ratePending = false;
     if (g_rules) log_info("challenge: a new game with the rules %s", text(g_rules).c_str());
 }
 
 void title() {
     g_rules = g_broken = g_marks = g_chosen = 0;
+    g_ratePending = false;
 }
 
 void loaded(const u8* master) {
     g_rules = g_broken = g_marks = 0;
+    g_ratePending = false;
     if (bossrush::active()) return;  // (the rush's way back to the title: no game is loaded)
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
@@ -352,6 +370,7 @@ void loaded(const u8* master) {
 void boss_rush_started() {
     if (g_rules || g_broken) log_info("challenge: boss rush: no rules (the saved game's run keeps its record)");
     g_rules = g_broken = g_marks = 0;
+    g_ratePending = false;
 }
 
 void card_written(const std::string& file, s32 offset, const void* data, s32 length) {

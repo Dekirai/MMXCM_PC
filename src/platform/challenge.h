@@ -15,13 +15,22 @@
 // page "Challenges"), never on: it is then marked broken for this run. Nothing is written while there
 // is nothing to change, so a game without rules creates no file.
 //
+// Two rules fix a setting instead of blocking an action: Solo battles fights every battle as
+// battle_fighters=1 does (its exceptions stay: party_options.h), No random battles walks as
+// encounter_rate=0 does. The settings keep the player's values (battle_fighters() and
+// encounter_rate() below give the ones in force); their rows on the Extras page "More options" and in
+// F1 show the fixed value and cannot be changed meanwhile. Rule switched off: the settings count
+// again, the fighters from the next battle, the encounters at once.
+//
 // Badges: one per rule, earned when the game is cleared (s_result counts the clear after the ending
 // and the staff roll) by a run that still has that rule on (a rule can only ever be switched off, so
 // it was on from the start), and one for a clear with three or more rules on. A run in which a cheat
 // was on or used, or the settings were easier than Normal at any time, earns none: frame() marks the
 // run (its records keep the mark, a fifth hex field). Easier than Normal: enemy life energy or damage
 // below 100 (difficulty::fights_not_easier, the rule of the boss achievements), EXP or zenny above
-// 100, or random encounters below the original rate (encounter_rate). A New Game+ whose source save
+// 100, or random encounters below the original rate (encounter_rate; not while No random battles is on:
+// a run without their EXP and zenny is the harder one, so the rule earns its badge and lets the others
+// earn theirs, whatever the setting says meanwhile). A New Game+ whose source save
 // was made in a game with a cheat (the achievements' save/cheat_saves.txt) is marked from its start.
 // A boss rush has no rules (boss_rush_started; its way back to the title loads no game). Earned
 // badges are global, with their date, in save/challenges/badges.json (written through a temporary
@@ -41,7 +50,9 @@ enum Rule : int {
     kNoEscape,       // the battle menu's Run, the Z shortcut's Run (the game's own "Cannot run")
     kNoShopping,     // a shop's Buy and the weapon trade-in
     kNoForceMetals,  // the field menu's Force Metal page puts none on; joining characters bring none
-    kRules
+    kSoloBattles,    // one fighter, the first of the formation (party_options.cpp battle_party)
+    kNoRandomBattles,  // no random encounter in the field (field.cpp check_encount)
+    kRules           // (the records hold the bits: a new rule goes at the end)
 };
 constexpr u32 kAllRules = (1u << kRules) - 1;
 
@@ -52,6 +63,15 @@ bool blocks(Rule r);
 bool active();
 // Switches a rule of the game in play off for the rest of the run (it is marked broken).
 void switch_off(Rule r);
+
+// The settings the rules fix, as they count in the game in play: battle_fighters (1 with Solo
+// battles) and encounter_rate (0 with No random battles).
+int battle_fighters();
+int encounter_rate();
+// No random battles was just switched off while encounter_rate is below 100: the rate counts against
+// the run from the first free step in the field on, so the field menu, whose row was locked until
+// then, can raise it before.
+bool rate_pending();
 
 // The Challenges window's choice, taken by the next new game (new_game), then cleared.
 void choose(u32 rules);

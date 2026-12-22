@@ -530,7 +530,8 @@ they are not in this tab, only on the field menu's Extras page More options:
   get EXP and show on the results screen, there is no Rotation, and a Final
   Strike needs three. Three story battles keep the lineup the game forces
   (two with Zero in front, one with Spider), and the boss rush always
-  fights with three. No effect on badges and achievements.
+  fights with three. No effect on badges and achievements. In a challenge
+  run with the rule Solo battles the row shows 1 and is fixed.
 - Spider after chapter 6 (`spider_stays` = `off`, `on`; Spider on the same
   page: Leaves or Stays, not in F1): in the original Spider leaves for good
   at the end of chapter 6. That scene and its message stay; with Stays he is
@@ -577,7 +578,8 @@ they are not in this tab, only on the field menu's Extras page More options:
     at 50 % twice as long (a walk of 12000 frames in stage 1 area 4 met 26
     random battles at 100 %, 13 at 50 % and 48 at 200 %). `0` means no random
     battles at all. Story, event and boss battles start as in the game.
-    Applies at once.
+    Applies at once. In a challenge run with the rule No random battles the
+    row shows Off and is fixed.
   - Difficulty (`difficulty` = `easy`, `normal`, `hard`, `custom`) and its
     four values in percent of the original: the enemies' life energy (story
     bosses included), the damage enemies deal to the party, and the EXP and
@@ -654,7 +656,9 @@ they are not in this tab, only on the field menu's Extras page More options:
     shows which ones, "1-9/11"). Easier than Normal (enemy life energy or damage below 100 %), the
     difficulty's help line says that no boss achievements unlock; the
     encounters' help line says that a challenge run earns no badges below
-    100 %.
+    100 %. A row that a rule of the challenge run fixes (Fighters: Solo
+    battles, Encounters: No random battles) is grey, shows the value in
+    force and names the rule in its help line; Left/Right only buzz.
   - **Auto battle**: its mode and its boss battles row (only here and in
     `settings.ini`), rows like the page before.
     Auto battle (`auto_battle` = `off`, `attack`, `repeat`; `attack` by
@@ -706,12 +710,12 @@ they are not in this tab, only on the field menu's Extras page More options:
     challenge run first the run's rules, one bar per rule with ON (green),
     OFF (grey, not chosen) or Switched off (orange), then what the run can
     still earn (a badge per rule on at the ending, or in orange why
-    nothing: a cheat, settings easier than Normal) and the rule for every
-    badge. Up/Down
+    nothing: a cheat, settings easier than Normal); small at the bottom the
+    rule for every badge. Up/Down
     choose; A on a rule that is on asks "Switch it off for this run?" (A
     yes, X or another button no); a rule that is off only gives the
     buzzer, it never comes back on. X shows the badges instead (and back):
-    the seven badges, each light yellow with the date it was earned or grey
+    the nine badges, each light yellow with the date it was earned or grey
     with "Not earned". Outside a challenge run the page shows the badges
     only, the count earned, and how to start a run (New Game, or first
     Challenges on in Hints and markers).
@@ -1484,6 +1488,14 @@ original.
 | No running | the battle menu's Run is grey; the Z shortcut shows the game's own "Cannot run from this battle", as a boss battle does |
 | No shop purchases | a shop's Buy and the weapon trade-in give the buzzer on an article (as without the zenny); selling works |
 | No Force Metals | the Force Metal page gives the buzzer instead of putting one on (taking one off works); equipment sets leave Force Metals off; a character who joins, and the party of a New Game+, start with their Force Metals in the stock |
+| Solo battles | only the first of the party fights, as with `battle_fighters=1`: the field menu's Formation chooses who. The others stay in the party and get no EXP. The three story battles with a lineup of their own keep it |
+| No random battles | no random battle starts while walking, as with `encounter_rate=0`; every battle of the story still does |
+
+The last two rules fix a setting instead of blocking an action: the
+setting itself is not changed, its rows (More options, and the settings
+menu's Gameplay for the encounters) show the value in force and cannot be
+changed meanwhile. Switched off during the run, the setting counts again,
+for the fighters from the next battle on, for the encounters at once.
 
 While the cursor of the battle menu is on an entry a rule greys, the band
 at the top says "Not allowed in this challenge run." (an entry the game
@@ -1492,7 +1504,9 @@ battle" in a boss battle). Every rule blocks the
 action the way the game blocks things, never with a penalty afterwards, and
 no story battle needs a blocked action (the
 story's battles cannot be run from anyway, nothing scripted uses an item
-or Hyper Mode for you, key items are never sold). Auto battle (the Extras
+or Hyper Mode for you, key items are never sold), none needs more than one
+fighter, and nothing in the story waits for a random battle or for what one
+leaves behind. Auto battle (the Extras
 page Auto battle) presses only A, the D-pad, X / Y and B, never one of the
 entries a rule blocks, so it plays a challenge run by its rules as well.
 
@@ -1502,7 +1516,10 @@ the autosave and the save slots of the Extras page carry them
 bytes, as the randomizer's and the equipment sets' records; a deleted save
 slot loses its record; keep the file with the saves). Loading any other save, the title
 and a boss rush have no rules (a boss rush started from a challenge run's
-save fights without them; the save keeps its record). The field menu's Extras page Challenges
+save fights without them; the save keeps its record). Records and badges of
+0.1.0 and 0.2.0 load as they are; those versions do not know the two rules
+Solo battles and No random battles, so a run loaded and saved there goes on
+without them. The field menu's Extras page Challenges
 lists them; a rule can be switched off there for the rest of the run
 (shown as Switched off from then on), but never switched on, neither a new
 one nor one switched off.
@@ -1516,7 +1533,13 @@ it, also before a save that was loaded (the save's record keeps the mark).
 Easier than Normal: enemy life energy or damage below 100 % (as for the
 boss achievements), EXP or zenny above 100 % (Easy, or Custom), or random
 encounters below 100 % (`encounter_rate`, Off included; 100 % and more never
-count against a run). The walking speed, battle speed, text speed,
+count against a run). While the rule No random battles is on
+`encounter_rate` does not matter and never counts against the run: with
+fewer battles, so less EXP, the run is harder, and it earns that rule's
+badge and those of its other rules. When that rule is switched off with
+`encounter_rate` below 100 %, the page asks to raise it: set to 100 % or
+more before the menu closes, the run goes on without a mark. The walking
+speed, battle speed, text speed,
 fast-forward, auto battle, the number of fighters, Spider staying and
 calling the dispatches back never do. A New Game+ from a save made in
 a game with a cheat (the achievements' `save/cheat_saves.txt`) carries
@@ -1786,7 +1809,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
 | `--chest-markers` | test switch: the chest markers on the field minimap (`chest_markers=on`) in this run; automated runs draw none without it |
 | `--challenge` | test switch: the Challenges window after New Game (`challenge_select=on`) in this run; automated runs start New Game at once without it |
-| `--test-challenge HEX` | test switch: the challenge rules (bit 0 no items in battle, 1 no Sub Tanks, 2 no Hyper Mode, 3 no running, 4 no shop purchases, 5 no Force Metals) apply to every game of the run, also the debug boots; nothing is recorded for them (`challenge:` lines in `mmxcm.log` name every action refused). A clear of the game in such a run earns the badges as a played one would (`save/challenges/badges.json`; `challenge: the game is cleared ...` names them, or why none); with `--boot 1` and `work/dref/trans/ch10_clear.txt` of the main repository as `--ar` the clear comes within 3000 frames |
+| `--test-challenge HEX` | test switch: the challenge rules (bit 0 no items in battle, 1 no Sub Tanks, 2 no Hyper Mode, 3 no running, 4 no shop purchases, 5 no Force Metals, 6 solo battles, 7 no random battles) apply to every game of the run, also the debug boots; nothing is recorded for them (`challenge:` lines in `mmxcm.log` name every action refused). A clear of the game in such a run earns the badges as a played one would (`save/challenges/badges.json`; `challenge: the game is cleared ...` names them, or why none); with `--boot 1` and `work/dref/trans/ch10_clear.txt` of the main repository as `--ar` the clear comes within 3000 frames |
 | `--checklist-log` | test switch: at the first free field frame every chest and hidden item of the Extras page Checklist is logged with its area, flag, item and state (`checklist: ...`), then for every area entered the pickups the game built there against the page's table (`checklist: live pickups in stage S area A: ... -> match`) |
 | `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |

@@ -42,6 +42,7 @@
 #include "game/menu/pause_ext_slots_manual.h"
 #include "game/port_text.h"
 #include "platform/achievements.h"
+#include "platform/challenge.h"
 #include "platform/difficulty.h"
 #include "platform/dispatch.h"
 #include "platform/host.h"
@@ -148,7 +149,8 @@ void draw_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), bar_y
 // value between the page's blue arrows (they move while the row has the cursor). Up/Down move the
 // cursor, Left/Right change the value (no wrap), each with the cursor sound, as on the game's page.
 // A change goes into host_config() and is marked for settings.ini (settings::changed) like a
-// change in the F1 menu, so it applies at once; the file is written when the page is left.
+// change in the F1 menu, so it applies at once; the file is written when the page is left. An option a
+// rule of the challenge run in play fixes is grey and gives the buzzer (fixed_by_challenge).
 //
 // Three pages of them: "More options" (kOptions: battles, text, enemy info and whom it shows, walking,
 // the party, encounters, difficulty; the read-only rows of a custom difficulty follow its last row),
@@ -241,7 +243,7 @@ bool walk_step(int dir) {
 // battle_fighters (3, 2, 1: platform/party_options.h)
 const PortText kFight3{{"3", "3", "3"}}, kFight2{{"2", "2", "2"}}, kFight1{{"1", "1", "1"}};
 const PortText* const kFighterChoices[] = {&kFight3, &kFight2, &kFight1};
-int fighters_get() { return 3 - std::clamp(host_config().battleFighters, 1, 3); }
+int fighters_get() { return 3 - std::clamp(challenge::battle_fighters(), 1, 3); }  // (the value in force)
 bool fighters_step(int dir) {
     const int i = std::clamp(fighters_get() + dir, 0, 2);
     if (3 - i == host_config().battleFighters) return false;
@@ -285,7 +287,7 @@ bool rate_step(int dir) {
     return true;
 }
 std::string rate_text() {
-    const int rate = host_config().encounterRate;
+    const int rate = challenge::encounter_rate();  // (the value in force)
     if (rate <= 0) return pick("Off", "Aucune", "Aus");
     std::string s = std::to_string(rate) + " %";
     if (rate == 100) s += pick(" (original)", " (original)", " (Original)");
@@ -396,6 +398,13 @@ const PortText kHelpRate{{"Random battles. Below 100 %: no challenge badges.",
 const PortText kHelpRateBelow{{"Below 100 %: a challenge run earns no badges.",
                                "Sous 100 %, un défi ne rapporte aucun badge.",
                                "Unter 100 % bringt eine Challenge keine Abzeichen."},
+                              592};
+// (a rule of the challenge run in play fixes the setting: challenge.h)
+const PortText kHelpFightersFixed{{"Fixed by the challenge: Solo battles.", "Fixé par le défi : Combats en solo.",
+                                   "Vorgabe der Challenge: Solokämpfe."},
+                                  592};
+const PortText kHelpRateFixed{{"Fixed by the challenge: No random battles.", "Fixé par le défi : Aucun combat aléatoire.",
+                               "Vorgabe der Challenge: Keine Zufallskämpfe."},
                               592};
 const PortText kHelpLevel{{"Enemy strength and battle rewards.", "Force des ennemis et gains des combats.",
                            "Stärke der Gegner und Belohnung der Kämpfe."},
@@ -560,6 +569,14 @@ PortLine g_optionRange;  // "1-9/11"
 constexpr s16 kOptionRangeRight = 512;  // left of the game's "{B}: Back"
 void draw_opt_bar(s16 y, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), y, 622, 0xFFFFFFFF, 18, 5, nullptr); }
 
+// The rule of the challenge run in play that fixes an option: its row shows the value in force in grey,
+// Left/Right give the buzzer and the help line names the rule. Null: the player's.
+const PortText* fixed_by_challenge(const Option& o) {
+    if (o.step == fighters_step && challenge::blocks(challenge::kSoloBattles)) return &kHelpFightersFixed;
+    if (o.step == rate_step && challenge::blocks(challenge::kNoRandomBattles)) return &kHelpRateFixed;
+    return nullptr;
+}
+
 const PortText kColon{{":", ":", ":"}};
 const PortText kCustomEnemies{{"Enemies", "Ennemis", "Gegner"}, 184};
 const PortText kCustomRewards{{"Rewards", "Gains", "Belohnung"}, 184};
@@ -592,9 +609,11 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
         if (!page.shown(r)) continue;
         const Option& o = page.rows[r];
         const s16 y = page.y(r), ty = static_cast<s16>(y + kTextDy);
+        const bool fixed = fixed_by_challenge(o) != nullptr;
+        const s16 color = fixed ? 7 : 0;
         draw_opt_bar(y, dx);
-        disp_port_text(static_cast<s16>(kLabelX + dx), ty, *o.label);
-        disp_port_text(static_cast<s16>(kColonX + dx), ty, kColon);
+        disp_port_text(static_cast<s16>(kLabelX + dx), ty, *o.label, color);
+        disp_port_text(static_cast<s16>(kColonX + dx), ty, kColon, color);
         if (o.choices) {
             // boxes 4 + 24 k wide, side by side between x 241 and 581
             const int middles = o.choiceCount >= 4 ? 3 : o.choiceCount == 3 ? 4 : 5;
@@ -605,17 +624,19 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
             for (int c = 0; c < o.choiceCount; ++c) {
                 const s16 bx = static_cast<s16>(x0 + step * c + dx);
                 if (c == chosen) draw_box(bx, static_cast<s16>(y + 5), middles, r == page.row ? pulse : 0xFFFFu);
-                disp_port_text(static_cast<s16>(bx + boxW / 2), ty, *o.choices[c], 0, 4, 24, TextAlign::kCenter);
+                disp_port_text(static_cast<s16>(bx + boxW / 2), ty, *o.choices[c], color, 4, 24, TextAlign::kCenter);
             }
         } else {
             const s16 move = static_cast<s16>(r == page.row ? g_arrowTick / 3 : 0);
-            disp_sprite(static_cast<s16>(kArrowLeftX - move + dx), static_cast<s16>(y + kArrowDy), 626, 0xFFFFFFFF, 18, 5,
-                        nullptr);
-            disp_sprite(static_cast<s16>(kArrowRightX + move + dx), static_cast<s16>(y + kArrowDy), 627, 0xFFFFFFFF, 18,
-                        5, nullptr);
+            if (!fixed) {  // (no arrows: it cannot be changed)
+                disp_sprite(static_cast<s16>(kArrowLeftX - move + dx), static_cast<s16>(y + kArrowDy), 626, 0xFFFFFFFF,
+                            18, 5, nullptr);
+                disp_sprite(static_cast<s16>(kArrowRightX + move + dx), static_cast<s16>(y + kArrowDy), 627, 0xFFFFFFFF,
+                            18, 5, nullptr);
+            }
             page.value[r].set(o.text());
             check_width(page.value[r], kArrowRightX - kArrowLeftX - 24 - 16, "an option's value");
-            disp_port_line(static_cast<s16>((kArrowLeftX + 24 + kArrowRightX) / 2 + dx), ty, page.value[r], 0, 4, 24,
+            disp_port_line(static_cast<s16>((kArrowLeftX + 24 + kArrowRightX) / 2 + dx), ty, page.value[r], color, 4, 24,
                            TextAlign::kCenter);
         }
     }
@@ -643,7 +664,9 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
     }
     const Option& cur = page.rows[page.row];
     const PortText* help = cur.help;
-    if (cur.step == difficulty_step) {
+    if (const PortText* rule = fixed_by_challenge(cur)) {
+        help = rule;
+    } else if (cur.step == difficulty_step) {
         // easier fights unlock no boss feat or boss rush achievement (as the F1 Extras tab warns)
         const bool easier = c.achievements && !difficulty::fights_not_easier();
         if (custom) help = easier ? &kHelpCustomEasier : &kHelpCustom;
@@ -678,7 +701,9 @@ void input_options(OptionPage& page, u8* w) {
         at<u16>(w, 40) = 0;
     } else if (rep & (BTN_LEFT | BTN_RIGHT)) {
         const Option& o = page.rows[page.row];
-        if (o.step((rep & BTN_LEFT) ? -1 : 1)) {
+        if (fixed_by_challenge(o)) {
+            if (g_pad[0].trig & (BTN_LEFT | BTN_RIGHT)) at<u16>(w, 40) = 3;  // buzzer (once per press)
+        } else if (o.step((rep & BTN_LEFT) ? -1 : 1)) {
             settings::changed(o.key);
             log_info("pause extras: %s=%s (field menu)", o.key, settings::get(o.key).c_str());
             at<u16>(w, 40) = 0;

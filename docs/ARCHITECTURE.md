@@ -2023,10 +2023,12 @@ Not covered: the boxes scripts place with their own contents (`script02`,
 ### Challenge runs
 
 `platform/challenge.cpp` holds the rules of the game in play (a mask of
-six bits, `challenge::Rule`, and a mask of the rules switched off during
-the run); `battle/btl_challenge_manual.cpp` enforces them through
+eight bits, `challenge::Rule`, and a mask of the rules switched off during
+the run; a new rule goes at the end, the bits are in the records);
+`battle/btl_challenge_manual.cpp` enforces rules 0..5 through
 `work/tools/fixups.py` hooks (its `HOOKS` list, applied only where that
-file exists). Every rule blocks the action the way the game blocks one:
+file exists), rules 6 and 7 fix a setting (below). Every one of the six
+blocks the action the way the game blocks one:
 the battle menu's own "can be chosen" byte (grey, A gives the buzzer), the
 buzzer (`Se_On(0, 3)`), or the game's own path of a battle that cannot be
 run from. Nothing is taken away afterwards, and no game value is invented.
@@ -2054,6 +2056,18 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 | No running (3) | `b_menu_main` row 4 (its help line is then the game's message 16); `b_pl_z_esc` takes the branch of `614552 & 1` (sound 3, `b_mess_entry` message 16) |
 | No shop purchases (4) | `shop_buy_menu`: A on an article clears the "can buy" flag the stock count and zenny set (sound +36 = 3, as without the zenny); `shop_trade_menu` (the weapon trade-in, which costs the price difference): A takes the branch of its refusals (+36 = 3). `shop_sell_menu` stays |
 | No Force Metals (5) | `subwin_fm_menu`: A on a Force Metal of the list (one in stock or equipped) gives sound 3 instead of `sw_equip(w, 2)`; the empty row (`sw_equip_remove`) stays. `pl_add`: right before `pl_status_set`, after its end took the equipment from the stock, `challenge_on_join` puts the joining character's Force Metals (+192.., the starting values of Spider, Massimo, Marino and Zero's return have some) back into the stock list (`0x804A3328`: equipped -1, in stock +1, the slot -1), as `pl_del` does, and works the maximum life energy (+20) out again without them (`get_pl_max_le`: a block carried by New Game+ holds it with their bonus, and `pl_add`'s end fills the life energy up to it); at the start of a new game (`challenge_party_start`, after `ngplus::apply`) the same for the party, with life energy and its maximum from `b_get_status` as `subwin_fm_menu` sets them. The equipment sets page (`pause_ext_equip_manual.cpp`) leaves Force Metals off (shown grey, counted as missing) |
+| Solo battles (6) | `battle_party` (`party_options.cpp`) cuts the party to `challenge::battle_fighters()`: 1 with the rule, else the setting. What stays uncut there (battles 2, 10, 73, the boss rush, the debug battle menu) stays uncut |
+| No random battles (7) | `check_encount` (`field.cpp`) reads `challenge::encounter_rate()`: 0 with the rule, else the setting. The scripts start their battles themselves (`g_gameMode` 8), also the ones that take the battle from the area's encounter table (`script03`, `script05`) |
+
+Rules 6 and 7 never write `HostConfig` (so nothing gets into
+`settings.ini`): the two functions above give the value in force, and
+everything that acts on or shows it asks them. On More options the row is
+grey (`fixed_by_challenge`), without arrows, Left/Right give the buzzer
+once per press and the help line names the rule (`kHelpFightersFixed`,
+`kHelpRateFixed`); in F1, Gameplay, Random encounters is disabled with
+"(challenge)" beside it and a tooltip, and Reset tab leaves the key alone.
+After `switch_off` the setting counts again: `check_encount` reads it on
+the next step, `battle_party` at the next battle.
 
 While the cursor of the battle menu's main list is on an entry a rule
 cleared, `b_menu_task` draws "Not allowed in this challenge run." (port
@@ -2067,7 +2081,14 @@ battle"). Every refusal writes a `challenge:` line to the
 log. Checked against the story: the event battles cannot be run from
 anyway, no battle event (`battle_event_*`, `b_choice_event_check`: the
 enemies' choices) waits for an item, a Sub Tank or Hyper Mode, no script
-buys or equips for the player, and the shops sell no key item; so no rule
+buys or equips for the player, and the shops sell no key item. For rules 6
+and 7 (2026-12): only `check_encount(t, 0)`, called by the walk and the
+dash, starts a random battle, and nothing in the scripts asks for one (no
+script reads a battle counter; the key items whose flags the scripts check,
+1908..1916, 1921..1926, 1934 and 1935, come from boxes and scripts, an
+enemy drops no key item); the battle events look at the enemies' units and
+at messages, never at the number of fighters, and one fighter is what the
+game has anyway once the others have fallen. So no rule
 makes the game unwinnable. Not covered: the vending machines (tokens,
 `vender_sys_*`) and the Force Metal Generator stay, both are no purchase
 with zenny and no Force Metal put on.
@@ -2079,7 +2100,8 @@ and a New Game+ request (`ngplus::title_start`, modes 1 and 3) go to title
 mode 12 (`kTitleModeChallenges`, game.h), a mode the game never uses,
 instead of `start_new_game`: `menu/challenge_select_manual.cpp` draws a
 window as the load recap's (`disp_panel`: the window from x 96 to 544,
-centred on line 224, as high as its rows need, at priority 6, its frame and the cursor's pulsing bar at 5, the text at
+its bottom at line 412, above the title's copyright line, as high as its
+rows need, 26 pixels apart, with "Carry over" 25, at priority 6, its frame and the cursor's pulsing bar at 5, the text at
 4: a lower number is drawn over a higher one), `title_draw` leaves the
 menu sprites out in that mode. Under the title and the subtitle a grey
 line says rules can later only be switched off; under Start the cursor's
@@ -2124,7 +2146,13 @@ after its `set_load_data` (whose `loaded` found the slot's record:
 (`restore_snapshot`, `bossrush::active()`) loads no game, so `loaded`
 leaves the rules empty, as the randomizer and the achievements' cheat
 lock do. A game whose every rule was switched off still has a line (all
-switched off). At the
+switched off). Lines of v0.1.0 and v0.2.0 hold bits 0..5 only and mean the
+same. The other way round v0.2.0 masks what it reads with 3F: a run of
+bits 6 and 7 has no such rules there (a line of these alone is a run
+without rules, which earns nothing), and the first save it records
+rewrites the whole file without the two bits; its `badges.json` reader
+ignores the two new ids and its next earned badge writes the file without
+them (checked with a v0.2.0 build). At the
 defaults nothing is written. `--test-challenge HEX` gives every game of a
 run those rules (the debug boots too) without recording them.
 
@@ -2132,7 +2160,9 @@ Badges (`challenge::game_cleared`, called by `s_result` in `gamemain.cpp`
 right before its chapter-10 branch counts the clear in `g_word21BC`: the
 ending movie, the staff roll, the epilogue and demo 104 are over): a badge
 per rule of `challenge::rules()` (on now, so on since the start: rules are
-only ever switched off), and `three-rules` when three or more are on.
+only ever switched off), and `three-rules` when three or more are on, nine
+in all (`kBadges`; the page's order is the rules' bits, then `three-rules`,
+the file goes by id).
 `challenge::frame()` (from `host_frame`, after `difficulty::test_frame`)
 marks a run with rules on: `kMarkCheat` while `cheats::active()` (a toggle
 on, or a one-shot cheat used in the last frames: the input of the
@@ -2142,7 +2172,15 @@ settings are easier than Normal: `!difficulty::fights_not_easier()` (enemy
 life energy or damage below 100, the rule of the boss achievements), EXP
 or zenny above 100 (Easy, Custom), or `encounter_rate` below 100 (fewer
 random battles make every rule cheaper to keep; the log names the
-reason). A New Game+ whose source save is in the achievements'
+reason). `encounter_rate` is not looked at while No random battles is on:
+the player asked for none at all, which costs the EXP, and the rule has its
+own badge. When the rule is switched off with the setting below 100,
+`challenge::rate_pending()` holds the mark back while the menu is open (its
+row was fixed until now, so the player could not have raised it): the page
+says "Set Encounters to 100 % now, or no badges.", and the first frame in
+which Mega Man X walks freely again (`quicksave::save_blocker()` empty), a
+clear or a load ends the respite; a setting still below 100 then marks the
+run. A New Game+ whose source save is in the achievements'
 `cheat_saves.txt` (`achievements::save_loaded`, called by `ngplus::apply`,
 returns the mark; `begin_new_game` then calls
 `challenge::mark(kMarkCheat, ...)`) starts marked: its levels, items and
@@ -2165,13 +2203,15 @@ otherwise, and X switches between them in a run. The run view shows each
 rule ON / OFF / Switched off; A on a rule that is on asks, A again calls
 `challenge::switch_off` (the bit moves to the switched-off mask, which the
 next save records); a rule that is off gives the buzzer: a rule is never
-switched on during a run. Its seventh bar says what the run can still earn
-(or, orange, the mark that keeps it from badges; grey: every rule off), the
-eighth the rule for every badge. The badges view lists the seven badges
+switched on during a run. Its ninth bar says what the run can still earn
+(or, orange, the mark that keeps it from badges, or that Encounters has to
+go up first; grey: every rule off). The badges view lists the nine badges
 (light yellow name and the date in the game language's form, green, or a
-grey name and "Not earned"), the eighth bar explains them or, outside a run,
+grey name and "Not earned"); the bottom band explains them or, outside a run,
 how to start one (`challenge_select` on: New Game; off: the setting first),
-the bottom band the rule for every badge (in a marked run, why not), the top
+or in a marked run why it earns none. Both views have nine bars 34 pixels
+apart, the most that fit (as on More options), and small (16 px) at the
+bottom left, beside the page indicator, the rule for every badge. The top
 band "{X}: This run" or, outside a run, the count earned. Checked 2026-12 (hidden runs, pictures in
 `build/w9_shots/challenge`): the window in English, French and German, B
 back to the title and Start (`a new game with the rules ...`); `--boot 4`
@@ -2221,6 +2261,24 @@ Game+ source save ...)`; the window in English, German and French with
 every rule ON; the Extras page with `--exp 200` (German), `--encounter-rate
 50` (English), `--zenny 150` (French): marked, each reason logged, no width
 warning; outside a run (German) and with every rule switched off.
+Rules 6 and 7 checked 2026-12 (hidden runs; the user's quick saves with
+hand-made records): the window with and without "Carry over", both rows of
+More options and both views of the page in English, French and German; the
+autosave's chapter 1 party (Zero, X) with `--encounter-rate 200` and
+`--auto-battle attack`: Zero alone wins (both are back in the field) and
+loses (RETRY, again alone), after the rule is switched off the next battle
+has both; walking 8000 frames there: 14 encounters by default, none with the
+rule, also at 200 %, and 9 again once it is switched off after 2300 frames;
+with `--test-challenge C0` the event battles 10, 16, 20, 21, 69, 78, 81, 96
+and 105 start, battle 81 with X alone of a party of four, battles 2, 10 and
+73 with the game's lineup, and so does the fight of the factory's alarm
+(stage 5 area 1, taken from the area's encounter table); a clear with rule 7 alone earns its badge, with
+rule 0 both, with 0 and 6 `three-rules` as well, also
+at `--encounter-rate 50`, which without the rule earns none; switched off
+during the run the other rule's badge at 100 %, none at 50 %, and again when
+the row is raised to 100 % before the menu closes; v0.2.0's records and
+badges, a boss rush from such a save (no rules, both fight), loading saves
+with and without rules in turn.
 
 ## Game tab: Mettaur dispatch timers
 
@@ -2588,7 +2646,8 @@ fifth row, Walking speed (`walk_speed`, `walk_get` / `walk_step`: 1x, 1.5x,
 (`battle_fighters`) and Spider (`spider_stays`), under Party options. The
 encounters row's help line
 says that below 100 % a challenge run earns no badges (`kHelpRate`, at a
-lower rate `kHelpRateBelow`). The page has nine bars, the most that fit (34
+lower rate `kHelpRateBelow`). A challenge rule can fix the fighters and the
+encounters row (see Challenge runs). The page has nine bars, the most that fit (34
 pixels apart); with a custom difficulty's two more it scrolls with the
 cursor (`OptionPage::scroll`: the last row brings the bars below it into
 view) and the top band says which ones show ("1-9/11"). The
@@ -3309,8 +3368,9 @@ three fight). Hooks in `btl_party_manual.cpp`, inserted by
 memory.
 
 - `battle_fighters`: `make_battle_core` and the retry in `battle_event_die`
-  call `battle_party(battle)` right after `b_player_layout`. It keeps a copy
-  of the list and lowers the count; the game's own checks (fighters set up,
+  call `battle_party(battle)` right after `b_player_layout`. It takes the
+  number from `challenge::battle_fighters()` (the setting, or 1 with the
+  rule Solo battles), keeps a copy of the list and lowers the count; the game's own checks (fighters set up,
   EXP, results, Rotation, the `>= 3` of the Final Strike) read the count.
   Not cut: an event battle whose record (`0x803242E8`, +48..+50) puts members
   in front (battles 2, 10, 73), the boss rush, the debug battle menu.

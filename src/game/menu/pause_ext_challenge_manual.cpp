@@ -10,12 +10,16 @@
 // it off for this run?" ({A} yes, {X} or any other button of the page no); a rule can never be
 // switched on again, so OFF and "Switched off" rows give the buzzer. The bar below says what the run
 // can still earn: a badge per rule on at the ending, or why nothing (a cheat, settings easier than
-// Normal, every rule off), and the next one the rule for every badge (no cheats, Normal or harder).
+// Normal, every rule off), or right after No random battles was switched off that encounter_rate, which
+// counts again, has to go up first (challenge::rate_pending). The bottom band has the button and, small
+// beside the page indicator, the rule for every badge (no cheats, Normal or harder).
 //
-// Badges: one bar per badge (the six rules, then three or more rules at once): its name, light yellow
-// with the date it was earned (green) or grey with "Not earned". The bar below explains them, or
-// outside a run how to start one (New Game, or first the setting on Hints and markers); the bottom
-// band has the rule for every badge, or in a run that cannot earn any, why.
+// Badges: one bar per badge (the rules, then three or more rules at once): its name, light yellow
+// with the date it was earned (green) or grey with "Not earned". The bottom band explains them (in a
+// run that cannot earn any it says why), or outside a run says how to start one (New Game, or first the
+// setting on Hints and markers); its small line has the rule for every badge.
+//
+// Both views have nine bars, the most that fit: 34 pixels apart as on the page More options.
 #include "game/menu/menu_manual.h"
 
 #include "common/log.h"
@@ -31,12 +35,15 @@
 
 namespace {
 
-constexpr s16 kBarX = 23, kBarY = 65, kBarStep = 37, kTextDy = 6;  // the other pages' bars
-constexpr s16 kNoteY = 380, kNameX = 40, kRight = 600;
+constexpr s16 kBarX = 23, kBarY = 65, kBarStep = 34, kTextDy = 6;  // the options pages' bars (nine)
+constexpr s16 kNoteY = 380, kSmallNoteY = 422;  // the bottom band: a line, a small one left of the page indicator
+constexpr s16 kSmallNoteW = 380;
+constexpr s16 kNameX = 40, kRight = 600;
 constexpr s16 kTopRight = 512;  // the top band, before the game's "{B}: Back"
 constexpr s16 kSoundCursor = 0, kSoundDecide = 1, kSoundCancel = 2, kSoundBuzzer = 3;
-constexpr int kOutlookBar = challenge::kRules, kRuleBar = challenge::kRules + 1;  // (the run view)
-constexpr int kExplainBar = challenge::kBadges;                                    // (the badges view)
+constexpr int kOutlookBar = challenge::kRules;  // (the run view)
+static_assert(kBarY + kBarStep * kOutlookBar + 32 < kNoteY && kBarY + kBarStep * (challenge::kBadges - 1) + 32 < kNoteY,
+              "the page's bars reach its bottom band");
 
 const PortText kTitle{{"Challenges", "Défis", "Challenges"}, 500};
 const PortText kNames[challenge::kBadges] = {
@@ -46,6 +53,8 @@ const PortText kNames[challenge::kBadges] = {
     {{"No running", "Aucune fuite", "Keine Flucht"}, 330},
     {{"No shop purchases", "Aucun achat", "Keine Einkäufe"}, 330},
     {{"No Force Metals", "Aucun Métal de force", "Kein Kraftmetall"}, 330},
+    {{"Solo battles", "Combats en solo", "Solokämpfe"}, 330},
+    {{"No random battles", "Aucun combat aléatoire", "Keine Zufallskämpfe"}, 330},
     {{"Three or more rules at once", "Trois règles ou plus à la fois", "Drei oder mehr Regeln zugleich"}, 380},
 };
 const PortText kOn{{"ON", "ACTIVÉ", "AN"}, 220}, kOff{{"OFF", "DÉSACTIVÉ", "AUS"}, 220};
@@ -76,21 +85,26 @@ const PortText kMarkEasier{{"Settings easier than Normal: no badges.",
                             "Réglages plus faciles que Normal : aucun badge.",
                             "Leichter als Normal eingestellt: keine Abzeichen."},
                            560};
+// (No random battles just switched off, encounter_rate below 100)
+const PortText kRaiseRate{{"Set Encounters to 100 % now, or no badges.",
+                           "Mettez Rencontres à 100 %, sinon aucun badge.",
+                           "Zufallskämpfe auf 100 %, sonst keine Abzeichen."},
+                          560};
 const PortText kCondition{{"Badges only without cheats, on Normal or harder.",
                            "Badges : sans triche, en Normal ou plus difficile.",
                            "Abzeichen nur ohne Cheats und ab Normal."},
-                          560};
+                          kSmallNoteW};
 // the badges view's explanation, or outside a run how to start one
 const PortText kExplain{{"A badge for each rule kept on until the ending.", "Un badge par règle gardée jusqu'à la fin.",
                          "Ein Abzeichen je Regel, die bis zum Ende gilt."},
-                        560};
+                        592};
 const PortText kHowTo{{"New Game: choose rules, keep them to the end.",
                        "Nouvelle partie : prenez des règles, gardez-les.",
                        "Neues Spiel: Regeln wählen und durchhalten."},
-                      560};
+                      592};
 const PortText kHowToOff{{"Turn on Challenges in Hints and markers first.", "Activez d'abord Défis dans Aides et repères.",
                           "Unter Hinweise und Markierungen einschalten."},
-                         560};
+                         592};
 
 int g_cur = 0;
 bool g_asking = false;
@@ -153,15 +167,15 @@ void draw_run(u8* w, s16 dx) {
         disp_port_text(static_cast<s16>(kRight + dx), ty, on ? kOn : broken ? kBroken : kOff, on ? 5 : broken ? 2 : 7, 4,
                        24, TextAlign::kRight);
     }
-    // what the run can still earn, and the rule for every badge
+    // what the run can still earn; below the button and the rule for every badge
     draw_bar(kOutlookBar, dx);
-    draw_bar(kRuleBar, dx);
     const s16 x = static_cast<s16>(kNameX + dx);
     if (const PortText* mark = mark_note()) disp_port_text(x, text_y(kOutlookBar), *mark, 2);
     else if (!challenge::rules()) disp_port_text(x, text_y(kOutlookBar), kAllOff, 7);
+    else if (challenge::rate_pending()) disp_port_text(x, text_y(kOutlookBar), kRaiseRate, 2);
     else disp_port_text(x, text_y(kOutlookBar), kOutlook);
-    disp_port_text(x, text_y(kRuleBar), kCondition, 7);
     disp_port_text(24, kNoteY, g_asking ? kAsk : kNote, g_asking ? 1 : 0);
+    disp_port_text(24, kSmallNoteY, kCondition, 7, 4, 16);
     disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
 }
 
@@ -179,11 +193,11 @@ void draw_badges(s16 dx) {
             disp_port_line(static_cast<s16>(kRight + dx), ty, g_dates[b], 5, 4, 24, TextAlign::kRight);
         }
     }
-    draw_bar(kExplainBar, dx);
     const bool run = challenge::active();
-    disp_port_text(x, text_y(kExplainBar), run ? kExplain : host_config().challengeSelect ? kHowTo : kHowToOff);
     const PortText* mark = run ? mark_note() : nullptr;
-    disp_port_text(24, kNoteY, mark ? *mark : kCondition, mark ? 2 : 0);
+    if (mark) disp_port_text(24, kNoteY, *mark, 2);
+    else disp_port_text(24, kNoteY, run ? kExplain : host_config().challengeSelect ? kHowTo : kHowToOff);
+    disp_port_text(24, kSmallNoteY, kCondition, 7, 4, 16);
     if (run) {
         disp_port_text(kTopRight, 20, kToRun, 0, 4, 24, TextAlign::kRight);
     } else {

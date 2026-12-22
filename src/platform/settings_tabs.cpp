@@ -6,6 +6,7 @@
 // encounters, and loading a quick save, the autosave or a save slot (quicksave.h).
 #include "common/log.h"
 #include "platform/audio.h"
+#include "platform/challenge.h"
 #include "platform/difficulty.h"
 #include "platform/discord_presence.h"
 #include "platform/game_state.h"
@@ -713,7 +714,8 @@ void draw_difficulty(HostConfig& c) {
                                "50 % twice as long. Off: no random battles at all (the party then gains less EXP "
                                "and zenny on the way). Story, event and boss battles always start as in the game. "
                                "Below 100 %, Off included, a challenge run earns no badges; 100 % and more never "
-                               "count against it. Applies at once.";
+                               "count against it. A challenge run with the rule No random battles has none whatever "
+                               "is set here, and earns its badges. Applies at once.";
     row("Random encounters", encounterTip);
     static const int rates[] = {0, 25, 50, 75, 100, 125, 150, 175, 200};
     static const char* const rateNames[] = {"Off (none)", "25 %",  "50 %",  "75 %", "100 % (original)",
@@ -728,7 +730,19 @@ void draw_difficulty(HostConfig& c) {
     const char* items[kRates + 1];
     for (int i = 0; i < kRates; ++i) items[i] = rateNames[i];
     items[kRates] = other;
-    if (combo("##encounterrate", rate, items, rate == kRates ? kRates + 1 : kRates, encounterTip) && rate < kRates) {
+    if (challenge::blocks(challenge::kNoRandomBattles)) {
+        // the rule fixes it for the run in play; the setting stays as it is
+        ImGui::BeginDisabled();
+        if (ImGui::BeginCombo("##encounterrate", rateNames[0])) ImGui::EndCombo();
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::TextDisabled("(challenge)");
+        char fixed[200];
+        std::snprintf(fixed, sizeof(fixed), "Fixed by the rule No random battles of the challenge run in play. The "
+                      "setting (%d %%) counts again when the rule is switched off or another game is loaded.",
+                      c.encounterRate);
+        tip(fixed);
+    } else if (combo("##encounterrate", rate, items, rate == kRates ? kRates + 1 : kRates, encounterTip) && rate < kRates) {
         c.encounterRate = rates[rate];
         settings::changed("encounter_rate");
     }
@@ -784,7 +798,8 @@ void draw_difficulty(HostConfig& c) {
                   "and damage at 100 %."
                 : "Choose Custom to set the four values yourself. Boss rush best times are only kept at Normal "
                   "difficulty.");
-    note("A challenge run earns its badges only on Normal or harder and with random encounters at 100 % or more.");
+    note("A challenge run earns its badges only on Normal or harder and with random encounters at 100 % or more (or "
+         "with the rule No random battles).");
 }
 
 }  // namespace
@@ -1034,7 +1049,8 @@ void draw_gameplay() {
 }
 
 void reset_gameplay() {
-    reset_keys({"battle_speed", "text_speed", "walk_speed", "battle_info", "battle_info_enemies", "encounter_rate", "difficulty", "enemy_hp", "enemy_damage", "exp",
+    if (!challenge::blocks(challenge::kNoRandomBattles)) reset_keys({"encounter_rate"});  // (fixed: it stays as it is)
+    reset_keys({"battle_speed", "text_speed", "walk_speed", "battle_info", "battle_info_enemies", "difficulty", "enemy_hp", "enemy_damage", "exp",
                 "zenny", "ff_mode", "ff_speed", "pause_on_focus_loss", "pause_menu_extras", "autosave",
                 "autosave_interval", "quick_load_position", "screenshot_folder", "screenshot_43", "show_fps",
                 "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",

@@ -178,7 +178,8 @@ Settings menu, Gameplay, Difficulty (the defaults are the original game):
   field, 0 % (none at all) to 200 % of the original rate (encounter_rate).
   At 200 % the way between two random battles is half as long, at 50 %
   twice as long. Story, event and boss battles always start. Below 100 %
-  (0 % included) a challenge run earns no badges.
+  (0 % included) a challenge run earns no badges, unless its rule No random
+  battles is on.
 - Difficulty: Easy (enemies with 75 % life energy dealing half the damage,
   1.5 times the EXP and zenny), Normal (the original), Hard (enemies with
   1.5 times the life energy and damage, EXP and zenny as in the original)
@@ -381,6 +382,12 @@ what the randomizer does with this new game (off, or its preset and code):
 - No Force Metals: the Force Metal page puts none on (taking one off
   works); characters who join (and a New Game+ party) start without theirs,
   they wait in the stock.
+- Solo battles: only the first of the party fights (Formation in the field
+  menu chooses who); three story battles keep their own lineup.
+- No random battles: none starts while you walk; the story's battles do.
+The last two fix a setting (Fighters, Encounters) while they are on: its
+row shows the value in force and cannot be changed; your own setting comes
+back when the rule is switched off (or in any other game).
 Each rule blocks the action the way the game blocks things (a grey entry,
 the buzzer), also through the Z button's shortcut, and never punishes you
 afterwards; no story battle needs a blocked action. Auto battle never uses
@@ -397,7 +404,10 @@ badge for every rule still on, and one more for three or more rules at
 once. A run in which a cheat was on or the settings were easier than
 Normal at any time earns none (easier: enemy life energy or damage below
 100 %, EXP or zenny above 100 %, or random encounters below 100 %); so
-does a New Game+ from a save made with a cheat. A boss rush has no rules.
+does a New Game+ from a save made with a cheat. With the rule No random
+battles the encounter setting never counts against the run. If you switch
+that rule off with random encounters below 100 %, set them to 100 % before
+you close the menu. A boss rush has no rules.
 Badges stay for good, with their date
 (save\challenges\badges.json); the Extras page shows them (X switches
 between the run's rules and the badges). Discord shows "Challenge (N

@@ -560,7 +560,7 @@ const Entry kEntries[] = {
     {{"encounter_rate", "100",
       "Random field encounters in percent of the original rate: 0 (none at all), 25, 50, 75, 100 (original), 125, "
       "150, 175 or 200 (any whole number from 0 to 200). Story, event and boss battles are not changed. Below 100 "
-      "a challenge run earns no badges.",
+      "a challenge run earns no badges (one with the rule No random battles has none anyway and earns them).",
       Apply::Live, true},
      RANGE_KEY(encounterRate, 0, 200)},
     {{"difficulty", "normal",
@@ -722,7 +722,8 @@ const Entry kEntries[] = {
       "How many of the party fight: 3 (original), 2 or 1, from the next battle on: the first ones of the field "
       "menu's formation. The others stay in the party but sit the battle out (no EXP, no Rotation; no Final Strike "
       "below 3). Three story battles keep their own lineup, and the boss rush always fights with 3. No effect on "
-      "badges and achievements. Also on the field menu's Extras page More options.",
+      "badges and achievements (a challenge run with the rule Solo battles fights with 1 whatever is set here). Also "
+      "on the field menu's Extras page More options.",
       Apply::Live, true},
      RANGE_KEY(battleFighters, 1, 3)},
     {{"spider_stays", "off",
@@ -790,9 +791,10 @@ const Entry kEntries[] = {
     {{"challenge_select", "on",
       "After the title's New Game (also New Game+) a window in the game's look lets you choose challenge "
       "rules for the new playthrough (no items in battle, no Sub Tanks, no Hyper Mode, no running, no shop "
-      "purchases, no Force Metals; all off by default): on or off (New Game starts at once, as in the "
-      "original). The rules stay with that playthrough's saves; clearing the game earns a badge per rule kept "
-      "on (no cheats, Normal or harder). Also on the field menu's Extras page Hints and markers.",
+      "purchases, no Force Metals, solo battles, no random battles; all off by default): on or off (New Game "
+      "starts at once, as in the original). The rules stay with that playthrough's saves; clearing the game earns "
+      "a badge per rule kept on (no cheats, Normal or harder). Also on the field menu's Extras page Hints and "
+      "markers.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_bool(v, c.challengeSelect); },
      [](const HostConfig& c) { return std::string(c.challengeSelect ? "on" : "off"); }},

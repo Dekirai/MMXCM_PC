@@ -37,10 +37,11 @@
 
 namespace {
 
-constexpr s16 kX0 = 96, kX1 = 544, kMiddle = 224;  // (centred on the 448 lines)
+constexpr s16 kX0 = 96, kX1 = 544;
+constexpr s16 kBottom = 412;   // the window's bottom: right above the title's copyright line (y 416)
 constexpr s16 kNameX = 120, kValueX = 520;
-constexpr s16 kHead = 82;      // the window's top to the first row
-constexpr s16 kFoot = 104;     // the last row's end to the window's bottom: the randomizer, Start, help, buttons
+constexpr s16 kHead = 78;      // the window's top to the first row
+constexpr s16 kFoot = 94;      // the last row's end to the window's bottom: the randomizer, Start, help, buttons
 constexpr s16 kStartDy = 24;   // the last row's end to Start
 // a name and its value: kNameW + kValueW + a 16 px gap = kValueX - kNameX
 constexpr int kNameW = 264, kValueW = 120;
@@ -60,6 +61,8 @@ const PortText kNames[challenge::kRules] = {
     {{"No running", "Aucune fuite", "Keine Flucht"}, kNameW},
     {{"No shop purchases", "Aucun achat", "Keine Einkäufe"}, kNameW},
     {{"No Force Metals", "Aucun Métal de force", "Kein Kraftmetall"}, kNameW},
+    {{"Solo battles", "Combats en solo", "Solokämpfe"}, kNameW},
+    {{"No random battles", "Aucun combat aléatoire", "Keine Zufallskämpfe"}, kNameW},
 };
 const PortText kHelp[challenge::kRules] = {
     {{"Item cannot be chosen in battle.", "Objet est bloqué en combat.", "Objekt ist im Kampf gesperrt."}, 380},
@@ -75,6 +78,10 @@ const PortText kHelp[challenge::kRules] = {
      380},
     {{"Force Metals cannot be equipped.", "Les Métaux de force ne s'équipent pas.",
       "Kraftmetall kann nicht angelegt werden."},
+     380},
+    {{"Only the first of the party fights.", "Seul le premier de l'équipe combat.", "Nur der Erste im Team kämpft."}, 380},
+    {{"Only the battles of the story start.", "Seuls les combats de l'histoire ont lieu.",
+      "Nur die Kämpfe der Story finden statt."},
      380},
 };
 const PortText kOn{{"ON", "ACTIVÉ", "AN"}, kValueW}, kOff{{"OFF", "DÉSACTIVÉ", "AUS"}, kValueW};
@@ -170,9 +177,9 @@ int option_rows() { return g_carryPage ? 1 + ngplus::kCarryGroups : extra_rows()
 
 // The window keeps its size while the second page is open.
 int window_rows() { return challenge::kRules + (g_ngPlus ? 1 : 0); }
-s16 row_step() { return g_ngPlus ? 28 : 30; }
+s16 row_step() { return g_ngPlus ? 25 : 26; }  // (nine and eight rows of the 24 px font: top 15 and 32)
 s16 window_height() { return static_cast<s16>(kHead + row_step() * window_rows() + kFoot); }
-s16 window_top() { return static_cast<s16>(kMiddle - window_height() / 2); }
+s16 window_top() { return static_cast<s16>(kBottom - window_height()); }
 s16 row_y(int row) { return static_cast<s16>(window_top() + kHead + row_step() * row); }
 s16 start_y() { return static_cast<s16>(row_y(window_rows()) + kStartDy); }
 s16 done_y() { return static_cast<s16>(row_y(option_rows()) + 6); }
@@ -269,7 +276,7 @@ void draw() {
     g_tick = (g_tick + 1) % 60;
     const u32 pulse = static_cast<u32>(0x60 + (g_tick < 30 ? g_tick : 60 - g_tick) * 2);
     const s16 cy = g_cursor < option_rows() ? row_y(g_cursor) : g_carryPage ? done_y() : start_y();
-    panel(static_cast<s16>(kX0 + 12), static_cast<s16>(cy - 3), static_cast<s16>(kX1 - 12), static_cast<s16>(cy + 27),
+    panel(static_cast<s16>(kX0 + 12), static_cast<s16>(cy - 2), static_cast<s16>(kX1 - 12), static_cast<s16>(cy + 24),
           0x3050B000u | pulse);
     if (g_carryPage) draw_carry();
     else draw_rules();

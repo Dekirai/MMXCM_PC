@@ -8,6 +8,7 @@
 #include "game/gimmick.h"
 #include "game/subsystems.h"
 #include "common/log.h"
+#include "platform/challenge.h"
 #include "platform/host.h"
 #include "platform/quicksave.h"
 
@@ -906,6 +907,7 @@ void check_encount(task_st* t, s32 force) {
     s32 i = 0;
     f32 minWalk = 0.0f, minWalk2 = 0.0f;
     s32 rate = 0, battle = 0;
+    const int encounterRate = challenge::encounter_rate();
     for (; i < count; ++i, e += 36) {
         if (g_plX >= rdf32(e + 4) && g_plZ >= rdf32(e + 8) && g_plX <= rdf32(e + 12) && g_plZ <= rdf32(e + 16) &&
             g_scenario >= rds32(e + 32))
@@ -924,8 +926,8 @@ void check_encount(task_st* t, s32 force) {
         battle = rds16(e) | (g_stage << 16) | (g_area << 8);
         // port: encounter_rate (host.h) other than 100 scales the distances walked before a random
         // encounter roll (the least one since the last encounter and the one between two rolls) by
-        // 100 / rate: at twice the rate half the way lies between two encounters (0: no rolls, below)
-        const int encounterRate = host_config().encounterRate;
+        // 100 / rate: at twice the rate half the way lies between two encounters (0, which the
+        // challenge rule No random battles gives as well: no rolls, below)
         if (encounterRate != 100 && encounterRate > 0) {
             minWalk = minWalk * 100.0f / static_cast<f32>(encounterRate);
             minWalk2 = minWalk2 * 100.0f / static_cast<f32>(encounterRate);
@@ -942,7 +944,7 @@ void check_encount(task_st* t, s32 force) {
         g_gameMode = 8;
         g_gameMode2 = battle;
         t->parent->child_done = 1;
-    } else if (host_config().encounterRate != 0 && g_encWalk >= minWalk && g_encWalk2 >= minWalk2) {
+    } else if (encounterRate != 0 && g_encWalk >= minWalk && g_encWalk2 >= minWalk2) {
         if (!rate) g_encRate = -1;
         g_encRate += rate;
         g_encWalk2 = 0.0f;

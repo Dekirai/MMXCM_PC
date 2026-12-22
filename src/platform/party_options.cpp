@@ -8,6 +8,7 @@
 #include "game/memory.h"
 #include "game/port_text.h"
 #include "platform/bossrush.h"
+#include "platform/challenge.h"
 #include "platform/game_state.h"
 #include "platform/host.h"
 #include "platform/overlay.h"
@@ -157,7 +158,7 @@ bool keep_on_join(s32 id) { return g_joining && id == kSpider; }
 
 void battle_party(s32 battle) {
     g_cut = Cut::kNone;
-    const int fighters = host_config().battleFighters;
+    const int fighters = challenge::battle_fighters();  // (battle_fighters, or 1: the rule Solo battles)
     if (fighters < 1 || fighters >= 3 || count() <= fighters) return;
     if (bossrush::active() || !game_state::in_game()) return;  // (nor the debug battle menu)
     if (forced_lineup(battle)) {
