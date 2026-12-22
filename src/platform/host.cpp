@@ -29,6 +29,7 @@
 #include "platform/overlay.h"
 #include "platform/pad_feedback.h"
 #include "platform/perf.h"
+#include "platform/picture_times.h"
 #include "platform/photo_mode.h"
 #include "platform/png.h"
 #include "platform/quicksave.h"
@@ -75,21 +76,18 @@ u64 g_battleSince = 0;     // ... and this performance counter (0: not followed 
 u64 g_frameStart = 0;      // performance counter at the start of this frame (host_frame)
 u64 g_frameTime = 0;       // ... minus the one of the frame before (0: no frame before)
 u64 g_presentAt = 0;       // battle_speed: when the next frame is to be shown (present_due; 0: now)
-double g_owedFields = 0;   // ... or, while the swap waits, the fields of the game's time since the last one shown
+double g_owedFields = 0;   // ... or, while pictures wait, the fields of the game's time since the last one shown
 u32 g_presented = 0;       // frames shown (present_due), for the battle speed logs
-u64 g_shownAt = 0;         // performance counter when the last swap returned
-u64 g_swapTime = 0;        // ... the time all swaps took (performance counter ticks)
-u64 g_swapLast = 0;        // ... the last one
-u64 g_swapPeak = 0;        // ... and the longest of the last ones (it fades by 1/32 a picture; swap_waits)
-u64 g_computeTime = 0;     // the time the game took to compute all its frames (performance counter ticks)
-u64 g_frameCost = 0;       // ... and one of them, the last one that did not come right after a picture (keep_showing)
+PictureTimes g_pictures;   // what the pictures and the game's frames cost (picture_times.h)
 int g_swapInterval = 0;    // the SDL_GL_SetSwapInterval value in use
-// --test-swap-block HZ[:MS[:MODE]]: a simulated display of that refresh rate (0: none) and the time each
-// game frame takes longer. MODE 0: VSync forced in the driver, the swap waits; 1: the vsync setting is
-// on; 2: the same, but the driver waits in the drawing after the swap.
-double g_testSwapHz = 0.0, g_testFrameMs = 0.0;
+// --test-swap-block HZ[:MS[:MODE[:GPU]]]: a simulated display of that refresh rate (0: none), the time each
+// game frame takes longer and the time the graphics card takes for it. MODE 0: VSync forced in the
+// driver, the swap waits; 1: the vsync setting is on; 2 and 3: the same as 1 and 0, but the driver waits
+// in the drawing after the swap; 4: as 1, but the driver takes 3 pictures before the swap waits.
+double g_testSwapHz = 0.0, g_testFrameMs = 0.0, g_testGpuMs = 0.0;
 int g_testSwapMode = 0;
-u64 g_testSwapUntil = 0;   // (MODE 2: the refresh the next frame waits for)
+u64 g_testSwapUntil = 0;   // (MODE 2 and 3: the refresh the next frame waits for)
+u64 g_testGpuDone = 0;     // (GPU: when the graphics card is done with the frames so far)
 // Frame interpolation (frame_interpolation, gx_present.h gx_interp_*): between two game frames the
 // window shows in-between pictures of the last two at the present clock's rate; the picture shown
 // at time t blends them at (t - the newest frame's release) / its frame time, so it reaches the
@@ -315,10 +313,10 @@ void apply_display_mode() {
 void update_swap_interval() {
     int want = 0;
     if (!g_config.automated && !g_config.turbo && !g_ffActive) want = g_config.vsync == 2 ? -1 : g_config.vsync;
-    if (g_testSwapMode && !g_config.turbo && !g_ffActive) want = 1;
+    if (g_testSwapMode && g_testSwapMode != 3 && !g_config.turbo && !g_ffActive) want = 1;
     if (want == g_swapInterval) return;
     g_swapInterval = want;
-    g_swapPeak = 0;  // (measured anew)
+    g_pictures.longest = 0;  // (measured anew)
     if (g_testSwapMode) return;
     if (!SDL_GL_SetSwapInterval(want) && want == -1) {
         log_info("adaptive VSync is not available: VSync on");
@@ -338,13 +336,26 @@ void wait_until(u64 until) {
 // --test-swap-block: waits for the simulated display's next refresh as a driver does.
 void test_swap_block() {
     static const u64 first = SDL_GetPerformanceCounter();
-    if (g_testSwapMode && g_swapInterval == 0) return;
+    static u64 shown[3] = {first, first, first};  // the refreshes that show the last pictures
+    if (g_testSwapMode && g_testSwapMode != 3 && g_swapInterval == 0) return;
     const double refresh = static_cast<double>(SDL_GetPerformanceFrequency()) / g_testSwapHz;
-    const u64 now = std::max(SDL_GetPerformanceCounter(), g_testSwapUntil);
+    const u64 now = std::max({SDL_GetPerformanceCounter(), g_testGpuDone, shown[2] + 1});
     const double n = std::floor(static_cast<double>(now - first) / refresh) + 1.0;
-    const u64 next = first + static_cast<u64>(n * refresh);
-    if (g_testSwapMode == 2) g_testSwapUntil = next;
-    else wait_until(next);
+    shown[0] = shown[1];
+    shown[1] = shown[2];
+    shown[2] = first + static_cast<u64>(n * refresh);
+    if (g_testSwapMode == 2 || g_testSwapMode == 3) g_testSwapUntil = shown[2];
+    else wait_until(g_testSwapMode == 4 ? shown[0] : shown[2]);
+}
+
+// A time of the performance counter in milliseconds (picture_times.h).
+double to_ms(u64 ticks) { return static_cast<double>(ticks) * 1000.0 / static_cast<double>(SDL_GetPerformanceFrequency()); }
+
+// The display's refresh rate (60 when it is not known).
+double display_hz() {
+    if (g_testSwapHz > 0.0) return g_testSwapHz;
+    const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_window));
+    return mode && mode->refresh_rate > 0.0f ? mode->refresh_rate : 60.0;
 }
 
 // The window output: the display copy (or an in-between picture: gx_present_interp) with the
@@ -352,6 +363,7 @@ void test_swap_block() {
 // in-between pictures of frame interpolation: it shows the GBA's frames).
 void present_window(bool gbaWindow = true) {
     wait_until(g_testSwapUntil);  // (0 but for --test-swap-block)
+    const u64 drawn = SDL_GetPerformanceCounter();
     int w = 0, h = 0;
     SDL_GetWindowSizeInPixels(g_window, &w, &h);
     {
@@ -371,10 +383,7 @@ void present_window(bool gbaWindow = true) {
         const u64 start = SDL_GetPerformanceCounter();
         SDL_GL_SwapWindow(g_window);
         if (g_testSwapHz > 0.0) test_swap_block();
-        g_shownAt = SDL_GetPerformanceCounter();
-        g_swapLast = g_shownAt - start;
-        g_swapTime += g_swapLast;
-        g_swapPeak = std::max(g_swapLast, g_swapPeak - g_swapPeak / 32);
+        g_pictures.shown(to_ms(drawn), to_ms(start), to_ms(SDL_GetPerformanceCounter()));
     }
     perf::count(perf::kPictures);
     if (gbaWindow) gba::present_window();
@@ -670,8 +679,9 @@ u64 field_ticks() { return SDL_GetPerformanceFrequency() * vi_field_ticks() / OS
 struct BattleStretch {
     u32 from = 0, shown = 0;
     int percent = 100;
-    u64 since = 0, swap = 0, compute = 0, longest = 0;          // (performance counter)
-    u64 ticks = 0, textures = 0, shaders = 0;                   // (time stamp counter, perf.h)
+    u64 since = 0, longest = 0;                // (performance counter)
+    double waited = 0, computed = 0;           // (milliseconds, picture_times.h)
+    u64 ticks = 0, textures = 0, shaders = 0;  // (time stamp counter, perf.h)
     u32 textureCount = 0, shaderCount = 0;
     audio::Stats sound;
 
@@ -680,8 +690,8 @@ struct BattleStretch {
         shown = g_presented;
         percent = battle_percent();
         since = SDL_GetPerformanceCounter();
-        swap = g_swapTime;
-        compute = g_computeTime;
+        waited = g_pictures.waited;
+        computed = g_pictures.computed;
         longest = 0;
         ticks = perf::ticks();
         textures = perf::g_keptTicks[perf::kTexUpload];
@@ -713,13 +723,12 @@ void log_slow_stretch(double seconds) {
     const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_window));
     char before[48] = "";
     if (unlogged) std::snprintf(before, sizeof(before), "; %u more since the last such line", unlogged);
-    log_info("battle speed: battle frames %u-%u at %.2fx, below the %gx chosen: %.0f ms, of these %.0f ms waiting in the "
-             "swap for the display and %.0f ms computing the game's frames (with %.0f ms for %u textures, texture pack "
-             "images too, and %.0f ms for %u shaders); longest frame %.1f ms, %.0f pictures a second, VSync %s, display "
-             "%.2f Hz%s",
-             g_stretch.from, g_frames, reached, wanted, seconds * 1000.0,
-             static_cast<double>(g_swapTime - g_stretch.swap) * 1000.0 / freq,
-             static_cast<double>(g_computeTime - g_stretch.compute) * 1000.0 / freq,
+    log_info("battle speed: battle frames %u-%u at %.2fx, below the %gx chosen: %.0f ms, of these %.0f ms waiting for the "
+             "display or the graphics card and %.0f ms computing the game's frames (with %.0f ms for %u textures, texture "
+             "pack images too, and %.0f ms for %u shaders); longest frame %.1f ms, %.0f pictures a second, VSync %s, "
+             "display %.2f Hz%s",
+             g_stretch.from, g_frames, reached, wanted, seconds * 1000.0, g_pictures.waited - g_stretch.waited,
+             g_pictures.computed - g_stretch.computed,
              static_cast<double>(perf::g_keptTicks[perf::kTexUpload] - g_stretch.textures) * msPerTick,
              perf::g_keptCount[perf::kTexUpload] - g_stretch.textureCount,
              static_cast<double>(perf::g_keptTicks[perf::kShaderBuild] - g_stretch.shaders) * msPerTick,
@@ -781,27 +790,29 @@ void update_battle() {
     g_inBattle = battle;
     g_battleFrom = g_frames;
     g_battleSince = now;
+    if (battle) g_pictures.reset();
     g_stretch.start();
 }
 
-// A picture may wait for the display's next refresh: VSync is on (some drivers wait in the swap, others
-// in the drawing after it), or it is forced in the driver (one of the last swaps took more than 2 ms).
-bool swap_waits() { return g_swapInterval != 0 || g_swapPeak > SDL_GetPerformanceFrequency() / 500; }
+// Pictures wait for the display: VSync is on, or it is forced in the driver (one of the last pictures
+// waited more than 2 ms).
+bool pictures_wait() { return g_swapInterval != 0 || g_pictures.longest > 2.0; }
 
-// Above the original speed, with a swap that waits: the game is so far behind its schedule that the
-// wait for one more picture could take it past the 4 fields the pacing makes up for (host_frame).
-bool too_late_for_picture() {
+// Above the original speed, with pictures that wait: how late the game may be before the wait for one
+// more picture could take it past the 4 fields the pacing makes up for (host_frame).
+u64 late_room() {
     const u64 field = field_ticks();
-    const u64 room = std::max(field / 2, 3 * field - std::min(g_swapPeak, 3 * field));
-    return swap_waits() && g_nextFrame && g_frameStart > g_nextFrame + room;
+    const double longest = std::min(g_pictures.longest * static_cast<double>(field) / to_ms(field), 3.0 * static_cast<double>(field));
+    return std::max(field / 2, 3 * field - static_cast<u64>(longest));
 }
 
-// ... but a game that is late all the time (a slow PC) still shows about 30 pictures a second: this
-// frame is shown when the next one would come later than two fields after the last picture. (The time a
-// frame takes counts up to 2/3 of a field: with some drivers it holds a wait for the display.)
-bool keep_showing() {
-    const u64 field = field_ticks();
-    return g_frameStart - g_shownAt + std::min(g_frameCost, field * 2 / 3) > 2 * field;
+// Whether this frame is computed only, with pictures that wait. due: a field of the game's time has
+// passed since the last picture. A game that is later than that shows a frame when another one before
+// the picture would not get it further ahead.
+bool leave_out(u64 period, bool due) {
+    if (!g_nextFrame || g_frameStart <= g_nextFrame + late_room()) return !due;
+    g_pictures.set_refresh(1000.0 / display_hz());
+    return g_pictures.another_frame_pays(to_ms(g_frameStart), to_ms(period), to_ms(field_ticks()), due);
 }
 
 // The game's frame time at its current speed in performance counter ticks: the video field, divided
@@ -820,15 +831,18 @@ u64 frame_period(bool& unlimited) {
 // are computed only (no tearing); a PC that does not reach the speed still shows one frame a field.
 // Fast-forward shows every frame.
 //
-// Where the swap waits for the display (swap_waits) a picture costs up to a refresh of it, and the
-// clock cannot tell which frames to show: after such a wait every frame is a field late, so every
-// frame was shown and waited in its turn, and the game fell to 1x for as long as the display's
-// refresh and the field kept that phase. There one frame is shown for each field of the game's own
-// time instead, whatever the clock says: the frames between two pictures make up for the wait. A game
-// that is late all the same (a display slower than the field rate, a PC only just fast enough) leaves
-// out pictures now and then (too_late_for_picture), but not two in a row (keep_showing). Unlimited
-// fast-forward, which has no schedule, computes for as long as the last picture waited before it
-// shows the next one: every frame while the swap returns at once.
+// Where pictures wait for the display (pictures_wait) each costs up to a refresh of it, and the clock
+// cannot tell which frames to show: after such a wait every frame is a field late, so every frame was
+// shown and waited in its turn, and the game fell to 1x for as long as the display's refresh and the
+// field kept that phase. There one frame is shown for each field of the game's own time instead,
+// whatever the clock says: the frames between two pictures make up for the wait. A game that is late all
+// the same (a display slower than the field rate, a slow PC) leaves out more pictures, but only where
+// that gains time: two frames that do not fit into one refresh wait for two of them, shown or not
+// (PictureTimes::another_frame_pays). Unlimited fast-forward, which has no schedule, computes for as long
+// as the last picture waited before it shows the next one: every frame while the swap returns at once.
+//
+// Some drivers wait in the drawing after the swap, which only a frame that follows no picture tells from
+// the game's own work: now and then a picture is left out to know its time (PictureTimes::leaveOut).
 bool present_due() {
     if (g_config.turbo || (battle_percent() <= 100 && !g_ffActive)) {
         g_presentAt = 0;
@@ -836,13 +850,14 @@ bool present_due() {
         return true;
     }
     const u64 field = field_ticks();
-    if (swap_waits()) {
+    bool unlimited = false;
+    const u64 period = frame_period(unlimited);
+    g_owedFields += static_cast<double>(period) / static_cast<double>(field);
+    if (g_pictures.leaveOut) return false;
+    if (pictures_wait()) {
         g_presentAt = 0;
-        bool unlimited = false;
-        const u64 period = frame_period(unlimited);
-        if (unlimited) return g_frameStart - g_shownAt >= g_swapLast;
-        g_owedFields += static_cast<double>(period) / static_cast<double>(field);
-        if ((g_owedFields < 0.999 || too_late_for_picture()) && !keep_showing()) return false;
+        if (unlimited) return to_ms(g_frameStart) - g_pictures.shownAt >= g_pictures.wait;
+        if (leave_out(period, g_owedFields >= 0.999)) return false;
         g_owedFields = std::max(0.0, g_owedFields - std::max(1.0, std::floor(g_owedFields + 0.001)));
         return true;
     }
@@ -861,8 +876,7 @@ bool present_due() {
 // The most pictures a second frame interpolation shows: frame_interpolation_rate, or the display's
 // refresh rate (auto); with VSync never more than the display's rate (the swap waits for it).
 double interp_rate() {
-    const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_window));
-    const double display = g_testSwapHz > 0.0 ? g_testSwapHz : mode && mode->refresh_rate > 0.0f ? mode->refresh_rate : 60.0;
+    const double display = display_hz();
     g_displayHz = display;
     double hz = g_config.interpRate > 0 ? g_config.interpRate : display;
     if (g_swapInterval != 0) hz = std::min(hz, display);
@@ -1049,30 +1063,18 @@ void interp_shots() {
              s.overflow ? ", too many vertices" : "", s.still ? ", same picture as before" : "");
 }
 
-// ff_speed and battle_speed: the speed the frames actually come at (1: the field rate), the mean of
-// the last 12 frames (a stall, such as loading, counts as 4 fields at most). The game makes its sound
-// in step with its frames, so the output plays it at this speed (audio::set_speed); it starts from
-// the field rate and follows the frames. 12 frames are whole pictures at every speed (1.5x to 4x):
-// where the swap waits for the display the frame of each picture takes long and the ones after it
-// are quick, and the pitch must not follow that.
+// ff_speed and battle_speed: the speed the frames actually come at (1: the field rate), the mean of about
+// the last 0.35 s (PictureTimes::rate; a stall, such as loading, counts as 4 fields at most). The game
+// makes its sound in step with its frames, so the output plays it at this speed (audio::set_speed); it
+// starts from the field rate and follows the frames. Where pictures wait for the display they come after
+// 1, 2 or 3 of its refreshes with as many frames as fit: the pitch must not follow that.
 float reached_speed(float wanted) {
-    constexpr int kFrames = 12;
-    static u64 times[kFrames];
-    static int next = -1;  // (-1: not followed)
-    if (wanted <= 1.0f || !g_frameTime) {
-        next = -1;
-        return 1.0f;
-    }
-    const u64 field = field_ticks();
-    if (next < 0) {
-        std::fill(std::begin(times), std::end(times), field);
-        next = 0;
-    }
-    times[next] = std::min(g_frameTime, 4 * field);
-    next = (next + 1) % kFrames;
-    u64 sum = 0;
-    for (u64 t : times) sum += t;
-    return static_cast<float>(static_cast<double>(kFrames * field) / static_cast<double>(sum));
+    static bool followed = false;
+    const bool above = wanted > 1.0f && g_frameTime;
+    const double field = to_ms(field_ticks());
+    if (above && !followed) g_pictures.restart_rate(field);
+    followed = above;
+    return above ? static_cast<float>(g_pictures.rate() * field) : 1.0f;
 }
 
 // The output volume and speed: volume, mute_in_background, mute_fast_forward, ff_speed,
@@ -1739,20 +1741,17 @@ void host_fatal(const char* fmt, ...) {
 void host_frame() {
     crash_note_frame();
     if (g_testSwapHz > 0.0) {
+        const double freq = static_cast<double>(SDL_GetPerformanceFrequency());
         wait_until(g_testSwapUntil);
-        wait_until(SDL_GetPerformanceCounter() +
-                   static_cast<u64>(g_testFrameMs * static_cast<double>(SDL_GetPerformanceFrequency()) / 1000.0));
+        wait_until(SDL_GetPerformanceCounter() + static_cast<u64>(g_testFrameMs * freq / 1000.0));
+        if (g_testGpuMs > 0.0)
+            g_testGpuDone = std::max(g_testGpuDone, SDL_GetPerformanceCounter()) + static_cast<u64>(g_testGpuMs * freq / 1000.0);
     }
     perf::phase(perf::kHost);
     const u64 frameStart = SDL_GetPerformanceCounter();
     g_frameTime = g_frameStart ? frameStart - g_frameStart : 0;
     g_frameStart = frameStart;
-    if (g_letGo) {
-        static u32 presented = 0;
-        g_computeTime += frameStart - g_letGo;
-        if (g_presented == presented) g_frameCost = frameStart - g_letGo;
-        presented = g_presented;
-    }
+    if (g_letGo) g_pictures.game_frame(to_ms(frameStart - g_letGo), to_ms(field_ticks()));
     {
         // frame interpolation: a game frame completed since the last retrace starts the in-between
         // pictures towards it (from the time the game was let go for it), shown by the present clock
@@ -1790,7 +1789,9 @@ void host_frame() {
         }
     }
     if (g_interpOn) {
-        if (frameStart >= g_nextPresent && (battle_percent() <= 100 || !too_late_for_picture() || keep_showing()))
+        bool unlimited = false;  // (never with frame interpolation)
+        if (frameStart >= g_nextPresent &&
+            (battle_percent() <= 100 || !(g_pictures.leaveOut || (pictures_wait() && leave_out(frame_period(unlimited), true)))))
             interp_present(frameStart);
         gba::present_window();  // (the radar window shows the GBA's frames)
     } else if (present_due()) {
@@ -1939,15 +1940,15 @@ void host_frame() {
     u64 now = SDL_GetPerformanceCounter();
     // (more than 4 fields behind, such as after loading: from now on. Less is made up for, at a higher
     // speed too: a swap that waits for the display takes up to a refresh of it at every speed. Where it
-    // waits, the game stays 2.5 fields behind, so that a PC too slow for the speed keeps leaving out
-    // pictures (too_late_for_picture) instead of switching to and fro. Back at a lower speed nothing is
+    // waits, the game stays that far behind, so that a PC too slow for the speed goes on choosing its
+    // pictures by what they cost (leave_out) instead of switching to and fro. Back at a lower speed nothing is
     // made up for: the timed presses of an Action Trigger must not run faster.)
     static u64 lastPeriod = 0;
     const bool slower = period > lastPeriod && now > g_nextFrame;
     lastPeriod = period;
     if (g_config.turbo || unlimited || g_nextFrame == 0 || slower || now > g_nextFrame + field_ticks() * 4) {
-        const bool behind = g_nextFrame && !slower && !g_config.turbo && !unlimited && period < field_ticks() && swap_waits();
-        g_nextFrame = now + period - (behind ? field_ticks() * 5 / 2 : 0);
+        const bool behind = g_nextFrame && !slower && !g_config.turbo && !unlimited && period < field_ticks() && pictures_wait();
+        g_nextFrame = now + period - (behind ? late_room() + field_ticks() / 4 : 0);
         g_interpRelease = now;
         g_letGo = now;
         perf::frame_end(g_frames);
@@ -2500,7 +2501,7 @@ int main(int argc, char** argv) {
         }
         else if (a == "--test-swap-block") {
             const std::string v = next();
-            std::sscanf(v.c_str(), "%lf:%lf:%d", &g_testSwapHz, &g_testFrameMs, &g_testSwapMode);
+            std::sscanf(v.c_str(), "%lf:%lf:%d:%lf", &g_testSwapHz, &g_testFrameMs, &g_testSwapMode, &g_testGpuMs);
         }
         // test switches for the controller detection and the button prompts (input.cpp)
         else if (a == "--glyphs") g_config.glyphs = next();
