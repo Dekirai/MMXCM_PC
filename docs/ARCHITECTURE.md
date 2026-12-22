@@ -830,18 +830,17 @@ time half a refresh before it, and the game is let go right after the last
 picture that does not need the next frame, within about a refresh of its time (its clock stays as scheduled). A game frame then falls between
 two refreshes and must fit there with the first picture after it. A wait's end
 that comes late (Windows wakes the thread up to some ms after the refresh) must
-not move the clock: whole refreshes are counted down, a refresh counted as
-missed is taken back when the next wait ends as if none was, the phase and the
-step follow only ends near a refresh (three in a row that agree on another phase
-move it there), and no picture shows an earlier time than the one before it.
+not move the clock: the next picture's refresh is always the first one after the
+last return, the phase and the step follow only ends near a refresh (three in a
+row that agree on another phase move it there), and no picture shows an earlier
+time than the one before it.
 It gives up, and the clock paces the pictures as above, when a game frame and a
 picture (the medians of the last ones) do not fit into a refresh, when more than
 about 30 % of the pictures miss theirs or when the game stays behind its
 schedule; it tries again after 5 seconds, then 10, then every 15. Pictures that
-turn out not to wait (VSync off here or in the driver, a covered window) let the
-game's time run ahead of the clock, so it gives up at 3 refreshes. That try is
-made once with VSync off, unless swaps are seen to wait, and otherwise repeated
-after 5 seconds, then 10, up to 5 minutes; the window coming to the front, another
+turn out not to wait (VSync off here or in the driver, a covered window) end it
+after a dozen. That try is made once with VSync off, unless swaps are seen to
+wait, and otherwise repeated after 5 seconds, then 10, up to a minute; the window coming to the front, another
 display or VSync setting start it at once. It is not used with a
 `frame_interpolation_rate` below the display's rate, and starts anew after the
 menu, fast-forward and loading. `--interp-clock` switches it off for

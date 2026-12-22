@@ -43,6 +43,7 @@ private:
     bool m_active = false;
     bool m_newTry = true;     // nothing is known about the game's frames and the pictures
     double m_shows = 0;       // the last picture's time
+    double m_end = 0;         // ... and when it was shown
     double m_mode = 0;        // the display's step ...
     bool m_vsync = false;     // ... and VSync, as given to update
     double m_since = 0;       // when this started
@@ -54,6 +55,7 @@ private:
     int m_workCount = 0;
     double m_draw[32] = {};   // the last pictures' times before their swaps
     int m_outOfPhase = 0;     // waits that did not end at a refresh (fewer with each one that did)
+    int m_quick = 0;          // pictures that came faster than the refreshes (fewer with each one that did not)
     int m_pictures = 0;
     double m_missed = 0;      // the part of the pictures that came a refresh late, smoothed
     int m_late = 0;           // the last game frames in a row that were done late

@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
-#include <utility>
 
 #include <SDL3/SDL_timer.h>
 
@@ -22,29 +21,21 @@ void RefreshClock::restart(double step, double now) {
 }
 
 int RefreshClock::returned(double now, double waited) {
-    int missed = 0;
-    const int missedBefore = std::exchange(m_missed, 0);
-    m_inPhase = false;
-    // (a swap that returns at once tells nothing: the refresh is just over, or the driver takes several
-    // pictures before it waits)
-    if (waited > static_cast<double>(SDL_GetPerformanceFrequency()) * 0.00025) {
-        if (!m_locked) m_next = now;
+    // (a swap that returns at once says nothing about when the refreshes are)
+    const bool wait = waited > static_cast<double>(SDL_GetPerformanceFrequency()) * 0.00025;
+    if (wait && !m_locked) {
+        m_next = now;
         m_locked = true;
-        // A wait ends at a refresh or after it, when Windows wakes the thread late, never before one. (A
-        // driver that takes several pictures returns at an earlier refresh than the picture's: n below 0.)
-        const double late = (now - m_next) / m_step, n = std::floor(late + kInPhase);
-        missed = std::max(0, static_cast<int>(n));
-        m_next += missed * m_step;
-        // The wait before ended so late that a refresh seemed missed, and this one ended as if none was.
-        if (n < 0 && missedBefore > 0) m_next -= std::min(missedBefore, static_cast<int>(-n)) * m_step;
-        m_missed = missed;
-        judge_phase(late - n);
-    } else if (now > m_next + m_step / 2) {
-        missed = static_cast<int>(std::round((now - m_next) / m_step));
-        m_next += missed * m_step;
     }
+    // A wait ends at a refresh or after it, when Windows wakes the thread late, never before one. The next
+    // picture is the only one on its way, so its refresh is the first one after `now`, however many pictures
+    // came at once and even when the last wait ended so late that a refresh seemed missed: n below 0.
+    const double late = (now - m_next) / m_step, n = std::floor(late + kInPhase);
+    m_next += n * m_step;
+    m_inPhase = false;
+    if (wait) judge_phase(late - n);
     m_next += m_step;
-    return missed;
+    return std::max(0, static_cast<int>(n));
 }
 
 // after: how long after a refresh as known the wait ended, in steps. One wait that ends late says nothing

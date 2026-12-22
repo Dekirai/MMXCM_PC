@@ -1033,6 +1033,8 @@ bool refresh_pictures() {
     do {
         const u64 drawn = SDL_GetPerformanceCounter();
         interp_present(static_cast<u64>(g_refreshPacing.shows()));
+        // (the clock goes on from here when this ends, however quickly the pictures came)
+        g_nextPresent = g_swapEnd + static_cast<u64>(static_cast<double>(SDL_GetPerformanceFrequency()) / g_interpHz);
         if (!g_refreshPacing.shown(static_cast<double>(drawn), static_cast<double>(g_swapStart), static_cast<double>(g_swapEnd)))
             return false;
     } while (g_refreshPacing.shows() < static_cast<double>(g_nextFrame));
@@ -1783,7 +1785,11 @@ void let_go(u64 period) {
         if (game_paused()) {
             pause_loop();
             g_letGo = g_inputRead = g_nextFrame = SDL_GetPerformanceCounter();
+            bool unlimited = false;
+            period = frame_period(unlimited);  // (the menu may have changed the speed)
         }
+        // (a quick save, a screenshot, a new controller: not the time the game's frame takes)
+        if (g_inputRead - g_letGo > SDL_GetPerformanceFrequency() / 1000) g_letGo = g_inputRead;
     }
     g_interpRelease = g_nextFrame;
     g_nextFrame += period;

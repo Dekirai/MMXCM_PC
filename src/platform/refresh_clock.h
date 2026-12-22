@@ -25,7 +25,6 @@ private:
     double m_next = 0;
     bool m_locked = false;        // a wait has shown a refresh
     bool m_inPhase = false;
-    int m_missed = 0;             // the refreshes the last wait's end said were missed
     double m_after[8] = {};       // how long after a refresh the last waits in a row ended that were not in
     int m_afterCount = 0;         // phase, in steps
 };
