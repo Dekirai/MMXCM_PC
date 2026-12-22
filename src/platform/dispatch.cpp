@@ -28,6 +28,7 @@
 #include "platform/host.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
+#include "platform/quicksave.h"
 #include "platform/settings.h"
 
 #include <imgui.h>
@@ -94,6 +95,14 @@ Entry read(int d, s32 now) {
 bool readable() { return game_state::in_game() && !bossrush::active(); }
 
 s32 play_time() { return mem<s32>(kPlayTime); }
+
+bool any_away() {
+    if (!readable()) return false;
+    const s32 now = play_time();
+    for (int d = 0; d < kDestinations; ++d)
+        if (read(d, now).state == State::Away) return true;
+    return false;
+}
 
 std::string clock_text(u32 frames, bool roundUp) {
     const u32 s = roundUp ? (frames + 59u) / 60u : frames / 60u;
@@ -261,6 +270,22 @@ void frame() {
     }
 }
 
+// Minutes 0, as the game's own debug page sets them: make_haken then finds the time over. No notice
+// follows (the player did it).
+int recall() {
+    if (!readable()) return 0;
+    const s32 now = play_time();
+    int n = 0;
+    for (int d = 0; d < kDestinations; ++d) {
+        if (read(d, now).state != State::Away) continue;
+        mem<s16>(run(d) + kRunMinutes) = 0;
+        g_seen[d].away = false;
+        ++n;
+    }
+    if (n) log_info("dispatch: %d called back at frame %u (play time %d)", n, host_frame_count(), now);
+    return n;
+}
+
 void test_paused_frame() {
     if (g_testPaused < 0) return;
     const int frame = g_testPaused++;
@@ -283,6 +308,7 @@ void test_paused_frame() {
 void draw_tab() {
     using namespace menu_ui;
     HostConfig& c = host_config();
+    bool unlocked = false;  // a destination to show
     ImGui::SeparatorText("Mettaur dispatch");
     ImGui::PushTextWrapPos(0.0f);
     if (!readable()) {
@@ -296,6 +322,7 @@ void draw_tab() {
             entries[d] = read(d, now);
             any = any || entries[d].state != State::Locked;
         }
+        unlocked = any;
         ImGui::Text("Play time %s", clock_text(static_cast<u32>(now < 0 ? 0 : now), false).c_str());
         tip("The game's own clock, as its pause menu shows it.");
         if (!any)
@@ -353,6 +380,22 @@ void draw_tab() {
                                 "menu at the Hunter Base.");
     }
     ImGui::PopTextWrapPos();
+    if (unlocked) {
+        const bool away = any_away();
+        const bool field = quicksave::save_blocker().empty();
+        ImGui::BeginDisabled(!away || !field);
+        if (ImGui::Button("Units return now")) recall();
+        ImGui::EndDisabled();
+        if (!away)
+            tip("No units are on their way.");
+        else if (!field)
+            tip("Not now: only while Mega Man X walks in the field. The field menu's Extras, page Dispatched units, has "
+                "it too.");
+        else
+            tip("Ends the wait of every dispatch: the units are back the next time you open the dispatch menu at the "
+                "Hunter Base. What they found was decided when they left. No cheat: achievements, challenge badges and "
+                "boss rush times keep counting.");
+    }
     if (begin_options("dispatchopts")) {
         static const char* const names[] = {"English", "Game language"};
         const char* namesTip = "The language of the destination and unit names: English, or the language the game "

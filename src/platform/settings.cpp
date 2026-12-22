@@ -24,6 +24,7 @@ struct Entry {
     Def def;
     Parse parse;
     Format format;
+    const char* oldKey = nullptr;  // the key's name in an older version: still read, and renamed when it is saved
 };
 
 std::string utf8(const std::filesystem::path& p) {
@@ -550,7 +551,8 @@ const Entry kEntries[] = {
     // ---- encounters and difficulty (these change the game; the defaults are the original one)
     {{"encounter_rate", "100",
       "Random field encounters in percent of the original rate: 0 (none at all), 25, 50, 75, 100 (original), 125, "
-      "150, 175 or 200 (any whole number from 0 to 200). Story, event and boss battles are not changed.",
+      "150, 175 or 200 (any whole number from 0 to 200). Story, event and boss battles are not changed. Below 100 "
+      "a challenge run earns no badges.",
       Apply::Live, true},
      RANGE_KEY(encounterRate, 0, 200)},
     {{"difficulty", "normal",
@@ -680,6 +682,21 @@ const Entry kEntries[] = {
          static const char* const names[] = {"normal", "fast", "instant"};
          return std::string(names[std::clamp(c.textSpeed, 0, 2)]);
      }},
+    {{"walk_speed", "1",
+      "Mega Man X's walking speed in the field: 1 (original), 1.5 or 2 (times; the dash and scripted walks stay). "
+      "Where a countdown, an alarm or guards run it stays 1. A convenience, no cheat.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         std::string s = lower(v);
+         if (!s.empty() && s.back() == 'x') s.pop_back();
+         if (s == "1" || s == "100" || s == "100%") c.walkSpeed = 100;
+         else if (s == "1.5" || s == "150" || s == "150%") c.walkSpeed = 150;
+         else if (s == "2" || s == "200" || s == "200%") c.walkSpeed = 200;
+         else return false;
+         return true;
+     },
+     [](const HostConfig& c) { return std::string(c.walkSpeed >= 200 ? "2" : c.walkSpeed >= 150 ? "1.5" : "1"); },
+     "cheat_walk_speed"},  // (0.1.0, when it was a cheat)
     {{"battle_info", "off",
       "Enemy info in battles, a small row under each enemy in the game's font: off, hp (a life energy bar and "
       "value) or full (also the elements that hurt it more or less, for enemy types defeated before; others "
@@ -816,20 +833,6 @@ const Entry kEntries[] = {
       "Cheat: the sub tanks are refilled all the time. Any cheat on locks achievements and boss rush best times.",
       Apply::Live, true},
      BOOL_KEY(cheatSubTanksFull)},
-    {{"cheat_walk_speed", "1", "Cheat: Mega Man X walks and runs faster in the field: 1 (original), 1.5 or 2 (times).",
-      Apply::Live, true},
-     [](HostConfig& c, const std::string& v) {
-         std::string s = lower(v);
-         if (!s.empty() && s.back() == 'x') s.pop_back();
-         if (s == "1" || s == "100" || s == "100%") c.cheatWalkSpeed = 100;
-         else if (s == "1.5" || s == "150" || s == "150%") c.cheatWalkSpeed = 150;
-         else if (s == "2" || s == "200" || s == "200%") c.cheatWalkSpeed = 200;
-         else return false;
-         return true;
-     },
-     [](const HostConfig& c) {
-         return std::string(c.cheatWalkSpeed >= 200 ? "2" : c.cheatWalkSpeed >= 150 ? "1.5" : "1");
-     }},
     {{"cheat_invincible", "0",
       "Cheat: party members take no damage and are immune to instant death (healing still works).", Apply::Live,
       true},
@@ -1025,6 +1028,12 @@ int index_of(const char* key) {
     return -1;
 }
 
+int index_of_old(const char* key) {
+    for (size_t i = 0; i < kCount; ++i)
+        if (kEntries[i].oldKey && std::strcmp(kEntries[i].oldKey, key) == 0) return static_cast<int>(i);
+    return -1;
+}
+
 void apply_default(const Entry& e) {
     if (!e.parse(host_config(), e.def.defaultValue)) log_error("settings: bad default for %s", e.def.key);
 }
@@ -1060,15 +1069,28 @@ std::string read_file(const std::filesystem::path& path, bool& bom) {
 
 struct Write {
     std::string key, value, comment;
+    std::string oldKey;  // (Entry::oldKey: a line with this name becomes the key's line, unless it has one)
 };
+
+bool has_key_line(const std::string& text, const std::string& key) {
+    for (size_t pos = 0; pos < text.size();) {
+        const size_t end = std::min(text.find('\n', pos), text.size());
+        const Line l = split_line(text.substr(pos, end - pos));
+        if (l.isKey && l.key == key) return true;
+        pos = end + 1;
+    }
+    return false;
+}
 
 // Replaces every key= line of the given keys (keeping each line's own ending), appends the missing
 // ones, and writes the file through a temporary file.
-bool write_keys(const std::vector<Write>& keys, std::string& error) {
+bool write_keys(std::vector<Write> keys, std::string& error) {
     const std::filesystem::path path = file();
     bool bom = false;
     const std::string text = read_file(path, bom);
     const std::string eol = text.empty() || text.find("\r\n") != std::string::npos ? "\r\n" : "\n";
+    for (Write& w : keys)
+        if (!w.oldKey.empty() && has_key_line(text, w.key)) w.oldKey.clear();
     std::vector<bool> found(keys.size(), false);
     std::string out = bom ? kBom : "";
     for (size_t pos = 0; pos < text.size();) {
@@ -1080,7 +1102,7 @@ bool write_keys(const std::vector<Write>& keys, std::string& error) {
         size_t match = keys.size();
         if (l.isKey)
             for (size_t i = 0; i < keys.size(); ++i)
-                if (keys[i].key == l.key) match = i;
+                if (keys[i].key == l.key || (!keys[i].oldKey.empty() && keys[i].oldKey == l.key)) match = i;
         if (match < keys.size()) {
             out += keys[match].key + "=" + keys[match].value;
             out.append(text, body, end - body);
@@ -1136,6 +1158,7 @@ void load() {
     for (const Entry& e : kEntries) apply_default(e);
     bool bom = false;
     const std::string text = read_file(file(), bom);
+    bool named[kCount] = {};  // the key stands in the file under its own name (which wins over an old one)
     size_t pos = 0;
     while (pos < text.size()) {
         const size_t nl = text.find('\n', pos);
@@ -1143,7 +1166,9 @@ void load() {
         const Line l = split_line(text.substr(pos, end - pos));
         pos = end + 1;
         if (!l.isKey) continue;
-        const int i = index_of(l.key.c_str());
+        int i = index_of(l.key.c_str());
+        if (i >= 0) named[i] = true;
+        else if (i = index_of_old(l.key.c_str()); i >= 0 && named[i]) continue;
         if (i < 0) continue;  // unknown keys stay in the file untouched
         const Entry& e = kEntries[i];
         if (!e.parse(host_config(), l.value)) {
@@ -1238,7 +1263,7 @@ bool save(std::string& error) {
     for (size_t i = 0; i < kCount; ++i)
         if (g_dirty[i])
             keys.push_back({kEntries[i].def.key, g_hasNext[i] ? g_next[i] : kEntries[i].format(host_config()),
-                            kEntries[i].def.comment});
+                            kEntries[i].def.comment, kEntries[i].oldKey ? kEntries[i].oldKey : ""});
     if (!write_keys(keys, error)) return false;
     std::fill(std::begin(g_dirty), std::end(g_dirty), false);
     log_info("settings.ini saved (%zu changed keys)", keys.size());

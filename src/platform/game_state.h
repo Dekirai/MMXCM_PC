@@ -28,4 +28,8 @@ bool input_phase();
 // until the title comes back (not on the title, the logos or the debug menus' battles).
 bool in_game();
 
+// In the field, what keeps the walking speed option at the original speed right now (field.h
+// walk_speed_held), or nullptr.
+const char* walk_speed_held();
+
 }  // namespace game_state

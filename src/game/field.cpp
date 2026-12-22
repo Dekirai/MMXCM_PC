@@ -8,7 +8,6 @@
 #include "game/gimmick.h"
 #include "game/subsystems.h"
 #include "common/log.h"
-#include "platform/cheats.h"
 #include "platform/host.h"
 #include "platform/quicksave.h"
 
@@ -93,6 +92,22 @@ s32 footstep_se() {
     return -1;
 }
 
+// port: the walking speed option (walk_speed in settings.ini). Only the free walk: the dash, scripted
+// walks and everything timed keep the original speed. Encounters come per distance (g_encWalk), so
+// they stay as frequent.
+f32 walk_speed(f32 speed) {
+    static const char* logged = nullptr;
+    const int percent = host_config().walkSpeed;
+    if (percent == 100) return speed;
+    const char* held = walk_speed_held();
+    if (held != logged) {
+        logged = held;
+        if (held) log_info("walking speed: the original speed here (%s; stage %d area %d, frame %u)", held, g_stage, g_area, host_frame_count());
+        else log_info("walking speed: %d %% again (stage %d area %d, frame %u)", percent, g_stage, g_area, host_frame_count());
+    }
+    return held ? speed : speed * static_cast<f32>(percent) / 100.0f;
+}
+
 void player(task_st* t) {
     s32 frames = ++g_plFrames;
     bool moveAndCollide = true;
@@ -113,7 +128,7 @@ void player(task_st* t) {
                 s16 want = static_cast<s16>(g_plInputYaw + pad.stickAngle);
                 turn_to(g_plYaw, want, 1820);
                 f32 speed = pad.stickLevel <= 4 ? 30.0f : 80.0f;
-                speed = cheats::walk_speed(speed);  // port: the Cheats tab's walking speed (unchanged at 1x)
+                speed = walk_speed(speed);  // port: the walking speed option (unchanged at 1x)
                 // fmadds onto mx/mz (still 0), like the original
                 mx = ppc_fmadds(speed, get_sin(want), mx);
                 mz = ppc_fmadds(speed, get_cos(want), mz);
@@ -846,6 +861,18 @@ void field(task_st* t) {
 }  // namespace
 
 bool is_field_task(const task_st* t) { return t->func == field; }
+
+// port (field.h). time_count's two clocks by its own conditions: the chapter 2 bomb countdown in every
+// area it runs through, and the alarm floor of stage 5 (areas 1 and 2; walking while the alarm is on
+// gets him caught, so a faster walk covers more of the floor between two alarms); then the area's
+// timed parts, and the conveyor belts of stage 5, which are faster than the original walk (the push of
+// the last frame, taken by player() on the next one).
+const char* walk_speed_held() {
+    if (g_stage == 2 && g_scenario == 2 && !check_flag(747) && g_areaTimer > 0) return "the countdown";
+    if (g_stage == 5 && g_area <= 2) return "the factory's alarm";
+    if (g_plPushX != 0.0f || g_plPushZ != 0.0f) return "a conveyor belt";
+    return timed_gimmick();
+}
 
 void make_field(task_st* parent) {
     task_st* t = make_task(field, parent, 0x24200000u);

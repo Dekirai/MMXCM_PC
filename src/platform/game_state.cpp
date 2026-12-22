@@ -2,6 +2,7 @@
 #include "platform/game_state.h"
 
 #include "game/battle/battle.h"
+#include "game/field.h"
 #include "game/game.h"
 #include "game/memory.h"
 
@@ -63,6 +64,8 @@ bool in_game() {
         if (t->prio == kGamemainPrio) return true;
     return false;
 }
+
+const char* walk_speed_held() { return in_game() && g_gameMode == 7 ? ::walk_speed_held() : nullptr; }
 
 Battle battle() {
     bool gamemain = false, core = false, timed = false;

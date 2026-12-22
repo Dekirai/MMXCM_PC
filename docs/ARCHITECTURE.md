@@ -2094,12 +2094,17 @@ reads the eight destinations each frame only while the overlay exists
 destination it saw away at the last frame with the same start value has no
 time left (`dispatch_notify`); loading a save in which a time is already
 over raises none, as the destination was not seen away before (a load
-passes through the title, where nothing is read). Nothing is written and no
-game function is called. The one-shot cheat **Dispatches return now**
-(`cheats.cpp` `act_dispatch`) writes the same record: minutes (+4) = 0 for
-every destination in state 3, so `read` gives no time left (Over, "Back:
-open the dispatch menu ...") and `dispatch::frame` raises the notice for each
-one it saw away; both sides use these addresses and widths.
+passes through the title, where nothing is read). No game function is called,
+and only `dispatch::recall()` writes: minutes (+4) = 0, as the game's own
+debug page sets them, for every destination on its way with time left, so
+`read` gives no time left (Over, "Back: open the dispatch menu ...") and
+`make_haken` turns it to 4 at the next visit; `dispatch::frame` raises no
+notice for these. It is a convenience of the player, not a cheat: the
+outcome was rolled when the units left, and nothing is marked. Three places
+call it: the Game tab's button "Units return now" (enabled while units are
+away and `quicksave::save_blocker()` is empty), X on the Extras book's page
+Dispatched units (the dispatch menu is closed while the field menu is open),
+and the test action `--test-cheat-action F:dispatch`.
 
 `--test-dispatch F` is the test fixture (the one place that writes): at the
 first frame from F on where a game runs it takes a picture of the game's
@@ -2356,8 +2361,8 @@ holding it; a quick save and a new process bring the sets back
 **More options**, **Auto battle** and **Hints and markers** draw the game's
 Options page (`subwin_config_menu`) with the port's settings, one
 `OptionPage` each (`draw_options` / `input_options`): one `opt_w00` bar per
-row (`kOptions`: battle speed, text speed, enemy info, info for,
-encounters, difficulty; `kAutoOptions`: the auto battle's mode, its boss
+row (`kOptions`: battle speed, text speed, enemy info, info for, walking
+speed, encounters, difficulty; `kAutoOptions`: the auto battle's mode, its boss
 battles; `kHintOptions`: the dispatch notice, the load recap, the chest
 markers, the Challenges window (`challenge_select`);
 each row: label, help,
@@ -2395,6 +2400,11 @@ defeated before (`kHelpInfoFull`). The fourth row, Info for
 (`battle_info_enemies`), is two choice boxes (`who_get` / `who_step`:
 Target, All). The change applies from the next
 battle frame (`battle_info_draw` reads `host_config()` each frame). The
+fifth row, Walking speed (`walk_speed`, `walk_get` / `walk_step`: 1x, 1.5x,
+2x), is described under Walking speed below. The encounters row's help line
+says that below 100 % a challenge run earns no badges (`kHelpRate`, at a
+lower rate `kHelpRateBelow`). With a custom difficulty the page has nine
+bars, the most it holds (34 pixels apart). The
 third page, **Auto battle** (`kAutoOptions`, right after More options),
 has two rows: Mode (`auto_battle`) is an arrow value too (`auto_step` /
 `auto_text`: Off, Attack, Repeat) whose help line follows the value
@@ -2528,7 +2538,10 @@ its dispatch menu opens), and our Explored / Explorée / Erkundet for state
 "Their results wait at the Hunter Base." (Jägerbasis, Base de chasse: the
 game's `nammap` 52) while something is back, "No destination yet." while
 all are locked, "Not available right now." when `dispatch::readable()` is
-false. The data come from `dispatch::read` each frame; the game's clock
+false. While units are away its second line shows "{X}: Return now" (x 24,
+y 418, left of the page indicator; `kDispatchRecall`) and X calls
+`dispatch::recall()` with the decide sound (`dispatch_input`); with nothing
+back yet the first line says that this is no cheat (`kNoteRecall`). The data come from `dispatch::read` each frame; the game's clock
 runs while the field menu is open (`gamemain` counts every frame and
 never looks at `g_pauseCount`; the test run shows 600 counts in 600 frames
 with the page open), so the time left counts down live.
@@ -3031,10 +3044,7 @@ action). Kinds:
   switches). The tab sets it through `settings::set`; `on()` compares the
   key's value with its default. `cheat_sub_tanks_full` is applied by
   `cheats::run()` (sub tank energy `0x804A329E` = 100 x count `0x804A329C`
-  every drawn frame); `cheat_walk_speed` by `cheats::walk_speed()` in
-  `field.cpp` `player()` mode 0 (the free walking speed 30/80 x 1.5 or 2,
-  also added to `g_encWalk`, so encounters come per distance as before;
-  unchanged at 1x); `debug_controller2` by `gclib.cpp` `get_control()`,
+  every drawn frame); `debug_controller2` by `gclib.cpp` `get_control()`,
   which then also runs `get_control(1)`. The retail `get_control__Fv` turns
   only channel 0 into `g_pad[0]`, so every developer read of `g_pad[1]`
   (`btl_damage` 75 % damage with L, `b_critical_check` with B, field R =
@@ -3060,10 +3070,41 @@ action). Kinds:
   and 8 are never used: special items, key items/abilities, figures);
   direct writes for the zenny / Force Metal Energy (`0x804A2C94` /
   `0x804A2C98` = 9,999,999, the `item_add` cap) and the sub tanks (10, 0
-  parts, 1000); dispatches: the run record's minutes (`0x804A2638 + 112*d
-  + 4`, s16, native header) = 0 for every destination in state 3 (under
-  way, `0x804A2490 + d`), so `make_haken` marks it back when the dispatch
-  center opens next.
+  parts, 1000).
+
+The table's last group, `Group::NoCheat`, holds what was a cheat in v0.1.0
+and is none any more: the walking speed (`walk_speed`, below) and the
+dispatches' return (`dispatch::recall`). It is there for the test switches
+only (`--cheat walk_speed=2`, `--test-cheat-action F:dispatch`): the tab does
+not show it, `on()`, `active()` and `reset()` pass over it, and `run_action`
+notes no use. Marks that v0.1.0 stored for them stay.
+
+**Walking speed** (`walk_speed`, `HostConfig::walkSpeed`; F1 Gameplay and the
+Extras book; `Entry::oldKey` keeps reading 0.1.0's `cheat_walk_speed`, and
+saving renames its line): `field.cpp` `walk_speed()` scales the free walking
+speed of `player()` mode 0 (30/80 x 1.5 or 2; the faster step is also added
+to `g_encWalk`, so encounters come per distance as before; unchanged at 1x).
+`walk_speed_held()` names what keeps the original speed, asked every walked
+frame while the option is not 1x (a change is logged, `walking speed:`):
+
+- `time_count`'s two clocks, by its own conditions: the chapter 2 countdown
+  (`g_stage` 2, `g_scenario` 2, not flag 747, `g_areaTimer` > 0) and the
+  factory's alarm floor (`g_stage` 5, `g_area` <= 2);
+- a push on the player (`g_plPushX` / `g_plPushZ`: the conveyor belts of
+  stage 5 areas 4 and 5, 133 a frame, faster than the original walk of 80 and
+  slower than twice that);
+- `gimmick.cpp` `timed_gimmick()`, from the task list: a `guard_roid` that can
+  still spot him (stage 3 area 2, until flag 770), an `alarm` sensor (stage 4
+  area 3), an `et_parts` pad or `emtrans` set whose time runs (stage 9 areas
+  1 to 5).
+
+These are all the parts of the field that time the player: the area tables of
+`main.dol` hold no others (checked for every stage), floors do no damage, foot
+panels only count their order, and scripts wait for places and flags.
+Checked 2026-12 (hidden runs, `--boot 1` starts, `--cheat walk_speed=2`):
+countdown, factory floor and laser sensors give the same pictures at 1x and
+2x, the patrol, a powered transporter (flags pinned with `--ar`) and a belt
+are named in the log, and other areas move at the chosen speed.
 
 **Battle and reward cheats** (menu keys `cheat_invincible`,
 `cheat_damage` (percent 100/200/400/1000 or 0 = one-hit kills),
@@ -3139,7 +3180,7 @@ state before and after (`log_state`).
 The cheat lock: `cheats::active()` holds while a toggle or value is not at
 its default, and for 4 drawn frames after an action that changed something
 (`run_action` compares the saved work area `0x804A2060` + 0x1898 before and
-after it: "no team is under way" marks nothing; `note_used`, counted
+after it: healing a healed party marks nothing; `note_used`, counted
 down in `cheats::run()`), so `achievements::frame()` sets `g_cheatGame` and
 a running boss rush sets `Run::cheated` even when the action ran while the
 menu paused the game. `achievements.cpp` keeps `g_cheatGame` until a frame

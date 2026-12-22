@@ -91,4 +91,8 @@ f32 fov_persp(s32 fov);
 void make_field(task_st* parent);
 void eventeye_on(s16 id, f32 x, f32 y, f32 z, f32 tx, f32 ty, f32 tz, s32 fov);
 void check_encount(task_st* t, s32 force);
+// port: the walking speed option (HostConfig::walkSpeed) keeps the original speed where a faster walk
+// would beat a clock, a guard or an alarm: what holds it back right now, in English for the settings
+// menu and the log; nullptr: nothing.
+const char* walk_speed_held();
 void cell_filter();

@@ -2,11 +2,13 @@
 // (the host reads them each frame), except the language and the console loading times: the game
 // reads both while it runs, so a change is saved for the next start and the running game keeps
 // the old value (settings::set). Nothing here changes the game itself, except the GBA radar (a GBA
-// on a controller socket, as on a console) and loading a quick save or autosave (quicksave.h).
+// on a controller socket, as on a console), the walking speed (field.cpp), the difficulty and random
+// encounters, and loading a quick save, the autosave or a save slot (quicksave.h).
 #include "common/log.h"
 #include "platform/audio.h"
 #include "platform/difficulty.h"
 #include "platform/discord_presence.h"
+#include "platform/game_state.h"
 #include "platform/gba.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_present.h"
@@ -664,7 +666,8 @@ void draw_difficulty(HostConfig& c) {
                                "original rate: at 200 % the way between two random battles is half as long, at "
                                "50 % twice as long. Off: no random battles at all (the party then gains less EXP "
                                "and zenny on the way). Story, event and boss battles always start as in the game. "
-                               "Applies at once.";
+                               "Below 100 %, Off included, a challenge run earns no badges; 100 % and more never "
+                               "count against it. Applies at once.";
     row("Random encounters", encounterTip);
     static const int rates[] = {0, 25, 50, 75, 100, 125, 150, 175, 200};
     static const char* const rateNames[] = {"Off (none)", "25 %",  "50 %",  "75 %", "100 % (original)",
@@ -735,6 +738,7 @@ void draw_difficulty(HostConfig& c) {
                   "and damage at 100 %."
                 : "Choose Custom to set the four values yourself. Boss rush best times are only kept at Normal "
                   "difficulty.");
+    note("A challenge run earns its badges only on Normal or harder and with random encounters at 100 % or more.");
 }
 
 }  // namespace
@@ -753,7 +757,7 @@ void draw_gameplay() {
     poll_folder();
     HostConfig& c = host_config();
 
-    ImGui::SeparatorText("Battles and messages");
+    ImGui::SeparatorText("Battles, messages and walking");
     if (begin_options("speed")) {
         const char* battleTip = "The game runs this much faster while a battle is on screen, from the encounter to the "
                                 "end of the results screen; the sound plays faster too. The battle itself plays as at "
@@ -777,6 +781,23 @@ void draw_gameplay() {
         row("Text speed", textTip);
         static const char* const textSpeeds[] = {"Normal (game option)", "Fast", "Instant"};
         if (combo("##textspeed", c.textSpeed, textSpeeds, 3, textTip)) settings::changed("text_speed");
+        const char* walkTip = "Mega Man X walks and runs faster in the field; the dash and scripted walks stay. Random "
+                              "battles still come after the same distance. Where a countdown, an alarm, guards or a "
+                              "conveyor belt run he keeps the original speed. A convenience, no cheat: achievements, "
+                              "challenge badges and boss rush times keep counting.";
+        row("Walking speed", walkTip);
+        static const char* const walkSpeeds[] = {"1x (original)", "1.5x", "2x"};
+        static const int walkPercents[] = {100, 150, 200};
+        int walk = c.walkSpeed >= 200 ? 2 : c.walkSpeed >= 150 ? 1 : 0;
+        if (combo("##walkspeed", walk, walkSpeeds, 3, walkTip)) {
+            c.walkSpeed = walkPercents[walk];
+            settings::changed("walk_speed");
+        }
+        if (const char* held = c.walkSpeed != 100 ? game_state::walk_speed_held() : nullptr) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("1x here");
+            ImGui::SetItemTooltip("The original speed here: %s.", held);
+        }
         const char* infoTip = "Enemy information in a small row under each enemy, in the game's font. Life "
                               "energy: a short bar and the value, as the battle counts it (difficulty and "
                               "cheats included). With weak points: also the elements that hurt it more or less, "
@@ -962,7 +983,7 @@ void draw_gameplay() {
 }
 
 void reset_gameplay() {
-    reset_keys({"battle_speed", "text_speed", "battle_info", "battle_info_enemies", "encounter_rate", "difficulty", "enemy_hp", "enemy_damage", "exp",
+    reset_keys({"battle_speed", "text_speed", "walk_speed", "battle_info", "battle_info_enemies", "encounter_rate", "difficulty", "enemy_hp", "enemy_damage", "exp",
                 "zenny", "ff_mode", "ff_speed", "pause_on_focus_loss", "pause_menu_extras", "autosave",
                 "autosave_interval", "quick_load_position", "screenshot_folder", "screenshot_43", "show_fps",
                 "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",

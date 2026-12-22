@@ -146,7 +146,7 @@ void draw_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), bar_y
 // A change goes into host_config() and is marked for settings.ini (settings::changed) like a
 // change in the F1 menu, so it applies at once; the file is written when the page is left.
 //
-// Three pages of them: "More options" (kOptions: battles, text, enemy info and whom it shows,
+// Three pages of them: "More options" (kOptions: battles, text, enemy info and whom it shows, walking,
 // encounters, difficulty; the read-only rows of a custom difficulty follow its last row), "Auto
 // battle" (kAutoOptions: its mode and boss battles) and "Hints and markers" (kHintOptions: notices,
 // the load recap, the minimap's chest markers). More rows: one entry in any list; a page whose
@@ -216,6 +216,20 @@ bool who_step(int dir) {
     const int all = dir > 0 ? 1 : 0;
     if (all == host_config().battleInfoAll) return false;
     host_config().battleInfoAll = all;
+    return true;
+}
+
+// walk_speed (1x, 1.5x, 2x; field.cpp walk_speed: the original speed where a clock, a guard or an alarm runs)
+constexpr int kWalkPercents[] = {100, 150, 200};
+const PortText* const kWalkChoices[] = {&kSpeed1, &kSpeed15, &kSpeed2};
+int walk_get() {
+    const int p = host_config().walkSpeed;
+    return p >= 200 ? 2 : p >= 150 ? 1 : 0;
+}
+bool walk_step(int dir) {
+    const int i = std::clamp(walk_get() + dir, 0, 2);
+    if (kWalkPercents[i] == host_config().walkSpeed) return false;
+    host_config().walkSpeed = kWalkPercents[i];
     return true;
 }
 
@@ -291,6 +305,7 @@ const PortText kOptBattle{{"Battle speed", "Vitesse combat", "Kampftempo"}, 184}
 const PortText kOptText{{"Text speed", "Vitesse texte", "Texttempo"}, 184};
 const PortText kOptInfo{{"Enemy info", "Infos ennemis", "Gegner-Infos"}, 184};
 const PortText kOptWho{{"Info for", "Infos pour", "Infos für"}, 184};
+const PortText kOptWalk{{"Walking speed", "Vitesse marche", "Gehtempo"}, 184};
 const PortText kOptRate{{"Encounters", "Rencontres", "Zufallskämpfe"}, 184};
 const PortText kOptLevel{{"Difficulty", "Difficulté", "Schwierigkeit"}, 184};
 const PortText kOptNotify{{"Dispatch notice", "Alerte mission", "Einsatz-Hinweis"}, 184};
@@ -314,9 +329,19 @@ const PortText kHelpInfoFull{{"Weak points: only enemies defeated before.",
                               "Faiblesses : ennemis déjà vaincus seulement.",
                               "Schwächen nur bei schon besiegten Gegnern."},
                              592};
-const PortText kHelpRate{{"How often random battles start in the field.", "Fréquence des combats aléatoires.",
-                          "Wie oft Zufallskämpfe im Gelände beginnen."},
+const PortText kHelpWalk{{"X walks faster, but not at alarms and countdowns.",
+                          "X va plus vite, sauf alarme et compte à rebours.",
+                          "X geht schneller, außer bei Alarm und Countdown."},
                          592};
+// (below 100 % a challenge run counts as easier than Normal: challenge.cpp)
+const PortText kHelpRate{{"Random battles. Below 100 %: no challenge badges.",
+                          "Combats aléatoires. Sous 100 % : défis sans badge.",
+                          "Häufigkeit. Unter 100 %: Challenge ohne Abzeichen."},
+                         592};
+const PortText kHelpRateBelow{{"Below 100 %: a challenge run earns no badges.",
+                               "Sous 100 %, un défi ne rapporte aucun badge.",
+                               "Unter 100 % bringt eine Challenge keine Abzeichen."},
+                              592};
 const PortText kHelpLevel{{"Enemy strength and battle rewards.", "Force des ennemis et gains des combats.",
                            "Stärke der Gegner und Belohnung der Kämpfe."},
                           592};
@@ -424,6 +449,7 @@ const Option kOptions[] = {
     {&kOptText, &kHelpText, "text_speed", kTextChoices, 3, text_get, text_step, nullptr},
     {&kOptInfo, &kHelpInfo, "battle_info", nullptr, 0, nullptr, info_step, info_text},
     {&kOptWho, &kHelpWho, "battle_info_enemies", kWhoChoices, 2, who_get, who_step, nullptr},
+    {&kOptWalk, &kHelpWalk, "walk_speed", kWalkChoices, 3, walk_get, walk_step, nullptr},
     {&kOptRate, &kHelpRate, "encounter_rate", nullptr, 0, nullptr, rate_step, rate_text},
     {&kOptLevel, &kHelpLevel, "difficulty", nullptr, 0, nullptr, difficulty_step, difficulty_text},
 };
@@ -547,6 +573,8 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
         else if (easier) help = &kHelpEasier;
     } else if (cur.step == info_step && c.battleInfo == 2) {
         help = &kHelpInfoFull;
+    } else if (cur.step == rate_step && c.encounterRate < 100) {
+        help = &kHelpRateBelow;
     } else if (cur.step == auto_step) {
         help = c.autoBattle <= 0 ? &kHelpAutoOff : c.autoBattle == 2 ? &kHelpAutoRepeat : &kHelpAutoAttack;
     } else if (cur.step == bosses_step && c.autoBattleBosses) {
@@ -713,6 +741,12 @@ const PortText kNoteUnreadable{{"Not available right now.", "Indisponible pour l
 const PortText kDispatchLater{{"Available from chapter 4 on.", "Disponible à partir du chapitre 4.",
                                "Ab Kapitel 4 verfügbar."},
                               592};
+// (the bottom band's second line, left of the page indicator)
+const PortText kDispatchRecall{{"{X}: Return now", "{X} : Rappeler", "{X}: Zurückholen"}, 330};
+const PortText kNoteRecall{{"Returning now is no cheat: badges still count.",
+                            "Rappeler n'est pas tricher : les badges comptent.",
+                            "Zurückholen ist kein Cheat: Abzeichen zählen."},
+                           592};
 
 constexpr s16 kStateX = 300, kTimeRight = 600;
 constexpr s32 kStageDic = 8;  // namstage
@@ -734,12 +768,18 @@ const PortText* dispatch_closed() {
     return &kDispatchLater;
 }
 
+// X: every dispatch on its way is over at once (dispatch::recall; no cheat). Asked for no confirmation:
+// nothing is lost, the outcome was rolled when the units left.
+void dispatch_input(u8* w) {
+    if ((g_pad[0].trig & BTN_X) && dispatch::recall() > 0) at<u16>(w, 40) = 1;  // decide sound
+}
+
 void dispatch_draw(u8*, s16 dx) {
     using dispatch::State;
     const bool readable = dispatch::readable();
     const s32 now = readable ? dispatch::play_time() : 0;
     dispatch::Entry entries[dispatch::kDestinations];
-    bool any = false, back = false;
+    bool any = false, back = false, away = false;
     s32 nameWidth = 0;
     for (int d = 0; d < dispatch::kDestinations; ++d) {
         if (readable) entries[d] = dispatch::read(d, now);
@@ -747,6 +787,7 @@ void dispatch_draw(u8*, s16 dx) {
         const State st = entries[d].state;
         any = any || st != State::Locked;
         back = back || st == State::Over || st == State::Returned;
+        away = away || st == State::Away;
         if (st != State::Locked && stage_name_loaded(d)) nameWidth = std::max<s32>(nameWidth, get_dic2(kStageDic, static_cast<s16>(d + 1)));
     }
     // the state words start at x 300 unless a name reaches that far (none does in E, F or G)
@@ -784,6 +825,8 @@ void dispatch_draw(u8*, s16 dx) {
     if (!readable) disp_port_text(24, kNoteY, kNoteUnreadable);
     else if (!any) disp_port_text(24, kNoteY, kNoteNone);
     else if (back) disp_port_text(24, kNoteY, kNoteBack);
+    else if (away) disp_port_text(24, kNoteY, kNoteRecall);
+    if (away) disp_port_text(24, kFootY, kDispatchRecall);
 }
 
 // ------------------------------------------- Force Metal recipes (the generator's own rules)
@@ -1115,7 +1158,7 @@ const Page kPages[] = {
     {&kEquipSetsTitle, equip_sets_draw, equip_sets_input, nullptr, equip_sets_leave, true},  // pause_ext_equip_manual.cpp
     {&kStatTitle, stats_draw, nullptr, nullptr, nullptr},
     {&kRecordTitle, records_draw, nullptr, nullptr, nullptr},
-    {&kDispatchTitle, dispatch_draw, nullptr, dispatch_closed, nullptr},
+    {&kDispatchTitle, dispatch_draw, dispatch_input, dispatch_closed, nullptr},
     {&kFmTitle, fm_draw, fm_input, fm_closed, nullptr},
     {&kLexiconTitle, lexicon_page_draw, lexicon_page_input, lexicon_page_closed, lexicon_page_leave, false,
      lexicon_page_back},  // pause_ext_lexicon_manual.cpp

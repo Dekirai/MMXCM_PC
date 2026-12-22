@@ -451,8 +451,8 @@ letters on them). The Switch 2 Pro Controller and the adapters need
 adapters in "Wii U" mode also need the WinUSB driver (Zadig, as for Dolphin;
 not for Mayflash's "PC" mode), and only one program can use them at a time.
 
-The Gameplay tab holds comfort options; apart from the Difficulty section
-none of them changes how the game plays:
+The Gameplay tab holds comfort options; apart from the walking speed and
+the Difficulty section none of them changes how the game plays:
 
 - Battle speed (`battle_speed` = `1`, `1.5`, `2` or `3`): the game runs that
   many times faster while a battle is on screen, from the encounter to the
@@ -485,6 +485,19 @@ none of them changes how the game plays:
   menus and help pages are shown at once by the game already. Unlike the
   options around it, `fast` and `instant` change the game's own timing: a
   page is complete sooner, so a recorded input plays differently.
+- Walking speed (`walk_speed` = `1`, `1.5` or `2`): Mega Man X walks and runs
+  that much faster in the field. Only the free walk: the dash and scripted
+  walks stay, and random battles still come after the same distance. It is a
+  convenience and no cheat (in v0.1.0 it was one, `cheat_walk_speed`; that
+  name is still read and becomes `walk_speed` when the settings are saved):
+  achievements, challenge badges and boss rush times keep counting. In
+  return he keeps the original speed wherever a faster walk would beat a
+  clock, a guard or an alarm: during the timed escape of chapter 2, on the
+  Ulfat Factory's alarm floor (chapter 5) and on its running conveyor belts,
+  past the patrol robots of Tianna Camp (chapter 3), among the laser sensors
+  of Gaudile Laboratory (chapter 4), and in Grave Ruins Base (chapter 9)
+  while a transporter's time runs. The row says "1x here" then, with the
+  reason. Also on the field menu's Extras page More options.
 - Enemy info (`battle_info` = `off`, `hp`, `full`; off by default; also on
   the field menu's Extras page More options): a small row on the floor under
   an enemy's feet, in the game's font. Which enemies: `battle_info_enemies`
@@ -579,14 +592,16 @@ none of them changes how the game plays:
     slot file shows "Damaged", a missing or unusable picture "No picture".
     The files are `save/quick/slot1.sav` .. `slot10.sav` with
     `slot1.png` .. (see Quick save and autosave below).
-  - **More options**: battle speed, text speed, enemy info, random
-    encounters and difficulty, the same settings as in F1 (Gameplay), as
+  - **More options**: battle speed, text speed, enemy info, walking speed,
+    random encounters and difficulty, the same settings as in F1 (Gameplay), as
     rows of the game's own Options page: Up/Down choose a row (its help
     line is at the bottom), Left/Right change it. A change applies at once
     and is saved to `settings.ini` when the page is left. With a custom
     difficulty its four values are shown below in grey: they are set in
     F1. Easier than Normal (enemy life energy or damage below 100 %), the
-    difficulty's help line says that no boss achievements unlock.
+    difficulty's help line says that no boss achievements unlock; the
+    encounters' help line says that a challenge run earns no badges below
+    100 %.
   - **Auto battle**: its mode and its boss battles row (only here and in
     `settings.ini`), rows like the page before.
     Auto battle (`auto_battle` = `off`, `attack`, `repeat`; `attack` by
@@ -688,7 +703,8 @@ none of them changes how the game plays:
     achievements unlocked (of 58), the fastest boss victory and the games
     cleared.
   - **Dispatched units**: the Mettaur dispatch (see Mettaur dispatch timers
-    below); before chapter 4 the page only says from when it is available.
+    below), X calls the units on their way back at once; before chapter 4 the
+    page only says from when it is available.
   - **Force Metal recipes**: every recipe of the Force Metal Generator,
     told exactly as much as the generator's own list tells (closed until
     the generator is in the field menu): a name shows once that Force
@@ -782,10 +798,9 @@ Mettaur dispatch timers below.
 
 The Cheats tab offers the port's own cheats: switches (battle cheats such as
 `cheat_invincible` and `cheat_damage`, `cheat_rewards`, `cheat_always_drop`,
-`cheat_sub_tanks_full`, `cheat_walk_speed`, `debug_controller2`...) and
-one-shot buttons (full heal,
-party level, sub tanks, zenny, Force Metal Energy, all items, Force Metals,
-weapons and sub weapons, dispatches back); see Cheats below.
+`cheat_sub_tanks_full`, `debug_controller2`...) and one-shot buttons (full
+heal, party level, sub tanks, zenny, Force Metal Energy, all items, Force
+Metals, weapons and sub weapons); see Cheats below.
 
 The About tab shows the version, the graphics card and OpenGL version, opens
 the game data, save, screenshot and log folders and `settings.ini`, and lists
@@ -1110,9 +1125,12 @@ fails adds 5, 3 or 1 minutes (slot 1, 2 or 3), so a longer time than usual
 for the same team and destination hints at failed units; items, zenny and
 level gains stay hidden. The tab only reads the game's memory while a game
 runs (not on the title or during a boss rush), so the game runs exactly as
-without it. The Cheats tab's **Dispatches return now** sets the time of
-every dispatch on its way to 0: the Game tab then shows it as "Back: open
-the dispatch menu at the Hunter Base" at once, with the notice.
+without it, but for one button: **Units return now** ends the wait of every
+dispatch on its way, which then shows as "Back: open the dispatch menu at
+the Hunter Base". It works while Mega Man X walks freely in the field. This
+is a convenience and no cheat (in v0.1.0 it was one): what the units bring
+back was decided when they left, and achievements, challenge badges and
+boss rush times keep counting.
 
 The same list is the eleventh page (before the Force Metal recipes) of the
 field menu's Extras entry (`pause_menu_extras`), in the game's own
@@ -1123,8 +1141,9 @@ state (Deployable, Deployed, Returned) or Explored, and for units on their
 way the time left, which keeps counting while the menu is open (the game's
 clock runs on in its pause menu). A dispatch whose time is over shows as
 Returned, as the dispatch menu will show it, and a line at the bottom says
-that the results wait at the Hunter Base. The units sent are named in the
-Game tab only.
+that the results wait at the Hunter Base. While units are on their way, X
+("Return now" at the bottom left) calls them back like the Game tab's
+button. The units sent are named in the Game tab only.
 
 ### Boss rush
 
@@ -1372,7 +1391,9 @@ was on or used, or the settings were easier than Normal, at any time of
 it, also before a save that was loaded (the save's record keeps the mark).
 Easier than Normal: enemy life energy or damage below 100 % (as for the
 boss achievements), EXP or zenny above 100 % (Easy, or Custom), or random
-encounters below 100 % (`encounter_rate`). A New Game+ from a save made in
+encounters below 100 % (`encounter_rate`, Off included; 100 % and more never
+count against a run). The walking speed, battle speed, text speed,
+fast-forward, auto battle and calling the dispatches back never do. A New Game+ from a save made in
 a game with a cheat (the achievements' `save/cheat_saves.txt`) carries
 what the cheat gave, so it is marked from its start as well. Badges
 are kept for good, with the date, in `save/challenges/badges.json`, and
@@ -1385,7 +1406,7 @@ with rules on is played (which rules it does not say).
 
 The Cheats tab (F1) offers the port's own cheats. Each one uses the game's
 own functions or values the game itself can produce (its limits stay), so
-none of the cheats in the groups Battle to Field touches the story's
+none of the cheats in the groups Battle to Items & money touches the story's
 progress (event flags), the location or the party list; the original debug
 inputs can (see below). Groups:
 
@@ -1419,12 +1440,6 @@ inputs can (see below). Groups:
   weapons** (up to 9 each, as the game's own debug menu gives them); **All
   weapons** (one of each weapon you do not have yet). Key items are never
   added or taken.
-- Field: **Walking speed** 1x, 1.5x or 2x (`cheat_walk_speed`; free
-  walking and running only, the dash and scripted walks stay; random
-  battles still come after the same distance); **Dispatches return now**
-  (every team sent from the dispatch center is back at your next visit
-  there; what it found was decided when it left; the Game tab shows it as
-  Back at once).
 - Original debug inputs: **Controller 2 debug** (`debug_controller2`, off
   by default). The game still holds its developers' test inputs for a
   second controller, but the released game never reads that controller, so
@@ -1441,20 +1456,20 @@ battle cheats change only that battle's numbers; after it the game keeps
 life energy and the Hyper gauge as usual (with Unlimited Hyper Mode a full
 one) and what the rewards brought.
 
-Switches and the walking speed are kept in `settings.ini` like other
-settings; the buttons (one-shot cheats) run once. Buttons only work while
+Switches are kept in `settings.ini` like other settings; the buttons (one-shot cheats) run once. Buttons only work while
 Mega Man X walks freely in the field (not in battles, events, menus or
 transitions: the tab says why when they are greyed out), and those that
 change your game ask first. All off, Reset tab and Reset all switch every
 cheat off; what a button did stays. A button that finds nothing to change
-(no team is under way, the party is healed already...) does not count as a
-cheat used.
+(the party is healed already...) does not count as a cheat used.
 
 While any cheat is on, and in a game where one was on or used until you
 load a save made without a cheat or start a new game with every cheat off,
 nothing unlocks and the statistics behind the achievements (battles,
 enemies, bosses, levels, zenny, chapters, party, treasures, Force Metals,
 game overs, Action Triggers...) do not count; play time and distance do.
+A challenge run in which a cheat was on or used earns no badges (the tab's
+warning and the buttons' confirmation say so).
 A save made after a cheat keeps what it changed (levels, items, zenny...):
 keep a copy of `save/`, or save to another slot first. Such a save also
 keeps the mark (memory card slots, quick save and autosave alike; the port
@@ -1464,9 +1479,11 @@ slot from a game without a cheat removes the mark. A boss rush during which
 a cheat was on keeps no best times and counts for no achievement; the
 Extras and Cheats tabs say so.
 
-Already in the settings and not cheats: Gameplay, Difficulty (no random
-battles, the enemies' strength, EXP and zenny), battle speed, text speed
-and fast-forward.
+Already in the settings and not cheats: the walking speed (Gameplay; a
+cheat in v0.1.0), Gameplay, Difficulty (no random battles, the enemies'
+strength, EXP and zenny), battle speed, text speed and fast-forward, and the
+dispatches' return (Game; a cheat in v0.1.0). Saves already marked by one of
+the two in v0.1.0 keep their mark.
 
 Earlier versions ran Action Replay and Gecko code files from a folder
 `cheats/` beside the executable. That folder and its `enabled.ini` are not
@@ -1666,8 +1683,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |
 | `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |
 | `--ar FILE` | Action Replay codes in Dolphin's text format (`$Name`, then `XXXXXXXX YYYYYYYY` lines), run every frame like Dolphin does; for comparison runs against Dolphin |
-| `--cheat NAME[=VALUE][,...]` | test switch: built-in cheats on for this run, also in automated runs (which otherwise keep them off): `invincible`, `damage=2` / `4` / `10` / `kill` (alone: kill), `infinite_we`, `unlimited_hyper`, `status_immune`, `always_escape`, `no_fm_overload`, `rewards=2` / `5` / `10` (alone: 10), `always_drop`, `always_steal`, `sub_tanks_full`, `walk_speed=1.5` / `walk_speed=2` (alone: 2), `debug_controller2`. `mmxcm.log` names each change the battle cheats make (`cheats:`: enemies' drop and steal chances, one-hit kills, the results, an escape, the overload level; in automated runs also each hit the party does not take and each enemy hit `damage` scales, with the combo totals shown as they are) |
-| `--test-cheat-action F:NAME[@F2][,...]` | test switch: after frame F the one-shot cheats run in order, each at the first frame Mega Man X walks freely in the field (and not before frame F2): `heal`, `level1`, `level10`, `level99`, `sub_tanks`, `zenny`, `fm_energy`, `items`, `force_metals`, `weapons`, `sub_weapons`, `dispatch`; `state` only logs. The log (`test: cheats state`) shows zenny, Force Metal Energy, sub tanks, the party's levels, EXP and life energy, the item lists, the dispatches and the cheat lock before and after each one |
+| `--cheat NAME[=VALUE][,...]` | test switch: built-in cheats on for this run, also in automated runs (which otherwise keep them off): `invincible`, `damage=2` / `4` / `10` / `kill` (alone: kill), `infinite_we`, `unlimited_hyper`, `status_immune`, `always_escape`, `no_fm_overload`, `rewards=2` / `5` / `10` (alone: 10), `always_drop`, `always_steal`, `sub_tanks_full`, `debug_controller2`; also the walking speed, which is no cheat: `walk_speed=1.5` / `walk_speed=2` (alone: 2). `mmxcm.log` names each change the battle cheats make (`cheats:`: enemies' drop and steal chances, one-hit kills, the results, an escape, the overload level; in automated runs also each hit the party does not take and each enemy hit `damage` scales, with the combo totals shown as they are) |
+| `--test-cheat-action F:NAME[@F2][,...]` | test switch: after frame F the one-shot cheats run in order, each at the first frame Mega Man X walks freely in the field (and not before frame F2): `heal`, `level1`, `level10`, `level99`, `sub_tanks`, `zenny`, `fm_energy`, `items`, `force_metals`, `weapons`, `sub_weapons`, `dispatch` (the dispatches' return, no cheat); `state` only logs. The log (`test: cheats state`) shows zenny, Force Metal Energy, sub tanks, the party's levels, EXP and life energy, the item lists, the dispatches and the cheat lock before and after each one |
 | `--test-cheats F` | as `--test-settings`; after frame F the settings menu opens at the Cheats tab: window pictures `cheats_top.png`, `cheats_middle.png`, `cheats_end.png`, the party level button's confirmation `cheats_confirm.png`, the Extras tab's notes `cheats_extras.png` and `cheats_bossrush.png`, then All off and `cheats_off.png`, then it closes |
 | `--debug-text`, `--trace-tasks N`, `--trace-draw N`, `--trace-gx N` | development diagnostics (`--trace-gx`: every GX draw of frame N with its blend, TEV and colour state in `mmxcm.log`) |
 | `--check-be` | test switch: logs (`be-check:` in `mmxcm.log`) every native consumer (`draw_poly`, the `disp_*` draw helpers, the matrix and vector library, GX matrix, array, light and texture calls) handed memory the port keeps big-endian (DOL data, archive memory, ...) or a big-endian reader handed native memory (`draw_poly`'s quads and lines: words that look byte-swapped for the order they are read in), once per consumer and caller, with the region, the scene, the callers and the first values read both ways; a summary when the run ends (docs/ARCHITECTURE.md, memory model) |
