@@ -2405,7 +2405,8 @@ void effect119_move(task_st* t) {
         mem<s32>(v17 + (1)) = P(v20);
         mem<s32>(v17) = P(v19);
         mem<s32>(v17 + (8)) = -1;
-        mem<s32>(v17 + (9)) = 16;
+        mem<u16>(reinterpret_cast<u8*>(v17) + 36) = 0;
+        mem<u16>(reinterpret_cast<u8*>(v17) + 38) = 16;
         mem<u16>(reinterpret_cast<u8*>(v17) + 40) = 0;
         zanzou02__FP13ZANZOU00_INFOP7task_st = make_zanzou02(P((u8*)v17), P(t));
         ++v18;

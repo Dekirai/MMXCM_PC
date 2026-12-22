@@ -2296,7 +2296,8 @@ void em0e_extra_open(task_st* t) {
   for ( i = 0; i < 6; ++i )
   {
     mem<u16>(mem<u32>(v9 + (10663)) + 8) = 0;
-    mem<u32>(mem<u32>(v9 + (10663)) + 12) = 1;
+    mem<u16>(mem<u32>(v9 + (10663)) + 12) = 0;
+    mem<u16>(mem<u32>(v9 + (10663)) + 14) = 1;
     set_chr_anim(P((u8*)mem<u32>(v9 + (10663))));
     ++v9;
   }
@@ -5684,7 +5685,8 @@ void em1a_extra_open(task_st* t) {
   for ( i = 0; i < 3; ++i )
   {
     mem<u16>(mem<u32>(v7 + 42652) + 8) = 0;
-    mem<u32>(mem<u32>(v7 + 42652) + 12) = 1;
+    mem<u16>(mem<u32>(v7 + 42652) + 12) = 0;
+    mem<u16>(mem<u32>(v7 + 42652) + 14) = 1;
     set_chr_anim(P(mem<u32>(v7 + 42652)));
     v7 += 4;
   }
@@ -8074,7 +8076,8 @@ void em22_extra_open(task_st* t) {
   do
   {
     mem<u16>(mem<u32>(v8 + (10663)) + 8) = 0;
-    mem<u32>(mem<u32>(v8 + (10663)) + 12) = 1;
+    mem<u16>(mem<u32>(v8 + (10663)) + 12) = 0;
+    mem<u16>(mem<u32>(v8 + (10663)) + 14) = 1;
     set_chr_anim(P((u8*)mem<u32>(v8 + (10663))));
     ++v7;
     ++v8;
@@ -8704,7 +8707,8 @@ void em25_extra_open(task_st* t) {
   do
   {
     mem<u16>(mem<u32>(v8 + 42652) + 8) = 0;
-    mem<u32>(mem<u32>(v8 + 42652) + 12) = 1;
+    mem<u16>(mem<u32>(v8 + 42652) + 12) = 0;
+    mem<u16>(mem<u32>(v8 + 42652) + 14) = 1;
     set_chr_anim(P(mem<u32>(v8 + 42652)));
     ++v7;
     v8 += 4;

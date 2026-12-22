@@ -6816,7 +6816,7 @@ void make_rackfile(task_st* t) {
   v8 = P((s16*)&v18);
   do
   {
-    if ( check_flag(mem<s16>(v8)) )
+    if ( check_flag(mem<s16>(gc<u8>(0x8026A784) + 2 * v7)) )
     {
       v9 = (s16)(v7 + 300);
       mem<s32>(gc<u8>(0x804A2060) + 4 * (v9 / 32 + 739)) |= 1 << (rol32((v9 << 27) - ((u32)v9 >> 31), 5) + (v9 < 0));
