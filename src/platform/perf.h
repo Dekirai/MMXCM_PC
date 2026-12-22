@@ -1,7 +1,8 @@
 // Profiling test switches (--perf-log FILE, --perf-sample FILE): the time of each game frame split
 // into its phases and the GX backend's parts, with counters, as CSV (one row per game frame), and a
 // sampling profile of the main thread (functions by exclusive and inclusive samples, per phase).
-// Off by default: nothing is measured, written or changed (each hook is one test of g_on).
+// Off by default: nothing is measured, written or changed (each hook is one test of g_on), but for
+// the rare, long zones of kept(): host.cpp names them when a battle falls short of battle_speed.
 #pragma once
 
 #include "common/types.h"
@@ -72,13 +73,24 @@ extern u32 g_count[2][kCounterCount];
 
 inline u64 ticks() { return __rdtsc(); }
 
-// Times its scope into a zone (nothing when off).
+// Always counted: the time (ticks) and the number of shader programs and textures built.
+constexpr bool kept(Zone z) { return z == kShaderBuild || z == kTexUpload; }
+extern u64 g_keptTicks[kZoneCount];
+extern u32 g_keptCount[kZoneCount];
+
+// Times its scope into a zone (nothing when off, but for the kept ones).
 struct Scope {
     Zone zone;
     u64 start;
-    explicit Scope(Zone z) : zone(z), start(g_on ? ticks() : 0) {}
+    explicit Scope(Zone z) : zone(z), start(g_on || kept(z) ? ticks() : 0) {}
     ~Scope() {
-        if (g_on) g_zone[g_ctx][zone] += ticks() - start;
+        if (!g_on && !kept(zone)) return;
+        const u64 t = ticks() - start;
+        if (g_on) g_zone[g_ctx][zone] += t;
+        if (kept(zone)) {
+            g_keptTicks[zone] += t;
+            ++g_keptCount[zone];
+        }
     }
     Scope(const Scope&) = delete;
     Scope& operator=(const Scope&) = delete;

@@ -30,6 +30,8 @@ bool g_on = false;
 int g_ctx = 0;
 u64 g_zone[2][kZoneCount] = {};
 u32 g_count[2][kCounterCount] = {};
+u64 g_keptTicks[kZoneCount] = {};
+u32 g_keptCount[kZoneCount] = {};
 
 namespace {
 

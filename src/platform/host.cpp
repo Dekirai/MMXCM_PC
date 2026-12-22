@@ -78,9 +78,11 @@ u64 g_presentAt = 0;       // battle_speed: when the next frame is to be shown (
 double g_owedFields = 0;   // ... or, while the swap waits, the fields of the game's time since the last one shown
 u32 g_presented = 0;       // frames shown (present_due), for the battle speed logs
 u64 g_shownAt = 0;         // performance counter when the last swap returned
-u64 g_swapLast = 0;        // ... and how long it took (performance counter ticks)
+u64 g_swapTime = 0;        // ... the time all swaps took (performance counter ticks)
+u64 g_swapLast = 0;        // ... the last one
 u64 g_swapPeak = 0;        // ... and the longest of the last ones (it fades by 1/32 a picture; swap_waits)
-u64 g_frameCost = 0;       // the time the game took to compute the last frame that did not come right after a picture (keep_showing)
+u64 g_computeTime = 0;     // the time the game took to compute all its frames (performance counter ticks)
+u64 g_frameCost = 0;       // ... and one of them, the last one that did not come right after a picture (keep_showing)
 int g_swapInterval = 0;    // the SDL_GL_SetSwapInterval value in use
 // --test-swap-block HZ[:MS[:MODE]]: a simulated display of that refresh rate (0: none) and the time each
 // game frame takes longer. MODE 0: VSync forced in the driver, the swap waits; 1: the vsync setting is
@@ -371,6 +373,7 @@ void present_window(bool gbaWindow = true) {
         if (g_testSwapHz > 0.0) test_swap_block();
         g_shownAt = SDL_GetPerformanceCounter();
         g_swapLast = g_shownAt - start;
+        g_swapTime += g_swapLast;
         g_swapPeak = std::max(g_swapLast, g_swapPeak - g_swapPeak / 32);
     }
     perf::count(perf::kPictures);
@@ -667,7 +670,9 @@ u64 field_ticks() { return SDL_GetPerformanceFrequency() * vi_field_ticks() / OS
 struct BattleStretch {
     u32 from = 0, shown = 0;
     int percent = 100;
-    u64 since = 0;  // (performance counter)
+    u64 since = 0, swap = 0, compute = 0, longest = 0;          // (performance counter)
+    u64 ticks = 0, textures = 0, shaders = 0;                   // (time stamp counter, perf.h)
+    u32 textureCount = 0, shaderCount = 0;
     audio::Stats sound;
 
     void start() {
@@ -675,10 +680,56 @@ struct BattleStretch {
         shown = g_presented;
         percent = battle_percent();
         since = SDL_GetPerformanceCounter();
+        swap = g_swapTime;
+        compute = g_computeTime;
+        longest = 0;
+        ticks = perf::ticks();
+        textures = perf::g_keptTicks[perf::kTexUpload];
+        textureCount = perf::g_keptCount[perf::kTexUpload];
+        shaders = perf::g_keptTicks[perf::kShaderBuild];
+        shaderCount = perf::g_keptCount[perf::kShaderBuild];
         sound = audio::stats();
     }
 };
 BattleStretch g_stretch;
+
+// A stretch that reached less than 85 % of battle_speed goes to the log with what is known of the
+// reasons, at most one line every 10 seconds (the ones between them are counted). Not the first one
+// of a battle: it loads.
+void log_slow_stretch(double seconds) {
+    if (g_stretch.from == g_battleFrom) return;
+    static u64 lastLine = 0;
+    static u32 unlogged = 0;
+    const double freq = static_cast<double>(SDL_GetPerformanceFrequency());
+    const double wanted = g_stretch.percent / 100.0;
+    const double reached = (g_frames - g_stretch.from) / seconds * static_cast<double>(field_ticks()) / freq;
+    if (reached >= 0.85 * wanted) return;
+    const u64 now = SDL_GetPerformanceCounter();
+    if (lastLine && static_cast<double>(now - lastLine) < 10.0 * freq) {
+        ++unlogged;
+        return;
+    }
+    const double msPerTick = seconds * 1000.0 / static_cast<double>(std::max<u64>(perf::ticks() - g_stretch.ticks, 1));
+    const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_window));
+    char before[48] = "";
+    if (unlogged) std::snprintf(before, sizeof(before), "; %u more since the last such line", unlogged);
+    log_info("battle speed: battle frames %u-%u at %.2fx, below the %gx chosen: %.0f ms, of these %.0f ms waiting in the "
+             "swap for the display and %.0f ms computing the game's frames (with %.0f ms for %u textures, texture pack "
+             "images too, and %.0f ms for %u shaders); longest frame %.1f ms, %.0f pictures a second, VSync %s, display "
+             "%.2f Hz%s",
+             g_stretch.from, g_frames, reached, wanted, seconds * 1000.0,
+             static_cast<double>(g_swapTime - g_stretch.swap) * 1000.0 / freq,
+             static_cast<double>(g_computeTime - g_stretch.compute) * 1000.0 / freq,
+             static_cast<double>(perf::g_keptTicks[perf::kTexUpload] - g_stretch.textures) * msPerTick,
+             perf::g_keptCount[perf::kTexUpload] - g_stretch.textureCount,
+             static_cast<double>(perf::g_keptTicks[perf::kShaderBuild] - g_stretch.shaders) * msPerTick,
+             perf::g_keptCount[perf::kShaderBuild] - g_stretch.shaderCount,
+             static_cast<double>(g_stretch.longest) * 1000.0 / freq, (g_presented - g_stretch.shown) / seconds,
+             g_swapInterval == 0 ? "off" : g_swapInterval < 0 ? "adaptive" : "on",
+             mode ? static_cast<double>(mode->refresh_rate) : 0.0, before);
+    lastLine = now;
+    unlogged = 0;
+}
 
 void update_battle() {
     const game_state::Battle state = g_config.battleSpeed != 100 ? game_state::battle() : game_state::Battle::None;
@@ -690,6 +741,7 @@ void update_battle() {
     }
     if (g_inBattle && battle && !g_timedInput && !timed) {
         if (g_ffActive || g_stretch.percent != battle_percent()) g_stretch.start();
+        if (g_frames - g_stretch.from > 1) g_stretch.longest = std::max(g_stretch.longest, g_frameTime);
         if (g_frames - g_stretch.from >= 120) {
             const double s = static_cast<double>(SDL_GetPerformanceCounter() - g_stretch.since) /
                              static_cast<double>(SDL_GetPerformanceFrequency());
@@ -712,6 +764,7 @@ void update_battle() {
                 log_info("battle speed: battle frames %u-%u: %.1f frames per second, %.1f shown%s", g_stretch.from,
                          g_frames, (g_frames - g_stretch.from) / s, (g_presented - g_stretch.shown) / s, sound);
             }
+            if (s > 0 && !g_config.turbo) log_slow_stretch(s);
             g_stretch.start();
         }
     }
@@ -1696,6 +1749,7 @@ void host_frame() {
     g_frameStart = frameStart;
     if (g_letGo) {
         static u32 presented = 0;
+        g_computeTime += frameStart - g_letGo;
         if (g_presented == presented) g_frameCost = frameStart - g_letGo;
         presented = g_presented;
     }
