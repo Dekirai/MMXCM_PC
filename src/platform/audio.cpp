@@ -46,8 +46,11 @@ float g_speed = 1.0f;  // set_speed
 float g_movieGain = 1.0f;  // set_movie_volume (under g_lock)
 // set_speed: the game's sound waiting for the output after a frame (frames at kRate), smoothed
 // over about 10 frames (< 0: not followed, the speed is 1), and the playing time it is held near
+// (host.cpp measures the speed over about 0.35 s: when the PC falls behind all at once, the sound
+// waiting lasts until the speed follows). More than the limit is dropped (output_push).
 double g_waiting = -1.0;
-constexpr double kWaitingTarget = 0.04;  // seconds
+constexpr double kWaitingTarget = 0.08;  // seconds
+constexpr double kWaitingLimit = 0.2;
 // stats (under g_lock): output frames mixed, frames the game's sound did not fill, frames dropped
 u64 g_mixed = 0;
 u64 g_gaps = 0;
@@ -198,14 +201,14 @@ void set_gain(float gain) {
 void set_speed(float wanted, float reached) {
     if (!g_out) return;
     float ratio = 1.0f;
+    double waiting = 0.0;
+    if (wanted > 1.0f || g_speed > 1.0f) {
+        std::lock_guard<std::mutex> guard(g_lock);
+        waiting = static_cast<double>(g_output.size() / 2);
+    }
     if (wanted > 1.0f) {
-        double waiting = 0.0;
-        {
-            std::lock_guard<std::mutex> guard(g_lock);
-            waiting = static_cast<double>(g_output.size() / 2);
-        }
         g_waiting = g_waiting < 0.0 ? waiting : g_waiting + (waiting - g_waiting) * 0.1;
-        // up to 5 % faster while more than 40 ms of playing waits, up to 5 % slower while less does
+        // up to 5 % faster while more than 80 ms of playing waits, up to 5 % slower while less does
         // (so a start from the field rate, while the measured speed rises, and an output device
         // whose clock runs a little slow drop no blocks; never below the speed 1)
         const double target = kWaitingTarget * kRate * std::max(g_speed, 1.0f);
@@ -213,6 +216,8 @@ void set_speed(float wanted, float reached) {
         ratio = std::max(1.0f, static_cast<float>(std::clamp(reached, 1.0f, wanted) * (1.0 + nudge)));
     } else {
         g_waiting = -1.0;
+        // (back at the original speed: the sound made before plays out at its own speed, down to 40 ms)
+        if (g_speed > 1.0f && waiting > 0.04 * kRate) return;
     }
     // (changes below 0.2 % wait: no call every frame)
     if (ratio == g_speed || (ratio != 1.0f && std::fabs(ratio - g_speed) < 0.002f)) return;
@@ -266,9 +271,9 @@ void output_push(const s16* stereo, u32 frames) {
     if (dump) std::fwrite(stereo, sizeof(s16), 2 * frames, dump);
     std::lock_guard<std::mutex> guard(g_lock);
     if (!g_out) return;
-    // more than 100 ms of playing ahead (fast-forward): drop (the output plays g_speed times as
-    // many frames in that time; at the speed 1 it is 1/10 s of frames)
-    const size_t limit = g_speed > 1.0f ? static_cast<size_t>(kRate / 10 * g_speed) : static_cast<size_t>(kRate / 10);
+    // more than 100 ms of playing ahead (fast-forward): drop. While the output follows a higher speed
+    // (set_speed) it is kWaitingLimit, in which it plays g_speed times as many frames
+    const size_t limit = g_speed > 1.0f ? static_cast<size_t>(kWaitingLimit * kRate * g_speed) : static_cast<size_t>(kRate / 10);
     if (g_output.size() / 2 > limit) {
         g_dropped += frames;
         return;

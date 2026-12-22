@@ -19,7 +19,7 @@ void set_gain(float gain);
 // speed, battle_speed): `wanted` is the speed asked for, `reached` the speed the frames actually
 // come at (host.cpp). The game makes its sound in step with its frames (the AI timer counts
 // emulated time), so the output plays it at the reached speed (at most `wanted`), nudged by up to
-// 5 % toward 40 ms of waiting sound: a PC that cannot reach the speed asked for gets no gaps of
+// 5 % toward 80 ms of waiting sound: a PC that cannot reach the speed asked for gets no gaps of
 // silence, and no blocks are dropped. Never below 1; nothing is called while `wanted` stays 1.
 void set_speed(float wanted, float reached);
 // For the logs of automated runs (--null-audio): the output frames mixed so far, how many of them
