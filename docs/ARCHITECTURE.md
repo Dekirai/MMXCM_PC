@@ -3094,13 +3094,18 @@ frame while the option is not 1x (a change is logged, `walking speed:`):
 
 - `time_count`'s two clocks, by its own conditions: the chapter 2 countdown
   (`g_stage` 2, `g_scenario` 2, not flag 747, `g_areaTimer` > 0) and the
-  factory's alarm floor (`g_stage` 5, `g_area` <= 2);
+  factory's alarm floor (`g_stage` 5, `g_area` <= 2, not flag 747) while he
+  stands in the rectangle the clock runs in (`on_alarm_floor`, `0x8024B9F0`:
+  x 0..18000, z -19000..19000) or the clock is not at 0. The halls around it,
+  with all the areas' entrances, are free;
 - a push on the player (`g_plPushX` / `g_plPushZ`: the conveyor belts of
   stage 5 areas 4 and 5, 133 a frame, faster than the original walk of 80 and
   slower than twice that);
 - `gimmick.cpp` `timed_gimmick()`, from the task list: a `guard_roid` that can
   still spot him (stage 3 area 2, until flag 770), an `alarm` sensor (stage 4
-  area 3), an `et_parts` pad or `emtrans` set whose time runs (stage 9 areas
+  area 3) of a section being shown (+54 = `g_sclCur` or `g_sclNext`, as
+  `alarm()` itself asks: sections 0, 2 and 4 have some, 1 and 3 none), an
+  `et_parts` pad or `emtrans` set whose time runs (stage 9 areas
   1 to 5).
 
 These are all the parts of the field that time the player: the area tables of
@@ -3108,7 +3113,9 @@ These are all the parts of the field that time the player: the area tables of
 panels only count their order, and scripts wait for places and flags.
 Checked 2026-12 (hidden runs, `--boot 1` starts, `--cheat walk_speed=2`):
 countdown, factory floor and laser sensors give the same pictures at 1x and
-2x, the patrol, a powered transporter (flags pinned with `--ar`) and a belt
+2x, the halls around the floor and the sections without sensors are walked at
+2x (the log names each change at the floor's edge and at a sensor room's
+door), the patrol, a powered transporter (flags pinned with `--ar`) and a belt
 are named in the log, and other areas move at the chosen speed.
 
 **Party options** (`platform/party_options.cpp`; rows of the Extras book and

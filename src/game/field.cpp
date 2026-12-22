@@ -458,6 +458,12 @@ void world(task_st* t) {
     cell_filter();
 }
 
+// The rectangle of the stage 5 alarm floor (areas 1 and 2) that time_count's clock runs in.
+s32 on_alarm_floor() {
+    return check_on(rdf32(gc<u8>(0x8024B9F0)), rdf32(gc<u8>(0x8024B9F4)), rdf32(gc<u8>(0x8024B9F8)),
+                    rdf32(gc<u8>(0x8024B9FC)));
+}
+
 // Stage 2 escape countdown and the stage 5 alarm / stage-select timers.
 void time_count(task_st* t) {
     s8& mode = t->mode;
@@ -575,8 +581,7 @@ void time_count(task_st* t) {
         if (g_stage != 5) return;
         Se_Change(0, 61, g_pauseCount ? 0 : 80, 64, 64);
         if (!g_dispMode || g_area > 2 || g_pauseCount) return;
-        s32 on = check_on(rdf32(gc<u8>(0x8024B9F0)), rdf32(gc<u8>(0x8024B9F4)), rdf32(gc<u8>(0x8024B9F8)),
-                          rdf32(gc<u8>(0x8024B9FC)));
+        s32 on = on_alarm_floor();
         u8& caught = t->ref<u8>(28);
         auto alarm = [&] {
             Se_Off(0, 61);
@@ -863,13 +868,14 @@ void field(task_st* t) {
 bool is_field_task(const task_st* t) { return t->func == field; }
 
 // port (field.h). time_count's two clocks by its own conditions: the chapter 2 bomb countdown in every
-// area it runs through, and the alarm floor of stage 5 (areas 1 and 2; walking while the alarm is on
-// gets him caught, so a faster walk covers more of the floor between two alarms); then the area's
-// timed parts, and the conveyor belts of stage 5, which are faster than the original walk (the push of
-// the last frame, taken by player() on the next one).
+// area it runs through, and the alarm floor in the middle of stage 5's areas 1 and 2 (walking while the
+// alarm is on gets him caught, so a faster walk covers more of the floor between two alarms; the clock
+// stands still outside the floor, but an alarm that is on stays on there); then the area's timed parts,
+// and the conveyor belts of stage 5, which are faster than the original walk (the push of the last
+// frame, taken by player() on the next one).
 const char* walk_speed_held() {
     if (g_stage == 2 && g_scenario == 2 && !check_flag(747) && g_areaTimer > 0) return "the countdown";
-    if (g_stage == 5 && g_area <= 2) return "the factory's alarm";
+    if (g_stage == 5 && g_area <= 2 && !check_flag(747) && (g_areaTimer > 0 || on_alarm_floor())) return "the factory's alarm";
     if (g_plPushX != 0.0f || g_plPushZ != 0.0f) return "a conveyor belt";
     return timed_gimmick();
 }

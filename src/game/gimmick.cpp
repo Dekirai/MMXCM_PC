@@ -3294,7 +3294,8 @@ void make_elevator(u8* info, task_st* parent) {
 // port: what times the player's walk in this area right now (gimmick.h). Read from the task list, by the
 // task function (as itembox_task); only field.cpp walk_speed_held asks, with a faster walk switched on.
 // - a patrol robot that can still spot him (stage 3 area 2, until flag 770);
-// - laser sensors, some of them moving (stage 4 area 3);
+// - laser sensors, some of them moving (stage 4 area 3), in the sections of the area being shown: alarm()
+//   does nothing in the others;
 // - a powered enemy transporter (stage 9 areas 1..5): each pad and the whole set run out after 5 to 60
 //   seconds (et_parts +32 / emtrans +32), so the way between the pads is a race.
 // The conveyor belts (stage 5 areas 4 and 5) show in the push they give him (g_plPushX / g_plPushZ).
@@ -3311,7 +3312,7 @@ const char* timed_gimmick() {
             const s16 flag = t->at<s16>(66);
             if (flag == -1 || !check_flag(flag)) return "a patrol robot";
         } else if (t->func == alarm) {
-            return "laser sensors";
+            if (const s16 scl = t->at<s16>(54); g_sclCur == scl || g_sclNext == scl) return "laser sensors";
         } else if (t->func == et_parts) {
             if (t->at<s32>(32) > 0 && check_flag(rds16(ptr<u8>(t->at<u32>(252)) + 10))) return "a powered transporter";
         } else if (t->func == emtrans) {

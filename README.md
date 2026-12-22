@@ -497,8 +497,10 @@ Difficulty section none of them changes how the game plays:
   Ulfat Factory's alarm floor (chapter 5) and on its running conveyor belts,
   past the patrol robots of Tianna Camp (chapter 3), among the laser sensors
   of Gaudile Laboratory (chapter 4), and in Grave Ruins Base (chapter 9)
-  while a transporter's time runs. The row says "1x here" then, with the
-  reason. Also on the field menu's Extras page More options.
+  while a transporter's time runs. The halls around the alarm floor and the
+  laboratory's rooms without sensors go at the chosen speed. The row says
+  "1x here" where the original speed holds, with the reason. Also on the
+  field menu's Extras page More options.
 - Fighters in battle (`battle_fighters` = `3`, `2` or `1`; Fighters on the
   field menu's Extras page More options, not in F1): how many of the party
   fight, from the next battle on (or the game's retry after a defeat). The
