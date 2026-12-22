@@ -9,7 +9,8 @@
 // once, as long as that takes no more of the frame than decoding the game's texture would.
 //
 // The memory in use at a time is limited (a 32-bit process): decoded images on their way (kLoadBudget,
-// less for offered ones) and textures made for images that were not drawn yet (kPreparedBudget).
+// less for offered ones, which never take the room of the images a draw waits for) and textures made
+// for images that were not drawn yet (kPreparedBudget).
 //
 // Without a texture pack, and with images read where they are drawn (automated runs), nothing here
 // does anything.

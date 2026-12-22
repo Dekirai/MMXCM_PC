@@ -16,9 +16,9 @@
 // GXRE08 and the region-free GXR are all read, in that order: the names are content hashes, so a
 // pack made with the US release fits wherever the textures are the same). Its image replaces the
 // texture at draw time in the same UV space (any size with the original's shape; mip levels from
-// the pack or generated); decoded images stay in a cache keyed by their name. EFB copies are never
-// replaced. Dumps: textures_dump/<GameID>/ beside the executable gets every texture once, level 0
-// and its mip levels, under exactly these names.
+// the pack or generated); decoded images stay in a cache keyed by their name, the drawn ones longest.
+// EFB copies are never replaced. Dumps: textures_dump/<GameID>/ beside the executable gets every
+// texture once, level 0 and its mip levels, under exactly these names.
 //
 // Reading: with texture_pack_async (the default in played games) worker threads decode the files,
 // from the moment the game loads an archive on (gx_texstream.h), and the original texture is shown
@@ -112,6 +112,8 @@ struct Named {
 };
 void collect_names(std::vector<Named>& out);
 std::shared_ptr<const Image> cached(const std::string& key);
+// A texture was drawn with this file in this run: likely to be drawn again where it is offered.
+bool drawn(const std::string& key);
 // A texture is drawn with this image (its size and number of levels) from now on, for the counts and
 // the log, after it was drawn with the original pixels for `waited` frames.
 void note_used(const std::string& key, int width, int height, int levels, u32 waited);

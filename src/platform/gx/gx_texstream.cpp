@@ -17,8 +17,8 @@ namespace {
 constexpr size_t kSlice = 1u << 20;             // one part of a large image's upload (bytes, whole rows)
 constexpr size_t kFrameBytes = 32u << 20;       // uploaded in one frame at most, however fast it is,
 constexpr size_t kDrawBytes = 96u << 20;        // and by the draws that ask for an image first
-constexpr size_t kLoadBudget = 128u << 20;      // decoded images on their way (one is always let through)
-constexpr size_t kOfferBudget = 64u << 20;      // ... up to which images nobody drew yet are read
+constexpr size_t kLoadBudget = 128u << 20;      // decoded images on their way that a draw waits for
+constexpr size_t kOfferBudget = 64u << 20;      // ... and of all, up to which offered ones are started
 constexpr size_t kPreparedBudget = 128u << 20;  // textures made and not drawn yet
 constexpr u32 kOfferFrames = 600;               // an offer is good for about 10 seconds
 
@@ -28,6 +28,7 @@ struct Stream {
     texture_pack::Name name;
     bool mip = false;
     bool wanted = false;  // drawn already (with the original pixels), else offered
+    bool known = false;   // its file was drawn before in this run: the first of the offers
     u32 generation = 0;   // texture_pack::generation()
     u32 order = 0;        // the first offered or wanted go first
     u32 since = 0;        // the frame it was offered, or wanted first
@@ -155,15 +156,28 @@ size_t on_its_way(const Stream& s) {
     return s.step == Stream::kLoading ? static_cast<size_t>(s.name.width) * s.name.height * 4 * g_ratio : 0;
 }
 
-// A waiting stream: its image from the cache, or its file is read as soon as there is room.
-void start(Stream& s, size_t& loading) {
+// Decoded images on their way (bytes). Offers that find no room among the prepared textures can wait
+// for a long time with their images, so those a draw waits for have a budget of their own, whatever
+// the offers hold.
+struct OnTheirWay {
+    size_t wanted = 0, offered = 0;
+    void add(const Stream& s) { (s.wanted ? wanted : offered) += on_its_way(s); }
+    bool room(const Stream& s) const {
+        const size_t all = wanted + offered;
+        return s.wanted ? wanted < kLoadBudget : all < kOfferBudget;
+    }
+};
+
+// A waiting stream, as soon as there is room: its image from the cache, or its file is read.
+void start(Stream& s, OnTheirWay& loading) {
+    if (!loading.room(s)) return;
     if (auto image = texture_pack::cached(s.key)) {
         take_image(s, std::move(image));
-    } else if (loading == 0 || loading < (s.wanted ? kLoadBudget : kOfferBudget)) {
+    } else {
         texture_pack::load(s.key, s.name, s.wanted);
         s.step = Stream::kLoading;
     }
-    loading += on_its_way(s);
+    loading.add(s);
 }
 
 Stream& stream_for(const u8* image, const texture_pack::Name& name, const std::string& key, bool mip) {
@@ -176,6 +190,7 @@ Stream& stream_for(const u8* image, const texture_pack::Name& name, const std::s
         s.name = name;
         s.mip = mip;
         s.generation = generation;
+        s.known = texture_pack::drawn(key);
         s.order = ++g_order;
         s.since = g_frame;
     }
@@ -240,8 +255,8 @@ State want(const u8* image, const texture_pack::Name& name, bool mip, Ready& out
     }
     if (s.step == Stream::kWaiting) {
         // (the workers can begin before this frame is over)
-        size_t loading = 0;
-        for (const auto& [at, other] : g_streams) loading += on_its_way(other);
+        OnTheirWay loading;
+        for (const auto& [at, other] : g_streams) loading.add(other);
         start(s, loading);
     }
     if (s.step == Stream::kUploading) upload(s, true);
@@ -309,7 +324,8 @@ void gx_stream_textures(double ms) {
     // be read; the rest in its order, with the images that were read since the last frame
     const bool on = texture_pack::async();
     std::vector<Stream*> work;
-    size_t loading = 0, prepared = 0;
+    OnTheirWay loading;
+    size_t prepared = 0;
     for (auto it = g_streams.begin(); it != g_streams.end();) {
         Stream& s = it->second;
         if (!on || s.generation != texture_pack::generation() ||
@@ -324,14 +340,15 @@ void gx_stream_textures(double ms) {
                 else s.step = Stream::kFailed;
                 break;
             }
-        loading += on_its_way(s);
+        loading.add(s);
         if (s.step == Stream::kDone) prepared += s.bytes;
         if (s.step != Stream::kDone && s.step != Stream::kFailed) work.push_back(&s);
         ++it;
     }
     g_loaded.clear();
     std::sort(work.begin(), work.end(), [](const Stream* a, const Stream* b) {
-        return a->wanted != b->wanted ? a->wanted : a->order < b->order;
+        if (a->wanted != b->wanted) return a->wanted;
+        return !a->wanted && a->known != b->known ? a->known : a->order < b->order;
     });
     gl.ActiveTexture(GL_TEXTURE0);
     budget(g_share, kFrameBytes);

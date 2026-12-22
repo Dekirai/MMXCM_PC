@@ -865,11 +865,12 @@ kind comes with the port.
   appear instead of holding the game up (`texture_pack_async=0` in
   `settings.ini` waits for each file at its first draw instead). Rescan in the
   menu reads the folder again after changes; the log names each file used and,
-  at exit, how many were used and unused and how many images had to be read
-  again because the memory for them ran out (more than a few: the pack's
-  images are larger than the port can keep, 4x is a good size). Pictures the game copies from the screen (blur and transition
-  effects) and the movies are never replaced (as in Dolphin; the port plays
-  the movies itself, so their frames have no texture names). The button
+  at exit, how many were used and unused and how many images that had been drawn
+  were read again because the port keeps at most 256 MB of them (many: the
+  pack's images are large for that; 4x is a good size). Pictures the game
+  copies from the screen (blur and transition effects) and the movies are never
+  replaced (as in Dolphin; the port plays the movies itself, so their frames
+  have no texture names). The button
   prompts win over a pack on their pages while another controller's prompts
   are shown; with the GameCube prompts the pack's page is used. DDS files and
   interlaced PNGs are not read (the log says so for a PNG).

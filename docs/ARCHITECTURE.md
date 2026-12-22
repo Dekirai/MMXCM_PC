@@ -476,10 +476,13 @@ each halves the one before. `png_read_rgba` decodes at most 64 megapixels
 logged and skipped (`g_failed`) instead of ending the game. Decoded images
 stay in a cache keyed by name (256 MB, least recently used out first; an image
 larger than the budget is not kept and evicts nothing), so a texture that
-comes back after an area change is not decoded again. `texture_get` uploads the image instead
-of the decoded levels (level 0; with a mipmapped original the pack's levels,
-or `glGenerateMipmap` when it has none) and samples it in the same UV space;
-the LOD bias is the texture's own without the internal resolution term
+comes back after an area change is not decoded again. Images a texture was
+drawn with have three quarters of it to themselves: a pack for the whole game
+has several times as many images in an area as get drawn, and those that were
+only offered (see below) push out each other, not the drawn ones.
+`texture_get` uploads the image instead of the decoded levels (level 0; with a
+mipmapped original the pack's levels, or `glGenerateMipmap` when it has none)
+and samples it in the same UV space; the LOD bias is the texture's own without the internal resolution term
 (the natural level for the larger image), with `_arb` the console's level
 positions (`log2(efb_scale / pack scale)`, as Dolphin's arbitrary mipmaps;
 forced anisotropic filtering stays off for those, since it would move the
@@ -523,6 +526,12 @@ default; automated runs only with `--texture-pack-async`) never wait for one:
   or the palette change while its image is on its way, the next draw asks with
   the new name and the old result is dropped; `texture_invalidate` forgets the
   images in the memory it covers.
+- Images a draw waits for are started while less than 128 MB of them are on
+  their way decoded, offers while less than 64 MB of both kinds are, from the
+  cache as well as from files. The two are counted apart: a decoded offer waits
+  while 128 MB of textures nobody drew yet are prepared, for seconds if nothing
+  draws them, and must not hold up the images on the screen. Those go first,
+  then the offers whose file was drawn before in the run, then the others.
 - Uploads run in `gx_stream_textures` once a frame (`host_frame`, after the
   picture was presented, and the pause loop), for at most a fifth of a frame
   (3.3 ms at 60 Hz) and 32 MB. A level goes up in one `glTexImage2D` when the
@@ -532,9 +541,9 @@ default; automated runs only with `--texture-pack-async`) never wait for one:
   of is spread, too: textures dropped before anything drew them are deleted
   one a frame, decoded images are freed by a worker.
 
-The log says at exit how many images were decoded again after the cache had
-dropped them and how many textures were drawn with the original pixels first;
-`--perf-log` counts the uploads (`c_tex_stream_kib`).
+The log says at exit how many images were decoded again although a texture had
+been drawn with them before and how many textures were drawn with the original
+pixels first; `--perf-log` counts the uploads (`c_tex_stream_kib`).
 
 A render thread would keep the dump's encoding and the pack's names on the main
 thread: both happen in `texture_get`, which needs the game's memory as the

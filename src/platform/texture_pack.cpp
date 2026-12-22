@@ -35,6 +35,9 @@ constexpr size_t kCacheBudget = 256u << 20;  // decoded pack images kept for lat
 // internal resolution: the graphics driver needs room, too)
 constexpr size_t kLowSpaceBudget = 64u << 20;
 constexpr u64 kLowSpace = 1ull << 30;
+// ... of which images a texture was drawn with may take this much against images that were only
+// offered: a large pack has many of those in every area, and most of them are never drawn
+constexpr size_t drawn_share(size_t budget) { return budget / 4 * 3; }
 constexpr size_t kDecodeBudget = 96u << 20;  // images the workers decode at the same time (bytes; one always)
 
 constexpr size_t kDiscardBytes = 1u << 20;   // larger images are freed by a worker
@@ -53,17 +56,19 @@ std::unordered_map<std::string, DiskFile> g_files;  // lowercase name without .p
 std::vector<std::filesystem::path> g_dirs;          // the folders read
 std::string g_status = "Off";
 
-// decoded images by name (least recently used at the front)
+// decoded images by name, in two lists (least recently used at the front): the drawn ones up to their
+// share, and the others with the drawn ones beyond it, which make room first
 struct Cached {
     std::shared_ptr<const Image> image;
     std::list<std::string>::iterator lru;
+    bool drawn = false;  // in g_lruDrawn
 };
 std::unordered_map<std::string, Cached> g_cache;
-std::list<std::string> g_lru;
-size_t g_cacheBytes = 0;
+std::list<std::string> g_lru, g_lruDrawn;
+size_t g_cacheBytes = 0, g_drawnBytes = 0;  // (the second: of g_lruDrawn's)
 std::unordered_set<std::string> g_failed;  // names whose file cannot be used (logged once)
 int g_replaced = 0;                        // textures uploaded from the pack
-int g_rereads = 0;                         // files decoded again after the cache dropped them
+int g_rereads = 0;                         // files drawn before and decoded again
 
 // ---- the workers (texture_pack_async). A job has all a worker needs: it never looks at the state
 // above. Rescan starts a new generation, and what is still being read for the old one is dropped.
@@ -74,7 +79,8 @@ struct Job {
     bool arbitrary = false;
     int width = 0, height = 0;  // the game's texture
     u32 generation = 0;
-    bool again = false;  // the second try after memory ran out
+    bool wanted = false;  // a draw waits for it
+    bool again = false;   // the second try after memory ran out
 };
 struct Done {
     Job job;
@@ -141,7 +147,8 @@ std::string read_game_id() {
 void drop_images() {
     g_cache.clear();
     g_lru.clear();
-    g_cacheBytes = 0;
+    g_lruDrawn.clear();
+    g_cacheBytes = g_drawnBytes = 0;
 }
 
 void drop_cache() {
@@ -348,11 +355,11 @@ Pool& pool() {
     return *g_pool;
 }
 
-void submit(Job job, bool urgent) {
+void submit(Job job) {
     Pool& p = pool();
     {
         std::lock_guard<std::mutex> lock(p.mutex);
-        (urgent ? p.urgent : p.later).push_back(std::move(job));
+        (job.wanted ? p.urgent : p.later).push_back(std::move(job));
     }
     p.work.notify_one();
 }
@@ -363,22 +370,45 @@ size_t cache_budget() {
     return GlobalMemoryStatusEx(&m) && m.ullAvailVirtual < kLowSpace ? kLowSpaceBudget : kCacheBudget;
 }
 
+// A cached image is used: the last of its list to go, of the drawn ones' when a texture is drawn with it.
+void touch(Cached& c, bool isDrawn) {
+    if (isDrawn && !c.drawn) g_drawnBytes += c.image->bytes;
+    std::list<std::string>& from = c.drawn ? g_lruDrawn : g_lru;
+    c.drawn |= isDrawn;
+    std::list<std::string>& to = c.drawn ? g_lruDrawn : g_lru;
+    to.splice(to.end(), from, c.lru);
+    // (beyond their share the drawn ones used longest ago wait with the others, as the last to go)
+    const size_t share = drawn_share(kCacheBudget);
+    while (g_drawnBytes > share && g_lruDrawn.size() > 1) {
+        Cached& old = g_cache.find(g_lruDrawn.front())->second;
+        old.drawn = false;
+        g_drawnBytes -= old.image->bytes;
+        g_lru.splice(g_lru.end(), g_lruDrawn, old.lru);
+    }
+}
+
 // Keeps a decoded image for later uses while the cache has room (the least recently used ones go
-// first; an image larger than the whole budget is not kept and leaves the others alone).
-void keep(const std::string& key, const std::shared_ptr<const Image>& image) {
+// first; an image larger than the whole budget is not kept and leaves the others alone, and one that
+// was only offered leaves the drawn ones alone).
+void keep(const std::string& key, const std::shared_ptr<const Image>& image, bool isDrawn) {
     const size_t budget = cache_budget();
     if (image->bytes > budget || g_cache.count(key)) return;
-    while (!g_lru.empty() && g_cacheBytes + image->bytes > budget) {
-        const auto old = g_cache.find(g_lru.front());
-        g_cacheBytes -= old->second.image->bytes;
+    if (!isDrawn && image->bytes + std::min(g_drawnBytes, drawn_share(budget)) > budget) return;
+    while (!g_cache.empty() && g_cacheBytes + image->bytes > budget) {
+        std::list<std::string>& list = g_lru.empty() ? g_lruDrawn : g_lru;
+        const auto old = g_cache.find(list.front());
+        const size_t bytes = old->second.image->bytes;
+        g_cacheBytes -= bytes;
+        if (old->second.drawn) g_drawnBytes -= bytes;
         // (with little address space left the room is needed now)
         if (budget == kCacheBudget) discard(std::move(old->second.image));
         g_cache.erase(old);
-        g_lru.pop_front();
+        list.pop_front();
     }
     g_lru.push_back(key);
-    g_cache[key] = {image, std::prev(g_lru.end())};
     g_cacheBytes += image->bytes;
+    Cached& c = g_cache[key] = {image, std::prev(g_lru.end())};
+    if (isDrawn) touch(c, true);
 }
 
 // The file for a texture: under its full name, or with "$" for the TLUT hash (end(): none).
@@ -393,7 +423,7 @@ std::unordered_map<std::string, DiskFile>::iterator file_of(const Name& n, const
 }
 
 void note_read(DiskFile& file) {
-    if (file.read) ++g_rereads;
+    if (file.read && file.used) ++g_rereads;
     file.read = true;
 }
 
@@ -420,8 +450,8 @@ void shutdown() {
     if (g_packOn && !g_files.empty()) {
         int used = 0;
         for (const auto& [name, f] : g_files) used += f.used ? 1 : 0;
-        log_info("texture pack: %d of %d files used (%d unused), %d textures replaced, %d images decoded again after "
-                 "the cache dropped them", used,
+        log_info("texture pack: %d of %d files used (%d unused), %d textures replaced, %d drawn images decoded again "
+                 "after the cache dropped them", used,
                  static_cast<int>(g_files.size()), static_cast<int>(g_files.size()) - used, g_replaced, g_rereads);
     }
     if (g_pool) {
@@ -529,7 +559,7 @@ std::shared_ptr<const Image> find(const Name& n) {
             return nullptr;
         }
         note_read(file);
-        keep(key, image);
+        keep(key, image, true);
     }
     note_used(key, image->width, image->height, static_cast<int>(image->levels.size()), 0);
     return image;
@@ -553,14 +583,21 @@ Lookup lookup(const Name& n, std::string& key) {
 std::shared_ptr<const Image> cached(const std::string& key) {
     const auto it = g_cache.find(key);
     if (it == g_cache.end()) return nullptr;
-    g_lru.splice(g_lru.end(), g_lru, it->second.lru);
+    touch(it->second, false);
     return it->second.image;
+}
+
+bool drawn(const std::string& key) {
+    const auto file = g_files.find(key);
+    return file != g_files.end() && file->second.used;
 }
 
 void load(const std::string& key, const Name& n, bool urgent) {
     const auto file = g_files.find(key);
     if (file == g_files.end() || !g_loading.insert(key).second) return;
-    submit(make_job(key, file->second, n), urgent);
+    Job job = make_job(key, file->second, n);
+    job.wanted = urgent;
+    submit(std::move(job));
 }
 
 void hurry(const std::string& key) {
@@ -569,6 +606,7 @@ void hurry(const std::string& key) {
     std::deque<Job>& later = g_pool->later;
     const auto it = std::find_if(later.begin(), later.end(), [&](const Job& j) { return j.key == key; });
     if (it == later.end()) return;  // (being decoded)
+    it->wanted = true;
     g_pool->urgent.push_back(std::move(*it));
     later.erase(it);
 }
@@ -594,16 +632,17 @@ void collect(std::vector<Loaded>& out) {
         if (!d.image && d.noMemory && !d.job.again) {
             // once more with the memory of the cached images
             drop_images();
-            d.job.again = true;
-            submit(std::move(d.job), true);
+            d.job.again = d.job.wanted = true;
+            submit(std::move(d.job));
             continue;
         }
         g_loading.erase(d.job.key);
         if (d.image) {
-            note_read(g_files.find(d.job.key)->second);
+            DiskFile& file = g_files.find(d.job.key)->second;
+            note_read(file);
             ++g_read;
             g_readBytes += d.image->bytes;
-            keep(d.job.key, d.image);
+            keep(d.job.key, d.image, d.job.wanted || file.used);
         } else {
             g_failed.insert(d.job.key);
         }
@@ -650,6 +689,7 @@ void note_used(const std::string& key, int width, int height, int levels, u32 wa
     } else {
         ++g_atOnce;
     }
+    if (const auto it = g_cache.find(key); it != g_cache.end()) touch(it->second, true);
     const auto file = g_files.find(key);
     if (file == g_files.end() || file->second.used) return;
     file->second.used = true;
