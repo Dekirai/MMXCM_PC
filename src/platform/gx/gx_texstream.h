@@ -8,6 +8,9 @@
 // for by the first draw (texture_get) and goes first; an image that is decoded by then is uploaded at
 // once, as long as that takes no more of the frame than decoding the game's texture would.
 //
+// A button prompt page gets the controller's glyphs on the pack's image first (texture_pack::Edit), also
+// on a worker thread; an image its edit cannot use counts as none.
+//
 // The memory in use at a time is limited (a 32-bit process): decoded images on their way (kLoadBudget,
 // less for offered ones) and textures made for images that were not drawn yet (kPreparedBudget).
 //
@@ -33,19 +36,21 @@ struct Ready {
 };
 
 // The game's texture `image` (the address of its pixels) may be drawn soon. Its name is found by a
-// worker thread from a copy (hashing an archive's images takes several milliseconds), or here and now:
-// then true when the pack has an image for it.
+// worker thread from a copy (hashing an archive's images takes several milliseconds), unless the offer
+// has it: then true when the pack has an image for it.
 struct Offer {
     texture_pack::Source source{};
     u32 tlutBytes = 0;
     u64 hash = 0, tlutHash = 0;  // texture_get's checks of the contents
     bool mip = false;            // sampled with mip levels
+    texture_pack::Name name;     // (full empty: not known yet)
+    texture_pack::Edit edit;
 };
-bool offer(const u8* image, const Offer& o, bool now);
+bool offer(const u8* image, Offer o);
 // The name of an image offered before and unchanged since (false: not known, or not yet).
 bool name_of(const u8* image, const texture_pack::Source& source, u64 hash, u64 tlutHash, texture_pack::Name& name);
 // It is being drawn, with these contents (its name). want() and poll() may bind another texture.
-State want(const u8* image, const texture_pack::Name& name, bool mip, Ready& out);
+State want(const u8* image, const texture_pack::Name& name, bool mip, const texture_pack::Edit& edit, Ready& out);
 // ... and again, unchanged, since want() said kPending.
 State poll(const u8* image, Ready& out);
 // The images in [start, start + size) are gone (their memory is written with something else).

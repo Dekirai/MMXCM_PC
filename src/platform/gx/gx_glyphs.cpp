@@ -564,6 +564,7 @@ struct Visual {
     std::string label;  // the name printed on it ("A", "LB", "ZR", "+", "ESC"...; empty for symbols)
     std::string word;   // its name where the game had the word START ("MENU", "OPTIONS", "+", "ESC"...)
     std::array<u16, 4> keys{};
+    std::array<std::string, 4> caps{};  // kKeys: the text on each (named on the main thread, name_keys)
 };
 
 // Whether the font has every character of a key's name.
@@ -629,6 +630,12 @@ std::string key_cap(u16 sc) {
     return name;
 }
 
+// The caps of a kKeys visual: the names come from SDL's keyboard layout, which only the main thread
+// asks for (pack_patch draws on another one).
+void name_keys(Visual& v) {
+    for (size_t i = 0; i < v.keys.size(); ++i) v.caps[i] = key_cap(v.keys[i]);
+}
+
 bool arrow_key(u16 sc) {
     return sc == SDL_SCANCODE_UP || sc == SDL_SCANCODE_DOWN || sc == SDL_SCANCODE_LEFT || sc == SDL_SCANCODE_RIGHT;
 }
@@ -645,6 +652,7 @@ Visual visual_of(const GlyphState& g, u8 in) {
             if (std::all_of(v.keys.begin(), v.keys.end(), [](u16 k) { return k == 0; })) return v;
             v.kind = Kind::kKeys;
             v.label = v.word = "KEYS";
+            name_keys(v);
             return v;
         }
         if (!g.key[in]) return v;
@@ -1016,17 +1024,16 @@ struct Painter {
             // the arrow keys, otherwise the first direction's key
             const bool arrows = v.keys[0] == SDL_SCANCODE_UP && v.keys[1] == SDL_SCANCODE_DOWN &&
                                 v.keys[2] == SDL_SCANCODE_LEFT && v.keys[3] == SDL_SCANCODE_RIGHT;
-            u16 first = 0;
-            for (u16 k : v.keys)
-                if (k && !first) first = k;
+            size_t first = 0;
+            while (first < 3 && !v.keys[first]) ++first;
             const float h = std::min(b.w(), b.h()) * 0.96f;
-            key(b.cx(), b.cy(), h, h, arrows ? kArrowKeys : key_cap(first));
+            key(b.cx(), b.cy(), h, h, arrows ? kArrowKeys : v.caps[first]);
             return;
         }
         for (int i = 0; i < 4; ++i) {
             const Bounds& k = caps[i];
             if (v.keys[i]) {
-                key(k.cx(), k.cy(), c, c, key_cap(v.keys[i]));
+                key(k.cx(), k.cy(), c, c, v.caps[i]);
                 continue;
             }
             // a direction without a key: only the faint outline of where its key would be
@@ -1406,6 +1413,7 @@ Visual diagram_visual(const GlyphState& g, u8 in) {
     if (g.set == GlyphSet::kKeyboard) {
         for (int i = 0; i < 4; ++i) v.keys[i] = g.key[input::kDpadUp + i];
         if (std::any_of(v.keys.begin(), v.keys.end(), [](u16 k) { return k != 0; })) v.kind = Kind::kKeys;
+        name_keys(v);
         return v;
     }
     for (int d = 0; d < 4; ++d) {
@@ -2348,14 +2356,99 @@ const Page* find_page(const std::string& name, int w, int h) {
 
 // ============================================================================ patching
 
+// Fills the texels `todo` (marked in `unknown`) in from the art around them, layer by layer from the
+// edge inwards; `foreign` ones are no source.
+void fill_in(std::vector<u32>& px, int w, int h, std::vector<std::pair<int, int>> todo, std::vector<u8> unknown,
+             const std::vector<u8>& foreign, bool smoothed) {
+    const std::vector<std::pair<int, int>> filled = todo;
+    bool loose = false;  // (foreign pixels count too once nothing else is left)
+    while (!todo.empty()) {
+        std::vector<std::pair<size_t, u32>> done;
+        std::vector<std::pair<int, int>> next;
+        for (auto [x, y] : todo) {
+            float s[4] = {}, n = 0.0f;
+            for (int dy = -1; dy <= 1; ++dy)
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const int nx = x + dx, ny = y + dy;
+                    if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                    const size_t ni = static_cast<size_t>(ny) * w + nx;
+                    if (unknown[ni] || (foreign[ni] && !loose)) continue;
+                    const float wgt = dx && dy ? 0.7f : 1.0f;
+                    const Col c = unpack(px[ni]);
+                    s[0] += c.r * c.a * wgt;
+                    s[1] += c.g * c.a * wgt;
+                    s[2] += c.b * c.a * wgt;
+                    s[3] += c.a * wgt;
+                    n += wgt;
+                }
+            if (n == 0.0f) {
+                next.push_back({x, y});
+                continue;
+            }
+            const float al = s[3] / n;
+            const Col c = al > 0.0f ? Col{s[0] / s[3], s[1] / s[3], s[2] / s[3], al} : Col{};
+            done.push_back({static_cast<size_t>(y) * w + x, pack(c)});
+        }
+        if (done.empty()) {
+            if (loose) break;
+            loose = true;
+            continue;
+        }
+        for (auto [i, c] : done) {
+            px[i] = c;
+            unknown[i] = 0;
+        }
+        todo.swap(next);
+    }
+    if (!smoothed) return;
+    // smoothed: each filled pixel the mean of its four neighbours (foreign ones left out), until
+    // the fill is an even blend of the art around it (no blotches of the layers)
+    std::vector<Col> cur(filled.size()), nxt(filled.size());
+    std::vector<int> index(static_cast<size_t>(w) * h, -1);
+    for (size_t k = 0; k < filled.size(); ++k) {
+        const size_t i = static_cast<size_t>(filled[k].second) * w + filled[k].first;
+        index[i] = static_cast<int>(k);
+        cur[k] = unpack(px[i]);
+    }
+    static const int kNx[4] = {-1, 1, 0, 0}, kNy[4] = {0, 0, -1, 1};
+    for (int it = 0; it < 200; ++it) {
+        for (size_t k = 0; k < filled.size(); ++k) {
+            const auto [x, y] = filled[k];
+            float s[4] = {}, n = 0.0f;
+            for (int q = 0; q < 4; ++q) {
+                const int nx = std::clamp(x + kNx[q], 0, w - 1), ny = std::clamp(y + kNy[q], 0, h - 1);
+                const size_t ni = static_cast<size_t>(ny) * w + nx;
+                if (index[ni] < 0 && foreign[ni]) continue;
+                const Col c = index[ni] >= 0 ? cur[static_cast<size_t>(index[ni])] : unpack(px[ni]);
+                s[0] += c.r;
+                s[1] += c.g;
+                s[2] += c.b;
+                s[3] += c.a;
+                n += 1.0f;
+            }
+            nxt[k] = n > 0.0f ? Col{s[0] / n, s[1] / n, s[2] / n, s[3] / n} : cur[k];
+        }
+        cur.swap(nxt);
+    }
+    for (size_t k = 0; k < filled.size(); ++k)
+        px[static_cast<size_t>(filled[k].second) * w + filled[k].first] = pack(cur[k]);
+}
+
 // The cleared areas of a page at 1x (the area's texels, or those of it inside the rect's oval):
 // transparent, or the old image's pixels (the colours that do not occur in a 2-texel ring around
 // the area; kFill: all of them) filled in from the art around them, layer by layer from the edge
 // inwards, each pixel the average of its finished neighbours, or row by row (kRows). Pixels of the
 // colours a rect keeps are no source of its fill (a frame line does not bleed into it). `keeps`
 // gets the pixels to put back over the new glyphs (index, colour).
+// `hd`: a texture pack's art of the page at the page's size, cleared along with it: the same texels
+// (found on the game's page: the pack's colours are others, and noisy), filled from the pack's art.
+struct PackArt {
+    enum : u8 { kArt, kFilled, kHole };
+    std::vector<u32> px;
+    std::vector<u8> state;  // per texel: untouched, filled in, made transparent
+};
 void clear_areas(std::vector<u32>& px, int w, int h, const Page& page, int lang,
-                 std::vector<std::pair<size_t, u32>>& keeps) {
+                 std::vector<std::pair<size_t, u32>>& keeps, PackArt* hd = nullptr) {
     for (const Rect& r : page.rects) {
         if (!(r.languages & (1 << lang)) || r.clear == Clear::kNone) continue;
         const Bounds a = r.area.empty() ? r.box : r.area;
@@ -2373,8 +2466,15 @@ void clear_areas(std::vector<u32>& px, int w, int h, const Page& page, int lang,
                 }
         if (r.clear == Clear::kTransparent) {
             for (int y = y0; y < y1; ++y)
-                for (int x = x0; x < x1; ++x)
-                    if (cleared(x, y)) px[static_cast<size_t>(y) * w + x] = 0;
+                for (int x = x0; x < x1; ++x) {
+                    if (!cleared(x, y)) continue;
+                    const size_t i = static_cast<size_t>(y) * w + x;
+                    px[i] = 0;
+                    if (hd) {
+                        hd->px[i] = 0;
+                        hd->state[i] = PackArt::kHole;
+                    }
+                }
             continue;
         }
         auto median = [](std::vector<Col>& c) {  // the middle one by brightness
@@ -2385,11 +2485,11 @@ void clear_areas(std::vector<u32>& px, int w, int h, const Page& page, int lang,
             // each row from the art beside its cleared texels (of three texels on each side the
             // middle one by brightness, so that a stray pixel of a letter or a line next to it does
             // not count), or from the rect's donor columns where the art beside it is no background
-            auto side = [&](int y, int from, int step) -> std::optional<Col> {
+            auto side = [&](const std::vector<u32>& art, int y, int from, int step) -> std::optional<Col> {
                 std::vector<Col> c;
                 for (int k = 0; k < 3; ++k) {
                     const int x = from + step * k;
-                    if (x >= 0 && x < w) c.push_back(unpack(px[static_cast<size_t>(y) * w + x]));
+                    if (x >= 0 && x < w) c.push_back(unpack(art[static_cast<size_t>(y) * w + x]));
                 }
                 if (c.empty()) return std::nullopt;
                 return median(c);
@@ -2402,22 +2502,30 @@ void clear_areas(std::vector<u32>& px, int w, int h, const Page& page, int lang,
                         xe = x + 1;
                     }
                 if (xs >= xe) continue;
-                std::optional<Col> l, rr;
-                if (r.donor[1] > r.donor[0]) {
-                    std::vector<Col> c;
-                    for (int x = r.donor[0]; x < r.donor[1] && x < w; ++x) c.push_back(unpack(px[static_cast<size_t>(y) * w + x]));
-                    if (!c.empty()) l = rr = median(c);
-                } else {
-                    l = side(y, xs - 1, -1);
-                    rr = side(y, xe, 1);
-                }
-                if (!l) l = rr;
-                if (!rr) rr = l;
-                if (!l) continue;
+                auto fill_row = [&](std::vector<u32>& art) {
+                    std::optional<Col> l, rr;
+                    if (r.donor[1] > r.donor[0]) {
+                        std::vector<Col> c;
+                        for (int x = r.donor[0]; x < r.donor[1] && x < w; ++x)
+                            c.push_back(unpack(art[static_cast<size_t>(y) * w + x]));
+                        if (!c.empty()) l = rr = median(c);
+                    } else {
+                        l = side(art, y, xs - 1, -1);
+                        rr = side(art, y, xe, 1);
+                    }
+                    if (!l) l = rr;
+                    if (!rr) rr = l;
+                    if (!l) return;
+                    for (int x = xs; x < xe; ++x)
+                        if (cleared(x, y))
+                            art[static_cast<size_t>(y) * w + x] = pack(
+                                mix(*l, *rr, static_cast<float>(x - xs + 1) / static_cast<float>(xe - xs + 1)));
+                };
+                fill_row(px);
+                if (!hd) continue;
+                fill_row(hd->px);
                 for (int x = xs; x < xe; ++x)
-                    if (cleared(x, y))
-                        px[static_cast<size_t>(y) * w + x] =
-                            pack(mix(*l, *rr, static_cast<float>(x - xs + 1) / static_cast<float>(xe - xs + 1)));
+                    if (cleared(x, y)) hd->state[static_cast<size_t>(y) * w + x] = PackArt::kFilled;
             }
             continue;
         }
@@ -2466,78 +2574,70 @@ void clear_areas(std::vector<u32>& px, int w, int h, const Page& page, int lang,
                     const size_t i = static_cast<size_t>(y) * w + x;
                     if (!unknown[i] && tinted(px[i], r.keep)) foreign[i] = 1;
                 }
-        const std::vector<std::pair<int, int>> filled = todo;
-        bool loose = false;  // (foreign pixels count too once nothing else is left)
-        while (!todo.empty()) {
-            std::vector<std::pair<size_t, u32>> done;
-            std::vector<std::pair<int, int>> next;
-            for (auto [x, y] : todo) {
-                float s[4] = {}, n = 0.0f;
-                for (int dy = -1; dy <= 1; ++dy)
-                    for (int dx = -1; dx <= 1; ++dx) {
-                        const int nx = x + dx, ny = y + dy;
-                        if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-                        const size_t ni = static_cast<size_t>(ny) * w + nx;
-                        if (unknown[ni] || (foreign[ni] && !loose)) continue;
-                        const float wgt = dx && dy ? 0.7f : 1.0f;
-                        const Col c = unpack(px[ni]);
-                        s[0] += c.r * c.a * wgt;
-                        s[1] += c.g * c.a * wgt;
-                        s[2] += c.b * c.a * wgt;
-                        s[3] += c.a * wgt;
-                        n += wgt;
-                    }
-                if (n == 0.0f) {
-                    next.push_back({x, y});
-                    continue;
-                }
-                const float al = s[3] / n;
-                const Col c = al > 0.0f ? Col{s[0] / s[3], s[1] / s[3], s[2] / s[3], al} : Col{};
-                done.push_back({static_cast<size_t>(y) * w + x, pack(c)});
-            }
-            if (done.empty()) {
-                if (loose) break;
-                loose = true;
-                continue;
-            }
-            for (auto [i, c] : done) {
-                px[i] = c;
-                unknown[i] = 0;
-            }
-            todo.swap(next);
+        const bool smoothed = r.clear == Clear::kPlate || r.clear == Clear::kFill;
+        if (hd) {
+            for (const auto& [x, y] : todo) hd->state[static_cast<size_t>(y) * w + x] = PackArt::kFilled;
+            fill_in(hd->px, w, h, todo, unknown, foreign, smoothed);
         }
-        if (r.clear != Clear::kPlate && r.clear != Clear::kFill) continue;
-        // smoothed: each filled pixel the mean of its four neighbours (foreign ones left out), until
-        // the fill is an even blend of the art around it (no blotches of the layers)
-        std::vector<Col> cur(filled.size()), nxt(filled.size());
-        std::vector<int> index(static_cast<size_t>(w) * h, -1);
-        for (size_t k = 0; k < filled.size(); ++k) {
-            const size_t i = static_cast<size_t>(filled[k].second) * w + filled[k].first;
-            index[i] = static_cast<int>(k);
-            cur[k] = unpack(px[i]);
-        }
-        static const int kNx[4] = {-1, 1, 0, 0}, kNy[4] = {0, 0, -1, 1};
-        for (int it = 0; it < 200; ++it) {
-            for (size_t k = 0; k < filled.size(); ++k) {
-                const auto [x, y] = filled[k];
-                float s[4] = {}, n = 0.0f;
-                for (int q = 0; q < 4; ++q) {
-                    const int nx = std::clamp(x + kNx[q], 0, w - 1), ny = std::clamp(y + kNy[q], 0, h - 1);
-                    const size_t ni = static_cast<size_t>(ny) * w + nx;
-                    if (index[ni] < 0 && foreign[ni]) continue;
-                    const Col c = index[ni] >= 0 ? cur[static_cast<size_t>(index[ni])] : unpack(px[ni]);
-                    s[0] += c.r;
-                    s[1] += c.g;
-                    s[2] += c.b;
-                    s[3] += c.a;
-                    n += 1.0f;
-                }
-                nxt[k] = n > 0.0f ? Col{s[0] / n, s[1] / n, s[2] / n, s[3] / n} : cur[k];
+        fill_in(px, w, h, std::move(todo), std::move(unknown), foreign, smoothed);
+    }
+}
+
+// The image `k` times larger, each pixel a block.
+void enlarge(const u32* src, int w, int h, int k, std::vector<u32>& out) {
+    const int pw = w * k, ph = h * k;
+    out.resize(static_cast<size_t>(pw) * ph);
+    for (int y = 0; y < h; ++y) {
+        const u32* row = &src[static_cast<size_t>(y) * w];
+        u32* dst = &out[static_cast<size_t>(y) * k * pw];
+        for (int x = 0; x < w; ++x)
+            for (int i = 0; i < k; ++i) dst[x * k + i] = row[x];
+        for (int j = 1; j < k; ++j) std::memcpy(dst + static_cast<size_t>(j) * pw, dst, sizeof(u32) * pw);
+    }
+}
+
+// What each rect of a page shows.
+std::vector<Visual> visuals_of(const Page& page, const GlyphState& g) {
+    std::vector<Visual> v;
+    v.reserve(page.rects.size());
+    for (const Rect& r : page.rects) v.push_back(visual_of(g, r.input));
+    return v;
+}
+
+// The glyphs of a page on its cleared image, `k` times its size.
+void draw_glyphs(const Page& page, int lang, GlyphSet set, const std::vector<Visual>& visuals, int w, int h, int k,
+                 std::vector<u32>& out) {
+    Canvas cv{out.data(), w * k, h * k, k, {}};
+    Painter pt{cv, set, theme_of(set)};
+    for (size_t n = 0; n < page.rects.size(); ++n) {
+        const Rect& r = page.rects[n];
+        if (!(r.languages & (1 << lang))) continue;
+        const Visual& v = visuals[n];
+        const Bounds a = r.area.empty() ? r.box : r.area;
+        cv.clip = {std::min(a.x0, r.box.x0), std::min(a.y0, r.box.y0), std::max(a.x1, r.box.x1), std::max(a.y1, r.box.y1)};
+        switch (r.slot) {
+        case Slot::kButton:
+            if ((r.style & 1) && !round_visual(v, set)) {
+                // a plate where the old button was (its oval), the glyph a little inside it
+                const Bounds pb = r.oval.set() ? around(r.oval.cx, r.oval.cy, r.oval.rx, r.oval.ry) : r.box;
+                pt.plate(pb);
+                const float ix = pb.w() * 0.14f, iy = pb.h() * 0.14f;
+                pt.visual(v, {pb.x0 + ix, pb.y0 + iy, pb.x1 - ix, pb.y1 - iy});
+                break;
             }
-            cur.swap(nxt);
+            pt.visual(v, r.box);
+            break;
+        case Slot::kOval: pt.visual(v, r.box, true); break;
+        case Slot::kTile: {
+            // (style 4 and up: the tile inset in its cell, the screenshot's path outline stays around it)
+            const float f = r.style & 4 ? 0.06f : 0.0f;
+            pt.tile(v, {r.box.x0 + r.box.w() * f, r.box.y0 + r.box.h() * f, r.box.x1 - r.box.w() * f, r.box.y1 - r.box.h() * f},
+                    r.style & 3);
+            break;
         }
-        for (size_t k = 0; k < filled.size(); ++k)
-            px[static_cast<size_t>(filled[k].second) * w + filled[k].first] = pack(cur[k]);
+        case Slot::kLetter: pt.letter(v, r.box, r.style); break;
+        case Slot::kWord: pt.word(v, r.box, r.style, r.align); break;
+        }
     }
 }
 
@@ -2566,51 +2666,172 @@ void patch_page(const Page& page, int lang, const GlyphState& g, const u32* src,
     std::vector<u32> base(src, src + static_cast<size_t>(w) * h);
     std::vector<std::pair<size_t, u32>> keeps;
     clear_areas(base, w, h, page, lang, keeps);
-    const int pw = w * k, ph = h * k;
-    out.resize(static_cast<size_t>(pw) * ph);
-    for (int y = 0; y < h; ++y) {
-        const u32* row = &base[static_cast<size_t>(y) * w];
-        u32* dst = &out[static_cast<size_t>(y) * k * pw];
-        for (int x = 0; x < w; ++x)
-            for (int i = 0; i < k; ++i) dst[x * k + i] = row[x];
-        for (int j = 1; j < k; ++j) std::memcpy(dst + static_cast<size_t>(j) * pw, dst, sizeof(u32) * pw);
-    }
-    Canvas cv{out.data(), pw, ph, k, {}};
-    Painter pt{cv, g.set, theme_of(g.set)};
-    for (const Rect& r : page.rects) {
-        if (!(r.languages & (1 << lang))) continue;
-        const Visual v = visual_of(g, r.input);
-        const Bounds a = r.area.empty() ? r.box : r.area;
-        cv.clip = {std::min(a.x0, r.box.x0), std::min(a.y0, r.box.y0), std::max(a.x1, r.box.x1), std::max(a.y1, r.box.y1)};
-        switch (r.slot) {
-        case Slot::kButton:
-            if ((r.style & 1) && !round_visual(v, g.set)) {
-                // a plate where the old button was (its oval), the glyph a little inside it
-                const Bounds pb = r.oval.set() ? around(r.oval.cx, r.oval.cy, r.oval.rx, r.oval.ry) : r.box;
-                pt.plate(pb);
-                const float ix = pb.w() * 0.14f, iy = pb.h() * 0.14f;
-                pt.visual(v, {pb.x0 + ix, pb.y0 + iy, pb.x1 - ix, pb.y1 - iy});
-                break;
-            }
-            pt.visual(v, r.box);
-            break;
-        case Slot::kOval: pt.visual(v, r.box, true); break;
-        case Slot::kTile: {
-            // (style 4 and up: the tile inset in its cell, the screenshot's path outline stays around it)
-            const float f = r.style & 4 ? 0.06f : 0.0f;
-            pt.tile(v, {r.box.x0 + r.box.w() * f, r.box.y0 + r.box.h() * f, r.box.x1 - r.box.w() * f, r.box.y1 - r.box.h() * f},
-                    r.style & 3);
-            break;
-        }
-        case Slot::kLetter: pt.letter(v, r.box, r.style); break;
-        case Slot::kWord: pt.word(v, r.box, r.style, r.align); break;
-        }
-    }
+    enlarge(base.data(), w, h, k, out);
+    draw_glyphs(page, lang, g.set, visuals_of(page, g), w, h, k, out);
+    const int pw = w * k;
     for (const auto& [i, c] : keeps) {
         const int x = static_cast<int>(i % static_cast<size_t>(w)), y = static_cast<int>(i / static_cast<size_t>(w));
         for (int j = 0; j < k; ++j)
             for (int q = 0; q < k; ++q) out[static_cast<size_t>(y * k + j) * pw + x * k + q] = c;
     }
+}
+
+// The texels around a pixel (x, y: its texel; i, j: its place in there, 0..k-1), weighted as a linear
+// filter would.
+struct Taps {
+    size_t at[4];
+    float weight[4];
+};
+Taps taps(int x, int y, int i, int j, int k, int w, int h) {
+    const float fx = (static_cast<float>(i) + 0.5f) / static_cast<float>(k) - 0.5f;
+    const float fy = (static_cast<float>(j) + 0.5f) / static_cast<float>(k) - 0.5f;
+    const float ax = std::fabs(fx), ay = std::fabs(fy);
+    Taps t;
+    for (int q = 0; q < 4; ++q) {
+        const int nx = std::clamp(x + (q & 1 ? (fx < 0.0f ? -1 : 1) : 0), 0, w - 1);
+        const int ny = std::clamp(y + (q & 2 ? (fy < 0.0f ? -1 : 1) : 0), 0, h - 1);
+        t.at[q] = static_cast<size_t>(ny) * w + nx;
+        t.weight[q] = (q & 1 ? ax : 1.0f - ax) * (q & 2 ? ay : 1.0f - ay);
+    }
+    return t;
+}
+
+// The same on a texture pack's image `hd` of the page, `hk` times its size: the art stays the pack's,
+// the glyphs are drawn at the pack's resolution (or finer: `hk` times `m`, the art's pixels doubled as
+// the nearest sampling would).
+void patch_pack_page(const Page& page, int lang, GlyphSet set, const std::vector<Visual>& visuals, const u32* src,
+                     int w, int h, const u32* hd, int hk, int m, std::vector<u32>& out) {
+    const int hw = w * hk, k = hk * m, pw = w * k;
+    const size_t texels = static_cast<size_t>(w) * h;
+    // the pack's art at the page's size: the middle of each texel's block (its edges hold some of the
+    // texels beside it, an old button's border where the fill takes its colours from)
+    PackArt art{std::vector<u32>(texels), std::vector<u8>(texels, PackArt::kArt)};
+    const int m0 = hk / 4, m1 = hk - m0;
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            u32 s[4] = {};
+            for (int j = m0; j < m1; ++j) {
+                const u32* p = &hd[static_cast<size_t>(y * hk + j) * hw + static_cast<size_t>(x) * hk];
+                for (int i = m0; i < m1; ++i) {
+                    const u32 a = p[i] >> 24;
+                    s[0] += (p[i] & 255) * a;
+                    s[1] += ((p[i] >> 8) & 255) * a;
+                    s[2] += ((p[i] >> 16) & 255) * a;
+                    s[3] += a;
+                }
+            }
+            if (!s[3]) continue;
+            const u32 n = static_cast<u32>((m1 - m0) * (m1 - m0)), a = s[3];
+            art.px[static_cast<size_t>(y) * w + x] = ((s[0] + a / 2) / a) | (((s[1] + a / 2) / a) << 8) |
+                                                     (((s[2] + a / 2) / a) << 16) | (((a + n / 2) / n) << 24);
+        }
+    const std::vector<u32> before = art.px;
+    std::vector<u32> base(src, src + texels);
+    std::vector<std::pair<size_t, u32>> keeps;
+    clear_areas(base, w, h, page, lang, keeps, &art);
+    enlarge(hd, hw, h * hk, m, out);
+    // the texels of what lies over a button (it is put back below), also where it goes on beside the area
+    enum : u8 { kBack = 1, kGoesOn = 2 };
+    std::vector<u8> line(texels, 0);
+    auto areas = [&](auto&& each) {  // the areas such things are kept in
+        for (const Rect& r : page.rects) {
+            if (!(r.languages & (1 << lang)) || !r.keep || r.clear == Clear::kNone) continue;
+            const Bounds a = r.area.empty() ? r.box : r.area;
+            each(r, std::max(0, static_cast<int>(std::floor(a.x0))), std::max(0, static_cast<int>(std::floor(a.y0))),
+                 std::min(w, static_cast<int>(std::ceil(a.x1))), std::min(h, static_cast<int>(std::ceil(a.y1))));
+        }
+    };
+    areas([&](const Rect& r, int x0, int y0, int x1, int y1) {
+        for (int y = std::max(0, y0 - 1); y < std::min(h, y1 + 1); ++y)
+            for (int x = std::max(0, x0 - 1); x < std::min(w, x1 + 1); ++x) {
+                const size_t i = static_cast<size_t>(y) * w + x;
+                if ((x < x0 || x >= x1 || y < y0 || y >= y1) && kept(src[i], r.keep)) line[i] = kGoesOn;
+            }
+    });
+    for (const auto& [i, c] : keeps) line[i] = kBack;
+    // the cleared texels, and half a texel around them (an upscaled picture's old button reaches that
+    // far): the fill between the texels' centres, or nothing where the game's page has nothing
+    std::vector<u8> touched(texels, 0);
+    auto touch = [&](int x, int y) {
+        for (int ny = std::max(0, y - 1); ny <= std::min(h - 1, y + 1); ++ny)
+            for (int nx = std::max(0, x - 1); nx <= std::min(w - 1, x + 1); ++nx)
+                touched[static_cast<size_t>(ny) * w + nx] = 1;
+    };
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            if (art.state[static_cast<size_t>(y) * w + x] != PackArt::kArt) touch(x, y);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const size_t t = static_cast<size_t>(y) * w + x;
+            if (!touched[t]) continue;
+            const bool beside = art.state[t] == PackArt::kArt, nothing = src[t] >> 24 == 0;
+            for (int j = 0; j < k; ++j)
+                for (int i = 0; i < k; ++i) {
+                    u32& px = out[static_cast<size_t>(y * k + j) * pw + static_cast<size_t>(x * k + i)];
+                    if (art.state[t] == PackArt::kHole) {
+                        px = 0;
+                        continue;
+                    }
+                    const Taps n = taps(x, y, i, j, k, w, h);
+                    float s[4] = {}, share = 0.0f, hole = 0.0f;
+                    for (int q = 0; q < 4; ++q) {
+                        const size_t ni = n.at[q];
+                        const float wgt = n.weight[q];
+                        const bool goesOn = beside && line[ni];  // (a line that is put back has no edge here)
+                        const Col c = unpack(goesOn ? before[ni] : art.px[ni]);
+                        s[0] += c.r * c.a * wgt;
+                        s[1] += c.g * c.a * wgt;
+                        s[2] += c.b * c.a * wgt;
+                        s[3] += c.a * wgt;
+                        if (art.state[ni] == PackArt::kFilled && !goesOn) share += wgt;
+                        if (art.state[ni] == PackArt::kHole && nothing) hole += wgt;
+                    }
+                    share = beside ? std::min(1.0f, share * 2.0f) : 1.0f;
+                    if (share <= 0.0f && hole <= 0.0f) continue;
+                    Col old = unpack(px);
+                    old.a *= std::max(0.0f, 1.0f - hole * 2.0f);
+                    const float keep = old.a * (1.0f - share), a = s[3] * share + keep;
+                    if (a <= 0.0f) {
+                        px = 0;
+                        continue;
+                    }
+                    px = pack({(s[0] * share + old.r * keep) / a, (s[1] * share + old.g * keep) / a,
+                               (s[2] * share + old.b * keep) / a, a});
+                }
+        }
+    draw_glyphs(page, lang, set, visuals, w, h, k, out);
+    // what lies over a button goes back: the pack's pixels in the middle of it; towards its edge, where
+    // they are mixed with the old button, its texels' colours
+    if (keeps.empty()) return;
+    std::fill(touched.begin(), touched.end(), u8{0});
+    for (const auto& [i, c] : keeps)
+        touch(static_cast<int>(i % static_cast<size_t>(w)), static_cast<int>(i / static_cast<size_t>(w)));
+    areas([&](const Rect& r, int x0, int y0, int x1, int y1) {
+        for (int y = y0; y < y1; ++y)
+            for (int x = x0; x < x1; ++x) {
+                if (!touched[static_cast<size_t>(y) * w + x]) continue;
+                if ((r.keep & kKeepOutside) && r.oval.set() && r.oval.holds(x, y)) continue;
+                for (int j = 0; j < k; ++j)
+                    for (int i = 0; i < k; ++i) {
+                        const Taps n = taps(x, y, i, j, k, w, h);
+                        float s[4] = {}, on = 0.0f;
+                        for (int q = 0; q < 4; ++q) {
+                            if (!line[n.at[q]]) continue;
+                            const Col c = unpack(before[n.at[q]]);
+                            s[0] += c.r * n.weight[q];
+                            s[1] += c.g * n.weight[q];
+                            s[2] += c.b * n.weight[q];
+                            on += n.weight[q];
+                        }
+                        const float cover = std::min(1.0f, (on - 0.3f) * 2.5f);
+                        if (cover <= 0.0f) continue;
+                        const Col own = unpack(hd[static_cast<size_t>(y * hk + j / m) * hw + static_cast<size_t>(x * hk + i / m)]);
+                        const Col c = mix({s[0] / on, s[1] / on, s[2] / on, 1.0f}, own,
+                                          std::clamp(on * 4.0f - 3.0f, 0.0f, 1.0f));
+                        blend(out[static_cast<size_t>(y * k + j) * pw + static_cast<size_t>(x * k + i)], c, cover);
+                    }
+            }
+    });
 }
 
 // ---- tags
@@ -2703,6 +2924,32 @@ bool patch(const void* image, int w, int h, int, const std::vector<u32>& pixels,
              w * outScale, h * outScale,
              static_cast<double>(SDL_GetPerformanceCounter() - t0) * 1000.0 / static_cast<double>(SDL_GetPerformanceFrequency()));
     return true;
+}
+
+PackPatch pack_patch(const void* image, int w, int h) {
+    if (!prompts_replaced()) return {};
+    const auto it = g_tags.find(image);
+    if (it == g_tags.end() || it->second.page->w != w || it->second.page->h != h || it->second.page->diagram) return {};
+    const GlyphState& g = input::glyphs();
+    return [page = it->second.page, lang = it->second.lang, set = g.set, visuals = visuals_of(*it->second.page, g),
+            least = upload_scale(), w, h](const std::vector<u32>& pixels, const u32* hd, int hdW, int hdH,
+                                          std::vector<u32>& out, int& outScale) {
+        const int hk = hdW / w;
+        if (hk < 1 || hdW != w * hk || hdH != h * hk) {
+            log_info("button prompts: the texture pack's %s is %dx%d, not a whole multiple of %dx%d: the game's page is "
+                     "used", page->name, hdW, hdH, w, h);
+            return false;
+        }
+        const u64 t0 = SDL_GetPerformanceCounter();
+        const int m = (least + hk - 1) / hk;
+        outScale = hk * m;
+        patch_pack_page(*page, lang, set, visuals, pixels.data(), w, h, hd, hk, m, out);
+        log_info("button prompts: %s %s (%dx%d) on the texture pack's page in %.1f ms", glyph_set_name(set), page->name,
+                 w * outScale, h * outScale,
+                 static_cast<double>(SDL_GetPerformanceCounter() - t0) * 1000.0 /
+                     static_cast<double>(SDL_GetPerformanceFrequency()));
+        return true;
+    };
 }
 
 void untag(const void* start, u32 size) {

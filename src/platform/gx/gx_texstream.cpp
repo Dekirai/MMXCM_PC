@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -23,9 +24,11 @@ constexpr size_t kPreparedBudget = 128u << 20;  // textures made and not drawn y
 constexpr u32 kOfferFrames = 600;               // an offer is good for about 10 seconds
 
 struct Stream {
-    enum Step { kWaiting, kLoading, kUploading, kDone, kFailed } step = kWaiting;
+    enum Step { kWaiting, kLoading, kEditing, kUploading, kDone, kFailed } step = kWaiting;
     std::string key;
     texture_pack::Name name;
+    texture_pack::Edit edit;
+    u32 editId = 0;  // the worker's job (kEditing)
     bool mip = false;
     bool wanted = false;  // drawn already (with the original pixels), else offered
     u32 generation = 0;   // texture_pack::generation()
@@ -35,7 +38,7 @@ struct Stream {
     std::shared_ptr<const texture_pack::Image> image;  // while it is uploaded
     int nextLevel = 0, nextRow = 0;
     size_t bytes = 0;
-    int levels = 0;
+    int fileWidth = 0, fileHeight = 0, levels = 0;  // the pack's image
     texstream::Ready ready;
 };
 
@@ -43,13 +46,14 @@ struct Stream {
 struct Known {
     texstream::Offer offer;
     u32 id = 0;
-    texture_pack::Name name;
 };
 
 std::map<const u8*, Stream> g_streams;  // by the game's image
 std::map<const u8*, Known> g_known;
 std::vector<texture_pack::Named> g_named;
-u32 g_knownGeneration = 0, g_nameId = 0;
+std::vector<texture_pack::Edited> g_edited;
+std::set<std::string> g_unfit;  // images their edit cannot use (of generation g_unfitGeneration)
+u32 g_knownGeneration = 0, g_unfitGeneration = 0, g_nameId = 0, g_editId = 0;
 u32 g_frame = 1, g_order = 0;
 u64 g_share = 0;                          // the time a frame may spend on uploads (performance counter ticks)
 // What is left to upload with: g_limit and g_most are the budget, g_ticks and g_uploaded its use; one
@@ -139,19 +143,44 @@ void upload(Stream& s, bool drawing) {
     spent();
 }
 
-void take_image(Stream& s, std::shared_ptr<const texture_pack::Image> image) {
+// The image to upload.
+void begin_upload(Stream& s, std::shared_ptr<const texture_pack::Image> image) {
     s.image = std::move(image);
     s.bytes = s.image->bytes;
-    s.levels = static_cast<int>(s.image->levels.size());
     s.ready.scale = static_cast<f32>(s.image->width) / static_cast<f32>(s.name.width);
     s.ready.arbitrary = s.image->arbitrary;
     s.step = Stream::kUploading;
-    g_ratio = std::max<size_t>(1, s.image->levels[0].size() / (static_cast<size_t>(s.name.width) * s.name.height));
 }
 
-// The memory a stream's image takes on its way (a guess while it is still read).
+// The pack's image.
+void take_image(Stream& s, std::shared_ptr<const texture_pack::Image> image) {
+    s.fileWidth = image->width;
+    s.fileHeight = image->height;
+    s.levels = static_cast<int>(image->levels.size());
+    g_ratio = std::max<size_t>(1, image->levels[0].size() / (static_cast<size_t>(s.name.width) * s.name.height));
+    if (!s.edit.run) {
+        begin_upload(s, std::move(image));
+        return;
+    }
+    s.bytes = image->bytes;
+    s.editId = ++g_editId;
+    s.step = Stream::kEditing;
+    texture_pack::edit_later(s.editId, std::move(image), s.edit);
+}
+
+// Whether the pack's image `key` cannot be used with this edit (found out by an earlier try).
+bool unfit(const std::string& key, const texture_pack::Edit& edit) {
+    if (g_unfitGeneration != texture_pack::generation()) {
+        g_unfit.clear();
+        g_unfitGeneration = texture_pack::generation();
+    }
+    return edit.run && g_unfit.count(key);
+}
+
+// The memory a stream's image takes on its way (a guess while it is still read or edited).
 size_t on_its_way(const Stream& s) {
     if (s.step == Stream::kUploading) return s.bytes;
+    if (s.step == Stream::kEditing) return s.bytes * 2;
     return s.step == Stream::kLoading ? static_cast<size_t>(s.name.width) * s.name.height * 4 * g_ratio : 0;
 }
 
@@ -166,14 +195,16 @@ void start(Stream& s, size_t& loading) {
     loading += on_its_way(s);
 }
 
-Stream& stream_for(const u8* image, const texture_pack::Name& name, const std::string& key, bool mip) {
+Stream& stream_for(const u8* image, const texture_pack::Name& name, const std::string& key, bool mip,
+                   const texture_pack::Edit& edit) {
     const auto [it, made] = g_streams.try_emplace(image);
     Stream& s = it->second;
     const u32 generation = texture_pack::generation();
-    if (made || s.key != key || s.mip != mip || s.generation != generation) {
+    if (made || s.key != key || s.mip != mip || s.edit.key != edit.key || s.generation != generation) {
         release(s);
         s.key = key;
         s.name = name;
+        s.edit = edit;
         s.mip = mip;
         s.generation = generation;
         s.order = ++g_order;
@@ -183,10 +214,12 @@ Stream& stream_for(const u8* image, const texture_pack::Name& name, const std::s
 }
 
 // An offered image whose name is known: read when the pack has one for it.
-bool stream_offer(const u8* image, const Known& k) {
+bool stream_offer(const u8* image, Known& k) {
+    const texture_pack::Edit edit = std::move(k.offer.edit);
+    k.offer.edit = {};
     std::string key;
-    if (texture_pack::lookup(k.name, key) == texture_pack::Lookup::kNone) return false;
-    stream_for(image, k.name, key, k.offer.mip);
+    if (texture_pack::lookup(k.offer.name, key) == texture_pack::Lookup::kNone || unfit(key, edit)) return false;
+    stream_for(image, k.offer.name, key, k.offer.mip, edit);
     return true;
 }
 
@@ -194,21 +227,18 @@ bool stream_offer(const u8* image, const Known& k) {
 
 namespace texstream {
 
-bool offer(const u8* image, const Offer& o, bool now) {
+bool offer(const u8* image, Offer o) {
     if (g_knownGeneration != texture_pack::generation()) {
         g_known.clear();
         g_knownGeneration = texture_pack::generation();
     }
     Known& k = g_known[image];
-    k.offer = o;
-    if (now) {
-        k.id = 0;
-        k.name = texture_pack::name(o.source);
-        return stream_offer(image, k);
-    }
+    k.offer = std::move(o);
+    k.id = 0;
+    if (!k.offer.name.full.empty()) return stream_offer(image, k);
     if (++g_nameId == 0) ++g_nameId;
     k.id = g_nameId;
-    texture_pack::name_later(k.id, o.source, o.tlutBytes);
+    texture_pack::name_later(k.id, k.offer.source, k.offer.tlutBytes);
     return false;
 }
 
@@ -220,19 +250,19 @@ bool name_of(const u8* image, const texture_pack::Source& source, u64 hash, u64 
         o.source.width != source.width || o.source.height != source.height || o.source.tlut != source.tlut ||
         o.source.mipmapped != source.mipmapped)
         return false;
-    name = it->second.name;
+    name = o.name;
     return true;
 }
 
-State want(const u8* image, const texture_pack::Name& name, bool mip, Ready& out) {
+State want(const u8* image, const texture_pack::Name& name, bool mip, const texture_pack::Edit& edit, Ready& out) {
     // (a worker still looks for the name it was offered with: not needed any more)
     if (const auto it = g_known.find(image); it != g_known.end() && it->second.id) g_known.erase(it);
     std::string key;
-    if (texture_pack::lookup(name, key) == texture_pack::Lookup::kNone) {
+    if (texture_pack::lookup(name, key) == texture_pack::Lookup::kNone || unfit(key, edit)) {
         if (const auto it = g_streams.find(image); it != g_streams.end()) drop(it);
         return State::kNone;
     }
-    Stream& s = stream_for(image, name, key, mip);
+    Stream& s = stream_for(image, name, key, mip, edit);
     if (!s.wanted) {
         s.wanted = true;
         s.since = g_frame;
@@ -261,9 +291,7 @@ State poll(const u8* image, Ready& out) {
         s.drawnAt = g_frame;
         return State::kPending;
     }
-    texture_pack::note_used(s.key, static_cast<int>(s.ready.scale * static_cast<f32>(s.name.width) + 0.5f),
-                            static_cast<int>(s.ready.scale * static_cast<f32>(s.name.height) + 0.5f), s.levels,
-                            s.drawn);
+    texture_pack::note_used(s.key, s.fileWidth, s.fileHeight, s.levels, s.drawn);
     out = s.ready;
     g_streams.erase(it);
     return State::kReady;
@@ -290,11 +318,13 @@ void gx_stream_textures(double ms) {
         const auto it = g_known.find(n.image);
         if (it == g_known.end() || it->second.id != n.id) continue;  // (gone, or drawn meanwhile)
         it->second.id = 0;
-        it->second.name = std::move(n.name);
+        it->second.offer.name = std::move(n.name);
         stream_offer(n.image, it->second);
     }
     g_loaded.clear();
     texture_pack::collect(g_loaded);
+    g_edited.clear();
+    texture_pack::collect_edited(g_edited);
     if (!g_dead.empty()) {
         const size_t count = 1 + g_dead.size() / 16;
         glDeleteTextures(static_cast<GLsizei>(count), &g_dead[g_dead.size() - count]);
@@ -324,12 +354,24 @@ void gx_stream_textures(double ms) {
                 else s.step = Stream::kFailed;
                 break;
             }
+        else if (s.step == Stream::kEditing)
+            for (texture_pack::Edited& e : g_edited) {
+                if (e.id != s.editId) continue;
+                if (e.image) {
+                    begin_upload(s, std::move(e.image));
+                } else {
+                    s.step = Stream::kFailed;
+                    if (!unfit(s.key, s.edit)) g_unfit.insert(s.key);
+                }
+                break;
+            }
         loading += on_its_way(s);
         if (s.step == Stream::kDone) prepared += s.bytes;
         if (s.step != Stream::kDone && s.step != Stream::kFailed) work.push_back(&s);
         ++it;
     }
     g_loaded.clear();
+    g_edited.clear();
     std::sort(work.begin(), work.end(), [](const Stream* a, const Stream* b) {
         return a->wanted != b->wanted ? a->wanted : a->order < b->order;
     });

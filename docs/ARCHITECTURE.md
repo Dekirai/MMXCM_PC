@@ -485,9 +485,21 @@ positions (`log2(efb_scale / pack scale)`, as Dolphin's arbitrary mipmaps;
 forced anisotropic filtering stays off for those, since it would move the
 levels farther away again).
 EFB copies never reach that branch. Button prompt pages (`gx_glyphs`): with
-another controller's prompts (`glyphs::key() != 0`) the patched page wins and
-the pack is not consulted; with the GameCube prompts (key 0) the pack's page
-is used, so controller glyphs keep working by default. Dumping decodes and
+the GameCube prompts (`glyphs::key()` 0) the pack's page is used as it is.
+With another controller's prompts the pack's image gets the glyphs first: a
+`texture_pack::Edit` (`prompts_edit`), a function with copies of all it needs
+(texels, palette, the glyphs' names and shapes), so any thread can run it. It
+calls what `glyphs::pack_patch` returns: `patch_pack_page` clears the old
+buttons with the same areas and rules as `patch_page`, but on the pack's art
+(brought down to the page's size to find the fill, whose colours are blended
+in over half a texel at the area's edge), puts kept lines, rings and arrows
+back with the pack's own pixels by their coverage, and draws the glyphs at
+the pack's scale (at the internal resolution's, 2x or 4x, where that is
+finer: the pack's pixels are then repeated). An image that is no whole
+multiple of its page is refused (logged): the page falls back to
+`glyphs::patch` on the game's own image. So do the two controller diagrams,
+which are drawn anew and keep nothing of the page. Without a pack image
+`glyphs::patch` runs as before. Dumping decodes and
 writes the original levels (before any glyph patch; `png_write_rgba_z`,
 zlib's compressor) once per name, skipping files already there. Switching
 either option bumps `generation()`, which every cache entry compares, so all
@@ -522,7 +534,13 @@ default; automated runs only with `--texture-pack-async`) never wait for one:
   original's LOD bias. A stream belongs to the image's name: when the pixels
   or the palette change while its image is on its way, the next draw asks with
   the new name and the old result is dropped; `texture_invalidate` forgets the
-  images in the memory it covers.
+  images in the memory it covers. A button prompt page with another
+  controller's prompts has one step more between reading and uploading: a
+  worker runs its `Edit`. The edit's key (`glyphs::key()`) belongs to the
+  stream, so a change of controller makes a new image; until it is there (a
+  frame or two) the page with the old prompts stays, instead of the game's
+  page flashing up. Images an edit refused are remembered until the pack is
+  read again and count as not there.
 - Uploads run in `gx_stream_textures` once a frame (`host_frame`, after the
   picture was presented, and the pause loop), for at most a fifth of a frame
   (3.3 ms at 60 Hz) and 32 MB. A level goes up in one `glTexImage2D` when the
@@ -1115,8 +1133,9 @@ help page opens): opening the page again only copies it. `glyphs::key()` (0
 for the GameCube set) follows `input::glyph_generation()`, the scale and
 whether the diagrams use the Wii U layout (a Wii U Pro and a Switch Pro
 controller show the same glyphs); a cached page built for another key is
-rebuilt when it is next bound, so a change of device shows in the same frame.
-A key cap shows the letter of the keyboard
+rebuilt when it is next bound, so a change of device shows in the same frame
+(a page of a texture pack read in the background: a frame or two later, see
+"Texture packs and dumping"). A key cap shows the letter of the keyboard
 layout in use (`key_label`). SDL asks `ToUnicode` for it when it starts, and
 Windows then adds a dead key (^, ´) that any program left pending to the first
 letters, for which SDL stores U+FFFD: such a key's letter comes from

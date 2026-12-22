@@ -8,6 +8,8 @@
 // routed to the controls bound there. With the GameCube set nothing is patched and nothing is
 // uploaded differently, so automated runs (always the GameCube set unless --glyphs) stay
 // bit-identical.
+// A texture pack's image of a page (texture_pack.h) is patched the same way instead of the game's
+// (pack_patch): the page keeps the pack's art and labels under the new glyphs.
 // The one text that names a button by word, common mes[18] "Hold START for 2 seconds to skip",
 // gets the START icon instead of the word while another set is shown.
 #pragma once
@@ -15,6 +17,7 @@
 #include "common/types.h"
 
 #include <filesystem>
+#include <functional>
 #include <vector>
 
 namespace glyphs {
@@ -32,6 +35,17 @@ bool tagged(const void* image);
 // nothing written for the GameCube set or an image without a page.
 bool patch(const void* image, int w, int h, int format, const std::vector<u32>& pixels, std::vector<u32>& out,
            int& outScale);
+// The same on a texture pack's image of a tagged image's page. pack_patch() (main thread) takes the
+// page and the prompts as they are now; what it returns may run on any thread: `pixels` as for patch(),
+// `hd` the pack's image (hdW x hdH). `out` is the pack's image with the old buttons cleared (filled
+// from the pack's art around them) and the glyphs drawn at the pack's resolution, or at patch()'s
+// scale if that is finer (the art's pixels are then doubled, as the nearest sampling shows them);
+// outScale: its size over the page's. False and nothing written when the pack's image is no whole
+// multiple of the page: the caller falls back to patch(). No function for the GameCube set, an image
+// without a page and the help pages' controller diagrams (drawn anew: no art of the page is left).
+using PackPatch = std::function<bool(const std::vector<u32>& pixels, const u32* hd, int hdW, int hdH,
+                                     std::vector<u32>& out, int& outScale)>;
+PackPatch pack_patch(const void* image, int w, int h);
 // Memory overwritten by a file load: its tags and text patches are dropped.
 void untag(const void* start, u32 size);
 // Once per frame (host.cpp): the text patch follows the prompt set.

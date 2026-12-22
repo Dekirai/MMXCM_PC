@@ -872,10 +872,16 @@ kind comes with the port.
   again because the memory for them ran out (more than a few: the pack's
   images are larger than the port can keep, 4x is a good size). Pictures the game copies from the screen (blur and transition
   effects) and the movies are never replaced (as in Dolphin; the port plays
-  the movies itself, so their frames have no texture names). The button
-  prompts win over a pack on their pages while another controller's prompts
-  are shown; with the GameCube prompts the pack's page is used. DDS files and
+  the movies itself, so their frames have no texture names). DDS files and
   interlaced PNGs are not read (the log says so for a PNG).
+- **Button prompts**: with the GameCube prompts the pack's pages are used as
+  they are. While another controller's prompts are shown, its button images
+  are drawn on the pack's pages, at the pack's resolution: the pack's art
+  and labels stay, only the GameCube buttons are replaced. An image of such
+  a page has to be a whole multiple of the original's size (2x, 3x, 4x ...);
+  for any other the game's own page is used, and the log says so. The two
+  help pages with the controller and its callout lines are always drawn by
+  the port for another controller.
 - **Font**: a pack that has the game's font pages (`mj01e` and `mj02e` on the
   PAL disc) wins over the port's HD font, so its letters match the rest of
   the pack; the log says so once, and Graphics shows a note below HD font. HD
