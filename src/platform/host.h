@@ -127,6 +127,10 @@ struct HostConfig {
     // The Challenges window after the title's New Game (game.cpp, platform/challenge.h); off in automated
     // runs but --challenge.
     bool challengeSelect = true;
+    // New Game+ (new_game_plus.h): what comes along from the cleared game, chosen in that window: 0
+    // everything, 1 the levels only, 2 the groups of ngplusCustom (a bit per ngplus::CarryGroup).
+    int ngplusCarry = 0;
+    u32 ngplusCustom = 0x1F;
     // Random encounters and difficulty (difficulty.h): the random field encounter rate in percent
     // (0 none, 100 the original; field.cpp check_encount), the difficulty (0 easy, 1 normal, 2 hard,
     // 3 custom) and the custom percents of the enemies' life energy, the damage they deal to the
@@ -155,6 +159,7 @@ struct HostConfig {
     int randomizerPrices = 10;
     bool randomizerDrops = true;
     int randomizerEncounters = 1;  // random encounter groups: 0 off, 1 within the chapter, 2 wide
+    int randomizerWeapons = 0;     // weapon stats: 0 off, 1 shuffled per character, 2 +-25 %, 3 +-50 %
     // Photo mode (photo_mode.h): the camera's move and look speeds, percent.
     int photoMoveSpeed = 100;
     int photoLookSpeed = 100;
@@ -332,8 +337,9 @@ struct HostConfig {
     int testRandomizerUi = -1;           // --test-randomizer-ui F: the Extras tab's randomizer section tested after frame F
     int testNgPlus = -1;            // --test-ngplus F[:SLOT]: New Game+ from memory card slot SLOT (1..8)
     int testNgPlusSlot = 0;         // ... after frame F, once the title screen waits (0-based here)
-    int testNgPlusJoin = -1;        // --test-ngplus-join F:ID: pl_add(ID) between two frames after frame F
-    int testNgPlusJoinId = 1;       // ... (a character joining, as a story script adds one)
+    // --test-ngplus-join F:ID[,F:ID...]: pl_add(ID) between two frames after frame F (a character
+    // joining, as a story script adds one: 0..6, and the returns 17, 19, 33), pl_del(-ID) for a negative ID
+    std::vector<std::pair<int, int>> testNgPlusJoin;
     int testAccessibility = -1;     // --test-accessibility F: the Graphics tab's Accessibility section after
                                     // frame F (pictures)
     int testLexicon = -1;           // --test-lexicon F: the lexicon written and counted in debug battles too,

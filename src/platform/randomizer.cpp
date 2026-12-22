@@ -41,6 +41,17 @@
 //   fights (script03, 04, 05, 07 case 5, 09 command 0x232) start the area's first encounter without
 //   0x10000000, so battle_in_init rolls their group from this table like a random battle's: they
 //   get the shuffled groups too.
+// - weapon stats: the 118 weapons of the characters (the ids of 0x802699F0) in the weapon table
+//   0x80345508: s16 power (+26), armor (+28), shield (+30) and speed (+32); the owner's bit (+24), the
+//   kind and element (+22), the hits, the capture, the price and the bonuses (+34..+42) stay. Every
+//   reader takes them from this table when it needs them (battle, status pages, shop comparison,
+//   weapon descriptions), so the changed values show everywhere (only Spider's cards have no field for
+//   their speed in the description, as on the disc). Shuffled: the four values move together among the
+//   weapons of one character by random swaps that leave every weapon with a power between half and
+//   twice its own original one; the starting weapons (0x80327C38 and 0x80328204), Marino's weapon
+//   without power and Zero's Red Lotus Saber (0 armor, shield and speed on the disc, and its
+//   description names none of the three) keep theirs. +-N percent: every value rolled by itself (a
+//   power stays at least 1), the starting weapons within +-10 percent.
 //
 // Every feature draws from its own random stream of the seed, so switching one feature off leaves
 // the others' tables as they were. The random numbers are this file's own (splitmix64), so a seed
@@ -114,7 +125,13 @@ constexpr const char* kCardFile = "RockmanX CM";
 constexpr const char* kPrefix = "MMXCMR1";
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // Crockford's base 32
 constexpr int kCodeChars = 13;              // 60 bits of seed and options, 5 bits of check
-constexpr u32 kOptionBits = 0xFFu;          // the option bits this version knows (the rest are 0)
+constexpr u32 kOptionBits = 0x3FFu;         // the option bits this version knows (the rest are 0)
+constexpr u32 kWeaponIds = 0x802699F0u;     // s16[118]: the characters' weapons
+constexpr int kWeaponCount = 118;
+constexpr u32 kWeaponTable = 0x80345508u, kWeaponSize = 44;
+constexpr u32 kWeaponOwner = 24, kWeaponStat = 26;  // u16 a bit per character; s16 power, armor, shield, speed
+constexpr int kStartWeaponVariance = 10;    // +-percent at most for a weapon a character starts with
+constexpr int kRedLotusSaber = 67;          // its description shows the power only ("Armor and shield change to power")
 constexpr const char* kEncArc = "data/battle/b_enc.arc";
 constexpr int kEncMaxRecords = 16;          // battle_in_init looks at no more records than this
 
@@ -132,7 +149,7 @@ struct Rng {
     u32 below(u32 n) { return static_cast<u32>((next() >> 32) * n >> 32); }  // 0..n-1 (0 for n 0)
 };
 
-// One stream per feature (1 boxes, 2 shops, 3 prices, 4 drops, 5 encounters).
+// One stream per feature (1 boxes, 2 shops, 3 prices, 4 drops, 5 encounters, 6 weapon stats).
 Rng stream(u32 seed, u32 feature) { return Rng((static_cast<u64>(seed) << 32 | feature) ^ 0x4D4D58434D52ull); }
 
 template <class T>
@@ -183,6 +200,16 @@ struct EncSlot {
 std::vector<EncSlot> g_enc;
 int g_encCountDisc = 0;  // the chunk's count of encounters on the disc
 std::map<int, std::vector<std::pair<int, int>>> g_encAreas;  // encounter -> (stage, area) naming it
+
+// The main weapons of the characters.
+struct Weapon {
+    int id;
+    u16 owner;                // a bit per character
+    std::array<s16, 4> stat;  // power, armor, shield, speed
+    bool start;               // a character joins with it
+    bool stays;               // the shuffle leaves it alone
+};
+std::vector<Weapon> g_weapons;
 
 u32 be32(const u8* p) { return static_cast<u32>(p[0]) << 24 | static_cast<u32>(p[1]) << 16 | p[2] << 8 | p[3]; }
 
@@ -312,8 +339,20 @@ void read_originals() {
             if (price == 0 || (mem<u16>(e + t.flags) & 4)) continue;
             g_prices.push_back({e + t.price, price, t.category, i});
         }
-    log_info("randomizer: %zu treasure boxes, %zu prices in main.dol, %zu random encounter groups of %zu encounters",
-             g_boxes.size(), g_prices.size(), g_enc.size(), g_encAreas.size());
+    // the weapons, and which of them pl_add gives a joining character (Zero's return has its own)
+    std::set<int> starts{mem<s16>(0x803282BCu)};
+    for (u32 id = 0; id < 7; ++id) starts.insert(mem<s16>(0x80327C38u + 212u * id + 184u));
+    for (int i = 0; i < kWeaponCount; ++i) {
+        Weapon w{mem<s16>(kWeaponIds + 2u * static_cast<u32>(i)), 0, {}, false, false};
+        const u32 e = kWeaponTable + kWeaponSize * static_cast<u32>(w.id);
+        w.owner = mem<u16>(e + kWeaponOwner);
+        for (u32 k = 0; k < 4; ++k) w.stat[k] = mem<s16>(e + kWeaponStat + 2 * k);
+        w.start = starts.count(w.id) != 0;
+        w.stays = w.start || w.stat[0] <= 0 || w.id == kRedLotusSaber;
+        g_weapons.push_back(w);
+    }
+    log_info("randomizer: %zu treasure boxes, %zu prices in main.dol, %zu random encounter groups of %zu encounters, "
+             "%zu weapons", g_boxes.size(), g_prices.size(), g_enc.size(), g_encAreas.size(), g_weapons.size());
 }
 
 // ---------------------------------------------------------------- the tables of a seed
@@ -324,6 +363,7 @@ struct Tables {
     std::vector<u32> prices;  // per g_prices
     std::vector<std::array<s32, 2>> drops, dropsOrig;  // per enemy id: the two drop item codes
     std::vector<int> enc;  // per g_enc: the slot of g_enc whose group is there
+    std::vector<std::array<s16, 4>> weapons;  // per g_weapons: power, armor, shield, speed
 };
 
 // The rows of one kind of shop k (generate). The pool is every id the kind's rows sell; an id's
@@ -496,6 +536,37 @@ Tables generate(const Options& o) {
             std::swap(t.enc[i], t.enc[j]);
         }
     }
+    // weapon stats
+    for (const Weapon& w : g_weapons) t.weapons.push_back(w.stat);
+    if (o.weaponStats == kWeaponsShuffled) {
+        // random swaps of all four values within one character's weapons, taken when both weapons keep
+        // a power between half and twice their own
+        Rng r = stream(o.seed, 6);
+        const u32 count = static_cast<u32>(g_weapons.size());
+        const auto fits = [&](int power, u32 place) {
+            const int own = g_weapons[place].stat[0];
+            return power * 2 >= own && power <= own * 2;
+        };
+        for (u32 k = 0; k < 40 * count; ++k) {
+            const u32 i = r.below(count), j = r.below(count);
+            const Weapon &a = g_weapons[i], &b = g_weapons[j];
+            if (i == j || a.owner != b.owner || a.stays || b.stays) continue;
+            if (!fits(t.weapons[j][0], i) || !fits(t.weapons[i][0], j)) continue;
+            std::swap(t.weapons[i], t.weapons[j]);
+        }
+    } else if (const int variance = weapon_variance(o.weaponStats); variance > 0) {
+        Rng r = stream(o.seed, 6);
+        for (size_t i = 0; i < g_weapons.size(); ++i) {
+            const int most = g_weapons[i].start ? std::min(variance, kStartWeaponVariance) : variance;
+            for (size_t k = 0; k < 4; ++k) {
+                const int percent = 100 - most + static_cast<int>(r.below(static_cast<u32>(2 * most + 1)));
+                const int own = g_weapons[i].stat[k];
+                int v = (std::abs(own) * percent + 50) / 100;  // (a speed below 0 slows: the same range)
+                if (k == 0 && own > 0) v = std::max(v, 1);
+                t.weapons[i][k] = static_cast<s16>(own < 0 ? -v : v);
+            }
+        }
+    }
     return t;
 }
 
@@ -513,6 +584,10 @@ void write_tables(const Tables& t) {
         for (int r = 0; r < kShopRows; ++r)
             for (int s = 0; s < g_shopCount[k][r]; ++s) mem<s32>(kShopTables[k] + 64u * r + 4u * s) = t.shops[k][r][s];
     for (size_t i = 0; i < g_prices.size() && i < t.prices.size(); ++i) mem<u32>(g_prices[i].addr) = t.prices[i];
+    for (size_t i = 0; i < g_weapons.size() && i < t.weapons.size(); ++i)
+        for (u32 k = 0; k < 4; ++k)
+            mem<s16>(kWeaponTable + kWeaponSize * static_cast<u32>(g_weapons[i].id) + kWeaponStat + 2 * k) =
+                t.weapons[i][k];
 }
 
 void deactivate() {
@@ -572,6 +647,9 @@ std::string options_text(const Options& o) {
     s += o.encounters == 1   ? "groups shuffled within the chapter"
          : o.encounters == 2 ? "groups shuffled wide (a neighbouring chapter too)"
                              : "unchanged";
+    s += "\nWeapon stats: ";
+    if (const int v = weapon_variance(o.weaponStats)) s += "within +-" + std::to_string(v) + " %";
+    else s += o.weaponStats == kWeaponsShuffled ? "shuffled within each character's weapons" : "unchanged";
     return s + "\n";
 }
 
@@ -694,6 +772,23 @@ std::string spoiler_text(const Options& o, const Tables& t) {
             s << "\n";
         }
     }
+    if (o.weaponStats != kWeaponsOff) {
+        s << "\n== Weapon stats (power / armor / shield / speed, originally)\n";
+        static const char* const owners[] = {"X", "Zero", "Spider", "Massimo", "Marino", "Cinnamon", "Axl"};
+        const auto values = [](const std::array<s16, 4>& v) {
+            std::string l;
+            for (const s16 n : v) l += (l.empty() ? "" : " / ") + std::to_string(n);
+            return l;
+        };
+        for (size_t i = 0; i < g_weapons.size() && i < t.weapons.size(); ++i) {
+            const Weapon& w = g_weapons[i];
+            for (int id = 0; id < 7; ++id)
+                if (w.owner >> id & 1) s << owners[id] << ", ";
+            s << item_name(0x10000 | w.id) << ": " << values(t.weapons[i]);
+            if (t.weapons[i] != w.stat) s << "  (was " << values(w.stat) << ")";
+            s << "\n";
+        }
+    }
     return s.str();
 }
 
@@ -728,6 +823,14 @@ std::string tables_text(const Options& o, const Tables& t) {
                       g_enc[static_cast<size_t>(t.enc[i])].rec);
         s << b;
     }
+    if (o.weaponStats != kWeaponsOff)  // (without the option the file is what it was before there was one)
+        for (size_t i = 0; i < g_weapons.size() && i < t.weapons.size(); ++i) {
+            const Weapon& w = g_weapons[i];
+            const auto& n = t.weapons[i];
+            std::snprintf(b, sizeof(b), "weapon %d %02X %d: %d %d %d %d -> %d %d %d %d\n", w.id, w.owner, w.start ? 1 : 0,
+                          w.stat[0], w.stat[1], w.stat[2], w.stat[3], n[0], n[1], n[2], n[3]);
+            s << b;
+        }
     return s.str();
 }
 
@@ -920,7 +1023,8 @@ namespace {
 u32 option_bits(const Options& o) {
     return (o.chests ? 1u : 0u) | (o.chestsByChapter ? 2u : 0u) | (o.shops ? 4u : 0u) |
            static_cast<u32>(std::clamp(o.prices, 0, 3)) << 3 | (o.drops ? 32u : 0u) |
-           static_cast<u32>(std::clamp(o.encounters, 0, 2)) << 6;
+           static_cast<u32>(std::clamp(o.encounters, 0, 2)) << 6 |
+           static_cast<u32>(std::clamp(o.weaponStats, 0, kWeaponStatsCount - 1)) << 8;
 }
 u32 check_of(u64 payload) { return static_cast<u32>(fnv64(reinterpret_cast<const u8*>(&payload), 8) % 32); }
 }  // namespace
@@ -994,6 +1098,7 @@ bool decode(const std::string& text, Options& out, std::string& error) {
     o.prices = static_cast<int>(bits >> 3 & 3);
     o.drops = (bits & 32) != 0;
     o.encounters = static_cast<int>(bits >> 6 & 3);
+    o.weaponStats = static_cast<int>(bits >> 8 & 3);
     out = o;
     return true;
 }
@@ -1024,6 +1129,7 @@ Options options_from_settings() {
         if (kPriceVariance[i] == c.randomizerPrices) o.prices = i;
     o.drops = c.randomizerDrops;
     o.encounters = std::clamp(c.randomizerEncounters, 0, 2);
+    o.weaponStats = std::clamp(c.randomizerWeapons, 0, kWeaponStatsCount - 1);
     return o;
 }
 
@@ -1039,6 +1145,8 @@ void options_to_settings(const Options& o, bool testOnly) {
     put("randomizer_drops", o.drops ? "1" : "0");
     static const char* const enc[] = {"off", "chapter", "wide"};
     put("randomizer_encounters", enc[std::clamp(o.encounters, 0, 2)]);
+    static const char* const weapons[kWeaponStatsCount] = {"off", "shuffle", "25", "50"};
+    put("randomizer_weapon_stats", weapons[std::clamp(o.weaponStats, 0, kWeaponStatsCount - 1)]);
 }
 
 // ---------------------------------------------------------------- hooks
@@ -1067,6 +1175,7 @@ void test_codes() {
         o.prices = static_cast<int>(r.below(4));
         o.drops = r.below(2);
         o.encounters = static_cast<int>(r.below(3));
+        o.weaponStats = static_cast<int>(r.below(kWeaponStatsCount));
         const std::string code = encode(o);
         Options back;
         std::string error;
@@ -1098,7 +1207,7 @@ void test_codes() {
     expect(!decode("MMXCMR1-00000-00000-0000", o, error), "too long");
     expect(!decode("MMXCMR1-00000-00000-00U", o, error), "a character outside the alphabet");
     {  // an option bit this version does not know
-        for (const u32 bits : {0x100u, 0xC0u}) {  // (a ninth bit; encounters 3)
+        for (const u32 bits : {0x400u, 0xC0u}) {  // (an eleventh bit; encounters 3)
             const u64 payload = static_cast<u64>(bits) << 32 | 7u;
             std::string code = kPrefix;
             for (int i = 0; i < 12; ++i) {
@@ -1166,6 +1275,54 @@ void test_shops() {
     else log_info("randomizer: test: shops: %d of %d checks passed (200 seeds x 4 kinds of shop: every id sold again, "
                   "within one chapter of its rows, no repeats, the cures kept)", checks, checks);
 }
+
+// --test-randomizer-codes, part 3: the weapon stats of 200 seeds per option. Shuffled: every
+// character's weapons hold the same sets of values as before, each with a power between half and twice its
+// own, and the weapons left out of it (the starting weapons, the one without power, the Red Lotus Saber)
+// theirs; +-N percent: every value within its range (and the rounding), a power of at least 1, the
+// starting weapons within 10 percent. The option changes no other table.
+void test_weapons() {
+    int checks = 0, failed = 0;
+    std::string firstFail;
+    for (const int option : {kWeaponsShuffled, kWeapons25, kWeapons50})
+        for (u32 seed = 1; seed <= 200; ++seed) {
+            Options o = preset(Preset::Standard, seed);
+            const Tables before = generate(o);
+            o.weaponStats = option;
+            const Tables t = generate(o);
+            std::string why;
+            if (t.boxes != before.boxes || std::memcmp(t.shops, before.shops, sizeof(t.shops)) != 0 ||
+                t.prices != before.prices || t.drops != before.drops || t.enc != before.enc)
+                why = "another table changed";
+            std::map<u16, std::multiset<std::array<s16, 4>>> was, now;
+            for (size_t i = 0; i < g_weapons.size(); ++i) {
+                const Weapon& w = g_weapons[i];
+                const auto& n = t.weapons[i];
+                if (before.weapons[i] != w.stat) why = "changed without the option";
+                was[w.owner].insert(w.stat);
+                now[w.owner].insert(n);
+                if (option == kWeaponsShuffled) {
+                    if ((w.start || w.stat[0] <= 0 || w.id == kRedLotusSaber) && n != w.stat)
+                        why = "a weapon changed that keeps its values";
+                    if (n[0] * 2 < w.stat[0] || n[0] > w.stat[0] * 2) why = "a power out of its range";
+                } else {
+                    const int most = w.start ? kStartWeaponVariance : weapon_variance(option);
+                    for (size_t k = 0; k < 4; ++k)
+                        if (std::abs(n[k] - w.stat[k]) * 100 > std::abs(w.stat[k]) * most + 50) why = "a value out of its range";
+                    if (w.stat[0] > 0 && n[0] < 1) why = "a weapon without power";
+                }
+            }
+            if (option == kWeaponsShuffled && was != now) why = "values lost in the shuffle";
+            ++checks;
+            if (!why.empty()) {
+                ++failed;
+                if (firstFail.empty()) firstFail = "option " + std::to_string(option) + ", seed " + std::to_string(seed) + ": " + why;
+            }
+        }
+    if (failed) log_warn("randomizer: test: weapon stats: %d of %d failed, first: %s", failed, checks, firstFail.c_str());
+    else log_info("randomizer: test: weapon stats: %d of %d checks passed (200 seeds x shuffle, +-25 %%, +-50 %%)", checks,
+                  checks);
+}
 }  // namespace
 
 void init() {
@@ -1174,6 +1331,7 @@ void init() {
     if (c.testRandomizerCodes) {
         test_codes();
         test_shops();
+        test_weapons();
     }
     if (!c.testRandomizerFlags.empty()) {
         Options o;
@@ -1403,7 +1561,8 @@ void draw_extras() {
     HostConfig& c = host_config();
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("Shuffles what the treasure boxes hold, what the shops sell and for how much, what enemies "
-                        "drop and which enemy groups random encounters bring. Key items, the radar's hidden "
+                        "drop and which enemy groups random encounters bring; on request also the values of the "
+                        "main weapons. Key items, the radar's hidden "
                         "treasures, the viewers' collectibles, story items, the bosses' drops and the boss and "
                         "event battles stay as they are (a few scripted fights roll their enemies from the area's "
                         "random encounters, as the game does: those get the shuffled groups too).");
@@ -1424,7 +1583,7 @@ void draw_extras() {
             if (g_showSpoiler) g_spoilerView = spoiler_text(g_options, g_tables);
         }
         tip("Everything this game's randomizer changed: where every item went, the shops with their prices, the "
-            "enemy drops and the encounter groups. Also in save/randomizer/<flags>.txt.");
+            "enemy drops, the encounter groups and the weapon stats. Also in save/randomizer/<flags>.txt.");
         if (g_showSpoiler) {
             ImGui::TextDisabled("Spoiler log (save/randomizer/%s.txt):", active_flags().c_str());
             ImGui::InputTextMultiline("##rspoiler", g_spoilerView.data(), g_spoilerView.size() + 1,
@@ -1487,6 +1646,15 @@ void draw_extras() {
         static const char* const encItems[] = {"Unchanged", "Shuffled within the chapter", "Shuffled wide"};
         if (combo("##rencounters", c.randomizerEncounters, encItems, 3, encTip))
             settings::changed("randomizer_encounters");
+        const char* weaponTip = "Power, armor, shield and speed of the characters' main weapons. Shuffled: a "
+                                "character's weapons swap their values (the power stays between half and twice the "
+                                "weapon's own). +-25 % / +-50 %: every value changes by at most that much. The "
+                                "weapons the characters start with keep their values, or change by at most 10 %. "
+                                "Kind, element, special effects and prices stay. Part of no preset.";
+        row("Weapon stats", weaponTip);
+        static const char* const weaponItems[] = {"Unchanged", "Shuffled per character", "+-25 %", "+-50 %"};
+        if (combo("##rweapons", c.randomizerWeapons, weaponItems, kWeaponStatsCount, weaponTip))
+            settings::changed("randomizer_weapon_stats");
         const char* seedTip = "A number or any text (up to 60 characters). Empty: a new seed for every new game. The "
                               "same seed and options give the same game.";
         row("Seed", seedTip);
@@ -1548,6 +1716,7 @@ void test_ui(int step) {
     Options custom = standard;
     custom.drops = false;
     custom.encounters = 2;
+    custom.weaponStats = kWeapons25;
     switch (step) {
     case 0:  // Standard
         settings::apply("randomizer", "1");
@@ -1559,7 +1728,7 @@ void test_ui(int step) {
         log_info("randomizer: test: ui: preset Chaos: %s (preset %d)", encode(options_from_settings()).c_str(),
                  preset_of(options_from_settings()));
         break;
-    case 2:  // custom: Standard without drops and with wide encounters
+    case 2:  // custom: Standard without drops, wide encounters, weapon stats
         options_to_settings(custom, true);
         log_info("randomizer: test: ui: custom options: %s (preset %d: custom)", encode(options_from_settings()).c_str(),
                  preset_of(options_from_settings()));
@@ -1603,7 +1772,7 @@ void test_ui(int step) {
 
 void reset_settings() {
     for (const char* key : {"randomizer", "randomizer_seed", "randomizer_chests", "randomizer_shops", "randomizer_prices",
-                            "randomizer_drops", "randomizer_encounters"})
+                            "randomizer_drops", "randomizer_encounters", "randomizer_weapon_stats"})
         settings::reset(key);
 }
 

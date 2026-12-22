@@ -18,6 +18,29 @@
 //               obtained (800 + id), Force Metals made (1000 + id - 1)
 //   0x804A21BC  the games-cleared count (the cycle)
 //
+// The groups the player can leave behind (CarryGroup; everything together is what apply() copied before
+// there was a choice, byte for byte):
+//   levels      0x804A2CA4 (Cinnamon's counter), the status blocks, 0x804A3274..0x804A3293. The stats are
+//               no function of the level: pl_status_set / pl_lvup add the level's row of 0x803282D8 to
+//               them, and items 15 (life), 16..19 (power, armor, shield, speed), 28 (Weapon Energy) and
+//               30 (the Hyper gauge's maximum) raise them for good (b_item_use_sub_gamen), so what the
+//               items gave comes along with the levels.
+//   equipment   the lists 0x804A3328..0x804A375F and the block's +184..+199. That includes the count of
+//               open Force Metal slots (+190): the game never changes it after a join (pl_add takes it
+//               from the starting table), so it is the same with and without this group.
+//   items       0x804A32A8..0x804A3327, 0x804A329C..0x804A329F
+//   money       0x804A2C94..0x804A2CA3
+//   library     the Data library bits. Without them the bits of the carried weapons and Force Metals are
+//               still set, as the field menu's own pages set them for whatever is in the lists.
+// Levels without equipment: a block keeps the equipment fields of the new game (X) or of the starting
+// table 0x80327C38, and +204 (a word of the block the game copies and never reads, 0) is 1 until the
+// character's first join, where keep_on_join puts that equipment into the stock as pl_add's original
+// branch does. Equipment without levels: a block is the starting table's with the carried equipment
+// fields, raised to the level of its EXP and with the Action Trigger level of a first join. Force Metals
+// whose erosion is above what that level bears (+200) would hurt it in every battle (Force Metal Hazard,
+// b_get_h_lv): the heaviest go into the stock until the rest is borne. Life energy with the Force Metals'
+// bonus (+20) is worked out again in both cases.
+//
 // What stays the new game's: the location and chapter, g_gameMode, the event flags (story, key
 // items and the abilities kind 0x70000 items set as flags 1914..1935, which share the array with
 // story state), the party list (0x804A3294), 0x804A32A0..0x804A32A7 (battle_status_init's other
@@ -53,6 +76,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace ngplus {
@@ -71,6 +95,10 @@ constexpr u32 kPartyList = 0x804A3294u;
 constexpr u32 kItems = 0x804A32A8u, kForceMetals = 0x804A3328u, kWeapons = 0x804A34B8u, kSubWeapons = 0x804A3698u;
 constexpr u32 kListsEnd = 0x804A3760u;
 constexpr u32 kDataLibrary = 0x804A2BECu;
+constexpr u32 kForceMetalData = 0x80324510u;         // 84 bytes each, +8 the erosion
+constexpr u32 kStartTable = 0x80327C38u;             // pl_add: the starting values, a status block each
+constexpr u32 kEquipFirst = 184, kEquipEnd = 200;    // a block's equipment: weapon, subs, slots, Force Metals
+constexpr u32 kStartGear = 204;                      // a block's s16 "gets the starting equipment at its first join"
 constexpr s16 kClearedFlag = 1926;  // s_result: set at the first ending of a game
 
 const char* const kNames[kCharacters] = {"X", "Zero", "Spider", "Massimo", "Marino", "Cinnamon", "Axl"};
@@ -225,9 +253,126 @@ bool in_list(const u8* ids, int count, int id) {
     return false;
 }
 
+u32 block_of(int id) { return kStatusBlocks + kBlockSize * static_cast<u32>(id); }
+
+bool in_party(int id) {
+    const u8 count = mem<u8>(kPartyList);
+    return in_list(&G<u8>(kPartyList + 1), count < 8 ? count : 7, id);
+}
+
+// Maximum life energy with the equipped Force Metals' bonus, as the game's status pages work it out.
+void refresh_max_life(int id) {
+    const u32 blk = block_of(id);
+    mem<s32>(blk + 20) = get_pl_max_le(id, mem<s16>(blk + 192), mem<s16>(blk + 194), mem<s16>(blk + 196),
+                                       mem<s16>(blk + 198));
+}
+
+// A character's Action Trigger level at its first join (pl_add's end).
+void start_action_trigger(int id) {
+    switch (id) {
+    case 1: b_pl01_act_trg_lv_init(); break;
+    case 2: b_pl02_act_trg_lv_init(); break;
+    case 3: b_pl03_act_trg_lv_init(); break;
+    case 4: b_pl04_act_trg_lv_init(); break;
+    case 5: b_pl05_act_trg_lv_init(); break;
+    case 6: b_pl06_act_trg_lv_init(); break;
+    default: break;
+    }
+}
+
+// Levels without equipment (apply): the blocks hold the source's; `fresh` are the new game's.
+void levels_without_equipment(const u8* fresh) {
+    for (int id = 0; id < kCharacters; ++id) {
+        const u32 blk = block_of(id);
+        if (mem<s32>(blk) < 1 || mem<s32>(blk + 4) != id) {  // (never joined there: joins as in a first game)
+            std::memcpy(&G<u8>(blk), fresh + kBlockSize * static_cast<u32>(id), kBlockSize);
+            continue;
+        }
+        const bool here = in_party(id);
+        const u8* gear = here ? fresh + kBlockSize * static_cast<u32>(id) : &G<u8>(kStartTable + kBlockSize * static_cast<u32>(id));
+        std::memcpy(&G<u8>(blk + kEquipFirst), gear + kEquipFirst, kEquipEnd - kEquipFirst);
+        if (!here) mem<s16>(blk + kStartGear) = 1;
+        refresh_max_life(id);
+    }
+}
+
+// Equipment without levels (apply): the blocks are the new game's, `source` the source's master area.
+void equipment_without_levels(const u8* source) {
+    for (int id = 0; id < kCharacters; ++id) {
+        const u32 blk = block_of(id);
+        if (be32(source, blk) < 1 || be32(source, blk + 4) != id) continue;
+        const bool here = in_party(id);
+        if (!here) std::memcpy(&G<u8>(blk), &G<u8>(kStartTable + kBlockSize * static_cast<u32>(id)), kBlockSize);
+        std::memcpy(&G<u8>(blk + kEquipFirst), source + off(blk) + kEquipFirst, kEquipEnd - kEquipFirst);
+        if (!here) {
+            pl_status_set(id);  // (the level of the starting EXP, as at a join)
+            start_action_trigger(id);
+        }
+        refresh_max_life(id);
+    }
+}
+
+// Equipment without levels: the Force Metals a character cannot bear yet go into the stock, the heaviest
+// first (a character out of the party has all its equipment there already).
+void stow_heavy_force_metals(int id) {
+    const u32 blk = block_of(id);
+    if (mem<s32>(blk) < 1 || mem<s32>(blk + 4) != id) return;
+    const auto slot = [blk](u32 k) -> decltype(auto) { return mem<s16>(blk + 192 + 2 * k); };
+    int stowed = 0;
+    while (b_get_h_lv(id, b_get_pl_fm_sin(id, slot(0), slot(1), slot(2), slot(3))) > 0) {
+        u32 heaviest = 4;
+        s32 most = 0;
+        for (u32 k = 0; k < 4; ++k) {
+            const s16 fm = slot(k);
+            const s32 erosion = fm < 0 ? 0 : mem<s32>(kForceMetalData + 84u * static_cast<u32>(fm) + 8u);
+            if (erosion > most) most = erosion, heaviest = k;
+        }
+        if (heaviest == 4) break;
+        if (in_party(id)) move_equipped(kForceMetals, 100, slot(heaviest), -1);
+        slot(heaviest) = -1;
+        ++stowed;
+    }
+    if (!stowed) return;
+    refresh_max_life(id);
+    log_info("new game+: %s: %d Force Metal(s) too heavy for Lv %d put into the stock", kNames[id], stowed,
+             static_cast<int>(mem<s32>(blk)));
+}
+
+// The Data library's bits of what the lists hold (subwindow.cpp sets them when the field menu opens).
+void record_owned() {
+    const auto set = [](int n) { G<u32>(kDataLibrary + 4u * static_cast<u32>(n / 32)) |= 1u << (n % 32); };
+    for (const auto& [list, entries, first] : {std::tuple<u32, u32, int>{kForceMetals, 100, 500}, {kWeapons, 120, 800}})
+        for (u32 i = 0; i < entries; ++i)
+            if (const u32 e = list + 4 * i; mem<u8>(e + 2) + mem<u8>(e + 3) > 0) set(first + mem<u16>(e));
+}
+
+// pl_add is about to take a kept block's weapon from the stock: it must be there, or pl_add would count
+// the starting weapon as equipped and leave the sold one in the block.
+bool in_stock(u32 list, u32 entries, s32 id) {
+    for (u32 i = 0; i < entries; ++i)
+        if (mem<u16>(list + 4 * i) == static_cast<u16>(id) && mem<u8>(list + 4 * i + 2) > 0) return true;
+    return false;
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------- interface
+
+const char* const kCarryNames[kCarryGroups] = {"levels", "equipment", "items", "money", "library"};
+
+u32 carry_groups(int choice, u32 custom) {
+    if (choice == kCarryLevelsOnly) return 1u << kCarryLevels;
+    if (choice == kCarryCustom) return custom & kCarryAll;
+    return kCarryAll;
+}
+
+std::string carry_text(u32 groups) {
+    if ((groups & kCarryAll) == kCarryAll) return "everything";
+    std::string s;
+    for (int g = 0; g < kCarryGroups; ++g)
+        if (groups >> g & 1) s += (s.empty() ? "" : ", ") + std::string(kCarryNames[g]);
+    return s.empty() ? "nothing" : s;
+}
 
 void init() {
     const HostConfig& c = host_config();
@@ -242,12 +387,15 @@ void frame() {
         g_testFrame = -1;
         request(g_testSlot);
     }
-    // --test-ngplus-join F:ID: a character joins as a story script adds one (pl_add)
-    if (host_config().testNgPlusJoin >= 0 && now == static_cast<u32>(host_config().testNgPlusJoin)) {
-        const s32 id = host_config().testNgPlusJoinId;
-        pl_add(id);
-        const u32 blk = kStatusBlocks + kBlockSize * static_cast<u32>(id);
-        log_info("new game+: test: pl_add(%d) at frame %u: %s Lv %d, EXP %d, weapon %d, party of %u", id, now, kNames[id],
+    // --test-ngplus-join F:ID,...: a character joins (or leaves) as a story script does it
+    for (const auto& [at, id] : host_config().testNgPlusJoin) {
+        if (now != static_cast<u32>(at)) continue;
+        const int who = id < 0 ? -id : (id & 15) % kCharacters;
+        if (id < 0) pl_del(who);
+        else pl_add(id);
+        const u32 blk = kStatusBlocks + kBlockSize * static_cast<u32>(who);
+        log_info("new game+: test: %s(%d) at frame %u: %s Lv %d, EXP %d, weapon %d, party of %u",
+                 id < 0 ? "pl_del" : "pl_add", id < 0 ? who : id, now, kNames[who],
                  static_cast<int>(mem<s32>(blk)), static_cast<int>(mem<s32>(blk + 8)),
                  static_cast<int>(mem<s16>(blk + 184)), static_cast<unsigned>(mem<u8>(kPartyList)));
     }
@@ -276,33 +424,53 @@ bool apply() {
     if (g_image.size() != kMasterSize) return false;
     const u8* m = g_image.data();
     const bool cheated = achievements::save_loaded(m, "the New Game+ source save");  // (its cheat mark carries over)
+    const u32 carried = carry_groups(host_config().ngplusCarry, host_config().ngplusCustom);
+    const auto has = [carried](CarryGroup g) { return (carried >> g & 1) != 0; };
+    const bool withLevels = has(kCarryLevels), withEquipment = has(kCarryEquipment);
     auto copy = [&](u32 addr, u32 end) { std::memcpy(&G<u8>(addr), m + off(addr), end - addr); };
     // the new game's party (X), before the copy
     const u8 newCount = mem<u8>(kPartyList);
     std::array<u8, 8> newParty{};
     for (u8 i = 0; i < newCount && i < 7; ++i) newParty[i] = mem<u8>(kPartyList + 1 + i);
-    copy(0x804A2C94u, kStatusBlocks);                                  // zenny .. Marino's counter
-    copy(kStatusBlocks, kStatusBlocks + kBlockSize * kCharacters);     // the status blocks
-    copy(0x804A3274u, kPartyList);                                     // Action Trigger levels
-    copy(0x804A329Cu, 0x804A32A0u);                                    // sub tanks
-    copy(kItems, kListsEnd);                                           // items and equipment
-    for (const auto& [first, end] : {std::pair<int, int>{500, 600}, std::pair<int, int>{800, 1100}})
-        for (int n = first; n < end; ++n) {
-            u32& w = G<u32>(kDataLibrary + 4u * static_cast<u32>(n / 32));
-            const u32 bit = 1u << (n % 32);
-            w = (le32(m, kDataLibrary + 4u * static_cast<u32>(n / 32)) & bit) ? (w | bit) : (w & ~bit);
-        }
+    std::array<u8, kBlockSize * kCharacters> fresh;  // the new game's status blocks (X; the others empty)
+    std::memcpy(fresh.data(), &G<u8>(kStatusBlocks), fresh.size());
+    if (has(kCarryMoney)) copy(0x804A2C94u, 0x804A2CA4u);                // zenny, Force Metal Energy, tokens
+    if (withLevels) {
+        copy(0x804A2CA4u, kStatusBlocks);                               // Cinnamon's counter
+        copy(kStatusBlocks, kStatusBlocks + kBlockSize * kCharacters);  // the status blocks
+        copy(0x804A3274u, kPartyList);                                  // Action Trigger levels
+        for (int id = 0; id < kCharacters; ++id) mem<s16>(block_of(id) + kStartGear) = 0;
+    }
+    if (has(kCarryItems)) {
+        copy(0x804A329Cu, 0x804A32A0u);                                 // sub tanks
+        copy(kItems, kForceMetals);                                     // items
+    }
+    if (withEquipment) copy(kForceMetals, kListsEnd);                       // Force Metals, weapons, sub weapons
+    if (withLevels && !withEquipment) levels_without_equipment(fresh.data());
+    if (withEquipment && !withLevels) equipment_without_levels(m);
+    if (has(kCarryLibrary)) {
+        for (const auto& [first, end] : {std::pair<int, int>{500, 600}, std::pair<int, int>{800, 1100}})
+            for (int n = first; n < end; ++n) {
+                u32& w = G<u32>(kDataLibrary + 4u * static_cast<u32>(n / 32));
+                const u32 bit = 1u << (n % 32);
+                w = (le32(m, kDataLibrary + 4u * static_cast<u32>(n / 32)) & bit) ? (w | bit) : (w & ~bit);
+            }
+    } else if (withEquipment) {
+        record_owned();
+    }
     g_word21BC = static_cast<s32>(le32(m, 0x804A21BCu));
     // equipment of the characters who change sides: out of the party now (back to stock, as pl_del),
     // in it now (taken from the stock, as pl_add's end)
+    // (only with the source's lists: the new game's own already fit its party)
     const u8 srcCount = m[off(kPartyList)];
     const u8* srcParty = m + off(kPartyList) + 1;
-    for (int id = 0; id < kCharacters; ++id) {
+    for (int id = 0; withEquipment && id < kCharacters; ++id) {
         const bool before = in_list(srcParty, srcCount < 8 ? srcCount : 7, id);
         const bool now = in_list(newParty.data(), newCount < 8 ? newCount : 7, id);
         if (before && !now) move_equipment(id, -1);
         if (!before && now) move_equipment(id, +1);
     }
+    for (int id = 0; withEquipment && !withLevels && id < kCharacters; ++id) stow_heavy_force_metals(id);
     // the party starts rested, as pl_add's end sets a member up (life and weapon energy full)
     for (u8 i = 0; i < newCount && i < 7; ++i) {
         const u32 blk = kStatusBlocks + kBlockSize * newParty[i];
@@ -317,9 +485,10 @@ bool apply() {
         std::snprintf(buf, sizeof(buf), "%s%s Lv %d", levels.empty() ? "" : ", ", kNames[id], static_cast<int>(mem<s32>(blk)));
         levels += buf;
     }
-    log_info("new game+: cycle %d started (frame %u): %s; zenny %d, Force Metal Energy %d, sub tanks %u",
-             g_word21BC + 1, host_frame_count(), levels.c_str(), static_cast<int>(mem<s32>(0x804A2C94u)),
-             static_cast<int>(mem<s32>(0x804A2C98u)), static_cast<unsigned>(mem<u8>(0x804A329Cu)));
+    log_info("new game+: cycle %d started (frame %u) with %s: %s; zenny %d, Force Metal Energy %d, sub tanks %u",
+             g_word21BC + 1, host_frame_count(), carry_text(carried).c_str(), levels.c_str(),
+             static_cast<int>(mem<s32>(0x804A2C94u)), static_cast<int>(mem<s32>(0x804A2C98u)),
+             static_cast<unsigned>(mem<u8>(0x804A329Cu)));
     overlay::notify("New Game+ (cycle %d)", g_word21BC + 1);
     g_image.clear();
     return cheated;
@@ -328,9 +497,27 @@ bool apply() {
 bool keep_on_join(s32 id) {
     if (id < 0 || id >= kCharacters || g_word21BC <= 0 || check_flag(kClearedFlag)) return false;
     const u32 blk = kStatusBlocks + kBlockSize * static_cast<u32>(id);
-    const bool keep = mem<s32>(blk) >= 1 && mem<s32>(blk + 4) == id;
-    if (keep) log_info("new game+: %s joins with the carried data (Lv %d)", kNames[id], static_cast<int>(mem<s32>(blk)));
-    return keep;
+    if (mem<s32>(blk) < 1 || mem<s32>(blk + 4) != id) return false;
+    log_info("new game+: %s joins with the carried data (Lv %d)", kNames[id], static_cast<int>(mem<s32>(blk)));
+    if (in_party(id)) return true;  // (pl_add changes nothing then)
+    if (mem<s16>(blk + kStartGear)) {  // the equipment stayed behind: the original one, as pl_add gives it
+        mem<s16>(blk + kStartGear) = 0;
+        const u32 start = kStartTable + kBlockSize * static_cast<u32>(id);
+        std::memcpy(&G<u8>(blk + kEquipFirst), &G<u8>(start + kEquipFirst), kEquipEnd - kEquipFirst);
+        item_add(mem<s16>(blk + 184) | 0x10000);
+        for (u32 k = 0; k < 2; ++k)
+            if (const s16 sub = mem<s16>(blk + 186 + 2 * k); sub >= 0) item_add(sub | 0x30000);
+        for (u32 k = 0; k < 4; ++k)
+            if (const s16 fm = mem<s16>(blk + 192 + 2 * k); fm >= 0) item_add(fm | 0x20000);
+        log_info("new game+: %s gets the original starting equipment (weapon %d)", kNames[id],
+                 static_cast<int>(mem<s16>(blk + 184)));
+    } else if (!in_stock(kWeapons, 120, mem<s16>(blk + 184))) {
+        const s16 weapon = mem<s16>(kStartTable + kBlockSize * static_cast<u32>(id) + 184);
+        log_info("new game+: %s: weapon %d is not in the stock any more: the starting weapon %d", kNames[id],
+                 static_cast<int>(mem<s16>(blk + 184)), static_cast<int>(weapon));
+        mem<s16>(blk + 184) = weapon;
+    }
+    return true;
 }
 
 int current_cycle() { return g_word21BC > 0 && g_word21BC < 1000 && !check_flag(kClearedFlag) ? g_word21BC + 1 : 0; }
@@ -361,6 +548,11 @@ void draw_extras() {
     ImGui::TextDisabled("Start a new game with the levels, equipment, Action Trigger levels, items, Force Metals, "
                         "sub tanks and zenny of a cleared game. The story, the party and the treasure start over; "
                         "characters who join later bring their own levels and equipment along.");
+    const HostConfig& c = host_config();
+    ImGui::TextDisabled("What comes along is chosen in the Challenges window that opens before it starts "
+                        "(everything, the levels only, or your own choice). %s: %s.",
+                        c.challengeSelect ? "Last choice" : "That window is switched off; the last choice counts",
+                        carry_text(carry_groups(c.ngplusCarry, c.ngplusCustom)).c_str());
     if (!atTitle && current_cycle() >= 2) ImGui::Text("This game: New Game+ (cycle %d)", current_cycle());
     ImGui::PopTextWrapPos();
     if (begin_options("ngplus")) {

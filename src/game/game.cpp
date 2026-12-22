@@ -260,7 +260,7 @@ void title_task(task_st* t) {
     if ((t->mode == 1 || t->mode == 3) && ngplus::title_start()) {
         if (host_config().challengeSelect) {
             g_challengeNgPlus = true;
-            challenge_select_open();
+            challenge_select_open(true);
             t->mode = kTitleModeChallenges;
         } else {
             begin_new_game(t, true);
@@ -349,7 +349,7 @@ void title_task(task_st* t) {
             } else if (sel == 0 && host_config().challengeSelect) {
                 Se_On(0, 1, nullptr);  // port: the Challenges window first
                 g_challengeNgPlus = false;
-                challenge_select_open();
+                challenge_select_open(false);
                 t->mode = kTitleModeChallenges;
             } else if (sel == 0) {
                 start_new_game();

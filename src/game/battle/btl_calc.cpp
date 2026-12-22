@@ -4752,6 +4752,8 @@ s32 b_get_speed(u8* a1) {
     v5 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v4 + 18));
   if ( v3 >= 0 )
     v5 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v3 + 18));
+  if ( v5 < 0 )  // port: no speed below 0 (New Game+, weapon stats)
+    v5 = 0;
   if ( v5 > 200 )
     v5 = 200;
   v6 = v5 * at<s16>(a1, 534) / 100;
@@ -4946,6 +4948,8 @@ s32 b_get_speed_wfm(u8* a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6) {
     result += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * a5 + 18));
   if ( a6 >= 0 )
     result += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * a6 + 18));
+  if ( result < 0 )  // port: no speed below 0 (New Game+, weapon stats)
+    return 0;
   if ( result > 200 )
     return 200;
   return result;
@@ -5172,6 +5176,8 @@ s32 btl_hit_calc(s32 a1, s32 a2, u8* a3) {
       v21 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v19 + 18));
     if ( v20 >= 0 )
       v21 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v20 + 18));
+    if ( v21 < 0 )  // port: no speed below 0 (New Game+, weapon stats)
+      v21 = 0;
     if ( v21 > 200 )
       v21 = 200;
     v22 = v21 * mem<s16>(v6 + 534) / 100;
@@ -5197,6 +5203,8 @@ s32 btl_hit_calc(s32 a1, s32 a2, u8* a3) {
       v30 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v28 + 18));
     if ( v29 >= 0 )
       v30 += (s16)mem<s16>(gc<u8>(0x80324510) + 2 * (42 * v29 + 18));
+    if ( v30 < 0 )  // port: no speed below 0 (New Game+, weapon stats)
+      v30 = 0;
     if ( v30 > 200 )
       v30 = 200;
     v31 = v30 * mem<s16>(v7 + 534) / 100;

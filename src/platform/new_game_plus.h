@@ -17,6 +17,13 @@
 // stays that of the new game. The games-cleared count is carried too, so the game's own count is
 // the New Game+ cycle: a game with a count above 0 and flag 1926 off is cycle count + 1.
 //
+// What comes along is the player's choice (the first line of the Challenges window that opens before a
+// New Game+ starts, challenge_select_manual.cpp; the last choice is kept in ngplus_carry and
+// ngplus_custom): everything (the default), the levels only, or any of the groups of CarryGroup. The
+// games-cleared count always comes along. A group that stays behind is the new game's own: without the
+// equipment everybody starts with what the original game gives (keep_on_join adds it to the stock at the
+// character's first join), without the levels every character starts at the original level.
+//
 // Characters who join later keep their carried data: pl_add (battle.cpp, hooks of
 // work/tools/fixups.py, btl_ngplus_manual.cpp) sets a joining character up from the table of
 // starting values; in a New Game+ cycle a character whose status block is already set up keeps
@@ -31,6 +38,24 @@
 
 namespace ngplus {
 
+// The groups a New Game+ can take along (bits of the masks below, ngplus_custom's names).
+enum CarryGroup : int {
+    kCarryLevels,     // levels, EXP, stats (item boosts too), Action Trigger levels, the Hyper gauge's maximum
+    kCarryEquipment,  // weapons, sub weapons, Force Metals (equipped and in stock), open Force Metal slots
+    kCarryItems,      // items, sub tanks and their energy
+    kCarryMoney,      // zenny, Force Metal Energy, the vending machine tokens
+    kCarryLibrary,    // the Data library's records of weapons and Force Metals
+    kCarryGroups
+};
+constexpr u32 kCarryAll = (1u << kCarryGroups) - 1;
+extern const char* const kCarryNames[kCarryGroups];  // ("levels" ...: settings.ini, the log)
+// ngplus_carry: everything, the levels only, the groups of ngplus_custom.
+enum CarryChoice : int { kCarryEverything, kCarryLevelsOnly, kCarryCustom, kCarryChoices };
+// The groups of a choice (`custom`: the mask of kCarryCustom).
+u32 carry_groups(int choice, u32 custom);
+// The groups as text ("levels, items"; "everything", "nothing").
+std::string carry_text(u32 groups);
+
 // After the command line was read (test switches).
 void init();
 // Every frame (host_frame), between two game frames: the test switch, a start request timing out.
@@ -44,7 +69,9 @@ bool title_start();
 bool apply();
 
 // pl_add (fixups.py hook): the character `id` joins; true when it keeps its set-up status block
-// (a New Game+ cycle and the block holds that character's data).
+// (a New Game+ cycle and the block holds that character's data). At the first join of a character whose
+// equipment stayed behind it adds the original starting equipment to the stock, where pl_add's end
+// takes it from; a carried weapon that was sold meanwhile is replaced by the starting weapon.
 bool keep_on_join(s32 id);
 
 // The running game's New Game+ cycle (2 or more), 0 for a first game or a cleared one.

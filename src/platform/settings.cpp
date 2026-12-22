@@ -3,6 +3,7 @@
 
 #include "common/log.h"
 #include "platform/host.h"
+#include "platform/new_game_plus.h"
 
 #include <algorithm>
 #include <cctype>
@@ -12,6 +13,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <sstream>
 #include <vector>
 
 namespace settings {
@@ -588,8 +590,8 @@ const Entry kEntries[] = {
     // ---- the randomizer (randomizer.h: the next new game; a randomized game keeps its tables in its saves)
     {{"randomizer", "0",
       "Randomizer: 1 randomizes the next new game (treasure boxes, shops, prices, enemy drops and random "
-      "encounter groups as the randomizer_* keys below say); a randomized game stays randomized in its saves. 0: the "
-      "original game.",
+      "encounter groups, on request the weapons' values, as the randomizer_* keys below say); a randomized game "
+      "stays randomized in its saves. 0: the original game.",
       Apply::Live, true},
      BOOL_KEY(randomizer)},
     {{"randomizer_seed", "",
@@ -643,6 +645,19 @@ const Entry kEntries[] = {
      [](const HostConfig& c) {
          static const char* const names[] = {"off", "chapter", "wide"};
          return std::string(names[std::clamp(c.randomizerEncounters, 0, 2)]);
+     }},
+    {{"randomizer_weapon_stats", "off",
+      "Randomizer: power, armor, shield and speed of the characters' main weapons: off, shuffle (a character's "
+      "weapons swap their values; the power stays between half and twice the weapon's own), 25 or 50 (every value "
+      "within +- this many percent). The starting weapons keep their values (shuffle) or stay within 10 percent. "
+      "Part of no preset.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"off", "shuffle", "25", "50"}, c.randomizerWeapons);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "shuffle", "25", "50"};
+         return std::string(names[std::clamp(c.randomizerWeapons, 0, 3)]);
      }},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
@@ -781,6 +796,44 @@ const Entry kEntries[] = {
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_bool(v, c.challengeSelect); },
      [](const HostConfig& c) { return std::string(c.challengeSelect ? "on" : "off"); }},
+    {{"ngplus_carry", "everything",
+      "New Game+: what comes along from the cleared game: everything, levels (levels, EXP and stats with the "
+      "Action Trigger levels and the Hyper gauge; everybody starts with the original equipment) or custom (the "
+      "groups of ngplus_custom). The window that opens before a New Game+ starts (challenge_select) asks for it "
+      "and keeps the last choice here. The count of cleared games always comes along.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"everything", "levels", "custom"}, c.ngplusCarry); },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"everything", "levels", "custom"};
+         return std::string(names[std::clamp(c.ngplusCarry, 0, 2)]);
+     }},
+    {{"ngplus_custom", "levels,equipment,items,money,library",
+      "ngplus_carry=custom: the groups that come along, separated by commas (none: nothing): levels, equipment "
+      "(weapons, sub weapons, Force Metals and the Force Metal slots), items (with the sub tanks), money (zenny, "
+      "Force Metal Energy, vending machine tokens), library (the Data library's records of weapons and Force "
+      "Metals).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         u32 groups = 0;
+         std::string s = lower(v);
+         std::replace(s.begin(), s.end(), ',', ' ');
+         std::istringstream in(s);
+         for (std::string word; in >> word;) {
+             if (word == "none") continue;
+             int g = 0;
+             while (g < ngplus::kCarryGroups && word != ngplus::kCarryNames[g]) ++g;
+             if (g == ngplus::kCarryGroups) return false;
+             groups |= 1u << g;
+         }
+         c.ngplusCustom = groups;
+         return true;
+     },
+     [](const HostConfig& c) {
+         std::string s;
+         for (int g = 0; g < ngplus::kCarryGroups; ++g)
+             if (c.ngplusCustom >> g & 1) s += (s.empty() ? "" : ",") + std::string(ngplus::kCarryNames[g]);
+         return s.empty() ? std::string("none") : s;
+     }},
     {{"chest_markers", "on",
       "The field minimap marks each unopened treasure chest of the area with a gold diamond (the game's own "
       "mark is a small cyan square like an open door's): on or off. Hidden items stay for the GBA Treasure "
