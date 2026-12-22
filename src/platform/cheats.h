@@ -12,6 +12,9 @@
 // cheat off (achievements.cpp g_cheatGame), achievements do not unlock and a boss rush keeps no best
 // times: active() reports the toggles on and, for a few frames, each one-shot use (note_used).
 //
+// The walking speed (walk_speed, Gameplay tab and the Extras book) and the dispatches' return
+// (dispatch::recall, Game tab and the Extras book) are conveniences and mark nothing.
+//
 // The Action Replay / Gecko engine (game/ar_codes.cpp) stays a developer tool (--ar); the code files
 // of the folder cheats/ that older versions read are not used any more.
 #pragma once
@@ -31,14 +34,12 @@ bool active();
 // A one-shot cheat changed the game (marks it for the achievements and the boss rush).
 void note_used(const char* what);
 
-// field.cpp player(): the free walking speed (unchanged unless cheat_walk_speed is set).
-f32 walk_speed(f32 speed);
-
 // The settings menu's Cheats tab; Reset tab / Reset all switch every cheat off.
 void draw_tab();
 void reset();
 
-// --cheat NAME[=VALUE]: the settings key and value of a toggle or value cheat (false: unknown).
+// --cheat NAME[=VALUE]: the settings key and value of a toggle or value cheat, or of the walking speed
+// (once a cheat; false: unknown).
 bool test_option(const std::string& item, const char*& key, std::string& value);
 // host_frame, between two frames: --test-cheat-action.
 void test_frame();

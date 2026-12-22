@@ -92,7 +92,7 @@ void reset_gameplay();
 void draw_about();
 void scroll_to_gba();  // --open-settings: the Gameplay page scrolls to the GBA radar's section
 void closed();         // the menu closed: an unanswered Load confirmation is dropped
-void test_load_popup();  // --test-load-popup: the quick save slot's Load button asks for its confirmation
+void test_load_button(int slot);  // --test-load-popup: a slot's Load button is pressed (quicksave::Slot)
 void draw_extras();      // achievements, statistics, enemy lexicon, boss rush
 void reset_extras();
 void scroll_extras(int section);  // test: the Extras page scrolls to 0 the statistics, 1 the boss rush, 2 the

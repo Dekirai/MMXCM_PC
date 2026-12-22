@@ -132,6 +132,13 @@ struct HostConfig {
     // 3 custom) and the custom percents of the enemies' life energy, the damage they deal to the
     // party, the EXP and the zenny of a battle (btl_difficulty_manual.cpp).
     int encounterRate = 100;
+    // Mega Man X's free walking speed in the field in percent (100 the original, 150, 200); the original
+    // one where a clock, a guard or an alarm runs (field.cpp walk_speed). A convenience, no cheat.
+    int walkSpeed = 100;
+    // The party (party_options.h): how many of it fight, 3 (the original), 2 or 1, and whether Spider is
+    // in it from chapter 7 on (the original: he leaves after chapter 6). Neutral for badges and achievements.
+    int battleFighters = 3;
+    bool spiderStays = false;
     int difficulty = 1;
     int customEnemyHp = 100;
     int customEnemyDamage = 100;
@@ -197,10 +204,9 @@ struct HostConfig {
     // the language the game runs in (1).
     int lexiconNames = 0;
     // The Cheats tab's built-in cheats (cheats.h; menu keys: automated runs keep them off unless
-    // --cheat switches one on): sub tanks refilled every frame, the walking speed in percent (100,
-    // 150, 200), and controller 2 read for the original game's debug inputs (gclib.cpp get_control).
+    // --cheat switches one on): sub tanks refilled every frame, and controller 2 read for the original
+    // game's debug inputs (gclib.cpp get_control).
     bool cheatSubTanksFull = false;
-    int cheatWalkSpeed = 100;
     bool debugController2 = false;
     // ... the battle and reward cheats (cheats.cpp run() every frame, game/battle/btl_cheats_manual.cpp
     // at the hooks): the party takes no damage, Weapon Energy and Hyper Mode never run out, no
@@ -295,7 +301,8 @@ struct HostConfig {
     std::vector<std::string> testQuickLoad;  // --test-quickload F[:auto][,...]: a confirmed quick load after F
     int testQuickLoadDialog = -1;  // --test-quickload-dialog F[:KEYS]: the quick load key and its confirmation
     std::string testQuickLoadKeys = "return";  // (KEYS: the keys that answer it, '+' between them)
-    int testLoadPopup = -1;        // --test-load-popup F: the Gameplay tab's Load confirmation, Esc, F1
+    int testLoadPopup = -1;        // --test-load-popup F[:N]: the Gameplay tab's Load confirmation, Esc, F1
+    int testLoadPopupSlot = 0;     // (N 1..10: of that save slot; 0: of the quick save)
     int testAutosave = -1;         // --test-autosave M: autosave on area change, at least M minutes apart
     // Achievements, statistics and the boss rush (achievements.cpp, bossrush.cpp)
     bool testAchievements = false;  // --test-achievements: written and shown in an automated run, debug

@@ -138,7 +138,17 @@ closes it and saves the changes in settings.ini.
   page at once; A still turns the page); enemy info in battles (off, life
   energy bars, or also the weak points of enemy types defeated before, in
   a small row in the game's font under the enemy you aim at or under
-  every enemy); the difficulty (below);
+  every enemy); the walking speed in the field (1.5x or 2x; no cheat: he
+  keeps the original speed where a countdown, an alarm, guards or a
+  conveyor belt run); the difficulty (below);
+  two party options, on the field menu's Extras page More options only:
+  Fighters (3, 2 or 1 of the party fight, the first ones of the formation;
+  only they get EXP, no Rotation, no Final Strike below 3; the three story
+  battles with a forced lineup and the boss rush stay as they are) and
+  Spider (Leaves as in the original, or Stays: from chapter 7 on he is back
+  in the party with his level and equipment, also in older saves; choosing
+  Leaves again takes him out, his equipment goes back into the stock; a
+  save that has him keeps him until then);
   fast-forward held or switched on and off, at full speed or 2x/3x/4x (the
   sound plays faster then instead of skipping); pause in the background;
   the Extras entry of the field menu (below);
@@ -148,11 +158,13 @@ closes it and saves the changes in settings.ini.
   notifications, hiding the mouse cursor, remembering the window; the
   language and the console's loading times (both apply at the next start);
   Discord Rich Presence and the Game Boy Advance radar (below). Only the
-  difficulty and the radar change the game itself (the radar as a GBA on a
-  console does).
+  walking speed, the two party options, the difficulty and the radar change
+  the game itself (the radar as a GBA on a console does).
   Extras: achievements and play statistics, the enemy lexicon, the boss
-  rush and New Game+ (below).
-  Game: the Mettaur dispatches with the time each one has left (below).
+  rush, New Game+ and the randomizer (below; buttons at the top jump to the
+  last three).
+  Game: the Mettaur dispatches with the time each one has left, and a button
+  that calls them back at once (below).
   Cheats: the port's own cheats (below).
   About: version, graphics card, buttons that open the game data, save,
   screenshot and log folders and settings.ini, and the current controls.
@@ -164,7 +176,8 @@ Settings menu, Gameplay, Difficulty (the defaults are the original game):
 - Random encounters: how often random battles start while you walk in the
   field, 0 % (none at all) to 200 % of the original rate (encounter_rate).
   At 200 % the way between two random battles is half as long, at 50 %
-  twice as long. Story, event and boss battles always start.
+  twice as long. Story, event and boss battles always start. Below 100 %
+  (0 % included) a challenge run earns no badges.
 - Difficulty: Easy (enemies with 75 % life energy dealing half the damage,
   1.5 times the EXP and zenny), Normal (the original), Hard (enemies with
   1.5 times the life energy and damage, EXP and zenny as in the original)
@@ -277,7 +290,8 @@ area") saves into a second slot when you enter another area, at most every
 (Gameplay). They hold what a memory card save holds and are files in
 save\quick\; they never change the memory card. Ten more slots with a
 picture of the scene are on the field menu's Extras page Save slots
-(below).
+(below); the settings menu (Gameplay) loads the used ones too, also on the
+title screen.
 
 Achievements, statistics and boss rush
 --------------------------------------
@@ -394,8 +408,9 @@ shown opens again. The pages, in the book's order:
   A: yes, B: no). Saving and loading follow the rules of F5 and F9: where
   those are refused the page buzzes and says why. Files:
   save\quick\slot1.sav .. slot10.sav with a .png each.
-- More options: battle speed, text speed, enemy info, random encounters
-  and difficulty (the same settings as in F1), in the look of the game's
+- More options: battle speed, text speed, enemy info, walking speed, random
+  encounters and difficulty (the same settings as in F1), the number of
+  fighters and Spider after chapter 6 (only here), in the look of the game's
   Options page: Up/Down choose, Left/Right change; saved to settings.ini
   when you leave the page. A custom difficulty's four values are shown in
   grey and set in F1. Easier than Normal, the difficulty's help line says
@@ -443,7 +458,8 @@ shown opens again. The pages, in the book's order:
   Triggers, zenny earned and spent, Force Metals found, distance walked.
 - Chapters and records: time per chapter, achievements unlocked (of 58),
   the fastest boss victory, games cleared.
-- Dispatched units: the Mettaur dispatch (below), from chapter 4 on.
+- Dispatched units: the Mettaur dispatch (below), from chapter 4 on; X calls
+  the units back at once.
 - Force Metal recipes: every recipe of the Force Metal Generator, showing
   no more than the generator itself does (from when it is in the field
   menu): unknown names as "???", the required level, the energy used and
@@ -488,13 +504,16 @@ dispatch_names. What the units bring back is decided when they leave and is
 not shown, but the time is part of that roll: each unit that fails adds 5,
 3 or 1 minutes (slot 1, 2 or 3), so a longer time than usual for the same
 team and destination hints at failed units; items, zenny and level gains
-stay hidden. The tab only reads the game's memory. After the cheat
-"Dispatches return now" (below) every dispatch on its way shows as Back.
+stay hidden. "Units return now" ends the wait of every dispatch on its way
+(while Mega Man X walks freely in the field): it is back the next time you
+open the dispatch menu. This is no cheat (in 0.1.0 it was one): what the
+units bring back does not change.
 The same list, in the game's windows, font and language, is the eleventh
 page (before the Force Metal recipes) of the field menu's Extras entry: each
 destination's state (Deployable, Deployed with the time left, Returned,
 Explored, "???" while locked); the time keeps counting while that menu is
-open. The units sent are named in the Game tab only.
+open, and X calls the units back at once there. The units sent are named in
+the Game tab only.
 
 Cheats
 ------
@@ -506,19 +525,22 @@ Force Metal overload penalty. Rewards: EXP, zenny and Force Metal Energy of
 a battle 2x / 5x / 10x, enemies always drop their items, stealing always
 works. Story bosses still end their fights the way the story wants. Other
 switches: sub tanks always
-full, walking speed 1.5x or 2x (field), and "Controller 2 debug" (the
+full, and "Controller 2 debug" (the
 developers' test inputs left in the game, which the released game never
 reads; on: controller 2 reaches them, e.g. L held in battle: every hit takes
 75 % of the target's life energy; they can break a save). Buttons (one-shot,
 only while Mega Man X walks freely in the field; those that change your
 game ask first): full heal, party level +1 / +10 / to 99, 10 full sub tanks,
 9,999,999 zenny or Force Metal Energy, all items, Force Metals, weapons and
-sub weapons (key items are never touched), dispatched teams back now.
+sub weapons (key items are never touched).
 A button that finds nothing to change does not count as a cheat used.
 While any cheat is on, and in a game where one was on or used until you
 load a save made without a cheat or start a new game with every cheat off,
 achievements do not unlock and their statistics do not count; the boss
-rush keeps no best times. A save made after a cheat keeps what it changed
+rush keeps no best times, and a challenge run in which one was on or used
+earns no badges. The walking speed (Gameplay) and calling the dispatches
+back (Game) were cheats in 0.1.0 and are none any more; saves they marked
+there keep the mark. A save made after a cheat keeps what it changed
 and the mark (save\cheat_saves.txt): loading it, a boss rush or a New
 Game+ from it counts as a game with a cheat. Keep a copy of the save folder
 or save to another slot first.

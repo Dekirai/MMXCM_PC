@@ -2,8 +2,10 @@
 #include "platform/game_state.h"
 
 #include "game/battle/battle.h"
+#include "game/field.h"
 #include "game/game.h"
 #include "game/memory.h"
+#include "game/subsystems.h"
 
 #include <cstdint>
 
@@ -57,12 +59,23 @@ bool input_phase() {
     return false;
 }
 
-bool in_game() {
+namespace {
+const task_st* gamemain_task() {
     const task_st* t = G<task_st>(kTaskPool).next;
     for (int n = 0; n < 256 && in_pool(t) && t->next != kListEnd; ++n, t = t->next)
-        if (t->prio == kGamemainPrio) return true;
-    return false;
+        if (t->prio == kGamemainPrio) return t;
+    return nullptr;
 }
+}  // namespace
+
+bool in_game() { return gamemain_task() != nullptr; }
+
+bool story_game() {
+    const task_st* t = gamemain_task();
+    return t && in_pool(t->parent) && t->parent->func == game_task;
+}
+
+const char* walk_speed_held() { return in_game() && g_gameMode == 7 ? ::walk_speed_held() : nullptr; }
 
 Battle battle() {
     bool gamemain = false, core = false, timed = false;

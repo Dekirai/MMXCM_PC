@@ -27,6 +27,7 @@
 #include "platform/music_pack.h"
 #include "platform/crash.h"
 #include "platform/overlay.h"
+#include "platform/party_options.h"
 #include "platform/pad_feedback.h"
 #include "platform/perf.h"
 #include "platform/photo_mode.h"
@@ -1173,16 +1174,17 @@ void test_dialog_frame() {
     }
 }
 
-// --test-load-popup F: after frame F the settings menu opens at Gameplay (host_frame) and the quick
-// save slot's Load button asks for its confirmation (window picture load_popup.png); Escape answers
-// it and the menu stays open (load_popup_escape.png); asked again, F1 closes the menu. One frame
-// later the menu opens at Gameplay again without the confirmation (load_popup_reopened.png), and
-// closes.
+// --test-load-popup F[:N]: after frame F the settings menu opens at Gameplay (host_frame) and the
+// quick save slot's Load button, or that of save slot N (1..10), asks for its confirmation (window
+// picture load_popup.png); Escape answers it and the menu stays open (load_popup_escape.png); asked
+// again, F1 closes the menu. One frame later the menu opens at Gameplay again without the
+// confirmation (load_popup_reopened.png), and closes. (On the title screen the button loads at once.)
 void test_popup_frame() {
+    const int slot = g_config.testLoadPopupSlot > 0 ? quicksave::kSlot1 + g_config.testLoadPopupSlot - 1 : quicksave::kQuick;
     const int frame = g_testPopupFrame++;
     switch (frame) {
     case 2:
-    case 18: settings_tabs::test_load_popup(); break;
+    case 18: settings_tabs::test_load_button(slot); break;
     case 8: save_window_shot("load_popup.png"); break;
     case 10:
         push_key(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, true);
@@ -1666,6 +1668,7 @@ void host_frame() {
         g_testDialogFrame = 0;
     }
     pump_events();
+    party_options::frame();  // (between two frames, before the autosave: Spider, a party cut for a battle)
     quicksave::frame();  // (between two frames: test switches, the autosave, a quick load on its way)
     cheats::test_frame();   // (between two frames: --test-cheat-action)
     achievements::frame();  // (reads the game state of the frame that ran)
@@ -2364,6 +2367,8 @@ int main(int argc, char** argv) {
         // test switches for the encounter rate and the difficulty (as the settings keys)
         else if (a == "--encounter-rate") optionSwitches.emplace_back("encounter_rate", next());
         else if (a == "--difficulty") optionSwitches.emplace_back("difficulty", next());
+        else if (a == "--fighters") optionSwitches.emplace_back("battle_fighters", next());
+        else if (a == "--spider-stays") optionSwitches.emplace_back("spider_stays", next());
         else if (a == "--color-filter") optionSwitches.emplace_back("color_filter", next());
         else if (a == "--color-filter-strength") optionSwitches.emplace_back("color_filter_strength", next());
         else if (a == "--menu-scale") optionSwitches.emplace_back("menu_scale", next());
@@ -2436,7 +2441,11 @@ int main(int argc, char** argv) {
             g_config.testSettings = true;  // (the confirmation is part of the overlay)
         }
         else if (a == "--test-load-popup") {
-            g_config.testLoadPopup = std::atoi(next().c_str());
+            const std::string v = next();
+            const size_t colon = v.find(':');
+            g_config.testLoadPopup = std::atoi(v.c_str());
+            if (colon != std::string::npos)
+                g_config.testLoadPopupSlot = std::clamp(std::atoi(v.c_str() + colon + 1), 0, quicksave::kMenuSlots);
             g_config.testSettings = true;  // (the settings menu)
         }
         else if (a == "--test-autosave") g_config.testAutosave = std::max(0, std::atoi(next().c_str()));

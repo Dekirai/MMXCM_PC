@@ -4,6 +4,7 @@
 #include "common/log.h"
 #include "game/battle/battle.h"
 #include "game/memory.h"
+#include "platform/dispatch.h"
 #include "platform/host.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
@@ -42,17 +43,16 @@ constexpr int kWeaponSlots = 120;
 constexpr u32 kLevelTable = 0x803282D8; // DOL: + 1980 * id + 20 * level, u32 EXP of that step
 constexpr u32 kWeaponIds = 0x802699F0;  // DOL: the 118 weapon ids of the game's debug routine
 constexpr int kWeaponIdCount = 118;
-constexpr u32 kDispatchState = 0x804A2490;  // u8 per destination: 3 under way
-constexpr u32 kDispatchRun = 0x804A2638;    // + 112 * destination: u32 start, s16 minutes
-constexpr int kDispatchCount = 8;
 constexpr s32 kMaxMoney = 9999999;
 const char* const kCharacters[7] = {"X", "Zero", "Spider", "Massimo", "Marino", "Cinnamon", "Axl"};
 
 // ---------------------------------------------------------------- the table
 
-enum class Group { Battle, Rewards, Party, Items, Field, Debug };
-const char* const kGroupNames[] = {"Battle", "Rewards", "Party", "Items & money", "Field", "Original debug inputs"};
-constexpr int kGroupCount = 6;
+// NoCheat: conveniences that were cheats once. They mark no game and stand in other tabs (the walking
+// speed in Gameplay, the dispatches in Game); here only for --cheat and --test-cheat-action.
+enum class Group { Battle, Rewards, Party, Items, Debug, NoCheat };
+const char* const kGroupNames[] = {"Battle", "Rewards", "Party", "Items & money", "Original debug inputs"};
+constexpr int kGroupCount = 5;  // (the groups the tab shows)
 
 enum class Kind {
     Toggle,  // a settings key 0/1
@@ -196,15 +196,8 @@ std::string act_sub_weapons(int) {
     return counted(added, kinds, "sub weapon");
 }
 
-// The game marks a dispatch back when the dispatch center opens and its minutes of play time have
-// passed (make_haken): minutes 0 (as the game's debug page does) is "back" at the next visit.
 std::string act_dispatch(int) {
-    int n = 0;
-    for (int d = 0; d < kDispatchCount; ++d) {
-        if (mem<u8>(kDispatchState + static_cast<u32>(d)) != 3) continue;
-        mem<s16>(kDispatchRun + 112u * static_cast<u32>(d) + 4) = 0;
-        ++n;
-    }
+    const int n = dispatch::recall();
     if (!n) return "no team is under way";
     char buf[96];
     std::snprintf(buf, sizeof(buf), "%d team%s back: see the dispatch center", n, n == 1 ? " is" : "s are");
@@ -283,15 +276,6 @@ const std::vector<Def>& table() {
          {"Give"}, {}, act_weapons, true, {"weapons"}},
         {"sub_weapons", Group::Items, "All sub weapons", "Every sub weapon up to 9 each.", Kind::Action, nullptr,
          {"Give"}, {}, act_sub_weapons, true, {"sub_weapons"}},
-        // ---- Field
-        {"walk_speed", Group::Field, "Walking speed",
-         "Mega Man X walks and runs faster in the field (the dash and scripted walks stay). Random battles still come "
-         "after the same distance.",
-         Kind::Value, "cheat_walk_speed", {"Original", "1.5x", "2x"}, {"1", "1.5", "2"}},
-        {"dispatch", Group::Field, "Dispatches return now",
-         "Every team sent from the dispatch center is back the next time you visit it; what they found was decided "
-         "when they left.",
-         Kind::Action, nullptr, {"Call back"}, {}, act_dispatch, true, {"dispatch"}},
         // ---- the original game's debug inputs
         {"debug_controller2", Group::Debug, "Controller 2 debug",
          "The game still holds its developers' test inputs for a second controller, which the released game never "
@@ -299,6 +283,11 @@ const std::vector<Def>& table() {
          "energy and B held makes every hit critical; in the field R starts a battle and A lets Mega Man X walk "
          "through walls; Start opens debug pages. They can break your save: for testing only.",
          Kind::Toggle, "debug_controller2"},
+        // ---- no cheats (any more)
+        {"walk_speed", Group::NoCheat, "Walking speed", "", Kind::Value, "walk_speed", {"Original", "1.5x", "2x"},
+         {"1", "1.5", "2"}},
+        {"dispatch", Group::NoCheat, "Dispatches return now", "", Kind::Action, nullptr, {"Return now"}, {},
+         act_dispatch, false, {"dispatch"}},
     };
     return defs;
 }
@@ -457,13 +446,13 @@ void log_state(const char* when) {
     list(0x804A3328, 100, fk, ft);
     list(kWeaponList, kWeaponSlots, wk, wt);
     list(0x804A3698, 50, sk, st);
-    std::string dispatch;
-    for (int d = 0; d < kDispatchCount; ++d) {
-        const int s = mem<u8>(kDispatchState + static_cast<u32>(d));
-        char buf[24];
-        if (s == 3) std::snprintf(buf, sizeof(buf), " %d:under way %dmin", d, static_cast<int>(mem<s16>(kDispatchRun + 112u * static_cast<u32>(d) + 4)));
-        else std::snprintf(buf, sizeof(buf), " %d:%d", d, s);
-        dispatch += buf;
+    std::string away;
+    const s32 now = dispatch::play_time();
+    for (int d = 0; d < dispatch::kDestinations; ++d) {
+        const dispatch::Entry e = dispatch::read(d, now);
+        away += " " + std::to_string(d) + ":";
+        if (e.state == dispatch::State::Away) away += "under way " + dispatch::clock_text(e.left, true);
+        else away += std::to_string(static_cast<int>(e.state));  // (dispatch::State)
     }
     const std::string blocker = quicksave::save_blocker();
     log_info("test: cheats state %s (frame %u, %s): zenny %d, Force Metal Energy %d, sub tanks %d (+%d parts, energy %d); "
@@ -471,11 +460,11 @@ void log_state(const char* when) {
              when, host_frame_count(), blocker.empty() ? "free in the field" : blocker.c_str(),
              static_cast<s32>(mem<s32>(kZenny)), static_cast<s32>(mem<s32>(kFmEnergy)), static_cast<int>(mem<u8>(kTankCount)),
              static_cast<int>(mem<u8>(kTankPieces)), static_cast<int>(mem<s16>(kTankEnergy)), levels.c_str(), ik, it, fk, ft, wk, wt, sk, st,
-             dispatch.c_str(), active() ? "on" : "off");
+             away.c_str(), active() ? "on" : "off");
 }
 
 bool on(const Def& d) {
-    if (d.kind == Kind::Action || !d.key) return false;
+    if (d.kind == Kind::Action || !d.key || d.group == Group::NoCheat) return false;
     const settings::Def* s = settings::find(d.key);
     return s && settings::get(d.key) != s->defaultValue;
 }
@@ -498,7 +487,7 @@ bool run_action(const Def& d, int choice, std::string& text) {
     const std::vector<u8> before = saved_work();
     text = d.run(choice);
     const bool changed = saved_work() != before;
-    if (changed) note_used(d.id);
+    if (changed && d.group != Group::NoCheat) note_used(d.id);
     log_info("cheats: %s (%s) at frame %u: %s%s", d.name, d.labels[static_cast<size_t>(choice)], host_frame_count(),
              text.c_str(), changed ? "" : " (nothing changed)");
     return true;
@@ -516,8 +505,9 @@ void draw_confirm_popup() {
             ImGui::Text("%s: %s", g_confirm->name, g_confirm->labels[static_cast<size_t>(g_confirmChoice)]);
             ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
             ImGui::TextDisabled("%s", g_confirm->description);
-            ImGui::TextColored(kWarnColor, "This changes your game for good once it is saved, and achievements stop "
-                                           "counting in this game. Saving to another slot first keeps the old one.");
+            ImGui::TextColored(kWarnColor, "This changes your game for good once it is saved. Achievements stop "
+                                           "counting in this game, and a challenge run earns no badges any more. "
+                                           "Saving to another slot first keeps the old one.");
             ImGui::PopTextWrapPos();
         }
         if (ImGui::Button("Use it") && g_confirm) {
@@ -546,7 +536,8 @@ void init() {
     for (const Def& d : table())
         if (on(d)) on_list += std::string(on_list.empty() ? "" : ", ") + d.key + "=" + settings::get(d.key);
     const HostConfig& c = host_config();
-    log_info("cheats: %zu built-in cheats, %s%s", table().size(), on_list.empty() ? "none on" : "on: ",
+    const auto count = std::count_if(table().begin(), table().end(), [](const Def& d) { return d.group != Group::NoCheat; });
+    log_info("cheats: %d built-in cheats, %s%s", static_cast<int>(count), on_list.empty() ? "none on" : "on: ",
              on_list.c_str());
     if (c.debugController2) log_info("cheats: controller 2 debug inputs on (g_pad[1] is read)");
     std::error_code ec;
@@ -587,7 +578,7 @@ void run() {
 
 bool active() {
     const HostConfig& c = host_config();
-    return g_usedFrames > 0 || c.cheatSubTanksFull || c.cheatWalkSpeed != 100 || c.debugController2 ||
+    return g_usedFrames > 0 || c.cheatSubTanksFull || c.debugController2 ||
            c.cheatInvincible || c.cheatInfiniteWe || c.cheatUnlimitedHyper || c.cheatStatusImmune ||
            c.cheatAlwaysEscape || c.cheatNoFmOverload || c.cheatAlwaysDrop || c.cheatAlwaysSteal ||
            c.cheatPartyDamage != 100 || c.cheatRewards != 100;
@@ -598,11 +589,6 @@ void note_used(const char* what) {
     // achievements keep the game marked from then on (g_cheatGame)
     g_usedFrames = 4;
     (void)what;
-}
-
-f32 walk_speed(f32 speed) {
-    const int p = host_config().cheatWalkSpeed;
-    return p == 100 ? speed : speed * static_cast<f32>(p) / 100.0f;
 }
 
 void reset() {
@@ -677,9 +663,9 @@ void draw_tab() {
     ImGui::TextColored(kWarnColor,
                        "While any cheat is on, and in a game where one was used until you load a save made without a "
                        "cheat or start a new game with every cheat off, achievements do not unlock and their "
-                       "statistics do not count; a boss rush keeps no best times. A save made after a cheat keeps "
-                       "what the cheat changed and the mark: loading it (or a boss rush or New Game+ from it) counts "
-                       "as a game with a cheat.");
+                       "statistics do not count; a boss rush keeps no best times. A challenge run in which a cheat "
+                       "was on or used earns no badges. A save made after a cheat keeps what the cheat changed and "
+                       "the mark: loading it (or a boss rush or New Game+ from it) counts as a game with a cheat.");
     ImGui::PopTextWrapPos();
     const HostConfig& cfg = host_config();
     if (cfg.automated && !cfg.testSettings) ImGui::TextDisabled("(Automated run: the remembered cheats are not used.)");
@@ -753,7 +739,7 @@ void draw_tab() {
                                 overlay::notify("Cheats: %s", text.c_str());
                             }
                         }
-                        if (blocker.empty()) ImGui::SetItemTooltip("%s", d.description);
+                        if (blocker.empty()) tip(d.description);
                     }
                     ImGui::EndDisabled();
                     if (!blocker.empty()) ImGui::SetItemTooltip("Only while Mega Man X walks in the field (now: %s).", blocker.c_str());
@@ -766,8 +752,9 @@ void draw_tab() {
     }
     ImGui::Spacing();
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("Also in the settings (not cheats): Gameplay, Difficulty for no random battles and the enemies' "
-                        "strength, EXP and zenny; battle speed, text speed and fast-forward.");
+    ImGui::TextDisabled("Also in the settings, and no cheats: the walking speed, battle speed, text speed and "
+                        "fast-forward, the random battles and the difficulty (Gameplay); the Mettaur dispatches back at "
+                        "once (Game).");
     ImGui::PopTextWrapPos();
     draw_confirm_popup();
     if (g_testScrollFrames > 0) {

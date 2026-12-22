@@ -6,8 +6,9 @@
 //
 // Everything is read from the game's memory (the master work area, saved with the game), only while
 // a game runs (the gamemain task), with the widths the game uses and checked for plausible values.
-// Nothing is written and no game function is called, so the game runs exactly as without it. What
-// the units bring back is decided by the game when they leave and stays hidden here.
+// Nothing is written and no game function is called, so the game runs exactly as without it, but for
+// the player's "Return now" (recall). What the units bring back is decided by the game when they leave
+// and stays hidden here.
 #pragma once
 
 #include "common/types.h"
@@ -43,6 +44,13 @@ bool readable();
 s32 play_time();
 // Destination d (0..7) as the game holds it at play time `now`.
 Entry read(int d, s32 now);
+// Units are on their way with time left, so recall() would do something.
+bool any_away();
+// "Return now": every dispatch on its way is over at once, so its units are back the next time the
+// dispatch menu opens, with what the game decided when they left. A convenience, no cheat. Returns how
+// many it was. Only between two frames while Mega Man X walks freely in the field, or from the field
+// menu (the dispatch menu, which reads the records when it opens, is closed then).
+int recall();
 // Frames of the game's clock as h:mm:ss; roundUp: whole seconds rounded up (0:00:01 until the last
 // frame, for a time left).
 std::string clock_text(u32 frames, bool roundUp);

@@ -17,6 +17,9 @@ void make_itembox(u8* info, task_st* parent);
 bool itembox_task(const task_st* t);
 bool itembox_closed(const task_st* t);
 bool gba_itembox_task(const task_st* t);
+// port: the part of this area that times the player's walk right now (field.cpp walk_speed_held), in
+// English for the menu and the log; nullptr: none
+const char* timed_gimmick();
 void make_ibg_stopper(task_st* parent);
 void make_lift(u8* info, task_st* parent);
 void make_stopper(u8* info, task_st* parent);

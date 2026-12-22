@@ -20,18 +20,24 @@ inline bool begin_options(const char* id) {
     return true;
 }
 
+// The last item's tooltip, in lines of about 70 characters (ImGui's own tooltips never wrap: a long one
+// would leave the window).
+inline void tip(const char* tooltip) {
+    if (!tooltip || !ImGui::BeginItemTooltip()) return;
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 36.0f);
+    ImGui::TextUnformatted(tooltip);
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+}
+
 inline void row(const char* label, const char* tooltip) {
     ImGui::TableNextRow();
     ImGui::TableSetColumnIndex(0);
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(label);
-    if (tooltip) ImGui::SetItemTooltip("%s", tooltip);
+    tip(tooltip);
     ImGui::TableSetColumnIndex(1);
     ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x - 90.0f * dpi, 330.0f * dpi));
-}
-
-inline void tip(const char* tooltip) {
-    if (tooltip) ImGui::SetItemTooltip("%s", tooltip);
 }
 
 inline void tag(settings::Apply a, bool show = true) {

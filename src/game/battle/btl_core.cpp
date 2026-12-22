@@ -2346,6 +2346,7 @@ void battle_event_die(task_st* t) {
         std::memcpy(P(&g_frameCount), P(&G<u8>(0x80561880)), 0x1898);
         mem<s32>(gc<u8>(0x804A2068) + 4 * (0)) = P(v6);
         b_player_layout(P(t->at<u32>(56)));
+        party_battle_built(t->at<s32>(56));  // port: fighters in battle
         gc_memset(P((s32)(gc<u8>(0x804A3830))), 0, 156);
         if ( (s32)++t->at<u32>(52) >= 99999 )
           t->at<u32>(52) = 99999;
@@ -9942,5 +9943,6 @@ s32 make_battle_core(task_st* t, s32 a2, u8* a3, s32 a4) {
   mem<s32>(task__FPFP7task_st_vP7task_stUl + (16)) = P((s32)a3);
   mem<s32>(task__FPFP7task_st_vP7task_stUl + (15)) = P(a4);
   b_player_layout(mem<s32>(task__FPFP7task_st_vP7task_stUl + (14)));
+  party_battle_built(mem<s32>(task__FPFP7task_st_vP7task_stUl + (14)));  // port: fighters in battle
   return gc_memset(P((s32)(gc<u8>(0x804A3830))), 0, 156);
 }

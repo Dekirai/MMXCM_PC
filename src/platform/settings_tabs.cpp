@@ -2,11 +2,13 @@
 // (the host reads them each frame), except the language and the console loading times: the game
 // reads both while it runs, so a change is saved for the next start and the running game keeps
 // the old value (settings::set). Nothing here changes the game itself, except the GBA radar (a GBA
-// on a controller socket, as on a console) and loading a quick save or autosave (quicksave.h).
+// on a controller socket, as on a console), the walking speed (field.cpp), the difficulty and random
+// encounters, and loading a quick save, the autosave or a save slot (quicksave.h).
 #include "common/log.h"
 #include "platform/audio.h"
 #include "platform/difficulty.h"
 #include "platform/discord_presence.h"
+#include "platform/game_state.h"
 #include "platform/gba.h"
 #include "platform/gl.h"
 #include "platform/gx/gx_present.h"
@@ -416,28 +418,70 @@ void reset_texture_pack() {
 namespace {
 
 int g_scrollGba = 0;  // --open-settings: menu frames that scroll the page to the GBA radar's section
+int g_scrollQuick = 0;  // --test-load-popup: ... to the quick save section
 int g_confirmSlot = -1;  // the slot whose Load button asks for a confirmation (-1: none)
 
-// A quick save slot: what it holds, when it was saved, and its Load button.
-void slot_row(const char* label, quicksave::Slot slot, const std::string& loadBlocker, const char* tooltip) {
-    const quicksave::Info info = quicksave::info(slot);
-    row(label, tooltip);
-    ImGui::PushID(label);
-    ImGui::BeginDisabled(!info.valid || !loadBlocker.empty());
-    if (ImGui::SmallButton("Load")) {
-        if (quicksave::load_needs_confirmation()) {
-            g_confirmSlot = slot;
-        } else {
-            quicksave::request_load(slot, true);
-            overlay::request_close();
-        }
+// "quick save", "autosave", "save slot 3"
+std::string slot_words(int slot) {
+    if (slot == quicksave::kQuick) return "quick save";
+    if (slot == quicksave::kAuto) return "autosave";
+    return "save slot " + std::to_string(slot - quicksave::kSlot1 + 1);
+}
+
+// A Load button was pressed: on the title screen the slot loads at once, else a confirmation comes first.
+void press_load(quicksave::Slot slot) {
+    if (quicksave::load_needs_confirmation()) {
+        g_confirmSlot = slot;
+    } else {
+        quicksave::request_load(slot, true);
+        overlay::request_close();
     }
+}
+
+void load_button(quicksave::Slot slot, const quicksave::Info& info, const std::string& loadBlocker) {
+    ImGui::PushID(static_cast<int>(slot));
+    ImGui::BeginDisabled(!info.valid || !loadBlocker.empty());
+    if (ImGui::SmallButton("Load")) press_load(slot);
     ImGui::EndDisabled();
     if (!info.valid) ImGui::SetItemTooltip("Nothing to load yet.");
     else if (!loadBlocker.empty()) ImGui::SetItemTooltip("Loading is %s.", loadBlocker.c_str());
     else ImGui::SetItemTooltip("Loads it (in the field after a confirmation).");
     ImGui::PopID();
     ImGui::SameLine();
+}
+
+// The ten slots of the field menu's Extras page Save slots: where they are, and one line per slot that
+// holds a save. They are saved in the field menu; loading works from here as well, also on the title
+// screen.
+void menu_slots(const std::string& loadBlocker) {
+    note("Ten more save slots, each with a picture, are in the field menu (Y): Extras, page Save slots. The used ones "
+         "can be loaded here too, also on the title screen.");
+    int used = 0;
+    if (ImGui::BeginTable("menuslots", 2, ImGuiTableFlags_SizingFixedFit)) {
+        for (int i = 0; i < quicksave::kMenuSlots; ++i) {
+            const auto slot = static_cast<quicksave::Slot>(quicksave::kSlot1 + i);
+            const quicksave::Info info = quicksave::info(slot);
+            if (!info.valid) continue;
+            ++used;
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::AlignTextToFramePadding();
+            ImGui::Text("Slot %d", i + 1);
+            ImGui::TableSetColumnIndex(1);
+            load_button(slot, info, loadBlocker);
+            ImGui::TextUnformatted(info.text.c_str());
+            tip(info.when.c_str());
+        }
+        ImGui::EndTable();
+    }
+    if (!used) ImGui::TextDisabled("No slot is used yet.");
+}
+
+// A quick save slot: what it holds, when it was saved, and its Load button.
+void slot_row(const char* label, quicksave::Slot slot, const std::string& loadBlocker, const char* tooltip) {
+    const quicksave::Info info = quicksave::info(slot);
+    row(label, tooltip);
+    load_button(slot, info, loadBlocker);
     if (info.valid) {
         ImGui::TextWrapped("%s", info.text.c_str());
         ImGui::TableNextRow();
@@ -453,8 +497,7 @@ void draw_load_popup() {
     const char* const kPopup = "Load the saved game?";
     if (g_confirmSlot >= 0 && !ImGui::IsPopupOpen(kPopup)) {
         ImGui::OpenPopup(kPopup);
-        log_info("quick save: the %s slot's Load button asks for a confirmation",
-                 g_confirmSlot == quicksave::kAuto ? "autosave" : "quick save");
+        log_info("quick save: the Load button of the %s asks for a confirmation", slot_words(g_confirmSlot).c_str());
     }
     const ImVec2 display = ImGui::GetIO().DisplaySize;
     ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
@@ -464,9 +507,9 @@ void draw_load_popup() {
             ImGui::EndPopup();
             return;
         }
-        const quicksave::Slot slot = g_confirmSlot == quicksave::kAuto ? quicksave::kAuto : quicksave::kQuick;
+        const auto slot = static_cast<quicksave::Slot>(g_confirmSlot);
         const quicksave::Info info = quicksave::info(slot);
-        ImGui::TextUnformatted(slot == quicksave::kAuto ? "Load the autosave?" : "Load the quick save?");
+        ImGui::Text(slot >= quicksave::kSlot1 ? "Load %s?" : "Load the %s?", slot_words(slot).c_str());
         ImGui::TextUnformatted(info.text.c_str());
         ImGui::TextDisabled("%s", info.when.c_str());
         ImGui::TextUnformatted("Progress since then is lost. The memory card is not changed.");
@@ -494,6 +537,10 @@ void draw_load_popup() {
 
 // Quick save and autosave (quicksave.h).
 void draw_quicksave(HostConfig& c) {
+    if (g_scrollQuick > 0) {
+        ImGui::SetScrollHereY(0.0f);
+        --g_scrollQuick;
+    }
     ImGui::SeparatorText("Quick save");
     const std::string saveBlocker = quicksave::save_blocker();
     const std::string loadBlocker = quicksave::load_blocker();
@@ -541,9 +588,10 @@ void draw_quicksave(HostConfig& c) {
             settings::changed("quick_load_position");
         ImGui::EndTable();
     }
-    note("Quick saves and autosaves are files of their own (save\\quick next to MMXCM_PC.exe): they never change "
-         "the memory card, and the game's save points still save to it. They hold what a memory card save holds "
-         "(chapter, area, party, items, events, play time).");
+    menu_slots(loadBlocker);
+    note("Quick saves, autosaves and the save slots are files of their own (save\\quick next to MMXCM_PC.exe): they "
+         "never change the memory card, and the game's save points still save to it. They hold what a memory card "
+         "save holds (chapter, area, party, items, events, play time).");
     draw_load_popup();
 }
 
@@ -664,7 +712,8 @@ void draw_difficulty(HostConfig& c) {
                                "original rate: at 200 % the way between two random battles is half as long, at "
                                "50 % twice as long. Off: no random battles at all (the party then gains less EXP "
                                "and zenny on the way). Story, event and boss battles always start as in the game. "
-                               "Applies at once.";
+                               "Below 100 %, Off included, a challenge run earns no badges; 100 % and more never "
+                               "count against it. Applies at once.";
     row("Random encounters", encounterTip);
     static const int rates[] = {0, 25, 50, 75, 100, 125, 150, 175, 200};
     static const char* const rateNames[] = {"Off (none)", "25 %",  "50 %",  "75 %", "100 % (original)",
@@ -735,6 +784,7 @@ void draw_difficulty(HostConfig& c) {
                   "and damage at 100 %."
                 : "Choose Custom to set the four values yourself. Boss rush best times are only kept at Normal "
                   "difficulty.");
+    note("A challenge run earns its badges only on Normal or harder and with random encounters at 100 % or more.");
 }
 
 }  // namespace
@@ -747,13 +797,16 @@ void closed() {
     log_info("quick save: the Load button's confirmation dropped (the menu closed)");
 }
 
-void test_load_popup() { g_confirmSlot = quicksave::kQuick; }
+void test_load_button(int slot) {
+    g_scrollQuick = 4;
+    press_load(static_cast<quicksave::Slot>(slot));
+}
 
 void draw_gameplay() {
     poll_folder();
     HostConfig& c = host_config();
 
-    ImGui::SeparatorText("Battles and messages");
+    ImGui::SeparatorText("Battles, messages and walking");
     if (begin_options("speed")) {
         const char* battleTip = "The game runs this much faster while a battle is on screen, from the encounter to the "
                                 "end of the results screen; the sound plays faster too. The battle itself plays as at "
@@ -777,6 +830,23 @@ void draw_gameplay() {
         row("Text speed", textTip);
         static const char* const textSpeeds[] = {"Normal (game option)", "Fast", "Instant"};
         if (combo("##textspeed", c.textSpeed, textSpeeds, 3, textTip)) settings::changed("text_speed");
+        const char* walkTip = "Mega Man X walks and runs faster in the field; the dash and scripted walks stay. Random "
+                              "battles still come after the same distance. Where a countdown, an alarm, guards or a "
+                              "conveyor belt run he keeps the original speed. A convenience, no cheat: achievements, "
+                              "challenge badges and boss rush times keep counting.";
+        row("Walking speed", walkTip);
+        static const char* const walkSpeeds[] = {"1x (original)", "1.5x", "2x"};
+        static const int walkPercents[] = {100, 150, 200};
+        int walk = c.walkSpeed >= 200 ? 2 : c.walkSpeed >= 150 ? 1 : 0;
+        if (combo("##walkspeed", walk, walkSpeeds, 3, walkTip)) {
+            c.walkSpeed = walkPercents[walk];
+            settings::changed("walk_speed");
+        }
+        if (const char* held = c.walkSpeed != 100 ? game_state::walk_speed_held() : nullptr) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("1x here");
+            ImGui::SetItemTooltip("The original speed here: %s.", held);
+        }
         const char* infoTip = "Enemy information in a small row under each enemy, in the game's font. Life "
                               "energy: a short bar and the value, as the battle counts it (difficulty and "
                               "cheats included). With weak points: also the elements that hurt it more or less, "
@@ -962,7 +1032,7 @@ void draw_gameplay() {
 }
 
 void reset_gameplay() {
-    reset_keys({"battle_speed", "text_speed", "battle_info", "battle_info_enemies", "encounter_rate", "difficulty", "enemy_hp", "enemy_damage", "exp",
+    reset_keys({"battle_speed", "text_speed", "walk_speed", "battle_info", "battle_info_enemies", "encounter_rate", "difficulty", "enemy_hp", "enemy_damage", "exp",
                 "zenny", "ff_mode", "ff_speed", "pause_on_focus_loss", "pause_menu_extras", "autosave",
                 "autosave_interval", "quick_load_position", "screenshot_folder", "screenshot_43", "show_fps",
                 "notifications", "hide_cursor", "remember_window", "language", "dvd_timing", "discord_presence",
