@@ -29,6 +29,7 @@
 #include "platform/host.h"
 #include "platform/menu_ui.h"
 #include "platform/mini_json.h"
+#include "platform/new_game_plus.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
 #include "platform/randomizer.h"
@@ -649,7 +650,8 @@ bool title_start() {
     std::memcpy(card.data() + 0x4000, master.data(), kMasterSize);
     heya_status_init();
     set_load_data(card.data());
-    randomizer::boss_rush_started();  // (a randomized slot's tables are not the rush's)
+    if (randomizer::boss_rush_started())  // (a randomized slot's tables are not the rush's)
+        ngplus::fit_force_metals();       // (its Force Metals weighed and gave something else)
     challenge::boss_rush_started();   // (nor are a challenge run's rules)
     g_gameMode = 8;
     g_gameMode2 = 0x10000000 | kSteps[run.steps[0]].battle;

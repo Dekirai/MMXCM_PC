@@ -52,6 +52,27 @@
 //   without power and Zero's Red Lotus Saber (0 armor, shield and speed on the disc, and its
 //   description names none of the three) keep theirs. +-N percent: every value rolled by itself (a
 //   power stays at least 1), the starting weapons within +-10 percent.
+// - sub weapon values: the 43 sub weapons in their table 0x80343868: s16 Weapon Energy cost (+30, 1..100:
+//   the gauge holds 100), and the numbers their descriptions tell: s32 power or amount (+4), s32 percent
+//   of a lowered ability (+8), s16 hit ratio (+32). Every reader takes them from there (the descriptions,
+//   the battle's buttons, the cost, the damage). Left alone: what only a text tells ("by 10%" of Get Zenny
+//   +, EXP + and FME +), the absorbers' 25 (the text's number of a level in code) and the Vengeful
+//   Counter's 100 (told nowhere); hits, target, element, status effects and price; ids 49..56, the
+//   fixed sub weapons of the Hyper Modes. +-N percent as above; the ones a character starts with within
+//   +-10. The Stamina and Vitality Missiles divide the attacker's life energy by their number: there the
+//   damage is what varies by N percent.
+// - Force Metal values: the table 0x80324510: s32 Erosion (+8, at least 1) and the amount where the
+//   description tells it from the table: s32 value (+12), s16 power, armor, shield, speed, hit ratio,
+//   critical, combat and shot dodge (+30..+44); Protect, Full specs and the dodges keep one number for
+//   all of theirs. 36 of them carry the amount in their name, the same digits in every language: the name
+//   follows (names_loaded and write_names for the game's dictionary g_dic[5], game_text::set_amount for
+//   the port's own pages), never with more digits than the disc's, and every family stays in order
+//   (Power +1 < +3 < +5 < +10), so no two are named alike. The metals a character starts with stay
+//   within +-10 percent and never erode more (Massimo's two take all he can bear). Left alone: the
+//   Minus Metals (their German description does not tell the amount), the SFM fragments, everything
+//   that is a level or a yes/no effect, amounts written out in a text (Auto Sub Tank, ZERO Shift, Massimo
+//   Plus's counterattacks) and the recipes (ids, ingredients, Force Metal Energy): the generator makes
+//   the same Force Metals, with this game's values and names.
 //
 // Every feature draws from its own random stream of the seed, so switching one feature off leaves
 // the others' tables as they were. The random numbers are this file's own (splitmix64), so a seed
@@ -125,13 +146,20 @@ constexpr const char* kCardFile = "RockmanX CM";
 constexpr const char* kPrefix = "MMXCMR1";
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // Crockford's base 32
 constexpr int kCodeChars = 13;              // 60 bits of seed and options, 5 bits of check
-constexpr u32 kOptionBits = 0x3FFu;         // the option bits this version knows (the rest are 0)
+constexpr u32 kOptionBits = 0x3FFFu;        // the option bits this version knows (the rest are 0)
 constexpr u32 kWeaponIds = 0x802699F0u;     // s16[118]: the characters' weapons
 constexpr int kWeaponCount = 118;
 constexpr u32 kWeaponTable = 0x80345508u, kWeaponSize = 44;
 constexpr u32 kWeaponOwner = 24, kWeaponStat = 26;  // u16 a bit per character; s16 power, armor, shield, speed
 constexpr int kStartWeaponVariance = 10;    // +-percent at most for a weapon a character starts with
 constexpr int kRedLotusSaber = 67;          // its description shows the power only ("Armor and shield change to power")
+constexpr u32 kSubTable = 0x80343868u, kSubSize = 36;       // sub weapons
+constexpr int kSubCount = 43;                               // (the ids a character can own: 1..43)
+constexpr u32 kMetalTable = 0x80324510u, kMetalSize = 84;   // Force Metals
+constexpr int kMetalCount = 92;
+constexpr s32 kMetalDic = 5;                // the game's dictionary of their names (g_dic)
+constexpr const char* kMetalDicName = "namforce";
+constexpr u32 kStartTable = 0x80327C38u, kZeroReturn = 0x80328204u;  // pl_add: the starting status blocks
 constexpr const char* kEncArc = "data/battle/b_enc.arc";
 constexpr int kEncMaxRecords = 16;          // battle_in_init looks at no more records than this
 
@@ -210,6 +238,117 @@ struct Weapon {
     bool stays;               // the shuffle leaves it alone
 };
 std::vector<Weapon> g_weapons;
+
+// One number of a sub weapon or a Force Metal that its option varies.
+struct Number {
+    int id;
+    const char* what;            // the spoiler log: "power 40", "damage 1/10 of the attacker's LE"
+    const char* unit;
+    std::vector<u32> at;         // where it stands (one number for several abilities: each of them)
+    bool wide;                   // s32, otherwise s16
+    s32 value;                   // the original
+    s32 most;                    // never more than this
+    bool start = false;          // a character starts with it: within kStartWeaponVariance percent
+    bool noMore = false;         // never above the original (the Erosion of a starting Force Metal)
+    bool divides = false;        // what varies is 1 / value
+    int step = 1;                // a multiple of this
+    int family = -1;             // Force Metals named by this number: every one above the one before
+};
+std::vector<Number> g_subs, g_metals;
+
+s32 stored(const Number& n) { return n.wide ? mem<s32>(n.at[0]) : mem<s16>(n.at[0]); }
+
+void store(const Number& n, s32 v) {
+    for (const u32 a : n.at) {
+        if (n.wide) mem<s32>(a) = v;
+        else mem<s16>(a) = static_cast<s16>(v);
+    }
+}
+
+void add_number(std::vector<Number>& list, Number n) {
+    n.value = stored(n);
+    list.push_back(std::move(n));
+}
+
+// The sub weapons' numbers. (The order is the order of the random numbers: new ones go to the end.)
+void read_sub_weapons() {
+    std::set<int> starts;
+    for (u32 id = 0; id < 8; ++id)
+        for (u32 k = 0; k < 2; ++k) starts.insert(mem<s16>((id < 7 ? kStartTable + 212u * id : kZeroReturn) + 186u + 2 * k));
+    for (int id = 1; id <= kSubCount; ++id) {
+        const u32 e = kSubTable + kSubSize * static_cast<u32>(id);
+        const bool start = starts.count(id) != 0;
+        const auto add = [&](const char* what, const char* unit, u32 offset, bool wide, s32 most) {
+            Number n{id, what, unit, {e + offset}, wide, 0, most, start};
+            n.divides = id == 38 || id == 39;
+            add_number(g_subs, n);
+        };
+        if (mem<s16>(e + 30) > 0) {  // (the Generator costs nothing)
+            add("Weapon Energy", "", 30, false, 100);
+            g_subs.back().divides = false;
+        }
+        if (id <= 20 || (id >= 24 && id <= 27) || id == 30) add("power", "", 4, true, 999);
+        if (id >= 24 && id <= 27) add("lowers by", " %", 8, true, 99);
+        if (id == 2 || id == 4 || id == 6 || id == 7) add("hit ratio", " %", 32, false, 99);
+        if (id == 35) add("generates", " WE", 4, true, 100);
+        if (id == 36) add("bonus", " WE", 4, true, 100);
+        if (id == 38 || id == 39) add("damage", " of the attacker's LE", 4, true, 99);
+    }
+}
+
+// The Force Metals' numbers (in this order for ever, as above).
+void read_force_metals() {
+    std::set<int> starts;
+    for (u32 id = 0; id < 8; ++id)
+        for (u32 k = 0; k < 4; ++k) starts.insert(mem<s16>((id < 7 ? kStartTable + 212u * id : kZeroReturn) + 192u + 2 * k));
+    struct Amount {
+        int first, last;             // ids
+        const char *what, *unit;
+        std::vector<u32> offsets;    // +12 is an s32, the abilities s16
+        bool named = false;
+        int step = 1;
+    };
+    static const Amount amounts[] = {
+        {1, 4, "maximum LE +", "", {12}, true, 10},
+        {5, 6, "Weapon Energy at the start +", "", {12}, true},
+        {7, 9, "Weapon Energy per round +", "", {12}, true},
+        {10, 13, "power +", "", {30}, true},
+        {14, 17, "armor +", "", {32}, true},
+        {18, 21, "shield +", "", {34}, true},
+        {22, 25, "speed +", "", {36}, true},
+        {26, 29, "armor and shield +", "", {32, 34}, true},
+        {30, 33, "power, armor, shield and speed +", "", {30, 32, 34, 36}, true},
+        {35, 35, "critical strikes +", " %", {40}},
+        {36, 36, "hit ratio +", " %", {38}},
+        {37, 38, "dodge +", " %", {42, 44}},
+        {70, 70, "LE after a KO", " %", {12}},
+        {71, 71, "barrier chance", " %", {12}},
+        {74, 75, "LE after a KO", " %", {12}},
+        {76, 76, "Weapon Energy per hit +", "", {12}},
+        {80, 80, "EXP +", " %", {12}},
+        {84, 86, "lowers Erosion by", " %", {12}, true},
+        {87, 87, "LE per turn in the rear", " %", {12}},
+        {90, 90, "Force Metal Energy +", " %", {12}},
+        {91, 91, "item chance +", " %", {12}},
+    };
+    for (int id = 1; id <= kMetalCount; ++id) {
+        const u32 e = kMetalTable + kMetalSize * static_cast<u32>(id);
+        const bool start = starts.count(id) != 0;
+        if (mem<s32>(e + 8) > 0 && id != 39 && id != 40) {  // (the SFM fragments' 99 is a hazard on purpose)
+            Number n{id, "Erosion", "", {e + 8}, true, 0, 99, start};
+            n.noMore = start;
+            add_number(g_metals, n);
+        }
+        for (const Amount& a : amounts) {
+            if (id < a.first || id > a.last) continue;
+            Number n{id, a.what, a.unit, {}, a.offsets[0] == 12, 0, a.step > 1 ? 9999 : 99, start};
+            for (const u32 o : a.offsets) n.at.push_back(e + o);
+            n.step = a.step;
+            if (a.named) n.family = static_cast<int>(&a - amounts);
+            add_number(g_metals, n);
+        }
+    }
+}
 
 u32 be32(const u8* p) { return static_cast<u32>(p[0]) << 24 | static_cast<u32>(p[1]) << 16 | p[2] << 8 | p[3]; }
 
@@ -351,8 +490,11 @@ void read_originals() {
         w.stays = w.start || w.stat[0] <= 0 || w.id == kRedLotusSaber;
         g_weapons.push_back(w);
     }
+    read_sub_weapons();
+    read_force_metals();
     log_info("randomizer: %zu treasure boxes, %zu prices in main.dol, %zu random encounter groups of %zu encounters, "
-             "%zu weapons", g_boxes.size(), g_prices.size(), g_enc.size(), g_encAreas.size(), g_weapons.size());
+             "%zu weapons, %zu numbers of sub weapons, %zu of Force Metals", g_boxes.size(), g_prices.size(), g_enc.size(),
+             g_encAreas.size(), g_weapons.size(), g_subs.size(), g_metals.size());
 }
 
 // ---------------------------------------------------------------- the tables of a seed
@@ -364,6 +506,7 @@ struct Tables {
     std::vector<std::array<s32, 2>> drops, dropsOrig;  // per enemy id: the two drop item codes
     std::vector<int> enc;  // per g_enc: the slot of g_enc whose group is there
     std::vector<std::array<s16, 4>> weapons;  // per g_weapons: power, armor, shield, speed
+    std::vector<s32> subs, metals;  // per g_subs, g_metals
 };
 
 // The rows of one kind of shop k (generate). The pool is every id the kind's rows sell; an id's
@@ -448,6 +591,29 @@ void draw_shop_rows(int k, s32 (&rows)[kShopRows][kShopSlots], Rng& r) {
         std::sort(ids.begin(), ids.end());
         for (size_t i = 0; i < len && i < ids.size(); ++i) rows[row][i] = ids[i];
     }
+}
+
+// The numbers of `list` (sub weapons or Force Metals): each by itself within +-`variance` percent and its
+// limits, the ones a character starts with within kStartWeaponVariance; then every Force Metal named by
+// its number above the one before it in its family. (The ranges of neighbours overlap by less than
+// the steps between them, so that never leaves a range: test_values.)
+std::vector<s32> draw_numbers(const std::vector<Number>& list, int variance, Rng r) {
+    std::vector<s32> out;
+    std::map<int, s32> before;  // per family
+    for (const Number& n : list) {
+        const int most = n.start ? std::min(variance, kStartWeaponVariance) : variance;
+        const int percent = 100 - most + static_cast<int>(r.below(static_cast<u32>(2 * most + 1)));
+        const int own = std::abs(n.value);
+        s32 v = n.divides ? (own * 100 + percent / 2) / percent : (own * percent + 50) / 100;
+        if (n.step > 1) v = (v + n.step / 2) / n.step * n.step;
+        v = std::clamp(v, n.step, n.noMore ? own : n.most);
+        if (n.family >= 0) {
+            const auto [last, first] = before.try_emplace(n.family, v);
+            if (!first) last->second = v = std::max(v, last->second + n.step);
+        }
+        out.push_back(n.value < 0 ? -v : v);
+    }
+    return out;
 }
 
 Tables generate(const Options& o) {
@@ -567,6 +733,11 @@ Tables generate(const Options& o) {
             }
         }
     }
+    // sub weapon and Force Metal values
+    for (const Number& n : g_subs) t.subs.push_back(n.value);
+    for (const Number& n : g_metals) t.metals.push_back(n.value);
+    if (const int v = value_variance(o.subWeapons)) t.subs = draw_numbers(g_subs, v, stream(o.seed, 7));
+    if (const int v = value_variance(o.forceMetals)) t.metals = draw_numbers(g_metals, v, stream(o.seed, 8));
     return t;
 }
 
@@ -578,6 +749,43 @@ Options g_options;
 Tables g_tables;
 std::string g_spoiler;
 
+// The amounts the Force Metals' names showed since the program started, other than their own.
+std::map<int, std::set<s32>> g_named;
+
+// The Force Metals named by their amount: `t`'s numbers at the end of the names. The game's dictionary
+// (g_dic[5], codes 0x092..0x09B are 0..9) is changed in place, only where it holds the name's own number or
+// one written here before; a number never has more digits than the disc's.
+void write_names(const Tables& t) {
+    const MesEntry& d = g_dic[kMetalDic];
+    const bool loaded = d.info && d.codes && d.count > kMetalCount && d.id == name2id(kMetalDicName);
+    for (size_t i = 0; i < g_metals.size() && i < t.metals.size(); ++i) {
+        const Number& n = g_metals[i];
+        const s32 want = t.metals[i];
+        if (n.family < 0 || (want == n.value && !g_named.count(n.id))) continue;
+        game_text::set_amount(kMetalDicName, n.id, want == n.value ? 0 : want);
+        if (want != n.value) g_named[n.id].insert(want);
+        if (!loaded) continue;
+        u8* rec = d.info + 4 * n.id;
+        const s16 first = static_cast<s16>(rd16(rec));
+        s16 count = static_cast<s16>(rd16(rec + 2));
+        u8* codes = d.codes + 2 * first;
+        s32 now = 0;
+        s32 digit = 1;
+        for (; count > 0 && digit < 100000; --count, digit *= 10) {
+            const u16 c = rd16(codes + 2 * (count - 1));
+            if (c < 0x092 || c > 0x09B) break;
+            now += (c - 0x092) * digit;
+        }
+        if (now == want) continue;
+        if (now != n.value && !g_named[n.id].count(now)) {
+            log_warn("randomizer: the name of Force Metal %d ends with %d, not %d: left as it is", n.id, now, n.value);
+            continue;
+        }
+        for (const char c : std::to_string(want)) wr16(codes + 2 * count++, static_cast<u16>(0x092 + (c - '0')));
+        wr16(rec + 2, static_cast<u16>(count));
+    }
+}
+
 void write_tables(const Tables& t) {
     for (size_t i = 0; i < g_boxes.size() && i < t.boxes.size(); ++i) mem<s32>(g_boxes[i].addr + 12) = t.boxes[i];
     for (int k = 0; k < kShopKinds; ++k)
@@ -588,14 +796,16 @@ void write_tables(const Tables& t) {
         for (u32 k = 0; k < 4; ++k)
             mem<s16>(kWeaponTable + kWeaponSize * static_cast<u32>(g_weapons[i].id) + kWeaponStat + 2 * k) =
                 t.weapons[i][k];
+    for (size_t i = 0; i < g_subs.size() && i < t.subs.size(); ++i) store(g_subs[i], t.subs[i]);
+    for (size_t i = 0; i < g_metals.size() && i < t.metals.size(); ++i) store(g_metals[i], t.metals[i]);
+    write_names(t);
 }
+
+const Options kNothing{0, false, false, false, 0, false, 0};  // the original tables
 
 void deactivate() {
     if (g_applied) {
-        Options none;
-        none.chests = none.shops = none.drops = false;
-        none.prices = 0;
-        write_tables(generate(none));
+        write_tables(generate(kNothing));
         g_applied = false;
     }
     g_active = false;
@@ -650,6 +860,9 @@ std::string options_text(const Options& o) {
     s += "\nWeapon stats: ";
     if (const int v = weapon_variance(o.weaponStats)) s += "within +-" + std::to_string(v) + " %";
     else s += o.weaponStats == kWeaponsShuffled ? "shuffled within each character's weapons" : "unchanged";
+    // (told only when they are on: the log of an older code stays what it was)
+    if (const int v = value_variance(o.subWeapons)) s += "\nSub weapon values: within +-" + std::to_string(v) + " %";
+    if (const int v = value_variance(o.forceMetals)) s += "\nForce Metal values: within +-" + std::to_string(v) + " %";
     return s + "\n";
 }
 
@@ -700,6 +913,27 @@ std::string group_text(const std::array<u8, 16>& r) {
         s += (s.empty() ? "" : ", ") + name + (count > 1 ? " x" + std::to_string(count) : std::string());
     }
     return s;
+}
+
+// The changed numbers, a line per sub weapon or Force Metal: "Micro Missile: Weapon Energy 10 -> 12, power
+// 40" (a number without an arrow stayed), a Force Metal named by its amount with both names.
+std::string numbers_text(const std::vector<Number>& list, const std::vector<s32>& now, int cat) {
+    std::string s;
+    for (size_t i = 0; i < list.size() && i < now.size(); ++i) {
+        const Number& n = list[i];
+        if (i == 0 || list[i - 1].id != n.id) {
+            const std::string name = item_name(cat << 16 | n.id);
+            const std::string was = cat == 2 ? game_text::original(0, kMetalDicName, n.id) : name;
+            s += (i ? "\n" : "") + (was == name ? name : was + " -> " + name) + ": ";
+        } else {
+            s += ", ";
+        }
+        const std::string what = n.what, over = n.divides ? "1/" : "";
+        s += what + (what.back() == '+' ? "" : " ") + over + std::to_string(n.value);
+        if (now[i] != n.value) s += " -> " + over + std::to_string(now[i]);
+        s += n.unit;
+    }
+    return s + "\n";
 }
 
 std::string spoiler_text(const Options& o, const Tables& t) {
@@ -789,6 +1023,11 @@ std::string spoiler_text(const Options& o, const Tables& t) {
             s << "\n";
         }
     }
+    if (o.subWeapons != kValuesOff)
+        s << "\n== Sub weapon values (originally -> in this game)\n" << numbers_text(g_subs, t.subs, 3);
+    if (o.forceMetals != kValuesOff)
+        s << "\n== Force Metal values (originally -> in this game; the names above are this game's)\n"
+          << numbers_text(g_metals, t.metals, 2);
     return s.str();
 }
 
@@ -831,6 +1070,14 @@ std::string tables_text(const Options& o, const Tables& t) {
                           w.stat[0], w.stat[1], w.stat[2], w.stat[3], n[0], n[1], n[2], n[3]);
             s << b;
         }
+    const auto numbers = [&](const char* kind, const std::vector<Number>& list, const std::vector<s32>& now) {
+        for (size_t i = 0; i < list.size() && i < now.size(); ++i) {
+            std::snprintf(b, sizeof(b), "%s %d %08X: %d -> %d\n", kind, list[i].id, list[i].at[0], list[i].value, now[i]);
+            s << b;
+        }
+    };
+    if (o.subWeapons != kValuesOff) numbers("sub", g_subs, t.subs);
+    if (o.forceMetals != kValuesOff) numbers("metal", g_metals, t.metals);
     return s.str();
 }
 
@@ -1024,7 +1271,9 @@ u32 option_bits(const Options& o) {
     return (o.chests ? 1u : 0u) | (o.chestsByChapter ? 2u : 0u) | (o.shops ? 4u : 0u) |
            static_cast<u32>(std::clamp(o.prices, 0, 3)) << 3 | (o.drops ? 32u : 0u) |
            static_cast<u32>(std::clamp(o.encounters, 0, 2)) << 6 |
-           static_cast<u32>(std::clamp(o.weaponStats, 0, kWeaponStatsCount - 1)) << 8;
+           static_cast<u32>(std::clamp(o.weaponStats, 0, kWeaponStatsCount - 1)) << 8 |
+           static_cast<u32>(std::clamp(o.subWeapons, 0, kValueRangeCount - 1)) << 10 |
+           static_cast<u32>(std::clamp(o.forceMetals, 0, kValueRangeCount - 1)) << 12;
 }
 u32 check_of(u64 payload) { return static_cast<u32>(fnv64(reinterpret_cast<const u8*>(&payload), 8) % 32); }
 }  // namespace
@@ -1086,7 +1335,8 @@ bool decode(const std::string& text, Options& out, std::string& error) {
         return false;
     }
     const u32 bits = static_cast<u32>(payload >> 32);
-    if ((bits & ~kOptionBits) || (bits >> 6 & 3) == 3) {
+    if ((bits & ~kOptionBits) || (bits >> 6 & 3) == 3 || (bits >> 10 & 3) >= kValueRangeCount ||
+        (bits >> 12 & 3) >= kValueRangeCount) {
         error = "This code uses options of a newer version of the randomizer.";
         return false;
     }
@@ -1099,6 +1349,8 @@ bool decode(const std::string& text, Options& out, std::string& error) {
     o.drops = (bits & 32) != 0;
     o.encounters = static_cast<int>(bits >> 6 & 3);
     o.weaponStats = static_cast<int>(bits >> 8 & 3);
+    o.subWeapons = static_cast<int>(bits >> 10 & 3);
+    o.forceMetals = static_cast<int>(bits >> 12 & 3);
     out = o;
     return true;
 }
@@ -1130,6 +1382,8 @@ Options options_from_settings() {
     o.drops = c.randomizerDrops;
     o.encounters = std::clamp(c.randomizerEncounters, 0, 2);
     o.weaponStats = std::clamp(c.randomizerWeapons, 0, kWeaponStatsCount - 1);
+    o.subWeapons = std::clamp(c.randomizerSubWeapons, 0, kValueRangeCount - 1);
+    o.forceMetals = std::clamp(c.randomizerForceMetals, 0, kValueRangeCount - 1);
     return o;
 }
 
@@ -1147,6 +1401,9 @@ void options_to_settings(const Options& o, bool testOnly) {
     put("randomizer_encounters", enc[std::clamp(o.encounters, 0, 2)]);
     static const char* const weapons[kWeaponStatsCount] = {"off", "shuffle", "25", "50"};
     put("randomizer_weapon_stats", weapons[std::clamp(o.weaponStats, 0, kWeaponStatsCount - 1)]);
+    static const char* const ranges[kValueRangeCount] = {"off", "25", "50"};
+    put("randomizer_sub_weapons", ranges[std::clamp(o.subWeapons, 0, kValueRangeCount - 1)]);
+    put("randomizer_force_metals", ranges[std::clamp(o.forceMetals, 0, kValueRangeCount - 1)]);
 }
 
 // ---------------------------------------------------------------- hooks
@@ -1176,6 +1433,8 @@ void test_codes() {
         o.drops = r.below(2);
         o.encounters = static_cast<int>(r.below(3));
         o.weaponStats = static_cast<int>(r.below(kWeaponStatsCount));
+        o.subWeapons = static_cast<int>(r.below(kValueRangeCount));
+        o.forceMetals = static_cast<int>(r.below(kValueRangeCount));
         const std::string code = encode(o);
         Options back;
         std::string error;
@@ -1206,8 +1465,19 @@ void test_codes() {
     expect(!decode("MMXCMR1-00000-00000", o, error), "too short");
     expect(!decode("MMXCMR1-00000-00000-0000", o, error), "too long");
     expect(!decode("MMXCMR1-00000-00000-00U", o, error), "a character outside the alphabet");
-    {  // an option bit this version does not know
-        for (const u32 bits : {0x400u, 0xC0u}) {  // (an eleventh bit; encounters 3)
+    // codes of 0.1.0 and 0.2.0, character for character
+    expect(encode(preset(Preset::Standard, 12345)) == "MMXCMR1-0000D-W000C-1SK", "the code of Standard");
+    {
+        Options old = preset(Preset::Standard, 12345);
+        old.weaponStats = kWeapons25;
+        expect(encode(old) == "MMXCMR1-0002D-W000C-1S9", "a code with weapon stats");
+        old.weaponStats = kWeaponsOff;
+        old.subWeapons = kValues50;
+        old.forceMetals = kValues25;
+        expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "sub weapon and Force Metal values");
+    }
+    {  // an option bit or value this version does not know
+        for (const u32 bits : {0x4000u, 0xC0u, 0xC00u, 0x3000u}) {  // (a fifteenth bit; the fourth value of an option)
             const u64 payload = static_cast<u64>(bits) << 32 | 7u;
             std::string code = kPrefix;
             for (int i = 0; i < 12; ++i) {
@@ -1323,6 +1593,100 @@ void test_weapons() {
     else log_info("randomizer: test: weapon stats: %d of %d checks passed (200 seeds x shuffle, +-25 %%, +-50 %%)", checks,
                   checks);
 }
+
+// --test-randomizer-codes, part 4: the sub weapon and Force Metal values of 200 seeds per range, both options on.
+// Every number within its range (the starting equipment: 10 percent, its Erosion never above its own) and its
+// limits, the same number in every field it stands in, the Force Metals named by theirs in order and with no
+// more digits than before; no other table changes, and neither option changes the other's. Written into
+// main.dol's tables nothing but those numbers changes, the names say them in the three languages, and
+// the originals come back byte for byte.
+void test_values() {
+    int checks = 0, failed = 0;
+    std::string firstFail;
+    const auto bytes = [](u32 base, u32 size) { return std::vector<u8>(&G<u8>(base), &G<u8>(base) + size); };
+    const u32 subBytes = kSubSize * 57u, metalBytes = kMetalSize * static_cast<u32>(kMetalCount + 1);
+    const std::vector<u8> subs = bytes(kSubTable, subBytes), metals = bytes(kMetalTable, metalBytes);
+    const auto in_range = [](const Number& n, s32 now, int variance) -> const char* {
+        const int most = n.start ? std::min(variance, kStartWeaponVariance) : variance;
+        const int own = std::abs(n.value), v = std::abs(now);
+        if ((n.value < 0) != (now < 0) || v < 1 || v > n.most || v % n.step) return "a number out of its limits";
+        if (n.noMore && v > own) return "a starting Force Metal erodes more";
+        // (half a step of rounding either way; a divisor: its neighbours would leave the range on that side)
+        if (n.divides) {
+            if (own * 200 > (2 * v + 1) * (100 + most) || own * 200 < (2 * v - 1) * (100 - most)) return "a damage out of its range";
+        } else if (std::abs(v - own) * 100 > own * most + 50 * n.step) {
+            return "a number out of its range";
+        }
+        return nullptr;
+    };
+    std::array<std::set<s32>, 2> seen;  // (the numbers do vary)
+    for (const int option : {kValues25, kValues50})
+        for (u32 seed = 1; seed <= 200; ++seed) {
+            Options o = preset(seed % 2 ? Preset::Standard : Preset::Chaos, seed);
+            o.weaponStats = static_cast<int>(seed % kWeaponStatsCount);
+            const Tables before = generate(o);
+            o.subWeapons = option;
+            const Tables onlySubs = generate(o);
+            o.forceMetals = option;
+            const Tables t = generate(o);
+            std::string why;
+            if (t.boxes != before.boxes || std::memcmp(t.shops, before.shops, sizeof(t.shops)) != 0 ||
+                t.prices != before.prices || t.drops != before.drops || t.enc != before.enc || t.weapons != before.weapons)
+                why = "another table changed";
+            if (onlySubs.metals != before.metals || onlySubs.subs != t.subs) why = "an option changes the other's table";
+            const int variance = value_variance(option);
+            const auto check = [&](const std::vector<Number>& list, const std::vector<s32>& now, const std::vector<s32>& off) {
+                std::map<int, s32> last;
+                for (size_t i = 0; i < list.size(); ++i) {
+                    if (off[i] != list[i].value) why = "changed without the option";
+                    if (const char* w = in_range(list[i], now[i], variance)) why = std::string(w) + " (id " + std::to_string(list[i].id) + ")";
+                    if (list[i].family < 0) continue;
+                    if (std::to_string(now[i]).size() > std::to_string(list[i].value).size()) why = "a name with more digits";
+                    const auto [it, first] = last.try_emplace(list[i].family, now[i]);
+                    if (!first && now[i] <= it->second) why = "Force Metals of a family out of order";
+                    it->second = now[i];
+                }
+            };
+            check(g_subs, t.subs, before.subs);
+            check(g_metals, t.metals, before.metals);
+            seen[0].insert(t.subs[1]);
+            seen[1].insert(t.metals[1]);
+            // the memory: the numbers, nothing else, and back
+            activate(o);
+            for (const auto& [list, now] : {std::pair{&g_subs, &t.subs}, std::pair{&g_metals, &t.metals}})
+                for (size_t i = 0; i < list->size(); ++i)
+                    for (const u32 a : (*list)[i].at)
+                        if (((*list)[i].wide ? mem<s32>(a) : static_cast<s32>(mem<s16>(a))) != (*now)[i]) why = "a number not written";
+            for (int lang = 0; lang < 3; ++lang)
+                for (size_t i = 0; i < g_metals.size(); ++i) {
+                    if (g_metals[i].family < 0) continue;
+                    const std::string name = game_text::entry(lang, kMetalDicName, g_metals[i].id), number = std::to_string(t.metals[i]);
+                    if (name.size() <= number.size() || name.compare(name.size() - number.size(), number.size(), number) != 0 ||
+                        std::isdigit(static_cast<unsigned char>(name[name.size() - number.size() - 1])))
+                        why = "the name \"" + name + "\" does not say " + number;
+                }
+            for (const auto& list : {&g_subs, &g_metals})  // (the prices of those tables are another option's)
+                for (const Number& n : *list) store(n, n.value);
+            for (size_t i = 0; i < g_prices.size(); ++i) mem<u32>(g_prices[i].addr) = g_prices[i].value;
+            if (bytes(kSubTable, subBytes) != subs || bytes(kMetalTable, metalBytes) != metals) why = "something else changed in memory";
+            activate(o);
+            deactivate();
+            if (bytes(kSubTable, subBytes) != subs || bytes(kMetalTable, metalBytes) != metals) why = "the originals are not back";
+            for (int lang = 0; lang < 3; ++lang)
+                for (const Number& n : g_metals)
+                    if (n.family >= 0 && game_text::entry(lang, kMetalDicName, n.id) != game_text::original(lang, kMetalDicName, n.id))
+                        why = "a name is not back";
+            ++checks;
+            if (!why.empty()) {
+                ++failed;
+                if (firstFail.empty()) firstFail = "option " + std::to_string(option) + ", seed " + std::to_string(seed) + ": " + why;
+            }
+        }
+    if (seen[0].size() < 3 || seen[1].size() < 3) ++failed, firstFail += " the numbers do not vary";
+    if (failed) log_warn("randomizer: test: sub weapon and Force Metal values: %d of %d failed, first: %s", failed, checks, firstFail.c_str());
+    else log_info("randomizer: test: sub weapon and Force Metal values: %d of %d checks passed (200 seeds x +-25 %%, +-50 %%; "
+                  "%zu and %zu numbers)", checks, checks, g_subs.size(), g_metals.size());
+}
 }  // namespace
 
 void init() {
@@ -1332,6 +1696,7 @@ void init() {
         test_codes();
         test_shops();
         test_weapons();
+        test_values();
     }
     if (!c.testRandomizerFlags.empty()) {
         Options o;
@@ -1478,9 +1843,26 @@ void encounters_loaded() {
     log_info("randomizer: battle data loaded: %d random encounter groups set", changed);
 }
 
-void boss_rush_started() {
+void names_loaded() {
+    if (g_named.empty()) return;  // (every name is the disc's)
+    write_names(g_applied ? g_tables : generate(kNothing));
+}
+
+bool boss_rush_started() {
     if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
+    const bool metals = g_active && g_options.forceMetals != kValuesOff;
     deactivate();
+    return metals;
+}
+
+bool force_metals_differ(const u8* master) {
+    read_saves();
+    Options was = kNothing, now = g_active ? g_options : kNothing;
+    std::string error;
+    if (const SaveRecord* r = find_save(fnv64(master, kMasterSize)))
+        if (!decode(r->flags, was, error)) was = kNothing;
+    if (was.forceMetals == kValuesOff && now.forceMetals == kValuesOff) return false;
+    return was.forceMetals != now.forceMetals || was.seed != now.seed;
 }
 
 bool active_drop(int id, int slot, s32& item) {
@@ -1562,7 +1944,7 @@ void draw_extras() {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("Shuffles what the treasure boxes hold, what the shops sell and for how much, what enemies "
                         "drop and which enemy groups random encounters bring; on request also the values of the "
-                        "main weapons. Key items, the radar's hidden "
+                        "main weapons, the sub weapons and the Force Metals. Key items, the radar's hidden "
                         "treasures, the viewers' collectibles, story items, the bosses' drops and the boss and "
                         "event battles stay as they are (a few scripted fights roll their enemies from the area's "
                         "random encounters, as the game does: those get the shuffled groups too).");
@@ -1583,7 +1965,8 @@ void draw_extras() {
             if (g_showSpoiler) g_spoilerView = spoiler_text(g_options, g_tables);
         }
         tip("Everything this game's randomizer changed: where every item went, the shops with their prices, the "
-            "enemy drops, the encounter groups and the weapon stats. Also in save/randomizer/<flags>.txt.");
+            "enemy drops, the encounter groups, the weapon stats and the values of the sub weapons and Force "
+            "Metals (old -> new). Also in save/randomizer/<flags>.txt.");
         if (g_showSpoiler) {
             ImGui::TextDisabled("Spoiler log (save/randomizer/%s.txt):", active_flags().c_str());
             ImGui::InputTextMultiline("##rspoiler", g_spoilerView.data(), g_spoilerView.size() + 1,
@@ -1655,6 +2038,25 @@ void draw_extras() {
         static const char* const weaponItems[] = {"Unchanged", "Shuffled per character", "+-25 %", "+-50 %"};
         if (combo("##rweapons", c.randomizerWeapons, weaponItems, kWeaponStatsCount, weaponTip))
             settings::changed("randomizer_weapon_stats");
+        static const char* const rangeItems[] = {"Unchanged", "+-25 %", "+-50 %"};
+        const char* subTip = "The numbers of the 43 sub weapons: Weapon Energy cost, power, hit ratio and amounts, each "
+                             "by itself within this many percent (a cost stays between 1 and 100). The descriptions "
+                             "tell the new numbers. The sub weapons the characters start with change by at most 10 %. "
+                             "Kind, element, target, hits, status effects and prices stay, and so do the few amounts "
+                             "that are no number of the table (Get Zenny +, Get EXP +, Get FME +, the absorbers). Part "
+                             "of no preset.";
+        row("Sub weapon values", subTip);
+        if (combo("##rsubweapons", c.randomizerSubWeapons, rangeItems, kValueRangeCount, subTip))
+            settings::changed("randomizer_sub_weapons");
+        const char* metalTip = "The Erosion and the amounts of the Force Metals, each by itself within this many "
+                               "percent. The descriptions tell the new numbers, and a Force Metal named by its amount is "
+                               "named by the new one (Power +5 becomes Power +7; +1, +3, +5 and +10 stay in this order). "
+                               "The Force Metals the characters start with change by at most 10 % and never erode "
+                               "more. What a Force Metal does, levels, the Minus Metals, the recipes of the generator "
+                               "and the prices stay. Part of no preset.";
+        row("Force Metal values", metalTip);
+        if (combo("##rforcemetals", c.randomizerForceMetals, rangeItems, kValueRangeCount, metalTip))
+            settings::changed("randomizer_force_metals");
         const char* seedTip = "A number or any text (up to 60 characters). Empty: a new seed for every new game. The "
                               "same seed and options give the same game.";
         row("Seed", seedTip);
@@ -1717,6 +2119,8 @@ void test_ui(int step) {
     custom.drops = false;
     custom.encounters = 2;
     custom.weaponStats = kWeapons25;
+    custom.subWeapons = kValues50;
+    custom.forceMetals = kValues25;
     switch (step) {
     case 0:  // Standard
         settings::apply("randomizer", "1");
@@ -1728,7 +2132,7 @@ void test_ui(int step) {
         log_info("randomizer: test: ui: preset Chaos: %s (preset %d)", encode(options_from_settings()).c_str(),
                  preset_of(options_from_settings()));
         break;
-    case 2:  // custom: Standard without drops, wide encounters, weapon stats
+    case 2:  // custom: Standard without drops, wide encounters, weapon stats, sub weapon and Force Metal values
         options_to_settings(custom, true);
         log_info("randomizer: test: ui: custom options: %s (preset %d: custom)", encode(options_from_settings()).c_str(),
                  preset_of(options_from_settings()));
@@ -1772,7 +2176,8 @@ void test_ui(int step) {
 
 void reset_settings() {
     for (const char* key : {"randomizer", "randomizer_seed", "randomizer_chests", "randomizer_shops", "randomizer_prices",
-                            "randomizer_drops", "randomizer_encounters", "randomizer_weapon_stats"})
+                            "randomizer_drops", "randomizer_encounters", "randomizer_weapon_stats",
+                            "randomizer_sub_weapons", "randomizer_force_metals"})
         settings::reset(key);
 }
 

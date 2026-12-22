@@ -52,10 +52,10 @@ const char* const kDicNames[kDicCount] = {"namenemy", "namstage", "nammap",  "na
 
 struct Names {
     bool loaded = false;
-    std::vector<std::string> dic[kDicCount];
+    const std::vector<std::string>* dic[kDicCount] = {};  // (game_text's own: the randomizer renames Force Metals)
     const std::string& get(Dic d, int i) const {
         static const std::string none;
-        return i >= 0 && i < static_cast<int>(dic[d].size()) ? dic[d][i] : none;
+        return dic[d] && i >= 0 && i < static_cast<int>(dic[d]->size()) ? (*dic[d])[static_cast<size_t>(i)] : none;
     }
 };
 Names g_names[3];  // English, French, German: common{E,F,G}.arc
@@ -76,7 +76,7 @@ const char* const kChapterTitles[3][10] = {
      "Die ultimative Waffe", "Duell der Giganten", "Im Namen der GERECHTIGKEIT"},
 };
 
-// The dictionaries of common{E,F,G}.arc (game_text.h, which reads each archive once), copied once
+// The dictionaries of common{E,F,G}.arc (game_text.h, which reads each archive once), looked up once
 // per language.
 const Names& names_for(int lang) {
     Names& n = g_names[lang];
@@ -84,8 +84,8 @@ const Names& names_for(int lang) {
         n.loaded = true;  // (once: a missing file is not read again every sample)
         bool all = true;
         for (int d = 0; d < kDicCount; ++d) {
-            n.dic[d] = game_text::dictionary(lang, kDicNames[d]);
-            all = all && !n.dic[d].empty();
+            n.dic[d] = &game_text::dictionary(lang, kDicNames[d]);
+            all = all && !n.dic[d]->empty();
         }
         if (!all)
             log_warn("discord: the names of language %d could not be read; the presence shows no area names", lang);

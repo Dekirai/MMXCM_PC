@@ -3,7 +3,8 @@
 // Listed in the book only while the game in play is randomized (randomizer::active: a new game with
 // the randomizer on, or a save of such a game loaded). It shows what the randomized game was started
 // with, in the game's font and language, and nothing of what the tables changed: the flags (the code
-// that starts the same game again), the seed and preset, each option, and how many of the shuffled
+// that starts the same game again), the seed and preset, each option (sub weapons and Force Metals share
+// the last bar) and, in the bottom line, how many of the shuffled
 // treasure boxes are open. The spoiler log (save/randomizer/<flags>.txt, the F1 Extras tab) tells it
 // all; this page tells only what the player already found, and only when asked: X asks "Show
 // spoilers?" ({A} yes, {X} or anything else no), and the spoiler view lists the treasure boxes the
@@ -92,11 +93,11 @@ const PortText kOptNames[8] = {
     {{"Enemy drops", "Butin ennemi", "Gegner-Beute"}, 210},
     {{"Random battles", "Combats aléatoires", "Zufallskämpfe"}, 210},
     {{"Weapon stats", "Stats des armes", "Waffenwerte"}, 210},
-    {{"Boxes opened", "Coffres ouverts", "Geöffnete Kisten"}, 210},
+    {{"Sub Weapons", "Sous-armes", "Sub-Waffen"}, 150},
 };
-const PortText kHintSpoilers{{"{X}: Spoilers (boxes opened)", "{X} : Spoilers (coffres ouverts)",
-                              "{X}: Spoiler (geöffnete Kisten)"},
-                             592};
+// The last bar's right part (a little wider: the French name).
+const PortText kForceMetals{{"Force Metals", "Métaux de force", "Kraftmetalle"}, 182};
+constexpr s16 kSubRight = 296, kMetalX = 312;
 const PortText kAsk{{"Show spoilers? {A}: Yes  {X}: No", "Afficher les spoilers ? {A} : Oui  {X} : Non",
                      "Spoiler anzeigen? {A}: Ja  {X}: Nein"},
                     592};
@@ -109,7 +110,7 @@ bool g_asking = false;    // "Show spoilers?" waits for an answer
 bool g_spoilers = false;  // the spoiler view is open (closed when the page is left)
 int g_cur = 0, g_top = 0;
 u32 g_lastFrame = 0;      // the last frame the page ran
-PortLine g_value[8], g_found[kRows], g_original[kRows], g_place, g_countLine;
+PortLine g_value[8], g_metals, g_found[kRows], g_original[kRows], g_place, g_countLine;
 
 std::string percent(int n) { return "+/- " + std::to_string(n) + " %"; }
 
@@ -153,13 +154,11 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
         if (o.weaponStats == randomizer::kWeaponsShuffled)
             return pick("Shuffled per character", "Mélangées par personnage", "Gemischt je Figur");
         return percent(randomizer::weapon_variance(o.weaponStats));
-    case 7: {
-        const int total = randomizer::boxes_shuffled();
-        if (total <= 0) {
-            color = 7;
-            return "-";
-        }
-        return std::to_string(randomizer::boxes_opened().size()) + " / " + std::to_string(total);
+    case 7:
+    case 8: {
+        const int range = randomizer::value_variance(row == 7 ? o.subWeapons : o.forceMetals);
+        if (range <= 0) break;
+        return percent(range);
     }
     default: break;
     }
@@ -167,9 +166,23 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
     return unchanged;
 }
 
+// The last bar: the sub weapons on the left, the Force Metals on the right.
+void draw_values_bar(s16 dx, const randomizer::Options& o) {
+    const s16 ty = text_y(7);
+    const auto part = [&](s16 x, s16 right, const PortText& name, int row, PortLine& value) {
+        disp_port_text(static_cast<s16>(x + dx), ty, name, 1);
+        s16 color = 0;
+        value.set(option_value(row, o, color));
+        draw_fit(static_cast<s16>(right + dx), ty, value, color, right - x - port_text_width(name) - 8,
+                 TextAlign::kRight, "a value");
+    };
+    part(kNameX, kSubRight, kOptNames[7], 7, g_value[7]);
+    part(kMetalX, kRight, kForceMetals, 8, g_metals);
+}
+
 void draw_summary(s16 dx) {
     const randomizer::Options& o = randomizer::active_options();
-    for (int row = 0; row < 8; ++row) {
+    for (int row = 0; row < 7; ++row) {
         const s16 ty = text_y(row);
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kOptNames[row], 1);
         s16 color = 0;
@@ -177,8 +190,18 @@ void draw_summary(s16 dx) {
         const s32 room = kRight - std::max<s32>(kValueLeft, kNameX + port_text_width(kOptNames[row]) + 16);
         draw_fit(static_cast<s16>(kRight + dx), ty, g_value[row], color, room, TextAlign::kRight, "a value");
     }
-    if (g_asking) disp_port_text(24, kNoteY, kAsk, 1);
-    else if (randomizer::boxes_shuffled() > 0) disp_port_text(24, kNoteY, kHintSpoilers);
+    draw_values_bar(dx, o);
+    if (g_asking) {
+        disp_port_text(24, kNoteY, kAsk, 1);
+    } else if (const int total = randomizer::boxes_shuffled(); total > 0) {
+        char hint[96];
+        std::snprintf(hint, sizeof(hint),
+                      pick("{X}: Spoilers (boxes opened: %d / %d)", "{X} : Spoilers (coffres ouverts : %d / %d)",
+                           "{X}: Spoiler (geöffnete Kisten: %d / %d)"),
+                      static_cast<int>(randomizer::boxes_opened().size()), total);
+        g_countLine.set(hint);
+        draw_fit(24, kNoteY, g_countLine, 0, 592, TextAlign::kLeft, "the spoiler line");
+    }
 }
 
 void draw_spoilers(u8* w, s16 dx) {
