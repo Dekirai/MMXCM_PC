@@ -19,7 +19,9 @@
 // - The shops: shop_buy_menu's A on an article gets the buzzer, as without the zenny, and so does
 //   shop_trade_menu's (the weapon trade-in costs zenny). Selling stays.
 // - pl_add: right before pl_status_set, a joining character's Force Metals go back to the stock (as
-//   pl_del and the Force Metal page take them off), so nobody joins with one on.
+//   pl_del and the Force Metal page take them off), so nobody joins with one on; the maximum of the
+//   life energy, which a character of a New Game+ brings along with their bonus, loses it, and pl_add
+//   then fills the life energy up to it.
 #include "game/battle/battle.h"
 
 #include "common/log.h"
@@ -135,8 +137,10 @@ bool challenge_blocks_purchase() { return refused(challenge::kNoShopping, "a pur
 
 void challenge_on_join(s32 id) {
     if (id < 0 || id >= 16 || !challenge::blocks(challenge::kNoForceMetals)) return;
-    if (const int n = strip_force_metals(id))
-        log_info("challenge: character %d joined: %d Force Metal(s) back to the stock (no Force Metals)", id, n);
+    const int n = strip_force_metals(id);
+    if (!n) return;
+    mem<s32>(kStatusBlocks + kBlockSize * static_cast<u32>(id) + 20) = get_pl_max_le(id, -1, -1, -1, -1);
+    log_info("challenge: character %d joined: %d Force Metal(s) back to the stock (no Force Metals)", id, n);
 }
 
 void challenge_party_start() {
