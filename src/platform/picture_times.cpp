@@ -35,9 +35,10 @@ void PictureTimes::game_frame(double cost, double field) {
         if (m_frame > 0 && m_frameAge <= 30) {
             m_frame += (cost - m_frame) / 4;
         } else {
-            m_askAgain = std::abs(cost - m_frame) > 2 ? kAskAgain : std::min(2 * m_askAgain, 16 * kAskAgain);
+            m_askAgain = std::abs(cost - m_frame) > 2 ? kAskAgain : 2 * kAskAgain;
             m_frame = cost;
         }
+        m_measured = m_frame;
         m_frameAge = 0;
         computed += cost;
         return;
@@ -50,8 +51,10 @@ void PictureTimes::game_frame(double cost, double field) {
     m_steady += (std::min(over, m_hidden) - m_steady) / 8;
     const bool waits = over > 2 && m_steady > (longest > 2 ? 1 : 2);
     // (every frame is shown: is it still the time of one alone? Soon when the frames take longer now: a wait
-    // or a slower scene)
-    leaveOut = m_frame <= 0 || m_frameAge > (!waits ? m_askAgain : longest > 2 ? kAskAgain : 30);
+    // or a slower scene. The frames after a heavy scene ends may take as long as before, with a wait for the
+    // display in place of the work: only a new measurement tells)
+    const int askAgain = std::abs(m_frame - m_measured) > 1 ? kAskAgain : m_askAgain;
+    leaveOut = m_frame <= 0 || m_frameAge > (!waits ? askAgain : longest > 2 ? kAskAgain : 30);
     if (waits && !leaveOut) {
         const double hidden = std::min(over, m_hidden);
         shownAt += hidden;

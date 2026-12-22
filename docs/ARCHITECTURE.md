@@ -1024,8 +1024,9 @@ shader) and on average over the last pictures (`m_steady`: with VSync off, frame
 times that go up and down by 2 or 3 ms looked like waits, and a slow PC showed
 50 pictures a second instead of 60); while every frame is shown, a picture is
 left out now and then to know that time (`leaveOut`: at first, half a second
-after the frames get slower, else every 4 seconds and more rarely while nothing
-changes). A game that is
+after the frames get slower, else every 4 seconds, or 8 while nothing changes:
+when a heavy scene ends, a hidden wait takes the place of its work, and only
+this shows it). A game that is
 late all the same (`leave_out`: the wait for one more picture could take it
 past the 4 fields) weighs each picture (`another_frame_pays`): a picture waits
 for whole refreshes of the display, so another frame before it pays only when

@@ -44,7 +44,7 @@ private:
     double m_frame = 0;     // the time of a frame that follows no picture, smoothed (0: not known)
     int m_frameAge = 0;     // ... and the frames since it was measured
     static constexpr int kAskAgain = 240;
-    int m_askAgain = kAskAgain;  // ... after which it is measured again (doubled while it stays the same)
+    int m_askAgain = kAskAgain;  // ... after which it is measured again (doubled once while it stays the same)
     int m_quicker = 0;      // the frames in a row after a picture that were quicker than m_frame
     double m_drawing = 0;   // the time a picture takes before its swap, smoothed
     double m_hidden = 0;    // the time the frame after the last picture took longer than m_frame
@@ -69,4 +69,5 @@ private:
     double m_rateFrames = 0, m_rateTime = 0, m_rateAt = 0;
     int m_rateCount = 0;    // the game's frames up to the last picture since m_rateAt
     double m_steady = 0;    // m_hidden, smoothed, with the quicker frames counted against it
+    double m_measured = 0;  // m_frame as last measured (it also follows the frames after pictures)
 };
