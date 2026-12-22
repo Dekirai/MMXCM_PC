@@ -376,7 +376,7 @@ void draw_tab() {
         if (any)
             ImGui::TextDisabled("The times count the game's own clock: they stop while the game is paused, in this "
                                 "menu and in photo mode, and run faster with fast-forward or a battle speed above "
-                                "100 %%. When a time is over, the units come back the next time you open the dispatch "
+                                "1x. When a time is over, the units come back the next time you open the dispatch "
                                 "menu at the Hunter Base.");
     }
     ImGui::PopTextWrapPos();

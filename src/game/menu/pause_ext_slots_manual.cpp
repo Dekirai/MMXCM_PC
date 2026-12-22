@@ -154,8 +154,9 @@ s32 text_width(const std::string& s, s32 size) {
 std::string fit(std::string s, s32 room, s32 size) {
     if (text_width(s, size) <= room) return s;
     while (!s.empty()) {
-        do s.pop_back();
-        while (!s.empty() && (static_cast<unsigned char>(s.back()) & 0xC0) == 0x80);
+        // (a whole letter: its continuation bytes, then its first byte)
+        while (s.size() > 1 && (static_cast<unsigned char>(s.back()) & 0xC0) == 0x80) s.pop_back();
+        s.pop_back();
         while (!s.empty() && s.back() == ' ') s.pop_back();
         if (text_width(s + "...", size) <= room) return s + "...";
     }

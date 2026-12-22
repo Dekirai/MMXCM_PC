@@ -1186,7 +1186,7 @@ destinations with the game's own names:
 The times count the game's own clock, the play time of its pause menu (60
 counts a second): they stop while the game is paused (the pause key, the
 settings menu, photo mode, the window in the background) and run faster
-with fast-forward or a `battle_speed` above 100 % in battles. They go with
+with fast-forward or a `battle_speed` above 1x in battles. They go with
 every save and load as the game's own state does. A short notice at the
 bottom left says when a dispatch's time is over while you play
 (`dispatch_notify`, on by default, shown even with `notifications=0`). The
