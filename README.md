@@ -269,10 +269,15 @@ while the in-between motion grows back (7/8 of the speed on average over a
 frame), so the picture never goes backwards and moves no less smoothly
 than without the option. The menu's "Action Triggers"
 row under Frame interpolation (`frame_interpolation_timed_inputs`, `off` by
-default) set to On keeps them on there too. An
+default) set to On keeps them on there too. With VSync each refresh of the
+display gets its own picture, spaced evenly in the game's time, as long as the
+PC computes a game frame and a picture within one refresh (6.9 ms at 144 Hz,
+8.3 ms at 120 Hz). On a slower PC, without VSync and with a rate below the
+display's the pictures go by the game's clock: an
 in-between picture that would still be drawn or shown when the game's next
 frame is due is left out (with VSync one refresh of the display is kept free
-for it), so the game keeps its own pace. On a 60 Hz display (`auto` with
+for it), so the game keeps its own pace, but with VSync only about every second
+refresh shows a new picture then. On a 60 Hz display (`auto` with
 VSync, or a rate at or below the game's) the option shows nothing more than
 the game's frames. The frame rate display adds the pictures shown a second.
 
@@ -1897,7 +1902,9 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-widescreen F[:SHAPE]` | switch native widescreen on (16:9; off with `--widescreen`), or to SHAPE (`0`, `16:9`, `21:9`, `32:9`, `auto`), after frame F (the live change of the settings menu) |
 | `--frame-interp RATE` | test switch: `frame_interpolation=1` with `frame_interpolation_rate=RATE` (`auto`, `120`, `144`, `240`) in an automated run (paced runs only: not with `--turbo`); every 2 seconds `mmxcm.log` gives the game frames and the pictures shown a second, the in-between ones, the time a game frame and an in-between picture took and the gaps between two pictures (`frame interpolation:`) |
 | `--interp-shots F0:F1:K` | test switch: for each game frame F of F0..F1 the K - 1 in-between pictures before it (`shots/ip_<F-1>_<k>.png`, k / K of the way from frame F-1 to F; the frame's own picture where the two cannot be blended, as the window shows it) and the frame itself (`shots/ip_<F>_0.png`), with the frame's interpolation counts in `mmxcm.log` (`interp frame F:` draws found, jumped, blended, camera turn and move, cut, movie...); K = 1: the counts only. Works in any run, `--turbo` too, and does not change the game's frames (without MSAA bit for bit; with MSAA single pixels by 1, as between two runs without it) |
-| `--interp-log FILE` | test switch: every picture shown with frame interpolation as CSV (time in ms, frame, blend position, in-between or not, the time on the game frames' time line the picture shows in ms; while it is off for now, such as in the timed presses of an Action Trigger, the frames shown at once with blend position 1) |
+| `--interp-log FILE` | test switch: every picture shown with frame interpolation as CSV (time in ms, frame, blend position, in-between or not, the time on the game frames' time line the picture shows in ms, when its swap started, when it is on the display (`--test-swap-block`; else the end of the swap) and when the controller was read for it; while it is off for now, such as in the timed presses of an Action Trigger, the frames shown at once with blend position 1), and every game frame in `FILE.frames.csv` (when it was due, let go and done, when the controller was read for it, the thread's CPU time, the sound output's counts); both are written when the run ends |
+| `--interp-clock` | test switch: with VSync, too, frame interpolation's pictures go by the game's clock instead of the display's refreshes, for comparisons |
+| `--test-vsync N` | test switch: `vsync=N` in an automated run (which has none otherwise; a hidden window waits for the display as well) |
 | `--interp-timed-inputs off\|on` | test switch: `frame_interpolation_timed_inputs` for this run; `mmxcm.log` names the frames where frame interpolation stops and resumes around the timed presses (`off for now (an Action Trigger or a Final Strike reads timed presses) at frame N`, `on ... (timed presses over) at frame N`) |
 | `--perf-log FILE` | test switch: one CSV row per game frame with the time of its phases (task loop, draw commands and GX backend, display copy, alarms and sound, `host_frame`, in-between pictures, waiting) and of the GX backend's parts (shader lookup, uniforms, texture checks, vertex upload, draw calls, EFB copies, Z peeks, frame interpolation's record, the end of its frame and the wait for its matching thread (`match_wait`), replays, present, overlay, swap) in ms, and counters (draws, vertices, programs, texture checks...), for the game's frame and its in-between pictures |
 | `--perf-sample FILE` | test switch: a sampling profile of the main thread (about 1000 samples a second): functions by exclusive and inclusive samples and the time in libraries and the driver by caller, overall and per phase (needs `MMXCM_PC.pdb` beside the executable) |

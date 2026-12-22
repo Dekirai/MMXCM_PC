@@ -29,6 +29,10 @@ src/platform   native platform layer
   game_state.cpp what the game shows (battle_speed's battle state), read only
   party_options.cpp Spider after chapter 6, fighters in battle (Party options)
   picture_times.cpp what pictures and game frames cost (battle_speed's pacing)
+  refresh_pacing.cpp frame interpolation with VSync: a picture for each refresh
+  refresh_clock.cpp when the display's next refreshes come, by the ends of the waits
+  picture_log.cpp   --interp-log: every picture and game frame of a run as CSV
+  test_display.cpp  --test-swap-block: a simulated display for hidden runs
   movie.cpp      THP movie player (jpeg.cpp: THP's JPEG frames)
   disc_image.cpp first-run extraction of the user's disc image; disc_reader.h
                  reads plain, RVZ/WIA (disc_wia.cpp), GCZ and CISO images
@@ -799,8 +803,38 @@ time, shows the frame before it (blend position below 0). With longer frames
 helps while frames stay well under a picture period (at 144 pictures a
 second, 6.9 ms with the picture): on a busy PC it rarely applies (in one run
 under load 18 of 1801 pictures showed a frame let go early), and its gain on
-a quiet PC is not measured on its own; pictures that keep their times
-whatever a frame takes need the drawing on a thread of its own.
+a quiet PC is not measured on its own.
+
+With pictures that wait for the display (VSync, set here or forced in the
+driver) the clock is the wrong guide: a refresh had to be kept free before each
+game frame, so at 144 Hz about 64 pictures a second were shown and 56 % of the
+refreshes repeated one. There `RefreshPacing` (`refresh_pacing.cpp`) shows one
+picture for each refresh, still from the one thread. The ends of the waits tell
+when the refreshes are (`RefreshClock`; for drivers that return from the swap at
+once and wait in the drawing after it, `finish_swap` waits for a fence instead),
+so the refresh the next swap waits for is known, its picture shows the game's
+time half a refresh before it, and the game is let go right after the last
+picture that does not need the next frame, up to about one and a half refreshes
+before its time (its clock stays as scheduled). A game frame then falls between
+two refreshes and must fit there with the first picture after it. A wait's end
+that comes late (Windows wakes the thread up to some ms after the refresh) must
+not move the clock: whole refreshes are counted down, a refresh counted as
+missed is taken back when the next wait ends as if none was, the phase follows
+only ends near a refresh (or three in a row that agree on another one), the
+step stays within 2 % of the mode's, and no picture shows an earlier time than
+the one before it.
+It gives up, and the clock paces the pictures as above, when the median of the
+last game frames and a picture do not fit into a refresh, when more than about
+30 % of the pictures miss theirs, when the game stays behind its schedule, or
+when the pictures turn out not to wait (VSync off, a covered window); it tries
+again after 5 seconds, then 10, then every 15. It is not used with a
+`frame_interpolation_rate` below the display's rate, and starts anew after the
+menu, fast-forward and loading. `--interp-clock` switches it off for
+comparisons. A present thread with a GL context of its own was built and
+measured as well: as even on this PC, but with about 46 % more CPU time, no
+newer input, and a picture rate that ran away without VSync; its one advantage
+is a slow PC (8 ms a frame: still every refresh), so it was not taken.
+
 A frame that cannot be blended is shown at once and held; retraces without a
 new frame after it (the game loading or waiting for the disc) show the
 display copy again at the present clock, so the overlay's messages, the
@@ -1043,7 +1077,7 @@ pictures at once and displays with a variable refresh rate (a picture then
 waits only when it comes too soon), a display that runs slower than its mode
 says, and a graphics card that falls behind and makes a picture wait for all
 the frames before it. In-between pictures of frame interpolation follow the
-same rules, and fast-forward does under a driver that forces VSync.
+same rules while the game's clock paces them (`RefreshPacing` does not need them), and fast-forward does under a driver that forces VSync.
 `--test-swap-block` simulates all of these (59.94 to 60.02 Hz at 2x: 1.0x to
 1.2x before, 2.0x now; 3x likewise). `log_slow_stretch` names 120 battle frames
 below 85 % of the speed in the log with the waits, the computing time and the
@@ -3623,8 +3657,9 @@ screenshots and audio of fixed scripts before and after a change is the
 regression test. `--interp-shots F0:F1:K` writes frame interpolation's
 in-between pictures of frames F0..F1 with each frame's counts,
 `--frame-interp RATE` turns it on in a paced automated run (the shown rate in
-the log), `--interp-log FILE` writes every picture shown, `--test-ff F0:F1`
-holds fast-forward.
+the log), `--interp-log FILE` writes every picture shown and every game frame,
+`--test-vsync 1` or `--test-swap-block HZ:0:2` makes them wait for the display,
+`--test-ff F0:F1` holds fast-forward.
 
 Profiling (`platform/perf.h`, off unless asked for: each hook is one test of
 a flag): `--perf-log FILE` writes one CSV row per game frame with its phases

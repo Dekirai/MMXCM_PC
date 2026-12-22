@@ -272,7 +272,8 @@ void draw_display() {
     if (c.frameInterpolation) {
         const float hz = current && current->refresh_rate > 0.0f ? current->refresh_rate : 60.0f;
         const char* rateTip = "The most pictures a second frame interpolation shows. Auto: the display's refresh rate. "
-                              "With VSync on it never shows more than the display does; with VSync off a fixed rate "
+                              "With VSync on it never shows more than the display does, and on a PC that is fast "
+                              "enough every refresh gets its own picture; with VSync off a fixed rate "
                               "above the display's tears like any picture without VSync.";
         row("Interpolation rate", rateTip);
         static const int kRates[] = {0, 120, 144, 240};
