@@ -851,7 +851,8 @@ and starts the boss rush (`boss_rush_party`, `boss_rush_heal`) with its best
 times and New Game+ from a cleared game, and sets up the randomizer for the
 next new game (`randomizer`, `randomizer_seed`, `randomizer_chests`,
 `randomizer_shops`, `randomizer_prices`, `randomizer_drops`,
-`randomizer_encounters`, `randomizer_weapon_stats`); see below.
+`randomizer_encounters`, `randomizer_weapon_stats`, `randomizer_sub_weapons`,
+`randomizer_force_metals`); see below.
 
 The Game tab shows the state of the running game: the Mettaur dispatches
 with the time each one has left (`dispatch_names`, `dispatch_notify`); see
@@ -1145,8 +1146,9 @@ selecting it shows what the game's enemy table holds for it:
   takes as much for a lower one, or immune;
 - its two drops with their chances (rolled after a won battle, only while
   you carry fewer than 9 of the item; each "Good Luck" Force Metal worn in
-  the party adds 3 %, not to a 1 % chance) and the two items Marino's "I'll
-  Take That!" or the sub weapon "Item Capture" can steal;
+  the party adds 3 %, or what a game with randomized Force Metal values made
+  of it, not to a 1 % chance) and the two items Marino's "I'll Take That!"
+  or the sub weapon "Item Capture" can steal;
 - where you met it first (the area, or "in a boss rush") and when.
 
 Bosses (the table's own Boss kind, and the boss of every event battle) are
@@ -1302,7 +1304,9 @@ game:
     Force Metal too heavy for a character's starting level would hurt that
     character in every battle (Force Metal Hazard), so it waits in the
     stock, the heaviest first until the rest is borne. A weapon too heavy
-    for that level only slows: the speed is 0 at worst, never less.
+    for that level only slows: the speed is 0 at worst, never less. The
+    same goes for Force Metals carried into a game whose Force Metal
+    values differ (Randomizer, below).
   - Items and Sub Tanks (with their energy).
   - Money: zenny, Force Metal Energy and the vending machine tokens.
   - Data library: its entries of weapons and Force Metals. Without it only
@@ -1337,8 +1341,8 @@ game:
 The Extras tab's Randomizer section shuffles a new game: what the treasure
 boxes hold, what the shops sell and for how much, what enemies drop and
 which enemy groups the random encounters bring, and on request the values
-of the main weapons. Nothing on the disc
-changes; the tables are changed in memory only.
+of the main weapons, the sub weapons and the Force Metals. Nothing on the
+disc changes; the tables are changed in memory only.
 
 **When it applies.** The options are for the next new game: New Game or
 New Game+ from the title (and the debug stage select's start). A game in
@@ -1395,6 +1399,46 @@ randomized, flags ..." or "not randomized").
   values; the descriptions of Spider's cards never tell their speed, as in
   the original game (the pages count it in). A weapon that weighs more than
   its character's speed makes the speed 0, never less.
+- Sub weapon values (`randomizer_sub_weapons`: `off`, `25`, `50`; off by
+  default and part of no preset): the numbers of the 43 sub weapons, each
+  by itself within +- that many percent: the Weapon Energy cost (1 to 100
+  at most, what a character can have; the Generator stays free), the power,
+  the hit ratio of the missiles and tomahawks that change it, by how much
+  the Rust, Drill, Melt and Slime Missile lower an ability, the Weapon
+  Energy the Generator and the Energy Field give, and which part of the
+  attacker's life energy the Stamina and Vitality Missiles take. What a
+  character starts with changes by at most 10 %. Number of shots, target,
+  element, status effects and price stay, and so do three amounts: the
+  10 % of Get Zenny +, Get EXP + and Get FME + (written out in the
+  description), the 25 % of the absorbers (a level, no number) and the
+  Vengeful Counter's strike (told nowhere).
+- Force Metal values (`randomizer_force_metals`: `off`, `25`, `50`; off by
+  default and part of no preset): the Erosion and the amount of the Force
+  Metals, each by itself within +- that many percent. A Force Metal named
+  by its amount is named by the new one, in every language and everywhere:
+  "Power +5" becomes "Power +6". Each kind stays in order (the smallest
+  Power is still the weakest, the largest the strongest), maximum LE comes
+  in tens, and no Erosion falls to 0. The ones a character starts with
+  change by at most 10 % and never erode more, so nobody starts in a Force
+  Metal Hazard. Small numbers have little room, because only whole numbers
+  within the percentage count (for the sub weapons too): +1 stays +1, and at
+  +-25 % +3 stays +3. Unchanged: what is a yes or no or a level (elements,
+  status protection: only their Erosion varies), Minus Metal 10 and 20
+  (their German description leaves the number out), the SFM fragments, and
+  amounts written out in a description (Auto Sub Tank, ZERO Shift, Massimo
+  Plus). The recipes keep
+  their ingredients, level and Force Metal Energy: the generator makes the
+  same Force Metals, with this game's names and values. Force Metals
+  carried into a game with other values (New Game+), or into a boss rush,
+  count with that game's values: the maximum LE follows, and what a
+  character can no longer bear waits in the stock (in a boss rush only for
+  the rush).
+
+  Neither of the two can be shuffled: sub weapons differ in what they do
+  and in which numbers they have at all, and Force Metals are what their
+  number says, so a shuffle would only swap names, against the prices and
+  recipes. The menus, comparisons, descriptions, shops, the generator and
+  the battle's buttons all show the changed values.
 
 **What never changes:** key items (cards, keys, armour parts, the radar),
 the GBA radar's hidden treasures, the figure and file collectibles, the
@@ -1413,7 +1457,8 @@ shuffled groups too.)
   within their chapter, shops, prices +-10 %, enemy drops, encounter groups
   within their chapter) or Chaos (boxes from anywhere, shops, prices
   +-50 %, enemy drops, encounter groups wide); changing an option shows
-  Custom. No preset changes the weapon stats.
+  Custom. No preset changes the values of weapons, sub weapons or Force
+  Metals.
 - Seed (`randomizer_seed`): a number or any text; empty picks a new seed
   for every new game. The same seed and options give the same game.
 
@@ -1421,9 +1466,10 @@ shuffled groups too.)
 `MMXCMR1-0000D-W000C-1SK` (Standard, seed 12345). Copy puts it on the
 clipboard; whoever gets it presses Paste (or types it into the field and
 presses Use) and starts a new game: the same seed and options give the
-same boxes, shops, prices, drops, encounter groups and weapon stats. The
-codes of version 0.1.0 still give exactly the same game; a code with
-weapon stats is refused by 0.1.0 as one of a newer version. Letters may be
+same boxes, shops, prices, drops, encounter groups and values. The codes of
+versions 0.1.0 and 0.2.0 still give exactly the same game; a code with
+weapon stats is refused by 0.1.0, one with sub weapon or Force Metal values
+also by 0.2.0, as one of a newer version. Letters may be
 lower case, spaces may stand for the dashes, and O, I and L are read as 0, 1
 and 1; a mistyped code is refused. "Copy its flags" under "This game" copies
 the code of the game in play.
@@ -1432,8 +1478,9 @@ the code of the game in play.
 to `save\randomizer\<flags>.txt` (such as `MMXCMR1-0000D-W000C-1SK.txt`,
 so the same seed with other options has a log of its own): every box,
 shop (with its prices), enemy drop, encounter group and changed weapon,
-with what was there in the original game. "Show spoiler log" shows the one of the game
-in play in the section; loading a randomized save writes its log again
+sub weapon and Force Metal, with what was there in the original game (the
+log names a Force Metal as this game does, "Power +5 -> Power +6").
+"Show spoiler log" shows the one of the game in play in the section; loading a randomized save writes its log again
 when the file is missing. `save\randomizer\saves.txt` remembers which
 saves belong to a randomized game: a line per place (quick save,
 autosave, each memory card slot) with the contents of the save there and
@@ -1893,7 +1940,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), `extras_ngplus.png` (the New Game+ section), `extras_randomizer.png` (the randomizer), then it closes |
 | `--randomizer CODE` | test switch: the next new game of this run (also the debug stage select's start, `--boot 1`) is randomized with this code, or with the Standard options and a plain seed (`--randomizer 12345`) |
 | `--randomizer-tables FILE` | test switch: writes the tables of the randomizer options (with `--randomizer`) as numbers to FILE at start: two runs of one code write the same file |
-| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) and of the weapon stats of 200 seeds per option (every value within its range, no value lost in the shuffle, the starting weapons, no other table changed) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`, `randomizer: test: weapon stats:`) |
+| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) and of the weapon stats of 200 seeds per option (every value within its range, no value lost in the shuffle, the starting weapons, no other table changed) and of the sub weapon and Force Metal values of 200 seeds per range (ranges and limits, the starting equipment, the names in three languages, nothing else changed in memory, the originals back) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`, `randomizer: test: weapon stats:`, `randomizer: test: sub weapon and Force Metal values:`) |
 | `--test-randomizer-box F[,F...]` | test switch: after frame F the treasure boxes of the area are logged with their items and the original ones, and X stands next to the first closed box (an input of B dashes into it) |
 | `--test-randomizer-shop F[:KIND]` | test switch: after frame F a shop of KIND (0 items, 1 weapons, 2 sub weapons: the weapon shop, whose second list they are, 3 Force Metals) opens over the field with the chapter's stock, which is logged with its prices |
 | `--test-randomizer-ui F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab's randomizer section: the Standard preset, Chaos, custom options, their flags copied and pasted back in lower case with spaces, a mistyped code and the spoiler view of the game in play, each logged (`randomizer: test: ui:`) with its window picture (`randomizer_standard.png`, `randomizer_chaos.png`, `randomizer_custom.png`, `randomizer_pasted.png`, `randomizer_mistyped.png`, `randomizer_spoiler.png`), then it closes; the clipboard of an automated run is the program's own, never the system's |

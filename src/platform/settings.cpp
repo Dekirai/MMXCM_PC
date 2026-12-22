@@ -659,6 +659,32 @@ const Entry kEntries[] = {
          static const char* const names[] = {"off", "shuffle", "25", "50"};
          return std::string(names[std::clamp(c.randomizerWeapons, 0, 3)]);
      }},
+    {{"randomizer_sub_weapons", "off",
+      "Randomizer: the numbers of the 43 sub weapons (Weapon Energy cost, power, hit ratio, amounts): off, 25 or 50 "
+      "(every number within +- this many percent; a cost stays between 1 and 100). The sub weapons the characters "
+      "start with stay within 10 percent. Kind, element, target, hits, status effects and price stay. Part of no "
+      "preset.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"off", "25", "50"}, c.randomizerSubWeapons);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "25", "50"};
+         return std::string(names[std::clamp(c.randomizerSubWeapons, 0, 2)]);
+     }},
+    {{"randomizer_force_metals", "off",
+      "Randomizer: the Erosion and the amounts of the Force Metals: off, 25 or 50 (every number within +- this many "
+      "percent). A Force Metal named by its amount (Power +5) is named by the new one. The Force Metals the "
+      "characters start with stay within 10 percent and never erode more. What a Force Metal does, levels, recipes "
+      "and prices stay. Part of no preset.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"off", "25", "50"}, c.randomizerForceMetals);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "25", "50"};
+         return std::string(names[std::clamp(c.randomizerForceMetals, 0, 2)]);
+     }},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
       Apply::Live, true},

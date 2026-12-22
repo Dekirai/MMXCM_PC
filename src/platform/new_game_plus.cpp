@@ -65,10 +65,12 @@
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
+#include "platform/randomizer.h"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
@@ -312,8 +314,8 @@ void equipment_without_levels(const u8* source) {
     }
 }
 
-// Equipment without levels: the Force Metals a character cannot bear yet go into the stock, the heaviest
-// first (a character out of the party has all its equipment there already).
+// Equipment without levels, or with other Force Metal values: the Force Metals a character cannot bear go
+// into the stock, the heaviest first (a character out of the party has all its equipment there already).
 void stow_heavy_force_metals(int id) {
     const u32 blk = block_of(id);
     if (mem<s32>(blk) < 1 || mem<s32>(blk + 4) != id) return;
@@ -334,7 +336,7 @@ void stow_heavy_force_metals(int id) {
     }
     if (!stowed) return;
     refresh_max_life(id);
-    log_info("new game+: %s: %d Force Metal(s) too heavy for Lv %d put into the stock", kNames[id], stowed,
+    log_info("force metals: %s: %d too heavy for Lv %d put into the stock", kNames[id], stowed,
              static_cast<int>(mem<s32>(blk)));
 }
 
@@ -471,6 +473,7 @@ bool apply() {
         if (!before && now) move_equipment(id, +1);
     }
     for (int id = 0; withEquipment && !withLevels && id < kCharacters; ++id) stow_heavy_force_metals(id);
+    if (withEquipment && withLevels && randomizer::force_metals_differ(m)) fit_force_metals();
     // the party starts rested, as pl_add's end sets a member up (life and weapon energy full)
     for (u8 i = 0; i < newCount && i < 7; ++i) {
         const u32 blk = kStatusBlocks + kBlockSize * newParty[i];
@@ -492,6 +495,16 @@ bool apply() {
     overlay::notify("New Game+ (cycle %d)", g_word21BC + 1);
     g_image.clear();
     return cheated;
+}
+
+void fit_force_metals() {
+    for (int id = 0; id < kCharacters; ++id) {
+        const u32 blk = block_of(id);
+        if (mem<s32>(blk) < 1 || mem<s32>(blk + 4) != id) continue;
+        refresh_max_life(id);
+        stow_heavy_force_metals(id);
+        mem<s32>(blk + 12) = std::min<s32>(mem<s32>(blk + 12), mem<s32>(blk + 20));
+    }
 }
 
 bool keep_on_join(s32 id) {

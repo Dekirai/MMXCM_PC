@@ -1693,7 +1693,7 @@ layout as a party member's status block), the whole entry the copy at
 | +176, +180 | zenny and Force Metal Energy (`b_enemy_bonus`, 0x804A3834 / 0x804A383C) |
 | +188 | a weapon of the table at 0x80345508 (22 s16 each; +13 power, +14 armor, +15 shield, +16 speed are added) |
 | +192 | the kind: `namcap` entry 23 + kind (Mechaniloid, Preon, Mettaur, Beast, Human, Insect, Energy, Boss); the analyzer names it, kind-slaying Force Metals test it |
-| +200, +204 | the chances of the two drops: `b_enemy_bonus` rolls `rand % 101 <= chance` after a won battle; each "Good Luck" Force Metal (id 91) worn in the party adds 3 (0x803262F8), not to a chance of 1; `get_item_add` keeps 8 kinds and only while fewer than 9 are carried |
+| +200, +204 | the chances of the two drops: `b_enemy_bonus` rolls `rand % 101 <= chance` after a won battle; each "Good Luck" Force Metal (id 91) worn in the party adds 3 (0x803262F8; the lexicon's text reads it there, because the randomizer's Force Metal values change it), not to a chance of 1; `get_item_add` keeps 8 kinds and only while fewer than 9 are carried |
 | +208, +212 | the chances of the two items that can be stolen: Marino's "I'll Take That!" (`pl_waza147_calc`) takes the first one left, "Item Capture" (`pl_swep029_calc`) rolls them; a stolen one is set to -1 in the unit |
 | +216..+228 | the four item codes: 0x0xxxx item, 0x1xxxx weapon, 0x2xxxx Force Metal, 0x3xxxx sub weapon, 0x4xxxx special item (dictionaries 3, 4, 5, 11, 12: `namitem`, `nambuki`, `namforce`, `namsubw`, `namspitm`) |
 | +232..+292 | flags and behaviour words (+284 the unit's flags at +552), then from +396 the 3 x 5 action records the loader resolves into pointers |
@@ -1855,12 +1855,14 @@ a playthrough that was started with `randomizer=1`. At start (`init`, after
 | Enemy drops | `b_enc.arc` chunk 0x14, loaded into `g_enemyDat` by `set_arc` at every `make_battle`; 880 bytes per enemy, the drop chances at +200 / +204, their item codes at +216 / +220 (`b_enemy_bonus`) | the two item codes of every enemy that is no boss (kind 7, or an event battle's boss slot: `lexicon::loot`), written right after `set_arc` resolved the chunk (`battle_data_loaded`); the chances, the steals (+208 / +212, +224 / +228) and the bosses stay |
 | Random encounter groups | `b_enc.arc` chunk 0x12 ({be u32 table, be u32 data, be s32 count}: `g_encTable`, `g_encData`, `g_encCount`, set by `set_arc` at every `make_battle`). `check_encount` builds the battle id from the area's encounter entry (+0: the encounter, the id's low byte); `battle_in_init` reads the encounter's 16-byte table entry {u64 the battle background, s32 the first record}, rolls `rand % 256` and takes the first record whose byte 0 (the cumulative chance) is at or above it, at most 16, the last one 255; `battle_tbl_set` copies the record into the random battle's info (`0x80320A98`): byte 1 the layout's slots (+16), +2 the layout (+54), +4..+11 four s16 enemy ids, -1 none (+20..+26), +12 / +14 two u16 (+44 / +46) | bytes 1..15 (the group) of 975 records of the 177 encounters the areas of stages 1..10 name (encounter 0, the debug stages' and the fallback, and the encounters no area names stay; so does every record with a boss), written right after `set_arc` set the chunk (`encounters_loaded`); byte 0, the record's chance, stays |
 | Weapon stats | `0x80345508`, 44 bytes per weapon id: s16 power +26, armor +28, shield +30, speed +32 (+22 kind and element, +24 the owners' mask, a bit per character, +34..+42 hits and bonuses); every reader (`b_get_status`, the weapon page, the shop's comparison, the descriptions) takes them from there when it needs them | the four values of the 118 weapons whose ids are listed at `0x802699F0` (the rest of the table belongs to others); only with `randomizer_weapon_stats` |
+| Sub weapon values | `0x80343868`, 36 bytes per id: s32 power or amount +4, s32 percent of a lowered ability +8, s16 Weapon Energy cost +30, s16 hit ratio +32 (+22 kind and element, +24 status effects, +26 target, +34 hits); read when needed by the descriptions (`b_set_sub_wep_caption_string`), the battle's buttons (`b_set_navi_cockpit`), the cost and the damage | 79 numbers of the ids 1..43 (49..56 are the Hyper Modes' own): every cost, the power of 1..20, 24..27 and 30, the percent of 24..27, the hit ratio of 2, 4, 6 and 7, the amounts of 35 and 36, the divisor of 38 and 39; only with `randomizer_sub_weapons` |
+| Force Metal values | `0x80324510`, 84 bytes per id: s32 Erosion +8, s32 value +12, s16 power +30, armor +32, shield +34, speed +36, hit ratio +38, critical +40, dodges +42 / +44 (+48.. the recipe, +16 the price); read when needed (`b_get_pl_fm_sin`, `b_get_status`, `get_pl_max_le`, `b_set_fm_caption_string`, the battle) | 122 numbers: the Erosion of every Force Metal that has one but the SFM fragments (39, 40), and the amounts of 1..33, 35..38, 70, 71, 74..76, 80, 84..87, 90 and 91; and the names of the 36 that carry their amount (below); only with `randomizer_force_metals` |
 
 Generation (`generate`): every feature has its own random stream
 (splitmix64 seeded from the seed and the feature number), so a seed gives
 the same tables on every build and switching one feature off leaves the
 others as they were (1 boxes, 2 shops, 3 prices, 4 drops, 5 encounter
-groups, 6 weapon stats). Boxes: a Fisher-Yates shuffle, or with "chapter"
+groups, 6 weapon stats, 7 sub weapon values, 8 Force Metal values). Boxes: a Fisher-Yates shuffle, or with "chapter"
 40 x N random swaps that are only taken when both items stay within one
 chapter of the box they came from (the chapter of a box is its stage, 1..10:
 the stages are numbered in story order). Shops (`draw_shop_rows`): per kind
@@ -1919,6 +1921,52 @@ starting weapons with n at most 10. `--test-randomizer-codes` checks 200
 seeds per option: the ranges, that a shuffle keeps each owner's set of values
 and the weapons left out theirs, and that no other table changes with the
 option.
+
+Sub weapon and Force Metal values (streams 7 and 8, `read_sub_weapons`,
+`read_force_metals`, `draw_numbers`): every number is a `Number` (the
+addresses it stands at, s32 or s16, its original, its limits) and is rolled
+by itself as `value * (100 +- n) / 100`, rounded, but never to a whole number
+(for LE: a ten) outside the n percent, its sign kept: at n = 25 the numbers up
+to 3 stay, at n = 10 those up to 9, and 1 always does. A cost is 100 at most
+(the gauge), what a character starts with (rows of `0x80327C38`, Zero's return
+`0x803282BC`) has n at most 10, and a starting Force Metal's Erosion never
+rises (Massimo's two weigh 13 of the 13 he bears at level 1). The Stamina and Vitality Missiles divide by their number, so the
+damage is what varies by n. A description's number that is also in two or
+four fields (Protect, Full specs, the dodges) is one `Number`. The Force
+Metals of a family (LE, WE, Gain WE, Power, Armor, Shield, Speed, Protect,
+Full specs, Neutralizer) stay in strict order and never get more digits than
+the disc's, so their names stay different and fit; LE rolls in tens. There is
+no shuffle: sub weapons do not share a set of fields, and a Force Metal is
+what its number says (a shuffle would swap names against prices and recipes).
+Left alone, because a text would be wrong or the number is none: 21..23's
+"by 10%" (plain text in every language), 40..42's 25 (the caption's number,
+a level in code), 43's 100 (told nowhere), Force Metals 67 and 68 (the
+German caption prints an empty string slot instead of the amount), 69's 25,
+73's x 5 and 34's +25 % (plain text), 41..66 (levels and flags; only their
+Erosion varies).
+
+The names: dictionary 5 (`namforce`) holds the amount as digit codes
+(`0x092..0x09B`) at the end of the name, in every language. `write_names`
+writes them in place in the game's dictionary (`g_dic[5]`; never longer, so
+the chunk keeps its layout; the entry's count shrinks with a digit) and
+`game_text::set_amount` in the port's own copies, from which the pages, the
+lexicon and Discord take them. `set_arc` calls `randomizer::names_loaded`
+when it resolved a dictionary chunk (type 0x10), so a language or archive
+loaded later gets this game's names too. A name that ends in neither the
+disc's nor one of this run's numbers is left as it is, with a warning.
+
+Force Metals already worn follow the table, and so does everything derived
+from it but the maximum LE, which the status block holds (+20, set by
+`get_pl_max_le` at every change of equipment). Two starts take a party from
+one table to another without that: New Game+ (`ngplus::apply`, when
+`randomizer::force_metals_differ` finds other values in the source's record
+than in the new game) and the boss rush from a randomized slot
+(`boss_rush_started`). Both call `ngplus::fit_force_metals`: the maximum LE
+is set again, and what is now too heavy (`b_get_h_lv` above 0) goes to the
+stock, the heaviest first. `--test-randomizer-codes` checks 200 seeds per
+range: ranges, limits, order, digits, the names in three languages, that no
+other byte of the two tables and no other option's table changes, and that
+the originals come back byte for byte.
 
 A character's total speed (+44 of the block or +368 of the fighter, the
 weapon's +32 and the Force Metals') is never below 0: `b_get_speed_wfm` (the
@@ -1984,7 +2032,10 @@ base 32 in groups of 5: 60 bits (the 32-bit seed, then 28 option bits: 0
 boxes, 1 by chapter, 2 shops, 3..4 the price variance index, 5 drops, 6..7
 the encounter groups (0 off, 1 chapter, 2 wide; 3 is refused as "a newer
 version"), 8..9 the weapon stats (0 off, 1 shuffled, 2 +-25 %, 3 +-50 %;
-0.1.0 left them 0 and refuses a code that has them), the rest 0) and a check
+0.1.0 left them 0 and refuses a code that has them), 10..11 the sub weapon
+values and 12..13 the Force Metal values (0 off, 1 +-25 %, 2 +-50 %; 3 is
+refused as "a newer version", as 0.1.0 and 0.2.0 refuse any of the four), the
+rest 0) and a check
 character (FNV-1a 64 of the payload mod 32, about 95 % of the typos fail).
 Decoding ignores case, spaces and dashes, reads O / I / L as 0 / 1 / 1, and refuses other versions (`MMXCMR2...`) and option bits this
 version does not know ("a newer version"). `--test-randomizer-codes` checks
@@ -2860,11 +2911,13 @@ Its eight bars: the code (`active_flags`), the seed with the preset
 (`preset_of`: Light, Standard, Chaos or Custom), the treasure boxes, the
 shops and prices in one bar ("New stock, +/- 10 %", "New stock" or "Prices
 +/- 10 %"), enemy drops, random battles and weapon stats ("Shuffled per
-character" or "+/- 25 %") as set or grey "Unchanged", and the boxes opened of
-those shuffled (`randomizer::boxes_shuffled()` / `boxes_opened()`: the boxes
-of `g_boxes`, one per flag, whose flag `check_flag` finds set; "-" while the
-boxes are unchanged). It shows nothing of the tables: the bottom line
-offers "{X}: Spoilers (boxes opened)"; X asks "Show spoilers? {A}: Yes
+character" or "+/- 25 %") as set or grey "Unchanged", and the last bar in two
+parts, Sub Weapons and Force Metals ("+/- 25 %", "+/- 50 %" or grey
+"Unchanged"; the parts meet at x 296 / 312, measured for the French names). It
+shows nothing of the tables: the bottom line offers "{X}: Spoilers (boxes
+opened: 14 / 308)", the count of those shuffled
+(`randomizer::boxes_shuffled()` / `boxes_opened()`: the boxes of `g_boxes`,
+one per flag, whose flag `check_flag` finds set); X asks "Show spoilers? {A}: Yes
 {X}: No" (decide sound; A opens, X or a direction says no with the cancel
 sound, B leaves the question through `back`), and the spoiler view lists
 only the boxes already opened: bar 0 the heads (Found, Original game),

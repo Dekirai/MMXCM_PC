@@ -108,6 +108,26 @@ struct Language {
 };
 Language g_langs[3];
 
+// set_amount: the changed names (dictionary, entry), and the disc's ones of the languages read so far.
+using Entry = std::pair<std::string, int>;
+std::map<Entry, int> g_amounts;
+std::map<Entry, std::string> g_disc[3];
+
+// `s` with the number at its end replaced (as it is without one).
+std::string with_amount(std::string s, int amount) {
+    size_t n = s.size();
+    while (n > 0 && s[n - 1] >= '0' && s[n - 1] <= '9') --n;
+    return n == s.size() ? s : s.substr(0, n) + std::to_string(amount);
+}
+
+void apply_amount(int lang, const Entry& e, int amount) {
+    const auto dic = g_langs[lang].dics.find(e.first);
+    if (dic == g_langs[lang].dics.end() || e.second < 0 || e.second >= static_cast<int>(dic->second.size())) return;
+    std::string& shown = dic->second[static_cast<size_t>(e.second)];
+    const std::string& disc = g_disc[lang].try_emplace(e, shown).first->second;
+    shown = amount > 0 ? with_amount(disc, amount) : disc;
+}
+
 // Reads every dictionary of the archive: 32-byte chunk headers {be u64 name, be u16 more,
 // be u16 type, be u32 size, 16 bytes}, each followed by its data; only the dictionaries are read.
 void load(int lang, Language& out) {
@@ -147,6 +167,7 @@ const std::vector<std::string>& dictionary(int lang, const char* name) {
     if (!l.loaded) {
         l.loaded = true;  // (once: a missing file is not read again)
         load(lang, l);
+        for (const auto& [e, amount] : g_amounts) apply_amount(lang, e, amount);
     }
     const auto it = l.dics.find(name);
     return it != l.dics.end() ? it->second : none;
@@ -155,6 +176,21 @@ const std::vector<std::string>& dictionary(int lang, const char* name) {
 std::string entry(int lang, const char* name, int index) {
     const std::vector<std::string>& d = dictionary(lang, name);
     return index >= 0 && index < static_cast<int>(d.size()) ? d[index] : std::string();
+}
+
+void set_amount(const char* name, int index, int amount) {
+    const Entry e{name, index};
+    if (amount > 0) g_amounts[e] = amount;
+    else if (!g_amounts.erase(e)) return;
+    for (int lang = 0; lang < 3; ++lang)
+        if (g_langs[lang].loaded) apply_amount(lang, e, amount);
+}
+
+std::string original(int lang, const char* name, int index) {
+    if (lang < 0 || lang > 2) lang = 0;
+    const std::string shown = entry(lang, name, index);  // (reads the archive)
+    const auto disc = g_disc[lang].find({name, index});
+    return disc != g_disc[lang].end() ? disc->second : shown;
 }
 
 // ------------------------------------------------------------------- encode

@@ -160,6 +160,8 @@ struct HostConfig {
     bool randomizerDrops = true;
     int randomizerEncounters = 1;  // random encounter groups: 0 off, 1 within the chapter, 2 wide
     int randomizerWeapons = 0;     // weapon stats: 0 off, 1 shuffled per character, 2 +-25 %, 3 +-50 %
+    int randomizerSubWeapons = 0;  // sub weapon values: 0 off, 1 +-25 %, 2 +-50 %
+    int randomizerForceMetals = 0;  // Force Metal values: 0 off, 1 +-25 %, 2 +-50 %
     // Photo mode (photo_mode.h): the camera's move and look speeds, percent.
     int photoMoveSpeed = 100;
     int photoLookSpeed = 100;

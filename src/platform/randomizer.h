@@ -1,6 +1,7 @@
 // The randomizer (stage 1): treasure box contents, shop inventories, prices, enemy drops, the enemy
-// groups of random encounters and (only on request) the values of the main weapons, chosen in the
-// Extras tab for the next new game and kept with that playthrough across its saves (randomizer.cpp).
+// groups of random encounters and (only on request) the values of the main weapons, the sub weapons and
+// the Force Metals, chosen in the Extras tab for the next new game and kept with that playthrough across
+// its saves (randomizer.cpp).
 // The enemies' strength, EXP and zenny are the Difficulty options (difficulty.h).
 //
 // Nothing on the disc is changed: the tables are changed in memory after the game loaded them
@@ -29,6 +30,12 @@ enum WeaponStats : int { kWeaponsOff, kWeaponsShuffled, kWeapons25, kWeapons50, 
 // The percent of kWeapons25 / kWeapons50 (0 for the others).
 constexpr int weapon_variance(int option) { return option == kWeapons25 ? 25 : option == kWeapons50 ? 50 : 0; }
 
+// The numbers of the sub weapons (Weapon Energy cost, power, hit ratio, amounts) and of the Force Metals
+// (Erosion, amounts). No shuffle: a sub weapon's numbers only make sense with what it does, and the Force
+// Metals are named by theirs.
+enum ValueRange : int { kValuesOff, kValues25, kValues50, kValueRangeCount };
+constexpr int value_variance(int option) { return option == kValues25 ? 25 : option == kValues50 ? 50 : 0; }
+
 struct Options {
     u32 seed = 0;                 // 0 (only in settings.ini): a new seed for every new game
     bool chests = true;           // treasure box contents shuffled
@@ -38,6 +45,8 @@ struct Options {
     bool drops = true;            // the drops of the enemies (not the bosses) shuffled
     int encounters = 1;           // random encounter groups: 0 unchanged, 1 within the chapter, 2 wide
     int weaponStats = kWeaponsOff;  // WeaponStats (off in every preset)
+    int subWeapons = kValuesOff;    // ValueRange (off in every preset)
+    int forceMetals = kValuesOff;   // ValueRange (off in every preset)
     bool operator==(const Options&) const = default;
 };
 
@@ -80,13 +89,19 @@ void save_deleted(const std::string& place);
 void battle_data_loaded();
 // set_arc: the encounter table of battle/b_enc.arc (chunk 0x12) was loaded (g_encTable, g_encData).
 void encounters_loaded();
-// The boss rush applied its save (bossrush.cpp): the original tables for the whole rush.
-void boss_rush_started();
+// set_arc: a dictionary was loaded (g_dic): the names of the Force Metals that tell their amount.
+void names_loaded();
+// The boss rush applied its save (bossrush.cpp): the original tables for the whole rush. True when the
+// save's game had other Force Metal values (ngplus::fit_force_metals).
+bool boss_rush_started();
 
 // ---- state
 bool active();  // the game in play is randomized
 const Options& active_options();
 std::string active_flags();
+// The game the save `master` (its master work area) was made in has other Force Metal values than the
+// game in play.
+bool force_metals_differ(const u8* master);
 // The spoiler log of the active playthrough (save/randomizer/<flags>.txt), written when it starts
 // (and when a randomized save is loaded and the file is missing).
 std::string spoiler_path();

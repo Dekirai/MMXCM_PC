@@ -20,6 +20,13 @@ const std::vector<std::string>& dictionary(int lang, const char* name);
 // Entry `index` of a dictionary, empty when there is none.
 std::string entry(int lang, const char* name, int index);
 
+// A name that ends with a number ("Power +5", "LE +1000", "Neutralizer -10") shows `amount` instead from
+// now on, in every language and to everyone who asks above; 0 brings the disc's number back. For the
+// randomizer's Force Metals (the game's own dictionary in memory is changed there).
+void set_amount(const char* name, int index, int amount);
+// Entry `index` as the disc has it.
+std::string original(int lang, const char* name, int index);
+
 // Our own text (UTF-8) as the game's text codes, the inverse of the decoding above: digits, A-Z,
 // a-z, the Latin-1 letters (U+00C0..U+00FF) and oe, the punctuation of the European fonts
 // (, . : ; ? ! / \ ~ _ ^ ( ) + - = < > % & * ' " and the degree sign, ellipsis, typographic quotes,

@@ -199,6 +199,7 @@ void set_arc() {
             e.w18 = fd16(d, 10);
             // (port: the one text naming START by word, gx_glyphs.h)
             if (type == 0xF) gx_tag_messages(id, e.info, e.codes, e.count, g_language);
+            else randomizer::names_loaded();  // port: a randomized game's Force Metals named by their amounts
             break;
         }
         case 0x11: g_gimmickData = d; break;

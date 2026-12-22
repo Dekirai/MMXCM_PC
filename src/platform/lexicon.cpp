@@ -20,12 +20,12 @@
 //   table at 0x80345508 (44 bytes: s16 +26 power, +28 armor, +30 shield, +32 speed added), +192 the
 //   kind (namcap 23 + kind: Mechaniloid, Preon, Mettaur, Beast, Human, Insect, Energy, Boss; the
 //   Force Metals that hit a kind harder test it), +200/+204 the chances of the two drops (b_enemy_bonus
-//   rolls rand % 101 <= chance; each "Good Luck" Force Metal worn in the party adds 3, 0x803262F8, not
-//   to a chance of 1; the item only while fewer than 9 are carried), +208/+212 the chances of the two
-//   items that can be stolen (Marino's "I'll Take That!" pl_waza147 takes the first one left,
-//   "Item Capture" pl_swep029 rolls them), +216..+228 the four item codes (0x0xxxx item, 0x1xxxx
-//   weapon, 0x2xxxx Force Metal, 0x3xxxx sub weapon, 0x4xxxx special item; the analyzer's
-//   b_ana_resut_win_disp names them from dictionaries 3, 4, 5, 11 and 12).
+//   rolls rand % 101 <= chance; each "Good Luck" Force Metal worn in the party adds 3, 0x803262F8, or
+//   what a randomized game has there, not to a chance of 1; the item only while fewer than 9 are
+//   carried), +208/+212 the chances of the two items that can be stolen (Marino's "I'll Take That!"
+//   pl_waza147 takes the first one left, "Item Capture" pl_swep029 rolls them), +216..+228 the four
+//   item codes (0x0xxxx item, 0x1xxxx weapon, 0x2xxxx Force Metal, 0x3xxxx sub weapon, 0x4xxxx
+//   special item; the analyzer's b_ana_resut_win_disp names them from dictionaries 3, 4, 5, 11, 12).
 // A boss: kind 7, or the boss slot of an event battle (the battle table at 0x803242E8, +17 the slot,
 // +20 the enemy ids).
 //
@@ -83,6 +83,7 @@ constexpr int kMaxEnemies = 512;
 constexpr u32 kWeaponTable = 0x80345508u;  // 22 s16 per weapon: +13 power, +14 armor, +15 shield, +16 speed
 constexpr u32 kBattleTable = 0x803242E8u;  // event battles: +17 the boss slot, +20 the enemy ids
 constexpr int kEventBattles = 117;
+constexpr u32 kGoodLuckChance = 0x803262F8u;  // s32: what a "Good Luck" (Force Metal 91) adds to a drop's chance
 constexpr int kKindBoss = 7;
 const int kElementFactor[8] = {200, 150, 100, 75, 50, 25, 0, -100};  // 0x8031B288
 
@@ -446,7 +447,7 @@ void detail_row(const char* label, const char* tip = nullptr) {
     ImGui::TableNextRow();
     ImGui::TableSetColumnIndex(0);
     ImGui::TextDisabled("%s", label);
-    if (tip) ImGui::SetItemTooltip("%s", tip);
+    menu_ui::tip(tip);  // (wrapped: a line of its own would run out of the window)
     ImGui::TableSetColumnIndex(1);
 }
 
@@ -540,9 +541,10 @@ void draw_details(int id) {
                       {"Power down", status_text(e.status[8])}, {"Armor down", status_text(e.status[9])},
                       {"Shield down", status_text(e.status[10])}, {"Speed down", status_text(e.status[11])}},
          2);
-    const char* dropTip = "Each one is rolled after a won battle (only while you carry fewer than 9 of it). Every "
-                          "\"Good Luck\" Force Metal worn in the party adds 3 % (not to a 1 % chance).";
-    detail_row("Drops", dropTip);
+    const std::string dropTip = "Each one is rolled after a won battle (only while you carry fewer than 9 of it). "
+                                "Every \"Good Luck\" Force Metal worn in the party adds " +
+                                std::to_string(mem<s32>(kGoodLuckChance)) + " % (not to a 1 % chance).";
+    detail_row("Drops", dropTip.c_str());
     bool any = false;
     for (int k = 0; k < 2; ++k)
         if (e.rate[k] > 0) {
