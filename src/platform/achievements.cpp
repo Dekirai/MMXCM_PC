@@ -15,8 +15,8 @@
 //   table in use, +614712 the acting unit), as b_life_check and b_choice_event_check read them;
 // - the master work area: g_gameMode / g_gameMode2, g_scenario, g_word21BC (games cleared), the
 //   party list (0x804A3294), the levels (0x804A2CA8 + 212 * id), zenny (0x804A2C94), the event
-//   flags of the item boxes of every area (part type 2 of the area table at 0x802BDD08: kind 3 is
-//   a hidden item the GBA radar shows), the player's position in the field;
+//   flags of the game's chests and hidden items (game/pickups.h, as the Checklist counts them), the
+//   player's position in the field;
 // - the Force Metals: the save's Data library flags (0x804A2BEC: 500 + id obtained, 999 + id made
 //   at the Force Metal Generator, set by item_add and subwin_fmg_menu), the Force Metal list
 //   (0x804A3328), the generator's spent Force Metal Energy (0x804A2AA8) and each party member's Force
@@ -24,12 +24,12 @@
 // The boss names come from the game's own enemy dictionary at run time (discord_presence.h).
 #include "platform/achievements.h"
 
-#include "common/dol.h"
 #include "common/log.h"
 #include "game/battle/battle.h"
 #include "game/field.h"
 #include "game/game.h"
 #include "game/memory.h"
+#include "game/pickups.h"
 #include "game/subsystems.h"
 #include "platform/bossrush.h"
 #include "platform/cheats.h"
@@ -52,7 +52,6 @@
 #include <ctime>
 #include <fstream>
 #include <map>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -75,7 +74,6 @@ constexpr u32 kOffActing = 614712u;    // the acting unit
 constexpr u32 kPartyList = 0x804A3294u;
 constexpr u32 kStatus = 0x804A2CA8u;  // + 212 * id: level, ...
 constexpr u32 kZenny = 0x804A2C94u;
-constexpr u32 kAreaTable = 0x802BDD08u;
 constexpr u32 kDvFlags = 0x804A2BECu;   // the Data library's bits (native 32-bit words): dv_check_flag
 constexpr u32 kFmList = 0x804A3328u;    // 100 x {u16 id, u8 in stock, u8 equipped}
 constexpr u32 kFmeSpent = 0x804A2AA8u;  // Force Metal Energy spent at the generator (native s32)
@@ -132,9 +130,8 @@ bool end_func(TaskFunc f) {
            f == battle_event_fin || f == battle_event_s08_01 || f == battle_event_s10_09;
 }
 
-// The event flags of the item boxes of every area (field.h area_info: the part list at +40, its
-// count at +44; part type 2 holds 20-byte boxes {kind, x, z, item, flag}; kind 3 is a hidden item
-// for the GBA radar, -1 none).
+// The event flags of the game's chests and hidden items (game/pickups.h, the list the Extras page
+// Checklist shows; no two of them share a flag).
 struct BoxFlags {
     bool read = false;
     std::vector<s16> hidden, normal;
@@ -143,30 +140,9 @@ BoxFlags g_boxes;
 
 void read_box_flags() {
     g_boxes.read = true;
-    std::set<s16> hidden, normal;
-    for (u32 stage = 0; stage < 12; ++stage)
-        for (u32 area = 0; area < 32; ++area) {
-            const u32 info = mem<u32>(kAreaTable + 4u * (32u * stage + area));
-            if (!dol::contains(info) || !dol::contains(info + 44)) continue;
-            const u32 parts = mem<u32>(info + 40);
-            const s16 count = mem<s16>(info + 44);
-            for (s16 p = 0; p < count && p < 64 && dol::contains(parts); ++p) {
-                const u32 part = parts + 12u * static_cast<u32>(p);
-                if (mem<s32>(part) != 2) continue;
-                const u32 list = mem<u32>(part + 4);
-                const s16 n = mem<s16>(part + 8);
-                for (s16 k = 0; k < n && k < 64 && dol::contains(list); ++k) {
-                    const u32 box = list + 20u * static_cast<u32>(k);
-                    const s32 kind = mem<s32>(box);
-                    const s16 flag = mem<s16>(box + 16);
-                    if (kind == -1 || flag <= 0 || flag >= 2048) continue;
-                    (kind == 3 ? hidden : normal).insert(flag);
-                }
-            }
-        }
-    g_boxes.hidden.assign(hidden.begin(), hidden.end());
-    g_boxes.normal.assign(normal.begin(), normal.end());
-    log_info("achievements: %zu hidden items (GBA radar) and %zu item boxes in the area data", g_boxes.hidden.size(),
+    for (const Pickup& p : pickups())
+        if (p.flag > 0 && p.flag < 2048) (p.hidden ? g_boxes.hidden : g_boxes.normal).push_back(p.flag);
+    log_info("achievements: %zu hidden items (GBA radar) and %zu item boxes in the game", g_boxes.hidden.size(),
              g_boxes.normal.size());
 }
 

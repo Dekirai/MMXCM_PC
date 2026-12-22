@@ -1079,7 +1079,7 @@ s32 disp_member(u8* a1) {
       {
         disp_sprite(408, v6, 499, 0xFFFFFFFF, 18, 3, nullptr);
         if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x78u < 4 )
-          disp_sprite(408, v6, (byte1(mem<s32>(gc<u8>(0x804A2060) + 4 * (0))) & 3) + 513, 0xFFFFFFFF, 18, 2, nullptr);
+          disp_sprite(408, v6, (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 3) + 513, 0xFFFFFFFF, 18, 2, nullptr);
       }
       v11 = mem<s16>((u32)((gc<u8>(0x802FDFB0))) + 2 * (12 * at<s16>(a1, 314) + 12 * v2 + 1));
       if ( (u16)v11 )
@@ -1158,7 +1158,7 @@ s32 disp_hakensaki(u8* a1) {
         disp_sprite(110, v3, 500, 0xFFFFFFFF, 18, 4, nullptr);
         if ( mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) % 0x78u < 4 )
 LABEL_11:
-          disp_sprite(110, v3, (byte1(mem<s32>(gc<u8>(0x804A2060) + 4 * (0))) & 3) + 513, 0xFFFFFFFF, 18, 3, nullptr);
+          disp_sprite(110, v3, (mem<s32>(gc<u8>(0x804A2060) + 4 * (0)) & 3) + 513, 0xFFFFFFFF, 18, 3, nullptr);
         break;
     }
     v7 = name2id("haken");
@@ -5854,7 +5854,7 @@ void haken(task_st* t) {
               v39 = P(&g_frameCount);
               v40 = P(&g_frameCount);
               v41 = P((s16*)&g_frameCount);
-              mem<s32>(gc<u8>(0x804A2060) + 4 * (28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375)) = P(set_hiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375)), 0));
+              mem<u16>(gc<u8>(0x804A2060) + 4 * (28 * mem<s16>(reinterpret_cast<u8*>(v2) + 24) + 375)) = 0;
               v42 = 8;
               do
               {

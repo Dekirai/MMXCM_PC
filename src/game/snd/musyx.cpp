@@ -2880,17 +2880,17 @@ void seqHandle(u32 deltaTime) {
         do
         {
           v63 = mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5416) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5396);
-          mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5416) = P((u16)(mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5416) + mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5396)));
+          mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5416) = P((u16)(mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5416) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5396)));
           mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5420) += hiword(v63) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5400);
           v64 = mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5424) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5404);
-          mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5424) = P((u16)(mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5424) + mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5404)));
+          mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5424) = P((u16)(mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5424) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5404)));
           mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5428) += hiword(v64) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v61 + 5408);
           v65 = v61 + 56;
           v66 = mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5416) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5396);
-          mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5416) = P((u16)(mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5416) + mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5396)));
+          mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5416) = P((u16)(mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5416) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5396)));
           mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5420) += hiword(v66) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5400);
           v67 = mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5424) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5404);
-          mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5424) = P((u16)(mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5424) + mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5404)));
+          mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5424) = P((u16)(mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5424) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5404)));
           mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5428) += hiword(v67) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + v65 + 5408);
           v61 = v65 + 56;
           --v62;
@@ -2986,10 +2986,10 @@ void seqHandle(u32 deltaTime) {
         }
         mem<u8>(mem<s32>(gc<u8>(0x805AC298)) + 3842) = P(mem<u8>(mem<s32>(gc<u8>(0x805AC298)) + 3842) + 1 - 5 * (((s32)((u64)(1717986919LL * (mem<u8>(mem<s32>(gc<u8>(0x805AC298)) + 3842) + 1)) >> 32) >> 1) + ((s32)((u64)(1717986919LL * (mem<u8>(mem<s32>(gc<u8>(0x805AC298)) + 3842) + 1)) >> 32) >> 1 < 0)));
         v32 = mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5416) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5396);
-        mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5416) = P((u16)(mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + 5416) + mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + 5396)));
+        mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5416) = P((u16)(mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5416) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5396)));
         mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5420) += hiword(v32) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5400);
         v33 = mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5424) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5404);
-        mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5424) = P((u16)(mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + 5424) + mem<u16>(mem<s32>(gc<u8>(0x805AC298)) + 5404)));
+        mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5424) = P((u16)(mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5424) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5404)));
         mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5428) += hiword(v33) + mem<u32>(mem<s32>(gc<u8>(0x805AC298)) + 5408);
       }
       if ( !v19 && !v26 )
@@ -17089,7 +17089,7 @@ s32 salBuildCommandList(s32 a1, u32 a2) {
     {
       mem<u16>(v11) = 13;
       mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-      v14 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+      v14 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
       if ( mem<s32>(gc<u8>(0x805AC39C)) )
       {
         mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v14);
@@ -17097,7 +17097,7 @@ s32 salBuildCommandList(s32 a1, u32 a2) {
       }
       else
       {
-        mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+        mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
       }
       mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
       mem<s16>(gc<u8>(0x805AC3A4)) = P(v14);
@@ -17118,7 +17118,7 @@ s32 salBuildCommandList(s32 a1, u32 a2) {
       {
         mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
         mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-        v17 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+        v17 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
         if ( mem<s32>(gc<u8>(0x805AC39C)) )
         {
           mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v17);
@@ -17126,7 +17126,7 @@ s32 salBuildCommandList(s32 a1, u32 a2) {
         }
         else
         {
-          mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+          mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
         }
         mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
         mem<s16>(gc<u8>(0x805AC3A4)) = P(v17);
@@ -17977,7 +17977,7 @@ LABEL_228:
         {
           mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
           mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-          v101 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+          v101 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
           if ( mem<s32>(gc<u8>(0x805AC39C)) )
           {
             mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v101);
@@ -17985,7 +17985,7 @@ LABEL_228:
           }
           else
           {
-            mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+            mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
           }
           mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
           mem<s16>(gc<u8>(0x805AC3A4)) = P(v101);
@@ -18010,7 +18010,7 @@ LABEL_291:
       {
         mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
         mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-        v102 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+        v102 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
         if ( mem<s32>(gc<u8>(0x805AC39C)) )
         {
           mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v102);
@@ -18018,7 +18018,7 @@ LABEL_291:
         }
         else
         {
-          mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+          mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
         }
         mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
         mem<s16>(gc<u8>(0x805AC3A4)) = P(v102);
@@ -18044,7 +18044,7 @@ LABEL_291:
       {
         mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
         mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-        v105 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+        v105 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
         if ( mem<s32>(gc<u8>(0x805AC39C)) )
         {
           mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v105);
@@ -18052,7 +18052,7 @@ LABEL_291:
         }
         else
         {
-          mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+          mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
         }
         mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
         mem<s16>(gc<u8>(0x805AC3A4)) = P(v105);
@@ -18072,7 +18072,7 @@ LABEL_291:
       {
         mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
         mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-        v107 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+        v107 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
         if ( mem<s32>(gc<u8>(0x805AC39C)) )
         {
           mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v107);
@@ -18080,7 +18080,7 @@ LABEL_291:
         }
         else
         {
-          mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+          mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
         }
         mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
         mem<s16>(gc<u8>(0x805AC3A4)) = P(v107);
@@ -18100,7 +18100,7 @@ LABEL_291:
       {
         mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
         mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-        v106 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+        v106 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
         if ( mem<s32>(gc<u8>(0x805AC39C)) )
         {
           mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v106);
@@ -18108,7 +18108,7 @@ LABEL_291:
         }
         else
         {
-          mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+          mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
         }
         mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
         mem<s16>(gc<u8>(0x805AC3A4)) = P(v106);
@@ -18126,7 +18126,7 @@ LABEL_291:
     {
       mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
       mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-      v108 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+      v108 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
       if ( mem<s32>(gc<u8>(0x805AC39C)) )
       {
         mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v108);
@@ -18134,7 +18134,7 @@ LABEL_291:
       }
       else
       {
-        mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+        mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
       }
       mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
       mem<s16>(gc<u8>(0x805AC3A4)) = P(v108);
@@ -18164,7 +18164,7 @@ LABEL_291:
   {
     mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
     mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-    v112 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+    v112 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
     if ( mem<s32>(gc<u8>(0x805AC39C)) )
     {
       mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v112);
@@ -18172,7 +18172,7 @@ LABEL_291:
     }
     else
     {
-      mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+      mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
     }
     mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
     mem<s16>(gc<u8>(0x805AC3A4)) = P(v112);
@@ -18194,7 +18194,7 @@ LABEL_291:
       {
         mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
         mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-        v115 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+        v115 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
         if ( mem<s32>(gc<u8>(0x805AC39C)) )
         {
           mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v115);
@@ -18202,7 +18202,7 @@ LABEL_291:
         }
         else
         {
-          mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+          mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
         }
         mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
         mem<s16>(gc<u8>(0x805AC3A4)) = P(v115);
@@ -18223,7 +18223,7 @@ LABEL_291:
     {
       mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
       mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-      v116 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+      v116 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
       if ( mem<s32>(gc<u8>(0x805AC39C)) )
       {
         mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v116);
@@ -18231,7 +18231,7 @@ LABEL_291:
       }
       else
       {
-        mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+        mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
       }
       mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
       mem<s16>(gc<u8>(0x805AC3A4)) = P(v116);
@@ -18250,7 +18250,7 @@ LABEL_291:
   {
     mem<u16>(mem<s32>(gc<u8>(0x805AC3B0))) = 13;
     mem<u32>(mem<s32>(gc<u8>(0x805AC3B0)) + 2) = P(mem<s32>(gc<u8>(0x805AC3AC)));
-    v117 = (hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
+    v117 = (loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC;
     if ( mem<s32>(gc<u8>(0x805AC39C)) )
     {
       mem<u16>(mem<s32>(gc<u8>(0x805AC39C)) + 6) = P(v117);
@@ -18258,7 +18258,7 @@ LABEL_291:
     }
     else
     {
-      mem<s16>(gc<u8>(0x805AC3B4)) = P((hiword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - hiword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
+      mem<s16>(gc<u8>(0x805AC3B4)) = P((loword(mem<s32>(gc<u8>(0x805AC3B0))) + 8 - loword(mem<s32>(gc<u8>(0x805AC3A8))) + 3) & 0xFFFC);
     }
     mem<s32>(gc<u8>(0x805AC39C)) = P(mem<s32>(gc<u8>(0x805AC3B0)));
     mem<s16>(gc<u8>(0x805AC3A4)) = P(v117);

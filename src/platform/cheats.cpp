@@ -27,6 +27,8 @@ namespace {
 // ---------------------------------------------------------------- game memory
 // The status area (0x804A2C94.., big-endian, saved) and the dispatch records of the MASTER_WORK
 // header (native); mem<T> picks the byte order, each field is accessed with the game's own width.
+constexpr u32 kSavedWork = 0x804A2060;  // the whole of it: the header ..
+constexpr u32 kSavedWorkSize = 0x1898;  // .. and the status area up to 0x804A38F8
 constexpr u32 kZenny = 0x804A2C94;      // s32, cap 9,999,999 (item_add)
 constexpr u32 kFmEnergy = 0x804A2C98;   // s32, cap 9,999,999
 constexpr u32 kStatus = 0x804A2CA8;     // + 212 * id: s32 level, s32 id, s32 EXP, ...
@@ -478,6 +480,12 @@ bool on(const Def& d) {
     return s && settings::get(d.key) != s->defaultValue;
 }
 
+// The MASTER_WORK: header and status area, everything a save holds.
+std::vector<u8> saved_work() {
+    const u8* p = gc<u8>(kSavedWork);
+    return std::vector<u8>(p, p + kSavedWorkSize);
+}
+
 // Runs the action now (between two frames); the notification text, or why it cannot run.
 bool run_action(const Def& d, int choice, std::string& text) {
     const std::string blocker = quicksave::save_blocker();
@@ -485,10 +493,14 @@ bool run_action(const Def& d, int choice, std::string& text) {
         text = "not now (" + blocker + ")";
         return false;
     }
+    // Only an action that changed something marks the game (note_used): "no team is under way" or a full
+    // heal of a healthy party leaves it as it was. What the actions write lies in the saved work area.
+    const std::vector<u8> before = saved_work();
     text = d.run(choice);
-    note_used(d.id);
-    log_info("cheats: %s (%s) at frame %u: %s", d.name, d.labels[static_cast<size_t>(choice)], host_frame_count(),
-             text.c_str());
+    const bool changed = saved_work() != before;
+    if (changed) note_used(d.id);
+    log_info("cheats: %s (%s) at frame %u: %s%s", d.name, d.labels[static_cast<size_t>(choice)], host_frame_count(),
+             text.c_str(), changed ? "" : " (nothing changed)");
     return true;
 }
 

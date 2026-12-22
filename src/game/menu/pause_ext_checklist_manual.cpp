@@ -1,21 +1,8 @@
 // port: the Extras page "Checklist" (pause_ext_manual.cpp registers it): every treasure chest and
 // hidden item of the game, per area, as far as the player has opened them.
 //
-// The pickups are the game's own, read from main.dol in memory when the page is first shown (nothing
-// of them is part of the port):
-// - the area table at 0x802BDD08 (field.h area_info, 32 areas per stage), part type 2: 20-byte boxes
-//   {s32 kind, f32 x, f32 z, s32 item, s16 flag} that make_itembox builds when the area is entered
-//   (gamemain.cpp make_part). Kinds 0, 1, 2 and 4 are chests (itembox), kind 3 a hidden item that
-//   only the GBA Treasure Radar shows (gba_itembox), -1 an empty slot. A pickup counts as opened
-//   when its flag is set (itembox / gba_itembox: flag_on(+16) when the item is taken; make_itembox
-//   builds an opened chest for a set flag and no hidden item at all).
-// - the four box tables script 123 (script02_080, the floor triggers of stage 2 areas 1 and 2)
-//   builds in the Special Sealed Area (0x802DC214 without flag 749, 0x802DC2DC with it, 10 each)
-//   and in Shaft 999F (0x802DC3A4 with flag 747, 15; 0x802DBE2C without it, 4): those areas' own
-//   lists are empty. While flag 747 is set the area banner names every area of stage 2 as area 1,
-//   so the 15 boxes of the flag-747 Shaft count for the Special Sealed Area.
-// Not counted: the boxes script04 writes into its table 0x802FA540 (the Rare Item Storage Room's
-// rewards, one flag for several boxes, built from g_areaTimer) and items handed over in events.
+// The pickups are the game's own tables in main.dol, listed by game/pickups.cpp (which the achievements
+// use as well).
 //
 // The item of a box is read when it is shown (the randomizer, platform/randomizer.cpp, changes the
 // table in memory, so the page names what the box held in this game). Item codes: category << 16 |
@@ -39,13 +26,13 @@
 #include "game/menu/menu.h"
 #include "game/menu/menu_manual.h"
 
-#include "common/dol.h"
 #include "common/log.h"
 #include "game/field.h"
 #include "game/game.h"
 #include "game/gimmick.h"
 #include "game/mdlware.h"
 #include "game/memory.h"
+#include "game/pickups.h"
 #include "game/port_text.h"
 #include "platform/game_text.h"
 #include "platform/host.h"
@@ -59,70 +46,28 @@
 
 namespace {
 
-constexpr u32 kAreaTable = 0x802BDD08u;  // u32 area info per (32 * stage + area)
 constexpr u32 kNameTable = 0x802EF474u;  // {s16 namstage, s16 nammap} per area, 128 bytes per stage
 constexpr u32 kVisited = 0x804A21D0u;    // minimap parts seen: u16 per (32 * stage + area)
 constexpr int kStages = 10;              // stages 1..10, the story's order (0 and 11 hold no pickups)
 
-struct Pickup {
-    s16 stage, area;
-    s16 flag;
-    bool hidden;  // kind 3: found with the GBA Treasure Radar
-    u32 box;      // the box's 20 bytes (the item at +12)
-};
 struct AreaRow {
     s16 stage, area;
-    int first, count;  // its pickups in g_pickups
+    int first, count;  // its pickups in pickups()
 };
 
-std::vector<Pickup> g_pickups;
 std::vector<AreaRow> g_areas;
 bool g_built = false;
 
-bool readable(u32 addr, u32 size) { return dol::contains(addr) && dol::contains(addr + size - 1); }
-
-void add_box(s16 stage, s16 area, u32 box) {
-    const s32 kind = mem<s32>(box);
-    if (kind == -1) return;
-    g_pickups.push_back({stage, area, mem<s16>(box + 16), kind == 3, box});
-}
-
+// (one row per area with pickups; pickups() is in the order of the areas)
 void build() {
     g_built = true;
-    for (s16 stage = 1; stage <= kStages; ++stage)
-        for (s16 area = 0; area < 32; ++area) {
-            const int first = static_cast<int>(g_pickups.size());
-            const u32 info = mem<u32>(kAreaTable + 4u * static_cast<u32>(32 * stage + area));
-            if (readable(info, 48)) {
-                const u32 parts = mem<u32>(info + 40);
-                const s16 count = mem<s16>(info + 44);
-                for (s16 p = 0; p < count && p < 64 && readable(parts + 12u * static_cast<u32>(p), 12); ++p) {
-                    const u32 part = parts + 12u * static_cast<u32>(p);
-                    if (mem<s32>(part) != 2) continue;
-                    const u32 list = mem<u32>(part + 4);
-                    const s16 n = mem<s16>(part + 8);
-                    for (s16 k = 0; k < n && k < 64 && readable(list + 20u * static_cast<u32>(k), 20); ++k)
-                        add_box(stage, area, list + 20u * static_cast<u32>(k));
-                }
-            }
-            // script 123's tables (script02_080 case '{'); the 15 boxes of Shaft 999F with flag 747 count
-            // for the Special Sealed Area, as the area banner names every area of the stage after area 1
-            // while that flag is set (disp_stage_name)
-            struct Table {
-                s16 area;
-                u32 addr;
-                int count;
-            };
-            static constexpr Table kScript[] = {
-                {1, 0x802DC214u, 10}, {1, 0x802DC2DCu, 10}, {1, 0x802DC3A4u, 15}, {2, 0x802DBE2Cu, 4}};
-            if (stage == 2)
-                for (const Table& t : kScript)
-                    if (t.area == area && readable(t.addr, 20u * static_cast<u32>(t.count)))
-                        for (int k = 0; k < t.count; ++k) add_box(stage, area, t.addr + 20u * static_cast<u32>(k));
-            const int count = static_cast<int>(g_pickups.size()) - first;
-            if (count) g_areas.push_back({stage, area, first, count});
-        }
-    log_info("checklist: %zu pickups in %zu areas", g_pickups.size(), g_areas.size());
+    const std::vector<Pickup>& all = pickups();
+    for (size_t i = 0; i < all.size(); ++i) {
+        if (g_areas.empty() || g_areas.back().stage != all[i].stage || g_areas.back().area != all[i].area)
+            g_areas.push_back({all[i].stage, all[i].area, static_cast<int>(i), 0});
+        ++g_areas.back().count;
+    }
+    log_info("checklist: %zu pickups in %zu areas", all.size(), g_areas.size());
 }
 
 bool opened(const Pickup& p) { return p.flag >= 0 && check_flag(p.flag) != 0; }
@@ -131,7 +76,7 @@ bool visited(const AreaRow& a) {
     if (g_stage == a.stage && g_area == a.area) return true;
     if (mem<u16>(kVisited + 2u * static_cast<u32>(32 * a.stage + a.area))) return true;
     for (int i = 0; i < a.count; ++i)
-        if (opened(g_pickups[static_cast<size_t>(a.first + i)])) return true;
+        if (opened(pickups()[static_cast<size_t>(a.first + i)])) return true;
     return false;
 }
 
@@ -240,7 +185,7 @@ std::string of(int a, int b) { return std::to_string(a) + "/" + std::to_string(b
 
 int area_opened(const AreaRow& a) {
     int n = 0;
-    for (int i = 0; i < a.count; ++i) n += opened(g_pickups[static_cast<size_t>(a.first + i)]);
+    for (int i = 0; i < a.count; ++i) n += opened(pickups()[static_cast<size_t>(a.first + i)]);
     return n;
 }
 
@@ -285,7 +230,7 @@ void place_cursor(int index) {
 
 void totals_line() {
     int chests = 0, chestsOpen = 0, hidden = 0, hiddenOpen = 0;
-    for (const Pickup& p : g_pickups) {
+    for (const Pickup& p : pickups()) {
         (p.hidden ? hidden : chests) += 1;
         if (opened(p)) (p.hidden ? hiddenOpen : chestsOpen) += 1;
     }
@@ -356,7 +301,7 @@ void detail_draw(s16 dx) {
     draw_value(0, g_value[0], head, got == a.count ? 5 : 4, dx);
     g_detailTop = std::clamp(g_detailTop, 0, std::max(0, a.count - (kRows - 1)));
     for (int r = 1; r < kRows && g_detailTop + r - 1 < a.count; ++r) {
-        const Pickup& p = g_pickups[static_cast<size_t>(a.first + g_detailTop + r - 1)];
+        const Pickup& p = pickups()[static_cast<size_t>(a.first + g_detailTop + r - 1)];
         const s16 ty = static_cast<s16>(bar_y(r) + kTextDy);
         if (p.hidden) disp_port_text(static_cast<s16>(kRadarX + dx), ty, kRadar, 7);
         if (!opened(p)) {
@@ -488,7 +433,7 @@ void checklist_field_frame() {
         for (const AreaRow& a : g_areas)
             if (a.stage == g_stage && a.area == g_area)
                 for (int i = 0; i < a.count; ++i) {
-                    const Pickup& p = g_pickups[static_cast<size_t>(a.first + i)];
+                    const Pickup& p = pickups()[static_cast<size_t>(a.first + i)];
                     if (!p.hidden || !opened(p)) table.push_back(p.flag);  // (a found hidden item is not built)
                 }
         std::sort(table.begin(), table.end());
@@ -507,7 +452,7 @@ void checklist_field_frame() {
                  stage_name(a.stage, 0).c_str(), area_name(a.stage, a.area, 0).c_str(), visited(a) ? 1 : 0,
                  static_cast<unsigned>(mem<u16>(kVisited + 2u * static_cast<u32>(32 * a.stage + a.area))), area_opened(a), a.count);
         for (int i = 0; i < a.count; ++i) {
-            const Pickup& p = g_pickups[static_cast<size_t>(a.first + i)];
+            const Pickup& p = pickups()[static_cast<size_t>(a.first + i)];
             const s32 item = mem<s32>(p.box + 12);
             std::string name;
             int amount = 1;

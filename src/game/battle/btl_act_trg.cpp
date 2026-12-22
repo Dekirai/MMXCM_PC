@@ -3276,14 +3276,14 @@ LABEL_17:
     if ( i != v5 - 1 || (v10 = at<s16>(a1, 316), v10 == 4 * at<s16>(a1, 140)) )
     {
       if ( i >= 9 )
-        disp_sprite(mem<u32>(v8) + 12, mem<u16>(v8 + (2)) + 6, 383, 0xFFFFFFFF, 18, 4, nullptr);
+        disp_sprite(mem<u32>(v8) + 12, P(mem<u32>(v8 + (2)) + 6), 383, 0xFFFFFFFF, 18, 4, nullptr);
       else
-        disp_sprite(mem<u32>(v8) + 28, mem<u16>(v8 + (2)) + 20, i + 368, 0xFFFFFFFF, 18, 4, nullptr);
+        disp_sprite(mem<u32>(v8) + 28, P(mem<u32>(v8 + (2)) + 20), i + 368, 0xFFFFFFFF, 18, 4, nullptr);
       at<u16>(v7, 166) = 0;
       result = 88;
       at<u16>(v7, 164) = 0x4000;
       at<u16>(v7, 156) = P(mem<u32>(v8) + 44);
-      at<u16>(v7, 158) = P(mem<u16>(v8 + (2)) + 36);
+      at<u16>(v7, 158) = P(mem<u32>(v8 + (2)) + 36);
       at<u16>(v7, 160) = 88;
       at<u16>(v7, 162) = 72;
       at<u16>(v7, 168) = 0;
@@ -3338,7 +3338,7 @@ LABEL_17:
       result = mem<u32>(reinterpret_cast<u8*>(v8) + 4);
       at<u16>(v7, 158) = P(result + 36);
       at<u16>(v7, 160) = P((s32)(f32)((f32)v12 * at<f32>(a1, 324)));
-      at<u16>(v7, 162) = P((u32)(s32)(f32)((f32)v13 * at<f32>(a1, 324)) >> 16);
+      at<u16>(v7, 162) = P((s32)(f32)((f32)v13 * at<f32>(a1, 324)));
       at<u16>(v7, 168) = 0;
     }
     v7 += 16;
