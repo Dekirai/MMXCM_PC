@@ -348,7 +348,11 @@ within 3 levels; "wide": a neighbouring chapter too, 6 levels). If you ask
 for it ("Weapon stats", part of no preset) also the power, armor, shield
 and speed of the main weapons: shuffled among a character's weapons, or
 every value within +-25 or 50 % (the starting weapons keep theirs, or
-change by at most 10 %). It applies to the NEXT new game (New Game or New
+change by at most 10 %). In the same way "Sub weapon values" varies the
+Weapon Energy cost, power and amounts of the sub weapons and "Force Metal
+values" the Erosion and amounts of the Force Metals, whose names follow
+("Power +5" becomes "Power +6"); recipes stay as they are, and nobody
+starts in a Force Metal Hazard. It applies to the NEXT new game (New Game or New
 Game+ from the title), from a seed (empty: a new one every game) or a shared
 code such as
 MMXCMR1-0000D-W000C-1SK (Copy / Paste in the section). A randomized game
