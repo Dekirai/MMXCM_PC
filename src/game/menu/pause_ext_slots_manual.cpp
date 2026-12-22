@@ -368,7 +368,8 @@ void draw_panel(s16 dx) {
             lines.resize(2);
             lines[1] = fit(lines[1] + " ...", kRoom, 16);
         }
-        for (const std::string& l : lines) {
+        for (std::string& l : lines) {
+            l = fit(std::move(l), kRoom, 16);  // (a single word that is too long)
             g_info[line].set(l);
             check_room(codes_width(g_info[line].codes, g_info[line].count, 16), kRoom, "\"" + l + "\" in the details");
             disp_port_line(x, y, g_info[line++], color, 4, 16);
