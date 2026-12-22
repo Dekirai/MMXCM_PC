@@ -1,7 +1,7 @@
-// The randomizer (stage 1): treasure box contents, shop inventories, prices, enemy drops and the
-// enemy groups of random encounters, chosen in the Extras tab for the next new game and kept with
-// that playthrough across its saves (randomizer.cpp). The enemies' strength, EXP and zenny are the
-// Difficulty options (difficulty.h).
+// The randomizer (stage 1): treasure box contents, shop inventories, prices, enemy drops, the enemy
+// groups of random encounters and (only on request) the values of the main weapons, chosen in the
+// Extras tab for the next new game and kept with that playthrough across its saves (randomizer.cpp).
+// The enemies' strength, EXP and zenny are the Difficulty options (difficulty.h).
 //
 // Nothing on the disc is changed: the tables are changed in memory after the game loaded them
 // (main.dol's data at start, battle/b_enc.arc at every battle) and the original values come back
@@ -24,6 +24,11 @@ namespace randomizer {
 constexpr int kPriceCount = 4;
 inline constexpr int kPriceVariance[kPriceCount] = {0, 10, 25, 50};
 
+// Weapon stats: power, armor, shield and speed of the characters' 118 main weapons.
+enum WeaponStats : int { kWeaponsOff, kWeaponsShuffled, kWeapons25, kWeapons50, kWeaponStatsCount };
+// The percent of kWeapons25 / kWeapons50 (0 for the others).
+constexpr int weapon_variance(int option) { return option == kWeapons25 ? 25 : option == kWeapons50 ? 50 : 0; }
+
 struct Options {
     u32 seed = 0;                 // 0 (only in settings.ini): a new seed for every new game
     bool chests = true;           // treasure box contents shuffled
@@ -32,6 +37,7 @@ struct Options {
     int prices = 1;               // index into kPriceVariance
     bool drops = true;            // the drops of the enemies (not the bosses) shuffled
     int encounters = 1;           // random encounter groups: 0 unchanged, 1 within the chapter, 2 wide
+    int weaponStats = kWeaponsOff;  // WeaponStats (off in every preset)
     bool operator==(const Options&) const = default;
 };
 

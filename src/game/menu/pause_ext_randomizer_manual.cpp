@@ -88,10 +88,10 @@ const PortText kOptNames[8] = {
     {{"Code", "Code", "Code"}, 200},
     {{"Seed", "Graine", "Seed"}, 200},
     {{"Treasure boxes", "Coffres", "Schatzkisten"}, 210},
-    {{"Shops", "Boutiques", "Läden"}, 210},
-    {{"Prices", "Prix", "Preise"}, 210},
+    {{"Shops, prices", "Boutiques, prix", "Läden, Preise"}, 210},
     {{"Enemy drops", "Butin ennemi", "Gegner-Beute"}, 210},
     {{"Random battles", "Combats aléatoires", "Zufallskämpfe"}, 210},
+    {{"Weapon stats", "Stats des armes", "Waffenwerte"}, 210},
     {{"Boxes opened", "Coffres ouverts", "Geöffnete Kisten"}, 210},
 };
 const PortText kHintSpoilers{{"{X}: Spoilers (boxes opened)", "{X} : Spoilers (coffres ouverts)",
@@ -111,6 +111,8 @@ int g_cur = 0, g_top = 0;
 u32 g_lastFrame = 0;      // the last frame the page ran
 PortLine g_value[8], g_found[kRows], g_original[kRows], g_place, g_countLine;
 
+std::string percent(int n) { return "+/- " + std::to_string(n) + " %"; }
+
 std::string option_value(int row, const randomizer::Options& o, s16& color) {
     color = 0;
     const char* unchanged = pick("Unchanged", "Inchangé", "Unverändert");
@@ -129,23 +131,28 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
         return o.chestsByChapter ? pick("Shuffled, nearby chapters", "Mélangés, chapitres voisins",
                                         "Gemischt, nahe Kapitel")
                                  : pick("Shuffled", "Mélangés", "Gemischt");
-    case 3:
-        if (!o.shops) break;
-        return pick("New stock", "Nouveaux articles", "Neues Sortiment");
-    case 4: {
-        if (o.prices <= 0) break;
-        char b[32];
-        std::snprintf(b, sizeof(b), "+/- %d %%", randomizer::kPriceVariance[std::clamp(o.prices, 0, 3)]);
-        return b;
+    case 3: {
+        const char* stock = pick("New stock", "Nouveaux articles", "Neues Sortiment");
+        if (o.prices <= 0) {
+            if (!o.shops) break;
+            return stock;
+        }
+        return (o.shops ? std::string(stock) + ", " : std::string(pick("Prices ", "Prix ", "Preise "))) +
+               percent(randomizer::kPriceVariance[std::clamp(o.prices, 0, 3)]);
     }
-    case 5:
+    case 4:
         if (!o.drops) break;
         return pick("Shuffled (not bosses)", "Mélangé (sauf boss)", "Gemischt (außer Bosse)");
-    case 6:
+    case 5:
         if (o.encounters <= 0) break;
         return o.encounters == 1 ? pick("Groups of the chapter", "Groupes du chapitre", "Gruppen des Kapitels")
                                  : pick("Groups of nearby chapters", "Groupes des chapitres voisins",
                                         "Gruppen naher Kapitel");
+    case 6:
+        if (o.weaponStats == randomizer::kWeaponsOff) break;
+        if (o.weaponStats == randomizer::kWeaponsShuffled)
+            return pick("Shuffled per character", "Mélangées par personnage", "Gemischt je Figur");
+        return percent(randomizer::weapon_variance(o.weaponStats));
     case 7: {
         const int total = randomizer::boxes_shuffled();
         if (total <= 0) {

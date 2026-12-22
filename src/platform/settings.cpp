@@ -580,8 +580,8 @@ const Entry kEntries[] = {
     // ---- the randomizer (randomizer.h: the next new game; a randomized game keeps its tables in its saves)
     {{"randomizer", "0",
       "Randomizer: 1 randomizes the next new game (treasure boxes, shops, prices, enemy drops and random "
-      "encounter groups as the randomizer_* keys below say); a randomized game stays randomized in its saves. 0: the "
-      "original game.",
+      "encounter groups, on request the weapons' values, as the randomizer_* keys below say); a randomized game "
+      "stays randomized in its saves. 0: the original game.",
       Apply::Live, true},
      BOOL_KEY(randomizer)},
     {{"randomizer_seed", "",
@@ -635,6 +635,19 @@ const Entry kEntries[] = {
      [](const HostConfig& c) {
          static const char* const names[] = {"off", "chapter", "wide"};
          return std::string(names[std::clamp(c.randomizerEncounters, 0, 2)]);
+     }},
+    {{"randomizer_weapon_stats", "off",
+      "Randomizer: power, armor, shield and speed of the characters' main weapons: off, shuffle (a character's "
+      "weapons swap their values; the power stays between half and twice the weapon's own), 25 or 50 (every value "
+      "within +- this many percent). The starting weapons keep their values (shuffle) or stay within 10 percent. "
+      "Part of no preset.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"off", "shuffle", "25", "50"}, c.randomizerWeapons);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "shuffle", "25", "50"};
+         return std::string(names[std::clamp(c.randomizerWeapons, 0, 3)]);
      }},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
