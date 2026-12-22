@@ -1205,7 +1205,8 @@ game:
     slots are the same either way.) With it but without the levels, a
     Force Metal too heavy for a character's starting level would hurt that
     character in every battle (Force Metal Hazard), so it waits in the
-    stock, the heaviest first until the rest is borne.
+    stock, the heaviest first until the rest is borne. A weapon too heavy
+    for that level only slows: the speed is 0 at worst, never less.
   - Items and Sub Tanks (with their energy).
   - Money: zenny, Force Metal Energy and the vending machine tokens.
   - Data library: its entries of weapons and Force Metals. Without it only
@@ -1290,9 +1291,14 @@ randomized, flags ..." or "not randomized").
   half and twice its own; `25` / `50` change every value by itself within
   +- that many percent. The weapons the characters start with keep their
   values, or change by at most 10 %, so nobody starts with a useless or an
-  absurd weapon. Kind, element, hits, special effects and price stay. The
-  weapon and status pages, the shop's comparison and the weapon
-  descriptions show the changed values.
+  absurd weapon. `shuffle` also leaves two special weapons alone: Vengeful
+  Needles (it has no power) and the Red Lotus Saber (its description tells
+  only the power, not the armor, shield and weight it would get). Kind,
+  element, hits, special effects and price stay. The weapon and status
+  pages, the shop's comparison and the weapon descriptions show the changed
+  values; the descriptions of Spider's cards never tell their speed, as in
+  the original game (the pages count it in). A weapon that weighs more than
+  its character's speed makes the speed 0, never less.
 
 **What never changes:** key items (cards, keys, armour parts, the radar),
 the GBA radar's hidden treasures, the figure and file collectibles, the

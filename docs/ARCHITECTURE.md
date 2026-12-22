@@ -1801,12 +1801,28 @@ player-facing texts say so instead of claiming every story fight stays.
 Weapon stats (stream 6): shuffled, 40 x N random swaps of the four values
 together between two weapons of one owner mask, taken when both get a power
 between half and twice their own original one; the starting weapons (the
-weapon of each row of `0x80327C38` and of Zero's return, `0x803282BC`) and
-weapon 145 (power 0) are left out. +-n percent: each value by itself,
-`value * (100 +- n) / 100` rounded, a power of at least 1, the starting
-weapons with n at most 10. `--test-randomizer-codes` checks 200 seeds per
-option: the ranges, that a shuffle keeps each owner's set of values, and
-that no other table changes with the option.
+weapon of each row of `0x80327C38` and of Zero's return, `0x803282BC`),
+weapon 145 (power 0) and weapon 67 (the Red Lotus Saber: armor, shield and
+speed are 0, and its caption 201 has only the power's field, so nobody would
+see what it got) are left out. The captions 202..206 of Spider's cards have
+no field for the speed either, on the disc as here. +-n percent: each value
+by itself, `value * (100 +- n) / 100` rounded, a power of at least 1, the
+starting weapons with n at most 10. `--test-randomizer-codes` checks 200
+seeds per option: the ranges, that a shuffle keeps each owner's set of values
+and the weapons left out theirs, and that no other table changes with the
+option.
+
+A character's total speed (+44 of the block or +368 of the fighter, the
+weapon's +32 and the Force Metals') is never below 0: `b_get_speed_wfm` (the
+pages), `b_get_speed` (the time to the next turn, `101 - speed / 2`) and
+both sums of `btl_hit_calc` (the chance to hit) take a negative one as 0. The
+original game does not get there (its enemies have 1 or more; of its weapons
+only Massimo's Protect Lances could, at a level far below the one they are
+found at), but a weapon's speed of up to -48 (+-50 %) or one carried to level
+1 (New Game+ with the equipment but not the levels) does: the pages would
+show it without its sign, and an attacker below 0 would get the bonus
+`btl_hit_calc` gives the fastest one (the target's speed below half of the
+attacker's: the chance x 1.25).
 
 The life cycle (`g_applied`: memory differs from the originals; at the
 defaults nothing is ever written, so the reference runs stay bit-identical):
@@ -1929,7 +1945,7 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 | No Hyper Mode (2) | `b_menu_main` row 3 unless the fighter's +584 (Hyper Mode on: the Cooldown stays); `b_z_hyper_mode` step 0, after its own refusals (+152, +584) and before it opens the armour list |
 | No running (3) | `b_menu_main` row 4 (its help line is then the game's message 16); `b_pl_z_esc` takes the branch of `614552 & 1` (sound 3, `b_mess_entry` message 16) |
 | No shop purchases (4) | `shop_buy_menu`: A on an article clears the "can buy" flag the stock count and zenny set (sound +36 = 3, as without the zenny); `shop_trade_menu` (the weapon trade-in, which costs the price difference): A takes the branch of its refusals (+36 = 3). `shop_sell_menu` stays |
-| No Force Metals (5) | `subwin_fm_menu`: A on a Force Metal of the list (one in stock or equipped) gives sound 3 instead of `sw_equip(w, 2)`; the empty row (`sw_equip_remove`) stays. `pl_add`: right before `pl_status_set`, after its end took the equipment from the stock, `challenge_on_join` puts the joining character's Force Metals (+192.., the starting values of Spider, Massimo, Marino and Zero's return have some) back into the stock list (`0x804A3328`: equipped -1, in stock +1, the slot -1), as `pl_del` does; at the start of a new game (`challenge_party_start`, after `ngplus::apply`) the same for the party, with life energy and its maximum from `b_get_status` as `subwin_fm_menu` sets them. The equipment sets page (`pause_ext_equip_manual.cpp`) leaves Force Metals off (shown grey, counted as missing) |
+| No Force Metals (5) | `subwin_fm_menu`: A on a Force Metal of the list (one in stock or equipped) gives sound 3 instead of `sw_equip(w, 2)`; the empty row (`sw_equip_remove`) stays. `pl_add`: right before `pl_status_set`, after its end took the equipment from the stock, `challenge_on_join` puts the joining character's Force Metals (+192.., the starting values of Spider, Massimo, Marino and Zero's return have some) back into the stock list (`0x804A3328`: equipped -1, in stock +1, the slot -1), as `pl_del` does, and works the maximum life energy (+20) out again without them (`get_pl_max_le`: a block carried by New Game+ holds it with their bonus, and `pl_add`'s end fills the life energy up to it); at the start of a new game (`challenge_party_start`, after `ngplus::apply`) the same for the party, with life energy and its maximum from `b_get_status` as `subwin_fm_menu` sets them. The equipment sets page (`pause_ext_equip_manual.cpp`) leaves Force Metals off (shown grey, counted as missing) |
 
 While the cursor of the battle menu's main list is on an entry a rule
 cleared, `b_menu_task` draws "Not allowed in this challenge run." (port
@@ -2657,11 +2673,12 @@ The **Randomizer** (`menu/pause_ext_randomizer_manual.cpp`) is in the book
 only while `randomizer::active()` (`listed`): a new game with the
 randomizer on, or a save recorded in `save/randomizer/saves.txt` loaded.
 Its eight bars: the code (`active_flags`), the seed with the preset
-(`preset_of`: Light, Standard, Chaos or Custom), the treasure boxes, shops,
-prices ("+/- 10 %"), enemy drops and random battles as set or grey
-"Unchanged", and the boxes opened of those shuffled
-(`randomizer::boxes_shuffled()` / `boxes_opened()`: the boxes of
-`g_boxes`, one per flag, whose flag `check_flag` finds set; "-" while the
+(`preset_of`: Light, Standard, Chaos or Custom), the treasure boxes, the
+shops and prices in one bar ("New stock, +/- 10 %", "New stock" or "Prices
++/- 10 %"), enemy drops, random battles and weapon stats ("Shuffled per
+character" or "+/- 25 %") as set or grey "Unchanged", and the boxes opened of
+those shuffled (`randomizer::boxes_shuffled()` / `boxes_opened()`: the boxes
+of `g_boxes`, one per flag, whose flag `check_flag` finds set; "-" while the
 boxes are unchanged). It shows nothing of the tables: the bottom line
 offers "{X}: Spoilers (boxes opened)"; X asks "Show spoilers? {A}: Yes
 {X}: No" (decide sound; A opens, X or a direction says no with the cancel
