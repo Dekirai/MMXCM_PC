@@ -1925,11 +1925,12 @@ option.
 Sub weapon and Force Metal values (streams 7 and 8, `read_sub_weapons`,
 `read_force_metals`, `draw_numbers`): every number is a `Number` (the
 addresses it stands at, s32 or s16, its original, its limits) and is rolled
-by itself as `value * (100 +- n) / 100`, rounded, its sign kept and at least
-1; a cost is 100 at most (the gauge), what a character starts with (rows of
-`0x80327C38`, Zero's return `0x803282BC`) has n at most 10, and a starting
-Force Metal's Erosion never rises (Massimo's two weigh 13 of the 13 he bears
-at level 1). The Stamina and Vitality Missiles divide by their number, so the
+by itself as `value * (100 +- n) / 100`, rounded, but never to a whole number
+(for LE: a ten) outside the n percent, its sign kept: at n = 25 the numbers up
+to 3 stay, at n = 10 those up to 9, and 1 always does. A cost is 100 at most
+(the gauge), what a character starts with (rows of `0x80327C38`, Zero's return
+`0x803282BC`) has n at most 10, and a starting Force Metal's Erosion never
+rises (Massimo's two weigh 13 of the 13 he bears at level 1). The Stamina and Vitality Missiles divide by their number, so the
 damage is what varies by n. A description's number that is also in two or
 four fields (Protect, Full specs, the dodges) is one `Number`. The Force
 Metals of a family (LE, WE, Gain WE, Power, Armor, Shield, Speed, Protect,

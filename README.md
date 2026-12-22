@@ -1416,11 +1416,13 @@ randomized, flags ..." or "not randomized").
   Power is still the weakest, the largest the strongest), maximum LE comes
   in tens, and no Erosion falls to 0. The ones a character starts with
   change by at most 10 % and never erode more, so nobody starts in a Force
-  Metal Hazard. Small numbers have little room: +1 stays +1. Unchanged:
-  what is a yes or no or a level (elements, status protection: only their
-  Erosion varies), Minus Metal 10 and 20 (their German description leaves
-  the number out), the SFM fragments, and amounts written out in a
-  description (Auto Sub Tank, ZERO Shift, Massimo Plus). The recipes keep
+  Metal Hazard. Small numbers have little room, because only whole numbers
+  within the percentage count (for the sub weapons too): +1 stays +1, and at
+  +-25 % +3 stays +3. Unchanged: what is a yes or no or a level (elements,
+  status protection: only their Erosion varies), Minus Metal 10 and 20
+  (their German description leaves the number out), the SFM fragments, and
+  amounts written out in a description (Auto Sub Tank, ZERO Shift, Massimo
+  Plus). The recipes keep
   their ingredients, level and Force Metal Energy: the generator makes the
   same Force Metals, with this game's names and values. Force Metals
   carried into a game with other values (New Game+), or into a boss rush,

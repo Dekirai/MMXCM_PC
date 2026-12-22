@@ -595,8 +595,9 @@ void draw_shop_rows(int k, s32 (&rows)[kShopRows][kShopSlots], Rng& r) {
 
 // The numbers of `list` (sub weapons or Force Metals): each by itself within +-`variance` percent and its
 // limits, the ones a character starts with within kStartWeaponVariance; then every Force Metal named by
-// its number above the one before it in its family. (The ranges of neighbours overlap by less than
-// the steps between them, so that never leaves a range: test_values.)
+// its number above the one before it in its family. The rounding to whole numbers (to the step) never
+// leaves the percentage: 1 stays 1, and 3 stays 3 at +-25 %. (The ranges of neighbours overlap by less
+// than the steps between them, so the order never leaves a range either: test_values.)
 std::vector<s32> draw_numbers(const std::vector<Number>& list, int variance, Rng r) {
     std::vector<s32> out;
     std::map<int, s32> before;  // per family
@@ -606,7 +607,11 @@ std::vector<s32> draw_numbers(const std::vector<Number>& list, int variance, Rng
         const int own = std::abs(n.value);
         s32 v = n.divides ? (own * 100 + percent / 2) / percent : (own * percent + 50) / 100;
         if (n.step > 1) v = (v + n.step / 2) / n.step * n.step;
-        v = std::clamp(v, n.step, n.noMore ? own : n.most);
+        // the smallest and largest number (a multiple of the step) that keep the percentage; own is between
+        const int less = 100 - most, more = 100 + most, unit = 100 * n.step;
+        const s32 low = n.divides ? (own * 100 + more - 1) / more : (own * less + unit - 1) / unit * n.step;
+        const s32 high = n.divides ? own * 100 / less : own * more / unit * n.step;
+        v = std::clamp(v, std::max(low, n.step), std::min(high, n.noMore ? own : n.most));
         if (n.family >= 0) {
             const auto [last, first] = before.try_emplace(n.family, v);
             if (!first) last->second = v = std::max(v, last->second + n.step);
@@ -1611,10 +1616,10 @@ void test_values() {
         const int own = std::abs(n.value), v = std::abs(now);
         if ((n.value < 0) != (now < 0) || v < 1 || v > n.most || v % n.step) return "a number out of its limits";
         if (n.noMore && v > own) return "a starting Force Metal erodes more";
-        // (half a step of rounding either way; a divisor: its neighbours would leave the range on that side)
+        // (no tolerance for the rounding; a divisor: own / v is the damage)
         if (n.divides) {
-            if (own * 200 > (2 * v + 1) * (100 + most) || own * 200 < (2 * v - 1) * (100 - most)) return "a damage out of its range";
-        } else if (std::abs(v - own) * 100 > own * most + 50 * n.step) {
+            if (own * 100 > v * (100 + most) || own * 100 < v * (100 - most)) return "a damage out of its range";
+        } else if (std::abs(v - own) * 100 > own * most) {
             return "a number out of its range";
         }
         return nullptr;
