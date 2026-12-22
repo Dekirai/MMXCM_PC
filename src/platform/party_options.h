@@ -9,10 +9,11 @@
 // puts his equipment back into the stock) and says so. That stays as it is. His status block (level,
 // EXP, stats) stays in the save data anyway, so with the option on he joins again with it as soon as
 // Mega Man X walks freely in the field in chapter 7 or later, which also covers saves made long after
-// chapter 6. He takes his equipment from the stock; when his weapon was sold meanwhile he gets his
-// starting weapon. With the option off he leaves again the same way the story takes him out. The rule
-// only looks at the option and the game's state, never at how a save was made, so every save loads
-// with the option on or off (and in a version without it, where he simply stays in the list).
+// chapter 6. He takes his equipment from the stock; when his weapon was sold meanwhile he takes his
+// starting weapon, which cannot be sold. Switched off again in the running game (spider_switched) he
+// leaves the same way the story takes him out. Off by itself changes nothing: a save that has him in
+// its party (made with the option on, or on a console with a cheat code) keeps him, as in the original
+// and in a version without the option.
 //
 // Fighters in battle. When a battle's party is built (make_battle_core and the retry after a defeat,
 // right after b_player_layout) the count of the list is cut to the option's number, and the game's own
@@ -32,8 +33,12 @@ namespace party_options {
 // by a reset comes back.
 void frame();
 
+// The player changed spider_stays in the running game (the option's row): switched off, he leaves.
+void spider_switched();
 // Spider joins or leaves as soon as Mega Man X walks freely again (the option's row says so).
 bool spider_pending();
+// The option is off, but the loaded save has him in its party, where he stays (the row says so too).
+bool spider_kept();
 
 // ---- hooks in the game code (btl_party_manual.cpp; inert with the options at their defaults)
 

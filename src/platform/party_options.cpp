@@ -50,6 +50,7 @@ std::string names() {
 // ---------------------------------------------------------------- Spider
 
 bool g_joining = false;  // pl_add runs for Spider: his status block stays
+bool g_leaving = false;  // the player switched to Leaves in this game: he goes once X walks freely
 
 bool in_party(s32 id) {
     for (int i = 0; i < count(); ++i)
@@ -68,7 +69,9 @@ int weapons_in_stock(s32 id) {
 void spider_joins() {
     const u32 st = kStatusBlocks + kStatusSize * static_cast<u32>(kSpider);
     // pl_add's end takes the weapon of the status block out of the stock without a look at how many
-    // there are; sub weapons and Force Metals that are gone it leaves out by itself
+    // there are; sub weapons and Force Metals that are gone it leaves out by itself. A weapon sold
+    // meanwhile is replaced by his starting weapon: no shop takes that one (b_get_wep_nedan: -1), so
+    // it is in the stock; it is only made for a save that lacks it altogether
     const s32 weapon = mem<s16>(st + 184);
     if (weapons_in_stock(weapon) <= 0) {
         const s32 start = mem<s16>(kStartValues + kStatusSize * static_cast<u32>(kSpider) + 184);
@@ -132,13 +135,19 @@ void restore(bool battle) {
     }
 }
 
+// A story game where he is the option's business.
+bool spider_time() { return g_scenario >= kChapterAfter && !bossrush::active() && game_state::story_game(); }
+
 }  // namespace
 
+void spider_switched() { g_leaving = !host_config().spiderStays && spider_time() && in_party(kSpider); }
+
+bool spider_kept() { return !host_config().spiderStays && !g_leaving && spider_time() && in_party(kSpider); }
+
 bool spider_pending() {
-    if (g_scenario < kChapterAfter || bossrush::active() || !game_state::story_game()) return false;
-    const bool stays = host_config().spiderStays;
-    if (stays == in_party(kSpider)) return false;
-    if (!stays) return true;
+    if (!spider_time()) return false;
+    if (!host_config().spiderStays) return g_leaving && in_party(kSpider);
+    if (in_party(kSpider)) return false;
     const u32 st = kStatusBlocks + kStatusSize * static_cast<u32>(kSpider);
     const s32 level = mem<s32>(st);
     return level >= 1 && level <= 99 && mem<s32>(st + 4) == kSpider && count() < kPartyMax;  // (else he never joined)
@@ -198,9 +207,11 @@ void frame() {
     } else if (g_cut == Cut::kResults && !g_word2090) {
         g_cut = Cut::kNone;
     }
+    if (g_leaving && !game_state::story_game()) g_leaving = false;  // (another game: its party stays)
     if (spider_pending() && quicksave::save_blocker().empty()) {  // (only while X walks freely)
         if (host_config().spiderStays) spider_joins();
         else spider_leaves();
+        g_leaving = false;
     }
 }
 

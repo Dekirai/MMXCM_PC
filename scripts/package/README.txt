@@ -145,8 +145,9 @@ closes it and saves the changes in settings.ini.
   only they get EXP, no Rotation, no Final Strike below 3; the three story
   battles with a forced lineup and the boss rush stay as they are) and
   Spider (Leaves as in the original, or Stays: from chapter 7 on he is back
-  in the party with his level and equipment, also in older saves; Leaves
-  takes him out again, his equipment goes back into the stock);
+  in the party with his level and equipment, also in older saves; choosing
+  Leaves again takes him out, his equipment goes back into the stock; a
+  save that has him keeps him until then);
   fast-forward held or switched on and off, at full speed or 2x/3x/4x (the
   sound plays faster then instead of skipping); pause in the background;
   the Extras entry of the field menu (below);

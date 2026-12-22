@@ -451,9 +451,10 @@ letters on them). The Switch 2 Pro Controller and the adapters need
 adapters in "Wii U" mode also need the WinUSB driver (Zadig, as for Dolphin;
 not for Mayflash's "PC" mode), and only one program can use them at a time.
 
-The Gameplay tab holds comfort options; apart from the walking speed, the
-two party options (Fighters in battle, Spider after chapter 6) and the
-Difficulty section none of them changes how the game plays:
+The Gameplay tab holds comfort options; apart from the walking speed and the
+Difficulty section none of them changes how the game plays. The two party
+options below, Fighters in battle and Spider after chapter 6, change it too;
+they are not in this tab, only on the field menu's Extras page More options:
 
 - Battle speed (`battle_speed` = `1`, `1.5`, `2` or `3`): the game runs that
   many times faster while a battle is on screen, from the encounter to the
@@ -516,15 +517,16 @@ Difficulty section none of them changes how the game plays:
   at the end of chapter 6. That scene and its message stay; with Stays he is
   back in the party as soon as Mega Man X walks freely in chapter 7 or
   later, also in a game that is long past it: with his level and EXP, the
-  life energy he left with and his equipment from the stock (a weapon that
-  is gone is replaced by his starting weapon; sub weapons and Force Metals
-  that are gone stay empty). He is the last of the party then (Formation
-  moves him to the front), so it can have seven members, four of them in
-  reserve. Leaves takes him out again the way the story does: his equipment
-  goes back into the stock, nothing is lost or doubled. The story's scenes
-  do not know about him. Saves do not depend on the option: one with Spider
-  in the party loads with the option off (he leaves then) and in v0.1.0 (he
-  simply stays). No effect on badges and achievements.
+  life energy he left with and his equipment from the stock (for a weapon
+  sold meanwhile he takes his starting weapon, which no shop buys; sub
+  weapons and Force Metals that are gone stay empty). He is the last of the
+  party then (Formation moves him to the front), so it can have seven
+  members, four of them in reserve. Choosing Leaves again takes him out the
+  way the story does: his equipment goes back into the stock, nothing is
+  lost or doubled. The story's scenes do not know about him. Saves do not
+  depend on the option: one with Spider in the party keeps him when it is
+  loaded at Leaves, as in v0.1.0 (the row says so; Stays, then Leaves takes
+  him out). No effect on badges and achievements.
 - Enemy info (`battle_info` = `off`, `hp`, `full`; off by default; also on
   the field menu's Extras page More options): a small row on the floor under
   an enemy's feet, in the game's font. Which enemies: `battle_info_enemies`

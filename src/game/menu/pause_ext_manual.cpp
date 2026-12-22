@@ -257,6 +257,7 @@ bool spider_step(int dir) {
     const bool on = dir > 0;
     if (on == host_config().spiderStays) return false;
     host_config().spiderStays = on;
+    party_options::spider_switched();
     return true;
 }
 
@@ -381,6 +382,11 @@ const PortText kHelpSpiderJoins{{"Spider joins as soon as the menu is closed.",
 const PortText kHelpSpiderGoes{{"Spider leaves as soon as the menu is closed.",
                                 "Spider part dès que le menu est fermé.",
                                 "Spider geht, sobald das Menü geschlossen ist."},
+                               592};
+// (a save that has him keeps him at Leaves)
+const PortText kHelpSpiderKept{{"In this save. To remove him: Stays, then Leaves.",
+                                "Présent dans la partie. L'ôter : Reste, puis Part.",
+                                "Im Spielstand dabei. Entfernen: Bleibt, dann Geht."},
                                592};
 // (below 100 % a challenge run counts as easier than Normal: challenge.cpp)
 const PortText kHelpRate{{"Random battles. Below 100 %: no challenge badges.",
@@ -650,6 +656,8 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
         help = &kHelpFightersFew;
     } else if (cur.step == spider_step && party_options::spider_pending()) {
         help = c.spiderStays ? &kHelpSpiderJoins : &kHelpSpiderGoes;
+    } else if (cur.step == spider_step && party_options::spider_kept()) {
+        help = &kHelpSpiderKept;
     } else if (cur.step == auto_step) {
         help = c.autoBattle <= 0 ? &kHelpAutoOff : c.autoBattle == 2 ? &kHelpAutoRepeat : &kHelpAutoAttack;
     } else if (cur.step == bosses_step && c.autoBattleBosses) {

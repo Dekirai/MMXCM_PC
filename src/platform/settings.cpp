@@ -706,9 +706,9 @@ const Entry kEntries[] = {
      RANGE_KEY(battleFighters, 1, 3)},
     {{"spider_stays", "off",
       "Spider after chapter 6: off (original: he leaves the party) or on (from chapter 7 on he is back in the "
-      "party with his level and equipment, also in a game that is past chapter 6 already). Off again takes him "
-      "out; his equipment goes back into the stock. No effect on badges and achievements. Also on the field "
-      "menu's Extras page More options.",
+      "party with his level and equipment, also in a game that is past chapter 6 already). Also on the field "
+      "menu's Extras page More options: switched off again there he leaves, and his equipment goes back into the "
+      "stock. A loaded save that has him keeps him. No effect on badges and achievements.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_bool(v, c.spiderStays); },
      [](const HostConfig& c) { return std::string(c.spiderStays ? "on" : "off"); }},

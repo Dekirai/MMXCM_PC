@@ -3149,8 +3149,16 @@ memory.
   stock, except that it does not check the weapon, so a weapon that is gone is
   replaced by the one of the starting values first, and life and weapon
   energy go back to what he left with (else off and on would be a free
-  rest). Off and present: `pl_del(2)`. The rule knows only option and state,
-  nothing is marked in the save.
+  rest). The starting weapon 77 has the "not for sale" flag
+  (`b_get_wep_nedan` -1: the shops neither buy it nor take it in part
+  exchange), so it is in the stock when another one was sold and no weapon
+  is made; `item_add` is there for a save that lacks it altogether. Off and
+  present: `pl_del(2)`, but only when the player switched the row from Stays
+  to Leaves in this game (`spider_switched`, forgotten when the game is
+  left). Off alone does nothing, so a save with him (made at Stays, or with
+  a cheat code on a console) keeps him, as in the original, and the row's
+  help line says how to take him out (`spider_kept`). Nothing is marked in
+  the save.
 
 Checked 2026-12 (hidden runs): battles with 2 and 1 fighters won, lost with
 retry, load and game over, escaped and reset; event battles 2, 10, 73, and 74,
@@ -3158,7 +3166,10 @@ after which Zero joins; the boss rush; the end of chapter 6, saves of chapters
 7, 8 and 10 with Spider, off and on again (equal but for the play time), his
 weapon gone, seven members in every menu page, the bosses of chapters 7 and
 10, the ending, New Game+ from that save, the autosave after a battle with 2
-fighters, and the save in v0.1.0.
+fighters, and the save in v0.1.0; a save with Spider at the default (he
+stays), Stays and then Leaves there (he goes), Leaves chosen and the game
+reset with the menu still open (the save loaded next keeps him), and a shop
+that refuses his starting weapon.
 
 **Battle and reward cheats** (menu keys `cheat_invincible`,
 `cheat_damage` (percent 100/200/400/1000 or 0 = one-hit kills),
