@@ -83,10 +83,13 @@ bool timed_presses(const task_st* t, const InputPhase& p) {
     return frames_to_event(t, p.before) <= kLeadIn;
 }
 
-// The Final Strike's lead-in: from its question answered with A (b_fs_check step 10) until its task
-// starts. b_atk_post waits for the question (its step 3), loads (4) and starts the task (5); it is
-// step 30 of b_player_turn, step 10 of the battle core.
+// The Final Strike's question (b_fs_check) gives 3 seconds, counted in frames and shown on the screen, to
+// choose the target and accept with A: it is timed as well, from its fade-in on (steps 0 and 1; from step 2
+// on it was let go or timed out and fades out, step 10 is the answer). So is the lead-in of the strike from
+// the answer until its task starts: b_atk_post waits for the question (its step 3), loads (4) and starts
+// the task (5); it is step 30 of b_player_turn, step 10 of the battle core.
 bool strike_coming(const task_st* core, const task_st* question) {
+    if (question && question->mode <= 1) return true;
     const u32 work = reinterpret_cast<u32>(core) + 24;
     if (mem<u8>(work) != 10 || mem<u8>(work + 1) != 30) return false;
     if (mem<u8>(work + 2) == 4) return true;
