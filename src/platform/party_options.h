@@ -17,9 +17,9 @@
 // Fighters in battle. When a battle's party is built (make_battle_core and the retry after a defeat,
 // right after b_player_layout) the count of the list is cut to the option's number, and the game's own
 // checks do the rest: only those fight, share the EXP and show on the results screen, there is no
-// Change and, below three, no Final Strike. The full list is back as soon as the battle hands over
+// Rotation and, below three, no Final Strike. The full list is back as soon as the battle hands over
 // (battle_in_fin), before the story adds anybody; the results screen, which can still run then, sees
-// the fighters only (ResultsParty). A battle that ends any other way (the game is reset) gets the full
+// the fighters only (PartyResults). A battle that ends any other way (the game is reset) gets the full
 // list back between two frames. Event battles that put members in front themselves (Zero in battles 2
 // and 73, Spider in battle 10) keep the game's lineup, and the boss rush ignores the option.
 #pragma once

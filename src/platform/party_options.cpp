@@ -98,7 +98,6 @@ void spider_leaves() {
     overlay::notify("%s", kText[port_language()]);
 }
 
-
 // ---------------------------------------------------------------- fighters
 
 enum class Cut {

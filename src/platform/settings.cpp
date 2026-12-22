@@ -699,7 +699,7 @@ const Entry kEntries[] = {
      "cheat_walk_speed"},  // (0.1.0, when it was a cheat)
     {{"battle_fighters", "3",
       "How many of the party fight: 3 (original), 2 or 1, from the next battle on: the first ones of the field "
-      "menu's formation. The others stay in the party but sit the battle out (no EXP, no Change; no Final Strike "
+      "menu's formation. The others stay in the party but sit the battle out (no EXP, no Rotation; no Final Strike "
       "below 3). Three story battles keep their own lineup, and the boss rush always fights with 3. No effect on "
       "badges and achievements. Also on the field menu's Extras page More options.",
       Apply::Live, true},

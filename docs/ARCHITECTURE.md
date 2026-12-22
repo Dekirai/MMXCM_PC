@@ -27,6 +27,7 @@ src/platform   native platform layer
   music_pack.cpp music packs: the player's files instead of the game's songs
                  (audio_decoders.c: miniaudio and stb_vorbis from third_party/)
   game_state.cpp what the game shows (battle_speed's battle state), read only
+  party_options.cpp Spider after chapter 6, fighters in battle (Party options)
   movie.cpp      THP movie player (jpeg.cpp: THP's JPEG frames)
   disc_image.cpp first-run extraction of the user's disc image; disc_reader.h
                  reads plain, RVZ/WIA (disc_wia.cpp), GCZ and CISO images
@@ -2362,7 +2363,7 @@ holding it; a quick save and a new process bring the sets back
 Options page (`subwin_config_menu`) with the port's settings, one
 `OptionPage` each (`draw_options` / `input_options`): one `opt_w00` bar per
 row (`kOptions`: battle speed, text speed, enemy info, info for, walking
-speed, encounters, difficulty; `kAutoOptions`: the auto battle's mode, its boss
+speed, fighters, Spider, encounters, difficulty; `kAutoOptions`: the auto battle's mode, its boss
 battles; `kHintOptions`: the dispatch notice, the load recap, the chest
 markers, the Challenges window (`challenge_select`);
 each row: label, help,
@@ -2401,10 +2402,14 @@ defeated before (`kHelpInfoFull`). The fourth row, Info for
 Target, All). The change applies from the next
 battle frame (`battle_info_draw` reads `host_config()` each frame). The
 fifth row, Walking speed (`walk_speed`, `walk_get` / `walk_step`: 1x, 1.5x,
-2x), is described under Walking speed below. The encounters row's help line
+2x), is described under Walking speed below, the sixth and seventh, Fighters
+(`battle_fighters`) and Spider (`spider_stays`), under Party options. The
+encounters row's help line
 says that below 100 % a challenge run earns no badges (`kHelpRate`, at a
-lower rate `kHelpRateBelow`). With a custom difficulty the page has nine
-bars, the most it holds (34 pixels apart). The
+lower rate `kHelpRateBelow`). The page has nine bars, the most that fit (34
+pixels apart); with a custom difficulty's two more it scrolls with the
+cursor (`OptionPage::scroll`: the last row brings the bars below it into
+view) and the top band says which ones show ("1-9/11"). The
 third page, **Auto battle** (`kAutoOptions`, right after More options),
 has two rows: Mode (`auto_battle`) is an arrow value too (`auto_step` /
 `auto_text`: Off, Attack, Repeat) whose help line follows the value
@@ -3105,6 +3110,48 @@ Checked 2026-12 (hidden runs, `--boot 1` starts, `--cheat walk_speed=2`):
 countdown, factory floor and laser sensors give the same pictures at 1x and
 2x, the patrol, a powered transporter (flags pinned with `--ar`) and a belt
 are named in the log, and other areas move at the chosen speed.
+
+**Party options** (`platform/party_options.cpp`; rows of the Extras book and
+keys of `settings.ini`, no F1 widgets; both change the party list,
+`0x804A3294`: u8 count, then the ids in formation order, of which the first
+three fight). Hooks in `btl_party_manual.cpp`, inserted by
+`work/tools/fixups.py`; at the defaults they return before touching game
+memory.
+
+- `battle_fighters`: `make_battle_core` and the retry in `battle_event_die`
+  call `battle_party(battle)` right after `b_player_layout`. It keeps a copy
+  of the list and lowers the count; the game's own checks (fighters set up,
+  EXP, results, Rotation, the `>= 3` of the Final Strike) read the count.
+  Not cut: an event battle whose record (`0x803242E8`, +48..+50) puts members
+  in front (battles 2, 10, 73), the boss rush, the debug battle menu.
+  `battle_over()` at the very start of `battle_in_fin` puts the list back,
+  before its `pl_add(33)` and before any script runs. The results screen can
+  still run then, so `battle_result` holds a `PartyResults` that lowers the
+  count for the length of each call only. A way out without `battle_in_fin`
+  (reset, title) is caught by `frame()`: list cut and no battle left. While
+  the list is cut `quicksave` refuses to save (`list_cut`), and neither the
+  autosave nor the memory card can run in a battle, so no save holds a cut
+  list.
+- `spider_stays`: `s_result` still takes Spider out after chapter 6
+  (`pl_del(2)`). `frame()` (between two game frames) compares the option with
+  the list: in a story game (`game_state::story_game`: `gamemain` started by
+  the game, not by the debug stage select), `g_scenario` >= 7, not in the boss
+  rush, and only while `quicksave::save_blocker()` is empty, i.e. Mega Man X
+  walks freely. On and missing: `pl_add(2)`, his status block kept by the
+  New Game+ hook (`keep_on_join`); pl_add takes the equipment from the
+  stock, except that it does not check the weapon, so a weapon that is gone is
+  replaced by the one of the starting values first, and life and weapon
+  energy go back to what he left with (else off and on would be a free
+  rest). Off and present: `pl_del(2)`. The rule knows only option and state,
+  nothing is marked in the save.
+
+Checked 2026-12 (hidden runs): battles with 2 and 1 fighters won, lost with
+retry, load and game over, escaped and reset; event battles 2, 10, 73, and 74,
+after which Zero joins; the boss rush; the end of chapter 6, saves of chapters
+7, 8 and 10 with Spider, off and on again (equal but for the play time), his
+weapon gone, seven members in every menu page, the bosses of chapters 7 and
+10, the ending, New Game+ from that save, the autosave after a battle with 2
+fighters, and the save in v0.1.0.
 
 **Battle and reward cheats** (menu keys `cheat_invincible`,
 `cheat_damage` (percent 100/200/400/1000 or 0 = one-hit kills),

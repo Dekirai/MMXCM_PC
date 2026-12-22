@@ -366,9 +366,9 @@ const PortText kHelpFighters{{"How many fight: the first ones of the party.",
                               "Combien combattent : les premiers de l'équipe.",
                               "Wie viele kämpfen: die Ersten im Team."},
                              592};
-const PortText kHelpFightersFew{{"No Change, no Final Strike, EXP for fighters only.",
-                                 "Sans Changer ni Final Strike, EXP aux combattants.",
-                                 "Ohne Wechsel und Final Strike, EXP nur für Kämpfer."},
+const PortText kHelpFightersFew{{"No Rotation, no Final Strike, EXP for fighters only.",
+                                 "Sans Rotation ni Final Strike, EXP aux combattants.",
+                                 "Ohne Rotation und Final Strike, EXP nur für Kämpfer."},
                                 592};
 const PortText kHelpSpider{{"After chapter 6: he leaves (original) or stays.",
                             "Après le chapitre 6, il part (original) ou reste.",

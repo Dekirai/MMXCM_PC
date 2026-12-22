@@ -140,6 +140,13 @@ closes it and saves the changes in settings.ini.
   every enemy); the walking speed in the field (1.5x or 2x; no cheat: he
   keeps the original speed where a countdown, an alarm, guards or a
   conveyor belt run); the difficulty (below);
+  two party options, on the field menu's Extras page More options only:
+  Fighters (3, 2 or 1 of the party fight, the first ones of the formation;
+  only they get EXP, no Rotation, no Final Strike below 3; the three story
+  battles with a forced lineup and the boss rush stay as they are) and
+  Spider (Leaves as in the original, or Stays: from chapter 7 on he is back
+  in the party with his level and equipment, also in older saves; Leaves
+  takes him out again, his equipment goes back into the stock);
   fast-forward held or switched on and off, at full speed or 2x/3x/4x (the
   sound plays faster then instead of skipping); pause in the background;
   the Extras entry of the field menu (below);
@@ -149,8 +156,8 @@ closes it and saves the changes in settings.ini.
   notifications, hiding the mouse cursor, remembering the window; the
   language and the console's loading times (both apply at the next start);
   Discord Rich Presence and the Game Boy Advance radar (below). Only the
-  walking speed, the difficulty and the radar change the game itself (the
-  radar as a GBA on a console does).
+  walking speed, the two party options, the difficulty and the radar change
+  the game itself (the radar as a GBA on a console does).
   Extras: achievements and play statistics, the enemy lexicon, the boss
   rush, New Game+ and the randomizer (below; buttons at the top jump to the
   last three).
@@ -397,7 +404,8 @@ shown opens again. The pages, in the book's order:
   those are refused the page buzzes and says why. Files:
   save\quick\slot1.sav .. slot10.sav with a .png each.
 - More options: battle speed, text speed, enemy info, walking speed, random
-  encounters and difficulty (the same settings as in F1), in the look of the game's
+  encounters and difficulty (the same settings as in F1), the number of
+  fighters and Spider after chapter 6 (only here), in the look of the game's
   Options page: Up/Down choose, Left/Right change; saved to settings.ini
   when you leave the page. A custom difficulty's four values are shown in
   grey and set in F1. Easier than Normal, the difficulty's help line says

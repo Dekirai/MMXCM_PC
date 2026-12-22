@@ -451,8 +451,9 @@ letters on them). The Switch 2 Pro Controller and the adapters need
 adapters in "Wii U" mode also need the WinUSB driver (Zadig, as for Dolphin;
 not for Mayflash's "PC" mode), and only one program can use them at a time.
 
-The Gameplay tab holds comfort options; apart from the walking speed and
-the Difficulty section none of them changes how the game plays:
+The Gameplay tab holds comfort options; apart from the walking speed, the
+two party options (Fighters in battle, Spider after chapter 6) and the
+Difficulty section none of them changes how the game plays:
 
 - Battle speed (`battle_speed` = `1`, `1.5`, `2` or `3`): the game runs that
   many times faster while a battle is on screen, from the encounter to the
@@ -498,6 +499,30 @@ the Difficulty section none of them changes how the game plays:
   of Gaudile Laboratory (chapter 4), and in Grave Ruins Base (chapter 9)
   while a transporter's time runs. The row says "1x here" then, with the
   reason. Also on the field menu's Extras page More options.
+- Fighters in battle (`battle_fighters` = `3`, `2` or `1`; Fighters on the
+  field menu's Extras page More options, not in F1): how many of the party
+  fight, from the next battle on (or the game's retry after a defeat). The
+  first ones of the field menu's own formation go; the others stay in the
+  party, sit the battle out and are back when it ends, also after a defeat,
+  an escape or a reset. The game's own rules do the rest: only the fighters
+  get EXP and show on the results screen, there is no Rotation, and a Final
+  Strike needs three. Three story battles keep the lineup the game forces
+  (two with Zero in front, one with Spider), and the boss rush always
+  fights with three. No effect on badges and achievements.
+- Spider after chapter 6 (`spider_stays` = `off`, `on`; Spider on the same
+  page: Leaves or Stays, not in F1): in the original Spider leaves for good
+  at the end of chapter 6. That scene and its message stay; with Stays he is
+  back in the party as soon as Mega Man X walks freely in chapter 7 or
+  later, also in a game that is long past it: with his level and EXP, the
+  life energy he left with and his equipment from the stock (a weapon that
+  is gone is replaced by his starting weapon; sub weapons and Force Metals
+  that are gone stay empty). He is the last of the party then (Formation
+  moves him to the front), so it can have seven members, four of them in
+  reserve. Leaves takes him out again the way the story does: his equipment
+  goes back into the stock, nothing is lost or doubled. The story's scenes
+  do not know about him. Saves do not depend on the option: one with Spider
+  in the party loads with the option off (he leaves then) and in v0.1.0 (he
+  simply stays). No effect on badges and achievements.
 - Enemy info (`battle_info` = `off`, `hp`, `full`; off by default; also on
   the field menu's Extras page More options): a small row on the floor under
   an enemy's feet, in the game's font. Which enemies: `battle_info_enemies`
@@ -595,12 +620,15 @@ the Difficulty section none of them changes how the game plays:
     The files are `save/quick/slot1.sav` .. `slot10.sav` with
     `slot1.png` .. (see Quick save and autosave below).
   - **More options**: battle speed, text speed, enemy info, walking speed,
-    random encounters and difficulty, the same settings as in F1 (Gameplay), as
+    random encounters and difficulty, the same settings as in F1 (Gameplay),
+    and the two party options, Fighters (3, 2 or 1 in battle) and Spider
+    (leaves or stays after chapter 6), as
     rows of the game's own Options page: Up/Down choose a row (its help
     line is at the bottom), Left/Right change it. A change applies at once
     and is saved to `settings.ini` when the page is left. With a custom
     difficulty its four values are shown below in grey: they are set in
-    F1. Easier than Normal (enemy life energy or damage below 100 %), the
+    F1 (the page then has more rows than fit and scrolls; the top right
+    shows which ones, "1-9/11"). Easier than Normal (enemy life energy or damage below 100 %), the
     difficulty's help line says that no boss achievements unlock; the
     encounters' help line says that a challenge run earns no badges below
     100 %.
@@ -1402,7 +1430,8 @@ Easier than Normal: enemy life energy or damage below 100 % (as for the
 boss achievements), EXP or zenny above 100 % (Easy, or Custom), or random
 encounters below 100 % (`encounter_rate`, Off included; 100 % and more never
 count against a run). The walking speed, battle speed, text speed,
-fast-forward, auto battle and calling the dispatches back never do. A New Game+ from a save made in
+fast-forward, auto battle, the number of fighters, Spider staying and
+calling the dispatches back never do. A New Game+ from a save made in
 a game with a cheat (the achievements' `save/cheat_saves.txt`) carries
 what the cheat gave, so it is marked from its start as well. Badges
 are kept for good, with the date, in `save/challenges/badges.json`, and
@@ -1675,6 +1704,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |
 | `--encounter-rate N`, `--difficulty NAME`, `--enemy-hp N`, `--enemy-damage N`, `--exp N`, `--zenny N` | test switches: `encounter_rate`, `difficulty`, `enemy_hp`, `enemy_damage`, `exp`, `zenny` for this run, also in automated runs (`mmxcm.log` names each enemy's life energy, each hit on the party in automated runs and the results' EXP and zenny when they are changed: `difficulty:`) |
+| `--fighters N`, `--spider-stays on` | test switches: `battle_fighters` / `spider_stays` for this run, also in automated runs (who fights, the full party after the battle, and Spider joining or leaving are logged: `party:`) |
 | `--test-encounter-count` | test switch: every random encounter of the field is logged (`test: random encounter N`) and the walk goes on instead of starting the battle (the encounter counters reset as at a battle) |
 | `--test-difficulty F:NAME` | test switch: the difficulty becomes NAME after frame F (a change in the middle of a battle) |
 | `--null-audio` | test switch: a hidden run gets SDL's silent `dummy` sound device, which takes the sound at about the real rate (for the sound statistics of `--battle-speed`) |
