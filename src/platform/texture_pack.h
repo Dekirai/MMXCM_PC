@@ -14,11 +14,16 @@
 //
 // Packs: PNG files in <texture_folder>/<GameID>/ and any folder below it (GXRP08, the US release's
 // GXRE08 and the region-free GXR are all read, in that order: the names are content hashes, so a
-// pack made with the US release fits wherever the textures are the same). A file is read on the
-// first use of its texture and kept in a cache keyed by its name; its image replaces the texture
-// at draw time in the same UV space (any size with the original's shape; mip levels from the pack
-// or generated). EFB copies are never replaced. Dumps: textures_dump/<GameID>/ beside the
-// executable gets every texture once, level 0 and its mip levels, under exactly these names.
+// pack made with the US release fits wherever the textures are the same). Its image replaces the
+// texture at draw time in the same UV space (any size with the original's shape; mip levels from
+// the pack or generated); decoded images stay in a cache keyed by their name. EFB copies are never
+// replaced. Dumps: textures_dump/<GameID>/ beside the executable gets every texture once, level 0
+// and its mip levels, under exactly these names.
+//
+// Reading: with texture_pack_async (the default in played games) worker threads decode the files,
+// from the moment the game loads an archive on (gx_texstream.h), and the original texture is shown
+// until its image is there. Without it (automated runs unless --texture-pack-async: the same
+// picture every run) a file is decoded on the first use of its texture while the game waits.
 //
 // Off (the default) nothing is read, named or written: gx_texture.cpp uploads as before.
 #pragma once
@@ -75,8 +80,41 @@ struct Image {
     bool arbitrary = false;                // "_arb": mip levels with their own content
     size_t bytes = 0;
 };
-// The pack's image for a texture (nullptr: none, or the file could not be used: logged once).
+// The pack's image for a texture (nullptr: none, or the file could not be used: logged once), read
+// here and now if it is not in the cache.
 std::shared_ptr<const Image> find(const Name& n);
+
+// ---- gx_texstream.cpp: reading in the background. Main thread only, but for the workers' own code.
+bool async();  // a pack with files is on and texture_pack_async
+// Whether the pack has an image for a texture (kNone also when its file cannot be used) and whether
+// it is in the cache; key names it in the calls below.
+enum class Lookup { kNone, kFile, kCached };
+Lookup lookup(const Name& n, std::string& key);
+// Starts reading an image (nothing when it is being read already); the urgent ones are read first.
+// hurry() moves one that is still waiting to those.
+void load(const std::string& key, const Name& n, bool urgent);
+void hurry(const std::string& key);
+// The images read since the last call (into the cache too); nullptr: the file cannot be used.
+struct Loaded {
+    std::string key;
+    std::shared_ptr<const Image> image;
+};
+void collect(std::vector<Loaded>& out);
+// The caller needs the image no more: a large one is freed by a worker (tens of MB take milliseconds).
+void discard(std::shared_ptr<const Image> image);
+// name() by a worker, from a copy of the image and tlutBytes of its palette: the results since the
+// last call come from collect_names, with its address and the id given here.
+void name_later(u32 id, const Source& s, u32 tlutBytes);
+struct Named {
+    const u8* image;
+    u32 id;
+    Name name;
+};
+void collect_names(std::vector<Named>& out);
+std::shared_ptr<const Image> cached(const std::string& key);
+// A texture is drawn with this image (its size and number of levels) from now on, for the counts and
+// the log, after it was drawn with the original pixels for `waited` frames.
+void note_used(const std::string& key, int width, int height, int levels, u32 waited);
 // Dumping: writes level `level` of the texture (w x h RGBA8, rows top-down) unless it was written
 // before (in this run or an earlier one).
 void dump(const Name& n, int level, const u32* rgba, int w, int h);

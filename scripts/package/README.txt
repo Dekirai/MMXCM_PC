@@ -233,8 +233,9 @@ Texture packs made for Dolphin (custom textures: tex1_*.png files) work as
 they are, since the port names every texture exactly as Dolphin does. Put
 the pack's GXRP08 folder (a pack for the US release, GXRE08, or a GXR folder
 works too) into the folder textures next to MMXCM_PC.exe and switch on
-Settings menu, Graphics, HD texture pack. Subfolders are read; a file is
-loaded the first time its texture is drawn (Rescan after changes). To make
+Settings menu, Graphics, HD texture pack. Subfolders are read (Rescan
+after changes). The files are loaded in the background: with a large pack a
+texture may turn sharp a moment after it appears. To make
 your own pack, switch on Dump textures: every texture the game draws is
 written once as a PNG into textures_dump/GXRP08 next to MMXCM_PC.exe under
 its Dolphin name. Edit or upscale them (keep the names and the shape) and

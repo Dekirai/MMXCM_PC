@@ -1,6 +1,7 @@
 // Generates GLSL programs that reproduce the GX lighting, texgen and TEV
 // configuration. Programs are cached by the configuration bytes.
 #include "platform/gx/gx_internal.h"
+#include "platform/gx/gx_shadercache.h"
 
 #include "common/log.h"
 #include "platform/perf.h"
@@ -495,26 +496,36 @@ GLuint compile(GLenum type, const std::string& src) {
     return sh;
 }
 
-ShaderProgram build_program() {
-    ShaderProgram p;
-    std::string vs = build_vertex();
-    std::string fs = build_fragment();
+GLuint link_program(const std::string& vs, const std::string& fs) {
     GLuint v = compile(GL_VERTEX_SHADER, vs);
     GLuint f = compile(GL_FRAGMENT_SHADER, fs);
-    p.program = gl.CreateProgram();
-    gl.AttachShader(p.program, v);
-    gl.AttachShader(p.program, f);
-    gl.BindFragDataLocation(p.program, 0, "fragColor");
-    gl.LinkProgram(p.program);
+    const GLuint program = gl.CreateProgram();
+    gl.AttachShader(program, v);
+    gl.AttachShader(program, f);
+    gl.BindFragDataLocation(program, 0, "fragColor");
+    shadercache::linking(program);
+    gl.LinkProgram(program);
     GLint ok = 0;
-    gl.GetProgramiv(p.program, GL_LINK_STATUS, &ok);
+    gl.GetProgramiv(program, GL_LINK_STATUS, &ok);
     if (!ok) {
         char buf[4096];
-        gl.GetProgramInfoLog(p.program, sizeof(buf), nullptr, buf);
+        gl.GetProgramInfoLog(program, sizeof(buf), nullptr, buf);
         log_error("GX program link failed: %s", buf);
+    } else {
+        shadercache::built(program, vs, fs);
     }
     gl.DeleteShader(v);
     gl.DeleteShader(f);
+    return program;
+}
+
+ShaderProgram build_program() {
+    ShaderProgram p;
+    const std::string vs = build_vertex();
+    const std::string fs = build_fragment();
+    // (compiled in an earlier run: from shader_cache.bin)
+    p.program = shadercache::load(vs, fs);
+    if (!p.program) p.program = link_program(vs, fs);
     auto loc = [&](const char* n) { return gl.GetUniformLocation(p.program, n); };
     p.uPosMtx = loc("uPosMtx");
     p.uNrmMtx = loc("uNrmMtx");

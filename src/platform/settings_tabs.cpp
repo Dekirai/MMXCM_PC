@@ -407,7 +407,7 @@ void draw_texture_pack() {
 }
 
 void reset_texture_pack() {
-    reset_keys({"texture_pack", "texture_folder", "texture_dump"});
+    reset_keys({"texture_pack", "texture_folder", "texture_pack_async", "texture_dump"});
     texture_pack::rescan();
 }
 

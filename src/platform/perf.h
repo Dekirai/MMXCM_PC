@@ -62,6 +62,7 @@ enum Counter {
     kEfbCopies,      // GXCopyTex calls
     kPeeks,          // GXPeekZ calls
     kPictures,       // pictures presented
+    kTexStreamKiB,   // KiB of texture pack images uploaded in the background (gx_texstream.cpp)
     kCounterCount
 };
 

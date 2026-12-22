@@ -305,11 +305,21 @@ const Entry kEntries[] = {
          return true;
      },
      [](const HostConfig& c) { return c.textureFolder; }},
+    {{"texture_pack_async", "1",
+      "Texture pack images are read in the background (1): the original texture is shown until its image is there. "
+      "0: the game waits for each file the first time its texture is drawn (short freezes with large packs).",
+      Apply::Live, true},
+     BOOL_KEY(texturePackAsync)},
     {{"texture_dump", "0",
       "Texture dumping: every texture the game shows is written once as a PNG with Dolphin's name into "
       "textures_dump/GXRP08 next to MMXCM_PC.exe (to make texture packs).",
       Apply::Live, true},
      BOOL_KEY(textureDump)},
+    {{"shader_cache", "1",
+      "Compiled shaders are kept in shader_cache.bin next to MMXCM_PC.exe, so they are not compiled again in the "
+      "next session (the file can be deleted at any time): 1 on, 0 off.",
+      Apply::Restart, true},
+     BOOL_KEY(shaderCache)},
     {{"msaa", "1",
       "Multisample anti-aliasing (smooth polygon edges): 1 (off), 2, 4 or 8; limited by the graphics card and "
       "the internal resolution.",
