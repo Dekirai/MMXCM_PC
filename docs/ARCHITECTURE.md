@@ -896,17 +896,46 @@ before it), and the screenshot key reads the display copy like
 `--screenshot` does. `battle_speed` is the same pacing gated on the battle
 state (`game_state.cpp`: the battle core task, or `g_gameMode` 8 under
 `gamemain`), so the game computes the very same frames, only faster: the
-period shrinks by the factor, except while a task of an Action Trigger
+period shrinks by the factor, except while an Action Trigger
 (`pl00_act_trg` … `pl09_act_trg`, started by `b_act_trg` from the table at
-`0x8032B8FC`) or a Final Strike (`b_final_strike`) runs, which count their
-press windows in frames. `present_due` presents the frame nearest to each
-field by the clock (59.94 a second, whatever rate the PC reaches). The game
-makes its sound in step with its frames (the AI timer counts emulated
+`0x8032B8FC`) or a Final Strike (`b_final_strike`) reads the presses it counts
+in frames, and shortly before. `kInputPhases` names the steps (task +0x18) of
+each of these tasks that read the controller, checked against every `g_pad`
+access in them, and how the step before ends, for the lead-in: from the "Go"
+of `disp_at_ready_go` (32 frames), 30 frames before the camera sequence's event
+that ends the step (`b_seq`: X and his Ultimate Armor, Spider, Marino), or for
+the Final Strike from its question answered with A until its task starts. The
+Final Strike and X's Fire armour play their last blows out after their time is
+up, in the same step: there the timer (battle work +1937828, task +32) ends
+the phase.
+
+`present_due` chooses the frames shown above 1x. Where the swap returns at
+once it is the frame nearest to each field by the clock (59.94 a second,
+whatever rate the PC reaches). Where a picture waits for the display
+(`swap_waits`: VSync on, or one of the last swaps took more than 2 ms, as with
+VSync forced in the driver) the clock cannot choose: after a wait of a refresh
+every frame is a field late, so every frame was shown, waited in its turn, and
+2x and 3x fell to 1x for as long as a display near 60 Hz kept that phase to
+the field. There one frame is shown for each field of the game's own time
+(`g_owedFields`), the frames between two pictures make up for the wait, and
+the schedule (`g_nextFrame`) forgives up to 4 fields of lateness at every
+speed instead of 4 frames. A game that is late all the same leaves out
+pictures (`too_late_for_picture`) down to about 30 a second (`keep_showing`).
+In-between pictures of frame interpolation follow the same two rules, and
+fast-forward does under a driver that forces VSync. `--test-swap-block`
+simulates such a display (59.94 to 60.02 Hz at 2x: 1.0x to 1.2x before,
+2.0x now; 3x likewise). `log_slow_stretch` names 120 battle frames below 85 %
+of the speed in the log with the waits, the computing time and the textures
+and shaders built in them (`perf::kept`, the two zones that are always
+counted).
+
+The game makes its sound in step with its frames (the AI timer counts emulated
 time), so the output's frequency ratio is the speed reached, not the one
-asked for (fixed fast-forward speeds as well): `reached_speed` smooths the
-frame time over about 10 frames, and `audio::set_speed` takes it (up to the
-speed asked for) and nudges it by up to 5 % toward 40 ms of waiting sound,
-never below 1 (the drop limit of `output_push` is 100 ms of playing time).
+asked for (fixed fast-forward speeds as well): `reached_speed` is the mean of
+the last 12 frames (whole pictures at every speed), and `audio::set_speed`
+takes it (up to the speed asked for) and nudges it by up to 5 % toward 40 ms of
+waiting sound, never below 1 (the drop limit of `output_push` is 100 ms of
+playing time).
 `text_speed` is an option inside the game code: `print_mes`
 (`mdlware_text.cpp`) reveals 3 glyphs a frame or the whole page on pages that wait for A, which changes
 when a page is complete. The difficulty options are the others (below). The volumes of music, sound effects and voices act

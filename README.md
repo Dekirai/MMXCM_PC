@@ -450,25 +450,36 @@ The Gameplay tab holds comfort options; apart from the Difficulty section
 none of them changes how the game plays:
 
 - Battle speed (`battle_speed` = `1`, `1.5`, `2` or `3`): the game runs that
-  many times faster while a battle is on screen, from the encounter to the
-  end of the results screen (the mode switch `g_gameMode` 8 under
-  `gamemain`; in the debug battle of `--boot 4`, while the battle core task
-  runs). Only the real-time pacing changes: the battle computes exactly the
-  same frames as at 1x (a run's pictures are bit-identical), only quicker.
-  The picture keeps 59.94 Hz: the frame nearest to each field is presented,
-  the frames in between are computed only (VSync does not hold the game
-  back). The sound plays faster and higher, at the speed the battle really
-  reaches. While an Action Trigger or a Final Strike runs, the battle plays
-  at 1x: their press windows, gauges, roulettes and time limits count
-  frames, so they keep the original time to react (`game_state.cpp` finds
-  the `pl00_act_trg` … `pl09_act_trg` or `b_final_strike` task). Menus are
-  not slowed: holding a direction in a battle menu repeats faster. With a
-  fixed fast-forward speed held as well the speeds multiply; unlimited
-  fast-forward stays unlimited. The speed is at most what the PC computes:
-  battle frames cost more than field frames (on the test PC 90 to 170
-  battle frames per second, depending on the load), so 2x and 3x need a
-  fast CPU; when the PC falls short the battle runs as fast as it can, with
-  the picture at 59.94 Hz and the sound at the speed reached, without gaps.
+  many times faster while a battle is on screen, from the encounter to the end
+  of the results screen (the mode switch `g_gameMode` 8 under `gamemain`; in
+  the debug battle of `--boot 4`, while the battle core task runs). Only the
+  real-time pacing changes: the battle computes exactly the same frames as at
+  1x (a run's pictures are bit-identical), only quicker. The picture keeps
+  59.94 Hz: the frame nearest to each field is presented, the frames in
+  between are computed only. VSync, also when it is forced in the graphics
+  driver, does not hold the game back: where a picture waits for the display,
+  one frame is shown for each field of the game's time and the frames between
+  two pictures make up for the wait. The sound plays faster and higher, at the
+  speed the battle really reaches. While an Action Trigger or a Final Strike
+  reads the player's presses, the battle plays at 1x: their press windows,
+  gauges, roulettes and time limits count frames, so they keep the original
+  time to react. The slowdown starts about half a second before the first
+  press (at the "Go" of the mini games that show one); the intro before that
+  and the attack after the presses run at the battle speed (`game_state.cpp`
+  knows the steps of the `pl00_act_trg` … `pl09_act_trg` and `b_final_strike`
+  tasks that read the controller). Menus are not slowed: holding a direction
+  in a battle menu repeats faster. With a fixed fast-forward speed held as
+  well the speeds multiply; unlimited fast-forward stays unlimited. The speed
+  is at most what the PC computes (2x needs 120 and 3x 180 battle frames a
+  second; the test PC computes 440 to 670 in the debug battle), so 2x and 3x
+  need a fast CPU; when the PC falls short the battle runs as fast as it can
+  and the sound follows the speed reached, without gaps. With VSync such a PC
+  shows fewer pictures, down to about 30 a second, to come nearer to the
+  speed. 120 battle frames in a row that stay below 85 % of the chosen speed
+  are named in `mmxcm.log` with what is known of the reasons (`battle speed:
+  battle frames ... at 1.20x, below the 2x chosen: ...`: the waits for the
+  display, the time to compute the frames, textures and shaders built, the
+  longest frame, the pictures shown), at most one line every 10 seconds.
 - Text speed (`text_speed` = `normal`, `fast`, `instant`): how dialogue and
   message windows (the game's `kaiwawin`: the conversations of the field,
   the cut scenes and battle events) write a page. `normal` is the game's own letter-by-letter
@@ -1636,6 +1647,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--checklist-log` | test switch: at the first free field frame every chest and hidden item of the Extras page Checklist is logged with its area, flag, item and state (`checklist: ...`), then for every area entered the pickups the game built there against the page's table (`checklist: live pickups in stage S area A: ... -> match`) |
 | `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |
+| `--test-swap-block HZ[:MS[:MODE]]` | test switch: every picture waits for the next refresh of a simulated display of HZ, and each game frame takes MS milliseconds longer (a slower PC), to check the pacing of `battle_speed`, fast-forward and frame interpolation in a hidden run. MODE `0` (default): VSync forced in the driver; `1`: the `vsync` setting on, the wait in the swap; `2`: the same, but the driver waits in the drawing after the swap |
 | `--encounter-rate N`, `--difficulty NAME`, `--enemy-hp N`, `--enemy-damage N`, `--exp N`, `--zenny N` | test switches: `encounter_rate`, `difficulty`, `enemy_hp`, `enemy_damage`, `exp`, `zenny` for this run, also in automated runs (`mmxcm.log` names each enemy's life energy, each hit on the party in automated runs and the results' EXP and zenny when they are changed: `difficulty:`) |
 | `--test-encounter-count` | test switch: every random encounter of the field is logged (`test: random encounter N`) and the walk goes on instead of starting the battle (the encounter counters reset as at a battle) |
 | `--test-difficulty F:NAME` | test switch: the difficulty becomes NAME after frame F (a change in the middle of a battle) |
