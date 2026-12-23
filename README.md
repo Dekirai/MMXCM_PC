@@ -653,7 +653,8 @@ they are not in this tab, only on the field menu's Extras page More options:
   - **More options**: battle speed, text speed, enemy info, walking speed,
     random encounters and difficulty, the same settings as in F1 (Gameplay),
     and the two party options, Fighters (3, 2 or 1 in battle) and Spider
-    (leaves or stays after chapter 6), as
+    (leaves or stays after chapter 6), in a New Game+ also its enemies'
+    strength ("NG+ enemies", see New Game+ below), as
     rows of the game's own Options page: Up/Down choose a row (its help
     line is at the bottom), Left/Right change it. A change applies at once
     and is saved to `settings.ini` when the page is left. With a custom
@@ -1146,7 +1147,8 @@ selecting it shows what the game's enemy table holds for it:
 - life energy, power, armor, shield and speed (with the bonuses of the
   weapon the table gives it), and the EXP, zenny and Force Metal Energy it
   is worth; at another difficulty than Normal also the life energy it has in
-  battle (and the EXP and zenny, when they change);
+  battle (and the EXP and zenny, when they change), and in a New Game+ with
+  stronger enemies the raised values it has there;
 - the damage it takes from fire, water and thunder attacks (200 % down to
   25 %, immune or absorbs, as the game's analyzer shows them);
 - its chances against the status effects (virus, bind, freeze, berserk,
@@ -1324,6 +1326,41 @@ game:
   remembered (`ngplus_carry`: `everything`, `levels`, `custom`;
   `ngplus_custom`: the groups) and shown in the Extras tab; with
   `challenge_select=off` there is no window and the last choice counts.
+- Stronger enemies (`ngplus_enemies`, off by default): the window's second
+  line "Enemies" sets how strong the enemies of the New Game+ are. While it
+  runs the choice can be changed on the field menu's Extras page More
+  options ("NG+ enemies") and in the Extras tab, from the next battle on.
+  - Original (`off`): as in a first game.
+  - By cycle (`cycle`): every New Game+ is harder than the last one. Cycle
+    2 brings the weakest enemies to level 40, the level of the last
+    chapter's; 55, 70 and 85 follow in cycles 3 to 5, and 99 from cycle 6
+    on. Enemies of a higher level are raised less, so later chapters stay
+    harder than early ones, and a boss is at least 15 levels above that
+    step. A party whose levels stayed behind (Carry over without levels)
+    meets no enemy that is raised beyond a quarter above its own level (a
+    boss 15 more).
+  - By party level (`level`): regular enemies are raised to 5 levels below
+    the fighters' average level, bosses to 15 above it, as far as the
+    original chapters keep them from a party that comes along in time. So
+    levels still pay off against the regular enemies.
+  - No enemy is ever lowered. The values grow as those of the game's own
+    enemies do from level to level: life energy, power, armor, shield, the
+    damage of its attacks and the damage that interrupts it; the speed
+    stays. What an enemy has more or less of than others of its level, it
+    keeps. An enemy that another one calls into the battle rises with it.
+    Three kinds of fight keep the life energy (their attacks still
+    grow): the decoys that take a fixed number of hits, the boss form whose
+    battle the story ends, and the fight against the self-destruction.
+  - EXP and zenny grow by the same factor as the life energy, Force Metal
+    Energy, drops and steals stay. A battle of chapter 1 then gives about
+    410 EXP instead of 14 in cycle 2 (what chapters 4 and 5 give in the
+    original), one of chapter 10 3360 instead of 2330; over all chapters it
+    is 2.3 times the EXP of a battle in cycle 2 and 4.5 times in cycle 6
+    (zenny 2.7 and 5.5 times).
+  - Battle info, the analyzer and the enemy lexicon show the raised values
+    while the New Game+ runs. The Difficulty options (Gameplay) multiply on
+    top. A first game, a cleared game and the boss rush have the original
+    enemies; challenge badges and achievements count as with them.
 - Not carried over: the chapter and place, the story's event flags (also
   the abilities the game keeps as event flags), the party, treasure boxes
   and hidden items, X's room and dispatch, the other Data library entries,
@@ -1554,7 +1591,8 @@ below Start says what the cursor's rule blocks, the last one the buttons.
 The line above Start says what the randomizer does with this new game:
 "Randomizer: Off", or the preset (or Custom) with the code, or "new seed"
 while none is set (its options are in the settings menu, Extras). Before a
-New Game+ the first line is "Carry over" (New Game+, above).
+New Game+ the first two lines are "Carry over" and "Enemies" (New Game+,
+above).
 While the window is open, New Game+, a boss rush and a quick load wait
 until it is closed. `challenge_select=off` (Hints and
 markers, Challenges) skips the window: New Game starts at once, as in the
@@ -1974,6 +2012,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-level-table FILE` | test switch: writes every character's levels 1 to 150 (EXP of the step and in all, gains, stats) as text to FILE at start, with checks of the table, the level-up loop and damaged levels; the count of failed checks is logged (`test: level table`) |
 | `--test-ngplus F[:SLOT]` | as `--test-settings`; after frame F, once the title screen waits, New Game+ starts from memory card slot SLOT (1..8, default 1); the source, the carried levels and each character joining with carried data are logged (`new game+:`) |
 | `--test-ngplus-join F:ID[,F:ID...]` | test switch: after frame F a character joins as a story script adds one (`pl_add(ID)`, 0 X ... 6 Axl; also 17, 19 and 33, the ids of the characters who come back), or leaves with a negative ID (`pl_del`), with its level, EXP and weapon logged (`new game+: test:`); in a New Game+ cycle it keeps its carried data |
+| `--ngplus-enemies MODE` | test switch: `ngplus_enemies` (`off`, `cycle`, `level`) for this run; automated runs keep `off` without it. `mmxcm.log` names every enemy raised with its values (`new game+: enemies by`) |
+| `--test-ngplus-enemies FILE` | test switch: writes every enemy's raised values (party levels 10 to 99, cycles 2 to 6) to FILE at start and checks them: never below the original, growing with the level and the cycle, within the limits (`mmxcm.log`: `0 faults`) |
 | `--ngplus-carry WHAT` | test switch: what a New Game+ of this run carries over: `everything`, `levels`, or the groups of Custom separated by commas (`levels`, `equipment`, `items`, `money`, `library`; `none`) |
 | `--test-bossrush F[:all][:win][:count=N]` | as `--test-settings`; after frame F, once the title screen waits, a boss rush starts with the party of `boss_rush_party` (`:all` every boss, whatever chapters the slot's save has cleared; `:win` keeps every enemy at 1 life energy, so one hit defeats it, for tests only; `:count=N` the first N bosses); each boss, the result and the splits are logged, the results window's picture is written as `bossrush_results.png` and the window closes |
 | `--test-win F` | test switch: from frame F on, the enemies of every battle (story, random, debug) keep at most 1 life energy, so one hit defeats them (for tests that have to get past a battle, such as an event battle followed by a cut scene; another switch in the place of F: from frame 0, with a warning in `mmxcm.log`) |

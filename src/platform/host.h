@@ -133,6 +133,9 @@ struct HostConfig {
     // everything, 1 the levels only, 2 the groups of ngplusCustom (a bit per ngplus::CarryGroup).
     int ngplusCarry = 0;
     u32 ngplusCustom = 0x1F;
+    // ... and how strong its enemies are (ngplus_enemies.h: 0 the original ones, 1 by the cycle, 2 by the
+    // party's level); automated runs keep 0 unless --ngplus-enemies.
+    int ngplusEnemies = 0;
     // Random encounters and difficulty (difficulty.h): the random field encounter rate in percent
     // (0 none, 100 the original; field.cpp check_encount), the difficulty (0 easy, 1 normal, 2 hard,
     // 3 custom) and the custom percents of the enemies' life energy, the damage they deal to the
@@ -348,6 +351,7 @@ struct HostConfig {
     // --test-ngplus-join F:ID[,F:ID...]: pl_add(ID) between two frames after frame F (a character
     // joining, as a story script adds one: 0..6, and the returns 17, 19, 33), pl_del(-ID) for a negative ID
     std::vector<std::pair<int, int>> testNgPlusJoin;
+    std::string testNgPlusEnemies;  // --test-ngplus-enemies FILE: the table of the raised enemies, checked, as text
     int testAccessibility = -1;     // --test-accessibility F: the Graphics tab's Accessibility section after
                                     // frame F (pictures)
     int testLexicon = -1;           // --test-lexicon F: the lexicon written and counted in debug battles too,

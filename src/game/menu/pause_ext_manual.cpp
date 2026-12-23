@@ -46,6 +46,7 @@
 #include "platform/difficulty.h"
 #include "platform/dispatch.h"
 #include "platform/host.h"
+#include "platform/ngplus_enemies.h"
 #include "platform/party_options.h"
 #include "platform/quicksave.h"
 #include "platform/settings.h"
@@ -508,6 +509,33 @@ const PortText kHelpBossContinue{{"Auto battle fights bosses, pauses below 30 % 
                                   "Kämpft auch gegen Bosse, Pause unter 30 % LE."},
                                  592};
 
+// ngplus_enemies (original, by the cycle, by the party's level): only listed while a New Game+ runs
+bool enemies_step(int dir) {
+    int& mode = host_config().ngplusEnemies;
+    const int next = std::clamp(mode + dir, 0, ngplus_enemies::kModes - 1);
+    if (next == mode) return false;
+    mode = next;
+    return true;
+}
+std::string enemies_text() {
+    switch (host_config().ngplusEnemies) {
+    case ngplus_enemies::kCycle: return pick("By cycle", "Selon le cycle", "Nach Durchgang");
+    case ngplus_enemies::kLevel: return pick("By party level", "Selon l'équipe", "Nach Teamlevel");
+    default: return pick("Original", "D'origine", "Original");
+    }
+}
+const PortText kOptEnemies{{"NG+ enemies", "Ennemis NG+", "NG+-Gegner"}, 184};
+const PortText kHelpEnemies{{"New Game+: the original enemies.", "Partie+ : les ennemis d'origine.", "Spiel+: die ursprünglichen Gegner."},
+                            592};
+const PortText kHelpEnemiesCycle{{"From the next battle: stronger every New Game+.",
+                                  "Dès le prochain combat, selon la partie+.",
+                                  "Ab dem nächsten Kampf: stärker je Spiel+."},
+                                 592};
+const PortText kHelpEnemiesLevel{{"From the next battle they match your party.",
+                                  "Dès le prochain combat, au niveau de l'équipe.",
+                                  "Ab dem nächsten Kampf: auf Höhe des Teams."},
+                                 592};
+
 const Option kOptions[] = {
     {&kOptBattle, &kHelpBattle, "battle_speed", kBattleChoices, 4, battle_get, battle_step, nullptr},
     {&kOptText, &kHelpText, "text_speed", kTextChoices, 3, text_get, text_step, nullptr},
@@ -516,6 +544,7 @@ const Option kOptions[] = {
     {&kOptWalk, &kHelpWalk, "walk_speed", kWalkChoices, 3, walk_get, walk_step, nullptr},
     {&kOptFighters, &kHelpFighters, "battle_fighters", kFighterChoices, 3, fighters_get, fighters_step, nullptr},
     {&kOptSpider, &kHelpSpider, "spider_stays", kSpiderChoices, 2, spider_get, spider_step, nullptr},
+    {&kOptEnemies, &kHelpEnemies, "ngplus_enemies", nullptr, 0, nullptr, enemies_step, enemies_text},
     {&kOptRate, &kHelpRate, "encounter_rate", nullptr, 0, nullptr, rate_step, rate_text},
     {&kOptLevel, &kHelpLevel, "difficulty", nullptr, 0, nullptr, difficulty_step, difficulty_text},
 };
@@ -562,7 +591,16 @@ struct OptionPage {
     s16 step() const { return opt_step(count); }
     s16 y(int bar) const { return static_cast<s16>(kBarY + step() * (bar - top)); }
 };
-OptionPage g_gameOptions{kOptions, kOptionCount, true, 0, {}};
+// "More options": the rows of kOptions that mean something now (the New Game+ row in a New Game+ only).
+Option g_gameRows[kOptionCount];
+OptionPage g_gameOptions{g_gameRows, 0, true, 0, {}};
+void list_game_options() {
+    int n = 0;
+    for (const Option& o : kOptions)
+        if (o.step != enemies_step || ngplus_enemies::available()) g_gameRows[n++] = o;
+    if (g_gameOptions.count != n) g_gameOptions.row = std::min(g_gameOptions.row, n - 1);
+    g_gameOptions.count = n;
+}
 OptionPage g_autoOptions{kAutoOptions, kAutoCount, false, 0, {}};
 OptionPage g_hintOptions{kHintOptions, kHintCount, false, 0, {}};
 PortLine g_optionRange;  // "1-9/11"
@@ -675,6 +713,8 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
         help = &kHelpInfoFull;
     } else if (cur.step == rate_step && c.encounterRate < 100) {
         help = &kHelpRateBelow;
+    } else if (cur.step == enemies_step && c.ngplusEnemies) {
+        help = c.ngplusEnemies == ngplus_enemies::kCycle ? &kHelpEnemiesCycle : &kHelpEnemiesLevel;
     } else if (cur.step == fighters_step && c.battleFighters < 3) {
         help = &kHelpFightersFew;
     } else if (cur.step == spider_step && party_options::spider_pending()) {
@@ -722,8 +762,14 @@ void options_leave() {
 const PortText kOptionsTitle{{"More options", "Autres options", "Weitere Optionen"}, 500};
 const PortText kAutoTitle{{"Auto battle", "Combat auto", "Auto-Kampf"}, 500};
 const PortText kHintsTitle{{"Hints and markers", "Aides et repères", "Hinweise und Markierungen"}, 500};
-void options_draw(u8* w, s16 dx) { draw_options(g_gameOptions, w, dx); }
-void options_input(u8* w) { input_options(g_gameOptions, w); }
+void options_draw(u8* w, s16 dx) {
+    list_game_options();
+    draw_options(g_gameOptions, w, dx);
+}
+void options_input(u8* w) {
+    list_game_options();
+    input_options(g_gameOptions, w);
+}
 void auto_draw(u8* w, s16 dx) { draw_options(g_autoOptions, w, dx); }
 void auto_input(u8* w) { input_options(g_autoOptions, w); }
 void hints_draw(u8* w, s16 dx) { draw_options(g_hintOptions, w, dx); }

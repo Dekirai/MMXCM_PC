@@ -4,6 +4,7 @@
 #include "common/log.h"
 #include "platform/host.h"
 #include "platform/new_game_plus.h"
+#include "platform/ngplus_enemies.h"
 
 #include <algorithm>
 #include <cctype>
@@ -877,6 +878,16 @@ const Entry kEntries[] = {
              if (c.ngplusCustom >> g & 1) s += (s.empty() ? "" : ",") + std::string(ngplus::kCarryNames[g]);
          return s.empty() ? std::string("none") : s;
      }},
+    {{"ngplus_enemies", "off",
+      "New Game+: how strong the enemies are: off (the original ones), cycle (every New Game+ makes them "
+      "stronger: from level 40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on) or level (they keep up with "
+      "the level of the party that fights). Stronger enemies give more EXP and zenny. Only a running New Game+ "
+      "game has it, from the next battle on; a first game, a cleared one and the boss rush keep the original "
+      "enemies. Asked for in the window that opens before a New Game+ starts, and on the field menu's Extras page "
+      "More options during one.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "cycle", "level"}, c.ngplusEnemies); },
+     [](const HostConfig& c) { return std::string(ngplus_enemies::mode_name(c.ngplusEnemies)); }},
     {{"chest_markers", "on",
       "The field minimap marks each unopened treasure chest of the area with a diamond in the chest's "
       "colour: blue, green, pink or yellow (the game's own mark is a small cyan square like an open door's): on "

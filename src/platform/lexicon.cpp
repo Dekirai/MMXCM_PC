@@ -50,6 +50,7 @@
 #include "platform/host.h"
 #include "platform/menu_ui.h"
 #include "platform/mini_json.h"
+#include "platform/ngplus_enemies.h"
 #include "platform/overlay.h"
 #include "platform/randomizer.h"
 #include "platform/settings.h"
@@ -90,6 +91,7 @@ const int kElementFactor[8] = {200, 150, 100, 75, 50, 25, 0, -100};  // 0x8031B2
 struct Enemy {
     bool valid = false;
     int level = 0, exp = 0, life = 0, power = 0, armor = 0, shield = 0, speed = 0, zenny = 0, fme = 0, kind = 0;
+    int base = 0, guard = 0;  // attack base damage, the damage that interrupts it (ngplus_enemies.h)
     int element[3] = {};  // fire, water, thunder (0..7)
     int status[12] = {};  // virus, bind, freeze, berserk, blind, DOA, LE drain, WE drain, power, armor, shield,
                           // speed down (0..10)
@@ -136,6 +138,8 @@ bool read_table() {
                 n.armor = bes(e + 36);
                 n.shield = bes(e + 40);
                 n.speed = bes(e + 44);
+                n.base = bes(e + 68);
+                n.guard = bes(e + 88);
                 for (int k = 0; k < 3; ++k) n.element[k] = std::clamp(bes(e + 108 + 4 * k), 0, 7);
                 for (int k = 0; k < 12; ++k) n.status[k] = std::clamp(bes(e + 120 + 4 * k), 0, 10);
                 n.zenny = bes(e + 176);
@@ -479,12 +483,31 @@ std::string status_text(int level) {
     return buf;
 }
 
+// The values enemy `id` has in the running game: raised by the New Game+ option (ngplus_enemies).
+ngplus_enemies::Stats raised_now(int id) {
+    ngplus_enemies::Stats own;
+    bool boss = false;
+    fight_values(id, own, boss);
+    return ngplus_enemies::raised(id, own, boss);
+}
+
 void draw_details(int id) {
     using namespace menu_ui;
     const int lang = names_language();
-    const Enemy& e = g_enemies[static_cast<size_t>(id)];
+    Enemy e = g_enemies[static_cast<size_t>(id)];
     const Record* r = record(id);
     const ImVec4 gold(0.95f, 0.75f, 0.25f, 1.0f);
+    // (a New Game+ with stronger enemies: the values they have in it)
+    const ngplus_enemies::Stats now = raised_now(id);
+    const bool stronger = now.level != e.level;
+    const int ownLevel = e.level;
+    e.level = now.level;
+    e.life = now.life;
+    e.power = now.power;
+    e.armor = now.armor;
+    e.shield = now.shield;
+    e.exp = now.exp;
+    e.zenny = now.zenny;
     ImGui::Spacing();
     if (!met(id)) {
         ImGui::TextUnformatted("???");
@@ -500,7 +523,11 @@ void draw_details(int id) {
     ImGui::PushTextWrapPos(0.0f);
     detail_row("Level");
     ImGui::Text("%d", e.level);
-    detail_row("Life energy", "The enemy table's value (Normal difficulty).");
+    if (stronger) {
+        ImGui::SameLine();
+        ImGui::TextColored(kWarnColor, "(%d in the original; raised in this New Game+)", ownLevel);
+    }
+    detail_row("Life energy", "At Normal difficulty.");
     ImGui::TextUnformatted(number(e.life).c_str());
     const int hp = difficulty::percent(difficulty::kEnemyHp);
     if (hp != 100) {
@@ -817,13 +844,24 @@ double met_count(int id) {
     return r ? r->seen : 0.0;
 }
 
+bool fight_values(int id, ngplus_enemies::Stats& out, bool& boss) {
+    ensure_table();
+    if (!g_tableOk || id < 0 || id >= static_cast<int>(g_enemies.size())) return false;
+    const Enemy& e = g_enemies[static_cast<size_t>(id)];
+    if (!e.valid) return false;
+    out = {e.level, e.exp, e.life, e.power, e.armor, e.shield, e.base, e.guard, e.zenny};
+    boss = e.boss;
+    return true;
+}
+
 bool entry(int id, Entry& out) {
     ensure_table();
     if (!g_tableOk || id < 0 || id >= static_cast<int>(g_enemies.size())) return false;
     const Enemy& e = g_enemies[static_cast<size_t>(id)];
     if (!e.valid) return false;
-    out.level = e.level;
-    out.life = static_cast<int>(scaled(e.life, difficulty::percent(difficulty::kEnemyHp), 1, 999999));
+    const ngplus_enemies::Stats now = raised_now(id);
+    out.level = now.level;
+    out.life = static_cast<int>(scaled(now.life, difficulty::percent(difficulty::kEnemyHp), 1, 999999));
     out.kind = e.kind;
     out.boss = e.boss;
     for (int k = 0; k < 3; ++k) out.element[k] = e.element[k];

@@ -64,9 +64,11 @@
 #include "platform/host.h"
 #include "platform/level_limit.h"
 #include "platform/menu_ui.h"
+#include "platform/ngplus_enemies.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
 #include "platform/randomizer.h"
+#include "platform/settings.h"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -615,6 +617,18 @@ void draw_extras() {
             if (s.qualifies()) ImGui::TextUnformatted(s.text().c_str());
             else ImGui::TextDisabled("%s", s.text().c_str());
             ImGui::PopTextWrapPos();
+        }
+        {
+            HostConfig& cfg = host_config();
+            static const char* const enemies[ngplus_enemies::kModes] = {"Original", "Stronger every cycle", "At the party's level"};
+            const char* enemiesTip =
+                "How strong the enemies of a New Game+ are; from the next battle on. Stronger every cycle: from level "
+                "40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on. At the party's level: regular enemies 5 levels "
+                "below the fighting party, bosses 15 above it. No enemy is ever weaker than the original one. Stronger "
+                "ones give more EXP and zenny; the Difficulty options count on top.";
+            row("Enemies", enemiesTip);
+            if (combo("##ngenemies", cfg.ngplusEnemies, enemies, ngplus_enemies::kModes, enemiesTip))
+                settings::changed("ngplus_enemies");
         }
         std::string blocker;
         if (g_selected < 0) blocker = "It needs a cleared game on the memory card.";
