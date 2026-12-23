@@ -528,7 +528,7 @@ const PortText kOptEnemies{{"NG+ enemies", "Ennemis NG+", "NG+-Gegner"}, 184};
 const PortText kHelpEnemies{{"New Game+: the original enemies.", "Partie+ : les ennemis d'origine.", "Spiel+: die ursprünglichen Gegner."},
                             592};
 const PortText kHelpEnemiesCycle{{"From the next battle: stronger every New Game+.",
-                                  "Dès le prochain combat, selon la partie+.",
+                                  "Au prochain combat : plus forts à chaque partie+.",
                                   "Ab dem nächsten Kampf: stärker je Spiel+."},
                                  592};
 const PortText kHelpEnemiesLevel{{"From the next battle they match your party.",
