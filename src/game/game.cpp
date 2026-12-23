@@ -206,6 +206,7 @@ void title_draw(task_st* t) {
 
 void start_new_game() {
     Se_On(0, 34, nullptr);
+    randomizer::new_game();  // port: the randomizer's tables for the new game (or the original ones), before X's equipment
     battle_status_init();
     haken_status_init();
     heya_status_init();
@@ -227,7 +228,6 @@ void start_new_game() {
     }
     Stream_FadeOut_Stereo(500);
     set_fade_out();
-    randomizer::new_game();  // port: the randomizer's tables for the new game (or the original ones)
     equip_sets::new_game();  // port: a new game has no equipment sets
     challenge::new_game();   // port: the rules the Challenges window chose (none without it)
 }

@@ -70,7 +70,7 @@ bool apply();
 
 // pl_add (fixups.py hook): the character `id` joins; true when it keeps its set-up status block
 // (a New Game+ cycle and the block holds that character's data). At the first join of a character whose
-// equipment stayed behind it adds the original starting equipment to the stock, where pl_add's end
+// equipment stayed behind it adds the starting equipment to the stock, where pl_add's end
 // takes it from; a carried weapon that was sold meanwhile is replaced by the starting weapon.
 bool keep_on_join(s32 id);
 // The same question without the equipment's work: a character that keeps its block would join.
@@ -80,6 +80,7 @@ bool carries(s32 id);
 // randomizer's Force Metal values: a New Game+ from a save with other ones, a boss rush): the maximum life
 // energy is worked out again and the metals a character cannot bear any more go into the stock.
 void fit_force_metals();
+void fit_force_metals(s32 id);  // one character
 
 // The running game's New Game+ cycle (2 or more), 0 for a first game or a cleared one.
 int current_cycle();

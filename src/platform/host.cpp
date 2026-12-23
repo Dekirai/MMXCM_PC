@@ -2749,6 +2749,7 @@ int main(int argc, char** argv) {
         else if (a == "--test-level-table") g_config.testLevelTable = next();
         else if (a == "--randomizer-tables") g_config.testRandomizerTables = next();
         else if (a == "--test-randomizer-codes") g_config.testRandomizerCodes = true;
+        else if (a == "--test-encounter-group") g_config.testEncounterGroup = std::atoi(next().c_str());
         else if (a == "--test-randomizer-ui") {
             g_config.testRandomizerUi = std::atoi(next().c_str());
             g_config.testSettings = true;

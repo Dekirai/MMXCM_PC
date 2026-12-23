@@ -16,6 +16,7 @@
 #include "platform/new_game_plus.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
+#include "platform/randomizer.h"
 
 #include <algorithm>
 #include <cstring>
@@ -29,8 +30,7 @@ constexpr u32 kPartyList = 0x804A3294u;     // u8 count, then up to 7 character 
 constexpr int kPartyMax = 7;
 constexpr u32 kStatusBlocks = 0x804A2CA8u;  // per character id: +0 level, +4 id, +8 EXP, +12 / +20 life energy and its maximum,
 constexpr u32 kStatusSize = 212;            // +184 weapon, +208 / +210 weapon energy and its maximum
-constexpr u32 kStartValues = 0x80327C38u;   // pl_add's table of starting values, the same layout
-constexpr u32 kZeroReturn = 0x80328204u;    // what pl_add(17) and pl_add(33) give Zero, the same layout
+constexpr u32 kZeroReturn = 0x80328204u;    // what pl_add(17) and pl_add(33) give Zero: a status block's layout
 constexpr u32 kWeaponList = 0x804A34B8u;    // {u16 id, u8 in stock, u8 equipped}
 constexpr int kWeaponSlots = 120;
 constexpr u32 kEventBattles = 0x803242E8u;  // pointers to the event battles; +48..+50 the members put in front (-1 none)
@@ -77,10 +77,11 @@ void spider_joins() {
     // pl_add's end takes the weapon of the status block out of the stock without a look at how many
     // there are; sub weapons and Force Metals that are gone it leaves out by itself. A weapon sold
     // meanwhile is replaced by his starting weapon: no shop takes that one (b_get_wep_nedan: -1), so
-    // it is in the stock; it is only made for a save that lacks it altogether
+    // it is in the stock (the randomizer's starting equipment leaves it there too, and only replaces what he
+    // wears); it is only made for a save that lacks it altogether
     const s32 weapon = mem<s16>(st + 184);
     if (weapons_in_stock(weapon) <= 0) {
-        const s32 start = mem<s16>(kStartValues + kStatusSize * static_cast<u32>(kSpider) + 184);
+        const s32 start = randomizer::start_weapon(kSpider);
         if (weapons_in_stock(start) <= 0) item_add(start | 0x10000);
         mem<s16>(st + 184) = static_cast<s16>(start);
         log_info("party: Spider's weapon %d is gone: he takes his starting weapon %d", weapon, start);
@@ -197,16 +198,18 @@ bool keeps_member(s32 id) {
 void rejoins(s32 code) {
     constexpr s32 kZero = 1;
     if ((code != 17 && code != 33) || challenge::chosen_fighter() != kZero || !in_party(kZero)) return;
-    const s32 weapon = mem<s16>(kZeroReturn + 184);
-    for (int i = 0; i < kWeaponSlots; ++i) {  // (both codes are called: once is enough)
+    const s32 weapon = mem<s16>(kZeroReturn + 184);  // (another one with the randomizer's starting equipment)
+    const s32 original = randomizer::return_weapon();
+    for (int i = 0; i < kWeaponSlots; ++i) {  // (both codes are called: once is enough; the original exists nowhere else)
         const u32 e = kWeaponList + 4u * static_cast<u32>(i);
-        if (mem<u8>(e + 2) + mem<u8>(e + 3) && mem<u16>(e) == weapon) return;
+        if (mem<u8>(e + 2) + mem<u8>(e + 3) && mem<u16>(e) == original) return;
     }
     item_add(weapon | 0x10000);
     for (u32 k = 0; k < 2; ++k)
         if (const s16 sub = mem<s16>(kZeroReturn + 186 + 2 * k); sub >= 0) item_add(sub | 0x30000);
     for (u32 k = 0; k < 4; ++k)
         if (const s16 fm = mem<s16>(kZeroReturn + 192 + 2 * k); fm >= 0) item_add(fm | 0x20000);
+    randomizer::originals_to_stock(code);
     log_info("party: Zero returns in the story: the equipment he brings (weapon %d) goes into the stock (frame %u)", weapon,
              host_frame_count());
 }
@@ -229,6 +232,8 @@ void fighter_joins() {
         g_fresh = !ngplus::carries(id);
         pl_add(id);
         g_fresh = false;
+        // the randomizer's starting equipment fits the level the story brings them at, not this first one
+        if (mem<s32>(kStatusBlocks + kStatusSize * static_cast<u32>(id)) <= kFighterLevels[id]) ngplus::fit_force_metals(id);
     }
     const u32 st = kStatusBlocks + kStatusSize * static_cast<u32>(id);
     log_info("party: Solo battles with %s: Lv %d, EXP %d, life energy %d/%d, weapon %d; the party is %s", kNames[id],

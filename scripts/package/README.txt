@@ -360,9 +360,12 @@ count of cleared games, which also opens the vending machines' extra lines).
 The randomizer (Extras) shuffles what the treasure boxes hold, what the
 shops sell (within one chapter of where it was sold; everything that was
 for sale is still sold somewhere), the prices (+-10, 25 or 50 %), what
-enemies drop and the enemy groups of random encounters (within the
-chapter, only where the group that was there had its strongest enemy
-within 3 levels; "wide": a neighbouring chapter too, 6 levels). If you ask
+enemies drop and which enemy groups random encounters bring: whole groups
+change places, within the chapter, with nearby chapters too (some fights
+are far harder), or "Groups of similar strength": from every chapter, but
+only where the group that was there was about as strong. "Box colors"
+(part of no preset) shuffles the treasure boxes of each color by
+themselves, so the color still tells what is inside. If you ask
 for it ("Weapon stats", part of no preset) also the power, armor, shield
 and speed of the main weapons: shuffled among a character's weapons, or
 every value within +-25 or 50 % (the starting weapons keep theirs, or
@@ -370,15 +373,20 @@ change by at most 10 %). In the same way "Sub weapon values" varies the
 Weapon Energy cost, power and amounts of the sub weapons and "Force Metal
 values" the Erosion and amounts of the Force Metals, whose names follow
 ("Power +5" becomes "Power +6"); recipes stay as they are, and nobody
-starts in a Force Metal Hazard. It applies to the NEXT new game (New Game or New
-Game+ from the title), from a seed (empty: a new one every game) or a shared
-code such as
-MMXCMR1-0000D-W000C-1SK (Copy / Paste in the section). A randomized game
-stays randomized in its saves; every other game, the title and a boss rush
-are the original. Key items, the GBA radar's hidden treasures, the
-collectibles, story items, the bosses' drops and the boss and event
-battles stay as they are (a few scripted fights that roll their enemies
-from the area's random encounters get the shuffled groups too).
+starts in a Force Metal Hazard. "Starting equipment" (part of no preset)
+gives X at the start and the others when they join another weapon, other
+sub weapons and Force Metals: of similar strength, or anything they can
+equip (the start can then be far easier or harder). The original starting
+weapon, and the original Force Metals found nowhere else, are in the stock;
+equipment carried into a New Game+ stays. The randomizer applies to the
+NEXT new game (New Game or New Game+ from the title), from a seed (empty: a
+new one every game) or a shared code such as MMXCMR1-0000D-W000C-1SK (Copy
+/ Paste in the section). A randomized game stays randomized in its saves;
+every other game, the title and a boss rush are the original. Key items,
+the GBA radar's hidden treasures, the collectibles, story items, the
+bosses' drops and the boss and event battles stay as they are (a few
+scripted fights that roll their enemies from the area's random encounters
+get the shuffled groups too).
 Achievements count as always; the enemy lexicon marks randomized drops.
 The spoiler log is save\randomizer\<flags>.txt, such as
 MMXCMR1-0000D-W000C-1SK.txt (also "Show spoiler log" in the section); keep

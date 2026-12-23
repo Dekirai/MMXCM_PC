@@ -1,7 +1,7 @@
 // The randomizer (stage 1): treasure box contents, shop inventories, prices, enemy drops, the enemy
 // groups of random encounters and (only on request) the values of the main weapons, the sub weapons and
-// the Force Metals, chosen in the Extras tab for the next new game and kept with that playthrough across
-// its saves (randomizer.cpp).
+// the Force Metals and the characters' starting equipment, chosen in the Extras tab for the next new game and
+// kept with that playthrough across its saves (randomizer.cpp).
 // The enemies' strength, EXP and zenny are the Difficulty options (difficulty.h).
 //
 // Nothing on the disc is changed: the tables are changed in memory after the game loaded them
@@ -36,6 +36,14 @@ constexpr int weapon_variance(int option) { return option == kWeapons25 ? 25 : o
 enum ValueRange : int { kValuesOff, kValues25, kValues50, kValueRangeCount };
 constexpr int value_variance(int option) { return option == kValues25 ? 25 : option == kValues50 ? 50 : 0; }
 
+// The enemy groups of random encounters: whole groups move to other places, within the chapter, to a
+// neighbouring chapter too, or between all chapters to places whose own group is about as strong.
+enum Encounters : int { kEncountersOff, kEncountersChapter, kEncountersWide, kEncountersLevel, kEncountersCount };
+
+// What the characters start with (main weapon, sub weapons, Force Metals; X at the new game, the others when
+// they join): other things about as strong as the original ones, or anything they can equip.
+enum StartEquipment : int { kStartOff, kStartSimilar, kStartAny, kStartEquipmentCount };
+
 struct Options {
     u32 seed = 0;                 // 0 (only in settings.ini): a new seed for every new game
     bool chests = true;           // treasure box contents shuffled
@@ -43,10 +51,12 @@ struct Options {
     bool shops = true;            // shop inventories drawn anew (every item shop keeps a healing item)
     int prices = 1;               // index into kPriceVariance
     bool drops = true;            // the drops of the enemies (not the bosses) shuffled
-    int encounters = 1;           // random encounter groups: 0 unchanged, 1 within the chapter, 2 wide
+    int encounters = kEncountersChapter;  // Encounters
     int weaponStats = kWeaponsOff;  // WeaponStats (off in every preset)
     int subWeapons = kValuesOff;    // ValueRange (off in every preset)
     int forceMetals = kValuesOff;   // ValueRange (off in every preset)
+    bool chestColors = false;       // a box's item comes from a box of the same color (off in every preset)
+    int startEquipment = kStartOff;  // StartEquipment (off in every preset)
     bool operator==(const Options&) const = default;
 };
 
@@ -102,6 +112,18 @@ std::string active_flags();
 // The game the save `master` (its master work area) was made in has other Force Metal values than the
 // game in play.
 bool force_metals_differ(const u8* master);
+// The main weapon character `id` (0..6) starts with in the original game: no shop buys it, so it is always in the
+// stock (with randomized starting equipment too: joined), and a character whose weapon is gone falls back to it.
+s32 start_weapon(s32 id);
+// The main weapon Zero comes back with in the original game (pl_add 17 and 33): nowhere else to be had.
+s32 return_weapon();
+// pl_add (btl_start_gear_manual.cpp), after a character's equipment came into the stock and before it is taken
+// from there: pl_add's argument (0..6, 17 and 33 Zero's returns, 19 Massimo's). With randomized starting
+// equipment the original things that exist nowhere else come into the stock; nothing otherwise.
+void joined(s32 who);
+// That part of it alone: for the fighter of a Solo battles run, who is in the party already as the story brings
+// them (party_options::rejoins).
+void originals_to_stock(s32 who);
 // The spoiler log of the active playthrough (save/randomizer/<flags>.txt), written when it starts
 // (and when a randomized save is loaded and the file is missing).
 std::string spoiler_path();

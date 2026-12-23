@@ -616,6 +616,12 @@ const Entry kEntries[] = {
          static const char* const names[] = {"off", "chapter", "anywhere"};
          return std::string(names[std::clamp(c.randomizerChests, 0, 2)]);
      }},
+    {{"randomizer_chest_colors", "0",
+      "Randomizer: 1 shuffles the treasure boxes of each color by themselves, so the color still tells what is "
+      "inside: blue items, Figure Tokens, zenny and Force Metal Energy, green weapons, sub weapons and Force "
+      "Metals, yellow Tank Energy, pink Tank Parts and key items. With chapter and anywhere. Part of no preset.",
+      Apply::Live, true},
+     BOOL_KEY(randomizerChestColors)},
     {{"randomizer_shops", "1",
       "Randomizer: what the shops sell, drawn anew from what each kind of shop sells within one chapter of where "
       "it was sold; everything that was for sale is still sold somewhere (every item shop keeps Cure One or Cure "
@@ -635,17 +641,19 @@ const Entry kEntries[] = {
       Apply::Live, true},
      BOOL_KEY(randomizerDrops)},
     {{"randomizer_encounters", "chapter",
-      "Randomizer: the enemy groups of random encounters: off, chapter (moved between the encounters of the same "
-      "chapter, to a place whose group had its strongest enemy within 3 levels and about as much life energy) or "
-      "wide (a neighbouring chapter too, 6 levels). Boss and event battles never change; a few scripted fights "
-      "that roll their enemies from the area's random encounters get the shuffled groups too.",
+      "Randomizer: the enemy groups of random encounters. Whole groups change places; the enemies of a group stay "
+      "together. off, chapter (groups of the same chapter, to a place whose group had its strongest enemy within 3 "
+      "levels and about as much life energy), wide (a neighbouring chapter's too, 6 levels: some fights are far "
+      "harder, already in chapter 1) or level (groups of every chapter, only where the group that was there was "
+      "about as strong in level, life energy, power and EXP). Boss and event battles never change; a few scripted "
+      "fights that roll their enemies from the area's random encounters get the shuffled groups too.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
-         return parse_choice(v, {"off", "chapter", "wide"}, c.randomizerEncounters);
+         return parse_choice(v, {"off", "chapter", "wide", "level"}, c.randomizerEncounters);
      },
      [](const HostConfig& c) {
-         static const char* const names[] = {"off", "chapter", "wide"};
-         return std::string(names[std::clamp(c.randomizerEncounters, 0, 2)]);
+         static const char* const names[] = {"off", "chapter", "wide", "level"};
+         return std::string(names[std::clamp(c.randomizerEncounters, 0, 3)]);
      }},
     {{"randomizer_weapon_stats", "off",
       "Randomizer: power, armor, shield and speed of the characters' main weapons: off, shuffle (a character's "
@@ -685,6 +693,20 @@ const Entry kEntries[] = {
      [](const HostConfig& c) {
          static const char* const names[] = {"off", "25", "50"};
          return std::string(names[std::clamp(c.randomizerForceMetals, 0, 2)]);
+     }},
+    {{"randomizer_start_equipment", "off",
+      "Randomizer: the main weapon, sub weapons and Force Metals X starts with and the others bring when they join: "
+      "off, similar (one of the character's cheapest weapons in the shops, sub weapons of about the same price, Force "
+      "Metals of about the same Erosion, as many as originally) or any (anything the character can equip). Never a "
+      "Force Metal Hazard. The original starting weapon, and the Force Metals found nowhere else, are put into the "
+      "stock. Equipment carried into a New Game+ stays. Part of no preset.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"off", "similar", "any"}, c.randomizerStartEquipment);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "similar", "any"};
+         return std::string(names[std::clamp(c.randomizerStartEquipment, 0, 2)]);
      }},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
