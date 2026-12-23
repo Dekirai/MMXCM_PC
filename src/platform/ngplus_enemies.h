@@ -3,7 +3,7 @@
 // tab's New Game+ section). Only a running New Game+ game (ngplus::current_cycle() 2 or more) outside a
 // boss rush has it; everywhere else, and with off, every enemy is the original one.
 //
-// An enemy is raised to a higher level when the battle sets it up (btl_ngplus_manual.cpp): its values
+// An enemy is raised to a higher level when the battle sets it up (btl_ngplus_enemies_manual.cpp): its values
 // grow as the values of the game's own enemies grow from its own level to the new one, so what makes it
 // special beside others of its level stays, and it is never lowered.
 // - level: a regular enemy to 5 levels below the fighting party (its average), a boss to 15 above it
