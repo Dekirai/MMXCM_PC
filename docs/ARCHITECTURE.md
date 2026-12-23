@@ -1966,27 +1966,51 @@ rare group's place stays rare.
 not tell how hard a group is: the armor is subtracted from the power, so at
 level 4 a hit takes X 18 to 24 LE from the enemies of level 3, 32 to 297 from
 those of level 5 and 81 to 335 from those of level 9 (`btl_calc`'s formula with
-a skill of 100 %). So four things have to be close, both ways: the strongest
-enemies' levels within `max(3, lower level / 4)`, the life energy together
-within a factor of 2, the power of the hardest hitter within 1.5 and the EXP
-together within 1.5 (over groups of one level band the EXP follow the cost of a
-fight best of the table's numbers: correlation 0.93 to 0.96 up to level 13).
-Compared with a model of the cost of a fight (the share of its life energy a
-party of the chapter loses until the group is beaten, by the damage formula; it
-only compares groups: the attacks of seven enemies measured in the game took
-between about 0.4 and 1.6 of its), for the tables of 16 seeds: the mean over a chapter's places by their
-chance, and the 99th percentile of a single place, against the original group:
+a skill of 100 %). So six things have to be close, both ways: the strongest
+enemies' levels within `max(2, lower level / 4)`, the life energy together
+within a factor of 2, the power of the hardest hitter, the highest armor and
+the highest shield within 1.5 and the EXP together within 1.4 (over groups of
+one level band the EXP follow the cost of a fight best of the table's numbers:
+correlation 0.93 to 0.96 up to level 13). Armor and shield, because the party's
+hits lose them in the same way (sabers the armor, shots the shield): without
+them an Einhammer (armor 36) came to chapter 1, where the 33 power Zero joins
+with does nothing to it, and in the tables of 16 seeds a place needed up to 18
+times the attacks of Zero that its original group needs. With them it is at
+most 2.3 times in every chapter, for X and Zero (with a factor of 1.6 the
+Einhammer would still cost Zero 3.5 times the attacks at a place of chapter 2).
+The other two limits come from fights in chapter 1 (X and Zero at level 5 with
+their original equipment, `--auto-battle attack`, `--test-encounter-group`; the
+mean loss in percent of the party's life energy in the fights it won, 1 to 8
+fights a group):
+
+| groups in chapter 1 | loss |
+| --- | --- |
+| original: 2 Patrol Dogs + Rescue Dog, Preon Chaser + 2 Patrol Dogs, Preon Chaser + Rescue Dog, 2 Preon Chasers, 2 Preon Bitmasters | 6, 10, 13, 17, 22 |
+| new: Patrol Dog + Rescue Dog, Sinedropper + Rescue Dog, Chaser + Bitmaster, Sinedropper + Chaser | 4, 7, 19, 24 |
+| new, only in place of two Chasers or two Bitmasters: 2 Sinedroppers + Mettaur, Sinedropper + Zennydropper + Mettaur | 30, 40 (1 of 8 not won) |
+| kept out: Einhammer + Rescue Dog, Preon Spark (level 9) | 54, 58 (1 of 4 not won) |
+
+With a limit of 3 levels the Preon Spark would still come in place of two
+Chasers, and with the EXP within 1.5 the two groups with a Mettaur also in place
+of a Chaser with two dogs.
+
+For all chapters there is only a model of the cost of a fight (the share of its
+life energy a party of the chapter loses until the group is beaten, by the damage
+formula; it only compares groups: the attacks of seven enemies measured in the
+game took between about 0.4 and 1.6 of its), for the tables of 16 seeds: the mean
+over a chapter's places by their chance, and the 99th percentile of a single
+place, against the original group:
 
 | | chapter 1 | chapter 2 | chapter 3 | chapter 5 |
 | --- | --- | --- | --- | --- |
 | `chapter` | x 1.32, 11.6 | x 1.08, 8.3 | x 0.99, 3.4 | x 0.99, 3.0 |
 | `wide` | x 2.00, 11.6 | x 1.91, 25.0 | x 3.49, 69.4 | x 0.93, 4.7 |
 | any chapter, 5 levels, nothing else | x 4.41, 71.7 | x 4.31, 61.3 | x 1.99, 26.4 | x 2.01, 26.4 |
-| `level` | x 1.02, 2.6 | x 1.05, 3.1 | x 1.09, 3.7 | x 1.25, 6.3 |
+| `level` | x 1.01, 2.9 | x 1.07, 2.4 | x 1.03, 2.9 | x 1.13, 4.6 |
 
-A game with `level` has on average 22, 28, 41, 61, 57, 54, 67, 94, 61 and 39
+A game with `level` has on average 19, 26, 36, 56, 51, 49, 62, 90, 61 and 34
 different groups in chapters 1 to 10 (the original 18, 19, 26, 44, 30, 34, 39,
-44, 47, 19) and 9, 10, 19, 28, 29, 32, 39, 45, 37 and 22 kinds of enemies (5, 9,
+44, 47, 19) and 7, 10, 17, 23, 26, 30, 35, 41, 36 and 18 kinds of enemies (5, 9,
 12, 12, 13, 13, 18, 17, 15, 6): the self-test logs them. It is a permutation as
 the others (200 x N tries, since few pairs fit): a draw with repeats brought no
 more variety and could lose an enemy kind, with its drops and its lexicon
@@ -2180,11 +2204,21 @@ refused as "a newer version"), 8..9 the weapon stats (0 off, 1 shuffled, 2 +-25 
 values and 12..13 the Force Metal values (0 off, 1 +-25 %, 2 +-50 %; 3 is
 refused as "a newer version", as 0.1.0 and 0.2.0 refuse any of the four), 14
 the box colors and 15..16 the starting equipment (0 off, 1 similar, 2 any, 3
-refused; 0.3.0 and older refuse both), the rest 0) and a check
-character (FNV-1a 64 of the payload mod 32, about 95 % of the typos fail).
-Decoding ignores case, spaces and dashes, reads O / I / L as 0 / 1 / 1, and refuses other versions (`MMXCMR2...`) and option bits this
-version does not know ("a newer version"). `--test-randomizer-codes` checks
-500 random round trips, the loose spellings, typos and the error cases;
+refused; 0.3.0 and older refuse both), 17..22 are 0, 23..27 the second check
+below) and a check character (FNV-1a 64 of the payload mod 32). That one does
+not see the three highest bits of every payload byte, so about 7 % of the
+single wrong characters pass, and those bits include 14, 15 and the encounter
+groups. So a code with an option 0.3.0 does not know (bit 14 or higher, or 3 in
+6..7) carries a second check in its first character, 1..31 (`sealed`: a
+weighted sum of the 11 characters after it mod 31, plus 1), which is 0 in every
+other code: one wrong character never switches such an option on or off, and
+in such a code none passes. The older codes stay as they were, and older
+versions still find the check character right and say "a newer version". New
+options go into bits 17..22 and are covered as they are.
+Decoding ignores case, spaces and dashes, reads O / I / L as 0 / 1 / 1, and
+refuses other versions (`MMXCMR2...`) and option bits this version does not know
+("a newer version"). `--test-randomizer-codes` checks 500 random round trips, the
+loose spellings, every single wrong character of 100 codes and the error cases;
 `--randomizer-tables` writes the generated tables as numbers (two runs of a
 code write the same file, another seed differs in every part).
 

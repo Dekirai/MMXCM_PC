@@ -848,6 +848,8 @@ bool loot(int id, Loot& out) {
     out.level = e.level;
     out.life = e.life;
     out.power = e.power;
+    out.armor = e.armor;
+    out.shield = e.shield;
     out.exp = e.exp;
     for (int k = 0; k < 4; ++k) {
         out.rate[k] = e.rate[k];

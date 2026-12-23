@@ -1402,13 +1402,14 @@ randomized, flags ..." or "not randomized").
     the original, already in chapter 1.
   - "Groups of similar strength" (`level`; part of no preset): groups of
     every chapter, but only where the group that was there was about as
-    strong: the strongest enemies within 3 levels (later within a quarter of
+    strong: the strongest enemies within 2 levels (later within a quarter of
     the level), the life energy together within a factor of 2, the power of
-    the hardest hitter and the EXP together within 1.5. In most chapters
-    about twice as many kinds of enemies as in the original (chapter 1: 9
-    instead of 5, chapter 3: 19 instead of 12, chapter 5: 29 instead of 13;
-    chapter 2 only 10 instead of 9, because the game has few groups of its
-    strength) and about as hard as the original.
+    the hardest hitter, the highest armor and the highest shield within 1.5
+    and the EXP together within 1.4. In most chapters about twice as many
+    kinds of enemies as in the original (chapter 3: 17 instead of 12, chapter
+    5: 26 instead of 13, chapter 8: 41 instead of 17; the first two only 7
+    instead of 5 and 10 instead of 9, because the game has few groups of
+    their strength) and about as hard as the original.
 
   The encounter rate and the difficulty apply on top as always.
 - Weapon stats (`randomizer_weapon_stats`: `off`, `shuffle`, `25`, `50`;

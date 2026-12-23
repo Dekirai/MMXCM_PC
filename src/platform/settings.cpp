@@ -644,8 +644,8 @@ const Entry kEntries[] = {
       "together. off, chapter (groups of the same chapter, to a place whose group had its strongest enemy within 3 "
       "levels and about as much life energy), wide (a neighbouring chapter's too, 6 levels: some fights are far "
       "harder, already in chapter 1) or level (groups of every chapter, only where the group that was there was "
-      "about as strong in level, life energy, power and EXP). Boss and event battles never change; a few scripted "
-      "fights that roll their enemies from the area's random encounters get the shuffled groups too.",
+      "about as strong in level, life energy, power, armor, shield and EXP). Boss and event battles never change; a "
+      "few scripted fights that roll their enemies from the area's random encounters get the shuffled groups too.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          return parse_choice(v, {"off", "chapter", "wide", "level"}, c.randomizerEncounters);

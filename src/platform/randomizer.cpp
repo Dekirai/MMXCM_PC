@@ -171,7 +171,8 @@ constexpr const char* kCardFile = "RockmanX CM";
 constexpr const char* kPrefix = "MMXCMR1";
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // Crockford's base 32
 constexpr int kCodeChars = 13;              // 60 bits of seed and options, 5 bits of check
-constexpr u32 kOptionBits = 0x1FFFFu;       // the option bits this version knows (the rest are 0)
+constexpr int kSecondCheckShift = 55;       // the first character: 0, or a second check (sealed)
+constexpr u32 kOptionBits = 0x1FFFFu;       // the option bits this version knows (the rest up to bit 22 are 0)
 constexpr u32 kChestColorsBit = 0x4000u;
 constexpr u32 kWeaponIds = 0x802699F0u;     // s16[118]: the characters' weapons
 constexpr int kWeaponCount = 118;
@@ -265,6 +266,7 @@ struct EncSlot {
     int level;                 // the level of the group's strongest enemy
     int life;                  // the group's life energy together
     int power;                 // the power of the enemy that hits hardest
+    int armor, shield;         // the highest armor and the highest shield of its enemies
     int exp;                   // the group's EXP together
     int weight;                // the record's chance out of 256
 };
@@ -533,7 +535,7 @@ void read_encounters() {
             const u32 rec = static_cast<u32>(first + k);
             const u32 at = data + 16u * rec;
             if (at + 16 > d.size()) break;
-            EncSlot s{enc, k, rec, {}, ch, 0, 0, 0, 0, 0};
+            EncSlot s{enc, k, rec, {}, ch, 0, 0, 0, 0, 0, 0, 0};
             std::memcpy(s.bytes.data(), &d[at], 16);
             s.weight = s.bytes[0] - below;
             below = s.bytes[0];
@@ -550,6 +552,8 @@ void read_encounters() {
                 s.level = std::max(s.level, l.level);
                 s.life += std::max(l.life, 1);
                 s.power = std::max(s.power, l.power);
+                s.armor = std::max(s.armor, l.armor);
+                s.shield = std::max(s.shield, l.shield);
                 s.exp += l.exp;
             }
             if (ok && any && std::none_of(g_enc.begin(), g_enc.end(), [&](const EncSlot& o) { return o.rec == rec; }))
@@ -840,13 +844,17 @@ std::vector<s32> draw_numbers(const std::vector<Number>& list, const std::set<in
 // kEncountersLevel: group `g` may take the place of group `p` of any chapter when both are about as strong.
 // The levels alone do not say it: the armor is subtracted from the power, so a hit takes X at level 4 about 20
 // LE from enemies of level 3, 30 to 300 from those of level 5 and 80 to 340 from those of level 9 (the game's
-// damage formula, a skill of 100 %), and four of a kind are not one. So: the strongest enemies' levels within 3
-// (from 16 on a quarter of the lower level), the life energy together within a factor of 2, the power of the
-// hardest hitter within 1.5, and the EXP together, the game's own measure of a fight's worth, within 1.5.
+// damage formula, a skill of 100 %), and four of a kind are not one. So: the strongest enemies' levels within 2
+// (from 12 on a quarter of the lower level), the life energy together within a factor of 2, the power of the
+// hardest hitter within 1.5, and the EXP together, the game's own measure of a fight's worth, within 1.4. The
+// party's hits lose the enemy's armor (sabers) or shield (shots) in the same way, so the highest of each within
+// 1.5 too: without it an Einhammer (armor 36) came to chapter 1, where Zero's 33 power does nothing to it.
+// (ARCHITECTURE.md, "Randomizer": what fights in chapter 1 cost with these limits and wider ones.)
 bool about_as_strong(const EncSlot& g, const EncSlot& p) {
     const auto close = [](int a, int b, int percent) { return a * 100 <= b * percent && b * 100 <= a * percent; };
-    return std::abs(g.level - p.level) <= std::max(3, std::min(g.level, p.level) / 4) && close(g.life, p.life, 200) &&
-           close(g.power, p.power, 150) && close(g.exp, p.exp, 150);
+    return std::abs(g.level - p.level) <= std::max(2, std::min(g.level, p.level) / 4) && close(g.life, p.life, 200) &&
+           close(g.power, p.power, 150) && close(g.armor, p.armor, 150) && close(g.shield, p.shield, 150) &&
+           close(g.exp, p.exp, 140);
 }
 
 Tables generate(const Options& o) {
@@ -1588,10 +1596,22 @@ u32 option_bits(const Options& o) {
            static_cast<u32>(std::clamp(o.startEquipment, 0, kStartEquipmentCount - 1)) << 15;
 }
 u32 check_of(u64 payload) { return static_cast<u32>(fnv64(reinterpret_cast<const u8*>(&payload), 8) % 32); }
-}  // namespace
-
-std::string encode(const Options& o) {
-    const u64 payload = static_cast<u64>(option_bits(o)) << 32 | o.seed;  // 60 bits (28 of options)
+// That character does not see the three highest bits of every payload byte, among them the box colors, the
+// starting equipment and the encounters: one mistyped character could switch them on. So a code with an option
+// 0.3.0 does not know (bit 14 or higher, encounters by strength) has a second check in its first character,
+// which is 0 in every other code: 1..31, a weighted sum of the 11 characters after it. A single wrong character
+// never makes a code with a new option out of one without, or the other way round, and the first check still
+// holds, so older versions say "newer version". Codes of the older options stay as they were.
+u64 sealed(u64 payload) {
+    payload &= (1ull << kSecondCheckShift) - 1;
+    const u32 bits = static_cast<u32>(payload >> 32);
+    if (bits < kChestColorsBit && (bits >> 6 & 3) != kEncountersLevel) return payload;
+    u32 sum = 0;
+    for (u32 i = 0; i < 11; ++i) sum += (i + 1) * static_cast<u32>(payload >> 5 * i & 31);
+    return payload | static_cast<u64>(1 + sum % 31) << kSecondCheckShift;
+}
+std::string code_of(u64 payload) {
+    payload = sealed(payload);
     char c[kCodeChars];
     for (int i = 0; i < 12; ++i) c[i] = kAlphabet[(payload >> (55 - 5 * i)) & 31];
     c[12] = kAlphabet[check_of(payload)];
@@ -1602,6 +1622,9 @@ std::string encode(const Options& o) {
     }
     return s;
 }
+}  // namespace
+
+std::string encode(const Options& o) { return code_of(static_cast<u64>(option_bits(o)) << 32 | o.seed); }
 
 bool decode(const std::string& text, Options& out, std::string& error) {
     std::string s;
@@ -1642,11 +1665,11 @@ bool decode(const std::string& text, Options& out, std::string& error) {
         if (i < 12) payload |= static_cast<u64>(v) << (55 - 5 * i);
         else check = v;
     }
-    if (check != check_of(payload)) {
+    if (check != check_of(payload) || payload != sealed(payload)) {
         error = "The code is mistyped (its check character does not match).";
         return false;
     }
-    const u32 bits = static_cast<u32>(payload >> 32);
+    const u32 bits = static_cast<u32>(payload >> 32) & ((1u << (kSecondCheckShift - 32)) - 1);
     if ((bits & ~kOptionBits) || (bits >> 10 & 3) >= kValueRangeCount || (bits >> 12 & 3) >= kValueRangeCount ||
         (bits >> 15 & 3) >= kStartEquipmentCount) {
         error = "This code uses options of a newer version of the randomizer.";
@@ -1739,7 +1762,7 @@ void test_codes() {
         }
     };
     Rng r(1);
-    int caught = 0, typos = 0;
+    std::array<int, 2> caught{}, typos{};  // without and with an option newer than 0.3.0
     for (int i = 0; i < 500; ++i) {
         Options o;
         o.seed = static_cast<u32>(r.next());
@@ -1769,15 +1792,26 @@ void test_codes() {
             loose += d;
         }
         expect(decode(loose, back, error) && back == o, "lower case, spaces, O and L");
-        std::string typo = code;  // one character of the 13 changed
-        const size_t at = 8 + r.below(15);
-        if (typo[at] != '-') {
-            typo[at] = typo[at] == 'A' ? 'B' : 'A';
-            ++typos;
-            if (!decode(typo, back, error)) ++caught;  // (a typo that still decodes gives other tables)
+        if (i % 5) continue;
+        // every wrong character at each of the 13 places (one that still decodes gives other tables)
+        const auto newer = [](const Options& x) {
+            return x.chestColors || x.startEquipment || x.encounters == kEncountersLevel;
+        };
+        for (size_t at = 8; at < code.size(); ++at) {
+            if (code[at] == '-') continue;
+            std::string typo = code;
+            for (const char* a = kAlphabet; *a; ++a) {
+                if (*a == code[at]) continue;
+                typo[at] = *a;
+                const bool ok = decode(typo, back, error);
+                ++typos[newer(o)];
+                caught[newer(o)] += !ok;
+                if (ok && newer(back) != newer(o)) expect(false, "a wrong character switches no newer option");
+            }
         }
     }
-    expect(caught * 100 >= typos * 90, "a changed character is caught");
+    expect(caught[0] * 100 >= typos[0] * 90, "a changed character is caught");
+    expect(caught[1] == typos[1], "a changed character of a code with a newer option is caught");
     Options o;
     std::string error;
     expect(decode("", o, error) && o == preset(Preset::Standard, 0), "empty text");
@@ -1800,6 +1834,7 @@ void test_codes() {
         old = preset(Preset::Standard, 12345);
         old.chestColors = true;
         expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "the colors of the boxes");
+        expect(encode(old) == "MMXCMR1-C020D-W000C-1S5", "a code with a second check");
         old.encounters = kEncountersLevel;
         expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "encounters of the same strength");
         old = preset(Preset::Standard, 12345);
@@ -1808,21 +1843,16 @@ void test_codes() {
     }
     {  // an option bit or value this version does not know
         for (const u32 bits : {kOptionBits + 1, 0xC00u, 0x3000u, 0x18000u}) {  // (the next bit; the fourth value of an option)
-            const u64 payload = static_cast<u64>(bits) << 32 | 7u;
-            std::string code = kPrefix;
-            for (int i = 0; i < 12; ++i) {
-                if (i % 5 == 0) code += '-';
-                code += kAlphabet[(payload >> (55 - 5 * i)) & 31];
-            }
-            code += kAlphabet[check_of(payload)];
+            const std::string code = code_of(static_cast<u64>(bits) << 32 | 7u);
             expect(!decode(code, o, error) && error.find("newer") != std::string::npos, "newer options");
         }
     }
     expect(seed_from_text("12345") == 12345u && seed_from_text(" 4294967295 ") == 4294967295u, "number seeds");
     expect(seed_from_text("") == 0 && seed_from_text("Mega Man") != 0 && seed_from_text("0") != 0, "text seeds");
     for (int p = 0; p < kPresetCount; ++p) expect(preset_of(preset(static_cast<Preset>(p), 99)) == p, "presets");
-    log_info("randomizer: test: codes: %d of %d checks passed (%d of %d typos caught); e.g. %s", cases - failed, cases,
-             caught, typos, encode(preset(Preset::Standard, 12345)).c_str());
+    log_info("randomizer: test: codes: %d of %d checks passed (%d of %d typos caught, with a newer option %d of %d); "
+             "e.g. %s", cases - failed, cases, caught[0], typos[0], caught[1], typos[1],
+             encode(preset(Preset::Standard, 12345)).c_str());
 }
 
 // --test-randomizer-codes, part 2: the shops of 200 seeds (Standard). For every kind of shop: each row
@@ -2137,9 +2167,10 @@ void test_encounters() {
                 const int levels = std::abs(p.level - g.level), chapters = std::abs(p.chapter - g.chapter);
                 const auto more = [](int a, int b) { return 100 * std::max(a, b) / std::max(1, std::min(a, b)); };
                 if (option == kEncountersLevel) {
-                    if (levels > 3 && levels * 4 > std::min(p.level, g.level)) why = "a level out of its range";
+                    if (levels > 2 && levels * 4 > std::min(p.level, g.level)) why = "a level out of its range";
                     if (more(p.life, g.life) > 200) why = "a life energy out of its range";
-                    if (more(p.power, g.power) > 150 || more(p.exp, g.exp) > 150) why = "a power or EXP out of its range";
+                    if (more(p.power, g.power) > 150 || more(p.exp, g.exp) > 140) why = "a power or EXP out of its range";
+                    if (more(p.armor, g.armor) > 150 || more(p.shield, g.shield) > 150) why = "an armor or shield out of its range";
                 } else if (chapters > (option == kEncountersWide ? 1 : 0) || levels > (option == kEncountersWide ? 6 : 3)) {
                     why = "a group of too far a chapter or level";
                 }
@@ -2738,8 +2769,8 @@ void draw_extras() {
                              "Groups of nearby chapters too: from the chapter before or after as well, up to 6 "
                              "levels stronger; some fights are far harder, already in chapter 1.\n"
                              "Groups of similar strength: from every chapter, but only where the group that was "
-                             "there was about as strong (level, life energy, power, EXP). About as hard as the "
-                             "original, and in most chapters about twice as many kinds of enemies.\n"
+                             "there was about as strong (level, life energy, power, armor, shield, EXP). About as "
+                             "hard as the original, and in most chapters about twice as many kinds of enemies.\n"
                              "Every group is still met somewhere and every place keeps its chances. Boss and event "
                              "battles never change (a few scripted fights that roll their enemies from the area's "
                              "random encounters get the shuffled groups too); the encounter rate and the difficulty "
