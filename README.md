@@ -536,7 +536,8 @@ they are not in this tab, only on the field menu's Extras page More options:
   Strike needs three. Three story battles keep the lineup the game forces
   (two with Zero in front, one with Spider), and the boss rush always
   fights with three. No effect on badges and achievements. In a challenge
-  run with the rule Solo battles the row shows 1 and is fixed.
+  run with the rule Solo battles the row shows 1 and is fixed (a run with a
+  chosen fighter has its own rules for who fights: Challenge runs, below).
 - Spider after chapter 6 (`spider_stays` = `off`, `on`; Spider on the same
   page: Leaves or Stays, not in F1): in the original Spider leaves for good
   at the end of chapter 6. That scene and its message stay; with Stays he is
@@ -551,7 +552,9 @@ they are not in this tab, only on the field menu's Extras page More options:
   lost or doubled. The story's scenes do not know about him. Saves do not
   depend on the option: one with Spider in the party keeps him when it is
   loaded at Leaves, as in v0.1.0 (the row says so; Stays, then Leaves takes
-  him out). No effect on badges and achievements.
+  him out). No effect on badges and achievements. In a challenge run whose
+  chosen fighter is Spider he stays whatever the option says; the row then
+  shows Stays and is fixed.
 - Enemy info (`battle_info` = `off`, `hp`, `full`; off by default; also on
   the field menu's Extras page More options): a small row on the floor under
   an enemy's feet, in the game's font. Which enemies: `battle_info_enemies`
@@ -1519,7 +1522,8 @@ original game.
 After the title's New Game (and a New Game+ started from the Extras tab)
 a window "Challenges" in the game's font and language (English, French,
 German) offers rules for the new playthrough, all OFF: Up/Down choose, A
-or Left/Right switch a rule (once per press), A on Start or START begins
+or Left/Right switch a rule (once per press; on Solo battles Left/Right
+also choose who fights), A on Start or START begins
 the game with the rules chosen, B goes back to the title's menu. Under the
 title the window says that rules can later only be switched off; the line
 below Start says what the cursor's rule blocks, the last one the buttons.
@@ -1540,7 +1544,7 @@ original.
 | No running | the battle menu's Run is grey; the Z shortcut shows the game's own "Cannot run from this battle", as a boss battle does |
 | No shop purchases | a shop's Buy and the weapon trade-in give the buzzer on an article (as without the zenny); selling works |
 | No Force Metals | the Force Metal page gives the buzzer instead of putting one on (taking one off works); equipment sets leave Force Metals off; a character who joins, and the party of a New Game+, start with their Force Metals in the stock |
-| Solo battles | only the first of the party fights, as with `battle_fighters=1`: the field menu's Formation chooses who. The others stay in the party and get no EXP. The three story battles with a lineup of their own keep it |
+| Solo battles | only the first of the party fights, as with `battle_fighters=1`: the field menu's Formation chooses who. The others stay in the party and get no EXP. The three story battles with a lineup of their own keep it. Or one of the seven characters, chosen here, fights the whole game (below) |
 | No random battles | no random battle starts while walking, as with `encounter_rate=0`; every battle of the story still does |
 
 The last two rules fix a setting instead of blocking an action: the
@@ -1548,6 +1552,39 @@ setting itself is not changed, its rows (More options, and the settings
 menu's Gameplay for the encounters) show the value in force and cannot be
 changed meanwhile. Switched off during the run, the setting counts again,
 for the fighters from the next battle on, for the encounters at once.
+
+**Solo battles with a chosen fighter.** In the Challenges window Left/Right
+on Solo battles go from OFF to "First in party" (the rule as above, also
+what A switches on) and on through X, Zero, Spider, Massimo, Marino,
+Cinnamon and Axl. The character chosen there is in the party from the first
+minute of the new game and fights every battle of the playthrough alone:
+
+- They begin with their own starting weapon, sub weapons and Force Metals,
+  at the first level at which their normal attack does as much to the first
+  enemies as that of Mega Man X at level 1: level 1 for X, Massimo and Axl, 2
+  for Spider and Marino, 4 for Cinnamon and 5 for Zero, who joins with that
+  level in the story as well. In a New Game+ the levels and the equipment
+  that come along count instead. The field menu shows them like every other
+  member of the party.
+- Only battles change. In the field and in the cut scenes the original
+  characters walk and talk as always, and the story's messages stay ("Spider
+  left the party" may come up while he is your fighter: he stays).
+- When the story brings the character, they simply go on with the level and
+  the equipment they have; when it takes them away (Zero, Massimo, Spider),
+  they stay. What Zero brings along when he returns in chapter 5 goes into
+  the stock. The formation and the setting Fighters make no difference.
+- In the three story battles with a lineup of their own Zero or Spider, whom
+  the story puts there, fights beside your character, who takes the place of
+  Mega Man X.
+- The fighter gets all the EXP, the rest of the party none. Shops sell
+  weapons for the character only once the story has brought them: from
+  chapter 3 for Spider, 4 for Massimo, 5 for Marino and Cinnamon, 6 for Zero
+  and Axl. Spider's last ones come in chapter 6, so his last chapters are
+  the hardest.
+- The badge is the one of Solo battles, whoever fights. The Extras page
+  Challenges shows the fighter's name. Switched off there, the fighters are
+  the setting's again, and the character stays as an ordinary member of the
+  party, whom the story may take out later as in the original.
 
 While the cursor of the battle menu is on an entry a rule greys, the band
 at the top says "Not allowed in this challenge run." (an entry the game
@@ -1571,7 +1608,9 @@ and a boss rush have no rules (a boss rush started from a challenge run's
 save fights without them; the save keeps its record). Records and badges of
 0.1.0 and 0.2.0 load as they are; those versions do not know the two rules
 Solo battles and No random battles, so a run loaded and saved there goes on
-without them. The field menu's Extras page Challenges
+without them. 0.3.0 knows Solo battles, but not a chosen fighter: there the
+first of the party fights, the character stays in the party, and a save
+made there no longer has the choice. The field menu's Extras page Challenges
 lists them; a rule can be switched off there for the rest of the run
 (shown as Switched off from then on), but never switched on, neither a new
 one nor one switched off.
@@ -1861,7 +1900,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
 | `--chest-markers` | test switch: the chest markers on the field minimap (`chest_markers=on`) in this run; automated runs draw none without it |
 | `--challenge` | test switch: the Challenges window after New Game (`challenge_select=on`) in this run; automated runs start New Game at once without it |
-| `--test-challenge HEX` | test switch: the challenge rules (bit 0 no items in battle, 1 no Sub Tanks, 2 no Hyper Mode, 3 no running, 4 no shop purchases, 5 no Force Metals, 6 solo battles, 7 no random battles) apply to every game of the run, also the debug boots; nothing is recorded for them (`challenge:` lines in `mmxcm.log` name every action refused). A clear of the game in such a run earns the badges as a played one would (`save/challenges/badges.json`; `challenge: the game is cleared ...` names them, or why none); with `--boot 1` and `work/dref/trans/ch10_clear.txt` of the main repository as `--ar` the clear comes within 3000 frames |
+| `--test-challenge HEX[:ID]` | test switch: the challenge rules (bit 0 no items in battle, 1 no Sub Tanks, 2 no Hyper Mode, 3 no running, 4 no shop purchases, 5 no Force Metals, 6 solo battles, 7 no random battles; ID: the chosen fighter of solo battles, 0 X, 1 Zero, 2 Spider, 3 Massimo, 4 Marino, 5 Cinnamon, 6 Axl) apply to every game of the run, also the debug boots; nothing is recorded for them (`challenge:` lines in `mmxcm.log` name every action refused). A clear of the game in such a run earns the badges as a played one would (`save/challenges/badges.json`; `challenge: the game is cleared ...` names them, or why none); with `--boot 1` and `work/dref/trans/ch10_clear.txt` of the main repository as `--ar` the clear comes within 3000 frames |
 | `--checklist-log` | test switch: at the first free field frame every chest and hidden item of the Extras page Checklist is logged with its area, flag, item and state (`checklist: ...`), then for every area entered the pickups the game built there against the page's table (`checklist: live pickups in stage S area A: ... -> match`) |
 | `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |

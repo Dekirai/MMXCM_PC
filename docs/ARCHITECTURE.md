@@ -2159,7 +2159,7 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 | No running (3) | `b_menu_main` row 4 (its help line is then the game's message 16); `b_pl_z_esc` takes the branch of `614552 & 1` (sound 3, `b_mess_entry` message 16) |
 | No shop purchases (4) | `shop_buy_menu`: A on an article clears the "can buy" flag the stock count and zenny set (sound +36 = 3, as without the zenny); `shop_trade_menu` (the weapon trade-in, which costs the price difference): A takes the branch of its refusals (+36 = 3). `shop_sell_menu` stays |
 | No Force Metals (5) | `subwin_fm_menu`: A on a Force Metal of the list (one in stock or equipped) gives sound 3 instead of `sw_equip(w, 2)`; the empty row (`sw_equip_remove`) stays. `pl_add`: right before `pl_status_set`, after its end took the equipment from the stock, `challenge_on_join` puts the joining character's Force Metals (+192.., the starting values of Spider, Massimo, Marino and Zero's return have some) back into the stock list (`0x804A3328`: equipped -1, in stock +1, the slot -1), as `pl_del` does, and works the maximum life energy (+20) out again without them (`get_pl_max_le`: a block carried by New Game+ holds it with their bonus, and `pl_add`'s end fills the life energy up to it); at the start of a new game (`challenge_party_start`, after `ngplus::apply`) the same for the party, with life energy and its maximum from `b_get_status` as `subwin_fm_menu` sets them. The equipment sets page (`pause_ext_equip_manual.cpp`) leaves Force Metals off (shown grey, counted as missing) |
-| Solo battles (6) | `battle_party` (`party_options.cpp`) cuts the party to `challenge::battle_fighters()`: 1 with the rule, else the setting. What stays uncut there (battles 2, 10, 73, the boss rush, the debug battle menu) stays uncut |
+| Solo battles (6) | `battle_party` (`party_options.cpp`) cuts the party to `challenge::battle_fighters()`: 1 with the rule, else the setting. What stays uncut there (battles 2, 10, 73, the boss rush, the debug battle menu) stays uncut. With a chosen fighter (`challenge::solo_fighter()`) the list is that character: "Chosen fighter" under Party options |
 | No random battles (7) | `check_encount` (`field.cpp`) reads `challenge::encounter_rate()`: 0 with the rule, else the setting. The scripts start their battles themselves (`g_gameMode` 8), also the ones that take the battle from the area's encounter table (`script03`, `script04`, `script05`, `script07` case 5, `script09` command 0x232) |
 
 Rules 6 and 7 never write `HostConfig` (so nothing gets into
@@ -2214,7 +2214,10 @@ between them, so the port text width check warns before the two could
 touch; the widest, French "Aucun objet en combat" and "DÉSACTIVÉ", fit).
 Up/Down move (sound 0, with the pad's repeat), A or Left/Right switch a
 rule (sound 1, on the press only: holding does not flip it back and
-forth), A on Start or START
+forth). On Solo battles Left/Right go through OFF, the first of the party
+and the seven characters instead (`next_fighter`), A switches between OFF
+and the first of the party; its help line and the buttons line have texts of
+their own (`draw_solo_help`, `kSoloButtons`). A on Start or START
 calls `challenge::choose` and then `start_new_game` (which plays the
 game's start sound and takes the choice in `challenge::new_game`), then
 `ngplus::apply` for a New Game+, `challenge_party_start`, mode 5 as before;
@@ -2234,7 +2237,10 @@ the F1 Extras tab "close the Challenges window first"
 
 Records: `save/challenges/saves.txt` holds "<place> <FNV-1a 64 of the
 master work area> <rules hex> <switched off hex> <marks hex>" per line (a
-line without the fifth field, from an older version, reads as no marks) for the places
+line without the fifth field, from an older version, reads as no marks; a
+sixth field, hex, is the character id + 1 of a chosen fighter of Solo
+battles, written only when one was chosen, also after the rule was switched
+off) for the places
 `quick`, `auto`, `slot<N>` (the Extras page's save slots), `card<N>`, kept
 as `save/equipsets/saves.txt` (the same hooks: `card_written` in
 `CARDWriteAsync`, `quick_saved` in the quick save writer with the slot's
@@ -2255,9 +2261,13 @@ bits 6 and 7 has no such rules there (a line of these alone is a run
 without rules, which earns nothing), and the first save it records
 rewrites the whole file without the two bits; its `badges.json` reader
 ignores the two new ids and its next earned badge writes the file without
-them (checked with a v0.2.0 build). At the
-defaults nothing is written. `--test-challenge HEX` gives every game of a
-run those rules (the debug boots too) without recording them.
+them (checked with a v0.2.0 build). v0.3.0 reads the first five fields and
+ignores the sixth (checked with the published build): Solo battles is on
+with the first of the party, the chosen character is an ordinary member, and
+the lines it writes have no sixth field. At the
+defaults nothing is written. `--test-challenge HEX[:ID]` gives every game of a
+run those rules (the debug boots too), and Solo battles the fighter ID,
+without recording them.
 
 Badges (`challenge::game_cleared`, called by `s_result` in `gamemain.cpp`
 right before its chapter-10 branch counts the clear in `g_word21BC`: the
@@ -2303,7 +2313,10 @@ The Extras page Challenges (`menu/pause_ext_challenge_manual.cpp`, always
 listed) has two views; a visit starts in the run view while
 `challenge::active()` (rules or rules switched off), in the badges view
 otherwise, and X switches between them in a run. The run view shows each
-rule ON / OFF / Switched off; A on a rule that is on asks, A again calls
+rule ON / OFF / Switched off, for Solo battles who fights instead of ON
+(`challenge_fighter_text`; with a chosen character the small line at the
+bottom says that only battles change, and while the page asks, that the
+character stays in the party); A on a rule that is on asks, A again calls
 `challenge::switch_off` (the bit moves to the switched-off mask, which the
 next save records); a rule that is off gives the buzzer: a rule is never
 switched on during a run. Its ninth bar says what the run can still earn
@@ -3190,7 +3203,7 @@ the place's first-arrival flag, "back" after it. An earlier stage gives
 |---|---|
 | 1 Lagrano Ruins | enter: !9 (entrance hall demo 1); climb: !7 (Zero joins, demo 2); top: !11 (5F, demo 3) |
 | 2 New Hope / Central Tower | look: !342 (East Square, demo 6); north: !343 (demo 7); gate: !344 (Aile, demo 9); tower: !346 (demo 12); search: until 369; bomb: 369 (the countdown, `g_areaTimer` 7200) and !355 (stopped); heliport: 355 and !348 (demo 16) |
-| 3 Tianna Camp | go/back: 800 (arrival, demo 19); nana: !802 (demo 21); deeper: !805 (demo 23, `pl_del(3)`); massimo: Massimo (id 3) not in the party; warden: !806 (demo 25) |
+| 3 Tianna Camp | go/back: 800 (arrival, demo 19); nana: !802 (demo 21); deeper: !805 (demo 23, `pl_del(3)`); massimo: !788 (his return, `pl_add(19)`); warden: !806 (demo 25) |
 | 4 Gaudile Laboratory | go/back: 901 (demo 28); in: !902 (demo 29); prof: !906 (demo 33); chase: !908 (demo 35); rescue: !909 (demo 36); fight |
 | 5 Ulfat Factory | go/back: 932 (Axl, demo 39); search; axl: !933 (demo 40); boss: !935 (demo 42); fight |
 | 6 Gimialla Mine | base: wait !962 (demo 47, leaving for the Base Gateway), nana !963 (demo 48); go/back: 964 (demo 49); down: !965 (demo 50); lab: !968 (demo 53); fight |
@@ -3487,11 +3500,62 @@ memory.
   the list is cut `quicksave` refuses to save (`list_cut`), and neither the
   autosave nor the memory card can run in a battle, so no save holds a cut
   list.
+- Chosen fighter (the challenge rule Solo battles with a character,
+  `challenge::solo_fighter()`, ids 0..6; -1 is the first of the party):
+  - Start: `fighter_joins()` in `begin_new_game`, after `start_new_game` and
+    `ngplus::apply`, calls the game's `pl_add(id)`, so the character has the
+    starting values and the equipment of `0x80327C38`. That table's EXP is the
+    story's (Zero 150: level 5, Spider 1100: 9, Marino 6000: 15, Axl 12000:
+    17); `joining()`, called by `challenge_on_join` right before
+    `pl_status_set`, sets the EXP of the first level that fits the beginning
+    (`kFighterLevels`, the EXP summed from the growth rows at `0x803282D8`).
+    The rule: the first level at which one normal attack does at least what
+    that of Mega Man X does at level 1 (143) to the enemy of event battle 1
+    (600 life energy, armor 23, shield 18). Measured there (`b1.txt`-like AR
+    redirect of the opening demo, normal attacks only, same seed):
+
+    | | level | life energy | damage per turn | turns to win | life energy left |
+    | --- | --- | --- | --- | --- | --- |
+    | X | 1 | 523 | 143 | 5 | 163 |
+    | Zero | 5 | 925 | 2 x 103 | 3 | 898 |
+    | Spider | 2 | 633 | 162 | 4 | 215 |
+    | Massimo | 1 | 837 | 182 | 4 | 572 |
+    | Marino | 2 | 461 | 2 x 93 | 4 | 214 |
+    | Cinnamon | 4 | 514 | 93 + 80 | 4 | 443 |
+    | Axl | 1 | 470 | 2 x 164 | 2 | 412 |
+
+    (At level 1 Zero and Cinnamon do 1 damage a hit and lose; Spider does 133
+    and lost a fight.) A character with carried values
+    (`ngplus::carries`) keeps them; New Game+ without the levels uses the same
+    first level.
+  - The list: `pl_add` of a member who is there changes nothing, so the
+    story's joins (scripts 1 to 5, `s_result`, `battle_in_fin`,
+    `b_player_layout`) neither double nor reset them. `pl_del` asks
+    `keeps_member()` first (`btl_solo_manual.cpp`, a hook): the chosen
+    fighter stays, with a message at the bottom left, since the story's own
+    text says they left. Seven ids are the most the list holds, and each is
+    there once. `pl_add(17)` / `(33)`, Zero's return, would give him weapon
+    51, which nothing else gives: `rejoins()` (a hook in the "already a
+    member" branch) puts it and the sub weapons into the stock unless he
+    owns it.
+  - Battles: `battle_party` makes the list that one id wherever it stands;
+    `battle_over`, `PartyResults` and `frame()` work on the whole list then
+    (`g_fighters`, `g_list`). In the event battles 2 [Zero, X], 10 [Spider,
+    X] and 73 [Zero] `solo_lineup` puts the fighter in the place of X, or
+    beside Zero in 73. Every condition of the event battles' records (type at
+    +64 + 28 n) is one of 4 to 7 (party down, boss down, all enemies down,
+    turns), none asks who fights.
+  - Story checks: no script reads the list or asks for a member; the only
+    reader was the port's own objective hint, which now asks flag 788 for
+    Massimo's return (set with `pl_add(19)`).
+  - Switched off: the character stays an ordinary member until the story's
+    own `pl_del`, so the list changes only where the story changes it and the
+    levels and equipment earned stay in play.
 - `spider_stays`: `s_result` still takes Spider out after chapter 6
   (`pl_del(2)`). `frame()` (between two game frames) compares the option with
   the list: in a story game (`game_state::story_game`: `gamemain` started by
   the game, not by the debug stage select), `g_scenario` >= 7, not in the boss
-  rush, and only while `quicksave::save_blocker()` is empty, i.e. Mega Man X
+  rush, not while he is the chosen fighter, and only while `quicksave::save_blocker()` is empty, i.e. Mega Man X
   walks freely. On and missing: `pl_add(2)`, his status block kept by the
   New Game+ hook (`keep_on_join`); pl_add takes the equipment from the
   stock, except that it does not check the weapon, so a weapon that is gone is
@@ -3518,6 +3582,20 @@ fighters, and the save in v0.1.0; a save with Spider at the default (he
 stays), Stays and then Leaves there (he goes), Leaves chosen and the game
 reset with the menu still open (the save loaded next keeps him), and a shop
 that refuses his starting weapon.
+Chosen fighter checked 2026-12 (hidden runs): a new game through the window
+with each of the seven, event battle 1 won by each, a defeat and the retry,
+the results screen (EXP for the fighter alone, a level up); in the field the
+story's joins and leaves in order (`--test-ngplus-join` 1, -1, 2, -1, 3, -3,
+19, 4, 5, 17, 6, -2, 33) with each of the six, then a random battle: alone, up
+to seven members, none twice; battles 2, 10 and 73 with Zero, Spider and
+Massimo chosen; the end of chapter 1 and 6 (`Spider left the party`, he
+stays) and of chapter 10 (badge, clear save); the field menu's equipment,
+status and formation pages; the page and More options in three languages; the
+rule switched off, saved and loaded; quick save, memory card, a record and a
+save written by v0.3.0; New Game+ with everything, the levels and the
+equipment; the boss rush (three fighters). With the rule off and with the
+first of the party, the battles 1 and 2 are picture for picture those of
+v0.3.0.
 
 **Battle and reward cheats** (menu keys `cheat_invincible`,
 `cheat_damage` (percent 100/200/400/1000 or 0 = one-hit kills),
