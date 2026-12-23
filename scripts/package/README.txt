@@ -338,6 +338,14 @@ OFF). Without Equipment everybody, also who joins later, starts with the
 original weapons and Force Metals; with Equipment but without Levels, Force
 Metals too strong for the starting levels wait in the stock. The last choice
 is remembered (ngplus_carry and ngplus_custom in settings.ini).
+Level limit (Extras, New Game+; ngplus_level_limit in settings.ini): 99 as in
+the original (the default), or 150 while a New Game+ runs. A level above 99
+needs 65,535 EXP and gives about as much as one in the middle of the game;
+EXP gathered beyond level 99 counts, the levels come with the next battle won.
+Switched back to 99 nobody loses a level. Saves with levels above 99 are not
+made for versions up to 0.3.0 and for the original game: the menus there show
+only two digits, and a won battle can raise such a character's level and stats
+to nonsense that stays in the save.
 While it runs the Extras tab shows "New Game+ (cycle 2)" (the game's own
 count of cleared games, which also opens the vending machines' extra lines).
 The randomizer (Extras) shuffles what the treasure boxes hold, what the
@@ -559,9 +567,10 @@ developers' test inputs left in the game, which the released game never
 reads; on: controller 2 reaches them, e.g. L held in battle: every hit takes
 75 % of the target's life energy; they can break a save). Buttons (one-shot,
 only while Mega Man X walks freely in the field; those that change your
-game ask first): full heal, party level +1 / +10 / to 99, 10 full sub tanks,
-9,999,999 zenny or Force Metal Energy, all items, Force Metals, weapons and
-sub weapons (key items are never touched).
+game ask first): full heal, party level +1 / +10 / to the limit (99, or a
+New Game+'s level limit), 10 full sub tanks, 9,999,999 zenny or Force
+Metal Energy, all items, Force Metals, weapons and sub weapons (key items are
+never touched).
 A button that finds nothing to change does not count as a cheat used.
 While any cheat is on, and in a game where one was on or used until you
 load a save made without a cheat or start a new game with every cheat off,

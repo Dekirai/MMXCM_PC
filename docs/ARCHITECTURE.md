@@ -42,6 +42,7 @@ src/platform   native platform layer
   achievements.cpp achievements and play statistics, read only (Extras)
   bossrush.cpp   boss rush: story bosses back to back from a saved party (Extras)
   new_game_plus.cpp New Game+: a new game with a cleared game's progress (Extras)
+  level_limit.cpp New Game+'s level limit: the level table's steps above level 99
   extras_tab.cpp the settings menu's Extras tab; mini_json.h their files
 ```
 
@@ -1362,7 +1363,7 @@ touches game memory, so the default runs are bit-identical.
   battle's EXP (`0x804A3838`) and zenny (`0x804A3834`), which
   `b_enemy_bonus` summed per defeated enemy; the results screen shows and
   `battle_result` credits those values (with the game's caps: 999,999 a
-  battle, 9,999,999 zenny and EXP, level 99), and the total EXP counter
+  battle, 9,999,999 zenny and EXP, the level limit), and the total EXP counter
   (`0x804A380C`) counts them too. Life energy is set once per enemy, so a
   change during a battle never rescales enemies that are on the field.
 - The boss rush follows `fights_original()` every frame of a run; a run
@@ -1836,7 +1837,7 @@ and refills X's life and weapon energy as `pl_add`'s end does.
 The player can leave groups of this behind (`ngplus::CarryGroup`, the choice
 in `HostConfig::ngplusCarry` / `ngplusCustom`; `apply` reads it after the
 Challenges window stored it). With all five the copy is the table above,
-byte for byte what 0.1.0 copied:
+byte for byte what 0.1.0 copied (levels above 99 too: a copy asks for no limit):
 
 | Group | Bytes |
 | --- | --- |
@@ -1873,6 +1874,55 @@ Metals are set all the same, as the field menu does for whatever is in the
 lists. A joining character whose carried weapon is no longer in the stock
 (sold) gets the starting weapon, or `pl_add` would count one as equipped
 that the block does not hold.
+
+The level limit (`ngplus_level_limit`, 99 or 150; `platform/level_limit.cpp`):
+the table `0x803282D8` has 99 steps of 20 bytes for each of the seven
+characters (u32 EXP, then s16: +4 life, +8 power, +10 armor, +12 shield, +14
+speed, +18 the erosion borne at +200), one character after the other, so a
+step past the 99th belongs to the next one (Axl's to whatever follows). The
+original loops stop at 99; every place that reads the table now takes the step
+from `level_limit::row(id, level)`: the game's own row up to level 98, a
+computed one up to 149, the nearest for anything else, so no level of a
+damaged save reads outside. The game side is `battle/btl_level_manual.cpp`
+with hooks of `work/tools/fixups.py` in `pl_status_set`, `pl_lvup`,
+`b_check_lv_up` and `battle_result` (the limit, the EXP sums, the life gauge's
+gain), the status page's "EXP to next", the EXP gauges of the results screen
+and the field menu, and the debug battle menu. `level_limit::now()` is 150 with
+the option while `ngplus::current_cycle()` is 2 or more, else 99: it only ends
+the gaining. `pl_status_set` (joins, New Game+) follows a block's level
+whatever the limit is.
+
+The computed steps repeat twenty of the character's own: power, armor and
+shield of the steps to levels 41..60 (level 100 gives what 50 gave, 110 what 60
+gave, 111 what 41 gave), life of the steps to levels 51..70 (the middle ones
+would take Massimo with a +1000 Force Metal to the cap of 9999), speed and
+erosion of the steps to levels 80..99 (speed decides the turn order and is
+capped at 200), EXP 65,535 as every step from level 55 on. Level 150
+takes 7.11 to 7.20 million EXP of the 9,999,999 a character can hold.
+`--test-level-table FILE` writes all of it with the checks.
+
+EXP counts on at the limit, as at 99 in the original. So the first battle won
+with a higher limit gives every level the EXP is worth: at most 51, their
+"Level up" marks run about 8.5 s. The original's EXP displays do not expect that
+state: the gauge of a character whose EXP is worth more than the next level
+would be drawn past its frame, and at level 99 the original divides by the next
+character's first step, 0 EXP, which leaves the gauge empty; `exp_gauge` keeps
+it at 0..160, empty at the limit, without the division.
+
+Levels of three digits: `pl_level_digits` gives the number's width and
+`pl_level_x` its place (results window, field menu's party panels, the
+analyzer, the memory card list; the status page has the room), two digits stay
+where they were. Everything else that compares levels takes any: the level
+difference in damage, status and crush chances ends at the original's last step
+(20 to 50 levels), the chance to run away counts it in full, Marino's Action Trigger stages come at 20 and
+30, the Force Metal that ignores hits up to 5 times the level ignores 750 at
+level 150. The memory card's directory entry and the quick save header hold the
+level as 32 bits.
+
+Version 0.3.0 and the original read a character above 99 past the end: the
+menus show the level's first two digits, and the first battle won goes on through the
+next characters' steps (X at 120 ended at 161, Massimo at 150 at 275, both with
+the stats of all those steps, which stay in the save).
 
 `pl_add` sets a joining character up from the table of starting values
 (`0x80327C38`, 212 bytes per id), adds its default equipment with `item_add`

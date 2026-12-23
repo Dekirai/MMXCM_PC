@@ -600,8 +600,9 @@ they are not in this tab, only on the field menu's Extras page More options:
     hit: every hit on a party member, at least 1 and at most 9999 (the
     damage numbers show what is taken). EXP and zenny change on the results
     screen as shown and as credited; the game's limits stay (999,999 for a
-    battle, 9,999,999 zenny, level 99). The boss rush keeps best times only
-    with enemy life energy and damage at 100 % (Extras tab).
+    battle, 9,999,999 zenny, level 99 or New Game+'s level limit). The boss
+    rush keeps best times only with enemy life energy and damage at 100 %
+    (Extras tab).
 - Fast-forward: the key held or switched on and off (`ff_mode` = `hold` /
   `toggle`), and its speed (`ff_speed`: 0 = as fast as possible, where the
   sound skips; 2, 3 or 4 = that many times the normal speed, the sound plays
@@ -1337,6 +1338,27 @@ game:
   shows in the Extras tab while such a game runs, and clearing it makes the
   count 2. Because the count comes along, the vending machines offer the
   extra lines of a cleared game from the start.
+- The level limit is 99 as in the original, or 150: **Level limit** in the
+  Extras tab's New Game+ section (`ngplus_level_limit` = `99` / `150`; 99 by
+  default). It counts only in a running New Game+; a first game and a
+  cleared one end at level 99 as ever.
+  - Every level above 99 needs 65,535 EXP, like the ones before it, and
+    gives about as much as one in the middle of the game: power, armor and
+    shield of the character's levels 41 to 60, life energy of the levels
+    51 to 70, speed and the Force Metal erosion borne at the slow pace of
+    the levels 80 to 99. So everybody keeps what sets them apart. From
+    level 99 to 150 (without equipment) X goes from 5592 life energy, 253
+    power, 178 armor and 177 shield to 6883, 327, 237 and 235, Massimo from
+    7174, 276, 185 and 149 to 8758, 356, 250 and 196.
+  - EXP a character has gathered beyond level 99 counts: the next battle
+    won gives all the levels it is worth, one after the other.
+  - Switched back to 99 (or once the game is cleared) nobody loses
+    anything: a character above the limit keeps level, EXP and stats and
+    gains no more levels; EXP goes on counting.
+  - Saves with levels above 99 are not made for versions up to 0.3.0 and
+    for the original game. They load there, but the menus show only the
+    first two digits, and a won battle can raise such a character far above
+    150, with stats that stay in the save.
 - Save the new game in another memory card slot if you want to keep the
   cleared game. Quick saves and the autosave keep everything, cycle
   included (it lives in the game's own save data).
@@ -1634,9 +1656,9 @@ inputs can (see below). Groups:
   there is room for it); **Stealing always works** (`cheat_always_steal`:
   an item the enemy still holds is always taken).
 - Party: **Full heal** (life energy, Hyper Mode and sub tanks, as a bed);
-  **Party level** +1, +10 or to 99 (as winning the EXP would: the game's
-  own level-up raises the stats, refills life energy and Hyper Mode;
-  members who have not joined yet stay as they are); **Max sub tanks** (10,
+  **Party level** +1, +10 or to the limit (level 99, or the level limit
+  of a New Game+; as winning the EXP would: the game's own level-up raises
+  the stats, refills life energy and Hyper Mode; members who have not joined yet stay as they are); **Max sub tanks** (10,
   full); **Sub tanks always full** (`cheat_sub_tanks_full`).
 - Items & money: **Max zenny** and **Max Force Metal Energy** (9,999,999,
   the game's limit); **All items**, **All Force Metals** and **All sub
@@ -1889,7 +1911,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--boot 5` … `--boot 8` | the other debug menus: sound test, cut-scene menu, face viewer, dialogue test |
 | `--ar FILE` | Action Replay codes in Dolphin's text format (`$Name`, then `XXXXXXXX YYYYYYYY` lines), run every frame like Dolphin does; for comparison runs against Dolphin |
 | `--cheat NAME[=VALUE][,...]` | test switch: built-in cheats on for this run, also in automated runs (which otherwise keep them off): `invincible`, `damage=2` / `4` / `10` / `kill` (alone: kill), `infinite_we`, `unlimited_hyper`, `status_immune`, `always_escape`, `no_fm_overload`, `rewards=2` / `5` / `10` (alone: 10), `always_drop`, `always_steal`, `sub_tanks_full`, `debug_controller2`; also the walking speed, which is no cheat: `walk_speed=1.5` / `walk_speed=2` (alone: 2). `mmxcm.log` names each change the battle cheats make (`cheats:`: enemies' drop and steal chances, one-hit kills, the results, an escape, the overload level; in automated runs also each hit the party does not take and each enemy hit `damage` scales, with the combo totals shown as they are) |
-| `--test-cheat-action F:NAME[@F2][,...]` | test switch: after frame F the one-shot cheats run in order, each at the first frame Mega Man X walks freely in the field (and not before frame F2): `heal`, `level1`, `level10`, `level99`, `sub_tanks`, `zenny`, `fm_energy`, `items`, `force_metals`, `weapons`, `sub_weapons`, `dispatch` (the dispatches' return, no cheat); `state` only logs. The log (`test: cheats state`) shows zenny, Force Metal Energy, sub tanks, the party's levels, EXP and life energy, the item lists, the dispatches and the cheat lock before and after each one |
+| `--test-cheat-action F:NAME[@F2][,...]` | test switch: after frame F the one-shot cheats run in order, each at the first frame Mega Man X walks freely in the field (and not before frame F2): `heal`, `level1`, `level10`, `level99` (to the level limit), `sub_tanks`, `zenny`, `fm_energy`, `items`, `force_metals`, `weapons`, `sub_weapons`, `dispatch` (the dispatches' return, no cheat); `state` only logs. The log (`test: cheats state`) shows zenny, Force Metal Energy, sub tanks, the party's levels, EXP and life energy, the item lists, the dispatches and the cheat lock before and after each one |
 | `--test-cheats F` | as `--test-settings`; after frame F the settings menu opens at the Cheats tab: window pictures `cheats_top.png`, `cheats_middle.png`, `cheats_end.png`, the party level button's confirmation `cheats_confirm.png`, the Extras tab's notes `cheats_extras.png` and `cheats_bossrush.png`, then All off and `cheats_off.png`, then it closes |
 | `--debug-text`, `--trace-tasks N`, `--trace-draw N`, `--trace-gx N` | development diagnostics (`--trace-gx`: every GX draw of frame N with its blend, TEV and colour state in `mmxcm.log`) |
 | `--check-be` | test switch: logs (`be-check:` in `mmxcm.log`) every native consumer (`draw_poly`, the `disp_*` draw helpers, the matrix and vector library, GX matrix, array, light and texture calls) handed memory the port keeps big-endian (DOL data, archive memory, ...) or a big-endian reader handed native memory (`draw_poly`'s quads and lines: words that look byte-swapped for the order they are read in), once per consumer and caller, with the region, the scene, the callers and the first values read both ways; a summary when the run ends (docs/ARCHITECTURE.md, memory model) |
@@ -1943,6 +1965,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-autosave M` | autosave on area change in this run, at least M minutes apart (automated runs otherwise keep `autosave=off`) |
 | `--test-load-entrance` | quick loads start at the area's entrance (`quick_load_position=entrance`) |
 | `--test-achievements` | as `--test-settings`; achievements and statistics are written to `save/achievements.json` and unlocks show their popup in an automated run (each popup's window picture is written as `achievement_<id>.png`), battles of the debug menus count, and `mmxcm.log` names every battle's end, Action Trigger, Hyper Mode and Final Strike, and the Force Metal counts and the party's Force Metal slots whenever they change |
+| `--ngplus-level-limit N` | test switch: the level limit of a New Game+ (`99`, `150`) for this run |
+| `--test-level-table FILE` | test switch: writes every character's levels 1 to 150 (EXP of the step and in all, gains, stats) as text to FILE at start, with checks of the table, the level-up loop and damaged levels; the count of failed checks is logged (`test: level table`) |
 | `--test-ngplus F[:SLOT]` | as `--test-settings`; after frame F, once the title screen waits, New Game+ starts from memory card slot SLOT (1..8, default 1); the source, the carried levels and each character joining with carried data are logged (`new game+:`) |
 | `--test-ngplus-join F:ID[,F:ID...]` | test switch: after frame F a character joins as a story script adds one (`pl_add(ID)`, 0 X ... 6 Axl; also 17, 19 and 33, the ids of the characters who come back), or leaves with a negative ID (`pl_del`), with its level, EXP and weapon logged (`new game+: test:`); in a New Game+ cycle it keeps its carried data |
 | `--ngplus-carry WHAT` | test switch: what a New Game+ of this run carries over: `everything`, `levels`, or the groups of Custom separated by commas (`levels`, `equipment`, `items`, `money`, `library`; `none`) |
