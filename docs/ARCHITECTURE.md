@@ -1892,17 +1892,34 @@ the option while `ngplus::current_cycle()` is 2 or more, else 99: it only ends
 the gaining. `pl_status_set` (joins, New Game+) follows a block's level
 whatever the limit is.
 
+A cleared New Game+ has `current_cycle()` 0, but the Special Sealed Area with
+the strongest bosses opens only there (flag 1926, `script02_200`), so `now()`
+stays 150 in it once a status block is above level 99. Nothing in the save says
+"New Game+" after the ending: the count of 2 with flag 1926 is also that of a
+first game whose last boss was beaten twice (`s_result` counts every clear). A
+level above 99 is what no first game can give, so no mark had to go into the
+save. A cleared New Game+ with nobody above 99 ends at 99.
+
 The computed steps repeat twenty of the character's own: power, armor and
 shield of the steps to levels 41..60 (level 100 gives what 50 gave, 110 what 60
 gave, 111 what 41 gave), life of the steps to levels 51..70 (the middle ones
-would take Massimo with a +1000 Force Metal to the cap of 9999), speed and
-erosion of the steps to levels 80..99 (speed decides the turn order and is
-capped at 200), EXP 65,535 as every step from level 55 on. Level 150
-takes 7.11 to 7.20 million EXP of the 9,999,999 a character can hold.
+would take Massimo with one +1000 Force Metal to the cap of 9999; with two he
+is there from level 126 on, Zero from 141, nobody else, and no twenty of
+Massimo's own steps are small enough to avoid it), speed and erosion of the
+steps to levels 80..99 (speed decides the turn order and is capped at 200).
 `--test-level-table FILE` writes all of it with the checks.
 
+EXP: 15,000 a step, about the step to level 37 (14,812 to 17,510). Seven
+members of one level get 14 % each of a battle's EXP, an average random battle
+of the final chapter holds 2328, so that is 45 battles; the original's steps
+cost about 30 to 80 at the level its chapters are made for (the regular
+enemies' + 5). Its last steps, 65,535 each from level 55 on, take 197. The steps
+up to level 99 stay the original's. Level 150 takes 4.54 to 4.62 million EXP of
+the 9,999,999 a character can hold.
+
 EXP counts on at the limit, as at 99 in the original. So the first battle won
-with a higher limit gives every level the EXP is worth: at most 51, their
+with a higher limit (or `pl_add`, for a character who joins, and the cheat's +1:
+both run `pl_status_set`) gives every level the EXP is worth: at most 51, their
 "Level up" marks run about 8.5 s. The original's EXP displays do not expect that
 state: the gauge of a character whose EXP is worth more than the next level
 would be drawn past its frame, and at level 99 the original divides by the next

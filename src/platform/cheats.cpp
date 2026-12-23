@@ -247,7 +247,8 @@ const std::vector<Def>& table() {
         {"level", Group::Party, "Party level",
          "Raises every party member's level, as winning the EXP would: stats grow by the game's own tables, life "
          "energy and Hyper Mode are refilled. Members who have not joined yet are not changed. The limit is level "
-         "99, or 150 in a New Game+ with that level limit.",
+         "99, or 150 in a New Game+ with that level limit; EXP already gathered beyond level 99 counts there, so +1 "
+         "can give more than one level.",
          Kind::Action, nullptr, {"+1", "+10", "To the limit"}, {}, act_level, true, {"level1", "level10", "level99"}},
         {"sub_tanks", Group::Party, "Max sub tanks", "10 sub tanks (the game's maximum), all full.", Kind::Action,
          nullptr, {"Fill up"}, {}, act_sub_tanks, true, {"sub_tanks"}},

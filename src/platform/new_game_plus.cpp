@@ -574,9 +574,10 @@ void draw_extras() {
             HostConfig& cfg = host_config();
             static const char* const limits[] = {"99 (original)", "150"};
             const char* limitTip =
-                "The highest level the characters can reach in a New Game+. A level above 99 needs 65,535 EXP and "
+                "The highest level the characters can reach in a New Game+. A level above 99 needs 15,000 EXP and "
                 "gives about as much as one in the middle of the game; EXP gathered beyond level 99 counts, the "
-                "levels come with the next battle won. A first game and a cleared one end at level 99 as ever. "
+                "levels come with the next battle won or when the character joins. After the ending of a New Game+ "
+                "the limit stays 150 if a character is above level 99. A first game ends at level 99 as ever. "
                 "Switched back to 99, nobody loses a level.\n\n"
                 "Saves with levels above 99 are not made for versions up to 0.3.0 and for the original game.";
             int choice = cfg.ngplusLevelLimit > level_limit::kOriginal ? 1 : 0;

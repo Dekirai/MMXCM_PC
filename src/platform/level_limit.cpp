@@ -23,8 +23,10 @@ namespace {
 constexpr u32 kTable = 0x803282D8u;  // 99 rows of 20 bytes per character
 constexpr u32 kRowSize = 20, kCharacterSize = kRowSize * static_cast<u32>(kOriginal);
 constexpr int kCharacters = 7;
-constexpr u32 kStepExp = 65535;
+constexpr u32 kStepExp = 15000;  // of a step above level 99
 constexpr int kLife = 2, kPower = 4, kArmor = 5, kShield = 6, kSpeed = 7, kErosion = 9;  // s16 indices of a row
+constexpr u32 kStatus = 0x804A2CA8u, kStatusSize = 212;  // a status block per character: +0 level, +4 id, +8 EXP
+constexpr s16 kClearedFlag = 1926;                       // s_result: set at the ending
 
 struct Row {
     u32 exp;
@@ -54,9 +56,23 @@ void make_row(Row& r, int id, int step) {
     set(kErosion, late);
 }
 
+u32 block(int id) { return kStatus + kStatusSize * static_cast<u32>(id); }
+
+// A cleared New Game+ with a character above level 99. The count of cleared games and the flag alone do not
+// tell it from a first game whose last boss was beaten twice; the level does: no first game gives it.
+bool cleared_above_original() {
+    if (g_word21BC < 2 || !check_flag(kClearedFlag)) return false;
+    for (int id = 0; id < kCharacters; ++id)
+        if (mem<s32>(block(id)) > kOriginal && mem<s32>(block(id) + 4) == id) return true;
+    return false;
+}
+
 }  // namespace
 
-s32 now() { return host_config().ngplusLevelLimit > kOriginal && ngplus::current_cycle() >= 2 ? kRaised : kOriginal; }
+s32 now() {
+    if (host_config().ngplusLevelLimit <= kOriginal) return kOriginal;
+    return ngplus::current_cycle() >= 2 || cleared_above_original() ? kRaised : kOriginal;
+}
 
 bool reached(s32 level) { return level >= now(); }
 
@@ -89,7 +105,6 @@ s32 exp_gauge(s32 id, s32 level, s32 exp) {
 namespace {
 
 constexpr u32 kMaster = 0x804A2060u, kMasterSize = 0x1898;
-constexpr u32 kStatus = 0x804A2CA8u, kStatusSize = 212;
 constexpr u32 kStartTable = 0x80327C38u;  // pl_add: a status block with the starting values per character
 constexpr u32 kErosionBorne = 200;        // in a status block
 constexpr s32 kExpMax = 9999999;
@@ -99,8 +114,6 @@ struct Stats {
     s32 level, exp, life, power, armor, shield, speed, erosion;
     bool operator==(const Stats&) const = default;
 };
-
-u32 block(int id) { return kStatus + kStatusSize * static_cast<u32>(id); }
 
 Stats stats_of(int id) {
     const u32 b = block(id);
@@ -135,19 +148,25 @@ void write_table(const char* path) {
     HostConfig& cfg = host_config();
     const int option = cfg.ngplusLevelLimit;
 
-    // the limit in force: the option, the cycle (the count of cleared games) and flag 1926 of a cleared game
+    // the limit in force: the option, the cycle (the count of cleared games), flag 1926 of a cleared game
+    // and there a character above level 99
     const auto game = [&](int limit, s32 clears, bool cleared) {
         cfg.ngplusLevelLimit = limit;
         g_word21BC = clears;
-        if (cleared) flag_on(1926);
-        else flag_off(1926);
+        if (cleared) flag_on(kClearedFlag);
+        else flag_off(kClearedFlag);
     };
+    for (int id = 0; id < kCharacters; ++id) start_block(id);
     for (int limit : {99, 150})
         for (s32 clears = 0; clears < 4; ++clears)
-            for (bool cleared : {false, true}) {
-                game(limit, clears, cleared);
-                check(now() == (limit == 150 && clears > 0 && !cleared ? kRaised : kOriginal), "the limit in force", -1, limit);
-            }
+            for (bool cleared : {false, true})
+                for (int above = -1; above < kCharacters; ++above) {  // (this character at level 100, the others below)
+                    game(limit, clears, cleared);
+                    if (above >= 0) mem<s32>(block(above)) = kOriginal + 1;
+                    const bool higher = limit == 150 && (cleared ? clears > 1 && above >= 0 : clears > 0);
+                    check(now() == (higher ? kRaised : kOriginal), "the limit in force", above, limit);
+                    if (above >= 0) mem<s32>(block(above)) = kOriginal;
+                }
 
     line("New Game+ level limit: the steps and stats of every character (starting values, no equipment)");
     for (int id = 0; id < kCharacters; ++id) {

@@ -1340,9 +1340,11 @@ game:
   extra lines of a cleared game from the start.
 - The level limit is 99 as in the original, or 150: **Level limit** in the
   Extras tab's New Game+ section (`ngplus_level_limit` = `99` / `150`; 99 by
-  default). It counts only in a running New Game+; a first game and a
-  cleared one end at level 99 as ever.
-  - Every level above 99 needs 65,535 EXP, like the ones before it, and
+  default). It counts in a running New Game+. After its ending, where the
+  strongest optional bosses wait, it stays at 150 if a character is above
+  level 99. A first game ends at level 99 as ever, also once it is cleared.
+  - Every level above 99 needs 15,000 EXP, about as much as a level around
+    36 (the ones before level 99 cost 65,535 each, as in the original), and
     gives about as much as one in the middle of the game: power, armor and
     shield of the character's levels 41 to 60, life energy of the levels
     51 to 70, speed and the Force Metal erosion borne at the slow pace of
@@ -1351,10 +1353,11 @@ game:
     power, 178 armor and 177 shield to 6883, 327, 237 and 235, Massimo from
     7174, 276, 185 and 149 to 8758, 356, 250 and 196.
   - EXP a character has gathered beyond level 99 counts: the next battle
-    won gives all the levels it is worth, one after the other.
-  - Switched back to 99 (or once the game is cleared) nobody loses
-    anything: a character above the limit keeps level, EXP and stats and
-    gains no more levels; EXP goes on counting.
+    won gives all the levels it is worth, one after the other; a character
+    who joins has them at once.
+  - Switched back to 99 nobody loses anything: a character above the limit
+    keeps level, EXP and stats and gains no more levels; EXP goes on
+    counting.
   - Saves with levels above 99 are not made for versions up to 0.3.0 and
     for the original game. They load there, but the menus show only the
     first two digits, and a won battle can raise such a character far above
@@ -1657,9 +1660,11 @@ inputs can (see below). Groups:
   an item the enemy still holds is always taken).
 - Party: **Full heal** (life energy, Hyper Mode and sub tanks, as a bed);
   **Party level** +1, +10 or to the limit (level 99, or the level limit
-  of a New Game+; as winning the EXP would: the game's own level-up raises
-  the stats, refills life energy and Hyper Mode; members who have not joined yet stay as they are); **Max sub tanks** (10,
-  full); **Sub tanks always full** (`cheat_sub_tanks_full`).
+  of a New Game+, where EXP gathered beyond level 99 counts and +1 can give
+  more than one level; as winning the EXP would: the game's own level-up
+  raises the stats, refills life energy and Hyper Mode; members who have
+  not joined yet stay as they are); **Max sub tanks** (10, full); **Sub
+  tanks always full** (`cheat_sub_tanks_full`).
 - Items & money: **Max zenny** and **Max Force Metal Energy** (9,999,999,
   the game's limit); **All items**, **All Force Metals** and **All sub
   weapons** (up to 9 each, as the game's own debug menu gives them); **All

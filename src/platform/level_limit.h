@@ -1,22 +1,27 @@
 // The level limit of a New Game+ (settings.ini ngplus_level_limit: 99, the original's, or 150; the F1
-// menu's Extras tab, New Game+). Only a running New Game+ game (ngplus::current_cycle() 2 or more) has
-// the higher one; a first game, a cleared one and the option at 99 play as the original.
+// menu's Extras tab, New Game+). A running New Game+ game (ngplus::current_cycle() 2 or more) has the
+// higher one and keeps it after its ending, where the strongest optional bosses wait, once a character is
+// above level 99. A first game, also a cleared one, and the option at 99 play as the original.
 //
 // The game's level table (0x803282D8) has 99 steps of 20 bytes for each of the seven characters, one
 // after the other: a step past the 99th is read from the next character's. So everything that reads the
 // table takes its steps from here: the original row up to level 99, a computed one above it.
 //
-// The steps above level 99 are made of the character's own: 65,535 EXP each, as every step from
-// level 55 on; power, armor and shield of the steps to levels 41..60 once more (so level 100 gives what
-// level 50 gave, 110 what 60 gave, 111 what 41 gave ...); life energy of the steps to levels 51..70;
-// speed and the Force Metal erosion borne of the steps to levels 80..99, the game's slow end. So a level
-// is about as noticeable as in the middle of the game, the characters keep what sets them apart, and at
-// 150 everybody stays below the game's limits (life 9999, power, armor and shield 999, speed 200) and
-// below 9,999,999 EXP.
+// The steps above level 99 are made of the character's own: power, armor and shield of the steps to
+// levels 41..60 once more (so level 100 gives what level 50 gave, 110 what 60 gave, 111 what 41 gave ...);
+// life energy of the steps to levels 51..70; speed and the Force Metal erosion borne of the steps to
+// levels 80..99, the game's slow end. So a level is about as noticeable as in the middle of the game, the
+// characters keep what sets them apart, and at 150 everybody stays below the game's limits (life 9999,
+// power, armor and shield 999, speed 200).
+//
+// Each costs 15,000 EXP, about what the step to level 37 does: 45 average random battles of the final
+// chapter with seven members. (The 65,535 of the steps before level 99 are 197 battles; the original's
+// steps cost 30 to 80 at the levels its chapters are made for.)
 //
 // The limit only ends the gaining: a character above it (the option switched off later, a cleared game)
 // keeps level, EXP and stats. EXP goes on counting at the limit, as in the original at 99, so with a
-// higher limit the next battle won gives the levels it is worth, all at once.
+// higher limit the next battle won (or pl_add, when the character joins) gives the levels it is worth, all
+// at once.
 #pragma once
 
 #include "common/types.h"
@@ -25,7 +30,8 @@ namespace level_limit {
 
 constexpr s32 kOriginal = 99, kRaised = 150;
 
-// The limit in force now: kRaised with the option in a running New Game+, else kOriginal.
+// The limit in force now: kRaised with the option in a running New Game+ or in a cleared one with a
+// character above level 99, else kOriginal.
 s32 now();
 // Nothing more to gain at `level`.
 bool reached(s32 level);
