@@ -66,6 +66,11 @@ struct PartyResults {                 // battle_result: while it lives the party
     PartyResults& operator=(const PartyResults&) = delete;
 };
 
+// btl_solo_manual.cpp: the chosen fighter of a Solo battles run (platform/party_options.h); fixups.py
+// inserts the calls into pl_del and pl_add
+bool party_keeps_member(s32 id);  // pl_del: the character stays in the party
+void party_rejoins(s32 code);     // pl_add: the character is in the party already
+
 // btl_randomizer_manual.cpp: the randomizer (platform/randomizer.h); fixups.py inserts the call into
 // set_load_data (memcard.cpp)
 void randomizer_loaded(const u8* master);  // set_load_data: the master work area just loaded

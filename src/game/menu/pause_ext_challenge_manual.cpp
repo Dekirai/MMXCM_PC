@@ -8,7 +8,9 @@
 // OFF (grey: not chosen at the start) or "Switched off" (orange: switched off during this run). Up/Down
 // move the cursor (the Options page's choice box) over the rules; A on a rule that is on asks "Switch
 // it off for this run?" ({A} yes, {X} or any other button of the page no); a rule can never be
-// switched on again, so OFF and "Switched off" rows give the buzzer. The bar below says what the run
+// switched on again, so OFF and "Switched off" rows give the buzzer. Solo battles shows who fights instead
+// of ON (challenge::solo_fighter); with a chosen character its small line says that the field and the
+// story stay as they are, and the question that this character stays in the party. The bar below says what the run
 // can still earn: a badge per rule on at the ending, or why nothing (a cheat, settings easier than
 // Normal, every rule off), or right after No random battles was switched off that encounter_rate, which
 // counts again, has to go up first (challenge::rate_pending). The bottom band has the button and, small
@@ -59,6 +61,17 @@ const PortText kNames[challenge::kBadges] = {
 };
 const PortText kOn{{"ON", "ACTIVÉ", "AN"}, 220}, kOff{{"OFF", "DÉSACTIVÉ", "AUS"}, 220};
 const PortText kBroken{{"Switched off", "Retiré", "Abgeschaltet"}, 220};
+// Solo battles: who fights (the names are the same in every language; the width is the Challenges window's)
+const PortText kFirstFights{{"First in party", "Le premier", "Erster im Team"}, 200};
+const PortText kFighterNames[challenge::kFighters] = {
+    {{"X", "X", "X"}, 200},
+    {{"Zero", "Zero", "Zero"}, 200},
+    {{"Spider", "Spider", "Spider"}, 200},
+    {{"Massimo", "Massimo", "Massimo"}, 200},
+    {{"Marino", "Marino", "Marino"}, 200},
+    {{"Cinnamon", "Cinnamon", "Cinnamon"}, 200},
+    {{"Axl", "Axl", "Axl"}, 200},
+};
 const PortText kNotEarned{{"Not earned", "Non obtenu", "Nicht erhalten"}, 170};
 const PortText kNote{{"{A}: Switch off. A rule never comes back on.", "{A} : Retirer. Une règle ne revient jamais.",
                       "{A}: Abschalten. Eine Regel kommt nie zurück."},
@@ -94,6 +107,13 @@ const PortText kCondition{{"Badges only without cheats, on Normal or harder.",
                            "Badges : sans triche, en Normal ou plus difficile.",
                            "Abzeichen nur ohne Cheats und ab Normal."},
                           kSmallNoteW};
+// (Solo battles with a chosen character: in place of the condition)
+const PortText kOnlyBattles{{"In battles only: field and story stay the same.", "En combat seulement : le reste ne change pas.",
+                             "Nur in Kämpfen: Feld und Story bleiben gleich."},
+                            kSmallNoteW};
+const PortText kStaysInParty{{"The fighter stays in the party.", "Le combattant reste dans l'équipe.",
+                              "Der Kämpfer bleibt im Team."},
+                             kSmallNoteW};
 // the badges view's explanation, or outside a run how to start one
 const PortText kExplain{{"A badge for each rule kept on until the ending.", "Un badge par règle gardée jusqu'à la fin.",
                          "Ein Abzeichen je Regel, die bis zum Ende gilt."},
@@ -164,7 +184,8 @@ void draw_run(u8* w, s16 dx) {
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kNames[r]);
         const bool on = challenge::blocks(static_cast<challenge::Rule>(r));
         const bool broken = (challenge::broken() >> r) & 1u;
-        disp_port_text(static_cast<s16>(kRight + dx), ty, on ? kOn : broken ? kBroken : kOff, on ? 5 : broken ? 2 : 7, 4,
+        const PortText& onText = r == challenge::kSoloBattles ? challenge_fighter_text(challenge::solo_fighter()) : kOn;
+        disp_port_text(static_cast<s16>(kRight + dx), ty, on ? onText : broken ? kBroken : kOff, on ? 5 : broken ? 2 : 7, 4,
                        24, TextAlign::kRight);
     }
     // what the run can still earn; below the button and the rule for every badge
@@ -175,7 +196,8 @@ void draw_run(u8* w, s16 dx) {
     else if (challenge::rate_pending()) disp_port_text(x, text_y(kOutlookBar), kRaiseRate, 2);
     else disp_port_text(x, text_y(kOutlookBar), kOutlook);
     disp_port_text(24, kNoteY, g_asking ? kAsk : kNote, g_asking ? 1 : 0);
-    disp_port_text(24, kSmallNoteY, kCondition, 7, 4, 16);
+    const bool character = g_cur == challenge::kSoloBattles && challenge::solo_fighter() > 0;
+    disp_port_text(24, kSmallNoteY, !character ? kCondition : g_asking ? kStaysInParty : kOnlyBattles, 7, 4, 16);
     disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
 }
 
@@ -211,6 +233,10 @@ void draw_badges(s16 dx) {
 }  // namespace
 
 const PortText& challenge_page_title() { return kTitle; }
+
+const PortText& challenge_fighter_text(int fighter) {
+    return fighter >= 0 && fighter < challenge::kFighters ? kFighterNames[fighter] : kFirstFights;
+}
 
 void challenge_page_draw(u8* w, s16 dx) {
     continuity();

@@ -74,3 +74,5 @@ void challenge_page_draw(u8* work, s16 dx);
 void challenge_page_input(u8* work);
 void challenge_page_leave();
 bool challenge_page_back();
+// Solo battles: who fights (challenge::solo_fighter: a character's name, or the first of the formation)
+const PortText& challenge_fighter_text(int fighter);

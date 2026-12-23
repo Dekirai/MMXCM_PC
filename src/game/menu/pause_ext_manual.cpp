@@ -254,7 +254,8 @@ bool fighters_step(int dir) {
 // spider_stays (party_options.h: he joins or leaves once the menu is closed)
 const PortText kSpiderLeaves{{"Leaves", "Part", "Geht"}}, kSpiderStays{{"Stays", "Reste", "Bleibt"}};
 const PortText* const kSpiderChoices[] = {&kSpiderLeaves, &kSpiderStays};
-int spider_get() { return host_config().spiderStays ? 1 : 0; }
+constexpr int kSpider = 2;
+int spider_get() { return host_config().spiderStays || challenge::solo_fighter() == kSpider ? 1 : 0; }  // (the value in force)
 bool spider_step(int dir) {
     const bool on = dir > 0;
     if (on == host_config().spiderStays) return false;
@@ -403,6 +404,15 @@ const PortText kHelpRateBelow{{"Below 100 %: a challenge run earns no badges.",
 const PortText kHelpFightersFixed{{"Fixed by the challenge: Solo battles.", "Fixé par le défi : Combats en solo.",
                                    "Vorgabe der Challenge: Solokämpfe."},
                                   592};
+// (Solo battles with a chosen character)
+const PortText kHelpFighterFixed{{"Challenge: the chosen character fights alone.",
+                                  "Défi : le personnage choisi combat en solo.",
+                                  "Challenge: Die gewählte Figur kämpft allein."},
+                                 592};
+const PortText kHelpSpiderFixed{{"Challenge: Spider is your fighter and stays.",
+                                 "Défi : Spider est votre combattant et reste.",
+                                 "Challenge: Spider ist dein Kämpfer und bleibt."},
+                                592};
 const PortText kHelpRateFixed{{"Fixed by the challenge: No random battles.", "Fixé par le défi : Aucun combat aléatoire.",
                                "Vorgabe der Challenge: Keine Zufallskämpfe."},
                               592};
@@ -572,7 +582,10 @@ void draw_opt_bar(s16 y, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), y, 
 // The rule of the challenge run in play that fixes an option: its row shows the value in force in grey,
 // Left/Right give the buzzer and the help line names the rule. Null: the player's.
 const PortText* fixed_by_challenge(const Option& o) {
-    if (o.step == fighters_step && challenge::blocks(challenge::kSoloBattles)) return &kHelpFightersFixed;
+    const int fighter = challenge::solo_fighter();
+    if (o.step == fighters_step && challenge::blocks(challenge::kSoloBattles))
+        return fighter >= 0 ? &kHelpFighterFixed : &kHelpFightersFixed;
+    if (o.step == spider_step && fighter == kSpider) return &kHelpSpiderFixed;
     if (o.step == rate_step && challenge::blocks(challenge::kNoRandomBattles)) return &kHelpRateFixed;
     return nullptr;
 }

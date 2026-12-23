@@ -12,6 +12,10 @@
 // widest ON/OFF value (the width check of port_text warns before the two could touch). Nothing of the
 // game's memory is used.
 //
+// Solo battles has more than ON and OFF: Left/Right go through OFF, the first of the formation and the
+// seven characters (challenge::solo_fighter), its help line says what the choice does. A switches it as
+// the other rules, on with the first of the formation.
+//
 // A New Game+ has one more line above the rules: what comes along from the cleared game (new_game_plus.h).
 // Left/Right go through Everything, Levels only and Custom; A opens a second page with the choice and
 // its five groups, each ON or OFF (switching one makes the choice Custom; Custom remembers its groups).
@@ -33,6 +37,7 @@
 #include "platform/settings.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <string>
 
 namespace {
@@ -49,6 +54,9 @@ static_assert(kNameX + kNameW + 16 <= kValueX - kValueW);
 // ... and of the line "Carry over", whose values are longer than ON / OFF
 constexpr int kCarryNameW = 170, kCarryValueW = 214;
 static_assert(kNameX + kCarryNameW + 16 <= kValueX - kCarryValueW);
+// ... and of Solo battles, whose value can be a character's name or "First in party" (kFighterW)
+constexpr int kSoloNameW = 184, kFighterW = 200;
+static_assert(kNameX + kSoloNameW + 16 <= kValueX - kFighterW);
 
 const PortText kTitle{{"Challenges", "Défis", "Challenges"}, 380};
 const PortText kSubtitle{{"Rules for this playthrough, all optional", "Règles de cette partie, toutes facultatives",
@@ -61,7 +69,7 @@ const PortText kNames[challenge::kRules] = {
     {{"No running", "Aucune fuite", "Keine Flucht"}, kNameW},
     {{"No shop purchases", "Aucun achat", "Keine Einkäufe"}, kNameW},
     {{"No Force Metals", "Aucun Métal de force", "Kein Kraftmetall"}, kNameW},
-    {{"Solo battles", "Combats en solo", "Solokämpfe"}, kNameW},
+    {{"Solo battles", "Combats en solo", "Solokämpfe"}, kSoloNameW},
     {{"No random battles", "Aucun combat aléatoire", "Keine Zufallskämpfe"}, kNameW},
 };
 const PortText kHelp[challenge::kRules] = {
@@ -92,6 +100,19 @@ const PortText kStartHelp{{"Starts the new game with these rules.", "Lance la pa
 const PortText kButtons{{"{A}: ON/OFF  {START}: Start  {B}: Back", "{A} : Choisir  {START} : Commencer  {B} : Retour",
                          "{A}: AN/AUS  {START}: Starten  {B}: Zurück"},
                         380};
+// Solo battles: how to choose the fighter, what a chosen one means ("%s": the character), its buttons
+const PortText kSoloOff{{"←/→: choose who fights alone.", "←/→ : choisir qui combat en solo.",
+                         "←/→: wählen, wer allein kämpft."},
+                        380};
+const char* const kSoloX[3] = {"X fights alone, whatever the formation.", "X combat en solo, peu importe la formation.",
+                               "X kämpft allein, egal in welcher Formation."};
+const char* const kSoloJoins[3] = {"%s is there from the start and fights alone.",
+                                   "%s est là dès le début et combat en solo.",
+                                   "%s ist von Anfang an dabei und kämpft allein."};
+const PortText kSoloButtons{{"{A}: ON/OFF  ←/→: Fighter  {START}: Start  {B}: Back",
+                             "{A} : Choisir  ←/→ : Qui  {START} : Commencer  {B} : Retour",
+                             "{A}: AN/AUS  ←/→: Kämpfer  {START}: Starten  {B}: Zurück"},
+                            416};
 const PortText kNoChange{{"Rules can be switched off later, never on.", "Une règle peut être retirée, jamais ajoutée.",
                           "Regeln lassen sich später nur abschalten."},
                          380};
@@ -161,6 +182,7 @@ const PortText kDoneHelp{{"Back to the rules.", "Retour aux règles.", "Zurück 
 const PortText kGroupButtons{{"{A}: Change  {B}: Back", "{A} : Choisir  {B} : Retour", "{A}: Ändern  {B}: Zurück"}, 380};
 
 u32 g_rules = 0;
+int g_fighter = -1;  // Solo battles: the character who fights, -1 the first of the formation
 int g_cursor = 0;
 int g_tick = 0;
 bool g_ngPlus = false;    // the window of a New Game+
@@ -168,7 +190,7 @@ bool g_carryPage = false;  // its second page
 int g_choice = 0;         // ngplus::CarryChoice
 u32 g_custom = ngplus::kCarryAll;  // the groups of Custom
 int g_mainCursor = 0;     // the first page's cursor while the second one is open
-PortLine g_randomizer;
+PortLine g_randomizer, g_soloHelp;
 
 // The first page's rows: the line "Carry over" (New Game+), the rules, Start. The second page's: the choice, the
 // groups, Done.
@@ -217,6 +239,33 @@ void draw_switch(s16 y, const PortText& name, bool on) {
     disp_port_text(kValueX, y, on ? kOn : kOff, on ? 5 : 7, 4, 24, TextAlign::kRight);
 }
 
+bool solo_on() { return (g_rules >> challenge::kSoloBattles) & 1u; }
+
+void draw_solo(s16 y) {
+    disp_port_text(kNameX, y, kNames[challenge::kSoloBattles], 0);
+    disp_port_text(kValueX, y, solo_on() ? challenge_fighter_text(g_fighter) : kOff, solo_on() ? 5 : 7, 4, 24, TextAlign::kRight);
+}
+
+void draw_solo_help(s16 y) {
+    if (!solo_on()) return draw_help(y, kSoloOff);
+    if (g_fighter < 0) return draw_help(y, kHelp[challenge::kSoloBattles]);
+    char line[96];
+    std::snprintf(line, sizeof(line), g_fighter ? kSoloJoins[port_language()] : kSoloX[port_language()],
+                  challenge_fighter_text(g_fighter).text[0]);
+    g_soloHelp.set(line);
+    disp_port_line(320, y, g_soloHelp, 4, 4, 16, TextAlign::kCenter);
+}
+
+// Left/Right on Solo battles: OFF, the first of the formation, the seven characters, and around.
+void next_fighter(bool back) {
+    constexpr int kStates = challenge::kFighters + 2;
+    int s = solo_on() ? g_fighter + 2 : 0;
+    s = (s + (back ? kStates - 1 : 1)) % kStates;
+    g_rules = (g_rules & ~(1u << challenge::kSoloBattles)) | (s ? 1u << challenge::kSoloBattles : 0u);
+    g_fighter = s ? s - 2 : -1;
+    Se_On(0, 1, nullptr);
+}
+
 void draw_choice(s16 y, const PortText& name) {
     disp_port_text(kNameX, y, name, 0);
     disp_port_text(kValueX, y, kCarryChoice[g_choice], 5, 4, 24, TextAlign::kRight);
@@ -228,16 +277,25 @@ void draw_rules() {
     disp_port_text(320, static_cast<s16>(window_top() + 54), kNoChange, 7, 4, 16, TextAlign::kCenter);
     const int extra = extra_rows();
     if (extra) draw_choice(row_y(0), kCarry);
-    for (int r = 0; r < challenge::kRules; ++r) draw_switch(row_y(extra + r), kNames[r], (g_rules >> r) & 1u);
+    for (int r = 0; r < challenge::kRules; ++r) {
+        if (r == challenge::kSoloBattles) draw_solo(row_y(extra + r));
+        else draw_switch(row_y(extra + r), kNames[r], (g_rules >> r) & 1u);
+    }
     s16 color = 7;
     g_randomizer.set(randomizer_line(color));
     disp_port_line(320, static_cast<s16>(start_y() - 20), g_randomizer, color, 4, 16, TextAlign::kCenter);
     disp_port_text(320, start_y(), kStart, 1, 4, 24, TextAlign::kCenter);
     const int rule = g_cursor - extra;
-    draw_help(static_cast<s16>(start_y() + 28), rule < 0                     ? kCarryChoiceHelp[g_choice]
-                                                : rule < challenge::kRules ? kHelp[rule]
-                                                                           : kStartHelp);
-    disp_port_text(320, static_cast<s16>(start_y() + 46), rule < 0 ? kCarryButtons : kButtons, 0, 4, 16, TextAlign::kCenter);
+    const s16 helpY = static_cast<s16>(start_y() + 28);
+    if (rule == challenge::kSoloBattles) draw_solo_help(helpY);
+    else draw_help(helpY, rule < 0                     ? kCarryChoiceHelp[g_choice]
+                          : rule < challenge::kRules ? kHelp[rule]
+                                                     : kStartHelp);
+    disp_port_text(320, static_cast<s16>(start_y() + 46),
+                   rule < 0                          ? kCarryButtons
+                   : rule == challenge::kSoloBattles ? kSoloButtons
+                                                     : kButtons,
+                   0, 4, 16, TextAlign::kCenter);
 }
 
 void draw_carry() {
@@ -337,6 +395,7 @@ void carry_page_input(u16 trig, u16 rep) {
 
 void challenge_select_open(bool ngPlus) {
     g_rules = 0;
+    g_fighter = -1;
     g_cursor = g_mainCursor = 0;
     g_tick = 0;
     g_ngPlus = ngPlus;
@@ -360,8 +419,8 @@ s32 challenge_select_frame() {
     }
     if ((trig & BTN_START) || ((trig & BTN_A) && g_cursor == option_rows())) {
         if (g_ngPlus) keep_choice();
-        challenge::choose(g_rules);
-        log_info("challenge: Start with the rules %s", challenge::text(g_rules).c_str());
+        challenge::choose(g_rules, g_fighter);
+        log_info("challenge: Start with the rules %s", challenge::text(g_rules, g_fighter).c_str());
         return 1;  // (start_new_game plays the game's start sound)
     }
     if (rep & (BTN_UP | BTN_DOWN)) {
@@ -375,8 +434,11 @@ s32 challenge_select_frame() {
             g_cursor = 0;
             Se_On(0, 1, nullptr);
         }
+    } else if (g_cursor - extra_rows() == challenge::kSoloBattles && (trig & (BTN_LEFT | BTN_RIGHT))) {
+        next_fighter(trig & BTN_LEFT);
     } else if (g_cursor < option_rows() && (trig & (BTN_A | BTN_LEFT | BTN_RIGHT))) {
         g_rules ^= 1u << (g_cursor - extra_rows());
+        if (!solo_on()) g_fighter = -1;  // (Solo battles comes back on with the first of the formation)
         Se_On(0, 1, nullptr);
     }
     draw();

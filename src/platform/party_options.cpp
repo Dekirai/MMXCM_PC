@@ -1,4 +1,5 @@
-// party_options.h: Spider after chapter 6, and how many of the party fight.
+// party_options.h: Spider after chapter 6, how many of the party fight, and the chosen fighter of a
+// Solo battles run.
 #include "platform/party_options.h"
 
 #include "common/log.h"
@@ -11,21 +12,24 @@
 #include "platform/challenge.h"
 #include "platform/game_state.h"
 #include "platform/host.h"
+#include "platform/new_game_plus.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
 
 #include <algorithm>
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace party_options {
 namespace {
 
 constexpr u32 kPartyList = 0x804A3294u;     // u8 count, then up to 7 character ids
 constexpr int kPartyMax = 7;
-constexpr u32 kStatusBlocks = 0x804A2CA8u;  // per character id: +0 level, +4 id, +12 / +20 life energy and its maximum,
+constexpr u32 kStatusBlocks = 0x804A2CA8u;  // per character id: +0 level, +4 id, +8 EXP, +12 / +20 life energy and its maximum,
 constexpr u32 kStatusSize = 212;            // +184 weapon, +208 / +210 weapon energy and its maximum
 constexpr u32 kStartValues = 0x80327C38u;   // pl_add's table of starting values, the same layout
+constexpr u32 kZeroReturn = 0x80328204u;    // what pl_add(17) and pl_add(33) give Zero, the same layout
 constexpr u32 kWeaponList = 0x804A34B8u;    // {u16 id, u8 in stock, u8 equipped}
 constexpr int kWeaponSlots = 120;
 constexpr u32 kEventBattles = 0x803242E8u;  // pointers to the event battles; +48..+50 the members put in front (-1 none)
@@ -110,24 +114,38 @@ enum class Cut {
     kResults,  // the list is whole again; the results screen shows the fighters only
 };
 Cut g_cut = Cut::kNone;
-int g_fighters = 0;               // the cut count
-u8 g_list[1 + kPartyMax] = {};    // the whole list
-int g_resultsCount = 0;           // the count results_begin replaced (0: none)
+u8 g_fighters[1 + kPartyMax] = {};  // the cut list
+u8 g_list[1 + kPartyMax] = {};      // the whole list
+u8 g_results[1 + kPartyMax] = {};   // the list results_begin replaced (count 0: none)
 
-// An event battle that puts members in front by itself (b_player_layout).
-bool forced_lineup(s32 battle) {
-    if (!(battle & kEventBattle)) return false;
+// The list starts with the members of the cut one (they fight; the others follow).
+bool begins_with_fighters() { return std::memcmp(&G<u8>(kPartyList + 1), g_fighters + 1, g_fighters[0]) == 0; }
+void show_fighters() { std::memcpy(&G<u8>(kPartyList), g_fighters, 1u + g_fighters[0]); }
+
+// The members an event battle puts in front by itself (b_player_layout), none for the others.
+std::vector<s32> forced_lineup(s32 battle) {
+    std::vector<s32> ids;
+    if (!(battle & kEventBattle)) return ids;
     const u32 record = mem<u32>(kEventBattles + 4u * static_cast<u32>(battle & ~kEventBattle));
     for (u32 i = 0; i < 3; ++i)
-        if (mem<s8>(record + 48 + i) != -1) return true;
-    return false;
+        if (const s32 id = mem<s8>(record + 48 + i); id != -1) ids.push_back(id);
+    return ids;
+}
+
+// Who fights in a Solo battles run with the chosen fighter `id`: nobody else, but the story's partners in
+// an event battle with a lineup, where the fighter takes the place of Mega Man X.
+std::vector<s32> solo_lineup(s32 id, std::vector<s32> forced) {
+    if (std::find(forced.begin(), forced.end(), id) != forced.end()) return forced;
+    if (const auto x = std::find(forced.begin(), forced.end(), 0); x != forced.end()) *x = id;
+    else forced.push_back(id);
+    return forced;
 }
 
 // The whole list again. `battle`: the battle ended; else the game was reset, and a list that is no
 // longer the cut one belongs to something newer.
 void restore(bool battle) {
     u8* list = &G<u8>(kPartyList);
-    if (list[0] == g_fighters && std::memcmp(list + 1, g_list + 1, static_cast<size_t>(g_fighters)) == 0) {
+    if (list[0] == g_fighters[0] && begins_with_fighters()) {
         std::memcpy(list, g_list, sizeof(g_list));
     } else if (battle) {
         // (nothing in a battle changes a cut list; if something did, the others follow it)
@@ -136,8 +154,16 @@ void restore(bool battle) {
     }
 }
 
-// A story game where he is the option's business.
-bool spider_time() { return g_scenario >= kChapterAfter && !bossrush::active() && game_state::story_game(); }
+// A story game where he is the option's business (not as the fighter of a Solo battles run: he stays).
+bool spider_time() {
+    return g_scenario >= kChapterAfter && !bossrush::active() && game_state::story_game() &&
+           challenge::solo_fighter() != kSpider;
+}
+
+// The chosen fighter's first level (party_options.h).
+constexpr int kFighterLevels[kPartyMax] = {1, 5, 2, 1, 2, 4, 1};
+constexpr u32 kGrowth = 0x803282D8u;  // per character id 99 rows of 20 bytes: +0 the EXP from level n to n + 1 (row n)
+bool g_fresh = false;  // fighter_joins runs pl_add for a character without carried values
 
 }  // namespace
 
@@ -156,20 +182,81 @@ bool spider_pending() {
 
 bool keep_on_join(s32 id) { return g_joining && id == kSpider; }
 
+bool keeps_member(s32 id) {
+    if (id < 0 || challenge::solo_fighter() != id || !in_party(id) || bossrush::active() || !game_state::in_game()) return false;
+    log_info("party: %s leaves the story's party but stays the fighter of this run (frame %u, chapter %d); the party is %s",
+             kNames[id], host_frame_count(), g_scenario, names().c_str());
+    // (the story's own message says that they left)
+    static const char* const kText[3] = {"%s stays: your fighter in this run", "%s reste : c'est votre combattant",
+                                         "%s bleibt: dein Kämpfer in diesem Durchgang"};
+    overlay::notify(kText[port_language()], kNames[id]);
+    return true;
+}
+
+void rejoins(s32 code) {
+    constexpr s32 kZero = 1;
+    if ((code != 17 && code != 33) || challenge::chosen_fighter() != kZero || !in_party(kZero)) return;
+    const s32 weapon = mem<s16>(kZeroReturn + 184);
+    for (int i = 0; i < kWeaponSlots; ++i) {  // (both codes are called: once is enough)
+        const u32 e = kWeaponList + 4u * static_cast<u32>(i);
+        if (mem<u8>(e + 2) + mem<u8>(e + 3) && mem<u16>(e) == weapon) return;
+    }
+    item_add(weapon | 0x10000);
+    for (u32 k = 0; k < 2; ++k)
+        if (const s16 sub = mem<s16>(kZeroReturn + 186 + 2 * k); sub >= 0) item_add(sub | 0x30000);
+    for (u32 k = 0; k < 4; ++k)
+        if (const s16 fm = mem<s16>(kZeroReturn + 192 + 2 * k); fm >= 0) item_add(fm | 0x20000);
+    log_info("party: Zero returns in the story: the equipment he brings (weapon %d) goes into the stock (frame %u)", weapon,
+             host_frame_count());
+}
+
+s32 fighter_start_exp(s32 id) {
+    s32 exp = 0;
+    for (int level = 1; level < kFighterLevels[id]; ++level)
+        exp += mem<s32>(kGrowth + 1980u * static_cast<u32>(id) + 20u * static_cast<u32>(level));
+    return exp;
+}
+
+void joining(s32 id) {
+    if (g_fresh) mem<s32>(kStatusBlocks + kStatusSize * static_cast<u32>(id) + 8) = fighter_start_exp(id);
+}
+
+void fighter_joins() {
+    const s32 id = challenge::solo_fighter();
+    if (id < 0) return;
+    if (!in_party(id)) {
+        g_fresh = !ngplus::carries(id);
+        pl_add(id);
+        g_fresh = false;
+    }
+    const u32 st = kStatusBlocks + kStatusSize * static_cast<u32>(id);
+    log_info("party: Solo battles with %s: Lv %d, EXP %d, life energy %d/%d, weapon %d; the party is %s", kNames[id],
+             static_cast<s32>(mem<s32>(st)), static_cast<s32>(mem<s32>(st + 8)), static_cast<s32>(mem<s32>(st + 12)),
+             static_cast<s32>(mem<s32>(st + 20)), static_cast<int>(mem<s16>(st + 184)), names().c_str());
+}
+
 void battle_party(s32 battle) {
     g_cut = Cut::kNone;
     const int fighters = challenge::battle_fighters();  // (battle_fighters, or 1: the rule Solo battles)
     if (fighters < 1 || fighters >= 3 || count() <= fighters) return;
     if (bossrush::active() || !game_state::in_game()) return;  // (nor the debug battle menu)
-    if (forced_lineup(battle)) {
-        log_info("party: event battle %d keeps the game's lineup: %s", battle & ~kEventBattle, names().c_str());
-        return;
-    }
     std::memcpy(g_list, &G<u8>(kPartyList), sizeof(g_list));
     g_list[0] = static_cast<u8>(count());
+    std::memcpy(g_fighters, g_list, sizeof(g_fighters));
+    const std::vector<s32> forced = forced_lineup(battle);
+    if (const s32 chosen = challenge::solo_fighter(); chosen >= 0 && in_party(chosen)) {
+        const std::vector<s32> lineup = solo_lineup(chosen, forced);
+        g_fighters[0] = static_cast<u8>(lineup.size());
+        std::copy(lineup.begin(), lineup.end(), g_fighters + 1);
+        if (std::memcmp(g_fighters, g_list, 1u + lineup.size()) == 0) return;  // (the party is the lineup)
+    } else if (!forced.empty()) {
+        log_info("party: event battle %d keeps the game's lineup: %s", battle & ~kEventBattle, names().c_str());
+        return;
+    } else {
+        g_fighters[0] = static_cast<u8>(fighters);
+    }
     const std::string all = names();
-    g_fighters = fighters;
-    mem<u8>(kPartyList) = static_cast<u8>(fighters);
+    show_fighters();
     g_cut = Cut::kBattle;
     if (battle & kEventBattle)
         log_info("party: event battle %d: %s of %s fight (frame %u)", battle & ~kEventBattle, names().c_str(), all.c_str(),
@@ -187,15 +274,15 @@ void battle_over() {
 }
 
 void results_begin() {
-    g_resultsCount = 0;
-    if (g_cut != Cut::kResults || mem<u8>(kPartyList) <= g_fighters) return;
-    g_resultsCount = mem<u8>(kPartyList);
-    mem<u8>(kPartyList) = static_cast<u8>(g_fighters);
+    g_results[0] = 0;
+    if (g_cut != Cut::kResults || mem<u8>(kPartyList) <= g_fighters[0]) return;
+    std::memcpy(g_results, &G<u8>(kPartyList), sizeof(g_results));
+    show_fighters();
 }
 
 void results_end() {
-    if (g_resultsCount) mem<u8>(kPartyList) = static_cast<u8>(g_resultsCount);
-    g_resultsCount = 0;
+    if (g_results[0]) std::memcpy(&G<u8>(kPartyList), g_results, 1u + g_fighters[0]);
+    g_results[0] = 0;
 }
 
 bool list_cut() { return g_cut == Cut::kBattle; }
