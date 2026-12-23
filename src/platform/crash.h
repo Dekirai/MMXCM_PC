@@ -11,6 +11,9 @@ void crash_note_frame();
 // for the player (a message box). It is off at first: the first-start setup (dialogs, the disc
 // extraction) and --extract-disc present no frames.
 void crash_watch_frames(bool on);
+// --test-hang: the main thread presents no frame for this many seconds, busy with the log and the
+// heap (whose locks it holds most of the time), so the hang watchdog reports it. Logs when it is over.
+void crash_test_hang(int seconds);
 // The function and source line of a code return address, "name (file:line)" or "name+0x12";
 // false when the PDB does not know it.
 bool describe_code_address(void* pc, char* out, unsigned size);

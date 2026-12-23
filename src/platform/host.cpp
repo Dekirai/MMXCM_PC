@@ -60,6 +60,7 @@
 #include <iterator>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <thread>
 #include <vector>
 
@@ -1802,6 +1803,7 @@ void let_go(u64 period) {
 
 void host_frame() {
     crash_note_frame();
+    if (g_config.testHang && g_frames == 60) crash_test_hang(std::exchange(g_config.testHang, 0));
     if (g_testDisplay.on()) {
         g_testDisplay.before_drawing();
         g_testDisplay.compute_frame();
@@ -2750,6 +2752,7 @@ int main(int argc, char** argv) {
         else if (a == "--randomizer-tables") g_config.testRandomizerTables = next();
         else if (a == "--test-randomizer-codes") g_config.testRandomizerCodes = true;
         else if (a == "--test-encounter-group") g_config.testEncounterGroup = std::atoi(next().c_str());
+        else if (a == "--test-hang") g_config.testHang = std::max(0, std::atoi(next().c_str()));
         else if (a == "--test-randomizer-ui") {
             g_config.testRandomizerUi = std::atoi(next().c_str());
             g_config.testSettings = true;

@@ -348,6 +348,7 @@ struct HostConfig {
     int testChallengeFighter = -1;     // ... and Solo battles' chosen fighter (0 X .. 6 Axl)
     std::vector<int> testRandomizerBox;  // --test-randomizer-box F[,F...]: the area's boxes logged, X next to a closed one
     int testEncounterGroup = -1;         // --test-encounter-group REC: the group of record REC in every random encounter
+    int testHang = 0;                    // --test-hang SECONDS: no frame for that long after frame 60 (crash.h)
     int testRandomizerUi = -1;           // --test-randomizer-ui F: the Extras tab's randomizer section tested after frame F
     std::string testLevelTable;     // --test-level-table FILE: every character's levels 1..150, checked, as text
     int testNgPlus = -1;            // --test-ngplus F[:SLOT]: New Game+ from memory card slot SLOT (1..8)

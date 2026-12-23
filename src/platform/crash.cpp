@@ -13,6 +13,7 @@
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <cwchar>
 #include <exception>
 #include <stdexcept>
@@ -20,7 +21,7 @@
 #pragma comment(lib, "dbghelp.lib")
 
 namespace {
-void log_stack(HANDLE thread, CONTEXT ctx);
+void log_stack(HANDLE thread, CONTEXT ctx, PREAD_PROCESS_MEMORY_ROUTINE64 read = nullptr);
 bool g_noSymbols = false;  // MMXCM_NO_CRASH_HANDLER: leave DbgHelp to the sanitizer
 
 // The last crash or hang, next to mmxcm.log: a minidump (mmxcm_crash.dmp: every thread's stack
@@ -124,7 +125,8 @@ void init_symbols(HANDLE process) {
     }
 }
 
-void log_stack(HANDLE thread, CONTEXT ctx) {
+// read: where the stack is read from (nullptr: the process's memory).
+void log_stack(HANDLE thread, CONTEXT ctx, PREAD_PROCESS_MEMORY_ROUTINE64 read) {
     HANDLE process = GetCurrentProcess();
     init_symbols(process);
     STACKFRAME64 frame{};
@@ -135,7 +137,7 @@ void log_stack(HANDLE thread, CONTEXT ctx) {
     frame.AddrStack.Offset = ctx.Esp;
     frame.AddrStack.Mode = AddrModeFlat;
     for (int i = 0; i < 32; ++i) {
-        if (!StackWalk64(IMAGE_FILE_MACHINE_I386, process, thread, &frame, &ctx, nullptr, SymFunctionTableAccess64,
+        if (!StackWalk64(IMAGE_FILE_MACHINE_I386, process, thread, &frame, &ctx, read, SymFunctionTableAccess64,
                          SymGetModuleBase64, nullptr))
             break;
         alignas(SYMBOL_INFO) char buf[sizeof(SYMBOL_INFO) + 256];
@@ -162,6 +164,50 @@ HANDLE g_mainThread = nullptr;
 volatile LONG g_frameTick = 0;
 volatile LONG g_watching = 0;
 
+// The main thread's registers and stack, copied while it is suspended. Nothing else may happen in that
+// time: the thread may hold the lock of the log, the heap or the loader, and whoever waits for one of
+// them while it is suspended waits for ever, with the game frozen for good (system calls only here).
+alignas(16) unsigned char g_stackCopy[256 * 1024];
+DWORD g_stackCopyAt = 0;
+DWORD g_stackCopySize = 0;
+
+bool copy_main_stack(CONTEXT& ctx) {
+    g_stackCopySize = 0;
+    if (SuspendThread(g_mainThread) == static_cast<DWORD>(-1)) return false;
+    ctx.ContextFlags = CONTEXT_FULL;
+    const bool ok = GetThreadContext(g_mainThread, &ctx) != 0;
+    MEMORY_BASIC_INFORMATION region{};
+    if (ok && VirtualQuery(reinterpret_cast<const void*>(static_cast<uintptr_t>(ctx.Esp)), &region, sizeof(region))) {
+        // from the stack pointer to the stack's upper end, which is the region's
+        const uintptr_t end = reinterpret_cast<uintptr_t>(region.BaseAddress) + region.RegionSize;
+        SIZE_T size = end - ctx.Esp;
+        if (size > sizeof(g_stackCopy)) size = sizeof(g_stackCopy);
+        SIZE_T got = 0;
+        if (ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void*>(static_cast<uintptr_t>(ctx.Esp)),
+                              g_stackCopy, size, &got)) {
+            g_stackCopyAt = ctx.Esp;
+            g_stackCopySize = static_cast<DWORD>(got);
+        }
+    }
+    ResumeThread(g_mainThread);
+    return ok;
+}
+
+// For log_stack: the copied stack, everything else (code, unwind data) from the process.
+BOOL CALLBACK read_stack_copy(HANDLE process, DWORD64 at, PVOID out, DWORD size, LPDWORD got) {
+    // (32 bits: DbgHelp extends the sign of an address, and asks for nonsense near the top, too)
+    const DWORD offset = static_cast<DWORD>(at) - g_stackCopyAt;
+    if (offset < g_stackCopySize && size <= g_stackCopySize - offset) {
+        std::memcpy(out, g_stackCopy + offset, size);
+        *got = size;
+        return TRUE;
+    }
+    SIZE_T n = 0;
+    const BOOL ok = ReadProcessMemory(process, reinterpret_cast<const void*>(static_cast<uintptr_t>(at)), out, size, &n);
+    *got = static_cast<DWORD>(n);
+    return ok;
+}
+
 DWORD WINAPI watchdog(LPVOID) {
     LONG last = -1;
     int still = 0;
@@ -177,21 +223,18 @@ DWORD WINAPI watchdog(LPVOID) {
         }
         if (++still < 5 || reported) continue;
         reported = true;
-        SuspendThread(g_mainThread);
         CONTEXT ctx{};
-        ctx.ContextFlags = CONTEXT_FULL;
-        if (GetThreadContext(g_mainThread, &ctx)) {
+        if (copy_main_stack(ctx)) {
             log_error("hang: no frame for %d s, main thread stack:", still);
-            log_stack(g_mainThread, ctx);
+            log_stack(g_mainThread, ctx, read_stack_copy);
             std::fflush(nullptr);
-            // a player ends a frozen game, too: the dump shows the main thread where it stands
+            // a player ends a frozen game, too: the dump shows the main thread where it stood
             EXCEPTION_RECORD rec{};
             rec.ExceptionCode = kDumpHang;
             rec.ExceptionAddress = reinterpret_cast<void*>(static_cast<uintptr_t>(ctx.Eip));
             EXCEPTION_POINTERS ep{&rec, &ctx};
             write_minidump("hang", g_mainThreadId, &ep);
         }
-        ResumeThread(g_mainThread);
     }
 }
 
@@ -367,12 +410,23 @@ void install_crash_handler() {
 
 void crash_note_frame() { InterlockedIncrement(&g_frameTick); }
 void crash_watch_frames(bool on) { InterlockedExchange(&g_watching, on ? 1 : 0); }
+void crash_test_hang(int seconds) {
+    log_info("hang: test: no frame for %d s", seconds);
+    const ULONGLONG end = GetTickCount64() + static_cast<ULONGLONG>(seconds) * 1000;
+    unsigned n = 0;
+    while (GetTickCount64() < end) {
+        log_info("hang: test: still busy (%u)", ++n);
+        std::free(std::malloc(16u + n * 4099u % 262144u));
+    }
+    log_info("hang: test: over, %u rounds", n);
+}
 void crash_quiet_errors() { SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX); }
 #else
 void install_crash_handler() {}
 void crash_quiet_errors() {}
 void crash_note_frame() {}
 void crash_watch_frames(bool) {}
+void crash_test_hang(int) {}
 int capture_return_addresses(void**, int) { return 0; }
 bool describe_code_address(void*, char* out, unsigned size) {
     if (size) out[0] = '\0';
