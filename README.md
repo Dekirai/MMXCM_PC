@@ -2190,3 +2190,12 @@ reconstructed from an analysis of the original `main.dol` (including the
 libraries linked into it, such as the MusyX sound system and the Metrowerks
 runtime), and everything else is read from your own copy of the game at run
 time. Please use your own legally obtained copy.
+
+MMXCM_PC's own code and documentation are under the [MIT license](LICENSE).
+It covers the work of this project only and gives no rights to Mega Man X
+Command Mission, its data, its characters or its name, which belong to
+Capcom. Code by others keeps its own license: miniaudio and stb_vorbis in
+`third_party/`, the reconstructed fdlibm functions of the game's math library
+(notice in `src/game/msl_math.h`), and the libraries the build downloads (SDL
+3, Dear ImGui, Zstandard, zlib, bzip2, LZMA SDK, libusb); a release package names
+them all in `THIRD_PARTY_NOTICES.txt`.

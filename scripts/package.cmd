@@ -3,7 +3,7 @@ rem Builds the Release configuration and packs it for players:
 rem dist\MMXCM_PC-<version>-<commit>-win32.zip with MMXCM_PC.exe, its PDB (the
 rem crash handler names functions with it), libusb-1.0.dll with its source
 rem archive (when work\deps\libusb exists), a commented settings.ini,
-rem README.txt and THIRD_PARTY_NOTICES.txt. No game data is packed.
+rem README.txt, LICENSE.txt and THIRD_PARTY_NOTICES.txt. No game data is packed.
 rem The build runs in build\x86-Package from a substituted drive letter (subst, removed again
 rem at the end) with TMP below it: the executable and its PDB then hold no path of this machine
 rem (no user profile folder). The zip is written with forward slashes (Windows tar).
@@ -44,6 +44,7 @@ copy /y %BUILD%\MMXCM_PC.exe "%OUT%\" >nul || exit /b 1
 copy /y %BUILD%\MMXCM_PC.pdb "%OUT%\" >nul
 copy /y scripts\package\settings.ini "%OUT%\" >nul || exit /b 1
 copy /y scripts\package\README.txt "%OUT%\" >nul || exit /b 1
+copy /y LICENSE "%OUT%\LICENSE.txt" >nul || exit /b 1
 rem libusb (LGPL 2.1): a separate DLL that SDL loads at runtime (Switch 2 Pro controller, GameCube
 rem controller adapters); its source archive goes along for the LGPL (scripts\build_libusb.cmd)
 set "LIBUSB=work\deps\libusb"
@@ -130,7 +131,7 @@ if exist "third_party\miniaudio\LICENSE" (type "third_party\miniaudio\LICENSE" >
 >> "%N%" echo DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
 >> "%N%" echo OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-set FILES=MMXCM_PC.exe MMXCM_PC.pdb settings.ini README.txt THIRD_PARTY_NOTICES.txt
+set FILES=MMXCM_PC.exe MMXCM_PC.pdb settings.ini README.txt LICENSE.txt THIRD_PARTY_NOTICES.txt
 if "%HAVE_LIBUSB%"=="1" set FILES=%FILES% libusb-1.0.dll third_party_source
 "%SystemRoot%\System32\tar.exe" -a -c -f "dist\%NAME%.zip" -C "%OUT%" %FILES%
 if errorlevel 1 exit /b 1

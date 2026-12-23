@@ -651,5 +651,7 @@ Mega Man X Command Mission is (c) Capcom. MMXCM_PC is a fan project, not
 affiliated with or endorsed by Capcom or Nintendo. It contains no game data
 (no disc files, graphics, sound, text or movies): the game logic is C++
 reconstructed from an analysis of the original program, and everything else
-is read from your own copy of the game. Third-party licenses: THIRD_PARTY_NOTICES.txt (the
-source of libusb, which is under the LGPL, is in third_party_source).
+is read from your own copy of the game. MMXCM_PC's own code is under the MIT
+license (LICENSE.txt), which gives no rights to the game itself. Third-party
+licenses: THIRD_PARTY_NOTICES.txt (the source of libusb, which is under the
+LGPL, is in third_party_source).
