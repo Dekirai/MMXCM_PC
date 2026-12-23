@@ -55,6 +55,11 @@ void cheat_results();                                  // make_result: EXP, zenn
 // (platform/party_options.h); fixups.py inserts the call into pl_add
 bool ngplus_keep_on_join(s32 id);  // pl_add: the joining character keeps its carried status block
 
+// btl_ngplus_enemies_manual.cpp: stronger enemies in New Game+ (platform/ngplus_enemies.h); fixups.py
+// inserts the calls into the translated functions
+void ngplus_enemy_called(s32 caller);  // b_enemy_add2: unit `caller` calls the enemy set up next
+void ngplus_enemy_setup(u32 unit);     // b_enemy_add, em24_skill185: the enemy's record is copied
+
 // btl_party_manual.cpp: how many of the party fight (platform/party_options.h); fixups.py inserts the
 // calls into the translated functions
 void party_battle_built(s32 battle);  // make_battle_core, battle_event_die: after b_player_layout

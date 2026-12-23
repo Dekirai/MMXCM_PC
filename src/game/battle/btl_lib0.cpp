@@ -2569,6 +2569,7 @@ s32 b_enemy_add2(task_st* t, s32 a2, s32 a3) {
     --v6;
   }
   while ( v6 );
+  ngplus_enemy_called(t->at<s32>(156));  // port: New Game+ enemies
   b_enemy_add(P(t), a2, a3);
   v8 = 43896 * a2;
   mem<u16>(G<s32>(0x805ABDF8) + 43896 * a2 + 4) = 1;
@@ -2939,6 +2940,7 @@ s32 b_enemy_add(task_st* t, s32 a2, s32 a3) {
   mem<u16>(v7 + 42790) = -1;
   mem<u16>(v7 + 42792) = -1;
   mem<u16>(v7 + 42794) = -1;
+  ngplus_enemy_setup((u32)v7);  // port: New Game+ enemies
   difficulty_enemy_setup((u32)v7);  // port: difficulty
   b_make_enemy_task(mem<s16>(v7 + 12), a3, P(t));
   result = mem<u32>(G<s32>(0x805ABDF8) + 614696);

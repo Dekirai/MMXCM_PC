@@ -13,6 +13,10 @@
 
 #include <vector>
 
+namespace ngplus_enemies {
+struct Stats;
+}
+
 namespace lexicon {
 
 // After the command line and settings are read: loads save/lexicon.json and the enemy table.
@@ -61,10 +65,15 @@ struct Resist {
 bool resist(int id, Resist& out);
 int element_percent(int level);
 
+// The values of enemy `id` the option "stronger enemies in New Game+" raises (ngplus_enemies.h), as the
+// enemy table holds them, and whether it is a boss. False when the table or the entry is missing.
+bool fight_values(int id, ngplus_enemies::Stats& out, bool& boss);
+
 // The Extras book's page "Enemy lexicon" in the field menu (pause_ext_lexicon_manual.cpp): the
 // enemies the lexicon lists (the entries of the table with an English name, by number; empty when the
 // table cannot be read), how often enemy `id` was met (defeated() above), and what the page shows of
-// it: level, life energy at the difficulty set now (as difficulty_enemy_setup scales it), kind (0..7,
+// it: level and life energy at the options of the running game (ngplus_enemy_setup, then
+// difficulty_enemy_setup: a New Game+ with stronger enemies, the difficulty set now), kind (0..7,
 // namcap 23 + kind), elements and status values as resist() gives them, and its drops (as the game in
 // play drops them: the randomizer's, when its drops are randomized) and the items that can be stolen.
 const std::vector<int>& listed_enemies();

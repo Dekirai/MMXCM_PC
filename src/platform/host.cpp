@@ -9,6 +9,7 @@
 #include "platform/achievements.h"
 #include "platform/lexicon.h"
 #include "platform/new_game_plus.h"
+#include "platform/ngplus_enemies.h"
 #include "platform/randomizer.h"
 #include "platform/audio.h"
 #include "platform/bossrush.h"
@@ -2617,6 +2618,8 @@ int main(int argc, char** argv) {
             optionSwitches.emplace_back("ngplus_carry", choice ? v : "custom");
             if (!choice) optionSwitches.emplace_back("ngplus_custom", v);
         }
+        else if (a == "--ngplus-enemies") optionSwitches.emplace_back("ngplus_enemies", next());
+        else if (a == "--test-ngplus-enemies") g_config.testNgPlusEnemies = next();
         else if (a == "--test-challenge") g_config.testChallengeRules = static_cast<int>(std::strtol(next().c_str(), nullptr, 16));
         else if (a == "--chest-markers") optionSwitches.emplace_back("chest_markers", "on");
         else if (a == "--objective-log") g_config.objectiveLog = true;
@@ -2833,6 +2836,7 @@ int main(int argc, char** argv) {
     if (g_config.automated && !g_config.testSave) g_config.autoBattle = 0;
     // and the Challenges window after New Game (--challenge below turns it on)
     if (g_config.automated && !g_config.testSave) g_config.challengeSelect = false;
+    if (g_config.automated && !g_config.testSave) g_config.ngplusEnemies = 0;
     // and texture packs read in the background (--texture-pack-async below): every run draws the same
     if (g_config.automated && !g_config.testSave) g_config.texturePackAsync = false;
     // and the shader cache file (--shader-cache below): test folders stay as they are
@@ -2979,6 +2983,7 @@ int main(int argc, char** argv) {
     lexicon::init();
     bossrush::init();
     ngplus::init();
+    if (!g_config.testNgPlusEnemies.empty()) ngplus_enemies::write_table(g_config.testNgPlusEnemies.c_str());
     randomizer::init();
     cheats::init();
     if (!g_config.interpLog.empty()) picture_log::open(g_config.interpLog);

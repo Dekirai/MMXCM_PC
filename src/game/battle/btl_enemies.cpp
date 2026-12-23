@@ -8484,6 +8484,7 @@ void em24_skill185(task_st* t) {
     mem<u32>(v4 + 508) = P(mem<u32>(enemy_dat__Fi + (47)));
     mem<u32>(v4 + 552) = P(b_state_check(P(mem<u32>(enemy_dat__Fi + (71)))));
     mem<u32>(v4 + 568) = P(mem<u32>(enemy_dat__Fi + (72)));
+    ngplus_enemy_setup((u32)v4);  // port: New Game+ enemies
     mem<u32>(v4 + 572) = P(mem<u32>(enemy_dat__Fi + (73)));
     difficulty_enemy_setup((u32)v4);  // port: difficulty
     ++mem<u32>(G<s32>(0x805ABDF8) + 614564);
