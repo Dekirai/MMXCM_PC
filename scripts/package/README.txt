@@ -348,10 +348,16 @@ there. Raised enemies have more life energy, hit harder and give more EXP
 and zenny; no enemy gets weaker than it was. You can change it at any time
 on the Extras page More options ("NG+ enemies", from the next battle on;
 ngplus_enemies in settings.ini). The Difficulty options count on top.
+The enemies stop at level 99, or at 150 with the level limit at 150 (next
+paragraph; by cycle 115, 130 and 150 follow in cycles 7 to 9). Then they also
+give much more EXP, so that a party gains about 10 to 20 levels in each
+cycle, and fewer than three fighters meet weaker ones.
 Level limit (the Extras page More options while a New Game+ runs, and F1,
 Extras, New Game+; ngplus_level_limit in settings.ini): 99 as in the original (the default), or 150 while a New Game+ runs, and after its
-ending if a character is above level 99. A level above 99 needs 15,000 EXP
-and gives about as much as one in the middle of the game; EXP gathered
+ending if a character is above level 99. A level above 99 needs 65,535 EXP
+like every one from level 50 on and gives about as much as one in the middle
+of the game. It is meant to go with stronger enemies (above): the original
+ones give one level in about 200 battles. EXP gathered
 beyond level 99 counts, the levels come with the next battle won or when the
 character joins. Switched back to 99 nobody loses a level. Saves with levels
 above 99 are not made for versions up to 0.3.0 and for the original game: the

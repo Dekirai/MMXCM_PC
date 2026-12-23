@@ -1335,15 +1335,16 @@ game:
   runs the choice can be changed on the field menu's Extras page More
   options ("NG+ enemies") and in the Extras tab, from the next battle on.
   - Original (`off`): as in a first game.
-  - By cycle (`cycle`): every New Game+ is harder than the last one. Cycle
-    2 brings the weakest enemies to level 40, the level of the last
-    chapter's; 55, 70 and 85 follow in cycles 3 to 5, and 99 from cycle 6
-    on. Enemies of a higher level are raised less, so later chapters stay
-    harder than early ones, and a boss is at least 15 levels above that
-    step. A party whose levels stayed behind (Carry over without levels)
-    limits this: up to level 20 it meets the enemies of "By party level",
-    so the first chapters stay close to the original, and above that they
-    may be half a level stronger for each of its levels.
+  - By cycle (`cycle`): every New Game+ is harder than the last one. Cycle 2
+    brings the weakest enemies to level 40, the level of the last chapter's;
+    55, 70 and 85 follow in cycles 3 to 5, and 99 from cycle 6 on. With the
+    level limit at 150 (below) 115, 130 and 150 follow in cycles 7, 8 and 9.
+    Enemies of a higher level are raised less, so later chapters stay harder
+    than early ones, and a boss is at least 15 levels above that step. A party
+    whose levels stayed behind (Carry over without levels) limits this: up to
+    level 20 it meets the enemies of "By party level", so the first chapters
+    stay close to the original, and above that they may be half a level
+    stronger for each of its levels.
   - By party level (`level`): regular enemies are raised to 5 levels below
     the fighters' average level, bosses to a third above it (15 levels at
     most), about as far as the original chapters keep them from a party that
@@ -1365,6 +1366,24 @@ game:
     original), one of chapter 10 3360 instead of 2330; over all chapters it
     is 2.3 times the EXP of a battle in cycle 2 and 4.5 times in cycle 6
     (zenny 2.7 and 5.4 times).
+  - With the level limit at 150 the enemies grow up to that level too, and
+    three more things change (at 99 nothing does):
+    - They give more EXP: as much as the game's own enemies would at such a
+      level (slower above level 75), and up to half as much on top. A
+      battle of chapter 5 gives 5,450 EXP in cycle 2 and 19,200 in cycle 6
+      (616 in the original). Calculated for 30 to 40 random battles per
+      chapter and the story bosses, a party that starts cycle 2 at level 50
+      gains about 5 levels in it, 8 to 11 in the next and 12 to 20 in each
+      later one: it is near level 99 after cycle 5 or 6 and at 150 after
+      cycle 9, by cycle and by party level alike. A party that starts at
+      level 32 gets to 99 up to one cycle later by cycle and two or three
+      cycles later by party level.
+    - Fewer than three fighters (chapter 1 with one or two characters, the
+      option Fighters in battle, the challenge rule Solo battles) meet
+      weaker enemies: with two they are raised by two thirds of the levels,
+      with one by half. The groups are made for three.
+    - Above level 99 the life energy of bosses grows only slowly, or their
+      battles would get longer and longer.
   - Battle info, the analyzer and the enemy lexicon show the raised values
     while the New Game+ runs. The Difficulty options (Gameplay) multiply on
     top. A first game, a cleared game and the boss rush have the original
@@ -1389,15 +1408,18 @@ game:
   default). It counts in a running New Game+. After its ending, where the
   strongest optional bosses wait, it stays at 150 if a character is above
   level 99. A first game ends at level 99 as ever, also once it is cleared.
-  - Every level above 99 needs 15,000 EXP, about as much as a level around
-    36 (the ones before level 99 cost 65,535 each, as in the original), and
-    gives about as much as one in the middle of the game: power, armor and
-    shield of the character's levels 41 to 60, life energy of the levels
-    51 to 70, speed and the Force Metal erosion borne at the slow pace of
-    the levels 80 to 99. So everybody keeps what sets them apart. From
+  - Every level above 99 needs 65,535 EXP, as in the original every one from
+    level 50 on, and gives about as much as one in the middle of the game:
+    power, armor and shield of the character's levels 41 to 60, life energy of
+    the levels 51 to 70, speed and the Force Metal erosion borne at the slow
+    pace of the levels 80 to 99. So everybody keeps what sets them apart. From
     level 99 to 150 (without equipment) X goes from 5592 life energy, 253
     power, 178 armor and 177 shield to 6883, 327, 237 and 235, Massimo from
     7174, 276, 185 and 149 to 8758, 356, 250 and 196.
+  - It is meant to go with stronger enemies ("NG+ enemies", above): they
+    then grow up to level 150 as well and give the EXP for it, about 20
+    random battles a level. The original enemies stay at level 40 and less
+    and give one level in about 200 battles.
   - EXP a character has gathered beyond level 99 counts: the next battle
     won gives all the levels it is worth, one after the other; a character
     who joins has them at once.
@@ -2116,7 +2138,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-ngplus F[:SLOT]` | as `--test-settings`; after frame F, once the title screen waits, New Game+ starts from memory card slot SLOT (1..8, default 1); the source, the carried levels and each character joining with carried data are logged (`new game+:`) |
 | `--test-ngplus-join F:ID[,F:ID...]` | test switch: after frame F a character joins as a story script adds one (`pl_add(ID)`, 0 X ... 6 Axl; also 17, 19 and 33, the ids of the characters who come back), or leaves with a negative ID (`pl_del`), with its level, EXP, weapon, sub weapons, Force Metals and Erosion logged (`new game+: test:`); in a New Game+ cycle it keeps its carried data |
 | `--ngplus-enemies MODE` | test switch: `ngplus_enemies` (`off`, `cycle`, `level`) for this run; automated runs keep `off` without it. `mmxcm.log` names every enemy raised with its values (`new game+: enemies by`) |
-| `--test-ngplus-enemies FILE` | test switch: writes every enemy's raised values (party levels 10 to 99, cycles 2 to 6) to FILE at start and checks them: never below the original, growing with the level and the cycle, within the limits (`mmxcm.log`: `0 faults`) |
+| `--test-ngplus-enemies FILE` | test switch: writes every enemy's raised values at both level limits (party levels to 99 and 150, cycles 2 to 10) to FILE at start and checks them: never below the original, growing with the level and the cycle, never stronger against fewer fighters, within the limits, and at the limit of 99 those of the first version (`mmxcm.log`: `0 faults`) |
 | `--ngplus-carry WHAT` | test switch: what a New Game+ of this run carries over: `everything`, `levels`, or the groups of Custom separated by commas (`levels`, `equipment`, `items`, `money`, `library`; `none`) |
 | `--test-bossrush F[:all][:win][:count=N]` | as `--test-settings`; after frame F, once the title screen waits, a boss rush starts with the party of `boss_rush_party` (`:all` every boss, whatever chapters the slot's save has cleared; `:win` keeps every enemy at 1 life energy, so one hit defeats it, for tests only; `:count=N` the first N bosses); each boss, the result and the splits are logged, the results window's picture is written as `bossrush_results.png` and the window closes |
 | `--test-win F` | test switch: from frame F on, the enemies of every battle (story, random, debug) keep at most 1 life energy, so one hit defeats them (for tests that have to get past a battle, such as an event battle followed by a cut scene; another switch in the place of F: from frame 0, with a warning in `mmxcm.log`) |
