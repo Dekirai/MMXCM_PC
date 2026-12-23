@@ -50,7 +50,6 @@
 #include "platform/host.h"
 #include "platform/menu_ui.h"
 #include "platform/mini_json.h"
-#include "platform/level_limit.h"
 #include "platform/ngplus_enemies.h"
 #include "platform/overlay.h"
 #include "platform/randomizer.h"
@@ -494,7 +493,7 @@ ngplus_enemies::Stats raised_now(int id) {
     for (const auto& c : kCalledBy)
         if (c[0] == id && fight_values(c[1], by, byBoss))
             return ngplus_enemies::grow(id, own, boss, by.level, ngplus_enemies::raised(c[1], by, byBoss).level,
-                                        level_limit::now());
+                                        ngplus_enemies::game());
     return ngplus_enemies::raised(id, own, boss);
 }
 

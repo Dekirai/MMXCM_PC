@@ -1997,7 +1997,7 @@ table, regular enemies (63, levels 2..40) and story bosses (16, levels
 | regular | e 1.42 | e 0.96 | e 1.26 | 11.9 L^0.63 | 3.7 L^0.86 | 4.9 L^0.74 |
 | boss | e 1.56 | e 1.24 | e 1.49 | 6.8 L^0.73 | 6.2 L^0.59 | 2.2 L^0.87 |
 
-`grow(id, own, boss, from, to)` multiplies the first three by
+`grow(id, own, boss, from, to, game)` multiplies the first three by
 `(to / from)^e` and adds the difference of the curve to the other three, so
 an enemy keeps what sets it apart from its level. The table has no regular
 enemy above level 40 and a character gains about a fifth as much per level
@@ -2050,21 +2050,30 @@ more (Great Redips' first form, whose battle ends by itself) and for enemy
 
 With the level limit at 150 the steps above level 99 are 115, 130 and 150: the
 levels the calculation below has a party at when cycles 7, 8 and 9 start.
-Regular enemies go on at half the pace there: two of chapter 5 take a party 16
-actions in cycle 6 and 17 at level 150. At three quarters of the pace and at the
-full one it is 26 and more than 31, and the party does not lose more life energy.
-Bosses go on along their curve, but for their life energy (with the damage that
-interrupts them), which has a quarter of the pace above level 99 (`tough_pace`):
-at the full one Redips at level 150 stood 138 plain attacks of a level 150 party,
-now 87 (94 in the original, for a party of level 44). Two rules apply at this limit
-only, so that at 99 every value is that of the first version (`kLimit99Sum` of
-the self-test):
+Regular enemies go on at half the pace there: at three quarters of it two of
+chapter 5 take a party about half as many actions more, and it does not lose
+more life energy. Bosses go on along their curve. The life energy of both (with
+the damage that interrupts them) has a quarter of the pace above level 99
+(`tough_pace`): along the full curve Redips at level 150 stood 138 plain attacks
+of a level 150 party, now 87 (94 in the original, for a party of level 44). Three
+rules apply at this limit only, so that at 99 every value is that of the first
+version (`kLimit99Sum` of the self-test):
 
+- By cycle, a regular enemy is raised at most to the party's level
+  (`kCycleAboveNear`: 5 above what "level" gives). Three fighters of level 95 in
+  cycle 6 (plain attacks, no items) lost two of three random battles of chapter 10
+  against level 106 and its allies, and win all three against level 95, with 24 to
+  94 % of the party's life energy left (76 to 98 % in the original at level 42).
+  Six more battles at 112 in cycle 7: five won in about 1.6 times the original's
+  frames; the one lost (two Cannon Drivers) is lost at level 42 in the original, too.
 - EXP (`exp_factor`) grows by level^2.10, the curve of the game's own enemies,
-  above level 75 by a quarter of that exponent, times 1 + n/40 for n levels
-  raised, 1.5 at most. By the life energy's factor a party would gain 3 to 5
+  above level 75 by a quarter of that exponent, times 1 + 0.75 n/20 for n levels
+  raised, 1.75 at most. By the life energy's factor a party would gain 3 to 5
   levels in a cycle (a step costs 65,535 from level 50 on) and never see level
-  99. The bend keeps a level at about 20 random battles from cycle 5 on.
+  99. The bend keeps a level at 15 to 20 random battles from cycle 5 on. Two
+  fighters get two thirds and one gets half of it (`kExpFew`): their enemies are
+  raised by less (next rule) and fewer characters share it, and the first
+  corridors of a late cycle would be the best place of all to gain levels.
 - `target_level` raises by 4/6 of the levels with two fighters and by 3/6 with
   one (`Game::fighters`: the party list, which `party_options` cuts for Fighters
   in battle and Solo battles when a battle is built; before that, for the
@@ -2075,9 +2084,12 @@ the self-test):
 
 | Average EXP of a random battle, limit 150 | original | cycle 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| chapter 1 (two fighters) | 14 | 1453 | 2806 | 4628 | 6931 | 9704 | 12519 | 13336 | 14340 |
-| chapter 5 | 616 | 5454 | 9672 | 15375 | 17822 | 19231 | 20777 | 22124 | 23713 |
-| chapter 10 | 2329 | 7757 | 12141 | 16448 | 17911 | 19172 | 20571 | 21856 | 23081 |
+| chapter 1 (two fighters) | 14 | 718 | 1509 | 2183 | 3279 | 4993 | 7551 | 9810 | 10564 |
+| chapter 5 | 616 | 2753 | 6886 | 10022 | 14696 | 20015 | 22239 | 24386 | 26273 |
+| chapter 10 | 2328 | 2328 | 5235 | 9444 | 14301 | 19477 | 21641 | 23730 | 25566 |
+
+(By cycle, for a party at the level it has when that cycle starts: 32, 46, 55, 66,
+81, 99, 118, 136, from the first row below.)
 
 The party's average level at the end of each cycle, calculated with these tables
 for 30 to 40 random battles per chapter and the story bosses, the members as the
@@ -2085,17 +2097,17 @@ story has them (the members of chapter 10 at the end):
 
 | | cycle 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| by cycle | 31-32 | 44-48 | 54-58 | 66-73 | 79-90 | 94-109 | 110-130 | 127-146 | 142-150 | 149-150 |
-| by party level | 31-32 | 40-42 | 46-50 | 52-57 | 58-67 | 66-80 | 76-97 | 89-116 | 102-138 | 118-149 |
-| by cycle, from 50 | 50 | 55-56 | 63-66 | 75-81 | 88-98 | 103-117 | 119-137 | 136-148 | 147-150 | 150 |
-| by party level, from 50 | 50 | 55-57 | 62-66 | 71-80 | 83-97 | 96-116 | 111-137 | 127-149 | 143-150 | 150 |
+| by cycle | 31-32 | 44-47 | 52-57 | 61-71 | 73-89 | 88-110 | 104-132 | 123-149 | 142-150 | 150 |
+| by party level | 31-32 | 39-42 | 47-51 | 53-60 | 61-73 | 71-91 | 85-112 | 100-135 | 117-150 | 136-150 |
+| by cycle, from 50 | 50 | 55-57 | 64-68 | 77-85 | 92-104 | 108-125 | 126-145 | 144-150 | 150 | 150 |
+| by party level, from 50 | 50 | 56-58 | 64-70 | 76-87 | 90-107 | 106-130 | 124-149 | 143-150 | 150 | 150 |
 
 `lexicon::entry` and the F1 details read `raised()` as well, so the lexicon
 shows the running game's values. `difficulty::fights_original` and
 `fights_not_easier` and the challenge runs' `easier_reason` do not look at
 the option: harder enemies are no help, and their EXP comes with them.
 `--test-ngplus-enemies FILE` writes every enemy's values for both level
-limits, party levels up to the limit and cycles 2..9, and checks that no value
+limits, party levels up to the limit and cycles 2..10, and checks that no value
 is below the original, that all grow with the party's level and the cycle, that
 none is higher against fewer fighters, the limits, the order of the levels, and
 by a checksum that the values at the limit of 99 are those of the first version

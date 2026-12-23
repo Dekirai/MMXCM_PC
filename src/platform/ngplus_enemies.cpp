@@ -5,9 +5,9 @@
 // has no regular enemies, and a character gains only a fifth as much power and armor per level as before
 // it, so a regular enemy's values grow at half the pace there, up to level 150 as well: at the full pace
 // above 99 a party of level 150 needs about twice the actions and loses no more life energy. The bosses'
-// curve holds up to the optional bosses of levels 91 to 99 and is used as it is up to there. Above 99 only
-// their life energy (and the damage that interrupts them) slows down, to a quarter of the pace: a party's hits
-// gain a third from level 99 to 150, the curve would give the bosses 1.9 times the life energy.
+// curve holds up to the optional bosses of levels 91 to 99 and is used as it is up to there. Above 99 the life
+// energy of all enemies (and the damage that interrupts them) slows down to a quarter of the pace: a party's hits
+// gain a third from level 99 to 150, the curves would give a boss 1.9 times the life energy, a regular enemy 1.6.
 #include "platform/ngplus_enemies.h"
 
 #include "common/log.h"
@@ -45,9 +45,13 @@ constexpr int kStoryLevel = 20;         // by cycle, a party up to this level me
 constexpr int kCycleStep[] = {40, 55, 70, 85, 99, 115, 130, 150};  // cycles 2 to 9, at most the limit
 constexpr double kSlowFrom = 40.0;                   // regular enemies: half the pace above this level
 constexpr double kMostLife = 53.4;                   // regular enemies: 1.5 times the life energy's curve
-// EXP with the level limit at 150: the exponent of the game's own enemies, a quarter of it above the level
+// With the level limit at 150:
+constexpr int kCycleAboveNear = 5;                   // by cycle, a regular enemy is at most at the party's level
+// EXP: the exponent of the game's own enemies, a quarter of it above the level
 constexpr double kExpGrowth = 2.10, kExpSlowFrom = 75.0;
-constexpr int kExpMoreAt = 20;                       // ... and half as much on top from so many levels on
+constexpr double kExpMore = 0.75;                    // ... so much on top
+constexpr int kExpMoreAt = 20;                       // ... from so many levels on (less below)
+constexpr double kExpFew[3] = {0.5, 2.0 / 3.0, 1.0};  // one, two, three fighters: they share it among fewer
 
 struct Curve {
     double life, base, guard;              // exponents: the value grows by (to / from)^e
@@ -60,16 +64,18 @@ double pace(int level, bool boss) { return boss || level <= kSlowFrom ? level : 
 
 // ... for the life energy and the damage that interrupts.
 double tough_pace(int level, bool boss) {
-    return boss && level > level_limit::kOriginal ? level_limit::kOriginal + (level - level_limit::kOriginal) / 4.0 : pace(level, boss);
+    const int fast = std::min<int>(level, level_limit::kOriginal);
+    return pace(fast, boss) + (level - fast) / 4.0;
 }
 
 // By how much the EXP of an enemy grows from one level to another, with the level limit at 150.
-double exp_factor(int from, int to) {
+double exp_factor(int from, int to, int fighters) {
     const auto worth = [](double l) {
         return l <= kExpSlowFrom ? std::pow(l, kExpGrowth)
                                  : std::pow(kExpSlowFrom, kExpGrowth) * std::pow(l / kExpSlowFrom, kExpGrowth / 4.0);
     };
-    return worth(to) / worth(from) * (1.0 + std::min(to - from, kExpMoreAt) / (2.0 * kExpMoreAt));
+    return worth(to) / worth(from) * (1.0 + kExpMore * std::min(to - from, kExpMoreAt) / kExpMoreAt) *
+           kExpFew[std::clamp(fighters, 1, 3) - 1];
 }
 
 s32 times(s32 v, double factor, s32 max) {
@@ -126,7 +132,9 @@ int target_level(int mode, int level, bool boss, const Game& g) {
         const double step = kCycleStep[std::min<size_t>(g.cycle - 2, std::size(kCycleStep) - 1)];
         to = static_cast<int>(std::floor(std::sqrt(level * level + step * step) + 0.5));
         to = std::max(to, static_cast<int>(step) + (boss ? kBossAboveParty : 0));      // (an early boss stays a boss)
-        to = std::min(to, near_party + std::max(0, g.party - kStoryLevel) / 2);        // (only a weak party meets this)
+        int above = std::max(0, g.party - kStoryLevel) / 2;                            // (only a weak party meets this)
+        if (!boss && g.limit > level_limit::kOriginal) above = std::min(above, kCycleAboveNear);
+        to = std::min(to, near_party + above);
     }
     to = std::max(level, std::min(to, g.limit));
     // (the groups are made for three: fewer meet them raised by two thirds or by half of the levels)
@@ -134,12 +142,12 @@ int target_level(int mode, int level, bool boss, const Game& g) {
     return to;
 }
 
-Stats grow(int id, const Stats& own, bool boss, int from, int to, int limit) {
+Stats grow(int id, const Stats& own, bool boss, int from, int to, const Game& g) {
     Stats s = own;
     if (from < 1 || to <= from) return s;
     const Curve& c = boss ? kBoss : kRegular;
     const double a = pace(from, boss), b = pace(to, boss), ratio = b / a;
-    s.level = std::max(own.level, std::min(own.level + to - from, limit));
+    s.level = std::max(own.level, std::min(own.level + to - from, g.limit));
     s.power = plus(own.power, c.power, a, b);
     s.armor = plus(own.armor, c.armor, a, b);
     s.shield = plus(own.shield, c.shield, a, b);
@@ -148,10 +156,10 @@ Stats grow(int id, const Stats& own, bool boss, int from, int to, int limit) {
     const double tough = tough_pace(to, boss) / tough_pace(from, boss);
     double life = std::pow(tough, c.life);
     // (over many levels an early enemy with far more life energy than others of its level would leave them all behind)
-    if (!boss) life = std::clamp(kMostLife * std::pow(pace(s.level, false), c.life) / own.life, 1.0, life);
+    if (!boss) life = std::clamp(kMostLife * std::pow(tough_pace(s.level, false), c.life) / own.life, 1.0, life);
     s.life = times(own.life, life, kLifeMax);
     s.guard = times(own.guard, std::pow(tough, c.guard), kLifeMax);
-    s.exp = times(own.exp, limit > level_limit::kOriginal ? exp_factor(from, to) : life, kLifeMax);
+    s.exp = times(own.exp, g.limit > level_limit::kOriginal ? exp_factor(from, to, g.fighters) : life, kLifeMax);
     s.zenny = times(own.zenny, life, 0xFFFF);  // (b_enemy_bonus's cap for one enemy)
     return s;
 }
@@ -160,7 +168,7 @@ Stats raised(int id, const Stats& own, bool boss) {
     const int m = mode();
     if (m == kOff) return own;
     const Game g = game();
-    return grow(id, own, boss, own.level, target_level(m, own.level, boss, g), g.limit);
+    return grow(id, own, boss, own.level, target_level(m, own.level, boss, g), g);
 }
 
 void write_table(const char* path) {
@@ -198,7 +206,7 @@ void write_table(const char* path) {
             };
             line(boss ? "own boss" : "own", own);
             const auto value = [&](int mode, const Game& g) {
-                return grow(id, own, boss, own.level, target_level(mode, own.level, boss, g), g.limit);
+                return grow(id, own, boss, own.level, target_level(mode, own.level, boss, g), g);
             };
             // against the original's, `last` (one level or cycle less) and the same with three fighters
             const auto check = [&](int mode, const Game& g, Stats& last) {

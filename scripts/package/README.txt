@@ -349,9 +349,10 @@ and zenny; no enemy gets weaker than it was. You can change it at any time
 on the Extras page More options ("NG+ enemies", from the next battle on;
 ngplus_enemies in settings.ini). The Difficulty options count on top.
 The enemies stop at level 99, or at 150 with the level limit at 150 (next
-paragraph; by cycle 115, 130 and 150 follow in cycles 7 to 9). Then they also
-give much more EXP, so that a party gains about 10 to 20 levels in each
-cycle, and fewer than three fighters meet weaker ones.
+paragraph; by cycle 115, 130 and 150 follow in cycles 7 to 9, regular enemies
+at most at your fighters' level). Then they also give much more EXP, so that
+a party gains about 5 to 10 levels in the first cycles and 10 to 20 in later
+ones, and fewer than three fighters meet weaker ones.
 Level limit (the Extras page More options while a New Game+ runs, and F1,
 Extras, New Game+; ngplus_level_limit in settings.ini): 99 as in the original (the default), or 150 while a New Game+ runs, and after its
 ending if a character is above level 99. A level above 99 needs 65,535 EXP

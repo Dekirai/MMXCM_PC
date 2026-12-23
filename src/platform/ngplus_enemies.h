@@ -21,15 +21,18 @@
 // level 40 has). EXP and zenny grow by the factor of the life energy, so a fight pays per point of life energy
 // what it did.
 //
-// Above level 99 a boss's life energy grows at a quarter of the pace (ngplus_enemies.cpp).
+// Above level 99 the life energy grows at a quarter of the pace (ngplus_enemies.cpp).
 //
-// The level limit of 150 changes two more things; at 99 every value is that of the first version
+// The level limit of 150 changes three more things; at 99 every value is that of the first version
 // (--test-ngplus-enemies checks it):
+// - by cycle, a regular enemy is raised at most to the party's own level (5 above what "level" gives): its
+//   last chapters' groups are deadly for a party a few levels below them;
 // - EXP grows as that of the game's own enemies does (level^2.10, above level 75 at a quarter of that
-//   exponent), with half as much on top from 20 levels on (less below), so that a party gains about 10 to 20
-//   levels in each cycle and keeps up with the steps above;
+//   exponent), with three quarters on top from 20 levels on (less below), so that a party gains about 5 to 15
+//   levels in the first cycles, up to 20 in later ones, and keeps up with the steps above;
 // - fewer than three fighters meet enemies raised by fewer levels, two by two thirds and one by half: the
-//   groups are made for three, and chapter 1 of a late cycle is played by one or two.
+//   groups are made for three, and chapter 1 of a late cycle is played by one or two. Those give two thirds
+//   and half of the EXP, which fewer characters share.
 #pragma once
 
 #include "common/types.h"
@@ -65,7 +68,7 @@ Game game();
 int target_level(int mode, int level, bool boss, const Game& g);
 // The values of enemy `id` grown along its curve from level `from` to level `to`; the level shown is
 // raised by as many. Fights that count hits or run against a clock keep the life energy.
-Stats grow(int id, const Stats& own, bool boss, int from, int to, int limit);
+Stats grow(int id, const Stats& own, bool boss, int from, int to, const Game& g);
 // Both together at the mode, cycle and party of the running game (own values with kOff).
 Stats raised(int id, const Stats& own, bool boss);
 

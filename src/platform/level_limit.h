@@ -15,8 +15,8 @@
 // power, armor and shield 999, speed 200).
 //
 // Each costs 65,535 EXP, what every step of the original costs from level 50 on. It is meant for the
-// stronger enemies of a New Game+ (ngplus_enemies.h), whose EXP grows with their level: about 20 random
-// battles a level from cycle 5 on. The original's enemies give a level in about 200 battles.
+// stronger enemies of a New Game+ (ngplus_enemies.h), whose EXP grows with their level: about 15 to
+// 20 random battles a level from cycle 5 on. The original's enemies give a level in about 200 battles.
 //
 // The limit only ends the gaining: a character above it (the option switched off later, a cleared game)
 // keeps level, EXP and stats. EXP goes on counting at the limit, as in the original at 99, so with a

@@ -1338,7 +1338,8 @@ game:
   - By cycle (`cycle`): every New Game+ is harder than the last one. Cycle 2
     brings the weakest enemies to level 40, the level of the last chapter's;
     55, 70 and 85 follow in cycles 3 to 5, and 99 from cycle 6 on. With the
-    level limit at 150 (below) 115, 130 and 150 follow in cycles 7, 8 and 9.
+    level limit at 150 (below) 115, 130 and 150 follow in cycles 7, 8 and 9,
+    and a regular enemy is raised at most to the fighters' average level.
     Enemies of a higher level are raised less, so later chapters stay harder
     than early ones, and a boss is at least 15 levels above that step. A party
     whose levels stayed behind (Carry over without levels) limits this: up to
@@ -1367,22 +1368,23 @@ game:
     is 2.3 times the EXP of a battle in cycle 2 and 4.5 times in cycle 6
     (zenny 2.7 and 5.4 times).
   - With the level limit at 150 the enemies grow up to that level too, and
-    three more things change (at 99 nothing does):
+    these things change (at 99 nothing does):
     - They give more EXP: as much as the game's own enemies would at such a
-      level (slower above level 75), and up to half as much on top. A
-      battle of chapter 5 gives 5,450 EXP in cycle 2 and 19,200 in cycle 6
-      (616 in the original). Calculated for 30 to 40 random battles per
-      chapter and the story bosses, a party that starts cycle 2 at level 50
-      gains about 5 levels in it, 8 to 11 in the next and 12 to 20 in each
+      level (slower above level 75), and up to three quarters on top. A
+      battle of chapter 5 gives about 2,750 EXP in cycle 2 and 20,000 in
+      cycle 6 (616 in the original). Calculated for 30 to 40 random battles
+      per chapter and the story bosses, a party that starts cycle 2 at level
+      50 gains 5 to 8 levels in it, about 10 in the next and up to 20 in each
       later one: it is near level 99 after cycle 5 or 6 and at 150 after
-      cycle 9, by cycle and by party level alike. A party that starts at
-      level 32 gets to 99 up to one cycle later by cycle and two or three
-      cycles later by party level.
+      cycle 8 or 9, by cycle and by party level alike. A party that starts at
+      level 32 gets to 99 in cycle 6 or 7 and to 150 in cycle 9 or 10 by
+      cycle, and one or two cycles later by party level.
     - Fewer than three fighters (chapter 1 with one or two characters, the
       option Fighters in battle, the challenge rule Solo battles) meet
       weaker enemies: with two they are raised by two thirds of the levels,
-      with one by half. The groups are made for three.
-    - Above level 99 the life energy of bosses grows only slowly, or their
+      with one by half. The groups are made for three. They give two thirds
+      and half of the EXP, too, which fewer characters share.
+    - Above level 99 the life energy of the enemies grows only slowly, or the
       battles would get longer and longer.
   - Battle info, the analyzer and the enemy lexicon show the raised values
     while the New Game+ runs. The Difficulty options (Gameplay) multiply on
@@ -1417,8 +1419,8 @@ game:
     power, 178 armor and 177 shield to 6883, 327, 237 and 235, Massimo from
     7174, 276, 185 and 149 to 8758, 356, 250 and 196.
   - It is meant to go with stronger enemies ("NG+ enemies", above): they
-    then grow up to level 150 as well and give the EXP for it, about 20
-    random battles a level. The original enemies stay at level 40 and less
+    then grow up to level 150 as well and give the EXP for it, about 15 to
+    20 random battles a level. The original enemies stay at level 40 and less
     and give one level in about 200 battles.
   - EXP a character has gathered beyond level 99 counts: the next battle
     won gives all the levels it is worth, one after the other; a character

@@ -55,7 +55,7 @@ void ngplus_enemy_setup(u32 unit) {
     if (caller >= 0 && unit_of(caller) != unit && lexicon::loot(mem<s16>(unit_of(caller) + 2), by)) {
         // an enemy called into the battle is raised by as much as the one that called it (a boss' bits
         // and missiles stay the small fry they are beside it)
-        to = ngplus_enemies::grow(id, own, info.boss, by.level, mem<s32>(unit_of(caller) + kLevel), game.limit);
+        to = ngplus_enemies::grow(id, own, info.boss, by.level, mem<s32>(unit_of(caller) + kLevel), game);
     } else {
         to = ngplus_enemies::raised(id, own, info.boss);
     }
