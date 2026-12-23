@@ -390,9 +390,10 @@ Challenge runs
 After New Game on the title screen (also a New Game+) a window "Challenges"
 lets you choose rules for the new playthrough; all are off, so A on Start
 (or START) begins the game as always and B goes back to the title (A or
-Left/Right switch the rule under the cursor). Before a New Game+ its first
-line, "Carry over", chooses what comes along, the second, "Enemies", how
-strong the enemies are; the line above Start tells
+Left/Right switch the rule under the cursor; on Solo battles Left/Right
+also choose who fights). Before a New Game+ its first line, "Carry over",
+chooses what comes along, the second, "Enemies", how strong the enemies
+are; the line above Start tells
 what the randomizer does with this new game (off, or its preset and code):
 - No items in battle: the battle menu's Item is grey.
 - No Sub Tanks: Sub Tank is grey in battle, the field menu's Sub Tank page
@@ -405,7 +406,15 @@ what the randomizer does with this new game (off, or its preset and code):
   works); characters who join (and a New Game+ party) start without theirs,
   they wait in the stock.
 - Solo battles: only the first of the party fights (Formation in the field
-  menu chooses who); three story battles keep their own lineup.
+  menu chooses who); three story battles keep their own lineup. Or choose
+  one of the seven characters with Left/Right: they are in the party from
+  the start, at a level that fits the beginning (1 to 5; a New Game+ keeps
+  the carried one), and fight every battle of the playthrough alone, also
+  before the story brings them and after it takes them away. In the three
+  story battles with their own lineup Zero or Spider fights beside them. In
+  the field and in the cut scenes the original characters walk and talk as
+  always. Version 0.3.0 does not know the choice: there the first of the
+  party fights.
 - No random battles: none starts while you walk; the story's battles do.
 The last two fix a setting (Fighters, Encounters) while they are on: its
 row shows the value in force and cannot be changed; your own setting comes

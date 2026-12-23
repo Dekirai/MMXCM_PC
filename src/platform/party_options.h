@@ -24,6 +24,24 @@
 // list back between two frames. Event battles that put members in front themselves (Zero in battles 2
 // and 73, Spider in battle 10) keep the game's lineup, and the boss rush ignores the option. A
 // challenge run with the rule Solo battles (challenge.h) fights as at 1, whatever the option says.
+//
+// Solo battles with a chosen fighter (challenge::solo_fighter). The character is in the party from the
+// start of the new game: fighter_joins calls the game's pl_add, which gives them their own starting
+// values and equipment, but with an EXP that fits the beginning (the story brings Axl at level 17, Marino
+// at 15, Spider at 9): the first level, by the game's own growth, at which their normal attack does at
+// least what that of Mega Man X does at level 1 to the first story enemy (143 of its 600 life energy). That
+// is level 1 for Massimo and Axl, 2 for Spider and Marino, 4 for Cinnamon and 5 for Zero, the level he
+// joins with in that same chapter; at level 1 a hit of Zero or Cinnamon would do 1 damage. What a New
+// Game+ carried over stays as it is.
+//
+// They stay in the list for the whole run: pl_add does nothing for a member who is there already, so the
+// story's own joining neither doubles nor resets them, and pl_del leaves them in (keeps_member). Zero's
+// return in chapter 5 brings equipment that is found nowhere else (weapon 51): it goes into the stock
+// (rejoins). In a battle the list is that one character, wherever the formation has them. In the three
+// event battles with a lineup of their own the story's partner (Zero, Spider) fights beside them, and they
+// take the place of Mega Man X (nothing in those battles asks who fights). After the battle the whole list
+// is back. Rule switched off: the character stays in the party as an ordinary member, and the story can
+// take them out again.
 #pragma once
 
 #include "common/types.h"
@@ -45,6 +63,15 @@ bool spider_kept();
 
 // pl_add: Spider joins again with the status block he has.
 bool keep_on_join(s32 id);
+// pl_del: the chosen fighter of a Solo battles run stays in the party.
+bool keeps_member(s32 id);
+// pl_add for a member who is in the list already: `code` as the story gives it (17 and 33: Zero's return).
+void rejoins(s32 code);
+// pl_add, before pl_status_set works out the level: the chosen fighter starts with this EXP.
+void joining(s32 id);
+s32 fighter_start_exp(s32 id);
+// A new game (game.cpp begin_new_game): the chosen fighter of a Solo battles run joins.
+void fighter_joins();
 // make_battle_core, battle_event_die: after b_player_layout built the party of `battle`.
 void battle_party(s32 battle);
 // battle_in_fin: the battle hands over to the field, a cut scene or the title.

@@ -61,11 +61,13 @@
 #include "game/memory.h"
 #include "game/sound.h"
 #include "platform/achievements.h"
+#include "platform/challenge.h"
 #include "platform/host.h"
 #include "platform/level_limit.h"
 #include "platform/menu_ui.h"
 #include "platform/ngplus_enemies.h"
 #include "platform/overlay.h"
+#include "platform/party_options.h"
 #include "platform/quicksave.h"
 #include "platform/randomizer.h"
 #include "platform/settings.h"
@@ -310,6 +312,7 @@ void equipment_without_levels(const u8* source) {
         if (!here) std::memcpy(&G<u8>(blk), &G<u8>(kStartTable + kBlockSize * static_cast<u32>(id)), kBlockSize);
         std::memcpy(&G<u8>(blk + kEquipFirst), source + off(blk) + kEquipFirst, kEquipEnd - kEquipFirst);
         if (!here) {
+            if (challenge::solo_fighter() == id) mem<s32>(blk + 8) = party_options::fighter_start_exp(id);
             pl_status_set(id);  // (the level of the starting EXP, as at a join)
             start_action_trigger(id);
         }
@@ -510,10 +513,15 @@ void fit_force_metals() {
     }
 }
 
-bool keep_on_join(s32 id) {
+bool carries(s32 id) {
     if (id < 0 || id >= kCharacters || g_word21BC <= 0 || check_flag(kClearedFlag)) return false;
+    const u32 blk = block_of(id);
+    return mem<s32>(blk) >= 1 && mem<s32>(blk + 4) == id;
+}
+
+bool keep_on_join(s32 id) {
+    if (!carries(id)) return false;
     const u32 blk = kStatusBlocks + kBlockSize * static_cast<u32>(id);
-    if (mem<s32>(blk) < 1 || mem<s32>(blk + 4) != id) return false;
     log_info("new game+: %s joins with the carried data (Lv %d)", kNames[id], static_cast<int>(mem<s32>(blk)));
     if (in_party(id)) return true;  // (pl_add changes nothing then)
     if (mem<s16>(blk + kStartGear)) {  // the equipment stayed behind: the original one, as pl_add gives it

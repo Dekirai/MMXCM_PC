@@ -22,6 +22,12 @@
 // F1 show the fixed value and cannot be changed meanwhile. Rule switched off: the settings count
 // again, the fighters from the next battle, the encounters at once.
 //
+// Solo battles can name its fighter (solo_fighter): one of the seven characters instead of the first of
+// the formation. That character is in the party from the start of the new game, stays when the story
+// takes them out and fights every battle (party_options.h). The choice is a sixth field of the save
+// record, the character id + 1; a record without it (the first of the formation, every record of
+// v0.3.0 and older) has five as before, and those versions ignore the sixth. The badge is the same.
+//
 // Badges: one per rule, earned when the game is cleared (s_result counts the clear after the ending
 // and the staff roll) by a run that still has that rule on (a rule can only ever be switched off, so
 // it was on from the start), and one for a clear with three or more rules on. A run in which a cheat
@@ -68,13 +74,20 @@ void switch_off(Rule r);
 // battles) and encounter_rate (0 with No random battles).
 int battle_fighters();
 int encounter_rate();
+// Solo battles with a chosen character: who fights (0 X, 1 Zero, 2 Spider, 3 Massimo, 4 Marino,
+// 5 Cinnamon, 6 Axl); -1: the first of the formation, or the rule is off.
+constexpr int kFighters = 7;
+int solo_fighter();
+// The character this run was started with, also after the rule was switched off.
+int chosen_fighter();
 // No random battles was just switched off while encounter_rate is below 100: the rate counts against
 // the run from the moment the field menu closes, so the menu, whose row was locked until then, can
 // raise it before.
 bool rate_pending();
 
-// The Challenges window's choice, taken by the next new game (new_game), then cleared.
-void choose(u32 rules);
+// The Challenges window's choice, taken by the next new game (new_game), then cleared. `fighter`:
+// solo_fighter() of the run (-1 the first of the formation).
+void choose(u32 rules, int fighter = -1);
 
 // What keeps the game in play from earning badges (bits, kept for the rest of the run).
 enum Mark : u32 { kMarkCheat = 1, kMarkEasier = 2 };
@@ -108,7 +121,8 @@ void quick_saved(const std::string& place, const u8* image, const char* what);
 // A slot of the Extras page "Save slots" was deleted: its place's line goes.
 void save_deleted(const std::string& place);
 
-// The rules as text for the log ("no-items no-escape"; "none").
-std::string text(u32 rules);
+// The rules as text for the log ("no-items no-escape"; "none"), with a chosen fighter behind Solo
+// battles ("solo-battles=zero").
+std::string text(u32 rules, int fighter = -1);
 
 }  // namespace challenge

@@ -4006,6 +4006,8 @@ s32 pl_del(s32 a1) {
     s32* v65 = nullptr;
     s32* v66 = nullptr;
 
+  if ( party_keeps_member(a1) )  // port: Solo battles, the chosen fighter
+    return a1;
   v1 = 0;
   v2 = P(&g_frameCount);
   v3 = mem<u8>(gc<u8>(0x804A3294));
@@ -5173,6 +5175,7 @@ LABEL_4:
   }
   else
   {
+    party_rejoins(a1);  // port: Solo battles, the chosen fighter
     while ( mem<s8>(result + 4661) != v3 )
     {
       ++result;

@@ -21,7 +21,8 @@
 // - pl_add: right before pl_status_set, a joining character's Force Metals go back to the stock (as
 //   pl_del and the Force Metal page take them off), so nobody joins with one on; the maximum of the
 //   life energy, which a character of a New Game+ brings along with their bonus, loses it, and pl_add
-//   then fills the life energy up to it.
+//   then fills the life energy up to it. (The chosen fighter of a Solo battles run gets its starting EXP
+//   there too: party_options::joining.)
 #include "game/battle/battle.h"
 
 #include "common/log.h"
@@ -30,6 +31,7 @@
 #include "game/port_text.h"
 #include "game/sound.h"
 #include "platform/challenge.h"
+#include "platform/party_options.h"
 
 namespace {
 
@@ -136,6 +138,7 @@ bool challenge_blocks_force_metals() { return refused(challenge::kNoForceMetals,
 bool challenge_blocks_purchase() { return refused(challenge::kNoShopping, "a purchase"); }
 
 void challenge_on_join(s32 id) {
+    party_options::joining(id);  // (the chosen fighter of a Solo battles run: its first level)
     if (id < 0 || id >= 16 || !challenge::blocks(challenge::kNoForceMetals)) return;
     const int n = strip_force_metals(id);
     if (!n) return;

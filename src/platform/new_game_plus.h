@@ -73,6 +73,8 @@ bool apply();
 // equipment stayed behind it adds the original starting equipment to the stock, where pl_add's end
 // takes it from; a carried weapon that was sold meanwhile is replaced by the starting weapon.
 bool keep_on_join(s32 id);
+// The same question without the equipment's work: a character that keeps its block would join.
+bool carries(s32 id);
 
 // The characters' equipped Force Metals follow another table than the one they were put on with (the
 // randomizer's Force Metal values: a New Game+ from a save with other ones, a boss rush): the maximum life

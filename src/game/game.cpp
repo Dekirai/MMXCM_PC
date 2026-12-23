@@ -11,6 +11,7 @@
 #include "platform/challenge.h"
 #include "platform/host.h"
 #include "platform/new_game_plus.h"
+#include "platform/party_options.h"
 #include "platform/quicksave.h"
 #include "platform/equip_sets.h"
 #include "platform/randomizer.h"
@@ -239,6 +240,7 @@ void begin_new_game(task_st* t, bool ngPlus) {
     start_new_game();
     if (ngPlus && ngplus::apply())  // (what a cheat gave the source game is carried over)
         challenge::mark(challenge::kMarkCheat, "the New Game+ source save was made in a game with a cheat");
+    party_options::fighter_joins();  // port: Solo battles: the chosen fighter is in the party from the start
     challenge_party_start();  // port: no Force Metals: the party starts without them (New Game+)
     t->mode = 5;
 }
@@ -531,6 +533,7 @@ void play(task_st* t) {
             randomizer::new_game();  // port: a debug start is a new game for the randomizer
             equip_sets::new_game();
             challenge::new_game();  // (no window: no rules)
+            party_options::fighter_joins();  // (--test-challenge HEX:ID)
             if (area) {
                 g_gameMode = 7;
                 g_gameMode2 = (pos + 65) | (stage << 16) | (area << 8);

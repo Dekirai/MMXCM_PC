@@ -81,6 +81,11 @@ s32 pl_exp_gauge(s32 id, s32 level, s32 exp);         // field menu: the EXP gau
 s32 pl_level_digits(s32 level);                       // digits to draw: 2, from level 100 on 3
 s32 pl_level_x(s32 level, s32 two, s32 three);        // where they start
 
+// btl_solo_manual.cpp: the chosen fighter of a Solo battles run (platform/party_options.h); fixups.py
+// inserts the calls into pl_del and pl_add
+bool party_keeps_member(s32 id);  // pl_del: the character stays in the party
+void party_rejoins(s32 code);     // pl_add: the character is in the party already
+
 // btl_randomizer_manual.cpp: the randomizer (platform/randomizer.h); fixups.py inserts the call into
 // set_load_data (memcard.cpp)
 void randomizer_loaded(const u8* master);  // set_load_data: the master work area just loaded

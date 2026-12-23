@@ -33,17 +33,21 @@ constexpr const char* kCardFile = "RockmanX CM";
 constexpr const char* kNames[kRules] = {"no-battle-items", "no-sub-tanks",    "no-hyper-mode", "no-escape",
                                         "no-shopping",     "no-force-metals", "solo-battles",  "no-random-battles"};
 
+constexpr const char* kFighterNames[kFighters] = {"x", "zero", "spider", "massimo", "marino", "cinnamon", "axl"};
 constexpr const char* kThreeRulesId = "three-rules";  // (the badge of kBadgeThreeRules in badges.json)
 constexpr u32 kAllMarks = kMarkCheat | kMarkEasier;
 
 u32 g_rules = 0, g_broken = 0;  // the game in play
 u32 g_marks = 0;                // what keeps the game in play from earning badges (Mark)
+int g_fighter = -1;             // Solo battles: the run's chosen fighter (-1 the first of the formation)
 u32 g_chosen = 0;               // the Challenges window's choice for the next new game
+int g_chosenFighter = -1;
 bool g_ratePending = false;     // rate_pending()
 
 struct SaveRecord {
     u64 hash = 0;
     u32 rules = 0, broken = 0, marks = 0;
+    int fighter = -1;
 };
 std::map<std::string, SaveRecord> g_saves;  // per place
 bool g_savesRead = false;
@@ -99,10 +103,12 @@ void read_saves() {
         char place[16] = {};
         unsigned long long hash = 0;
         unsigned rules = 0, broken = 0, marks = 0;  // (marks: a fifth field, none in older lines)
-        if (std::sscanf(line.c_str(), "%15s %llx %x %x %x", place, &hash, &rules, &broken, &marks) < 4 ||
+        unsigned fighter = 0;                       // (a sixth: the id + 1 of the chosen fighter)
+        if (std::sscanf(line.c_str(), "%15s %llx %x %x %x %x", place, &hash, &rules, &broken, &marks, &fighter) < 4 ||
             !known_place(place))
             continue;
-        g_saves[place] = {hash, rules & kAllRules, broken & kAllRules, marks & kAllMarks};
+        g_saves[place] = {hash, rules & kAllRules, broken & kAllRules, marks & kAllMarks,
+                          fighter <= kFighters ? static_cast<int>(fighter) - 1 : -1};
     }
 }
 
@@ -137,9 +143,11 @@ bool write_saves() {
     std::string out;
     char b[64];
     for (const auto& [p, r] : g_saves) {
-        std::snprintf(b, sizeof(b), "%s %016llX %02X %02X %02X\n", p.c_str(), static_cast<unsigned long long>(r.hash),
+        std::snprintf(b, sizeof(b), "%s %016llX %02X %02X %02X", p.c_str(), static_cast<unsigned long long>(r.hash),
                       r.rules, r.broken, r.marks);
         out += b;
+        if (r.fighter >= 0) out += " " + std::to_string(r.fighter + 1);
+        out += "\n";
     }
     std::string error;
     if (write_text(saves_path(), out, error)) return true;
@@ -152,7 +160,7 @@ bool write_saves() {
 void remember(const std::string& place, const u8* master, const char* what) {
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
-    SaveRecord rec{hash, g_rules, g_broken, g_marks};
+    SaveRecord rec{hash, g_rules, g_broken, g_marks, g_fighter};
     if (!rec.rules && !rec.broken)
         if (const SaveRecord* copy = find_save(hash)) rec = *copy;
     const auto it = g_saves.find(place);
@@ -161,14 +169,14 @@ void remember(const std::string& place, const u8* master, const char* what) {
         g_saves.erase(it);
     } else {
         if (it != g_saves.end() && it->second.hash == hash && it->second.rules == rec.rules &&
-            it->second.broken == rec.broken && it->second.marks == rec.marks)
+            it->second.broken == rec.broken && it->second.marks == rec.marks && it->second.fighter == rec.fighter)
             return;
         g_saves[place] = rec;
     }
     if (!write_saves()) return;
     if (!rec.rules && !rec.broken) log_info("challenge: %s without rules: the old record (%s) removed", what, place.c_str());
     else log_info("challenge: %s recorded as %s (%016llX): rules %s, switched off %s, marks %s", what, place.c_str(),
-                  static_cast<unsigned long long>(hash), text(rec.rules).c_str(), text(rec.broken).c_str(),
+                  static_cast<unsigned long long>(hash), text(rec.rules, rec.fighter).c_str(), text(rec.broken).c_str(),
                   mark_text(rec.marks).c_str());
 }
 
@@ -243,7 +251,7 @@ std::string now_text() {
     return buf;
 }
 
-// --test-challenge HEX: the rules of every game in play (automated checks of the enforcement)
+// --test-challenge HEX[:ID]: the rules of every game in play (automated checks of the enforcement)
 u32 test_rules() { return static_cast<u32>(host_config().testChallengeRules) & kAllRules; }
 bool test_override() { return host_config().testChallengeRules >= 0; }
 
@@ -266,6 +274,10 @@ int badges_earned() {
 }
 
 int battle_fighters() { return blocks(kSoloBattles) ? 1 : host_config().battleFighters; }
+int solo_fighter() { return blocks(kSoloBattles) ? chosen_fighter() : -1; }
+int chosen_fighter() {
+    return test_override() ? std::clamp(host_config().testChallengeFighter, -1, kFighters - 1) : g_fighter;
+}
 int encounter_rate() { return blocks(kNoRandomBattles) ? 0 : host_config().encounterRate; }
 bool rate_pending() { return g_ratePending && host_config().encounterRate < 100; }
 
@@ -333,23 +345,30 @@ void switch_off(Rule r) {
     }
 }
 
-void choose(u32 r) { g_chosen = r & kAllRules; }
+void choose(u32 r, int fighter) {
+    g_chosen = r & kAllRules;
+    g_chosenFighter = (r >> kSoloBattles) & 1u && fighter >= 0 && fighter < kFighters ? fighter : -1;
+}
 
 void new_game() {
     g_rules = g_chosen;
+    g_fighter = g_chosenFighter;
     g_broken = g_marks = 0;
     g_chosen = 0;
+    g_chosenFighter = -1;
     g_ratePending = false;
-    if (g_rules) log_info("challenge: a new game with the rules %s", text(g_rules).c_str());
+    if (g_rules) log_info("challenge: a new game with the rules %s", text(g_rules, g_fighter).c_str());
 }
 
 void title() {
     g_rules = g_broken = g_marks = g_chosen = 0;
+    g_fighter = g_chosenFighter = -1;
     g_ratePending = false;
 }
 
 void loaded(const u8* master) {
     g_rules = g_broken = g_marks = 0;
+    g_fighter = -1;
     g_ratePending = false;
     if (bossrush::active()) return;  // (the rush's way back to the title: no game is loaded)
     read_saves();
@@ -358,8 +377,9 @@ void loaded(const u8* master) {
         g_rules = r->rules;
         g_broken = r->broken;
         g_marks = r->marks;
+        g_fighter = r->fighter;
         log_info("challenge: the loaded save (%016llX) is a challenge run: rules %s, switched off %s, marks %s",
-                 static_cast<unsigned long long>(hash), text(g_rules).c_str(), text(g_broken).c_str(),
+                 static_cast<unsigned long long>(hash), text(g_rules, g_fighter).c_str(), text(g_broken).c_str(),
                  mark_text(g_marks).c_str());
     } else if (test_override()) {
         log_info("challenge: the loaded save (%016llX) has no record (test rules %s)",
@@ -370,6 +390,7 @@ void loaded(const u8* master) {
 void boss_rush_started() {
     if (g_rules || g_broken) log_info("challenge: boss rush: no rules (the saved game's run keeps its record)");
     g_rules = g_broken = g_marks = 0;
+    g_fighter = -1;
     g_ratePending = false;
 }
 
@@ -396,10 +417,13 @@ void save_deleted(const std::string& place) {
     if (write_saves()) log_info("challenge: %s was deleted: its record removed", place.c_str());
 }
 
-std::string text(u32 r) {
+std::string text(u32 r, int fighter) {
     std::string out;
-    for (int i = 0; i < kRules; ++i)
-        if ((r >> i) & 1u) out += (out.empty() ? "" : " ") + std::string(kNames[i]);
+    for (int i = 0; i < kRules; ++i) {
+        if (!((r >> i) & 1u)) continue;
+        out += (out.empty() ? "" : " ") + std::string(kNames[i]);
+        if (i == kSoloBattles && fighter >= 0 && fighter < kFighters) out += "=" + std::string(kFighterNames[fighter]);
+    }
     return out.empty() ? "none" : out;
 }
 

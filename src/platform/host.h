@@ -342,7 +342,8 @@ struct HostConfig {
     bool testRandomizerCodes = false;  // --test-randomizer-codes: the flags strings' self-test (log)
     int testRandomizerShop = -1;       // --test-randomizer-shop F[:KIND]: a shop of KIND (0..3) opens after frame F
     int testRandomizerShopKind = 0;
-    int testChallengeRules = -1;       // --test-challenge HEX: the challenge rules of every game in play (challenge.h)
+    int testChallengeRules = -1;       // --test-challenge HEX[:ID]: the challenge rules of every game in play (challenge.h)
+    int testChallengeFighter = -1;     // ... and Solo battles' chosen fighter (0 X .. 6 Axl)
     std::vector<int> testRandomizerBox;  // --test-randomizer-box F[,F...]: the area's boxes logged, X next to a closed one
     int testRandomizerUi = -1;           // --test-randomizer-ui F: the Extras tab's randomizer section tested after frame F
     std::string testLevelTable;     // --test-level-table FILE: every character's levels 1..150, checked, as text
