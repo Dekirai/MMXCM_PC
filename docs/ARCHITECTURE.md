@@ -3137,8 +3137,12 @@ closed chest, found in the task list by its function (`gimmick.cpp`
 which a new task of the same priority, such as `eventeye`, keeps from the
 item box that had the slot before), two `cube` draws
 turned by 0x2000 (a diamond): a dark rim (scale 2.8, y -130,
-0x181000) and a gold diamond on it (scale 2.0, y -160, red FF, green
-0xA8..0xE6 and blue 0..0x3E over 64 frames, held while paused), both with
+0x181000) and a diamond on it (scale 2.0, y -160) in the colour of the
+chest's crystal, brightened by up to a quarter towards white and back over 64
+frames, held while paused. The crystal is effect 43, whose parts (849 to 852,
+909) pick their pattern by the chest's kind (the first word of its record,
+itembox +40): 0 blue, 1 green, 2 pink, 4 yellow (seen side by side in stage 4
+area 12; 3 is a hidden item). Both have
 the minimap's alpha, blend -17 like the game's cubes (command priority 8,
 drawn last queued first, so the diamond is queued before its rim). The
 marks lie above the game's (depth decides, the camera looks down from

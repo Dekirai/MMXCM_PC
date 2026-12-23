@@ -701,10 +701,13 @@ they are not in this tab, only on the field menu's Extras page More options:
     load recap and the chest markers (both only here and in
     `settings.ini`), rows like the page before. Chest markers
     (`chest_markers` = `on` / `off`, on by default): the field minimap
-    shows every unopened treasure chest of the area as a gold diamond
-    with a dark rim, gently brightening and dimming, gone the moment the
-    chest is opened. The game's own minimap already marks the same chests,
-    as small cyan squares that look like open doors; the markers show no
+    shows every unopened treasure chest of the area as a diamond
+    with a dark rim in the colour of the chest's crystal (blue, green, pink
+    or yellow), gently brightening and dimming, gone the moment the chest
+    is opened. (The randomizer moves the contents, not the chests: there
+    the colour only tells what kind of thing is inside when it keeps the
+    chests' colours.) The game's own minimap already marks the same
+    chests, as small cyan squares that look like open doors; the markers show no
     other chest than those (hidden items stay for the Treasure Radar) and
     appear only where the minimap does (not in battles, cut scenes or
     menus), in every widescreen and HUD placement. Challenges

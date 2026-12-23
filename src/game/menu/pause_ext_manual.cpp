@@ -453,9 +453,9 @@ const PortText kOptChallenges{{"Challenges", "Défis", "Challenges"}, 184};
 const PortText kHelpChallenges{{"New Game first offers challenge rules.", "Nouvelle partie : propose des défis.",
                                 "Neues Spiel bietet zuerst Challenges an."},
                                592};
-const PortText kHelpChests{{"Unopened chests shine gold on the minimap.",
-                            "Mini-carte : les coffres fermés brillent en or.",
-                            "Minikarte: ungeöffnete Truhen leuchten golden."},
+const PortText kHelpChests{{"Minimap: unopened chests in their own colour.",
+                            "Mini-carte : coffres fermés, dans leur couleur.",
+                            "Minikarte: ungeöffnete Truhen in ihrer Farbe."},
                            592};
 
 // auto_battle (off, attack, repeat: btl_auto_manual.cpp); a value between arrows like the enemy info,

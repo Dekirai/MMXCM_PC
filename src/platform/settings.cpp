@@ -863,9 +863,9 @@ const Entry kEntries[] = {
          return s.empty() ? std::string("none") : s;
      }},
     {{"chest_markers", "on",
-      "The field minimap marks each unopened treasure chest of the area with a gold diamond (the game's own "
-      "mark is a small cyan square like an open door's): on or off. Hidden items stay for the GBA Treasure "
-      "Radar. Also on the field menu's Extras page Hints and markers.",
+      "The field minimap marks each unopened treasure chest of the area with a diamond in the chest's "
+      "colour: blue, green, pink or yellow (the game's own mark is a small cyan square like an open door's): on "
+      "or off. Hidden items stay for the GBA Treasure Radar. Also on the field menu's Extras page Hints and markers.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_bool(v, c.chestMarkers); },
      [](const HostConfig& c) { return std::string(c.chestMarkers ? "on" : "off"); }},

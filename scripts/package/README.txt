@@ -459,9 +459,9 @@ shown opens again. The pages, in the book's order:
   under the command window shows the mode or why it paused.
 - Hints and markers: the dispatch notice, the load recap and the chest
   markers (chest_markers=on: every unopened treasure chest of the area
-  shines as a gold diamond on the field minimap and goes once opened; the
-  game itself marks them only with a small cyan square, like an open
-  door; hidden items stay for the Treasure Radar), the same way.
+  shows on the field minimap as a diamond in its colour, blue, green,
+  pink or yellow, and goes once opened; the game itself marks them only
+  with a small cyan square, like an open door; hidden items stay for the Treasure Radar), the same way.
 - Challenges: in a challenge run each rule ON, OFF or Switched off and
   what the run can still earn; A asks "Switch it off for this run?" (A
   yes, X no); X shows the badges (earned with their date, the others

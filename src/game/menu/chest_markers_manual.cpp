@@ -9,9 +9,10 @@
 // no mark: the radar is the game's way to find them.
 //
 // With the setting on, the minimap task (minimap_manual.cpp) calls chest_markers_draw right after
-// disp_minimap_3d, and the same chests get a mark that stands out: a gold diamond with a dark rim (the
-// same "cube" model, turned by 45 degrees and larger, a little above the game's marks), its gold
-// brightening and dimming slowly. So the markers live in the minimap's own window and placement (the
+// disp_minimap_3d, and the same chests get a mark that stands out: a diamond with a dark rim (the same
+// "cube" model, turned by 45 degrees and larger, a little above the game's marks) in the colour of the
+// chest's crystal, brightening and dimming slowly. The crystal's colour is the chest's kind (itembox
+// +40; effect 43 picks its texture by it): 0 blue, 1 green, 2 pink, 4 yellow. So the markers live in the minimap's own window and placement (the
 // right screen edge's tag, the minimap's fade, its zoom) and show only where the game shows its
 // minimap: never in battles, cut scenes or menus.
 //
@@ -44,7 +45,19 @@ constexpr int kMaxMarks = 48;
 
 // A diamond and its rim per chest; the draw commands keep pointers to them until the frame is drawn.
 MATRIX g_mark[kMaxMarks][2];
-int g_tick = 0;  // the gold's brightness cycle (64 frames), held while the game is paused
+int g_tick = 0;  // the brightness cycle (64 frames), held while the game is paused
+
+// The marker of a chest of `kind`: its crystal's colour (stronger than the crystal's own, as the lines
+// over the minimap's window darken it), with `wave` 0..31 brightened by up to a quarter towards white.
+u32 crystal(s32 kind, u32 wave, u32 alpha) {
+    const u32 c = kind == 0 ? 0x2890FFu : kind == 1 ? 0x80FF00u : kind == 2 ? 0xFF38D0u : 0xFFD000u;
+    u32 out = 0;
+    for (int shift = 16; shift >= 0; shift -= 8) {
+        const u32 v = c >> shift & 0xFFu;
+        out = out << 8 | (v + (0xFFu - v) * wave / 124u);
+    }
+    return out << 8 | alpha;
+}
 
 bool in_pool(const task_st* t) {
     const std::uintptr_t a = reinterpret_cast<std::uintptr_t>(t);
@@ -67,7 +80,6 @@ void chest_markers_draw(u8* work) {
     const u32 alpha = static_cast<u32>(at<s16>(work, 8)) & 0xFFu;  // the minimap's fade (0..255)
     if (!g_pauseCount) g_tick = (g_tick + 1) & 63;
     const u32 wave = static_cast<u32>(g_tick < 32 ? g_tick : 63 - g_tick);  // 0..31..0
-    const u32 gold = 0xFF000000u | ((0xA8u + wave * 2u) << 16) | ((wave * 2u) << 8) | alpha;
     const u32 rim = 0x18100000u | alpha;
     const u64 cube = name2id("cube");
     int n = 0;
@@ -80,7 +92,7 @@ void chest_markers_draw(u8* work) {
         place(&g_mark[n][0], 2.8f, x, -130.0f, z);
         place(&g_mark[n][1], 2.0f, x, -160.0f, z);
         // (commands of one priority are drawn last queued first: the diamond goes in before its rim)
-        disp_mdl2(&g_mark[n][1], cube, gold, 3, -17, 0, 0.0f, 0.0f, 0);
+        disp_mdl2(&g_mark[n][1], cube, crystal(t->at<s32>(40), wave, alpha), 3, -17, 0, 0.0f, 0.0f, 0);
         disp_mdl2(&g_mark[n][0], cube, rim, 3, -17, 0, 0.0f, 0.0f, 0);
         ++n;
     }
