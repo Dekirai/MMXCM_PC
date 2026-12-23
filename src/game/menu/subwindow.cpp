@@ -4071,7 +4071,8 @@ LABEL_52:
   }
   disp_sprite2(at<u16>(a1, 28) + a2, a3 + 64, P((gc<u8>(0x80311C98))), 0xFFFFFFFF, 18, 5);
   disp_sprite( at<u16>(a1, 28) + a2 + 8, a3 + 71, (s16)(mem<u32>(v97 + (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58])))) + 542), 0xFFFFFFFF, 17, 4, nullptr);
-  sw_disp_spkazu( P(a1), mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58])) + 786)), at<s16>(a1, 28) + a2 + 114, a3 + 71, 2, -100);
+  sw_disp_spkazu( P(a1), mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58])) + 786)), at<s16>(a1, 28) + a2 + 114, a3 + 71,  // port: level limit (digits)
+                  pl_level_digits(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58])) + 786))), -100);
   if ( a1[52] == 3 )
   {
     if ( v71 <= v51 )
@@ -6138,47 +6139,10 @@ s32 subwin_status_menu(u8* a1) {
     v14 += 2;
   }
   while ( v13 < 4 );
-  v23 = 0;
   v24 = (s8)a1[58];
-  v25 = 0;
   v26 = 53 * mem<u8>(gc<u8>(0x804A3295) + 1 * (v24));
   v27 = mem<s32>(gc<u8>(0x804A2060) + 4 * (v26 + 786));
-  if ( v27 > 0 )
-  {
-    if ( v27 > 8 )
-    {
-      v28 = 0;
-      v29 = (u32)(v27 - 8 + 7) >> 3;
-      do
-      {
-        v25 += 8;
-        v30 = P((gc<u8>(0x803282D8) + 4 * (495 * mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * *((char*)&(&g_frameCount)[1165] + v24 + 1) + 787)) + v28)));
-        v28 += 40;
-        v23 += mem<u32>(v30) + mem<u32>(v30 + (5)) + mem<u32>(v30 + (10)) + mem<u32>(v30 + (15)) + mem<u32>(v30 + (20)) + mem<u32>(v30 + (25)) + mem<u32>(v30 + (30)) + mem<u32>(v30 + (35));
-        --v29;
-      }
-      while ( v29 );
-    }
-    v31 = *((u8*)&(&g_frameCount)[1165] + v24 + 1);
-    v32 = 5 * v25;
-    v33 = P(&(&g_frameCount)[53 * v31]);
-    v34 = mem<s32>(v33 + (786));
-    v35 = v34 - v25;
-    if ( v25 < v34 )
-    {
-      do
-      {
-        v36 = mem<s32>(gc<u8>(0x803282D8) + 4 * (495 * mem<s32>(v33 + (787)) + v32));
-        v32 += 5;
-        v23 += v36;
-        --v35;
-      }
-      while ( v35 );
-    }
-  }
-  v37 = mem<s32>(gc<u8>(0x803282D8) + 4 * (495 * mem<u32>((char*)(gc<u8>(0x804A2CAC)) + v26 * 4) + 5 * v27)) - (mem<s32>(gc<u8>(0x804A2CB0) + 4 * (v26)) - v23);
-  if ( v27 == 99 )
-    v37 = 0;
+  v37 = pl_exp_to_next( mem<s32>(gc<u8>(0x804A2060) + 4 * (v26 + 787)), v27, mem<s32>(gc<u8>(0x804A2CB0) + 4 * (v26)));  // port: level limit
   sw_disp_spkazu(P(a1), v37, at<s16>(a1, 28) + 204, 329, 5, -100);
   v38 = mem<s32>(gc<u8>(0x804A2CB0) + 4 * (53 * mem<u8>(gc<u8>(0x804A3295) + 1 * ((s8)a1[58]))));
   if ( v38 > 9999999 )
@@ -9691,7 +9655,8 @@ s32 subwin_char_data(u8* a1) {
     else
     {
       disp_sprite(at<u16>(a1, 26) + 15, v25 + v14 + 60, 549, 0xFFFFFFFF, 17, 3, nullptr);
-      sw_disp_spkazu( P(a1), mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 786)), at<s16>(a1, 26) + 43, v25 + v14 + 60, 2, -100);
+      sw_disp_spkazu( P(a1), mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 786)), at<s16>(a1, 26) + pl_level_x(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 786)), 43, 38), v25 + v14 + 60,  // port: level limit (digits)
+                      pl_level_digits(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 786))), -100);
     }
     v29 = mem<u8>(reinterpret_cast<u8*>(v22) + 4661);
     v30 = 0;
@@ -9755,82 +9720,9 @@ s32 subwin_char_data(u8* a1) {
       if ( v46 < 10 )
         v44 = -6;
       sw_disp_spkazu( P(a1), v46, at<s16>(a1, 26) + v44 - 37, mem<s16>(gc<u8>(0x8031201A)) + v25 + v14 + 20, 2, v47);
-      v48 = 0;
-      v49 = 0;
-      v50 = 0;
       v51 = P(&(&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661)]);
       v52 = mem<s32>(v51 + (786));
-      v53 = v52 + 1;
-      if ( v52 + 1 > 0 )
-      {
-        if ( v53 > 8 )
-        {
-          v54 = 0;
-          v55 = (u32)v52 >> 3;
-          if ( v52 - 7 > 0 )
-          {
-            do
-            {
-              v50 += 8;
-              v56 = P((gc<u8>(0x803282D8) + 4 * (495 * mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 787)) + v54)));
-              v54 += 40;
-              v48 += mem<u32>(v56) + mem<u32>(v56 + (5)) + mem<u32>(v56 + (10)) + mem<u32>(v56 + (15)) + mem<u32>(v56 + (20)) + mem<u32>(v56 + (25)) + mem<u32>(v56 + (30)) + mem<u32>(v56 + (35));
-              --v55;
-            }
-            while ( v55 );
-          }
-        }
-        v57 = 5 * v50;
-        v58 = v53 - v50;
-        if ( v50 < v53 )
-        {
-          do
-          {
-            ++v50;
-            v59 = mem<s32>(gc<u8>(0x803282D8) + 4 * (495 * mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 787)) + v57));
-            v57 += 5;
-            v48 += v59;
-            --v58;
-          }
-          while ( v58 );
-        }
-      }
-      v60 = 0;
-      if ( v52 > 0 )
-      {
-        if ( v52 > 8 )
-        {
-          v61 = 0;
-          v62 = (u32)(v52 - 8 + 7) >> 3;
-          do
-          {
-            v60 += 8;
-            v63 = P((gc<u8>(0x803282D8) + 4 * (495 * mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 787)) + v61)));
-            v61 += 40;
-            v49 += mem<u32>(v63) + mem<u32>(v63 + (5)) + mem<u32>(v63 + (10)) + mem<u32>(v63 + (15)) + mem<u32>(v63 + (20)) + mem<u32>(v63 + (25)) + mem<u32>(v63 + (30)) + mem<u32>(v63 + (35));
-            --v62;
-          }
-          while ( v62 );
-        }
-        v64 = 5 * v60;
-        v65 = v52 - v60;
-        if ( v60 < v52 )
-        {
-          do
-          {
-            ++v60;
-            v66 = mem<s32>(gc<u8>(0x803282D8) + 4 * (495 * mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * mem<s8>(reinterpret_cast<u8*>(v22) + 4661) + 787)) + v64));
-            v64 += 5;
-            v49 += v66;
-            --v65;
-          }
-          while ( v65 );
-        }
-      }
-      if ( mem<s32>(v51 + (788)) == v49 )
-        v67 = set_loword(v67, 0);
-      else
-        v67 = 160 * (mem<s32>(v51 + (788)) - v49) / mem<s32>(gc<u8>(0x803282D8) + 4 * (495 * mem<s32>(v51 + (787)) + 5 * v52));
+      v67 = pl_exp_gauge(mem<s32>(v51 + (787)), v52, mem<s32>(v51 + (788)));  // port: level limit
       disp_panel( at<u16>(a1, 26) + 117, v25 + v14 + 84, at<u16>(a1, 26) + 117 + v67, v25 + v14 + 88, 0xFFFF00FF, 18, 4);
     }
     else

@@ -824,6 +824,20 @@ const Entry kEntries[] = {
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_bool(v, c.challengeSelect); },
      [](const HostConfig& c) { return std::string(c.challengeSelect ? "on" : "off"); }},
+    {{"ngplus_level_limit", "99",
+      "New Game+: the highest level the characters can reach: 99 (the original's) or 150. Only a running New "
+      "Game+ game has the higher one; a first game and a cleared one end at 99 as ever. A level above 99 needs "
+      "65,535 EXP and gives about as much as one in the middle of the game. EXP a character at level 99 has "
+      "gathered beyond it counts: the levels come with the next battle won. Characters above the limit keep "
+      "their level. Versions up to 0.3.0 and the original game are not made for saves with levels above 99.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         int choice = 0;
+         if (!parse_choice(v, {"99", "150"}, choice)) return false;
+         c.ngplusLevelLimit = choice ? 150 : 99;
+         return true;
+     },
+     [](const HostConfig& c) { return std::string(c.ngplusLevelLimit > 99 ? "150" : "99"); }},
     {{"ngplus_carry", "everything",
       "New Game+: what comes along from the cleared game: everything, levels (levels, EXP and stats with the "
       "Action Trigger levels and the Hyper gauge; everybody starts with the original equipment) or custom (the "

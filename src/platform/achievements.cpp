@@ -36,6 +36,7 @@
 #include "platform/difficulty.h"
 #include "platform/discord_presence.h"
 #include "platform/host.h"
+#include "platform/level_limit.h"
 #include "platform/menu_ui.h"
 #include "platform/mini_json.h"
 #include "platform/overlay.h"
@@ -972,7 +973,7 @@ void story_sample(const Scan& k) {
             const int id = mem<s8>(kPartyList + 1 + static_cast<u32>(i));
             if (id < 0 || id > 6) continue;
             const s32 level = mem<s32>(kStatus + 212u * static_cast<u32>(id));
-            if (level >= 1 && level <= 99 && level > s.bestLevel[id]) {
+            if (level >= 1 && level <= level_limit::kRaised && level > s.bestLevel[id]) {
                 s.bestLevel[id] = level;
                 g_dirty = true;
             }

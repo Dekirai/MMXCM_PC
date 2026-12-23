@@ -775,7 +775,7 @@ void draw_difficulty(HostConfig& c) {
          "damage numbers show it). Applies from the next hit."},
         {"EXP", "##exp", "exp", difficulty::kExp, &c.customExp,
          "The EXP of a won battle in percent of the original: the results screen shows it and the party gets it (the "
-         "game's limits stay: level 99, the most EXP a battle and a character can have)."},
+         "limits stay: level 99 or a New Game+'s level limit, the most EXP a battle and a character can have)."},
         {"Zenny", "##zenny", "zenny", difficulty::kZenny, &c.customZenny,
          "The zenny of a won battle in percent of the original: the results screen shows it and it goes into the purse "
          "(at most 9,999,999 zenny, as in the game)."},

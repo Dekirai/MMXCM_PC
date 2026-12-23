@@ -11,6 +11,7 @@
 #include "platform/challenge.h"
 #include "platform/game_state.h"
 #include "platform/host.h"
+#include "platform/level_limit.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
 
@@ -151,7 +152,7 @@ bool spider_pending() {
     if (in_party(kSpider)) return false;
     const u32 st = kStatusBlocks + kStatusSize * static_cast<u32>(kSpider);
     const s32 level = mem<s32>(st);
-    return level >= 1 && level <= 99 && mem<s32>(st + 4) == kSpider && count() < kPartyMax;  // (else he never joined)
+    return level >= 1 && level <= level_limit::kRaised && mem<s32>(st + 4) == kSpider && count() < kPartyMax;  // (else he never joined)
 }
 
 bool keep_on_join(s32 id) { return g_joining && id == kSpider; }

@@ -7,6 +7,7 @@
 #include "game/be_check.h"
 #include "platform/accessibility.h"
 #include "platform/achievements.h"
+#include "platform/level_limit.h"
 #include "platform/lexicon.h"
 #include "platform/new_game_plus.h"
 #include "platform/randomizer.h"
@@ -2611,6 +2612,7 @@ int main(int argc, char** argv) {
         else if (a == "--pause-extras") optionSwitches.emplace_back("pause_menu_extras", "on");
         else if (a == "--load-recap") optionSwitches.emplace_back("load_recap", "on");
         else if (a == "--challenge") optionSwitches.emplace_back("challenge_select", "on");
+        else if (a == "--ngplus-level-limit") optionSwitches.emplace_back("ngplus_level_limit", next());
         else if (a == "--ngplus-carry") {  // everything, levels, or groups of ngplus_custom ("levels,money")
             const std::string v = next();
             const bool choice = v == "everything" || v == "levels" || v == "custom";
@@ -2736,6 +2738,7 @@ int main(int argc, char** argv) {
             g_config.testSettings = true;
         }
         else if (a == "--randomizer") g_config.testRandomizerFlags = next();
+        else if (a == "--test-level-table") g_config.testLevelTable = next();
         else if (a == "--randomizer-tables") g_config.testRandomizerTables = next();
         else if (a == "--test-randomizer-codes") g_config.testRandomizerCodes = true;
         else if (a == "--test-randomizer-ui") {
@@ -2981,6 +2984,7 @@ int main(int argc, char** argv) {
     ngplus::init();
     randomizer::init();
     cheats::init();
+    if (!g_config.testLevelTable.empty()) level_limit::write_table(g_config.testLevelTable.c_str());
     if (!g_config.interpLog.empty()) picture_log::open(g_config.interpLog);
     perf::init(perfLog.c_str(), perfSample.c_str(), perfFrom, perfTo);
     log_info("starting game (data: %s)", utf8(g_config.gameRoot).c_str());

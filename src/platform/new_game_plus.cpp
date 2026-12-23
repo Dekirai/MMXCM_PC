@@ -62,6 +62,7 @@
 #include "game/sound.h"
 #include "platform/achievements.h"
 #include "platform/host.h"
+#include "platform/level_limit.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
@@ -569,6 +570,22 @@ void draw_extras() {
     if (!atTitle && current_cycle() >= 2) ImGui::Text("This game: New Game+ (cycle %d)", current_cycle());
     ImGui::PopTextWrapPos();
     if (begin_options("ngplus")) {
+        {
+            HostConfig& cfg = host_config();
+            static const char* const limits[] = {"99 (original)", "150"};
+            const char* limitTip =
+                "The highest level the characters can reach in a New Game+. A level above 99 needs 65,535 EXP and "
+                "gives about as much as one in the middle of the game; EXP gathered beyond level 99 counts, the "
+                "levels come with the next battle won. A first game and a cleared one end at level 99 as ever. "
+                "Switched back to 99, nobody loses a level.\n\n"
+                "Saves with levels above 99 are not made for versions up to 0.3.0 and for the original game.";
+            int choice = cfg.ngplusLevelLimit > level_limit::kOriginal ? 1 : 0;
+            row("Level limit", limitTip);
+            if (combo("##nglevellimit", choice, limits, 2, limitTip)) {
+                cfg.ngplusLevelLimit = choice ? level_limit::kRaised : level_limit::kOriginal;
+                settings::changed("ngplus_level_limit");
+            }
+        }
         const char* srcTip = "A memory card save made after the ending (the game's clear data: save when the game "
                              "asks after the credits). It is only read, never changed.";
         row("Cleared game", srcTip);

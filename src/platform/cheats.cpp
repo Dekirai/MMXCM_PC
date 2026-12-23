@@ -6,6 +6,7 @@
 #include "game/memory.h"
 #include "platform/dispatch.h"
 #include "platform/host.h"
+#include "platform/level_limit.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
@@ -40,7 +41,6 @@ constexpr u32 kTankPieces = 0x804A329D; // u8, 4 make a tank
 constexpr u32 kTankEnergy = 0x804A329E; // s16, max 100 x count
 constexpr u32 kWeaponList = 0x804A34B8; // 120 x {u16 id, u8 stock, u8 equipped}
 constexpr int kWeaponSlots = 120;
-constexpr u32 kLevelTable = 0x803282D8; // DOL: + 1980 * id + 20 * level, u32 EXP of that step
 constexpr u32 kWeaponIds = 0x802699F0;  // DOL: the 118 weapon ids of the game's debug routine
 constexpr int kWeaponIdCount = 118;
 constexpr s32 kMaxMoney = 9999999;
@@ -84,16 +84,9 @@ std::string act_heal(int) {
     return "the party's life energy, Hyper Mode and sub tanks are full";
 }
 
-// The EXP character `id` needs to reach `level` (b_check_lv_up: from level L to L+1 the EXP must
-// reach the sum of the table's steps 0..L).
-s32 exp_for_level(int id, int level) {
-    u32 sum = 0;
-    for (int i = 0; i < level; ++i) sum += mem<u32>(kLevelTable + 1980u * static_cast<u32>(id) + 20u * static_cast<u32>(i));
-    return static_cast<s32>(std::min<u32>(sum, static_cast<u32>(kMaxMoney)));
-}
-
 std::string act_level(int choice) {
     const int count = mem<u8>(kParty);
+    const s32 limit = level_limit::now();
     std::string text;
     int raised = 0;
     for (int i = 0; i < count && i < 7; ++i) {
@@ -101,18 +94,20 @@ std::string act_level(int choice) {
         if (id < 0 || id > 6) continue;
         const u32 st = kStatus + kStatusSize * static_cast<u32>(id);
         const s32 level = mem<s32>(st);
-        if (level < 1 || level > 99 || mem<s32>(st + 4) != id) continue;  // (not set up)
-        const int target = choice == 0 ? std::min(99, level + 1) : choice == 1 ? std::min(99, level + 10) : 99;
-        if (target <= level) continue;
-        const s32 need = exp_for_level(id, target);
+        if (level < 1 || level >= limit || mem<s32>(st + 4) != id) continue;  // (not set up, or nothing to gain)
+        const s32 target = choice == 0 ? level + 1 : choice == 1 ? std::min(limit, level + 10) : limit;
+        const s32 need = level_limit::exp_total(id, target);
         if (mem<s32>(st + 8) < need) mem<s32>(st + 8) = need;
         pl_status_set(id);  // (the game's level-up loop: stats, max LE with Force Metals, LE, Hyper)
         const s32 now = mem<s32>(st);
         log_info("cheats: %s level %d -> %d (EXP %d)", kCharacters[id], level, now, static_cast<s32>(mem<s32>(st + 8)));
         if (now > level) ++raised;
     }
-    if (!raised) return "every party member is at level 99 already";
     char buf[64];
+    if (!raised) {
+        std::snprintf(buf, sizeof(buf), "every party member has reached the level limit (%d)", static_cast<int>(limit));
+        return buf;
+    }
     std::snprintf(buf, sizeof(buf), "%d party member%s raised", raised, raised == 1 ? "" : "s");
     return buf;
 }
@@ -251,8 +246,9 @@ const std::vector<Def>& table() {
          {"Heal now"}, {}, act_heal, false, {"heal"}},
         {"level", Group::Party, "Party level",
          "Raises every party member's level, as winning the EXP would: stats grow by the game's own tables, life "
-         "energy and Hyper Mode are refilled. Members who have not joined yet are not changed.",
-         Kind::Action, nullptr, {"+1", "+10", "To 99"}, {}, act_level, true, {"level1", "level10", "level99"}},
+         "energy and Hyper Mode are refilled. Members who have not joined yet are not changed. The limit is level "
+         "99, or 150 in a New Game+ with that level limit.",
+         Kind::Action, nullptr, {"+1", "+10", "To the limit"}, {}, act_level, true, {"level1", "level10", "level99"}},
         {"sub_tanks", Group::Party, "Max sub tanks", "10 sub tanks (the game's maximum), all full.", Kind::Action,
          nullptr, {"Fill up"}, {}, act_sub_tanks, true, {"sub_tanks"}},
         {"sub_tanks_full", Group::Party, "Sub tanks always full",

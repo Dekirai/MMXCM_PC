@@ -789,7 +789,6 @@ s32 pl_status_set(s32 a1) {
   v2 = P((gc<u8>(0x804A2CA8) + 4 * (53 * a1)));
   v3 = P((s32*)((char*)(gc<u8>(0x804A2CB8)) + 212 * a1));
   v4 = P((s16*)((char*)(gc<u8>(0x804A2D6E)) + 212 * a1));
-  v33 = P((gc<u8>(0x803282D8) + 4 * (495 * a1)));
   v5 = P((s32*)((char*)(gc<u8>(0x804A2CBC)) + 212 * a1));
   v6 = P((s32*)((char*)(gc<u8>(0x804A2CB4)) + 212 * a1));
   v32 = P((s16*)((char*)(gc<u8>(0x804A2D68)) + 212 * a1));
@@ -810,7 +809,7 @@ s32 pl_status_set(s32 a1) {
     if ( result != 1 )
       break;
     v16 = mem<s32>(v2) + 1;
-    v17 = P((s16*)(v33 + (5 * mem<s32>(v2))));
+    v17 = pl_level_row(a1, mem<s32>(v2));  // port: level limit
     if ( !a1 && mem<s32>(v2) == 29 )
       check_target_data(30);
     mem<s32>(v3) += mem<s16>(v17 + (2));
@@ -884,7 +883,7 @@ s32 pl_lvup(s32 a1, s32 a2) {
     bool v23 = 0;
     s32 result = 0;
 
-  v4 = P((s16*)(gc<u8>(0x803282D8) + 4 * (495 * a1 - 5 + 5 * a2)));
+  v4 = pl_level_row(a1, a2 - 1);  // port: level limit
   if ( !a1 && a2 == 30 )
     check_target_data(30);
   v5 = 53 * a1;

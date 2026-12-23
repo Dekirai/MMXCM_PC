@@ -414,13 +414,13 @@ LABEL_37:
           }
         }
         disp_sprite(564, 158, 109, 0xFFFFFFFF, 18, 4, nullptr);
-        disp_sprite(538, 188, 549, 0xFFFFFFFF, 18, 4, nullptr);
+        disp_sprite(pl_level_x(mem<u32>(v8 + 40 * t->at<u32>(188) + 9836), 538, 525), 188, 549, 0xFFFFFFFF, 18, 4, nullptr);  // port: level limit (digits)
         disp_mes(374, 180, mem<u64>(&t->at<u8>(176)), 306, 0, 255, 4);
         sprintf(P(v84), P((const char *)mem<u32>(gc<u8>(0x803124FC))), P(mem<u32>(v8 + 40 * t->at<u32>(188) + 9836)));
         v66 = strlen(P(v84));
         v67 = P(v84);
         v68 = 0;
-        v69 = 576;
+        v69 = pl_level_x(mem<u32>(v8 + 40 * t->at<u32>(188) + 9836), 576, 563);  // port: level limit (digits)
         while ( v68 < v66 )
         {
           if ( *v67 >= 48 && *v67 <= 57 )

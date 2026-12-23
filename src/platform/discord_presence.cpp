@@ -24,6 +24,7 @@
 #include "platform/discord_rpc.h"
 #include "platform/game_text.h"
 #include "platform/host.h"
+#include "platform/level_limit.h"
 #include "platform/randomizer.h"
 
 #include <bit>
@@ -214,7 +215,7 @@ std::string party_text(const std::vector<Member>& party) {
     std::string names;
     for (size_t i = 0; i < party.size() && i < 3; ++i) names = join(names, kCharacters[party[i].id], ", ");
     const int level = party[0].level;
-    return level >= 1 && level <= 99 ? join("Lv. " + std::to_string(level), names) : names;
+    return level >= 1 && level <= level_limit::kRaised ? join("Lv. " + std::to_string(level), names) : names;
 }
 
 // ---------------------------------------------------------------- the presence

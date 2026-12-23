@@ -127,6 +127,8 @@ struct HostConfig {
     // The Challenges window after the title's New Game (game.cpp, platform/challenge.h); off in automated
     // runs but --challenge.
     bool challengeSelect = true;
+    // New Game+: the highest level characters can gain in one, 99 (the original's) or 150 (level_limit.h).
+    int ngplusLevelLimit = 99;
     // New Game+ (new_game_plus.h): what comes along from the cleared game, chosen in that window: 0
     // everything, 1 the levels only, 2 the groups of ngplusCustom (a bit per ngplus::CarryGroup).
     int ngplusCarry = 0;
@@ -340,6 +342,7 @@ struct HostConfig {
     int testChallengeRules = -1;       // --test-challenge HEX: the challenge rules of every game in play (challenge.h)
     std::vector<int> testRandomizerBox;  // --test-randomizer-box F[,F...]: the area's boxes logged, X next to a closed one
     int testRandomizerUi = -1;           // --test-randomizer-ui F: the Extras tab's randomizer section tested after frame F
+    std::string testLevelTable;     // --test-level-table FILE: every character's levels 1..150, checked, as text
     int testNgPlus = -1;            // --test-ngplus F[:SLOT]: New Game+ from memory card slot SLOT (1..8)
     int testNgPlusSlot = 0;         // ... after frame F, once the title screen waits (0-based here)
     // --test-ngplus-join F:ID[,F:ID...]: pl_add(ID) between two frames after frame F (a character

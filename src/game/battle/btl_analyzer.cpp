@@ -289,7 +289,7 @@ s32 b_ana_resut_win_disp(u8* a1) {
   at<u16>(a1, 42) = P(v3);
   v9 = at<s16>(a1, 42);
   v10 = at<s16>(a1, 44);
-  b_disp_menu_num(v9 + 40, v10 + 13, 2, P(mem<u32>(v7 + 324)), 0xFFFFFFFF, 18, 5);
+  b_disp_menu_num(v9 + pl_level_x(mem<u32>(v7 + 324), 40, 34), v10 + 13, pl_level_digits(mem<u32>(v7 + 324)), P(mem<u32>(v7 + 324)), 0xFFFFFFFF, 18, 5);  // port: level limit
   disp_dic(v9 + 123, v10 + 9, 10, P(mem<u32>(v7 + 43016) + 23), 0, 255, 5);
   v11 = name2id("battle");
   disp_mes(v9 + 16, v10 + 38, v11, 157, 0, 255, 5);

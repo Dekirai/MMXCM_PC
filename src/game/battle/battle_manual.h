@@ -66,6 +66,16 @@ struct PartyResults {                 // battle_result: while it lives the party
     PartyResults& operator=(const PartyResults&) = delete;
 };
 
+// btl_level_manual.cpp: the level limit of a New Game+ and the level table above 99
+// (platform/level_limit.h); fixups.py inserts the calls into everything that reads the table
+bool pl_level_max(s32 level);                         // nothing more to gain at this level
+s16* pl_level_row(s32 id, s32 level);                 // the table's step from `level` to the next one
+s32 pl_exp_total(s32 id, s32 level);                  // the EXP at which `level` is reached
+s32 pl_exp_to_next(s32 id, s32 level, s32 exp);       // status page: the EXP missing to the next level
+s32 pl_exp_gauge(s32 id, s32 level, s32 exp);         // field menu: the EXP gauge, 0..160
+s32 pl_level_digits(s32 level);                       // digits to draw: 2, from level 100 on 3
+s32 pl_level_x(s32 level, s32 two, s32 three);        // where they start
+
 // btl_randomizer_manual.cpp: the randomizer (platform/randomizer.h); fixups.py inserts the call into
 // set_load_data (memcard.cpp)
 void randomizer_loaded(const u8* master);  // set_load_data: the master work area just loaded

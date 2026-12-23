@@ -40,44 +40,9 @@ s32 b_check_lv_up(s32 a1) {
     u32 v10 = 0;
 
   v1 = mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a1 + 786));
-  if ( v1 == 99 )
+  if ( pl_level_max(v1) )  // port: level limit
     return 0;
-  v3 = 0;
-  v4 = 0;
-  if ( (s32)(v1 + 1) > 0 )
-  {
-    if ( (s32)(v1 + 1) > 8 )
-    {
-      v5 = P((gc<u8>(0x803282D8) + 4 * (495 * a1)));
-      v6 = v1 >> 3;
-      if ( (s32)(v1 - 7) > 0 )
-      {
-        do
-        {
-          v4 += 8;
-          v7 = mem<u32>(v5 + (35));
-          v8 = v3 + mem<u32>(v5) + mem<u32>(v5 + (5)) + mem<u32>(v5 + (10)) + mem<u32>(v5 + (15)) + mem<u32>(v5 + (20)) + mem<u32>(v5 + (25)) + mem<u32>(v5 + (30));
-          v5 += 40;
-          v3 = v8 + v7;
-          --v6;
-        }
-        while ( v6 );
-      }
-    }
-    v9 = P((gc<u8>(0x803282D8) + 4 * (495 * a1 + 5 * v4)));
-    v10 = v1 + 1 - v4;
-    if ( v4 < (s32)(v1 + 1) )
-    {
-      do
-      {
-        v3 += mem<u32>(v9);
-        v9 += 5;
-        --v10;
-      }
-      while ( v10 );
-    }
-  }
-  return (v3 >> 31) + (mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a1 + 788)) >= v3) + (mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a1 + 788)) >> 31);
+  return mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * a1 + 788)) >= pl_exp_total(a1, v1 + 1);
 }
 
 // 8011E538 disp_result_window__FP18BATTLE_RESULT_WORK
@@ -456,7 +421,7 @@ LABEL_99:
       disp_sprite2(v8, v51, P((gc<u8>(0x803351E0))), 0xFFFFFFFF, 18, 5);
     v59 = P(&a1[4 * v58]);
     v60 = P((char*)make_str("%2d", at<u32>(v59, 124)));
-    v61 = v8 + 43;
+    v61 = v8 + pl_level_x(at<u32>(v59, 124), 43, 39);  // port: level limit (digits)
     if ( v60 )
     {
       while ( 1 )
@@ -531,7 +496,7 @@ LABEL_99:
     else
       disp_sprite(v8 + v6, v53, v58 + 88, 0xFFFFFFFF, 18, 4, nullptr);
     v69 = at<u32>(a1, 228);
-    v70 = mem<s32>(gc<u8>(0x803282D8) + 4 * (495 * v58 + 5 * at<u32>(v59, 124)));
+    v70 = mem<s32>(pl_level_row(v58, at<u32>(v59, 124)));  // port: level limit
     v71 = at<u32>(v59, 96) - v70;
     v72 = v70 ^ 0x80000000;
     v73 = (s32)(f32)((f32)v49 * (f32)((f32)(at<f32>(v59, 68) - (f32)((f64)(s32)(v71))) / (f32)((f64)(s32)((v72) ^ 0x80000000))));
@@ -543,6 +508,8 @@ LABEL_99:
     }
     if ( (s16)v73 > 160 )
       v73 = set_loword(v73, 160);
+    if ( pl_level_max(at<u32>(v59, 124)) )  // port: level limit
+      v73 = 0;
     disp_panel(v8 + 117, v55, v8 + 117 + v73, v54, 0xFFFF00FF, 18, 4);
     v74 = at<u32>(v59, 272);
     if ( v74 != -1 )
@@ -816,19 +783,11 @@ void battle_result(task_st* t) {
           v19 = P(&(&g_frameCount)[53 * v18]);
           v20 = P(&v5[4 * v18]);
           v129 = mem<s32>(v19 + (788)) ^ 0x80000000;
-          v21 = P((gc<u8>(0x803282D8) + 4 * (495 * v18)));
           at<f32>(v20, 68) = (f64)(s32)(((u32)(s64)(v129)) ^ 0x80000000);
           at<u32>(v20, 124) = P(mem<s32>(v19 + (786)));
           at<u32>(v20, 152) = P(mem<s32>(v19 + (789)));
           at<u32>(v20, 180) = P(mem<s32>(v19 + (791)));
-          at<u32>(v20, 96) = 0;
-          while ( v17 < (s32)(at<u32>(v20, 124) + 1) )
-          {
-            ++v17;
-            v22 = at<u32>(v20, 96) + mem<u32>(v21);
-            v21 += 5;
-            at<u32>(v20, 96) = P(v22);
-          }
+          at<u32>(v20, 96) = P(pl_exp_total(v18, at<u32>(v20, 124) + 1));  // port: level limit
           v15 = P((s32*)((char*)v15 + 1));
           ++v16;
         }
@@ -874,50 +833,7 @@ void battle_result(task_st* t) {
           while ( 1 )
           {
             v40 = mem<s32>(v39);
-            if ( mem<s32>(v39) == 99 )
-            {
-              v41 = 0;
-            }
-            else
-            {
-              v42 = 0;
-              v43 = 0;
-              if ( (s32)(v40 + 1) > 0 )
-              {
-                if ( (s32)(v40 + 1) > 8 )
-                {
-                  v44 = P((gc<u8>(0x803282D8) + 4 * (495 * v37)));
-                  v45 = v40 >> 3;
-                  if ( (s32)(v40 - 7) > 0 )
-                  {
-                    do
-                    {
-                      v43 += 8;
-                      v46 = mem<u32>(v44 + (35));
-                      v47 = v42 + mem<u32>(v44) + mem<u32>(v44 + (5)) + mem<u32>(v44 + (10)) + mem<u32>(v44 + (15)) + mem<u32>(v44 + (20)) + mem<u32>(v44 + (25)) + mem<u32>(v44 + (30));
-                      v44 += 40;
-                      v42 = v47 + v46;
-                      --v45;
-                    }
-                    while ( v45 );
-                  }
-                }
-                v48 = P((gc<u8>(0x803282D8) + 4 * (495 * v37 + 5 * v43)));
-                v49 = v40 + 1 - v43;
-                if ( v43 < (s32)(v40 + 1) )
-                {
-                  do
-                  {
-                    ++v43;
-                    v42 += mem<u32>(v48);
-                    v48 += 5;
-                    --v49;
-                  }
-                  while ( v49 );
-                }
-              }
-              v41 = mem<s32>(v38) >= v42;
-            }
+            v41 = !pl_level_max(v40) && mem<s32>(v38) >= pl_exp_total(v37, v40 + 1);  // port: level limit
             if ( !v41 )
               break;
             pl_lvup(v37, v40 + 1);
@@ -1086,75 +1002,20 @@ void battle_result(task_st* t) {
             v137 = mem<s32>(v77) ^ 0x80000000;
             at<f32>(v76, 68) = (f64)(s32)(((u32)(s64)(v137)) ^ 0x80000000);
           }
-          v78 = P((gc<u8>(0x803282D8) + 4 * (495 * v74)));
           while ( 1 )
           {
             v84 = at<u32>(v76, 124);
-            if ( v84 == 99 )
-            {
-              v85 = 0;
-            }
-            else
-            {
-              v86 = 0;
-              v87 = 0;
-              if ( (s32)(v84 + 1) > 0 )
-              {
-                if ( (s32)(v84 + 1) > 8 )
-                {
-                  v88 = P(v78);
-                  v89 = v84 >> 3;
-                  if ( (s32)(v84 - 7) > 0 )
-                  {
-                    do
-                    {
-                      v87 += 8;
-                      v90 = mem<u32>(v88 + (35));
-                      v91 = v86 + mem<u32>(v88) + mem<u32>(v88 + (5)) + mem<u32>(v88 + (10)) + mem<u32>(v88 + (15)) + mem<u32>(v88 + (20)) + mem<u32>(v88 + (25)) + mem<u32>(v88 + (30));
-                      v88 += 40;
-                      v86 = v91 + v90;
-                      --v89;
-                    }
-                    while ( v89 );
-                  }
-                }
-                v92 = P((v78 + (5 * v87)));
-                v93 = v84 + 1 - v87;
-                if ( v87 < (s32)(v84 + 1) )
-                {
-                  do
-                  {
-                    ++v87;
-                    v86 += mem<u32>(v92);
-                    v92 += 5;
-                    --v93;
-                  }
-                  while ( v93 );
-                }
-              }
-              v85 = (s32)at<f32>(v76, 68) >= v86;
-            }
+            v85 = !pl_level_max(v84) && (s32)at<f32>(v76, 68) >= pl_exp_total(v74, v84 + 1);  // port: level limit
             if ( !v85 )
               break;
             v79 = at<u32>(v76, 124) + 1;
             at<u32>(v76, 124) = P(v79);
-            if ( v79 > 99 )
-              at<u32>(v76, 124) = 99;
-            v80 = at<u32>(v76, 180) + shiword(P(mem<u32>(v78 + (5 * at<u32>(v76, 124) - 4))));
+            v80 = at<u32>(v76, 180) + mem<s16>(pl_level_row(v74, v84) + 2);  // port: level limit
             at<u32>(v76, 180) = P(v80);
             if ( v80 > 9999 )
               at<u32>(v76, 180) = 9999;
-            v81 = 0;
-            v82 = P(v78);
             at<u32>(v76, 152) = P(at<u32>(v76, 180));
-            at<u32>(v76, 96) = 0;
-            while ( v81 < (s32)(at<u32>(v76, 124) + 1) )
-            {
-              ++v81;
-              v83 = at<u32>(v76, 96) + mem<u32>(v82);
-              v82 += 5;
-              at<u32>(v76, 96) = P(v83);
-            }
+            at<u32>(v76, 96) = P(pl_exp_total(v74, v79 + 1));  // port: level limit
             if ( at<u32>(v76, 272) == -1 )
               at<u32>(v76, 272) = 0;
             else
@@ -1247,24 +1108,14 @@ void battle_result(task_st* t) {
         for ( m = 0; m < mem<u8>(gc<u8>(0x804A3294)); ++m )
         {
           v103 = mem<u8>(reinterpret_cast<u8*>(v100) + 4661);
-          v104 = 0;
           v105 = P(&(&g_frameCount)[53 * v103]);
           v106 = P(&v5[4 * v103]);
-          v107 = P((gc<u8>(0x804A2CA8) + 4 * (53 * v103)));
           at<u32>(v106, 124) = P(mem<s32>(v105 + (786)));
-          v108 = P((gc<u8>(0x803282D8) + 4 * (495 * v103)));
           at<u32>(v106, 152) = P(mem<s32>(v105 + (789)));
           at<u32>(v106, 180) = P(mem<s32>(v105 + (791)));
           v138 = mem<s32>(v105 + (788)) ^ 0x80000000;
           at<f32>(v106, 68) = (f64)(s32)(((u32)(s64)(v138)) ^ 0x80000000);
-          at<u32>(v106, 96) = 0;
-          while ( v104 < mem<s32>(v107) + 1 )
-          {
-            ++v104;
-            v109 = at<u32>(v106, 96) + mem<u32>(v108);
-            v108 += 5;
-            at<u32>(v106, 96) = P(v109);
-          }
+          at<u32>(v106, 96) = P(pl_exp_total(v103, at<u32>(v106, 124) + 1));  // port: level limit
           v100 = P((s32*)((char*)v100 + 1));
         }
         ++t->at<u8>(25);
