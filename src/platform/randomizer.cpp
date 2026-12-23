@@ -2563,8 +2563,6 @@ bool force_metals_differ(const u8* master) {
 
 s32 start_weapon(s32 id) { return id >= 0 && id < 7 ? g_gear[static_cast<size_t>(id)].weapon : 0; }
 
-s32 return_weapon() { return g_gear[7].weapon; }
-
 namespace {
 
 // How many of a thing (0x10000 | id, 0x20000 | id) are there: in the stock, and unless `stockOnly` worn.

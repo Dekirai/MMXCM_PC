@@ -14,9 +14,9 @@
 // characters keep what sets them apart, and at 150 everybody stays below the game's limits (life 9999,
 // power, armor and shield 999, speed 200).
 //
-// Each costs 15,000 EXP, about what the step to level 37 does: 45 average random battles of the final
-// chapter with seven members. (The 65,535 of the steps before level 99 are 197 battles; the original's
-// steps cost 30 to 80 at the levels its chapters are made for.)
+// Each costs 65,535 EXP, what every step of the original costs from level 50 on. It is meant for the
+// stronger enemies of a New Game+ (ngplus_enemies.h), whose EXP grows with their level: about 15 to
+// 20 random battles a level from cycle 5 on. The original's enemies give a level in about 200 battles.
 //
 // The limit only ends the gaining: a character above it (the option switched off later, a cleared game)
 // keeps level, EXP and stats. EXP goes on counting at the limit, as in the original at 99, so with a

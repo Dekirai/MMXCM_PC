@@ -850,7 +850,9 @@ const Entry kEntries[] = {
     {{"ngplus_level_limit", "99",
       "New Game+: the highest level the characters can reach: 99 (the original's) or 150. A running New Game+ "
       "game has the higher one, after its ending only if a character is above level 99; a first game ends at 99 "
-      "as ever. A level above 99 needs 15,000 EXP and gives about as much as one in the middle of the game. EXP "
+      "as ever. A level above 99 needs 65,535 EXP, like every one from level 50 on, and gives about as much as "
+      "one in the middle of the game. With 150 the enemies of ngplus_enemies grow up to level 150 too, give more "
+      "EXP and are weaker against fewer than three fighters; without them a level takes about 200 battles. EXP "
       "a character at level 99 has gathered beyond it counts: the levels come with the next battle won or when "
       "the character joins. Characters above the limit keep their level. Versions up to 0.3.0 and the original "
       "game are not made for saves with levels above 99. Also on the field menu's Extras page More options "
@@ -865,7 +867,7 @@ const Entry kEntries[] = {
      [](const HostConfig& c) { return std::string(c.ngplusLevelLimit > 99 ? "150" : "99"); }},
     {{"ngplus_carry", "everything",
       "New Game+: what comes along from the cleared game: everything, levels (levels, EXP and stats with the "
-      "Action Trigger levels and the Hyper gauge; everybody starts with the original equipment) or custom (the "
+      "Action Trigger levels and the Hyper gauge; everybody starts with the equipment of a new game) or custom (the "
       "groups of ngplus_custom). The window that opens before a New Game+ starts (challenge_select) asks for it "
       "and keeps the last choice here. The count of cleared games always comes along.",
       Apply::Live, true},
@@ -903,8 +905,9 @@ const Entry kEntries[] = {
      }},
     {{"ngplus_enemies", "off",
       "New Game+: how strong the enemies are: off (the original ones), cycle (every New Game+ makes them "
-      "stronger: from level 40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on) or level (they keep up with "
-      "the level of the party that fights). Stronger enemies give more EXP and zenny. Only a running New Game+ "
+      "stronger: from level 40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on, with ngplus_level_limit=150 "
+      "115, 130 and 150 in cycles 7 to 9) or level (they keep up with the level of the party that fights). "
+      "Stronger enemies give more EXP and zenny. Only a running New Game+ "
       "game has it, from the next battle on; a first game, a cleared one and the boss rush keep the original "
       "enemies. Asked for in the window that opens before a New Game+ starts, and on the field menu's Extras page "
       "More options during one.",

@@ -23,7 +23,7 @@ namespace {
 constexpr u32 kTable = 0x803282D8u;  // 99 rows of 20 bytes per character
 constexpr u32 kRowSize = 20, kCharacterSize = kRowSize * static_cast<u32>(kOriginal);
 constexpr int kCharacters = 7;
-constexpr u32 kStepExp = 15000;  // of a step above level 99
+constexpr u32 kStepExp = 65535;  // of a step above level 99, as of the original's from level 50 on
 constexpr int kLife = 2, kPower = 4, kArmor = 5, kShield = 6, kSpeed = 7, kErosion = 9;  // s16 indices of a row
 constexpr u32 kStatus = 0x804A2CA8u, kStatusSize = 212;  // a status block per character: +0 level, +4 id, +8 EXP
 constexpr s16 kClearedFlag = 1926;                       // s_result: set at the ending

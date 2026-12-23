@@ -335,7 +335,7 @@ starts (see Challenge runs) has a line "Carry over" with Everything, Levels
 only and Custom (Left/Right; A opens the page with the groups Levels and
 stats, Equipment, Items and Sub Tanks, Money and Data library, each ON or
 OFF). Without Equipment everybody, also who joins later, starts with the
-original weapons and Force Metals; with Equipment but without Levels, Force
+equipment of a new game; with Equipment but without Levels, Force
 Metals too strong for the starting levels wait in the stock. The last choice
 is remembered (ngplus_carry and ngplus_custom in settings.ini).
 The window's second line, "Enemies", makes the enemies of a New Game+
@@ -348,10 +348,17 @@ there. Raised enemies have more life energy, hit harder and give more EXP
 and zenny; no enemy gets weaker than it was. You can change it at any time
 on the Extras page More options ("NG+ enemies", from the next battle on;
 ngplus_enemies in settings.ini). The Difficulty options count on top.
+The enemies stop at level 99, or at 150 with the level limit at 150 (next
+paragraph; by cycle 115, 130 and 150 follow in cycles 7 to 9, regular enemies
+at most at your fighters' level). Then they also give much more EXP, so that
+a party gains about 5 to 10 levels in the first cycles and 10 to 20 in later
+ones, and fewer than three fighters meet weaker ones.
 Level limit (the Extras page More options while a New Game+ runs, and F1,
 Extras, New Game+; ngplus_level_limit in settings.ini): 99 as in the original (the default), or 150 while a New Game+ runs, and after its
-ending if a character is above level 99. A level above 99 needs 15,000 EXP
-and gives about as much as one in the middle of the game; EXP gathered
+ending if a character is above level 99. A level above 99 needs 65,535 EXP
+like every one from level 50 on and gives about as much as one in the middle
+of the game. It is meant to go with stronger enemies (above): the original
+ones give one level in about 200 battles. EXP gathered
 beyond level 99 counts, the levels come with the next battle won or when the
 character joins. Switched back to 99 nobody loses a level. Saves with levels
 above 99 are not made for versions up to 0.3.0 and for the original game: the

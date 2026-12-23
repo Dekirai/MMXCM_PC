@@ -197,13 +197,10 @@ bool keeps_member(s32 id) {
 
 void rejoins(s32 code) {
     constexpr s32 kZero = 1;
-    if ((code != 17 && code != 33) || challenge::chosen_fighter() != kZero || !in_party(kZero)) return;
+    // (the story calls 17 once, behind flag 931, and there pl_add gives the equipment; the later 33 gives none. What is
+    // in the stock says nothing: a New Game+ can bring the same weapon along)
+    if (code != 17 || challenge::chosen_fighter() != kZero || !in_party(kZero)) return;
     const s32 weapon = mem<s16>(kZeroReturn + 184);  // (another one with the randomizer's starting equipment)
-    const s32 original = randomizer::return_weapon();
-    for (int i = 0; i < kWeaponSlots; ++i) {  // (both codes are called: once is enough; the original exists nowhere else)
-        const u32 e = kWeaponList + 4u * static_cast<u32>(i);
-        if (mem<u8>(e + 2) + mem<u8>(e + 3) && mem<u16>(e) == original) return;
-    }
     item_add(weapon | 0x10000);
     for (u32 k = 0; k < 2; ++k)
         if (const s16 sub = mem<s16>(kZeroReturn + 186 + 2 * k); sub >= 0) item_add(sub | 0x30000);

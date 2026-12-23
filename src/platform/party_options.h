@@ -65,7 +65,7 @@ bool spider_kept();
 bool keep_on_join(s32 id);
 // pl_del: the chosen fighter of a Solo battles run stays in the party.
 bool keeps_member(s32 id);
-// pl_add for a member who is in the list already: `code` as the story gives it (17 and 33: Zero's return).
+// pl_add for a member who is in the list already: `code` as the story gives it (17: Zero's return, with equipment).
 void rejoins(s32 code);
 // pl_add, before pl_status_set works out the level: the chosen fighter starts with this EXP.
 void joining(s32 id);

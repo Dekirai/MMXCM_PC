@@ -492,7 +492,8 @@ ngplus_enemies::Stats raised_now(int id) {
     fight_values(id, own, boss);
     for (const auto& c : kCalledBy)
         if (c[0] == id && fight_values(c[1], by, byBoss))
-            return ngplus_enemies::grow(id, own, boss, by.level, ngplus_enemies::raised(c[1], by, byBoss).level);
+            return ngplus_enemies::grow(id, own, boss, by.level, ngplus_enemies::raised(c[1], by, byBoss).level,
+                                        ngplus_enemies::game());
     return ngplus_enemies::raised(id, own, boss);
 }
 

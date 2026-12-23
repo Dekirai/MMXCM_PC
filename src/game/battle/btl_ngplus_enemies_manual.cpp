@@ -15,7 +15,6 @@
 #include "common/log.h"
 #include "game/memory.h"
 #include "platform/lexicon.h"
-#include "platform/new_game_plus.h"
 #include "platform/ngplus_enemies.h"
 
 namespace {
@@ -50,12 +49,13 @@ void ngplus_enemy_setup(u32 unit) {
     own.base = mem<s32>(unit + kBase);
     own.guard = mem<s32>(unit + kGuard);
     own.zenny = mem<s32>(unit + kZenny);
+    const ngplus_enemies::Game game = ngplus_enemies::game();
     ngplus_enemies::Stats to;
     lexicon::Loot by;
     if (caller >= 0 && unit_of(caller) != unit && lexicon::loot(mem<s16>(unit_of(caller) + 2), by)) {
         // an enemy called into the battle is raised by as much as the one that called it (a boss' bits
         // and missiles stay the small fry they are beside it)
-        to = ngplus_enemies::grow(id, own, info.boss, by.level, mem<s32>(unit_of(caller) + kLevel));
+        to = ngplus_enemies::grow(id, own, info.boss, by.level, mem<s32>(unit_of(caller) + kLevel), game);
     } else {
         to = ngplus_enemies::raised(id, own, info.boss);
     }
@@ -70,9 +70,9 @@ void ngplus_enemy_setup(u32 unit) {
     mem<s32>(unit + kBase) = to.base;
     mem<s32>(unit + kGuard) = to.guard;
     mem<s32>(unit + kZenny) = to.zenny;
-    log_info("new game+: enemies by %s (cycle %d, party level %d): enemy %d (unit %u) level %d -> %d, life energy %d -> %d, "
+    log_info("new game+: enemies by %s (cycle %d, party level %d, fighters %d, limit %d): enemy %d (unit %u) level %d -> %d, life energy %d -> %d, "
              "power %d -> %d, armor %d -> %d, shield %d -> %d, base damage %d -> %d, EXP %d -> %d, zenny %d -> %d",
-             ngplus_enemies::mode_name(ngplus_enemies::mode()), ngplus::current_cycle(), ngplus_enemies::party_level(), id,
+             ngplus_enemies::mode_name(ngplus_enemies::mode()), game.cycle, game.party, game.fighters, game.limit, id,
              (unit - unit_of(0)) / kUnitSize, own.level, to.level, own.life, to.life, own.power, to.power, own.armor,
              to.armor, own.shield, to.shield, own.base, to.base, own.exp, to.exp, own.zenny, to.zenny);
 }

@@ -1911,13 +1911,13 @@ Massimo's own steps are small enough to avoid it), speed and erosion of the
 steps to levels 80..99 (speed decides the turn order and is capped at 200).
 `--test-level-table FILE` writes all of it with the checks.
 
-EXP: 15,000 a step, about the step to level 37 (14,812 to 17,510). Seven
-members of one level get 14 % each of a battle's EXP, an average random battle
-of the final chapter holds 2328, so that is 45 battles; the original's steps
-cost about 30 to 80 at the level its chapters are made for (the regular
-enemies' + 5). Its last steps, 65,535 each from level 55 on, take 197. The steps
-up to level 99 stay the original's. Level 150 takes 4.54 to 4.62 million EXP of
-the 9,999,999 a character can hold.
+EXP: 65,535 a step, as every step of the original from level 50 (Axl: about 55)
+on. Seven members of one level get 14 % each of a battle's EXP and an average
+random battle of the final chapter holds 2328, so with the original's enemies a
+step takes 197 battles; the limit is meant for the raised ones (Stronger
+enemies, below), with which it takes about 20. The steps up to level 99 stay the
+original's, and none gets cheaper above it. Level 150 takes 7.11 to 7.20 million
+EXP of the 9,999,999 a character can hold.
 
 EXP counts on at the limit, as at 99 in the original. So the first battle won
 with a higher limit (or `pl_add`, for a character who joins, and the cheat's +1:
@@ -1997,7 +1997,7 @@ table, regular enemies (63, levels 2..40) and story bosses (16, levels
 | regular | e 1.42 | e 0.96 | e 1.26 | 11.9 L^0.63 | 3.7 L^0.86 | 4.9 L^0.74 |
 | boss | e 1.56 | e 1.24 | e 1.49 | 6.8 L^0.73 | 6.2 L^0.59 | 2.2 L^0.87 |
 
-`grow(id, own, boss, from, to)` multiplies the first three by
+`grow(id, own, boss, from, to, game)` multiplies the first three by
 `(to / from)^e` and adds the difference of the curve to the other three, so
 an enemy keeps what sets it apart from its level. The table has no regular
 enemy above level 40 and a character gains about a fifth as much per level
@@ -2009,15 +2009,17 @@ to 10,057 at level 40, not to 15,830. The game's own
 EXP and zenny grow by e 2.10 and 1.76; the option uses the life energy's
 factor for both, so a raised enemy pays per point of life energy what the
 original did, on average less than the game's own enemies of its new level.
-Limits: level 99 (two digits in the analyzer), stats 999 (`b_get_power` and
-its kind cap there), life energy 999,999, zenny 65,535 an enemy.
+Limits: the characters' own level limit (`level_limit::now()`: 99 or 150),
+stats 999 (`b_get_power` and its kind cap there), life energy 999,999, zenny
+65,535 an enemy.
 
 `target_level`: by the party's level, a regular enemy goes to the average
 of the first three of the party list less 5, a boss to a third above it, 15
 levels at most (the distances of the original chapters: Spider 8 for X at
 about 5, later bosses about 15 above the party). By cycle, to the root of
 the own level squared plus the step squared (40, 55, 70, 85, 99 for cycles
-2..6), a boss to at least the step + 15. A weak party limits that: up to
+2..6, with the limit at 150 also 115, 130, 150 for 7..9), a boss to at least
+the step + 15. A weak party limits that: up to
 level 20 to what the party's level gives, then to half a level more for each
 of its levels (at 50: regular enemies 60, bosses 80, which cycle 2 does not
 reach). Damage is a threshold, so at low levels one level too many decides a
@@ -2044,16 +2046,72 @@ more (Great Redips' first form, whose battle ends by itself) and for enemy
 | chapter 10 | 2328 | 3358 | 3963 | 4672 | 5465 | 5844 |
 | all ten, factor | 1 | 2.3 | 2.8 | 3.4 | 4.0 | 4.5 |
 
-(Zenny: 2.7, 3.3, 4.0, 4.8 and 5.4 times.)
+(Zenny: 2.7, 3.3, 4.0, 4.8 and 5.4 times. This is the limit of 99.)
+
+With the level limit at 150 the steps above level 99 are 115, 130 and 150: the
+levels the calculation below has a party at when cycles 7, 8 and 9 start.
+Regular enemies go on at half the pace there: at three quarters of it two of
+chapter 5 take a party about half as many actions more, and it does not lose
+more life energy. Bosses go on along their curve. The life energy of both (with
+the damage that interrupts them) has a quarter of the pace above level 99
+(`tough_pace`): along the full curve Redips at level 150 stood 138 plain attacks
+of a level 150 party, now 87 (94 in the original, for a party of level 44). Three
+rules apply at this limit only, so that at 99 every value is that of the first
+version (`kLimit99Sum` of the self-test):
+
+- By cycle, a regular enemy is raised at most to the party's level
+  (`kCycleAboveNear`: 5 above what "level" gives). Three fighters of level 95 in
+  cycle 6 (plain attacks, no items) lost two of three random battles of chapter 10
+  against level 106 and its allies, and win all three against level 95, with 24 to
+  94 % of the party's life energy left (76 to 98 % in the original at level 42).
+  Six more battles at 112 in cycle 7: five won in about 1.6 times the original's
+  frames; the one lost (two Cannon Drivers) is lost at level 42 in the original, too.
+- EXP (`exp_factor`) grows by level^2.10, the curve of the game's own enemies,
+  above level 75 by a quarter of that exponent, times 1 + 0.75 n/20 for n levels
+  raised, 1.75 at most. By the life energy's factor a party would gain 3 to 5
+  levels in a cycle (a step costs 65,535 from level 50 on) and never see level
+  99. The bend keeps a level at 15 to 20 random battles from cycle 5 on. Two
+  fighters get two thirds and one gets half of it (`kExpFew`): their enemies are
+  raised by less (next rule) and fewer characters share it, and the first
+  corridors of a late cycle would be the best place of all to gain levels.
+- `target_level` raises by 4/6 of the levels with two fighters and by 3/6 with
+  one (`Game::fighters`: the party list, which `party_options` cuts for Fighters
+  in battle and Solo battles when a battle is built; before that, for the
+  lexicon, the options themselves). In cycle 6 X alone lost 2.3 of his life bars
+  for a fifth of Spider's life energy, and X and Zero at 99 1.7 bars for two and
+  a half of three wild dogs; with the rule X (87) takes Spider for about one bar
+  and X and Zero (90) the dogs for 0.4.
+
+| Average EXP of a random battle, limit 150 | original | cycle 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| chapter 1 (two fighters) | 14 | 718 | 1509 | 2183 | 3279 | 4993 | 7551 | 9810 | 10564 |
+| chapter 5 | 616 | 2753 | 6886 | 10022 | 14696 | 20015 | 22239 | 24386 | 26273 |
+| chapter 10 | 2328 | 2328 | 5235 | 9444 | 14301 | 19477 | 21641 | 23730 | 25566 |
+
+(By cycle, for a party at the level it has when that cycle starts: 32, 46, 55, 66,
+81, 99, 118, 136, from the first row below.)
+
+The party's average level at the end of each cycle, calculated with these tables
+for 30 to 40 random battles per chapter and the story bosses, the members as the
+story has them (the members of chapter 10 at the end):
+
+| | cycle 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| by cycle | 31-32 | 44-47 | 52-57 | 61-71 | 73-89 | 88-110 | 104-132 | 123-149 | 142-150 | 150 |
+| by party level | 31-32 | 39-42 | 47-51 | 53-60 | 61-73 | 71-91 | 85-112 | 100-135 | 117-150 | 136-150 |
+| by cycle, from 50 | 50 | 55-57 | 64-68 | 77-85 | 92-104 | 108-125 | 126-145 | 144-150 | 150 | 150 |
+| by party level, from 50 | 50 | 56-58 | 64-70 | 76-87 | 90-107 | 106-130 | 124-149 | 143-150 | 150 | 150 |
 
 `lexicon::entry` and the F1 details read `raised()` as well, so the lexicon
 shows the running game's values. `difficulty::fights_original` and
 `fights_not_easier` and the challenge runs' `easier_reason` do not look at
 the option: harder enemies are no help, and their EXP comes with them.
-`--test-ngplus-enemies FILE` writes every enemy's values for party levels
-10..99 and cycles 2..6 and checks that no value is below the original, that
-all grow with the party's level and the cycle, the limits and the order of
-the levels (`0 faults`).
+`--test-ngplus-enemies FILE` writes every enemy's values for both level
+limits, party levels up to the limit and cycles 2..10, and checks that no value
+is below the original, that all grow with the party's level and the cycle, that
+none is higher against fewer fighters, the limits, the order of the levels, and
+by a checksum that the values at the limit of 99 are those of the first version
+(`0 faults`).
 
 ### Randomizer
 
@@ -3839,10 +3897,12 @@ memory.
     `keeps_member()` first (`btl_solo_manual.cpp`, a hook): the chosen
     fighter stays, with a message at the bottom left, since the story's own
     text says they left. Seven ids are the most the list holds, and each is
-    there once. `pl_add(17)` / `(33)`, Zero's return, would give him weapon
-    51, which nothing else gives: `rejoins()` (a hook in the "already a
-    member" branch) puts it and the sub weapons into the stock unless he
-    owns it.
+    there once. `pl_add(17)`, Zero's return (script 5, once a game: flag
+    931), would give him weapon 51 and its sub weapons, which nothing else
+    gives: `rejoins()` (a hook in the "already a member" branch) puts them
+    into the stock. The later `pl_add(33)` gives no equipment in the story
+    either. Owning the weapon is no sign that this happened: a New Game+ can
+    bring it along.
   - Battles: `battle_party` makes the list that one id wherever it stands;
     `battle_over`, `PartyResults` and `frame()` work on the whole list then
     (`g_fighters`, `g_list`). In the event battles 2 [Zero, X], 10 [Spider,

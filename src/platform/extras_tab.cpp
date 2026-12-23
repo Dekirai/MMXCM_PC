@@ -87,7 +87,7 @@ void draw_extras() {
 
 void reset_extras() {
     for (const char* key : {"achievements", "achievement_popups", "lexicon_names", "boss_rush_party", "boss_rush_heal",
-                            "ngplus_level_limit"})
+                            "ngplus_enemies", "ngplus_level_limit"})
         settings::reset(key);
     achievements::apply_settings();
     randomizer::reset_settings();

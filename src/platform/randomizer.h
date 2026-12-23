@@ -115,8 +115,6 @@ bool force_metals_differ(const u8* master);
 // The main weapon character `id` (0..6) starts with in the original game: no shop buys it, so it is always in the
 // stock (with randomized starting equipment too: joined), and a character whose weapon is gone falls back to it.
 s32 start_weapon(s32 id);
-// The main weapon Zero comes back with in the original game (pl_add 17 and 33): nowhere else to be had.
-s32 return_weapon();
 // pl_add (btl_start_gear_manual.cpp), after a character's equipment came into the stock and before it is taken
 // from there: pl_add's argument (0..6, 17 and 33 Zero's returns, 19 Massimo's). With randomized starting
 // equipment the original things that exist nowhere else come into the stock; nothing otherwise.

@@ -562,9 +562,9 @@ const PortText kHelpLimit{{"New Game+: up to level 99, as in the original.",
                            "Partie+ : niveau 99 maximum, comme l'original.",
                            "Spiel+: bis Level 99, wie im Original."},
                           592};
-const PortText kHelpLimitRaised{{"Up to level 150. Not for version 0.3.0 or older.",
-                                 "Jusqu'au niveau 150. Pas pour la 0.3.0 ou avant.",
-                                 "Bis Level 150. Nicht für Version 0.3.0 oder älter."},
+const PortText kHelpLimitRaised{{"Up to level 150. Best with stronger NG+ enemies.",
+                                 "Niveau 150 max. Idéal avec des ennemis NG+ forts.",
+                                 "Bis Level 150. Am besten mit starken NG+-Gegnern."},
                                 592};
 
 const Option kOptions[] = {
