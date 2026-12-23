@@ -857,7 +857,8 @@ times and New Game+ from a cleared game, and sets up the randomizer for the
 next new game (`randomizer`, `randomizer_seed`, `randomizer_chests`,
 `randomizer_shops`, `randomizer_prices`, `randomizer_drops`,
 `randomizer_encounters`, `randomizer_weapon_stats`, `randomizer_sub_weapons`,
-`randomizer_force_metals`, `randomizer_chest_colors`); see below.
+`randomizer_force_metals`, `randomizer_start_equipment`,
+`randomizer_chest_colors`); see below.
 
 The Game tab shows the state of the running game: the Mettaur dispatches
 with the time each one has left (`dispatch_names`, `dispatch_notify`); see
@@ -1329,7 +1330,7 @@ game:
 - Characters who join later bring their carried level, equipment and
   Action Trigger level along (the game would set them up from its starting
   values). Their equipment waits in the stock until they join; one whose
-  weapon was sold by then joins with the starting weapon.
+  weapon was sold by then joins with the original starting weapon.
 - The game's count of cleared games is the cycle: "New Game+ (cycle 2)"
   shows in the Extras tab while such a game runs, and clearing it makes the
   count 2. Because the count comes along, the vending machines offer the
@@ -1346,8 +1347,9 @@ game:
 The Extras tab's Randomizer section shuffles a new game: what the treasure
 boxes hold, what the shops sell and for how much, what enemies drop and
 which enemy groups the random encounters bring, and on request the values
-of the main weapons, the sub weapons and the Force Metals. Nothing on the
-disc changes; the tables are changed in memory only.
+of the main weapons, the sub weapons and the Force Metals and the equipment
+the characters start with. Nothing on the disc changes; the tables are
+changed in memory only.
 
 **When it applies.** The options are for the next new game: New Game or
 New Game+ from the title (and the debug stage select's start). A game in
@@ -1464,6 +1466,36 @@ randomized, flags ..." or "not randomized").
   number says, so a shuffle would only swap names, against the prices and
   recipes. The menus, comparisons, descriptions, shops, the generator and
   the battle's buttons all show the changed values.
+- Starting equipment (`randomizer_start_equipment`: `off`, `similar`,
+  `any`; off by default and part of no preset): the main weapon, the sub
+  weapons and the Force Metals X has at the new game and everybody else
+  brings when they join (Zero's return in the later chapters has a set of
+  its own, as in the original). Only what the character can equip, and
+  always something else than in the original. In the settings menu:
+  - "Similar strength" (`similar`): one of the character's cheapest four
+    weapons in the shops, as a rule from the first shops after the join
+    (against the enemies of that chapter about 0.7 to 2 times the damage of
+    the original one; more for Cinnamon, whose own does next to nothing at
+    level 1), sub weapons within 1000 zenny of the original ones and Force
+    Metals of about the same Erosion. As many as originally: X, Zero,
+    Cinnamon and Axl start without Force Metals.
+  - "Anything they can equip" (`any`): every weapon the character has in
+    the game, two sub weapons and none to all of the Force Metal slots
+    filled. The start can be far easier or harder than the original.
+
+  Nobody starts in a Force Metal Hazard, with a weapon without power
+  (Vengeful Needles) or with an SFM fragment. The original starting weapons
+  and three original Force Metals (Bluff, Massimo Plus, Fat Slicer) are
+  found nowhere else in the game: they are put into the stock when the
+  character joins, so the Data library can still be completed. The Force
+  Metals can be changed as soon as the field menu has its Force Metal
+  entry, after chapter 1. With `randomizer_weapon_stats`,
+  `randomizer_sub_weapons` and `randomizer_force_metals`, what changes by
+  at most 10 % is the new starting equipment (and what is put into the
+  stock with it). With the challenge No Force Metals the drawn Force Metals
+  wait in the stock as well. In a New Game+ the equipment carried over
+  stays; the option counts for whoever starts without any (Equipment not
+  carried over, a character the old game did not have yet).
 
 **What never changes:** key items (cards, keys, armour parts, the radar),
 the GBA radar's hidden treasures, the figure and file collectibles, the
@@ -1483,8 +1515,8 @@ shuffled groups too.)
   of the same chapter) or Chaos (boxes from anywhere, shops, prices
   +-50 %, enemy drops, encounter groups of nearby chapters too); changing an
   option shows Custom. No preset keeps the box colors, uses the encounter
-  groups of similar strength or changes the values of weapons, sub weapons or
-  Force Metals.
+  groups of similar strength, changes the values of weapons, sub weapons or
+  Force Metals or the starting equipment.
 - Seed (`randomizer_seed`): a number or any text; empty picks a new seed
   for every new game. The same seed and options give the same game.
 
@@ -1492,21 +1524,24 @@ shuffled groups too.)
 `MMXCMR1-0000D-W000C-1SK` (Standard, seed 12345). Copy puts it on the
 clipboard; whoever gets it presses Paste (or types it into the field and
 presses Use) and starts a new game: the same seed and options give the
-same boxes, shops, prices, drops, encounter groups and values. The codes of
-versions 0.1.0, 0.2.0 and 0.3.0 still give exactly the same game; a code with
-weapon stats is refused by 0.1.0, one with sub weapon or Force Metal values
-also by 0.2.0, one with the box colors or the encounter groups of similar
-strength also by 0.3.0, as one of a newer version. Letters may be
-lower case, spaces may stand for the dashes, and O, I and L are read as 0, 1
-and 1; a mistyped code is refused. "Copy its flags" under "This game" copies
-the code of the game in play.
+same boxes, shops, prices, drops, encounter groups, values and starting
+equipment. The codes of versions 0.1.0, 0.2.0 and 0.3.0 still give exactly
+the same game; a code with weapon stats is refused by 0.1.0, one with sub
+weapon or Force Metal values also by 0.2.0, one with the box colors, the
+encounter groups of similar strength or the starting equipment also by
+0.3.0, as one of a newer version (a save of such a game loads there with the
+original tables: everybody keeps what they have, and who joins later brings
+the original equipment). Letters may be lower case, spaces may stand for the
+dashes, and O, I and L are read as 0, 1 and 1; a mistyped code is refused.
+"Copy its flags" under "This game" copies the code of the game in play.
 
 **Spoiler log.** When a randomized game starts, its spoiler log is written
 to `save\randomizer\<flags>.txt` (such as `MMXCMR1-0000D-W000C-1SK.txt`,
 so the same seed with other options has a log of its own): every box,
-shop (with its prices), enemy drop, encounter group and changed weapon,
-sub weapon and Force Metal, with what was there in the original game (the
-log names a Force Metal as this game does, "Power +5 -> Power +6").
+shop (with its prices), enemy drop, encounter group, changed weapon, sub
+weapon and Force Metal and each character's starting equipment, with what
+was there in the original game (the log names a Force Metal as this game
+does, "Power +5 -> Power +6").
 "Show spoiler log" shows the one of the game in play in the section; loading a randomized save writes its log again
 when the file is missing. `save\randomizer\saves.txt` remembers which
 saves belong to a randomized game: a line per place (quick save,
@@ -1963,14 +1998,14 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-load-entrance` | quick loads start at the area's entrance (`quick_load_position=entrance`) |
 | `--test-achievements` | as `--test-settings`; achievements and statistics are written to `save/achievements.json` and unlocks show their popup in an automated run (each popup's window picture is written as `achievement_<id>.png`), battles of the debug menus count, and `mmxcm.log` names every battle's end, Action Trigger, Hyper Mode and Final Strike, and the Force Metal counts and the party's Force Metal slots whenever they change |
 | `--test-ngplus F[:SLOT]` | as `--test-settings`; after frame F, once the title screen waits, New Game+ starts from memory card slot SLOT (1..8, default 1); the source, the carried levels and each character joining with carried data are logged (`new game+:`) |
-| `--test-ngplus-join F:ID[,F:ID...]` | test switch: after frame F a character joins as a story script adds one (`pl_add(ID)`, 0 X ... 6 Axl; also 17, 19 and 33, the ids of the characters who come back), or leaves with a negative ID (`pl_del`), with its level, EXP and weapon logged (`new game+: test:`); in a New Game+ cycle it keeps its carried data |
+| `--test-ngplus-join F:ID[,F:ID...]` | test switch: after frame F a character joins as a story script adds one (`pl_add(ID)`, 0 X ... 6 Axl; also 17, 19 and 33, the ids of the characters who come back), or leaves with a negative ID (`pl_del`), with its level, EXP, weapon, sub weapons, Force Metals and Erosion logged (`new game+: test:`); in a New Game+ cycle it keeps its carried data |
 | `--ngplus-carry WHAT` | test switch: what a New Game+ of this run carries over: `everything`, `levels`, or the groups of Custom separated by commas (`levels`, `equipment`, `items`, `money`, `library`; `none`) |
 | `--test-bossrush F[:all][:win][:count=N]` | as `--test-settings`; after frame F, once the title screen waits, a boss rush starts with the party of `boss_rush_party` (`:all` every boss, whatever chapters the slot's save has cleared; `:win` keeps every enemy at 1 life energy, so one hit defeats it, for tests only; `:count=N` the first N bosses); each boss, the result and the splits are logged, the results window's picture is written as `bossrush_results.png` and the window closes |
 | `--test-win F` | test switch: from frame F on, the enemies of every battle (story, random, debug) keep at most 1 life energy, so one hit defeats them (for tests that have to get past a battle, such as an event battle followed by a cut scene; another switch in the place of F: from frame 0, with a warning in `mmxcm.log`) |
 | `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), `extras_ngplus.png` (the New Game+ section), `extras_randomizer.png` (the randomizer), then it closes |
 | `--randomizer CODE` | test switch: the next new game of this run (also the debug stage select's start, `--boot 1`) is randomized with this code, or with the Standard options and a plain seed (`--randomizer 12345`) |
 | `--randomizer-tables FILE` | test switch: writes the tables of the randomizer options (with `--randomizer`) as numbers to FILE at start: two runs of one code write the same file |
-| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) and of the weapon stats of 200 seeds per option (every value within its range, no value lost in the shuffle, the starting weapons, no other table changed) and of the sub weapon and Force Metal values of 200 seeds per range (ranges and limits, the starting equipment, the names in three languages, nothing else changed in memory, the originals back) and of the box colors (200 seeds with each way to shuffle: every color holds what it held, the chapter limit) and the encounter groups of 200 seeds per option (every group once, within the option's limits, no other table changed) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`, `randomizer: test: weapon stats:`, `randomizer: test: sub weapon and Force Metal values:`, `randomizer: test: box colors:`, `randomizer: test: encounters:`) and, for the groups by strength, each chapter's variety and strongest enemies against the original (`randomizer: test: encounters by strength:`) |
+| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) and of the weapon stats of 200 seeds per option (every value within its range, no value lost in the shuffle, the starting weapons, no other table changed) and of the sub weapon and Force Metal values of 200 seeds per range (ranges and limits, the starting equipment, the names in three languages, nothing else changed in memory, the originals back) and of the box colors (200 seeds with each way to shuffle: every color holds what it held, the chapter limit) and the encounter groups of 200 seeds per option (every group once, within the option's limits, no other table changed) and the starting equipment of 200 seeds per option (only what the character can equip, the option's limits, no Hazard, the other options' tables as without it, the originals back, and what comes into the stock at the joins) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`, `randomizer: test: weapon stats:`, `randomizer: test: sub weapon and Force Metal values:`, `randomizer: test: box colors:`, `randomizer: test: encounters:`, `randomizer: test: starting equipment:`) and, for the groups by strength, each chapter's variety and strongest enemies against the original (`randomizer: test: encounters by strength:`) |
 | `--test-encounter-group REC` | test switch: every random encounter brings the enemy group of record REC (the third number of an `enc` line of `--randomizer-tables`), whatever the area, to fight any group in any arena; `mmxcm.log` names the group |
 | `--test-randomizer-box F[,F...]` | test switch: after frame F the treasure boxes of the area are logged with their items and the original ones, and X stands next to the first closed box (an input of B dashes into it) |
 | `--test-randomizer-shop F[:KIND]` | test switch: after frame F a shop of KIND (0 items, 1 weapons, 2 sub weapons: the weapon shop, whose second list they are, 3 Force Metals) opens over the field with the chapter's stock, which is logged with its prices |

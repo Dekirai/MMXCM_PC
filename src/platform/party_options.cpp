@@ -13,6 +13,7 @@
 #include "platform/host.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
+#include "platform/randomizer.h"
 
 #include <algorithm>
 #include <cstring>
@@ -25,7 +26,6 @@ constexpr u32 kPartyList = 0x804A3294u;     // u8 count, then up to 7 character 
 constexpr int kPartyMax = 7;
 constexpr u32 kStatusBlocks = 0x804A2CA8u;  // per character id: +0 level, +4 id, +12 / +20 life energy and its maximum,
 constexpr u32 kStatusSize = 212;            // +184 weapon, +208 / +210 weapon energy and its maximum
-constexpr u32 kStartValues = 0x80327C38u;   // pl_add's table of starting values, the same layout
 constexpr u32 kWeaponList = 0x804A34B8u;    // {u16 id, u8 in stock, u8 equipped}
 constexpr int kWeaponSlots = 120;
 constexpr u32 kEventBattles = 0x803242E8u;  // pointers to the event battles; +48..+50 the members put in front (-1 none)
@@ -72,10 +72,11 @@ void spider_joins() {
     // pl_add's end takes the weapon of the status block out of the stock without a look at how many
     // there are; sub weapons and Force Metals that are gone it leaves out by itself. A weapon sold
     // meanwhile is replaced by his starting weapon: no shop takes that one (b_get_wep_nedan: -1), so
-    // it is in the stock; it is only made for a save that lacks it altogether
+    // it is in the stock (the randomizer's starting equipment leaves it there too, and only replaces what he
+    // wears); it is only made for a save that lacks it altogether
     const s32 weapon = mem<s16>(st + 184);
     if (weapons_in_stock(weapon) <= 0) {
-        const s32 start = mem<s16>(kStartValues + kStatusSize * static_cast<u32>(kSpider) + 184);
+        const s32 start = randomizer::start_weapon(kSpider);
         if (weapons_in_stock(start) <= 0) item_add(start | 0x10000);
         mem<s16>(st + 184) = static_cast<s16>(start);
         log_info("party: Spider's weapon %d is gone: he takes his starting weapon %d", weapon, start);

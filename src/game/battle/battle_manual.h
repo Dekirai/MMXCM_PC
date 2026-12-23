@@ -70,6 +70,9 @@ struct PartyResults {                 // battle_result: while it lives the party
 // set_load_data (memcard.cpp)
 void randomizer_loaded(const u8* master);  // set_load_data: the master work area just loaded
 
+// btl_start_gear_manual.cpp: the randomizer's starting equipment; fixups.py inserts the call into pl_add
+void randomizer_on_join(s32 who);  // pl_add: before the equipment is taken from the stock
+
 // btl_challenge_manual.cpp: challenge runs (platform/challenge.h); fixups.py inserts the calls into the
 // translated functions (b_menu_main, b_menu_task, b_z_sub_tank, b_z_item, b_z_hyper_mode, b_pl_z_esc,
 // subwin_subtank_menu, subwin_fm_menu, shop_buy_menu, shop_trade_menu, pl_add)

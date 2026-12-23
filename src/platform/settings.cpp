@@ -693,6 +693,20 @@ const Entry kEntries[] = {
          static const char* const names[] = {"off", "25", "50"};
          return std::string(names[std::clamp(c.randomizerForceMetals, 0, 2)]);
      }},
+    {{"randomizer_start_equipment", "off",
+      "Randomizer: the main weapon, sub weapons and Force Metals X starts with and the others bring when they join: "
+      "off, similar (one of the character's cheapest weapons in the shops, sub weapons of about the same price, Force "
+      "Metals of about the same Erosion, as many as originally) or any (anything the character can equip). Never a "
+      "Force Metal Hazard. The original starting weapon, and the Force Metals found nowhere else, are put into the "
+      "stock. Equipment carried into a New Game+ stays. Part of no preset.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"off", "similar", "any"}, c.randomizerStartEquipment);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "similar", "any"};
+         return std::string(names[std::clamp(c.randomizerStartEquipment, 0, 2)]);
+     }},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
       Apply::Live, true},

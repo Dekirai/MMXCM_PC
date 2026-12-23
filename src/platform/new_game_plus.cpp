@@ -400,6 +400,11 @@ void frame() {
                  id < 0 ? "pl_del" : "pl_add", id < 0 ? who : id, now, kNames[who],
                  static_cast<int>(mem<s32>(blk)), static_cast<int>(mem<s32>(blk + 8)),
                  static_cast<int>(mem<s16>(blk + 184)), static_cast<unsigned>(mem<u8>(kPartyList)));
+        const s32 erosion = b_get_pl_fm_sin(who, mem<s16>(blk + 192), mem<s16>(blk + 194), mem<s16>(blk + 196), mem<s16>(blk + 198));
+        log_info("new game+: test: %s: sub weapons %d %d, Force Metals %d %d %d %d, Erosion %d of %d (Hazard level %d), LE %d/%d", kNames[who],
+                 mem<s16>(blk + 186) + 0, mem<s16>(blk + 188) + 0, mem<s16>(blk + 192) + 0, mem<s16>(blk + 194) + 0,
+                 mem<s16>(blk + 196) + 0, mem<s16>(blk + 198) + 0, static_cast<int>(erosion), static_cast<int>(mem<s32>(blk + 200)),
+                 static_cast<int>(b_get_h_lv(who, erosion)), static_cast<int>(mem<s32>(blk + 12)), static_cast<int>(mem<s32>(blk + 20)));
     }
     if (g_state == State::kStarting && now - g_since > 30) {  // (the title went on without taking it)
         log_warn("new game+: the title screen did not start it");
@@ -522,10 +527,10 @@ bool keep_on_join(s32 id) {
             if (const s16 sub = mem<s16>(blk + 186 + 2 * k); sub >= 0) item_add(sub | 0x30000);
         for (u32 k = 0; k < 4; ++k)
             if (const s16 fm = mem<s16>(blk + 192 + 2 * k); fm >= 0) item_add(fm | 0x20000);
-        log_info("new game+: %s gets the original starting equipment (weapon %d)", kNames[id],
+        log_info("new game+: %s gets the starting equipment (weapon %d)", kNames[id],
                  static_cast<int>(mem<s16>(blk + 184)));
     } else if (!in_stock(kWeapons, 120, mem<s16>(blk + 184))) {
-        const s16 weapon = mem<s16>(kStartTable + kBlockSize * static_cast<u32>(id) + 184);
+        const s16 weapon = static_cast<s16>(randomizer::start_weapon(id));  // (no shop buys it: it is in the stock)
         log_info("new game+: %s: weapon %d is not in the stock any more: the starting weapon %d", kNames[id],
                  static_cast<int>(mem<s16>(blk + 184)), static_cast<int>(weapon));
         mem<s16>(blk + 184) = weapon;

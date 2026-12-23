@@ -3,8 +3,8 @@
 // Listed in the book only while the game in play is randomized (randomizer::active: a new game with
 // the randomizer on, or a save of such a game loaded). It shows what the randomized game was started
 // with, in the game's font and language, and nothing of what the tables changed: the flags (the code
-// that starts the same game again), the seed and preset, each option (sub weapons and Force Metals share
-// the last bar) and, in the bottom line, how many of the shuffled
+// that starts the same game again), the seed and preset, each option (enemy drops and starting equipment
+// share a bar, sub weapons and Force Metals the last one) and, in the bottom line, how many of the shuffled
 // treasure boxes are open. The spoiler log (save/randomizer/<flags>.txt, the F1 Extras tab) tells it
 // all; this page tells only what the player already found, and only when asked: X asks "Show
 // spoilers?" ({A} yes, {X} or anything else no), and the spoiler view lists the treasure boxes the
@@ -90,7 +90,7 @@ const PortText kOptNames[8] = {
     {{"Seed", "Graine", "Seed"}, 200},
     {{"Treasure boxes", "Coffres", "Schatzkisten"}, 210},
     {{"Shops, prices", "Boutiques, prix", "Läden, Preise"}, 210},
-    {{"Enemy drops", "Butin ennemi", "Gegner-Beute"}, 210},
+    {{"Drops", "Butin", "Beute"}, 170},
     {{"Random battles", "Combats aléatoires", "Zufallskämpfe"}, 210},
     {{"Weapon stats", "Stats des armes", "Waffenwerte"}, 210},
     {{"Sub Weapons", "Sous-armes", "Sub-Waffen"}, 150},
@@ -98,6 +98,10 @@ const PortText kOptNames[8] = {
 // The last bar's right part (a little wider: the French name).
 const PortText kForceMetals{{"Force Metals", "Métaux de force", "Kraftmetalle"}, 182};
 constexpr s16 kSubRight = 296, kMetalX = 312;
+// The drops' bar: the starting equipment on the right (wider: the German name with "Unverändert").
+constexpr int kDropRow = 4;
+constexpr s16 kDropRight = 270, kStartX = 286;
+const PortText kStartGear{{"Starting gear", "Équip. de départ", "Startausrüstung"}, 200};
 const PortText kAsk{{"Show spoilers? {A}: Yes  {X}: No", "Afficher les spoilers ? {A} : Oui  {X} : Non",
                      "Spoiler anzeigen? {A}: Ja  {X}: Nein"},
                     592};
@@ -110,7 +114,7 @@ bool g_asking = false;    // "Show spoilers?" waits for an answer
 bool g_spoilers = false;  // the spoiler view is open (closed when the page is left)
 int g_cur = 0, g_top = 0;
 u32 g_lastFrame = 0;      // the last frame the page ran
-PortLine g_value[8], g_metals, g_found[kRows], g_original[kRows], g_place, g_countLine;
+PortLine g_value[8], g_metals, g_start, g_found[kRows], g_original[kRows], g_place, g_countLine;
 
 std::string percent(int n) { return "+/- " + std::to_string(n) + " %"; }
 
@@ -147,7 +151,7 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
     }
     case 4:
         if (!o.drops) break;
-        return pick("Shuffled (not bosses)", "Mélangé (sauf boss)", "Gemischt (außer Bosse)");
+        return pick("Shuffled", "Mélangé", "Gemischt");
     case 5:
         if (o.encounters <= randomizer::kEncountersOff) break;
         if (o.encounters == randomizer::kEncountersLevel)
@@ -166,29 +170,35 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
         if (range <= 0) break;
         return percent(range);
     }
+    case 9:
+        if (o.startEquipment == randomizer::kStartOff) break;
+        return o.startEquipment == randomizer::kStartSimilar ? pick("Similar", "Similaire", "Ähnlich")
+                                                             : pick("Any", "Au hasard", "Beliebig");
     default: break;
     }
     color = 7;
     return unchanged;
 }
 
-// The last bar: the sub weapons on the left, the Force Metals on the right.
-void draw_values_bar(s16 dx, const randomizer::Options& o) {
-    const s16 ty = text_y(7);
-    const auto part = [&](s16 x, s16 right, const PortText& name, int row, PortLine& value) {
+// The two bars with two options: enemy drops and starting equipment, sub weapons and Force Metals.
+void draw_shared_bars(s16 dx, const randomizer::Options& o) {
+    const auto part = [&](s16 ty, s16 x, s16 right, const PortText& name, int row, PortLine& value) {
         disp_port_text(static_cast<s16>(x + dx), ty, name, 1);
         s16 color = 0;
         value.set(option_value(row, o, color));
         draw_fit(static_cast<s16>(right + dx), ty, value, color, right - x - port_text_width(name) - 8,
                  TextAlign::kRight, "a value");
     };
-    part(kNameX, kSubRight, kOptNames[7], 7, g_value[7]);
-    part(kMetalX, kRight, kForceMetals, 8, g_metals);
+    part(text_y(kDropRow), kNameX, kDropRight, kOptNames[kDropRow], kDropRow, g_value[kDropRow]);
+    part(text_y(kDropRow), kStartX, kRight, kStartGear, 9, g_start);
+    part(text_y(7), kNameX, kSubRight, kOptNames[7], 7, g_value[7]);
+    part(text_y(7), kMetalX, kRight, kForceMetals, 8, g_metals);
 }
 
 void draw_summary(s16 dx) {
     const randomizer::Options& o = randomizer::active_options();
     for (int row = 0; row < 7; ++row) {
+        if (row == kDropRow) continue;
         const s16 ty = text_y(row);
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kOptNames[row], 1);
         s16 color = 0;
@@ -196,7 +206,7 @@ void draw_summary(s16 dx) {
         const s32 room = kRight - std::max<s32>(kValueLeft, kNameX + port_text_width(kOptNames[row]) + 16);
         draw_fit(static_cast<s16>(kRight + dx), ty, g_value[row], color, room, TextAlign::kRight, "a value");
     }
-    draw_values_bar(dx, o);
+    draw_shared_bars(dx, o);
     if (g_asking) {
         disp_port_text(24, kNoteY, kAsk, 1);
     } else if (const int total = randomizer::boxes_shuffled(); total > 0) {

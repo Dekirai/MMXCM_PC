@@ -1871,8 +1871,9 @@ life energy (+20, with the Force Metals' bonus) is worked out again in both
 cases. Without the library group the bits of the carried weapons and Force
 Metals are set all the same, as the field menu does for whatever is in the
 lists. A joining character whose carried weapon is no longer in the stock
-(sold) gets the starting weapon, or `pl_add` would count one as equipped
-that the block does not hold.
+(sold) gets the original starting weapon (`randomizer::start_weapon`: no shop
+takes that one, and with `randomizer_start_equipment` it is in the stock too),
+or `pl_add` would count one as equipped that the block does not hold.
 
 `pl_add` sets a joining character up from the table of starting values
 (`0x80327C38`, 212 bytes per id), adds its default equipment with `item_add`
@@ -1909,12 +1910,14 @@ a playthrough that was started with `randomizer=1`. At start (`init`, after
 | Weapon stats | `0x80345508`, 44 bytes per weapon id: s16 power +26, armor +28, shield +30, speed +32 (+22 kind and element, +24 the owners' mask, a bit per character, +34..+42 hits and bonuses); every reader (`b_get_status`, the weapon page, the shop's comparison, the descriptions) takes them from there when it needs them | the four values of the 118 weapons whose ids are listed at `0x802699F0` (the rest of the table belongs to others); only with `randomizer_weapon_stats` |
 | Sub weapon values | `0x80343868`, 36 bytes per id: s32 power or amount +4, s32 percent of a lowered ability +8, s16 Weapon Energy cost +30, s16 hit ratio +32 (+22 kind and element, +24 status effects, +26 target, +34 hits); read when needed by the descriptions (`b_set_sub_wep_caption_string`), the battle's buttons (`b_set_navi_cockpit`), the cost and the damage | 79 numbers of the ids 1..43 (49..56 are the Hyper Modes' own): every cost, the power of 1..20, 24..27 and 30, the percent of 24..27, the hit ratio of 2, 4, 6 and 7, the amounts of 35 and 36, the divisor of 38 and 39; only with `randomizer_sub_weapons` |
 | Force Metal values | `0x80324510`, 84 bytes per id: s32 Erosion +8, s32 value +12, s16 power +30, armor +32, shield +34, speed +36, hit ratio +38, critical +40, dodges +42 / +44 (+48.. the recipe, +16 the price); read when needed (`b_get_pl_fm_sin`, `b_get_status`, `get_pl_max_le`, `b_set_fm_caption_string`, the battle) | 122 numbers: the Erosion of every Force Metal that has one but the SFM fragments (39, 40), and the amounts of 1..33, 35..38, 70, 71, 74..76, 80, 84..87, 90 and 91; and the names of the 36 that carry their amount (below); only with `randomizer_force_metals` |
+| Starting equipment | the starting status blocks `pl_add` copies at a join: `0x80327C38`, 212 bytes per character id (`battle_status_init` calls it for X), and Zero's return `0x80328204` (`pl_add(17)`, `pl_add(33)`): s16 weapon +184, s16 sub weapons +186 and +188, s16 Force Metals +192..+198, -1 none | these seven numbers of the 8 blocks; the count of Force Metal slots (+190), the level and everything else stay; only with `randomizer_start_equipment` |
 
 Generation (`generate`): every feature has its own random stream
 (splitmix64 seeded from the seed and the feature number), so a seed gives
 the same tables on every build and switching one feature off leaves the
 others as they were (1 boxes, 2 shops, 3 prices, 4 drops, 5 encounter
-groups, 6 weapon stats, 7 sub weapon values, 8 Force Metal values). Boxes: a Fisher-Yates shuffle, or with "chapter"
+groups, 6 weapon stats, 7 sub weapon values, 8 Force Metal values, 9
+starting equipment). Boxes: a Fisher-Yates shuffle, or with "chapter"
 40 x N random swaps that are only taken when both items stay within one
 chapter of the box they came from (the chapter of a box is its stage, 1..10:
 the stages are numbered in story order). With `randomizer_chest_colors` the same
@@ -2056,6 +2059,57 @@ range: ranges, limits, order, digits, the names in three languages, that no
 other byte of the two tables and no other option's table changes, and that
 the originals come back byte for byte.
 
+Starting equipment (stream 9, `draw_gears`, block by block in the order of the
+ids, Zero's return last). A thing can be drawn when the equip pages offer it to
+the character (`b_wep_equip_check`, `b_sub_wep_equip_check`, `b_fm_equip_check`),
+it is nothing the character starts with originally and not drawn yet for this
+block; never a weapon without power (145), nor the SFM fragments (39, 40). The
+Erosion together stays within what the character bears at the level of the join
+(block +200 and +18 of the levels' rows at `0x803282D8`, up to the level its EXP
+give: 10, 4, 9, 13, 18, 20, 15 and 13; Minus Metals count as 0), so nobody starts
+in a Hazard. `similar` measures strength by what the tables tell of a thing's
+place in the game. Weapon: the four cheapest of the character's that shops trade
+and whatever costs as much as the fourth, without Zero's Ichimonjis (their attack
+does 40 percent, `attack_percent`), and for Zero's return not the one drawn for
+chapter 1. By the damage formula, at the true level of the join against the
+enemies of that chapter, these do 1.1 to 1.5 times the original's damage for X, 1.3
+for Zero (his Rapier more), 1.0 to 1.3 for Spider, 1.1 to 2.0 for Massimo, 0.7 to 2.0
+for Marino, 0.8 to 1.5 for Axl and 0.7 for Zero's return; Cinnamon's do 2 to 6
+times (her own does next to nothing at level 1). Sub weapon: within 1000 zenny of
+the one it replaces. Force Metal: an Erosion within 3 of the one it replaces, a
+price of at most 2000 (three of the four originals have none, so the price alone
+cannot tell). An empty place stays empty. `any`: every weapon, two sub weapons,
+none to all of the slots filled.
+
+What must not be lost: the starting weapons (25, 50, 51, 77, 100, 125, 150, 175)
+and the Force Metals 34 (Massimo Plus), 37 (Fat Slicer) and 72 (Bluff) are in no
+shop, box, drop, steal or recipe (`irreplaceable`: flag 4 of the price, not for
+sale). `pl_add` calls `randomizer::joined` (`battle/btl_start_gear_manual.cpp`,
+fixups hook) after it put the joining character's equipment into the stock and
+before its end takes it from there: each of them that is nowhere in the stock is
+added, once however often the character comes. So the Data library can be
+completed, and the starting weapon nobody can sell, which New Game+ and Spider's
+option (Party) fall back to, is there (`start_weapon` gives its id from the
+originals). `joined` also gives a block whose drawn weapon was sold (a character
+who left and comes back) that weapon, and sets the maximum life energy again,
+which `pl_status_set` works out before the Force Metals count. The challenge No
+Force Metals follows in `pl_add` (`challenge_on_join`) and in `start_new_game`:
+the drawn ones go to the stock. New Game+: `ngplus::apply` writes the carried
+blocks over X's, and `keep_on_join` keeps the others'; without the equipment
+the blocks get this table's (`levels_without_equipment`).
+
+The "at most 10 percent" of the three value options goes for the new starting
+equipment and for what is put into the stock with it (`starts_of`), and the
+Erosion of the new ones never rises either; the weapon stats' shuffle leaves both
+out. Without the option the lists are the same as before, so older codes keep
+their tables. `--test-randomizer-codes` checks 200 seeds per value: the masks, the
+limits, the Erosion, the values' 10 percent, that every other table is the one
+without the option as far as it does not depend on the start, that only the seven
+numbers change in memory and come back, and the stock at a join of every
+character (each original thing once, twice joined or not, a sold weapon replaced;
+nothing at all without the option). No story script or help page needs a certain
+weapon or sub weapon.
+
 A character's total speed (+44 of the block or +368 of the fighter, the
 weapon's +32 and the Force Metals') is never below 0: `b_get_speed_wfm` (the
 pages), `b_get_speed` (the time to the next turn, `101 - speed / 2`) and
@@ -2071,9 +2125,11 @@ attacker's: the chance x 1.25).
 The life cycle (`g_applied`: memory differs from the originals; at the
 defaults nothing is ever written, so the reference runs stay bit-identical):
 
-- `new_game` at the end of `start_new_game` (the title's New Game and New
-  Game+, which calls it before `ngplus::apply`) and in the debug stage
-  select's start (`play`, `--boot 1`): with `randomizer=1` the options of
+- `new_game` in `start_new_game` (the title's New Game and New
+  Game+, which calls it before `ngplus::apply`), before
+  `battle_status_init`, whose `pl_add(0)` gives X the starting equipment, and in
+  the debug stage select's start (`play`, `--boot 1`: there X was set up at the
+  boot and keeps the original equipment): with `randomizer=1` the options of
   the settings (a seed of 0 / empty: a new one from the clock and
   `std::random_device`) are generated and written, the spoiler log
   `save/randomizer/<flags>.txt` is written (named by the code, so the same
@@ -2123,7 +2179,8 @@ refused as "a newer version"), 8..9 the weapon stats (0 off, 1 shuffled, 2 +-25 
 0.1.0 left them 0 and refuses a code that has them), 10..11 the sub weapon
 values and 12..13 the Force Metal values (0 off, 1 +-25 %, 2 +-50 %; 3 is
 refused as "a newer version", as 0.1.0 and 0.2.0 refuse any of the four), 14
-the box colors (0.3.0 and older refuse it), the rest 0) and a check
+the box colors and 15..16 the starting equipment (0 off, 1 similar, 2 any, 3
+refused; 0.3.0 and older refuse both), the rest 0) and a check
 character (FNV-1a 64 of the payload mod 32, about 95 % of the typos fail).
 Decoding ignores case, spaces and dashes, reads O / I / L as 0 / 1 / 1, and refuses other versions (`MMXCMR2...`) and option bits this
 version does not know ("a newer version"). `--test-randomizer-codes` checks
@@ -2998,7 +3055,9 @@ randomizer on, or a save recorded in `save/randomizer/saves.txt` loaded.
 Its eight bars: the code (`active_flags`), the seed with the preset
 (`preset_of`: Light, Standard, Chaos or Custom), the treasure boxes, the
 shops and prices in one bar ("New stock, +/- 10 %", "New stock" or "Prices
-+/- 10 %"), enemy drops, random battles and weapon stats ("Shuffled per
++/- 10 %"), enemy drops and starting equipment in one bar ("Shuffled";
+"Similar" or "Any"; the parts meet at x 270 / 286, measured for the German
+names), random battles and weapon stats ("Shuffled per
 character" or "+/- 25 %") as set or grey "Unchanged", and the last bar in two
 parts, Sub Weapons and Force Metals ("+/- 25 %", "+/- 50 %" or grey
 "Unchanged"; the parts meet at x 296 / 312, measured for the French names). It
@@ -3531,7 +3590,7 @@ memory.
   walks freely. On and missing: `pl_add(2)`, his status block kept by the
   New Game+ hook (`keep_on_join`); pl_add takes the equipment from the
   stock, except that it does not check the weapon, so a weapon that is gone is
-  replaced by the one of the starting values first, and life and weapon
+  replaced by the original starting one first, and life and weapon
   energy go back to what he left with (else off and on would be a free
   rest). The starting weapon 77 has the "not for sale" flag
   (`b_get_wep_nedan` -1: the shops neither buy it nor take it in part

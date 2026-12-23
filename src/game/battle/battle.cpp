@@ -4793,6 +4793,7 @@ LABEL_4:
         v117 = P((s32*)((char*)v117 + 2));
       }
     }
+    randomizer_on_join(a1);  // port: the randomizer's starting equipment
     v122 = 53 * v3;
     v123 = P(&g_frameCount);
     v124 = shiword(mem<s32>(gc<u8>(0x804A2060) + 4 * (53 * v3 + 832)));
