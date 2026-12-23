@@ -158,10 +158,11 @@ struct HostConfig {
     bool randomizerShops = true;
     int randomizerPrices = 10;
     bool randomizerDrops = true;
-    int randomizerEncounters = 1;  // random encounter groups: 0 off, 1 within the chapter, 2 wide
+    int randomizerEncounters = 1;  // random encounter groups: 0 off, 1 within the chapter, 2 wide, 3 by strength
     int randomizerWeapons = 0;     // weapon stats: 0 off, 1 shuffled per character, 2 +-25 %, 3 +-50 %
     int randomizerSubWeapons = 0;  // sub weapon values: 0 off, 1 +-25 %, 2 +-50 %
     int randomizerForceMetals = 0;  // Force Metal values: 0 off, 1 +-25 %, 2 +-50 %
+    bool randomizerChestColors = false;  // the treasure boxes of each color shuffled by themselves
     // Photo mode (photo_mode.h): the camera's move and look speeds, percent.
     int photoMoveSpeed = 100;
     int photoLookSpeed = 100;
@@ -339,6 +340,7 @@ struct HostConfig {
     int testRandomizerShopKind = 0;
     int testChallengeRules = -1;       // --test-challenge HEX: the challenge rules of every game in play (challenge.h)
     std::vector<int> testRandomizerBox;  // --test-randomizer-box F[,F...]: the area's boxes logged, X next to a closed one
+    int testEncounterGroup = -1;         // --test-encounter-group REC: the group of record REC in every random encounter
     int testRandomizerUi = -1;           // --test-randomizer-ui F: the Extras tab's randomizer section tested after frame F
     int testNgPlus = -1;            // --test-ngplus F[:SLOT]: New Game+ from memory card slot SLOT (1..8)
     int testNgPlusSlot = 0;         // ... after frame F, once the title screen waits (0-based here)

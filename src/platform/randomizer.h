@@ -36,6 +36,10 @@ constexpr int weapon_variance(int option) { return option == kWeapons25 ? 25 : o
 enum ValueRange : int { kValuesOff, kValues25, kValues50, kValueRangeCount };
 constexpr int value_variance(int option) { return option == kValues25 ? 25 : option == kValues50 ? 50 : 0; }
 
+// The enemy groups of random encounters: whole groups move to other places, within the chapter, to a
+// neighbouring chapter too, or between all chapters to places whose own group is about as strong.
+enum Encounters : int { kEncountersOff, kEncountersChapter, kEncountersWide, kEncountersLevel, kEncountersCount };
+
 struct Options {
     u32 seed = 0;                 // 0 (only in settings.ini): a new seed for every new game
     bool chests = true;           // treasure box contents shuffled
@@ -43,10 +47,11 @@ struct Options {
     bool shops = true;            // shop inventories drawn anew (every item shop keeps a healing item)
     int prices = 1;               // index into kPriceVariance
     bool drops = true;            // the drops of the enemies (not the bosses) shuffled
-    int encounters = 1;           // random encounter groups: 0 unchanged, 1 within the chapter, 2 wide
+    int encounters = kEncountersChapter;  // Encounters
     int weaponStats = kWeaponsOff;  // WeaponStats (off in every preset)
     int subWeapons = kValuesOff;    // ValueRange (off in every preset)
     int forceMetals = kValuesOff;   // ValueRange (off in every preset)
+    bool chestColors = false;       // a box's item comes from a box of the same color (off in every preset)
     bool operator==(const Options&) const = default;
 };
 

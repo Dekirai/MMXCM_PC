@@ -857,7 +857,7 @@ times and New Game+ from a cleared game, and sets up the randomizer for the
 next new game (`randomizer`, `randomizer_seed`, `randomizer_chests`,
 `randomizer_shops`, `randomizer_prices`, `randomizer_drops`,
 `randomizer_encounters`, `randomizer_weapon_stats`, `randomizer_sub_weapons`,
-`randomizer_force_metals`); see below.
+`randomizer_force_metals`, `randomizer_chest_colors`); see below.
 
 The Game tab shows the state of the running game: the Mettaur dispatches
 with the time each one has left (`dispatch_names`, `dispatch_notify`); see
@@ -1366,6 +1366,14 @@ randomized, flags ..." or "not randomized").
   weapons, Force Metals, sub weapons, special items, zenny and Force Metal
   Energy); with `chapter` every item stays within one chapter of where it
   was.
+- Box colors (`randomizer_chest_colors`; off by default and part of no
+  preset, works with both `chapter` and `anywhere`): the boxes of each color
+  are shuffled by themselves, so the color still tells what kind of thing is
+  inside, as in the original game. Blue (218 boxes): items, Figure Tokens,
+  zenny and Force Metal Energy. Green (37): weapons, sub weapons and Force
+  Metals. Yellow (41): Tank Energy. Pink: Tank Parts (12, all the same, so
+  nothing changes there) and key items such as the Hyper Modes, which never
+  move.
 - Shop inventories (`randomizer_shops`): every shop sells as many things as
   before, drawn from what that kind of shop (items, weapons, sub weapons,
   Force Metals) sells in the game within one chapter of the chapters that
@@ -1377,18 +1385,30 @@ randomized, flags ..." or "not randomized").
   100 zenny on rounded to 10). Shops buy and sell at these prices.
 - Enemy drops (`randomizer_drops`): the items enemies drop are shuffled
   among the enemies; each keeps its chance.
-- Random encounters (`randomizer_encounters`: `off`, `chapter`, `wide`):
-  the enemy groups of the field's random encounters move between the
-  encounters of the same chapter (`wide`: a neighbouring chapter too). A
-  group only takes the place of a group whose strongest enemy is within 3
-  levels of its own (`wide`: 6) and whose life energy together is within a
-  factor of 1.5 (`wide`: 2), and every place keeps its chance (a rare
-  group's place stays rare). The enemies of a chapter's random encounters
-  are where the game expects the party to be (chapter 1 mostly level 3,
-  chapter 2 level 5 to 6, chapter 5 mostly 19 to 25 ...), so every battle
-  stays about as hard as the one the game put there and stays winnable for
-  a party of that chapter. The encounter rate and the difficulty apply on
-  top as always.
+- Random encounters (`randomizer_encounters`: `off`, `chapter`, `wide`,
+  `level`): which enemies you meet where. Whole groups change places: the
+  enemies that stand together in the original game stay together, single
+  enemies are not mixed. Every group is still met somewhere, and every place
+  keeps its chance (a rare group's place stays rare). In the settings menu:
+  - "Groups of the same chapter" (`chapter`): a group moves to another place
+    of its chapter, where the group that was there had its strongest enemy
+    within 3 levels and about as much life energy (a factor of 1.5). About as
+    hard as the original, but a chapter only has its own enemies (chapter 1:
+    five kinds).
+  - "Groups of nearby chapters too" (`wide`): the chapter before and after as
+    well, 6 levels and twice the life energy. Some fights are far harder than
+    the original, already in chapter 1.
+  - "Groups of similar strength" (`level`; part of no preset): groups of
+    every chapter, but only where the group that was there was about as
+    strong: the strongest enemies within 3 levels (later within a quarter of
+    the level), the life energy together within a factor of 2, the power of
+    the hardest hitter and the EXP together within 1.5. In most chapters
+    about twice as many kinds of enemies as in the original (chapter 1: 9
+    instead of 5, chapter 3: 19 instead of 12, chapter 5: 29 instead of 13;
+    chapter 2 only 10 instead of 9, because the game has few groups of its
+    strength) and about as hard as the original.
+
+  The encounter rate and the difficulty apply on top as always.
 - Weapon stats (`randomizer_weapon_stats`: `off`, `shuffle`, `25`, `50`;
   off by default and part of no preset): the power, armor, shield and speed
   of the 118 main weapons. `shuffle` swaps all four values together among
@@ -1460,10 +1480,11 @@ shuffled groups too.)
 - Next new game, Randomize (`randomizer=1`; default 0, the original game).
 - Preset: Light (treasure boxes within their chapter only), Standard (boxes
   within their chapter, shops, prices +-10 %, enemy drops, encounter groups
-  within their chapter) or Chaos (boxes from anywhere, shops, prices
-  +-50 %, enemy drops, encounter groups wide); changing an option shows
-  Custom. No preset changes the values of weapons, sub weapons or Force
-  Metals.
+  of the same chapter) or Chaos (boxes from anywhere, shops, prices
+  +-50 %, enemy drops, encounter groups of nearby chapters too); changing an
+  option shows Custom. No preset keeps the box colors, uses the encounter
+  groups of similar strength or changes the values of weapons, sub weapons or
+  Force Metals.
 - Seed (`randomizer_seed`): a number or any text; empty picks a new seed
   for every new game. The same seed and options give the same game.
 
@@ -1472,9 +1493,10 @@ shuffled groups too.)
 clipboard; whoever gets it presses Paste (or types it into the field and
 presses Use) and starts a new game: the same seed and options give the
 same boxes, shops, prices, drops, encounter groups and values. The codes of
-versions 0.1.0 and 0.2.0 still give exactly the same game; a code with
+versions 0.1.0, 0.2.0 and 0.3.0 still give exactly the same game; a code with
 weapon stats is refused by 0.1.0, one with sub weapon or Force Metal values
-also by 0.2.0, as one of a newer version. Letters may be
+also by 0.2.0, one with the box colors or the encounter groups of similar
+strength also by 0.3.0, as one of a newer version. Letters may be
 lower case, spaces may stand for the dashes, and O, I and L are read as 0, 1
 and 1; a mistyped code is refused. "Copy its flags" under "This game" copies
 the code of the game in play.
@@ -1948,7 +1970,8 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), `extras_ngplus.png` (the New Game+ section), `extras_randomizer.png` (the randomizer), then it closes |
 | `--randomizer CODE` | test switch: the next new game of this run (also the debug stage select's start, `--boot 1`) is randomized with this code, or with the Standard options and a plain seed (`--randomizer 12345`) |
 | `--randomizer-tables FILE` | test switch: writes the tables of the randomizer options (with `--randomizer`) as numbers to FILE at start: two runs of one code write the same file |
-| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) and of the weapon stats of 200 seeds per option (every value within its range, no value lost in the shuffle, the starting weapons, no other table changed) and of the sub weapon and Force Metal values of 200 seeds per range (ranges and limits, the starting equipment, the names in three languages, nothing else changed in memory, the originals back) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`, `randomizer: test: weapon stats:`, `randomizer: test: sub weapon and Force Metal values:`) |
+| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) and of the weapon stats of 200 seeds per option (every value within its range, no value lost in the shuffle, the starting weapons, no other table changed) and of the sub weapon and Force Metal values of 200 seeds per range (ranges and limits, the starting equipment, the names in three languages, nothing else changed in memory, the originals back) and of the box colors (200 seeds with each way to shuffle: every color holds what it held, the chapter limit) and the encounter groups of 200 seeds per option (every group once, within the option's limits, no other table changed) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`, `randomizer: test: weapon stats:`, `randomizer: test: sub weapon and Force Metal values:`, `randomizer: test: box colors:`, `randomizer: test: encounters:`) and, for the groups by strength, each chapter's variety and strongest enemies against the original (`randomizer: test: encounters by strength:`) |
+| `--test-encounter-group REC` | test switch: every random encounter brings the enemy group of record REC (the third number of an `enc` line of `--randomizer-tables`), whatever the area, to fight any group in any arena; `mmxcm.log` names the group |
 | `--test-randomizer-box F[,F...]` | test switch: after frame F the treasure boxes of the area are logged with their items and the original ones, and X stands next to the first closed box (an input of B dashes into it) |
 | `--test-randomizer-shop F[:KIND]` | test switch: after frame F a shop of KIND (0 items, 1 weapons, 2 sub weapons: the weapon shop, whose second list they are, 3 Force Metals) opens over the field with the chapter's stock, which is logged with its prices |
 | `--test-randomizer-ui F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab's randomizer section: the Standard preset, Chaos, custom options, their flags copied and pasted back in lower case with spaces, a mistyped code and the spoiler view of the game in play, each logged (`randomizer: test: ui:`) with its window picture (`randomizer_standard.png`, `randomizer_chaos.png`, `randomizer_custom.png`, `randomizer_pasted.png`, `randomizer_mistyped.png`, `randomizer_spoiler.png`), then it closes; the clipboard of an automated run is the program's own, never the system's |

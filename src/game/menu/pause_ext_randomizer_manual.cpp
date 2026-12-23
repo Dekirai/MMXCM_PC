@@ -129,6 +129,10 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
     }
     case 2:
         if (!o.chests) break;
+        if (o.chestColors)
+            return o.chestsByChapter ? pick("By color, nearby chapters", "Par couleur, chapitres voisins",
+                                            "Nach Farbe, nahe Kapitel")
+                                     : pick("Shuffled by color", "Mélangés par couleur", "Nach Farbe gemischt");
         return o.chestsByChapter ? pick("Shuffled, nearby chapters", "Mélangés, chapitres voisins",
                                         "Gemischt, nahe Kapitel")
                                  : pick("Shuffled", "Mélangés", "Gemischt");
@@ -145,10 +149,12 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
         if (!o.drops) break;
         return pick("Shuffled (not bosses)", "Mélangé (sauf boss)", "Gemischt (außer Bosse)");
     case 5:
-        if (o.encounters <= 0) break;
-        return o.encounters == 1 ? pick("Groups of the chapter", "Groupes du chapitre", "Gruppen des Kapitels")
-                                 : pick("Groups of nearby chapters", "Groupes des chapitres voisins",
-                                        "Gruppen naher Kapitel");
+        if (o.encounters <= randomizer::kEncountersOff) break;
+        if (o.encounters == randomizer::kEncountersLevel)
+            return pick("Groups of similar strength", "Groupes de force similaire", "Gruppen ähnlicher Stärke");
+        return o.encounters == randomizer::kEncountersChapter
+                   ? pick("Groups of the chapter", "Groupes du chapitre", "Gruppen des Kapitels")
+                   : pick("Groups of nearby chapters", "Groupes des chapitres voisins", "Gruppen naher Kapitel");
     case 6:
         if (o.weaponStats == randomizer::kWeaponsOff) break;
         if (o.weaponStats == randomizer::kWeaponsShuffled)

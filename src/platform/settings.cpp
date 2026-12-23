@@ -615,6 +615,12 @@ const Entry kEntries[] = {
          static const char* const names[] = {"off", "chapter", "anywhere"};
          return std::string(names[std::clamp(c.randomizerChests, 0, 2)]);
      }},
+    {{"randomizer_chest_colors", "0",
+      "Randomizer: 1 shuffles the treasure boxes of each color by themselves, so the color still tells what is "
+      "inside: blue items, Figure Tokens, zenny and Force Metal Energy, green weapons, sub weapons and Force "
+      "Metals, yellow Tank Energy, pink Tank Parts and key items. With chapter and anywhere. Part of no preset.",
+      Apply::Live, true},
+     BOOL_KEY(randomizerChestColors)},
     {{"randomizer_shops", "1",
       "Randomizer: what the shops sell, drawn anew from what each kind of shop sells within one chapter of where "
       "it was sold; everything that was for sale is still sold somewhere (every item shop keeps Cure One or Cure "
@@ -634,17 +640,19 @@ const Entry kEntries[] = {
       Apply::Live, true},
      BOOL_KEY(randomizerDrops)},
     {{"randomizer_encounters", "chapter",
-      "Randomizer: the enemy groups of random encounters: off, chapter (moved between the encounters of the same "
-      "chapter, to a place whose group had its strongest enemy within 3 levels and about as much life energy) or "
-      "wide (a neighbouring chapter too, 6 levels). Boss and event battles never change; a few scripted fights "
-      "that roll their enemies from the area's random encounters get the shuffled groups too.",
+      "Randomizer: the enemy groups of random encounters. Whole groups change places; the enemies of a group stay "
+      "together. off, chapter (groups of the same chapter, to a place whose group had its strongest enemy within 3 "
+      "levels and about as much life energy), wide (a neighbouring chapter's too, 6 levels: some fights are far "
+      "harder, already in chapter 1) or level (groups of every chapter, only where the group that was there was "
+      "about as strong in level, life energy, power and EXP). Boss and event battles never change; a few scripted "
+      "fights that roll their enemies from the area's random encounters get the shuffled groups too.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
-         return parse_choice(v, {"off", "chapter", "wide"}, c.randomizerEncounters);
+         return parse_choice(v, {"off", "chapter", "wide", "level"}, c.randomizerEncounters);
      },
      [](const HostConfig& c) {
-         static const char* const names[] = {"off", "chapter", "wide"};
-         return std::string(names[std::clamp(c.randomizerEncounters, 0, 2)]);
+         static const char* const names[] = {"off", "chapter", "wide", "level"};
+         return std::string(names[std::clamp(c.randomizerEncounters, 0, 3)]);
      }},
     {{"randomizer_weapon_stats", "off",
       "Randomizer: power, armor, shield and speed of the characters' main weapons: off, shuffle (a character's "

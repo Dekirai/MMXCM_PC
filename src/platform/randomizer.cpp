@@ -7,7 +7,12 @@
 //   task when the area is built. Shuffled: kinds 0, 1, 2 and 4 with an item of category 0..6
 //   (items, weapons, Force Metals, sub weapons, special items, Force Metal Energy, zenny); kind 3
 //   is a hidden item of the GBA radar, -1 none, categories 7 (key items) and 8 (figures and files
-//   of the viewers) stay. The chapter of a box is its stage (1..10, the story's order).
+//   of the viewers) stay. The chapter of a box is its stage (1..10, the story's order). The kind is
+//   also the color of the box's crystal (its texture, ef0.cpp eparts299_move: the kinds 0..2 and 4 show the
+//   textures 0..3): 0 blue (218 boxes: items, Figure Tokens, zenny, Force Metal Energy), 1 green (37:
+//   weapons, sub weapons, Force Metals), 2 pink (12, all Tank Parts; the 7 pink ones with key items, two
+//   Hyper Modes among them, stay), 4 yellow (41: Tank Energy). With the colors kept (chestColors) the boxes
+//   of each kind are shuffled by themselves.
 // - shops: four tables (items 0x80317080, weapons 0x80317300, sub weapons 0x80317580, Force Metals
 //   0x80317800), 10 rows of 16 s32 ids ended by -1: rows 0..8 are chapters 2..10 (g_scenario - 2),
 //   row 9 the special stock of the shops make_shop opens with its third argument set (script01:
@@ -34,7 +39,8 @@
 //   +46)}. A record's bytes 1..15 are a group of enemies; a group moves to another record of the
 //   same chapter (the lowest stage of the areas that name the encounter) whose original group's
 //   strongest enemy is within 3 levels of its own and whose life energy together is within a
-//   factor of 1.5 ("wide": a neighbouring chapter too, 6 levels, a factor of 2). The record keeps
+//   factor of 1.5 ("wide": a neighbouring chapter too, 6 levels, a factor of 2; "level": any chapter,
+//   but only a place whose own group is about as strong: about_as_strong). The record keeps
 //   its chance, so a rare group's place stays rare. Only the encounters the areas of stages 1..10
 //   name take part (encounter 0 is the debug stages' and the fallback of a missing one), never one
 //   with a boss; event and boss battles use their own table (0x803242E8) and stay. A few scripted
@@ -87,6 +93,7 @@
 #include "game/memory.h"
 #include "game/menu/menu.h"
 #include "platform/bossrush.h"
+#include "platform/crash.h"
 #include "platform/discord_presence.h"
 #include "platform/game_text.h"
 #include "platform/host.h"
@@ -146,7 +153,8 @@ constexpr const char* kCardFile = "RockmanX CM";
 constexpr const char* kPrefix = "MMXCMR1";
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // Crockford's base 32
 constexpr int kCodeChars = 13;              // 60 bits of seed and options, 5 bits of check
-constexpr u32 kOptionBits = 0x3FFFu;        // the option bits this version knows (the rest are 0)
+constexpr u32 kOptionBits = 0x7FFFu;        // the option bits this version knows (the rest are 0)
+constexpr u32 kChestColorsBit = 0x4000u;
 constexpr u32 kWeaponIds = 0x802699F0u;     // s16[118]: the characters' weapons
 constexpr int kWeaponCount = 118;
 constexpr u32 kWeaponTable = 0x80345508u, kWeaponSize = 44;
@@ -199,9 +207,10 @@ struct Box {
     u32 addr;  // the box's 20 bytes
     s32 item;
     s16 stage, area, flag;
-    s32 kind;
+    s32 kind;  // its color
     int chapter;
 };
+const char* color_name(s32 kind) { return kind == 1 ? "green" : kind == 2 ? "pink" : kind == 4 ? "yellow" : "blue"; }
 std::vector<Box> g_boxes;  // the boxes the randomizer may change
 
 s32 g_shopOrig[kShopKinds][kShopRows][kShopSlots];
@@ -223,6 +232,8 @@ struct EncSlot {
     int chapter;               // the lowest stage of the areas that name the encounter
     int level;                 // the level of the group's strongest enemy
     int life;                  // the group's life energy together
+    int power;                 // the power of the enemy that hits hardest
+    int exp;                   // the group's EXP together
     int weight;                // the record's chance out of 256
 };
 std::vector<EncSlot> g_enc;
@@ -412,7 +423,7 @@ void read_encounters() {
             const u32 rec = static_cast<u32>(first + k);
             const u32 at = data + 16u * rec;
             if (at + 16 > d.size()) break;
-            EncSlot s{enc, k, rec, {}, ch, 0, 0, 0};
+            EncSlot s{enc, k, rec, {}, ch, 0, 0, 0, 0, 0};
             std::memcpy(s.bytes.data(), &d[at], 16);
             s.weight = s.bytes[0] - below;
             below = s.bytes[0];
@@ -428,6 +439,8 @@ void read_encounters() {
                 any = true;
                 s.level = std::max(s.level, l.level);
                 s.life += std::max(l.life, 1);
+                s.power = std::max(s.power, l.power);
+                s.exp += l.exp;
             }
             if (ok && any && std::none_of(g_enc.begin(), g_enc.end(), [&](const EncSlot& o) { return o.rec == rec; }))
                 g_enc.push_back(s);
@@ -621,22 +634,42 @@ std::vector<s32> draw_numbers(const std::vector<Number>& list, int variance, Rng
     return out;
 }
 
+// kEncountersLevel: group `g` may take the place of group `p` of any chapter when both are about as strong.
+// The levels alone do not say it: the armor is subtracted from the power, so a hit takes X at level 4 about 20
+// LE from enemies of level 3, 30 to 300 from those of level 5 and 80 to 340 from those of level 9 (the game's
+// damage formula, a skill of 100 %), and four of a kind are not one. So: the strongest enemies' levels within 3
+// (from 16 on a quarter of the lower level), the life energy together within a factor of 2, the power of the
+// hardest hitter within 1.5, and the EXP together, the game's own measure of a fight's worth, within 1.5.
+bool about_as_strong(const EncSlot& g, const EncSlot& p) {
+    const auto close = [](int a, int b, int percent) { return a * 100 <= b * percent && b * 100 <= a * percent; };
+    return std::abs(g.level - p.level) <= std::max(3, std::min(g.level, p.level) / 4) && close(g.life, p.life, 200) &&
+           close(g.power, p.power, 150) && close(g.exp, p.exp, 150);
+}
+
 Tables generate(const Options& o) {
     Tables t;
     // treasure boxes: shuffled; by chapter as random swaps that keep every item within one chapter of
-    // the box it came from
+    // the box it came from. With the colors kept each color by itself, otherwise all boxes together.
     t.boxes.reserve(g_boxes.size());
     for (const Box& b : g_boxes) t.boxes.push_back(b.item);
-    if (o.chests && !g_boxes.empty()) {
+    if (o.chests) {
         Rng r = stream(o.seed, 1);
-        const u32 n = static_cast<u32>(g_boxes.size());
-        if (!o.chestsByChapter) {
-            shuffle(t.boxes, r);
-        } else {
-            std::vector<int> from(n);  // the chapter of the box the item came from
-            for (u32 i = 0; i < n; ++i) from[i] = g_boxes[i].chapter;
+        std::map<s32, std::vector<u32>> sets;  // the boxes that share their items
+        for (u32 i = 0; i < g_boxes.size(); ++i) sets[o.chestColors ? g_boxes[i].kind : 0].push_back(i);
+        std::vector<int> from;  // the chapter of the box the item came from
+        for (const Box& b : g_boxes) from.push_back(b.chapter);
+        for (const auto& [kind, set] : sets) {
+            const u32 n = static_cast<u32>(set.size());
+            if (!o.chestsByChapter) {
+                std::vector<s32> items;
+                for (const u32 i : set) items.push_back(t.boxes[i]);
+                shuffle(items, r);
+                for (u32 k = 0; k < n; ++k) t.boxes[set[k]] = items[k];
+                continue;
+            }
             for (u32 k = 0; k < 40 * n; ++k) {
-                const u32 i = r.below(n), j = r.below(n);
+                const u32 a = r.below(n), b = r.below(n);
+                const u32 i = set[a], j = set[b];
                 if (i == j || std::abs(from[i] - g_boxes[j].chapter) > 1 || std::abs(from[j] - g_boxes[i].chapter) > 1)
                     continue;
                 std::swap(t.boxes[i], t.boxes[j]);
@@ -687,21 +720,22 @@ Tables generate(const Options& o) {
     }
     // random encounter groups: random swaps that are only taken when both groups fit their new place
     // (the chapter, the level of the strongest enemy and the life energy together of the group that
-    // was there)
+    // was there; "level": how strong it was, in any chapter, which few pairs are: more tries)
     const u32 n = static_cast<u32>(g_enc.size());
     t.enc.resize(n);
     for (u32 i = 0; i < n; ++i) t.enc[i] = static_cast<int>(i);
-    if (o.encounters > 0 && n > 1) {
+    if (o.encounters > kEncountersOff && n > 1) {
         Rng r = stream(o.seed, 5);
-        const bool wide = o.encounters == 2;
+        const bool wide = o.encounters == kEncountersWide, level = o.encounters == kEncountersLevel;
         const int chapters = wide ? 1 : 0, levels = wide ? 6 : 3, factor = wide ? 200 : 150;
         const auto fits = [&](int group, u32 place) {
             const EncSlot& g = g_enc[static_cast<size_t>(group)];
             const EncSlot& p = g_enc[place];
+            if (level) return about_as_strong(g, p);
             return std::abs(g.chapter - p.chapter) <= chapters && std::abs(g.level - p.level) <= levels &&
                    g.life * 100 <= p.life * factor && p.life * 100 <= g.life * factor;
         };
-        for (u32 k = 0; k < 40 * n; ++k) {
+        for (u32 k = 0; k < (level ? 200 : 40) * n; ++k) {
             const u32 i = r.below(n), j = r.below(n);
             if (i == j || !fits(t.enc[j], i) || !fits(t.enc[i], j)) continue;
             std::swap(t.enc[i], t.enc[j]);
@@ -852,6 +886,7 @@ u32 price_of(const Tables& t, int cat, int id) {
 std::string options_text(const Options& o) {
     std::string s = "Treasure boxes: ";
     s += !o.chests ? "unchanged" : o.chestsByChapter ? "shuffled with the same or a neighbouring chapter" : "shuffled";
+    if (o.chests && o.chestColors) s += ", each color by itself";
     s += "\nShops: ";
     s += o.shops ? "drawn anew" : "unchanged";
     s += "\nPrices: ";
@@ -859,9 +894,10 @@ std::string options_text(const Options& o) {
     s += "\nEnemy drops: ";
     s += o.drops ? "shuffled (bosses keep theirs)" : "unchanged";
     s += "\nRandom encounters: ";
-    s += o.encounters == 1   ? "groups shuffled within the chapter"
-         : o.encounters == 2 ? "groups shuffled wide (a neighbouring chapter too)"
-                             : "unchanged";
+    s += o.encounters == kEncountersChapter ? "groups shuffled within the chapter"
+         : o.encounters == kEncountersWide  ? "groups shuffled wide (a neighbouring chapter too)"
+         : o.encounters == kEncountersLevel ? "groups shuffled between places of about the same strength in any chapter"
+                                            : "unchanged";
     s += "\nWeapon stats: ";
     if (const int v = weapon_variance(o.weaponStats)) s += "within +-" + std::to_string(v) + " %";
     else s += o.weaponStats == kWeaponsShuffled ? "shuffled within each character's weapons" : "unchanged";
@@ -951,7 +987,8 @@ std::string spoiler_text(const Options& o, const Tables& t) {
             const Box& b = g_boxes[i];
             std::string where = discord_presence::location(b.stage, b.area);
             if (where.empty()) where = "stage " + std::to_string(b.stage) + " area " + std::to_string(b.area);
-            s << "ch " << b.chapter << "  " << where << " (box " << b.flag << "): " << item_name(t.boxes[i]);
+            s << "ch " << b.chapter << "  " << where << " (" << (o.chestColors ? std::string(color_name(b.kind)) + " " : "")
+              << "box " << b.flag << "): " << item_name(t.boxes[i]);
             if (t.boxes[i] != b.item) s << "  (was " << item_name(b.item) << ")";
             s << "\n";
         }
@@ -1211,6 +1248,20 @@ void test_box() {
     }
 }
 
+// --test-encounter-group REC: every random encounter's records get the group of record REC (its number in the
+// "enc" lines of --randomizer-tables), so any group can be met in any area.
+void test_group() {
+    const u32 rec = static_cast<u32>(host_config().testEncounterGroup);
+    const auto group = std::find_if(g_enc.begin(), g_enc.end(), [&](const EncSlot& e) { return e.rec == rec; });
+    if (group == g_enc.end() || !g_encData || g_encCount != g_encCountDisc) {
+        log_warn("randomizer: test: no random encounter group %u", rec);
+        return;
+    }
+    for (const EncSlot& e : g_enc) std::memcpy(g_encData + 16u * e.rec + 1, group->bytes.data() + 1, 15);
+    log_info("randomizer: test: every random encounter is group %u of chapter %d: %s", rec, group->chapter,
+             group_text(group->bytes).c_str());
+}
+
 // --test-randomizer-shop F[:KIND]: after frame F a shop of KIND opens over the field as a shop
 // keeper's script opens it (make_shop; its stock is the chapter's row), and its stock is logged.
 void test_shop() {
@@ -1275,10 +1326,11 @@ namespace {
 u32 option_bits(const Options& o) {
     return (o.chests ? 1u : 0u) | (o.chestsByChapter ? 2u : 0u) | (o.shops ? 4u : 0u) |
            static_cast<u32>(std::clamp(o.prices, 0, 3)) << 3 | (o.drops ? 32u : 0u) |
-           static_cast<u32>(std::clamp(o.encounters, 0, 2)) << 6 |
+           static_cast<u32>(std::clamp(o.encounters, 0, kEncountersCount - 1)) << 6 |
            static_cast<u32>(std::clamp(o.weaponStats, 0, kWeaponStatsCount - 1)) << 8 |
            static_cast<u32>(std::clamp(o.subWeapons, 0, kValueRangeCount - 1)) << 10 |
-           static_cast<u32>(std::clamp(o.forceMetals, 0, kValueRangeCount - 1)) << 12;
+           static_cast<u32>(std::clamp(o.forceMetals, 0, kValueRangeCount - 1)) << 12 |
+           (o.chestColors ? kChestColorsBit : 0u);
 }
 u32 check_of(u64 payload) { return static_cast<u32>(fnv64(reinterpret_cast<const u8*>(&payload), 8) % 32); }
 }  // namespace
@@ -1340,8 +1392,7 @@ bool decode(const std::string& text, Options& out, std::string& error) {
         return false;
     }
     const u32 bits = static_cast<u32>(payload >> 32);
-    if ((bits & ~kOptionBits) || (bits >> 6 & 3) == 3 || (bits >> 10 & 3) >= kValueRangeCount ||
-        (bits >> 12 & 3) >= kValueRangeCount) {
+    if ((bits & ~kOptionBits) || (bits >> 10 & 3) >= kValueRangeCount || (bits >> 12 & 3) >= kValueRangeCount) {
         error = "This code uses options of a newer version of the randomizer.";
         return false;
     }
@@ -1356,6 +1407,7 @@ bool decode(const std::string& text, Options& out, std::string& error) {
     o.weaponStats = static_cast<int>(bits >> 8 & 3);
     o.subWeapons = static_cast<int>(bits >> 10 & 3);
     o.forceMetals = static_cast<int>(bits >> 12 & 3);
+    o.chestColors = (bits & kChestColorsBit) != 0;
     out = o;
     return true;
 }
@@ -1385,10 +1437,11 @@ Options options_from_settings() {
     for (int i = 0; i < kPriceCount; ++i)
         if (kPriceVariance[i] == c.randomizerPrices) o.prices = i;
     o.drops = c.randomizerDrops;
-    o.encounters = std::clamp(c.randomizerEncounters, 0, 2);
+    o.encounters = std::clamp(c.randomizerEncounters, 0, kEncountersCount - 1);
     o.weaponStats = std::clamp(c.randomizerWeapons, 0, kWeaponStatsCount - 1);
     o.subWeapons = std::clamp(c.randomizerSubWeapons, 0, kValueRangeCount - 1);
     o.forceMetals = std::clamp(c.randomizerForceMetals, 0, kValueRangeCount - 1);
+    o.chestColors = c.randomizerChestColors;
     return o;
 }
 
@@ -1402,13 +1455,14 @@ void options_to_settings(const Options& o, bool testOnly) {
     put("randomizer_shops", o.shops ? "1" : "0");
     put("randomizer_prices", std::to_string(kPriceVariance[std::clamp(o.prices, 0, kPriceCount - 1)]));
     put("randomizer_drops", o.drops ? "1" : "0");
-    static const char* const enc[] = {"off", "chapter", "wide"};
-    put("randomizer_encounters", enc[std::clamp(o.encounters, 0, 2)]);
+    static const char* const enc[kEncountersCount] = {"off", "chapter", "wide", "level"};
+    put("randomizer_encounters", enc[std::clamp(o.encounters, 0, kEncountersCount - 1)]);
     static const char* const weapons[kWeaponStatsCount] = {"off", "shuffle", "25", "50"};
     put("randomizer_weapon_stats", weapons[std::clamp(o.weaponStats, 0, kWeaponStatsCount - 1)]);
     static const char* const ranges[kValueRangeCount] = {"off", "25", "50"};
     put("randomizer_sub_weapons", ranges[std::clamp(o.subWeapons, 0, kValueRangeCount - 1)]);
     put("randomizer_force_metals", ranges[std::clamp(o.forceMetals, 0, kValueRangeCount - 1)]);
+    put("randomizer_chest_colors", o.chestColors ? "1" : "0");
 }
 
 // ---------------------------------------------------------------- hooks
@@ -1436,10 +1490,11 @@ void test_codes() {
         o.shops = r.below(2);
         o.prices = static_cast<int>(r.below(4));
         o.drops = r.below(2);
-        o.encounters = static_cast<int>(r.below(3));
+        o.encounters = static_cast<int>(r.below(kEncountersCount));
         o.weaponStats = static_cast<int>(r.below(kWeaponStatsCount));
         o.subWeapons = static_cast<int>(r.below(kValueRangeCount));
         o.forceMetals = static_cast<int>(r.below(kValueRangeCount));
+        o.chestColors = r.below(2);
         const std::string code = encode(o);
         Options back;
         std::string error;
@@ -1470,7 +1525,7 @@ void test_codes() {
     expect(!decode("MMXCMR1-00000-00000", o, error), "too short");
     expect(!decode("MMXCMR1-00000-00000-0000", o, error), "too long");
     expect(!decode("MMXCMR1-00000-00000-00U", o, error), "a character outside the alphabet");
-    // codes of 0.1.0 and 0.2.0, character for character
+    // codes of 0.1.0, 0.2.0 and 0.3.0, character for character
     expect(encode(preset(Preset::Standard, 12345)) == "MMXCMR1-0000D-W000C-1SK", "the code of Standard");
     {
         Options old = preset(Preset::Standard, 12345);
@@ -1480,9 +1535,15 @@ void test_codes() {
         old.subWeapons = kValues50;
         old.forceMetals = kValues25;
         expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "sub weapon and Force Metal values");
+        expect(encode(old) == "MMXCMR1-000RD-W000C-1SB", "a code with sub weapon and Force Metal values");
+        old = preset(Preset::Standard, 12345);
+        old.chestColors = true;
+        expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "the colors of the boxes");
+        old.encounters = kEncountersLevel;
+        expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "encounters of the same strength");
     }
     {  // an option bit or value this version does not know
-        for (const u32 bits : {0x4000u, 0xC0u, 0xC00u, 0x3000u}) {  // (a fifteenth bit; the fourth value of an option)
+        for (const u32 bits : {kOptionBits + 1, 0xC00u, 0x3000u}) {  // (the next bit; the fourth value of an option)
             const u64 payload = static_cast<u64>(bits) << 32 | 7u;
             std::string code = kPrefix;
             for (int i = 0; i < 12; ++i) {
@@ -1692,16 +1753,165 @@ void test_values() {
     else log_info("randomizer: test: sub weapon and Force Metal values: %d of %d checks passed (200 seeds x +-25 %%, +-50 %%; "
                   "%zu and %zu numbers)", checks, checks, g_subs.size(), g_metals.size());
 }
+
+// --test-randomizer-codes, part 5: the treasure boxes with their colors kept, 200 seeds each within the chapter
+// and anywhere. Every color holds exactly what it held, so every item is in one box as before; within the
+// chapter every item can be matched to a box of its color at most one chapter away that held it; the colors
+// change no other table, and a seed's boxes are not the ones it has without them.
+void test_colors() {
+    int checks = 0, failed = 0, same = 0;
+    std::string firstFail;
+    for (const bool byChapter : {true, false})
+        for (u32 seed = 1; seed <= 200; ++seed) {
+            Options o = preset(Preset::Standard, seed);
+            o.chestsByChapter = byChapter;
+            const Tables before = generate(o);
+            o.chestColors = true;
+            const Tables t = generate(o);
+            std::string why;
+            if (std::memcmp(t.shops, before.shops, sizeof(t.shops)) != 0 || t.prices != before.prices ||
+                t.drops != before.drops || t.enc != before.enc || t.weapons != before.weapons || t.subs != before.subs ||
+                t.metals != before.metals)
+                why = "another table changed";
+            std::map<s32, std::multiset<s32>> was, now;
+            for (size_t i = 0; i < g_boxes.size(); ++i) {
+                was[g_boxes[i].kind].insert(g_boxes[i].item);
+                now[g_boxes[i].kind].insert(t.boxes[i]);
+            }
+            if (was != now) why = "a color with other contents";
+            // per color and item: the chapters that held it and those that hold it now, in order, in pairs (the
+            // pairing in order is one within a chapter whenever there is one)
+            std::map<std::pair<s32, s32>, std::array<std::vector<int>, 2>> places;
+            for (size_t i = 0; i < g_boxes.size(); ++i) {
+                places[{g_boxes[i].kind, g_boxes[i].item}][0].push_back(g_boxes[i].chapter);
+                places[{g_boxes[i].kind, t.boxes[i]}][1].push_back(g_boxes[i].chapter);
+            }
+            for (auto& [what, chapters] : places) {
+                for (auto& c : chapters) std::sort(c.begin(), c.end());
+                for (size_t k = 0; byChapter && k < chapters[0].size() && k < chapters[1].size(); ++k)
+                    if (std::abs(chapters[0][k] - chapters[1][k]) > 1) why = "an item more than a chapter away";
+            }
+            if (t.boxes == before.boxes) ++same;
+            ++checks;
+            if (!why.empty()) {
+                ++failed;
+                if (firstFail.empty())
+                    firstFail = std::string(byChapter ? "chapter" : "anywhere") + ", seed " + std::to_string(seed) + ": " + why;
+            }
+        }
+    if (same) ++failed, firstFail += " the option changes nothing";
+    if (failed) log_warn("randomizer: test: box colors: %d of %d failed, first: %s", failed, checks, firstFail.c_str());
+    else log_info("randomizer: test: box colors: %d of %d checks passed (200 seeds x within the chapter, anywhere: every "
+                  "color holds what it held)", checks, checks);
+}
+
+// --test-randomizer-codes, part 6: the encounter groups of 200 seeds per option. Every group is in the game once,
+// each place's own group and the one it got keep the option's limits, no other table changes with the option; the
+// groups by strength bring other chapters' groups into every chapter. Told per chapter for the groups by strength:
+// the kinds of groups and enemies (a game's average), the strongest level and hardest hitter, against the original.
+void test_encounters() {
+    int checks = 0, failed = 0;
+    std::string firstFail;
+    const auto group_of = [](const EncSlot& e) {  // its enemies, whatever their order
+        std::multiset<int> ids;
+        for (int k = 0; k < 4; ++k)
+            if (const int id = static_cast<s16>(e.bytes[4 + 2 * k] << 8 | e.bytes[5 + 2 * k]); id >= 0) ids.insert(id);
+        return ids;
+    };
+    struct Sum {
+        double groups = 0, kinds = 0, elsewhere = 0;
+        int level = 0, power = 0, places = 0;
+    };
+    std::array<std::array<Sum, 11>, 2> sums;  // the original, the groups by strength
+    std::vector<std::multiset<int>> groups;
+    std::array<std::set<std::multiset<int>>, 11> own;
+    for (const EncSlot& e : g_enc) {
+        groups.push_back(group_of(e));
+        own[static_cast<size_t>(e.chapter)].insert(groups.back());
+    }
+    const auto count = [&](const std::vector<int>& enc, std::array<Sum, 11>& to, double share) {
+        std::array<std::set<std::multiset<int>>, 11> g;
+        std::array<std::set<int>, 11> kinds;
+        for (size_t i = 0; i < g_enc.size(); ++i) {
+            const size_t ch = static_cast<size_t>(g_enc[i].chapter), from = static_cast<size_t>(enc[i]);
+            Sum& s = to[ch];
+            g[ch].insert(groups[from]);
+            kinds[ch].insert(groups[from].begin(), groups[from].end());
+            s.level = std::max(s.level, g_enc[from].level);
+            s.power = std::max(s.power, g_enc[from].power);
+            ++s.places;
+            if (!own[ch].count(groups[from])) s.elsewhere += 1;
+        }
+        for (size_t ch = 1; ch <= 10; ++ch) {
+            to[ch].groups += static_cast<double>(g[ch].size()) * share;
+            to[ch].kinds += static_cast<double>(kinds[ch].size()) * share;
+        }
+    };
+    std::vector<int> none(g_enc.size());
+    for (size_t i = 0; i < none.size(); ++i) none[i] = static_cast<int>(i);
+    count(none, sums[0], 1.0);
+    for (u32 seed = 1; seed <= 200; ++seed) {
+        Options o = preset(Preset::Standard, seed);
+        o.encounters = kEncountersOff;
+        const Tables before = generate(o);
+        for (const int option : {kEncountersChapter, kEncountersWide, kEncountersLevel}) {
+            o.encounters = option;
+            const Tables t = generate(o);
+            std::string why;
+            if (t.boxes != before.boxes || std::memcmp(t.shops, before.shops, sizeof(t.shops)) != 0 ||
+                t.prices != before.prices || t.drops != before.drops || t.weapons != before.weapons ||
+                t.subs != before.subs || t.metals != before.metals)
+                why = "another table changed";
+            if (before.enc != none) why = "changed without the option";
+            std::vector<int> all = t.enc;
+            std::sort(all.begin(), all.end());
+            if (all != none) why = "a group missing or twice";
+            for (size_t i = 0; i < g_enc.size() && i < t.enc.size(); ++i) {
+                const EncSlot &p = g_enc[i], &g = g_enc[static_cast<size_t>(t.enc[i])];
+                const int levels = std::abs(p.level - g.level), chapters = std::abs(p.chapter - g.chapter);
+                const auto more = [](int a, int b) { return 100 * std::max(a, b) / std::max(1, std::min(a, b)); };
+                if (option == kEncountersLevel) {
+                    if (levels > 3 && levels * 4 > std::min(p.level, g.level)) why = "a level out of its range";
+                    if (more(p.life, g.life) > 200) why = "a life energy out of its range";
+                    if (more(p.power, g.power) > 150 || more(p.exp, g.exp) > 150) why = "a power or EXP out of its range";
+                } else if (chapters > (option == kEncountersWide ? 1 : 0) || levels > (option == kEncountersWide ? 6 : 3)) {
+                    why = "a group of too far a chapter or level";
+                }
+            }
+            if (option == kEncountersLevel) count(t.enc, sums[1], 1.0 / 200);
+            ++checks;
+            if (!why.empty()) {
+                ++failed;
+                if (firstFail.empty()) firstFail = "option " + std::to_string(option) + ", seed " + std::to_string(seed) + ": " + why;
+            }
+        }
+    }
+    for (size_t ch = 1; ch <= 10; ++ch) {
+        const Sum &a = sums[0][ch], &b = sums[1][ch];
+        if (b.elsewhere <= 0) ++failed, firstFail += " no group of another chapter in chapter " + std::to_string(ch);
+        log_info("randomizer: test: encounters by strength: chapter %zu: %.0f different groups (original %.0f), %.0f kinds of "
+                 "enemies (%.0f), %.0f %% of the places with a group of another chapter; at most level %d (%d), power %d (%d)",
+                 ch, b.groups, a.groups, b.kinds, a.kinds, 100.0 * b.elsewhere / std::max(1, b.places), b.level, a.level,
+                 b.power, a.power);
+    }
+    if (failed) log_warn("randomizer: test: encounters: %d of %d failed, first: %s", failed, checks, firstFail.c_str());
+    else log_info("randomizer: test: encounters: %d of %d checks passed (200 seeds x chapter, nearby chapters, strength: every "
+                  "group once, within its limits)", checks, checks);
+}
 }  // namespace
 
 void init() {
     const HostConfig& c = host_config();
     read_originals();  // (main.dol's tables before any game ran)
     if (c.testRandomizerCodes) {
+        crash_watch_frames(false);  // (the tests take longer than the hang watchdog waits for a frame)
         test_codes();
         test_shops();
         test_weapons();
         test_values();
+        test_colors();
+        test_encounters();
+        crash_watch_frames(true);
     }
     if (!c.testRandomizerFlags.empty()) {
         Options o;
@@ -1833,6 +2043,7 @@ void battle_data_loaded() {
 }
 
 void encounters_loaded() {
+    if (host_config().testEncounterGroup >= 0) return test_group();
     if (!g_active || g_options.encounters <= 0 || !g_encData || g_encCount != g_encCountDisc ||
         g_tables.enc.size() != g_enc.size())
         return;
@@ -1990,9 +2201,9 @@ void draw_extras() {
         tip(onTip);
         ImGui::BeginDisabled(!c.randomizer);
         const char* presetTip = "Light: treasure boxes only, within their chapter. Standard: boxes within their "
-                                "chapter, shops, prices +-10 %, enemy drops, encounter groups within their chapter. "
+                                "chapter, shops, prices +-10 %, enemy drops, encounter groups of the same chapter. "
                                 "Chaos: boxes from anywhere, shops, prices +-50 %, enemy drops, encounter groups "
-                                "wide. Changing an option below makes it Custom.";
+                                "of nearby chapters too. Changing an option below makes it Custom.";
         row("Preset", presetTip);
         const int current = preset_of(o);
         static const char* const presetItems[] = {"Light", "Standard", "Chaos", "Custom"};
@@ -2004,6 +2215,16 @@ void draw_extras() {
         row("Treasure boxes", boxTip);
         static const char* const boxItems[] = {"Unchanged", "Shuffled within the chapter", "Shuffled anywhere"};
         if (combo("##rchests", c.randomizerChests, boxItems, 3, boxTip)) settings::changed("randomizer_chests");
+        const char* colorTip = "The boxes of each color are shuffled by themselves, so the color still tells what is "
+                               "inside. Blue: items, Figure Tokens, zenny, Force Metal Energy. Green: weapons, sub "
+                               "weapons, Force Metals. Yellow: Tank Energy. Pink: Tank Parts and key items (nothing "
+                               "changes there). Works with both ways to shuffle above. Part of no preset.";
+        row("Box colors", colorTip);
+        ImGui::BeginDisabled(c.randomizerChests == 0);
+        if (ImGui::Checkbox("Each color keeps its kind of contents##rcolors", &c.randomizerChestColors))
+            settings::changed("randomizer_chest_colors");
+        ImGui::EndDisabled();
+        tip(colorTip);
         const char* shopTip = "Every shop sells as many things as before, drawn from what its kind of shop sells "
                               "within one chapter of the chapters that sold it; everything that was for sale is "
                               "still sold in some shop, and every item shop keeps Cure One or Cure All.";
@@ -2023,16 +2244,23 @@ void draw_extras() {
         row("Enemy drops", dropTip);
         if (ImGui::Checkbox("##rdrops", &c.randomizerDrops)) settings::changed("randomizer_drops");
         tip(dropTip);
-        const char* encTip = "The enemy groups of random encounters move between the encounters of the same chapter "
-                             "(Wide: a neighbouring chapter too). A group only goes where the group it replaces "
-                             "has its strongest enemy within 3 levels (Wide: 6) and about as much life energy, "
-                             "and every place keeps its chance, so each battle stays as hard as the game made "
-                             "that place. Boss and event battles never change (a few scripted fights that roll "
-                             "their enemies from the area's random encounters get the shuffled groups too); the "
-                             "encounter rate and the difficulty apply as always.";
+        const char* encTip = "Which enemies you meet where. Whole groups change places: enemies that stand together in "
+                             "the original game stay together, single enemies are not mixed.\n"
+                             "Groups of the same chapter: the enemies you know from a chapter, in other areas of "
+                             "it; about as hard as the original.\n"
+                             "Groups of nearby chapters too: from the chapter before or after as well, up to 6 "
+                             "levels stronger; some fights are far harder, already in chapter 1.\n"
+                             "Groups of similar strength: from every chapter, but only where the group that was "
+                             "there was about as strong (level, life energy, power, EXP). About as hard as the "
+                             "original, and in most chapters about twice as many kinds of enemies.\n"
+                             "Every group is still met somewhere and every place keeps its chances. Boss and event "
+                             "battles never change (a few scripted fights that roll their enemies from the area's "
+                             "random encounters get the shuffled groups too); the encounter rate and the difficulty "
+                             "apply as always.";
         row("Random encounters", encTip);
-        static const char* const encItems[] = {"Unchanged", "Shuffled within the chapter", "Shuffled wide"};
-        if (combo("##rencounters", c.randomizerEncounters, encItems, 3, encTip))
+        static const char* const encItems[] = {"Unchanged", "Groups of the same chapter",
+                                               "Groups of nearby chapters too", "Groups of similar strength"};
+        if (combo("##rencounters", c.randomizerEncounters, encItems, kEncountersCount, encTip))
             settings::changed("randomizer_encounters");
         const char* weaponTip = "Power, armor, shield and speed of the characters' main weapons. Shuffled: a "
                                 "character's weapons swap their values (the power stays between half and twice the "
@@ -2122,7 +2350,8 @@ void test_ui(int step) {
     const Options standard = preset(Preset::Standard, 12345);
     Options custom = standard;
     custom.drops = false;
-    custom.encounters = 2;
+    custom.chestColors = true;
+    custom.encounters = kEncountersLevel;
     custom.weaponStats = kWeapons25;
     custom.subWeapons = kValues50;
     custom.forceMetals = kValues25;
@@ -2137,7 +2366,8 @@ void test_ui(int step) {
         log_info("randomizer: test: ui: preset Chaos: %s (preset %d)", encode(options_from_settings()).c_str(),
                  preset_of(options_from_settings()));
         break;
-    case 2:  // custom: Standard without drops, wide encounters, weapon stats, sub weapon and Force Metal values
+    case 2:  // custom: Standard without drops, the boxes' colors, encounters by strength, weapon stats, sub
+             // weapon and Force Metal values
         options_to_settings(custom, true);
         log_info("randomizer: test: ui: custom options: %s (preset %d: custom)", encode(options_from_settings()).c_str(),
                  preset_of(options_from_settings()));
@@ -2182,7 +2412,7 @@ void test_ui(int step) {
 void reset_settings() {
     for (const char* key : {"randomizer", "randomizer_seed", "randomizer_chests", "randomizer_shops", "randomizer_prices",
                             "randomizer_drops", "randomizer_encounters", "randomizer_weapon_stats",
-                            "randomizer_sub_weapons", "randomizer_force_metals"})
+                            "randomizer_sub_weapons", "randomizer_force_metals", "randomizer_chest_colors"})
         settings::reset(key);
 }
 

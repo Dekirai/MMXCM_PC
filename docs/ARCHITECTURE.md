@@ -1901,7 +1901,7 @@ a playthrough that was started with `randomizer=1`. At start (`init`, after
 
 | Table | Where | What changes |
 | --- | --- | --- |
-| Treasure boxes | the area table `0x802BDD08`, part type 2: 20-byte boxes {s32 kind, f32 x, f32 z, s32 item, s16 flag}; `make_itembox` copies +12 into the box task when the area is built | the item of 308 boxes: kinds 0, 1, 2, 4 with an item of category 0..6. Kind 3 (the GBA radar's hidden items), kind -1, category 7 (key items: `flag_on(1914 + n)` abilities, cards, armour parts, the radar) and 8 (figures and files, `stage_fig_add` / Data library) stay, and so do the boxes scripts place from their own tables (`script02` figures at `0x802DC214`.., `script04` `0x802FA540`) |
+| Treasure boxes | the area table `0x802BDD08`, part type 2: 20-byte boxes {s32 kind, f32 x, f32 z, s32 item, s16 flag}; `make_itembox` copies +12 into the box task when the area is built | the item of 308 boxes: kinds 0, 1, 2, 4 with an item of category 0..6. The kind is the color of the box's crystal (`eparts299_move`: the texture 0..3 of model 194 / effects 849 and 909): 0 blue (218: items, Figure Tokens, zenny, Force Metal Energy), 1 green (37: weapons, sub weapons, Force Metals), 2 pink (12, all Tank Parts, and 7 boxes with key items, two of them Hyper Modes), 4 yellow (41: Tank Energy). Kind 3 (the GBA radar's hidden items), kind -1, category 7 (key items: `flag_on(1914 + n)` abilities, cards, armour parts, the radar) and 8 (figures and files, `stage_fig_add` / Data library) stay, and so do the boxes scripts place from their own tables (`script02` figures at `0x802DC214`.., `script04` `0x802FA540`) |
 | Shops | `shop_buy_menu` / `shop_nandemo_list`: items `0x80317080`, weapons `0x80317300`, sub weapons `0x80317580`, Force Metals `0x80317800`; 10 rows of 16 s32 ids, ended by -1 | row `g_scenario - 2` (chapters 2..10) or row 9 when `make_shop`'s third argument is set (the special stock: `script01` opens it for kind 0 items, 1 weapons with the sub weapons tab, 2 Force Metals); each row keeps its length |
 | Prices | `b_get_item_nedan` `0x803263E8` (36 bytes, +12), `b_get_wep_nedan` `0x80345508` (44, +12), `b_get_sub_wep_nedan` `0x80343868` (36, +12), `b_get_fm_nedan` `0x80324510` (84, +16); flag 4 of the u16 after the price: not for sale | 286 prices above 0 of things for sale (buying and selling use them) |
 | Enemy drops | `b_enc.arc` chunk 0x14, loaded into `g_enemyDat` by `set_arc` at every `make_battle`; 880 bytes per enemy, the drop chances at +200 / +204, their item codes at +216 / +220 (`b_enemy_bonus`) | the two item codes of every enemy that is no boss (kind 7, or an event battle's boss slot: `lexicon::loot`), written right after `set_arc` resolved the chunk (`battle_data_loaded`); the chances, the steals (+208 / +212, +224 / +228) and the bosses stay |
@@ -1917,7 +1917,11 @@ others as they were (1 boxes, 2 shops, 3 prices, 4 drops, 5 encounter
 groups, 6 weapon stats, 7 sub weapon values, 8 Force Metal values). Boxes: a Fisher-Yates shuffle, or with "chapter"
 40 x N random swaps that are only taken when both items stay within one
 chapter of the box they came from (the chapter of a box is its stage, 1..10:
-the stages are numbered in story order). Shops (`draw_shop_rows`): per kind
+the stages are numbered in story order). With `randomizer_chest_colors` the same
+is done with the boxes of each kind one after the other, each with its own count
+as N; without it one pass over all boxes, as before, so older codes keep their
+tables. The disc's kinds already separate the categories, so there is no second
+scheme. Shops (`draw_shop_rows`): per kind
 the pool of every id its table sells, and per id its span, the first to the
 last row that sold it (row 9, the special stock, counts as the chapter after
 10); an id may stand in a row within one chapter of its span. First the
@@ -1953,7 +1957,39 @@ factor keeps a single enemy's place from getting a group of four. With the
 Standard options seed 12345 moves 789 of the 975 groups (about 20 % of the
 records keep theirs: their group has no partner in the band, or the swaps
 ended on it), Chaos (`wide`) 933 (96 %). A record keeps its chance, so a
-rare group's place stays rare. Boss and event battles (`0x10000000 |
+rare group's place stays rare.
+
+`level` (`about_as_strong`) takes groups of any chapter. The level alone does
+not tell how hard a group is: the armor is subtracted from the power, so at
+level 4 a hit takes X 18 to 24 LE from the enemies of level 3, 32 to 297 from
+those of level 5 and 81 to 335 from those of level 9 (`btl_calc`'s formula with
+a skill of 100 %). So four things have to be close, both ways: the strongest
+enemies' levels within `max(3, lower level / 4)`, the life energy together
+within a factor of 2, the power of the hardest hitter within 1.5 and the EXP
+together within 1.5 (over groups of one level band the EXP follow the cost of a
+fight best of the table's numbers: correlation 0.93 to 0.96 up to level 13).
+Compared with a model of the cost of a fight (the share of its life energy a
+party of the chapter loses until the group is beaten, by the damage formula; it
+only compares groups: the attacks of seven enemies measured in the game took
+between about 0.4 and 1.6 of its), for the tables of 16 seeds: the mean over a chapter's places by their
+chance, and the 99th percentile of a single place, against the original group:
+
+| | chapter 1 | chapter 2 | chapter 3 | chapter 5 |
+| --- | --- | --- | --- | --- |
+| `chapter` | x 1.32, 11.6 | x 1.08, 8.3 | x 0.99, 3.4 | x 0.99, 3.0 |
+| `wide` | x 2.00, 11.6 | x 1.91, 25.0 | x 3.49, 69.4 | x 0.93, 4.7 |
+| any chapter, 5 levels, nothing else | x 4.41, 71.7 | x 4.31, 61.3 | x 1.99, 26.4 | x 2.01, 26.4 |
+| `level` | x 1.02, 2.6 | x 1.05, 3.1 | x 1.09, 3.7 | x 1.25, 6.3 |
+
+A game with `level` has on average 22, 28, 41, 61, 57, 54, 67, 94, 61 and 39
+different groups in chapters 1 to 10 (the original 18, 19, 26, 44, 30, 34, 39,
+44, 47, 19) and 9, 10, 19, 28, 29, 32, 39, 45, 37 and 22 kinds of enemies (5, 9,
+12, 12, 13, 13, 18, 17, 15, 6): the self-test logs them. It is a permutation as
+the others (200 x N tries, since few pairs fit): a draw with repeats brought no
+more variety and could lose an enemy kind, with its drops and its lexicon
+entry, for a whole game. No battle is larger than those of `wide`: the enemy
+models of a group and an arena together are at most 2.15 MB (`wide` 2.20) with
+no more textures, models and animations. Boss and event battles (`0x10000000 |
 battle`, their own table) never read these records, but a few scripted
 fights start the area's first encounter like a random battle
 (`g_gameMode2 = encounter | stage << 16 | area << 8`: `script03`,
@@ -2082,12 +2118,12 @@ game started from a randomized save is randomized only when `randomizer=1`.
 The code (`encode` / `decode`): `MMXCMR1-` and 13 characters of Crockford's
 base 32 in groups of 5: 60 bits (the 32-bit seed, then 28 option bits: 0
 boxes, 1 by chapter, 2 shops, 3..4 the price variance index, 5 drops, 6..7
-the encounter groups (0 off, 1 chapter, 2 wide; 3 is refused as "a newer
-version"), 8..9 the weapon stats (0 off, 1 shuffled, 2 +-25 %, 3 +-50 %;
+the encounter groups (0 off, 1 chapter, 2 wide, 3 level; up to 0.3.0 a 3 is
+refused as "a newer version"), 8..9 the weapon stats (0 off, 1 shuffled, 2 +-25 %, 3 +-50 %;
 0.1.0 left them 0 and refuses a code that has them), 10..11 the sub weapon
 values and 12..13 the Force Metal values (0 off, 1 +-25 %, 2 +-50 %; 3 is
-refused as "a newer version", as 0.1.0 and 0.2.0 refuse any of the four), the
-rest 0) and a check
+refused as "a newer version", as 0.1.0 and 0.2.0 refuse any of the four), 14
+the box colors (0.3.0 and older refuse it), the rest 0) and a check
 character (FNV-1a 64 of the payload mod 32, about 95 % of the typos fail).
 Decoding ignores case, spaces and dashes, reads O / I / L as 0 / 1 / 1, and refuses other versions (`MMXCMR2...`) and option bits this
 version does not know ("a newer version"). `--test-randomizer-codes` checks

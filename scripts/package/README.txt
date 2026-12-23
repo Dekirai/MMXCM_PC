@@ -343,9 +343,12 @@ count of cleared games, which also opens the vending machines' extra lines).
 The randomizer (Extras) shuffles what the treasure boxes hold, what the
 shops sell (within one chapter of where it was sold; everything that was
 for sale is still sold somewhere), the prices (+-10, 25 or 50 %), what
-enemies drop and the enemy groups of random encounters (within the
-chapter, only where the group that was there had its strongest enemy
-within 3 levels; "wide": a neighbouring chapter too, 6 levels). If you ask
+enemies drop and which enemy groups random encounters bring: whole groups
+change places, within the chapter, with nearby chapters too (some fights
+are far harder), or "Groups of similar strength": from every chapter, but
+only where the group that was there was about as strong. "Box colors"
+(part of no preset) shuffles the treasure boxes of each color by
+themselves, so the color still tells what is inside. If you ask
 for it ("Weapon stats", part of no preset) also the power, armor, shield
 and speed of the main weapons: shuffled among a character's weapons, or
 every value within +-25 or 50 % (the starting weapons keep theirs, or

@@ -847,6 +847,8 @@ bool loot(int id, Loot& out) {
     out.boss = e.boss;
     out.level = e.level;
     out.life = e.life;
+    out.power = e.power;
+    out.exp = e.exp;
     for (int k = 0; k < 4; ++k) {
         out.rate[k] = e.rate[k];
         out.item[k] = e.item[k];
