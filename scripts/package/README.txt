@@ -335,7 +335,7 @@ starts (see Challenge runs) has a line "Carry over" with Everything, Levels
 only and Custom (Left/Right; A opens the page with the groups Levels and
 stats, Equipment, Items and Sub Tanks, Money and Data library, each ON or
 OFF). Without Equipment everybody, also who joins later, starts with the
-original weapons and Force Metals; with Equipment but without Levels, Force
+equipment of a new game; with Equipment but without Levels, Force
 Metals too strong for the starting levels wait in the stock. The last choice
 is remembered (ngplus_carry and ngplus_custom in settings.ini).
 The window's second line, "Enemies", makes the enemies of a New Game+

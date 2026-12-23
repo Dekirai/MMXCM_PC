@@ -188,10 +188,10 @@ const PortText kGroupHelp[ngplus::kCarryGroups][2] = {
      {{"and Force Metals.", "et des Métaux de force.", "und Kraftmetalle."}, 400}},
 };
 const PortText kNoGear[2] = {
-    {{"OFF: everyone starts with the original", "DÉSACTIVÉ : équipement et emplacements",
-      "AUS: ursprüngliche Ausrüstung und"},
+    {{"OFF: equipment and Force Metal slots", "DÉSACTIVÉ : équipement et emplacements",
+      "AUS: Ausrüstung und Kraftmetall-Plätze"},
      400},
-    {{"equipment and Force Metal slots.", "de Métal de force d'origine pour tous.", "Kraftmetall-Plätze für alle."}, 400},
+    {{"of a new game for everyone.", "de Métal de force d'une nouvelle partie.", "wie in einem neuen Spiel für alle."}, 400},
 };
 // (Equipment without Levels and stats: ngplus::apply puts those into the stock)
 const PortText kHeavy[2] = {

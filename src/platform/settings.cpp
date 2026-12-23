@@ -867,7 +867,7 @@ const Entry kEntries[] = {
      [](const HostConfig& c) { return std::string(c.ngplusLevelLimit > 99 ? "150" : "99"); }},
     {{"ngplus_carry", "everything",
       "New Game+: what comes along from the cleared game: everything, levels (levels, EXP and stats with the "
-      "Action Trigger levels and the Hyper gauge; everybody starts with the original equipment) or custom (the "
+      "Action Trigger levels and the Hyper gauge; everybody starts with the equipment of a new game) or custom (the "
       "groups of ngplus_custom). The window that opens before a New Game+ starts (challenge_select) asks for it "
       "and keeps the last choice here. The count of cleared games always comes along.",
       Apply::Live, true},

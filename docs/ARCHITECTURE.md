@@ -3851,10 +3851,12 @@ memory.
     `keeps_member()` first (`btl_solo_manual.cpp`, a hook): the chosen
     fighter stays, with a message at the bottom left, since the story's own
     text says they left. Seven ids are the most the list holds, and each is
-    there once. `pl_add(17)` / `(33)`, Zero's return, would give him weapon
-    51, which nothing else gives: `rejoins()` (a hook in the "already a
-    member" branch) puts it and the sub weapons into the stock unless he
-    owns it.
+    there once. `pl_add(17)`, Zero's return (script 5, once a game: flag
+    931), would give him weapon 51 and its sub weapons, which nothing else
+    gives: `rejoins()` (a hook in the "already a member" branch) puts them
+    into the stock. The later `pl_add(33)` gives no equipment in the story
+    either. Owning the weapon is no sign that this happened: a New Game+ can
+    bring it along.
   - Battles: `battle_party` makes the list that one id wherever it stands;
     `battle_over`, `PartyResults` and `frame()` work on the whole list then
     (`g_fighters`, `g_list`). In the event battles 2 [Zero, X], 10 [Spider,
