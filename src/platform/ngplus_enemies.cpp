@@ -34,8 +34,10 @@ constexpr s32 kCountedLife = 10;        // Botos' decoys: 3 points, each hit tak
 constexpr int kMeltdown = 119;          // explodes after a few turns: a race against its life energy
 
 constexpr int kRegularBelowParty = 5, kBossAboveParty = 15;
+constexpr int kStoryLevel = 20;         // by cycle, a party up to this level meets what "by party level" gives
 constexpr int kCycleStep[5] = {40, 55, 70, 85, 99};  // cycles 2 to 6
 constexpr double kSlowFrom = 40.0;                   // regular enemies: half the pace above this level
+constexpr double kMostLife = 53.4;                   // regular enemies: 1.5 times the life energy's curve
 
 struct Curve {
     double life, base, guard;              // exponents: the value grows by (to / from)^e
@@ -84,14 +86,15 @@ int party_level() {
 
 int target_level(int mode, int level, bool boss, int cycle, int party) {
     int to = level;
+    // (the original's bosses are 3 levels above X at level 5 and about 15 above a party of the later chapters)
+    const int near_party = boss ? party + std::min(party / 3, kBossAboveParty) : party - kRegularBelowParty;
     if (mode == kLevel) {
-        to = boss ? party + kBossAboveParty : party - kRegularBelowParty;
+        to = near_party;
     } else if (mode == kCycle && cycle >= 2) {
         const double step = kCycleStep[std::min(cycle, 6) - 2];
-        const int above = boss ? kBossAboveParty : 0;
         to = static_cast<int>(std::floor(std::sqrt(level * level + step * step) + 0.5));
-        to = std::max(to, static_cast<int>(step) + above);  // (a boss of the first chapters stays a boss)
-        to = std::min(to, party + party / 4 + above);       // (only a weak party meets this)
+        to = std::max(to, static_cast<int>(step) + (boss ? kBossAboveParty : 0));  // (an early boss stays a boss)
+        to = std::min(to, near_party + std::max(0, party - kStoryLevel) / 2);      // (only a weak party meets this)
     }
     return std::max(level, std::min(to, kLevelMax));
 }
@@ -107,7 +110,9 @@ Stats grow(int id, const Stats& own, bool boss, int from, int to) {
     s.shield = plus(own.shield, c.shield, a, b);
     s.base = times(own.base, std::pow(ratio, c.base), kStatMax);
     if (own.life <= kCountedLife || own.life >= kScriptedLife || id == kMeltdown) return s;
-    const double life = std::pow(ratio, c.life);
+    double life = std::pow(ratio, c.life);
+    // (over many levels an early enemy with far more life energy than others of its level would leave them all behind)
+    if (!boss) life = std::clamp(kMostLife * std::pow(pace(s.level, false), c.life) / own.life, 1.0, life);
     s.life = times(own.life, life, kLifeMax);
     s.guard = times(own.guard, std::pow(ratio, c.guard), kLifeMax);
     s.exp = times(own.exp, life, kLifeMax);

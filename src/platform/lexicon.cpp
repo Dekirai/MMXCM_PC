@@ -483,11 +483,16 @@ std::string status_text(int level) {
     return buf;
 }
 
-// The values enemy `id` has in the running game: raised by the New Game+ option (ngplus_enemies).
+// The values enemy `id` has in the running game: raised by the New Game+ option (ngplus_enemies). Bits and
+// missiles that only another enemy calls into a battle rise with that one (btl_ngplus_enemies_manual.cpp).
 ngplus_enemies::Stats raised_now(int id) {
-    ngplus_enemies::Stats own;
-    bool boss = false;
+    static constexpr int kCalledBy[][2] = {{13, 24}, {29, 37}, {30, 37}, {48, 47}, {74, 51}, {75, 31}, {117, 21}};
+    ngplus_enemies::Stats own, by;
+    bool boss = false, byBoss = false;
     fight_values(id, own, boss);
+    for (const auto& c : kCalledBy)
+        if (c[0] == id && fight_values(c[1], by, byBoss))
+            return ngplus_enemies::grow(id, own, boss, by.level, ngplus_enemies::raised(c[1], by, byBoss).level);
     return ngplus_enemies::raised(id, own, boss);
 }
 

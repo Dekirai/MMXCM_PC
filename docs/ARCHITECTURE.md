@@ -2001,7 +2001,11 @@ table, regular enemies (63, levels 2..40) and story bosses (16, levels
 `(to / from)^e` and adds the difference of the curve to the other three, so
 an enemy keeps what sets it apart from its level. The table has no regular
 enemy above level 40 and a character gains about a fifth as much per level
-there, so for them the levels above 40 count half (`pace`). The game's own
+there, so for them the levels above 40 count half (`pace`). A regular
+enemy's life energy is raised to at most 1.5 times the curve (`kMostLife`,
+35.6 * 1.5 = 53.4), what the toughest of level 40 has (Cannon Driver,
+10,000): the Wild Patrol Dog of chapter 1 (level 3, 400, 2.3 times the curve) comes
+to 10,057 at level 40, not to 15,830. The game's own
 EXP and zenny grow by e 2.10 and 1.76; the option uses the life energy's
 factor for both, so a raised enemy pays per point of life energy what the
 original did, on average less than the game's own enemies of its new level.
@@ -2009,16 +2013,25 @@ Limits: level 99 (two digits in the analyzer), stats 999 (`b_get_power` and
 its kind cap there), life energy 999,999, zenny 65,535 an enemy.
 
 `target_level`: by the party's level, a regular enemy goes to the average
-of the first three of the party list less 5, a boss to 15 above it (the
-distances of the original chapters). By cycle, to the root of the own level
-squared plus the step squared (40, 55, 70, 85, 99 for cycles 2..6), a boss
-to at least the step + 15, both at most to a quarter above the party's
-level (a boss + 15). Never below the own level, and the order of the levels
-stays in each class.
+of the first three of the party list less 5, a boss to a third above it, 15
+levels at most (the distances of the original chapters: Spider 8 for X at
+about 5, later bosses about 15 above the party). By cycle, to the root of
+the own level squared plus the step squared (40, 55, 70, 85, 99 for cycles
+2..6), a boss to at least the step + 15. A weak party limits that: up to
+level 20 to what the party's level gives, then to half a level more for each
+of its levels (at 50: regular enemies 60, bosses 80, which cycle 2 does not
+reach). Damage is a threshold, so at low levels one level too many decides a
+fight: the life bars X alone loses with plain attacks until Spider falls are
+3.3 in the original at level 5 (1.4 at level 8), and 3.5, 3.2 and 3.6 by the
+party's level at 8, 20 and 50. Never below the own level, and the order of
+the levels stays in each class.
 
-Special cases: an enemy that another one calls (`b_enemy_add2`, told by
-`ngplus_enemy_called`) is raised by as many levels as its caller, along the
-curve from the caller's own level (Mad Nautilus' missile, Epsilon's arms).
+Special cases: an enemy that another one calls (told by
+`ngplus_enemy_called`: `b_enemy_add2`, and `em15_skill143`, which calls
+`b_enemy_add` itself for each of Hippopressor's missiles after the first) is
+raised by as many levels as its caller, along the curve from the caller's
+own level (missiles, Bits, Great Redips' arms); the lexicon shows those
+that only come this way so, too (`raised_now`).
 Life energy, interrupting damage, EXP and zenny stay for enemies of at most
 10 life energy (Botos' decoys, where every hit takes 1), of 500,000 and
 more (Great Redips' first form, whose battle ends by itself) and for enemy
@@ -2026,12 +2039,12 @@ more (Great Redips' first form, whose battle ends by itself) and for enemy
 
 | Average EXP of a random battle | original | cycle 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| chapter 1 | 14 | 410 | 523 | 644 | 773 | 898 |
-| chapter 5 | 616 | 1874 | 2324 | 2819 | 3349 | 3798 |
+| chapter 1 | 14 | 353 | 451 | 555 | 666 | 774 |
+| chapter 5 | 616 | 1872 | 2322 | 2817 | 3346 | 3795 |
 | chapter 10 | 2328 | 3358 | 3963 | 4672 | 5465 | 5844 |
-| all ten, factor | 1 | 2.3 | 2.9 | 3.4 | 4.1 | 4.5 |
+| all ten, factor | 1 | 2.3 | 2.8 | 3.4 | 4.0 | 4.5 |
 
-(Zenny: 2.7, 3.4, 4.1, 4.8 and 5.5 times.)
+(Zenny: 2.7, 3.3, 4.0, 4.8 and 5.4 times.)
 
 `lexicon::entry` and the F1 details read `raised()` as well, so the lexicon
 shows the running game's values. `difficulty::fights_original` and

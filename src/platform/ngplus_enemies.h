@@ -6,15 +6,17 @@
 // An enemy is raised to a higher level when the battle sets it up (btl_ngplus_enemies_manual.cpp): its values
 // grow as the values of the game's own enemies grow from its own level to the new one, so what makes it
 // special beside others of its level stays, and it is never lowered.
-// - level: a regular enemy to 5 levels below the fighting party (its average), a boss to 15 above it
-//   (the distances of the original game's chapters);
+// - level: a regular enemy to 5 levels below the fighting party (its average), a boss to a third above it,
+//   at most 15 levels (the distances of the original game's chapters);
 // - cycle: by the cycle alone: cycle 2 brings the weakest enemies to level 40, the regular enemies of
 //   the last chapter; 55, 70, 85 and from cycle 6 on 99 follow. A stronger enemy is raised less (level =
 //   the root of own level squared + step squared), so the order of the enemies stays; a boss is raised to
-//   at least 15 above the step. A party far below the step (levels left behind at the start) limits it.
+//   at least 15 above the step. A party far below the step (levels left behind at the start) limits it:
+//   up to level 20 to what "level" gives, then to half a level more for each of its levels.
 // The curves are fits of the game's enemy table (docs/ARCHITECTURE.md): life energy, attack base damage
 // and the damage that interrupts an enemy grow by a factor, power, armor and shield by an amount. Speed
-// stays. EXP and zenny grow by the factor of the life energy, so a fight pays per point of life energy
+// stays. A regular enemy's life energy is raised to at most 1.5 times the curve (what the toughest one of
+// level 40 has). EXP and zenny grow by the factor of the life energy, so a fight pays per point of life energy
 // what it did.
 #pragma once
 
