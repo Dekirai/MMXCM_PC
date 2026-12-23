@@ -135,6 +135,11 @@ void write_hang_minidump(DWORD thread) {
             return TRUE;
         };
         ok = write_dump_file(reinterpret_cast<HANDLE>(snapshot), thread, found ? &ep : nullptr, &callback, error);
+        // The copy of the memory is a process without threads. It is ended here: it would stay with all its
+        // memory for as long as another program (a virus scanner, a hardware monitor) has it open.
+        PSS_VA_CLONE_INFORMATION clone{};
+        if (PssQuerySnapshot(snapshot, PSS_QUERY_VA_CLONE_INFORMATION, &clone, sizeof(clone)) == ERROR_SUCCESS)
+            TerminateProcess(clone.VaCloneHandle, 0);
         PssFreeSnapshot(GetCurrentProcess(), snapshot);
     }
     end_minidump("hang", ok, error);
