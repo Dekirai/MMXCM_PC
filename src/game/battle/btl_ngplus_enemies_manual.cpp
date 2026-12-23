@@ -2,8 +2,9 @@
 // battle modules call. work/tools/fixups.py inserts the calls (its HOOKS list): ngplus_enemy_setup into
 // b_enemy_add and em24_skill185 (Epsilon's change into another enemy), once the enemy's record is copied
 // into its unit and before the difficulty scales the life energy, and ngplus_enemy_called into
-// b_enemy_add2, where an enemy in the battle calls another one. With the option off, in a first or a
-// cleared game and in a boss rush the setup returns before it writes game memory.
+// b_enemy_add2, where an enemy in the battle calls another one, and into em15_skill143 (Hippopressor's next
+// missile), the one caller of b_enemy_add itself. With the option off, in a first or a cleared game and in a
+// boss rush the setup returns before it writes game memory.
 //
 // Everything the battle shows and works out from the unit follows: the damage, the level differences
 // (attack base damage, status effects, one-hit kills, the chance to run), the analyzer, the battle info,

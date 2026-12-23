@@ -57,7 +57,7 @@ bool ngplus_keep_on_join(s32 id);  // pl_add: the joining character keeps its ca
 
 // btl_ngplus_enemies_manual.cpp: stronger enemies in New Game+ (platform/ngplus_enemies.h); fixups.py
 // inserts the calls into the translated functions
-void ngplus_enemy_called(s32 caller);  // b_enemy_add2: unit `caller` calls the enemy set up next
+void ngplus_enemy_called(s32 caller);  // b_enemy_add2, em15_skill143: unit `caller` calls the enemy set up next
 void ngplus_enemy_setup(u32 unit);     // b_enemy_add, em24_skill185: the enemy's record is copied
 
 // btl_party_manual.cpp: how many of the party fight (platform/party_options.h); fixups.py inserts the

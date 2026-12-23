@@ -3059,6 +3059,7 @@ void em15_skill143(task_st* t) {
     }
     else
     {
+      ngplus_enemy_called(mem<s32>(a1 + 156));  // port: New Game+ enemies
       b_enemy_add(P(a1), P(mem<u32>(a1 + 156) + 1), 117);
       mem<u16>(G<s32>(0x805ABDF8) + 43896 * (t->at<u32>(156) + 1) + 4) = 1;
       v10 = name2id("e75");
