@@ -354,16 +354,17 @@ at most at your fighters' level). Then they also give much more EXP, so that
 a party gains about 5 to 10 levels in the first cycles and 10 to 20 in later
 ones, and fewer than three fighters meet weaker ones.
 Level limit (the Extras page More options while a New Game+ runs, and F1,
-Extras, New Game+; ngplus_level_limit in settings.ini): 99 as in the original (the default), or 150 while a New Game+ runs, and after its
-ending if a character is above level 99. A level above 99 needs 65,535 EXP
-like every one from level 50 on and gives about as much as one in the middle
-of the game. It is meant to go with stronger enemies (above): the original
-ones give one level in about 200 battles. EXP gathered
-beyond level 99 counts, the levels come with the next battle won or when the
-character joins. Switched back to 99 nobody loses a level. Saves with levels
-above 99 are not made for versions up to 0.3.0 and for the original game: the
-menus there show only two digits, and a won battle can raise such a
-character's level and stats to nonsense that stays in the save.
+Extras, New Game+; ngplus_level_limit in settings.ini): 99 as in the original
+(the default), or 150 while a New Game+ runs, and after its ending if a
+character is above level 99. A level above 99 needs 65,535 EXP like every one
+from level 50 on and gives about as much as one in the middle of the game. It
+is meant to go with stronger enemies (above): the original ones give one level
+in about 200 battles. EXP gathered beyond level 99 counts, the levels come
+with the next battle won or when the character joins. Switched back to 99
+nobody loses a level. Saves with levels above 99 are not made for versions up
+to 0.3.0 and for the original game: the menus there show only two digits, and
+a won battle can raise such a character's level and stats to nonsense that
+stays in the save.
 While it runs the Extras tab shows "New Game+ (cycle 2)" (the game's own
 count of cleared games, which also opens the vending machines' extra lines).
 The randomizer (Extras) shuffles what the treasure boxes hold, what the
@@ -372,9 +373,9 @@ for sale is still sold somewhere), the prices (+-10, 25 or 50 %), what
 enemies drop and which enemy groups random encounters bring: whole groups
 change places, within the chapter, with nearby chapters too (some fights
 are far harder), or "Groups of similar strength": from every chapter, but
-only where the group that was there was about as strong. "Box colors"
-(part of no preset) shuffles the treasure boxes of each color by
-themselves, so the color still tells what is inside. If you ask
+only where the group that was there was about as strong. "Box colours"
+(part of no preset) shuffles the treasure boxes of each colour by
+themselves, so the colour still tells what is inside. If you ask
 for it ("Weapon stats", part of no preset) also the power, armor, shield
 and speed of the main weapons: shuffled among a character's weapons, or
 every value within +-25 or 50 % (the starting weapons keep theirs, or
@@ -384,10 +385,14 @@ values" the Erosion and amounts of the Force Metals, whose names follow
 ("Power +5" becomes "Power +6"); recipes stay as they are, and nobody
 starts in a Force Metal Hazard. "Starting equipment" (part of no preset)
 gives X at the start and the others when they join another weapon, other
-sub weapons and Force Metals: of similar strength, or anything they can
-equip (the start can then be far easier or harder). The original starting
+sub weapons and Force Metals: of similar strength (as many as originally, so
+X, Zero, Cinnamon and Axl have no Force Metals), or anything they can equip
+(the start can then be far easier or harder). The original starting
 weapon, and the original Force Metals found nowhere else, are in the stock;
-equipment carried into a New Game+ stays. The randomizer applies to the
+equipment carried into a New Game+ stays. Version 0.3.0 continues a game
+with one of these new options (similar strength, box colours, starting
+equipment) as the original game, and a save made there is no longer
+randomized. The randomizer applies to the
 NEXT new game (New Game or New Game+ from the title), from a seed (empty: a
 new one every game) or a shared code such as MMXCMR1-0000D-W000C-1SK (Copy
 / Paste in the section). A randomized game stays randomized in its saves;
@@ -430,8 +435,11 @@ what the randomizer does with this new game (off, or its preset and code):
   before the story brings them and after it takes them away. In the three
   story battles with their own lineup Zero or Spider fights beside them. In
   the field and in the cut scenes the original characters walk and talk as
-  always. Version 0.3.0 does not know the choice: there the first of the
-  party fights.
+  always. Shops sell weapons for a character only once the story has
+  brought them (Spider from chapter 3, Massimo 4, Marino and Cinnamon 5,
+  Zero and Axl 6). Version 0.3.0 does not know the choice: there the first
+  of the party fights, and once it saves a challenge run the choice is lost
+  in all saves of the folder.
 - No random battles: none starts while you walk; the story's battles do.
 The last two fix a setting (Fighters, Encounters) while they are on: its
 row shows the value in force and cannot be changed; your own setting comes
@@ -484,10 +492,10 @@ shown opens again. The pages, in the book's order:
 - More options: battle speed, text speed, enemy info, walking speed, random
   encounters and difficulty (the same settings as in F1), the number of
   fighters and Spider after chapter 6 (only here), in a New Game+ also its
-  enemies and level limit, in the look of the game's Options page: Up/Down choose, Left/Right change; saved to settings.ini
-  when you leave the page. A custom difficulty's four values are shown in
-  grey and set in F1. Easier than Normal, the difficulty's help line says
-  that no boss achievements unlock.
+  enemies and level limit, in the look of the game's Options page: Up/Down
+  choose, Left/Right change; saved to settings.ini when you leave the page. A
+  custom difficulty's four values are shown in grey and set in F1. Easier than
+  Normal, the difficulty's help line says that no boss achievements unlock.
 - Auto battle: its mode and its boss battles row, like the page before.
   Auto battle (for levelling; Attack by default): in a battle, push the C
   stick (any direction) to turn it on, push it again to take over. While
@@ -505,7 +513,8 @@ shown opens again. The pages, in the book's order:
   markers (chest_markers=on: every unopened treasure chest of the area
   shows on the field minimap as a diamond in its colour, blue, green,
   pink or yellow, and goes once opened; the game itself marks them only
-  with a small cyan square, like an open door; hidden items stay for the Treasure Radar), the same way.
+  with a small cyan square, like an open door; hidden items stay for the
+  Treasure Radar), the same way.
 - Challenges: in a challenge run each rule ON, OFF or Switched off and
   what the run can still earn; A asks "Switch it off for this run?" (A
   yes, X no); X shows the badges (earned with their date, the others

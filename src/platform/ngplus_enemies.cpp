@@ -159,8 +159,9 @@ Stats grow(int id, const Stats& own, bool boss, int from, int to, const Game& g)
     if (!boss) life = std::clamp(kMostLife * std::pow(tough_pace(s.level, false), c.life) / own.life, 1.0, life);
     s.life = times(own.life, life, kLifeMax);
     s.guard = times(own.guard, std::pow(tough, c.guard), kLifeMax);
-    s.exp = times(own.exp, g.limit > level_limit::kOriginal ? exp_factor(from, to, g.fighters) : life, kLifeMax);
-    s.zenny = times(own.zenny, life, 0xFFFF);  // (b_enemy_bonus's cap for one enemy)
+    s.exp = times(own.exp, g.limit > level_limit::kOriginal ? exp_factor(from, to, g.fighters) : life,
+                  131070);                    // (b_enemy_bonus's caps for one enemy, here and for the zenny)
+    s.zenny = times(own.zenny, life, 0xFFFF);
     return s;
 }
 

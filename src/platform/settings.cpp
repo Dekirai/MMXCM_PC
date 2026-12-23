@@ -617,7 +617,7 @@ const Entry kEntries[] = {
          return std::string(names[std::clamp(c.randomizerChests, 0, 2)]);
      }},
     {{"randomizer_chest_colors", "0",
-      "Randomizer: 1 shuffles the treasure boxes of each color by themselves, so the color still tells what is "
+      "Randomizer: 1 shuffles the treasure boxes of each colour by themselves, so the colour still tells what is "
       "inside: blue items, Figure Tokens, zenny and Force Metal Energy, green weapons, sub weapons and Force "
       "Metals, yellow Tank Energy, pink Tank Parts and key items. With chapter and anywhere. Part of no preset.",
       Apply::Live, true},

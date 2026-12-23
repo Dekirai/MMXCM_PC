@@ -9,6 +9,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <dbghelp.h>
+#include <processsnapshot.h>
 
 #include <csignal>
 #include <cstdio>
@@ -67,26 +68,76 @@ void copy_log() {
     CloseHandle(in);
 }
 
-// The minidump and the log copy. thread and ep: the failing thread and its exception (or the
-// place of a failure without one, write_minidump_here); what: "crash" or "hang" for the log.
-void write_minidump(const char* what, DWORD thread, EXCEPTION_POINTERS* ep) {
+// The minidump file of a process or of its snapshot; false with the reason in error.
+bool write_dump_file(HANDLE process, DWORD thread, EXCEPTION_POINTERS* ep, MINIDUMP_CALLBACK_INFORMATION* callback,
+                     DWORD& error) {
     const HANDLE file =
         CreateFileW(g_dumpPath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-    bool ok = false;
-    DWORD error = 0;
-    if (file != INVALID_HANDLE_VALUE) {
-        MINIDUMP_EXCEPTION_INFORMATION info{thread, ep, FALSE};
-        const auto type = static_cast<MINIDUMP_TYPE>(MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithThreadInfo);
-        ok = MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), file, type, &info, nullptr, nullptr);
-        if (!ok) error = GetLastError();
-        CloseHandle(file);
-    } else {
+    if (file == INVALID_HANDLE_VALUE) {
         error = GetLastError();
+        return false;
     }
+    MINIDUMP_EXCEPTION_INFORMATION info{thread, ep, FALSE};
+    const auto type = static_cast<MINIDUMP_TYPE>(MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithThreadInfo);
+    const bool ok = MiniDumpWriteDump(process, GetCurrentProcessId(), file, type, ep ? &info : nullptr, nullptr, callback);
+    if (!ok) error = GetLastError();
+    CloseHandle(file);
+    return ok;
+}
+
+// The result of a minidump in the log, and the log copy; what: "crash" or "hang" for the log.
+void end_minidump(const char* what, bool ok, DWORD error) {
     if (ok) log_error("%s: minidump written to mmxcm_crash.dmp, the log up to here to mmxcm_crash.log", what);
     else log_error("%s: no minidump (error %lu), the log up to here in mmxcm_crash.log", what, error);
     std::fflush(nullptr);
     copy_log();
+}
+
+// The minidump and the log copy of a crash. thread and ep: the failing thread and its exception (or
+// the place of a failure without one, write_minidump_here).
+void write_minidump(const char* what, DWORD thread, EXCEPTION_POINTERS* ep) {
+    DWORD error = 0;
+    const bool ok = write_dump_file(GetCurrentProcess(), thread, ep, nullptr, error);
+    end_minidump(what, ok, error);
+}
+
+// The minidump and the log copy of a hang, from a snapshot of the process. In a running process
+// MiniDumpWriteDump suspends every other thread and then uses the heap and the loader: when one of
+// them holds such a lock, both wait for ever and the game is frozen for good. Without a snapshot
+// there is no minidump then (the stack is in the log).
+void write_hang_minidump(DWORD thread) {
+    HPSS snapshot = nullptr;
+    const auto flags =
+        static_cast<PSS_CAPTURE_FLAGS>(PSS_CAPTURE_VA_CLONE | PSS_CAPTURE_THREADS | PSS_CAPTURE_THREAD_CONTEXT);
+    DWORD error = PssCaptureSnapshot(GetCurrentProcess(), flags, CONTEXT_ALL, &snapshot);
+    bool ok = false;
+    if (error == ERROR_SUCCESS) {
+        // the thread's registers in the snapshot, as the place of the hang
+        CONTEXT ctx{};
+        EXCEPTION_RECORD rec{};
+        EXCEPTION_POINTERS ep{&rec, &ctx};
+        bool found = false;
+        HPSSWALK walk = nullptr;
+        if (PssWalkMarkerCreate(nullptr, &walk) == ERROR_SUCCESS) {
+            PSS_THREAD_ENTRY entry{};
+            while (!found && PssWalkSnapshot(snapshot, PSS_WALK_THREADS, walk, &entry, sizeof(entry)) == ERROR_SUCCESS) {
+                if (entry.ThreadId != thread || !entry.ContextRecord) continue;
+                ctx = *entry.ContextRecord;
+                found = true;
+            }
+            PssWalkMarkerFree(walk);
+        }
+        rec.ExceptionCode = kDumpHang;
+        rec.ExceptionAddress = reinterpret_cast<void*>(static_cast<uintptr_t>(ctx.Eip));
+        MINIDUMP_CALLBACK_INFORMATION callback{};
+        callback.CallbackRoutine = [](PVOID, PMINIDUMP_CALLBACK_INPUT in, PMINIDUMP_CALLBACK_OUTPUT out) -> BOOL {
+            if (in->CallbackType == IsProcessSnapshotCallback) out->Status = S_FALSE;  // (yes, it is one)
+            return TRUE;
+        };
+        ok = write_dump_file(reinterpret_cast<HANDLE>(snapshot), thread, found ? &ep : nullptr, &callback, error);
+        PssFreeSnapshot(GetCurrentProcess(), snapshot);
+    }
+    end_minidump("hang", ok, error);
 }
 
 // A failure without an exception (terminate, abort, an invalid parameter): the dump shows the
@@ -228,12 +279,7 @@ DWORD WINAPI watchdog(LPVOID) {
             log_error("hang: no frame for %d s, main thread stack:", still);
             log_stack(g_mainThread, ctx, read_stack_copy);
             std::fflush(nullptr);
-            // a player ends a frozen game, too: the dump shows the main thread where it stood
-            EXCEPTION_RECORD rec{};
-            rec.ExceptionCode = kDumpHang;
-            rec.ExceptionAddress = reinterpret_cast<void*>(static_cast<uintptr_t>(ctx.Eip));
-            EXCEPTION_POINTERS ep{&rec, &ctx};
-            write_minidump("hang", g_mainThreadId, &ep);
+            write_hang_minidump(g_mainThreadId);  // (a player ends a frozen game, too)
         }
     }
 }

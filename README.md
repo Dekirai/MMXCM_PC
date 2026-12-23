@@ -1420,8 +1420,8 @@ game:
     7174, 276, 185 and 149 to 8758, 356, 250 and 196.
   - It is meant to go with stronger enemies ("NG+ enemies", above): they
     then grow up to level 150 as well and give the EXP for it, about 15 to
-    20 random battles a level. The original enemies stay at level 40 and less
-    and give one level in about 200 battles.
+    20 random battles a level. The original regular enemies stay at level 40
+    and less, and with them a level takes about 200 battles.
   - EXP a character has gathered beyond level 99 counts: the next battle
     won gives all the levels it is worth, one after the other; a character
     who joins has them at once.
@@ -1465,9 +1465,9 @@ randomized, flags ..." or "not randomized").
   weapons, Force Metals, sub weapons, special items, zenny and Force Metal
   Energy); with `chapter` every item stays within one chapter of where it
   was.
-- Box colors (`randomizer_chest_colors`; off by default and part of no
-  preset, works with both `chapter` and `anywhere`): the boxes of each color
-  are shuffled by themselves, so the color still tells what kind of thing is
+- Box colours (`randomizer_chest_colors`; off by default and part of no
+  preset, works with both `chapter` and `anywhere`): the boxes of each colour
+  are shuffled by themselves, so the colour still tells what kind of thing is
   inside, as in the original game. Blue (218 boxes): items, Figure Tokens,
   zenny and Force Metal Energy. Green (37): weapons, sub weapons and Force
   Metals. Yellow (41): Tank Energy. Pink: Tank Parts (12, all the same, so
@@ -1614,7 +1614,7 @@ shuffled groups too.)
   within their chapter, shops, prices +-10 %, enemy drops, encounter groups
   of the same chapter) or Chaos (boxes from anywhere, shops, prices
   +-50 %, enemy drops, encounter groups of nearby chapters too); changing an
-  option shows Custom. No preset keeps the box colors, uses the encounter
+  option shows Custom. No preset keeps the box colours, uses the encounter
   groups of similar strength, changes the values of weapons, sub weapons or
   Force Metals or the starting equipment.
 - Seed (`randomizer_seed`): a number or any text; empty picks a new seed
@@ -1627,11 +1627,12 @@ presses Use) and starts a new game: the same seed and options give the
 same boxes, shops, prices, drops, encounter groups, values and starting
 equipment. The codes of versions 0.1.0, 0.2.0 and 0.3.0 still give exactly
 the same game; a code with weapon stats is refused by 0.1.0, one with sub
-weapon or Force Metal values also by 0.2.0, one with the box colors, the
+weapon or Force Metal values also by 0.2.0, one with the box colours, the
 encounter groups of similar strength or the starting equipment also by
 0.3.0, as one of a newer version (a save of such a game loads there with the
 original tables: everybody keeps what they have, and who joins later brings
-the original equipment). Letters may be lower case, spaces may stand for the
+the original equipment; a save made there is no longer randomized, in later
+versions either). Letters may be lower case, spaces may stand for the
 dashes, and O, I and L are read as 0, 1 and 1; a mistyped code is refused.
 "Copy its flags" under "This game" copies the code of the game in play.
 
@@ -1764,8 +1765,8 @@ save fights without them; the save keeps its record). Records and badges of
 0.1.0 and 0.2.0 load as they are; those versions do not know the two rules
 Solo battles and No random battles, so a run loaded and saved there goes on
 without them. 0.3.0 knows Solo battles, but not a chosen fighter: there the
-first of the party fights, the character stays in the party, and a save
-made there no longer has the choice. The field menu's Extras page Challenges
+first of the party fights and the character stays in the party. As soon as
+0.3.0 saves a challenge run, the choice is lost in every save of that folder. The field menu's Extras page Challenges
 lists them; a rule can be switched off there for the rest of the run
 (shown as Switched off from then on), but never switched on, neither a new
 one nor one switched off.

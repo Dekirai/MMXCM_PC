@@ -2425,7 +2425,7 @@ refused as "a newer version"), 8..9 the weapon stats (0 off, 1 shuffled, 2 +-25 
 0.1.0 left them 0 and refuses a code that has them), 10..11 the sub weapon
 values and 12..13 the Force Metal values (0 off, 1 +-25 %, 2 +-50 %; 3 is
 refused as "a newer version", as 0.1.0 and 0.2.0 refuse any of the four), 14
-the box colors and 15..16 the starting equipment (0 off, 1 similar, 2 any, 3
+the box colours and 15..16 the starting equipment (0 off, 1 similar, 2 any, 3
 refused; 0.3.0 and older refuse both), 17..22 are 0, 23..27 the second check
 below) and a check character (FNV-1a 64 of the payload mod 32). That one does
 not see the three highest bits of every payload byte, so about 7 % of the

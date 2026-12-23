@@ -1103,7 +1103,7 @@ u32 price_of(const Tables& t, int cat, int id) {
 std::string options_text(const Options& o) {
     std::string s = "Treasure boxes: ";
     s += !o.chests ? "unchanged" : o.chestsByChapter ? "shuffled with the same or a neighbouring chapter" : "shuffled";
-    if (o.chests && o.chestColors) s += ", each color by itself";
+    if (o.chests && o.chestColors) s += ", each colour by itself";
     s += "\nShops: ";
     s += o.shops ? "drawn anew" : "unchanged";
     s += "\nPrices: ";
@@ -2730,8 +2730,8 @@ void draw_extras() {
         if (ImGui::Checkbox("Randomize##randomizer", &c.randomizer)) settings::changed("randomizer");
         tip(onTip);
         ImGui::BeginDisabled(!c.randomizer);
-        const char* presetTip = "Light: treasure boxes only, within their chapter. Standard: boxes within their "
-                                "chapter, shops, prices +-10 %, enemy drops, encounter groups of the same chapter. "
+        const char* presetTip = "Light: treasure boxes only, nearby chapters. Standard: boxes of nearby "
+                                "chapters, shops, prices +-10 %, enemy drops, encounter groups of the same chapter. "
                                 "Chaos: boxes from anywhere, shops, prices +-50 %, enemy drops, encounter groups "
                                 "of nearby chapters too. Changing an option below makes it Custom.";
         row("Preset", presetTip);
@@ -2740,18 +2740,18 @@ void draw_extras() {
         int sel = current < 0 ? 3 : current;
         if (combo("##rpreset", sel, presetItems, 4, presetTip) && sel < 3)
             options_to_settings(preset(static_cast<Preset>(sel), o.seed), false);
-        const char* boxTip = "What the treasure boxes hold is shuffled among the boxes; \"chapter\" keeps every item "
-                             "within one chapter of where it was.";
+        const char* boxTip = "What the treasure boxes hold is shuffled among the boxes; \"nearby chapters\" keeps "
+                             "every item within one chapter of where it was.";
         row("Treasure boxes", boxTip);
-        static const char* const boxItems[] = {"Unchanged", "Shuffled within the chapter", "Shuffled anywhere"};
+        static const char* const boxItems[] = {"Unchanged", "Shuffled, nearby chapters", "Shuffled anywhere"};
         if (combo("##rchests", c.randomizerChests, boxItems, 3, boxTip)) settings::changed("randomizer_chests");
-        const char* colorTip = "The boxes of each color are shuffled by themselves, so the color still tells what is "
+        const char* colorTip = "The boxes of each colour are shuffled by themselves, so the colour still tells what is "
                                "inside. Blue: items, Figure Tokens, zenny, Force Metal Energy. Green: weapons, sub "
                                "weapons, Force Metals. Yellow: Tank Energy. Pink: Tank Parts and key items (nothing "
                                "changes there). Works with both ways to shuffle above. Part of no preset.";
-        row("Box colors", colorTip);
+        row("Box colours", colorTip);
         ImGui::BeginDisabled(c.randomizerChests == 0);
-        if (ImGui::Checkbox("Each color keeps its kind of contents##rcolors", &c.randomizerChestColors))
+        if (ImGui::Checkbox("Each colour keeps its kind of contents##rcolors", &c.randomizerChestColors))
             settings::changed("randomizer_chest_colors");
         ImGui::EndDisabled();
         tip(colorTip);
