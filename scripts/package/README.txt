@@ -338,6 +338,14 @@ OFF). Without Equipment everybody, also who joins later, starts with the
 original weapons and Force Metals; with Equipment but without Levels, Force
 Metals too strong for the starting levels wait in the stock. The last choice
 is remembered (ngplus_carry and ngplus_custom in settings.ini).
+The window's second line, "Enemies", makes the enemies of a New Game+
+stronger (Original by default). By cycle: harder with every New Game+, in
+cycle 2 from level 40 up, the level of the last chapter. By party level:
+regular enemies are raised to 5 levels below your fighters, bosses to 15
+above them. They have more life energy and hit harder, and give more EXP and
+zenny; no enemy gets weaker than it was. You can change it at any time on
+the Extras page More options ("NG+ enemies", from the next battle on;
+ngplus_enemies in settings.ini). The Difficulty options count on top.
 While it runs the Extras tab shows "New Game+ (cycle 2)" (the game's own
 count of cleared games, which also opens the vending machines' extra lines).
 The randomizer (Extras) shuffles what the treasure boxes hold, what the
@@ -374,7 +382,8 @@ After New Game on the title screen (also a New Game+) a window "Challenges"
 lets you choose rules for the new playthrough; all are off, so A on Start
 (or START) begins the game as always and B goes back to the title (A or
 Left/Right switch the rule under the cursor). Before a New Game+ its first
-line, "Carry over", chooses what comes along; the line above Start tells
+line, "Carry over", chooses what comes along, the second, "Enemies", how
+strong the enemies are; the line above Start tells
 what the randomizer does with this new game (off, or its preset and code):
 - No items in battle: the battle menu's Item is grey.
 - No Sub Tanks: Sub Tank is grey in battle, the field menu's Sub Tank page

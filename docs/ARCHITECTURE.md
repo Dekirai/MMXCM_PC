@@ -42,6 +42,7 @@ src/platform   native platform layer
   achievements.cpp achievements and play statistics, read only (Extras)
   bossrush.cpp   boss rush: story bosses back to back from a saved party (Extras)
   new_game_plus.cpp New Game+: a new game with a cleared game's progress (Extras)
+  ngplus_enemies.cpp Stronger enemies in New Game+: the level an enemy is raised to, its values there
   extras_tab.cpp the settings menu's Extras tab; mini_json.h their files
 ```
 
@@ -1893,6 +1894,86 @@ saves and memory card saves keep both. The achievements read a count above
 0 as a cleared game (as for a loaded clear save) and the boss rush offers
 every boss for such a save.
 
+#### Stronger enemies
+
+`ngplus_enemies` (`HostConfig::ngplusEnemies`: off, cycle, level;
+`platform/ngplus_enemies.cpp`, the battle side
+`battle/btl_ngplus_enemies_manual.cpp`) raises the enemies of a running New
+Game+ (`ngplus::current_cycle()` 2 or more) outside a boss rush. It is a
+setting, not part of the save; automated runs keep it off
+(`--ngplus-enemies` sets it).
+
+A percentage on the damage would do nothing. `b_main_damage_calc` works out
+a hit as `10 * (power * skill% / 100 - armor or shield)` plus the attack
+base damage (the enemy record's +68, unit +392) times 2..4 divided by 4..12
+by the level difference, then 90..110 % and the kind and element factors: a
+threshold, ten points of damage per point of power, and below it only the
+base damage counts. Two Bat Bones of level 3 (100 life energy) hit a level
+50 party for 5. So `ngplus_enemy_setup` raises the unit's own values, once
+`b_enemy_add` has copied the record and before the difficulty scales the
+life energy (hooks of `fixups.py`, also in `em24_skill185`, the form change
+into enemy 36): level (+324), EXP (+332), life energy (+336, +344), power,
+armor, shield (+356, +360, +364), the attack base damage (+392), the damage
+of one turn that interrupts it (+412, what is left of it +43704) and zenny
+(+500). Everything the game works out from the unit follows by itself: the
+status effects' and the escape's level difference, the analyzer, the battle
+info, the bars and "below a quarter" tests, `b_enemy_bonus`. The speed
+(+368) stays, so do the turn order and the times the setup made from it.
+
+The curves are least squares fits of value = c * level^e over the enemy
+table, regular enemies (63, levels 2..40) and story bosses (16, levels
+8..63) apart:
+
+| | life energy | base damage | interrupts | power | armor | shield |
+| --- | --- | --- | --- | --- | --- | --- |
+| regular | e 1.42 | e 0.96 | e 1.26 | 11.9 L^0.63 | 3.7 L^0.86 | 4.9 L^0.74 |
+| boss | e 1.56 | e 1.24 | e 1.49 | 6.8 L^0.73 | 6.2 L^0.59 | 2.2 L^0.87 |
+
+`grow(id, own, boss, from, to)` multiplies the first three by
+`(to / from)^e` and adds the difference of the curve to the other three, so
+an enemy keeps what sets it apart from its level. The table has no regular
+enemy above level 40 and a character gains about a fifth as much per level
+there, so for them the levels above 40 count half (`pace`). The game's own
+EXP and zenny grow by e 2.10 and 1.76; the option uses the life energy's
+factor for both, so a raised enemy pays per point of life energy what the
+original did, on average less than the game's own enemies of its new level.
+Limits: level 99 (two digits in the analyzer), stats 999 (`b_get_power` and
+its kind cap there), life energy 999,999, zenny 65,535 an enemy.
+
+`target_level`: by the party's level, a regular enemy goes to the average
+of the first three of the party list less 5, a boss to 15 above it (the
+distances of the original chapters). By cycle, to the root of the own level
+squared plus the step squared (40, 55, 70, 85, 99 for cycles 2..6), a boss
+to at least the step + 15, both at most to a quarter above the party's
+level (a boss + 15). Never below the own level, and the order of the levels
+stays in each class.
+
+Special cases: an enemy that another one calls (`b_enemy_add2`, told by
+`ngplus_enemy_called`) is raised by as many levels as its caller, along the
+curve from the caller's own level (Mad Nautilus' missile, Epsilon's arms).
+Life energy, interrupting damage, EXP and zenny stay for enemies of at most
+10 life energy (Botos' decoys, where every hit takes 1), of 500,000 and
+more (Great Redips' first form, whose battle ends by itself) and for enemy
+119, which has to be beaten before it explodes.
+
+| Average EXP of a random battle | original | cycle 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| chapter 1 | 14 | 410 | 523 | 644 | 773 | 898 |
+| chapter 5 | 616 | 1874 | 2324 | 2819 | 3349 | 3798 |
+| chapter 10 | 2328 | 3358 | 3963 | 4672 | 5465 | 5844 |
+| all ten, factor | 1 | 2.3 | 2.9 | 3.4 | 4.1 | 4.5 |
+
+(Zenny: 2.7, 3.4, 4.1, 4.8 and 5.5 times.)
+
+`lexicon::entry` and the F1 details read `raised()` as well, so the lexicon
+shows the running game's values. `difficulty::fights_original` and
+`fights_not_easier` and the challenge runs' `easier_reason` do not look at
+the option: harder enemies are no help, and their EXP comes with them.
+`--test-ngplus-enemies FILE` writes every enemy's values for party levels
+10..99 and cycles 2..6 and checks that no value is below the original, that
+all grow with the party's level and the cycle, the limits and the order of
+the levels (`0 faults`).
+
 ### Randomizer
 
 `platform/randomizer.cpp` changes tables the game reads, in memory only, for
@@ -2204,7 +2285,7 @@ mode 12 (`kTitleModeChallenges`, game.h), a mode the game never uses,
 instead of `start_new_game`: `menu/challenge_select_manual.cpp` draws a
 window as the load recap's (`disp_panel`: the window from x 96 to 544,
 its bottom at line 412, above the title's copyright line, as high as its
-rows need, 26 pixels apart, with "Carry over" 25, at priority 6, its frame and the cursor's pulsing bar at 5, the text at
+rows need, 26 pixels apart, with the two New Game+ rows 23 and 8 pixels less around them, at priority 6, its frame and the cursor's pulsing bar at 5, the text at
 4: a lower number is drawn over a higher one), `title_draw` leaves the
 menu sprites out in that mode. Under the title and the subtitle a grey
 line says rules can later only be switched off; under Start the cursor's
@@ -2220,9 +2301,10 @@ game's start sound and takes the choice in `challenge::new_game`), then
 `ngplus::apply` for a New Game+, `challenge_party_start`, mode 5 as before;
 B (sound 2) goes back to mode 3. `challenge_select_open(true)` (New Game+)
 adds the row "Carry over" above the rules and its second page with the five
-groups; Start stores the choice (`ngplus_carry`, `ngplus_custom`, written to
-settings.ini) before `apply` reads it, B on the first page leaves the old
-one. The line above Start is `randomizer_line`: off, or
+groups, and below it the row "Enemies" (`ngplus_enemies`: Left/Right or A,
+see Stronger enemies); Start stores the choices (`ngplus_carry`,
+`ngplus_custom`, `ngplus_enemies`, written to settings.ini) before `apply`
+reads them, B on the first page leaves the old ones. The line above Start is `randomizer_line`: off, or
 `randomizer::preset_of` the options and their code (`encode`; "new seed"
 while the seed is empty). With the setting off mode 3 runs
 `start_new_game` as the original. The debug stage select's start has no
@@ -2750,8 +2832,11 @@ fifth row, Walking speed (`walk_speed`, `walk_get` / `walk_step`: 1x, 1.5x,
 encounters row's help line
 says that below 100 % a challenge run earns no badges (`kHelpRate`, at a
 lower rate `kHelpRateBelow`). A challenge rule can fix the fighters and the
-encounters row (see Challenge runs). The page has nine bars, the most that fit (34
-pixels apart); with a custom difficulty's two more it scrolls with the
+encounters row (see Challenge runs). In a running New Game+ the row NG+
+enemies (`ngplus_enemies`, an arrow value: `enemies_step` / `enemies_text`)
+stands before the encounters; `list_game_options` copies the rows that mean
+something now into `g_gameRows` each frame. The page has nine bars, the most that fit (34
+pixels apart); with that row or a custom difficulty's two more it scrolls with the
 cursor (`OptionPage::scroll`: the last row brings the bars below it into
 view) and the top band says which ones show ("1-9/11"). The
 third page, **Auto battle** (`kAutoOptions`, right after More options),
