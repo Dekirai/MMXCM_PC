@@ -2316,7 +2316,9 @@ otherwise, and X switches between them in a run. The run view shows each
 rule ON / OFF / Switched off, for Solo battles who fights instead of ON
 (`challenge_fighter_text`; with a chosen character the small line at the
 bottom says that only battles change, and while the page asks, that the
-character stays in the party); A on a rule that is on asks, A again calls
+character stays in the party or, while a `pl_del` of the story is still
+ahead of Zero, Spider or Massimo (`story_takes_out`: chapter, flags 384 and
+784), that they may leave it later); A on a rule that is on asks, A again calls
 `challenge::switch_off` (the bit moves to the switched-off mask, which the
 next save records); a rule that is off gives the buzzer: a rule is never
 switched on during a run. Its ninth bar says what the run can still earn

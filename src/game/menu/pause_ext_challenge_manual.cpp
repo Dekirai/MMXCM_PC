@@ -10,10 +10,11 @@
 // it off for this run?" ({A} yes, {X} or any other button of the page no); a rule can never be
 // switched on again, so OFF and "Switched off" rows give the buzzer. Solo battles shows who fights instead
 // of ON (challenge::solo_fighter); with a chosen character its small line says that the field and the
-// story stay as they are, and the question that this character stays in the party. The bar below says what the run
-// can still earn: a badge per rule on at the ending, or why nothing (a cheat, settings easier than
-// Normal, every rule off), or right after No random battles was switched off that encounter_rate, which
-// counts again, has to go up first (challenge::rate_pending). The bottom band has the button and, small
+// story stay as they are, and the question whether this character stays in the party or may still leave
+// it with the story (story_takes_out). The bar below says what the run can still earn: a badge per rule
+// on at the ending, or why nothing (a cheat, settings easier than Normal, every rule off), or right after
+// No random battles was switched off that encounter_rate, which counts again, has to go up first
+// (challenge::rate_pending). The bottom band has the button and, small
 // beside the page indicator, the rule for every badge (no cheats, Normal or harder).
 //
 // Badges: one bar per badge (the rules, then three or more rules at once): its name, light yellow
@@ -25,6 +26,7 @@
 #include "game/menu/menu_manual.h"
 
 #include "common/log.h"
+#include "game/field.h"
 #include "game/game.h"
 #include "game/mdlware.h"
 #include "game/memory.h"
@@ -114,6 +116,9 @@ const PortText kOnlyBattles{{"In battles only: field and story stay the same.", 
 const PortText kStaysInParty{{"The fighter stays in the party.", "Le combattant reste dans l'équipe.",
                               "Der Kämpfer bleibt im Team."},
                              kSmallNoteW};
+const PortText kMayLeave{{"The fighter may leave the party later.", "Le combattant pourra quitter l'équipe plus tard.",
+                          "Der Kämpfer kann später das Team verlassen."},
+                         kSmallNoteW};
 // the badges view's explanation, or outside a run how to start one
 const PortText kExplain{{"A badge for each rule kept on until the ending.", "Un badge par règle gardée jusqu'à la fin.",
                          "Ein Abzeichen je Regel, die bis zum Ende gilt."},
@@ -167,6 +172,18 @@ std::string date_of(const std::string& stamp) {
     return buf;
 }
 
+// The story still takes this character out of the party (its pl_del calls; only the rule keeps the chosen
+// fighter in): Zero at the end of chapter 1 and again in chapter 6 (flag 384), Massimo in chapter 3 (flag
+// 784, until he returns), Spider at the end of chapter 6 unless the player's option keeps him.
+bool story_takes_out(int id) {
+    switch (id) {
+    case 1: return g_scenario < 6 || (g_scenario == 6 && !check_flag(384));
+    case 2: return g_scenario <= 6 && !host_config().spiderStays;
+    case 3: return g_scenario < 3 || (g_scenario == 3 && !check_flag(784));
+    default: return false;
+    }
+}
+
 // The reason a run earns no badges (orange), null: it can earn them.
 const PortText* mark_note() {
     const u32 m = challenge::marks();
@@ -196,8 +213,9 @@ void draw_run(u8* w, s16 dx) {
     else if (challenge::rate_pending()) disp_port_text(x, text_y(kOutlookBar), kRaiseRate, 2);
     else disp_port_text(x, text_y(kOutlookBar), kOutlook);
     disp_port_text(24, kNoteY, g_asking ? kAsk : kNote, g_asking ? 1 : 0);
-    const bool character = g_cur == challenge::kSoloBattles && challenge::solo_fighter() > 0;
-    disp_port_text(24, kSmallNoteY, !character ? kCondition : g_asking ? kStaysInParty : kOnlyBattles, 7, 4, 16);
+    const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;
+    const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kStaysInParty;
+    disp_port_text(24, kSmallNoteY, fighter <= 0 ? kCondition : g_asking ? afterwards : kOnlyBattles, 7, 4, 16);
     disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
 }
 
