@@ -346,8 +346,8 @@ above them. They have more life energy and hit harder, and give more EXP and
 zenny; no enemy gets weaker than it was. You can change it at any time on
 the Extras page More options ("NG+ enemies", from the next battle on;
 ngplus_enemies in settings.ini). The Difficulty options count on top.
-Level limit (Extras, New Game+; ngplus_level_limit in settings.ini): 99 as in
-the original (the default), or 150 while a New Game+ runs, and after its
+Level limit (the Extras page More options while a New Game+ runs, and F1,
+Extras, New Game+; ngplus_level_limit in settings.ini): 99 as in the original (the default), or 150 while a New Game+ runs, and after its
 ending if a character is above level 99. A level above 99 needs 15,000 EXP
 and gives about as much as one in the middle of the game; EXP gathered
 beyond level 99 counts, the levels come with the next battle won or when the
@@ -466,8 +466,8 @@ shown opens again. The pages, in the book's order:
   save\quick\slot1.sav .. slot10.sav with a .png each.
 - More options: battle speed, text speed, enemy info, walking speed, random
   encounters and difficulty (the same settings as in F1), the number of
-  fighters and Spider after chapter 6 (only here), in the look of the game's
-  Options page: Up/Down choose, Left/Right change; saved to settings.ini
+  fighters and Spider after chapter 6 (only here), in a New Game+ also its
+  enemies and level limit, in the look of the game's Options page: Up/Down choose, Left/Right change; saved to settings.ini
   when you leave the page. A custom difficulty's four values are shown in
   grey and set in F1. Easier than Normal, the difficulty's help line says
   that no boss achievements unlock.

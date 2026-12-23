@@ -831,7 +831,8 @@ const Entry kEntries[] = {
       "as ever. A level above 99 needs 15,000 EXP and gives about as much as one in the middle of the game. EXP "
       "a character at level 99 has gathered beyond it counts: the levels come with the next battle won or when "
       "the character joins. Characters above the limit keep their level. Versions up to 0.3.0 and the original "
-      "game are not made for saves with levels above 99.",
+      "game are not made for saves with levels above 99. Also on the field menu's Extras page More options "
+      "during a New Game+.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          int choice = 0;

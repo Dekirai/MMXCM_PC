@@ -2870,7 +2870,9 @@ holding it; a quick save and a new process bring the sets back
 Options page (`subwin_config_menu`) with the port's settings, one
 `OptionPage` each (`draw_options` / `input_options`): one `opt_w00` bar per
 row (`kOptions`: battle speed, text speed, enemy info, info for, walking
-speed, fighters, Spider, encounters, difficulty; `kAutoOptions`: the auto battle's mode, its boss
+speed, fighters, Spider, the New Game+ rows enemies and level limit, listed
+only where they mean something (`list_game_options`), encounters,
+difficulty; `kAutoOptions`: the auto battle's mode, its boss
 battles; `kHintOptions`: the dispatch notice, the load recap, the chest
 markers, the Challenges window (`challenge_select`);
 each row: label, help,

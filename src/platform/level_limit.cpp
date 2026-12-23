@@ -69,10 +69,9 @@ bool cleared_above_original() {
 
 }  // namespace
 
-s32 now() {
-    if (host_config().ngplusLevelLimit <= kOriginal) return kOriginal;
-    return ngplus::current_cycle() >= 2 || cleared_above_original() ? kRaised : kOriginal;
-}
+bool available() { return ngplus::current_cycle() >= 2 || cleared_above_original(); }
+
+s32 now() { return host_config().ngplusLevelLimit > kOriginal && available() ? kRaised : kOriginal; }
 
 bool reached(s32 level) { return level >= now(); }
 

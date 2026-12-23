@@ -657,7 +657,7 @@ they are not in this tab, only on the field menu's Extras page More options:
     random encounters and difficulty, the same settings as in F1 (Gameplay),
     and the two party options, Fighters (3, 2 or 1 in battle) and Spider
     (leaves or stays after chapter 6), in a New Game+ also its enemies'
-    strength ("NG+ enemies", see New Game+ below), as
+    strength ("NG+ enemies") and its level limit (see New Game+ below), as
     rows of the game's own Options page: Up/Down choose a row (its help
     line is at the bottom), Left/Right change it. A change applies at once
     and is saved to `settings.ini` when the page is left. With a custom
@@ -1378,7 +1378,8 @@ game:
   shows in the Extras tab while such a game runs, and clearing it makes the
   count 2. Because the count comes along, the vending machines offer the
   extra lines of a cleared game from the start.
-- The level limit is 99 as in the original, or 150: **Level limit** in the
+- The level limit is 99 as in the original, or 150: **Level limit** on the
+  field menu's Extras page More options while a New Game+ runs, and in the
   Extras tab's New Game+ section (`ngplus_level_limit` = `99` / `150`; 99 by
   default). It counts in a running New Game+. After its ending, where the
   strongest optional bosses wait, it stays at 150 if a character is above

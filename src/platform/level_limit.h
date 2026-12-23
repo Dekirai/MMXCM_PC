@@ -33,6 +33,9 @@ constexpr s32 kOriginal = 99, kRaised = 150;
 // The limit in force now: kRaised with the option in a running New Game+ or in a cleared one with a
 // character above level 99, else kOriginal.
 s32 now();
+// The option has a meaning in this game: a running New Game+, or a cleared one with a character above
+// level 99 (the Extras book lists it only then).
+bool available();
 // Nothing more to gain at `level`.
 bool reached(s32 level);
 

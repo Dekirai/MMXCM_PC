@@ -46,6 +46,7 @@
 #include "platform/difficulty.h"
 #include "platform/dispatch.h"
 #include "platform/host.h"
+#include "platform/level_limit.h"
 #include "platform/ngplus_enemies.h"
 #include "platform/party_options.h"
 #include "platform/quicksave.h"
@@ -546,6 +547,26 @@ const PortText kHelpEnemiesLevel{{"From the next battle they match your party.",
                                   "Ab dem nächsten Kampf: auf Höhe des Teams."},
                                  592};
 
+// ngplus_level_limit (99, 150: platform/level_limit.h): only listed while it means something
+const PortText kLimitOriginal{{"99", "99", "99"}}, kLimitRaised{{"150", "150", "150"}};
+const PortText* const kLimitChoices[] = {&kLimitOriginal, &kLimitRaised};
+int limit_get() { return host_config().ngplusLevelLimit > level_limit::kOriginal ? 1 : 0; }
+bool limit_step(int dir) {
+    const int limit = dir > 0 ? level_limit::kRaised : level_limit::kOriginal;
+    if (limit == host_config().ngplusLevelLimit) return false;
+    host_config().ngplusLevelLimit = limit;
+    return true;
+}
+const PortText kOptLimit{{"Level limit", "Niveau max.", "Levelgrenze"}, 184};
+const PortText kHelpLimit{{"New Game+: up to level 99, as in the original.",
+                           "Partie+ : niveau 99 maximum, comme l'original.",
+                           "Spiel+: bis Level 99, wie im Original."},
+                          592};
+const PortText kHelpLimitRaised{{"Up to level 150. Not for version 0.3.0 or older.",
+                                 "Jusqu'au niveau 150. Pas pour la 0.3.0 ou avant.",
+                                 "Bis Level 150. Nicht für Version 0.3.0 oder älter."},
+                                592};
+
 const Option kOptions[] = {
     {&kOptBattle, &kHelpBattle, "battle_speed", kBattleChoices, 4, battle_get, battle_step, nullptr},
     {&kOptText, &kHelpText, "text_speed", kTextChoices, 3, text_get, text_step, nullptr},
@@ -555,6 +576,7 @@ const Option kOptions[] = {
     {&kOptFighters, &kHelpFighters, "battle_fighters", kFighterChoices, 3, fighters_get, fighters_step, nullptr},
     {&kOptSpider, &kHelpSpider, "spider_stays", kSpiderChoices, 2, spider_get, spider_step, nullptr},
     {&kOptEnemies, &kHelpEnemies, "ngplus_enemies", nullptr, 0, nullptr, enemies_step, enemies_text},
+    {&kOptLimit, &kHelpLimit, "ngplus_level_limit", kLimitChoices, 2, limit_get, limit_step, nullptr},
     {&kOptRate, &kHelpRate, "encounter_rate", nullptr, 0, nullptr, rate_step, rate_text},
     {&kOptLevel, &kHelpLevel, "difficulty", nullptr, 0, nullptr, difficulty_step, difficulty_text},
 };
@@ -601,13 +623,14 @@ struct OptionPage {
     s16 step() const { return opt_step(count); }
     s16 y(int bar) const { return static_cast<s16>(kBarY + step() * (bar - top)); }
 };
-// "More options": the rows of kOptions that mean something now (the New Game+ row in a New Game+ only).
+// "More options": the rows of kOptions that mean something now (the New Game+ rows in a New Game+ only).
 Option g_gameRows[kOptionCount];
 OptionPage g_gameOptions{g_gameRows, 0, true, 0, {}};
 void list_game_options() {
     int n = 0;
     for (const Option& o : kOptions)
-        if (o.step != enemies_step || ngplus_enemies::available()) g_gameRows[n++] = o;
+        if ((o.step != enemies_step || ngplus_enemies::available()) && (o.step != limit_step || level_limit::available()))
+            g_gameRows[n++] = o;
     if (g_gameOptions.count != n) g_gameOptions.row = std::min(g_gameOptions.row, n - 1);
     g_gameOptions.count = n;
 }
@@ -728,6 +751,8 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
         help = &kHelpRateBelow;
     } else if (cur.step == enemies_step && c.ngplusEnemies) {
         help = c.ngplusEnemies == ngplus_enemies::kCycle ? &kHelpEnemiesCycle : &kHelpEnemiesLevel;
+    } else if (cur.step == limit_step && limit_get()) {
+        help = &kHelpLimitRaised;
     } else if (cur.step == fighters_step && c.battleFighters < 3) {
         help = &kHelpFightersFew;
     } else if (cur.step == spider_step && party_options::spider_pending()) {
