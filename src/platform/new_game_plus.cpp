@@ -606,8 +606,8 @@ void draw_extras() {
             const char* enemiesTip =
                 "How strong the enemies of a New Game+ are; from the next battle on. Stronger every cycle: from level "
                 "40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on. At the party's level: regular enemies 5 levels "
-                "below the fighting party, bosses 15 above it. No enemy is ever weaker than the original one. Stronger "
-                "ones give more EXP and zenny; the Difficulty options count on top.";
+                "below the fighting party, bosses a third above it (15 at most). No enemy is ever weaker than the "
+                "original one. Stronger ones give more EXP and zenny; the Difficulty options count on top.";
             row("Enemies", enemiesTip);
             if (combo("##ngenemies", cfg.ngplusEnemies, enemies, ngplus_enemies::kModes, enemiesTip))
                 settings::changed("ngplus_enemies");

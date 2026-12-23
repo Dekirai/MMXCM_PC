@@ -1333,26 +1333,30 @@ game:
     on. Enemies of a higher level are raised less, so later chapters stay
     harder than early ones, and a boss is at least 15 levels above that
     step. A party whose levels stayed behind (Carry over without levels)
-    meets no enemy that is raised beyond a quarter above its own level (a
-    boss 15 more).
+    limits this: up to level 20 it meets the enemies of "By party level",
+    so the first chapters stay close to the original, and above that they
+    may be half a level stronger for each of its levels.
   - By party level (`level`): regular enemies are raised to 5 levels below
-    the fighters' average level, bosses to 15 above it, as far as the
-    original chapters keep them from a party that comes along in time. So
-    levels still pay off against the regular enemies.
+    the fighters' average level, bosses to a third above it (15 levels at
+    most), about as far as the original chapters keep them from a party that
+    comes along in time. So levels still pay off against the regular
+    enemies.
   - No enemy is ever lowered. The values grow as those of the game's own
     enemies do from level to level: life energy, power, armor, shield, the
     damage of its attacks and the damage that interrupts it; the speed
     stays. What an enemy has more or less of than others of its level, it
-    keeps. An enemy that another one calls into the battle rises with it.
+    keeps; only the life energy of a regular one stops at one and a half
+    times the usual for its new level. An enemy that another one calls into
+    the battle rises with it.
     Three kinds of fight keep the life energy (their attacks still
     grow): the decoys that take a fixed number of hits, the boss form whose
     battle the story ends, and the fight against the self-destruction.
   - EXP and zenny grow by the same factor as the life energy, Force Metal
     Energy, drops and steals stay. A battle of chapter 1 then gives about
-    410 EXP instead of 14 in cycle 2 (what chapters 4 and 5 give in the
+    350 EXP instead of 14 in cycle 2 (what chapter 4 gives in the
     original), one of chapter 10 3360 instead of 2330; over all chapters it
     is 2.3 times the EXP of a battle in cycle 2 and 4.5 times in cycle 6
-    (zenny 2.7 and 5.5 times).
+    (zenny 2.7 and 5.4 times).
   - Battle info, the analyzer and the enemy lexicon show the raised values
     while the New Game+ runs. The Difficulty options (Gameplay) multiply on
     top. A first game, a cleared game and the boss rush have the original

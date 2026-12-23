@@ -341,10 +341,12 @@ is remembered (ngplus_carry and ngplus_custom in settings.ini).
 The window's second line, "Enemies", makes the enemies of a New Game+
 stronger (Original by default). By cycle: harder with every New Game+, in
 cycle 2 from level 40 up, the level of the last chapter. By party level:
-regular enemies are raised to 5 levels below your fighters, bosses to 15
-above them. They have more life energy and hit harder, and give more EXP and
-zenny; no enemy gets weaker than it was. You can change it at any time on
-the Extras page More options ("NG+ enemies", from the next battle on;
+regular enemies are raised to 5 levels below your fighters, bosses to a
+third above them (15 levels at most). If your levels were not carried over,
+By cycle stays close to the original up to level 20 and grows with you from
+there. Raised enemies have more life energy, hit harder and give more EXP
+and zenny; no enemy gets weaker than it was. You can change it at any time
+on the Extras page More options ("NG+ enemies", from the next battle on;
 ngplus_enemies in settings.ini). The Difficulty options count on top.
 While it runs the Extras tab shows "New Game+ (cycle 2)" (the game's own
 count of cleared games, which also opens the vending machines' extra lines).
