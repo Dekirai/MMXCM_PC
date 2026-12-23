@@ -591,8 +591,11 @@ void draw_extras() {
             HostConfig& cfg = host_config();
             static const char* const limits[] = {"99 (original)", "150"};
             const char* limitTip =
-                "The highest level the characters can reach in a New Game+. A level above 99 needs 15,000 EXP and "
-                "gives about as much as one in the middle of the game; EXP gathered beyond level 99 counts, the "
+                "The highest level the characters can reach in a New Game+. A level above 99 needs 65,535 EXP, like "
+                "every one from level 50 on, and gives about as much as one in the middle of the game. With 150 the "
+                "stronger enemies (below) grow up to level 150 too, give more EXP and are weaker against fewer than "
+                "three fighters; the original ones give a level in about 200 battles. EXP gathered beyond level 99 "
+                "counts, the "
                 "levels come with the next battle won or when the character joins. After the ending of a New Game+ "
                 "the limit stays 150 if a character is above level 99. A first game ends at level 99 as ever. "
                 "Switched back to 99, nobody loses a level.\n\n"
@@ -638,7 +641,8 @@ void draw_extras() {
             static const char* const enemies[ngplus_enemies::kModes] = {"Original", "Stronger every cycle", "At the party's level"};
             const char* enemiesTip =
                 "How strong the enemies of a New Game+ are; from the next battle on. Stronger every cycle: from level "
-                "40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on. At the party's level: regular enemies 5 levels "
+                "40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on (with the level limit at 150 also 115, 130 "
+                "and 150 in cycles 7 to 9). At the party's level: regular enemies 5 levels "
                 "below the fighting party, bosses a third above it (15 at most). No enemy is ever weaker than the "
                 "original one. Stronger ones give more EXP and zenny; the Difficulty options count on top.";
             row("Enemies", enemiesTip);
