@@ -325,14 +325,6 @@ const Goal kUnknown{"unknown",
 
 bool flag(s16 f) { return check_flag(f) != 0; }
 
-// The party (count at 0x804A3294, character ids after it): 3 is Massimo.
-bool in_party(int id) {
-    const int count = mem<u8>(0x804A3294u);
-    for (int i = 0; i < count && i < 7; ++i)
-        if (mem<s8>(0x804A3295u + static_cast<u32>(i)) == id) return true;
-    return false;
-}
-
 // The stage of the chapter's main place, and the flag set on the first arrival there (its event).
 struct Dungeon {
     s32 stage;
@@ -385,7 +377,9 @@ const Goal& find_goal(int& count) {
     case 3:
         if (!flag(802)) return kC3Nana;
         if (!flag(805)) return kC3Deeper;
-        if (!flag(806)) return in_party(3) ? kC3Warden : kC3Massimo;
+        // (788: Massimo came back for good, set with pl_add(19). Not the party list: he can be in it from
+        // the start as the chosen fighter of a Solo battles run)
+        if (!flag(806)) return flag(788) ? kC3Warden : kC3Massimo;
         return kC3Any;
     case 4:
         if (!flag(902)) return kC4In;
