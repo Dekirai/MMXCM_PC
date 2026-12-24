@@ -3238,7 +3238,7 @@ void draw_extras() {
             g_codeNote = "Copied: " + run_code::active();
         }
         tip("One code for everything this run started with: the randomizer, the challenge rules, the fighter of Solo "
-            "battles and whose weapons are found, New Game or New Game+ with its enemies, the difficulty and the "
+            "battles, whose weapons are found and Axl's forms, New Game or New Game+ with its enemies, the difficulty and the "
             "encounter rate. Whoever enters it below starts the same run. What you change during the run does not "
             "change the code.\n"
             "In a New Game+ the levels, the equipment and the cycle come from each player's own cleared game, so "

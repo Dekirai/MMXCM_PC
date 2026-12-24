@@ -4810,8 +4810,8 @@ memory.
     rush, a save without its record, an older version) he has the original's forms and
     never fewer. `beaten()`, in front of `early_form` in `story_boss_early_form`, notes a
     locked form in `0x804A328E` like the game's own five; `battle_result` adds the note
-    with the game's message, and `learned()` takes the lock away. Two story battles have
-    no results screen (3 and 74): the note waits for the next one and is in the save. A
+    with the game's message, and `learned()` takes the lock away. After a battle without a
+    results screen (the victory's action 1) the note waits for the next one and is in the save. A
     lost battle notes nothing, but for 88, which the story goes on after: a form learned
     from a boss shuffled there comes either way, for he is met only once.
 

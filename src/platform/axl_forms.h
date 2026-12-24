@@ -9,8 +9,8 @@
 // and Axl never has fewer than that anywhere the choice does not count: Solo battles switched off, a boss rush, a save
 // without its record, an older version of the port, the original game.
 //
-// A locked form is learned as the game's own five: its boss is beaten, the form is noted, the next results screen (two
-// story battles have none) unlocks it with the game's own message. Without any form the Action Trigger is not
+// A locked form is learned as the game's own five: its boss is beaten, the form is noted, the next results screen (a
+// battle may have none of its own) unlocks it with the game's own message. Without any form the Action Trigger is not
 // available: the navigator shows it grey and R gives the buzzer, as with too little Weapon Energy
 // (battle/btl_axl_forms_manual.cpp).
 #pragma once

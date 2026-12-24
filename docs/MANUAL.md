@@ -792,9 +792,9 @@ the chosen fighter the Challenges window has a line for them:
 | Rafflesian, Ninetails, Depth Dragoon | Optional bosses in Tianna Camp, the Central Tower and the Far East HQ |
 
 Until he has his first form the Action Trigger is grey, as with too little weapon
-energy. With randomized story bosses the boss counts, not the place. In chapters 2
-and 6 one story battle each has no results; the message then comes after the next
-battle. In a New Game+ he learns all eight again.
+energy. With randomized story bosses the boss counts, not the place. If a battle has
+no results, the message comes after the next one. In a New Game+ he learns all eight
+again.
 
 The line "Axl's forms" on the field menu's page Challenges counts them. Until he has
 the first forms, A there gives him those for good (in a New Game+ also the ones he
