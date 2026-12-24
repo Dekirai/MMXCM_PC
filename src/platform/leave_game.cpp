@@ -71,12 +71,14 @@ void draw_popup() {
         ImGui::EndPopup();
         return;
     }
+    ImGui::PushTextWrapPos(display.x * 0.85f);  // (a small window or a large menu size)
     if (game_state::in_game()) {
         ImGui::TextUnformatted("Leave the game? Everything since the last save is lost.");
         if (const std::string line = last_save(0); !line.empty()) ImGui::TextDisabled("%s", line.c_str());
     } else {
         ImGui::TextUnformatted("Leave the game?");
     }
+    ImGui::PopTextWrapPos();
     const ImVec2 button(ImGui::GetFontSize() * 6.0f, 0.0f);
     if (ImGui::Button("Yes", button)) {
         g_asking = false;
