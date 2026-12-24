@@ -51,7 +51,7 @@ bool hud_shown();
 bool panel_visible();
 void draw_panel(float dpi);
 // --test-photo F:FILE: after frame F the photo mode hotkey is pressed; while photo mode is on, one
-// command of FILE per picture (see README "Command line").
+// command of FILE per picture (see docs/DEVELOPING.md).
 void test_frame(u32 frame);
 void test_picture();
 

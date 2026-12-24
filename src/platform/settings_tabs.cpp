@@ -322,7 +322,7 @@ void draw_audio() {
         const char* packTip = "Your own music files play instead of the game's songs: put them into the folder below, "
                               "named by the song id (013.ogg) or the song's name (zako_battle.ogg); Ogg Vorbis, FLAC, "
                               "WAV or MP3. A song without a file plays as in the game. MMXCM_PC.exe --list-music "
-                              "prints the song ids and where they play; README explains the loop files.";
+                              "prints the song ids and where they play; the manual explains the loop files.";
         row("Replacement music", packTip);
         if (ImGui::Checkbox("##musicpack", &c.musicPack)) {
             settings::changed("music_pack");

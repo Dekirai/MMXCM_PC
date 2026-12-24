@@ -31,4 +31,10 @@ Rules:
   game data keep working.
 - Generated modules are rewritten by the local translator; fix translation
   problems in the translator, and keep hand-written code in `*_manual.cpp`.
-- Read README.md and docs/ARCHITECTURE.md before extending scope.
+- Read docs/MANUAL.md, docs/DEVELOPING.md and docs/ARCHITECTURE.md before
+  extending scope.
+- README.md and scripts/package/README.txt stay short and are written for
+  players: a new feature gets one short line there, or none. Its details go to
+  docs/MANUAL.md (what a player looks up: no addresses, measurements, internals
+  or history), technical things to docs/ARCHITECTURE.md, and building, command
+  line and test switches to docs/DEVELOPING.md.

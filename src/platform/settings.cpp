@@ -450,7 +450,7 @@ const Entry kEntries[] = {
      RANGE_KEY(movieVolume, 0, 100)},
     {{"music_pack", "1",
       "Replacement music: a song whose file is in music_folder (named by its song id, for example 013.ogg, or by "
-      "its stream name; see README) plays instead of the game's own.",
+      "its stream name; see the manual) plays instead of the game's own.",
       Apply::Live, true},
      BOOL_KEY(musicPack)},
     {{"music_folder", "", "Folder of the replacement music (empty: the folder music next to MMXCM_PC.exe).",
