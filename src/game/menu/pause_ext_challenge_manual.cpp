@@ -16,8 +16,8 @@
 // No random battles was switched off that encounter_rate, which counts again, has to go up first
 // (challenge::rate_pending), or after No EXP that EXP has to come down (challenge::exp_pending). An
 // Ironman rule that a lost battle ended says "Lost" (challenge::ironman_lost). The bottom band has the
-// button, small below it the code the run is shared with (run_code.h) and, beside the page indicator, the
-// rule for every badge (no cheats, Normal or harder).
+// button, below it the code the run is shared with (run_code.h; small if it is a long one) and, beside the page
+// indicator, small, the rule for every badge (no cheats, Normal or harder).
 //
 // Badges: one bar per badge (the rules, then three or more rules at once): its name, light yellow
 // with the date it was earned (green) or grey with "Not earned". The last bar has the seven marks of the
@@ -49,7 +49,9 @@ namespace {
 constexpr s16 kBarX = 23, kBarY = 65, kBarStep = 34, kTextDy = 6;  // the options pages' bars (nine)
 constexpr s16 kNoteY = 380, kSmallNoteY = 422;  // the bottom band: a line, a small one left of the page indicator
 constexpr s16 kSmallNoteW = 380;
-constexpr s16 kCodeY = 405;  // (between the two: the run's code)
+constexpr s16 kCodeY = 401, kSmallCodeY = 405;  // (between the two: the run's code)
+constexpr s16 kBelowCodeY = 425;                // (the small line below a code at 24 pixels)
+constexpr s32 kCodeW = 386;                     // (up to the page indicator)
 constexpr s16 kNameX = 40, kRight = 600;
 constexpr s16 kTopRight = 512;  // the top band, before the game's "{B}: Back"
 constexpr s16 kSoundCursor = 0, kSoundDecide = 1, kSoundCancel = 2, kSoundBuzzer = 3;
@@ -258,12 +260,16 @@ void draw_run(u8* w, s16 dx) {
     disp_port_text(24, kNoteY, g_asking ? kAsk : kNote, g_asking ? 1 : 0);
     const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;
     const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kStaysInParty;
-    disp_port_text(24, kSmallNoteY, fighter <= 0 ? kCondition : g_asking ? afterwards : kOnlyBattles, 7, 4, 16);
-    // the code the run is shared with (run_code.h; F1 copies it)
+    // the code the run is shared with (run_code.h; F1 copies it), at 24 pixels if it ends before the page indicator:
+    // in the small font 5 and S, 8 and B are hard to tell apart
+    bool large = false;
     if (!run_code::active().empty()) {
         g_code.set(pick("Code: ", "Code : ", "Code: ") + run_code::active());
-        disp_port_line(24, kCodeY, g_code, 1, 4, 16);
+        large = codes_width(g_code.codes, g_code.count, 24) <= kCodeW;
+        disp_port_line(24, large ? kCodeY : kSmallCodeY, g_code, 1, 4, large ? 24 : 16);
     }
+    disp_port_text(24, large ? kBelowCodeY : kSmallNoteY,
+                   fighter <= 0 ? kCondition : g_asking ? afterwards : kOnlyBattles, 7, 4, 16);
     disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
 }
 

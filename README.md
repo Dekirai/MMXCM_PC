@@ -1667,7 +1667,8 @@ encounter groups of similar strength or the starting equipment also by
 original tables: everybody keeps what they have, and who joins later brings
 the original equipment; a save made there is no longer randomized, in later
 versions either). Letters may be lower case, spaces may stand for the
-dashes, and O, I and L are read as 0, 1 and 1; a mistyped code is refused.
+dashes, and O, I and L are read as 0, 1 and 1 (also in the first characters);
+a mistyped code is refused.
 "Copy its flags" under "This game" copies the randomizer's code of the game
 in play.
 
@@ -1682,7 +1683,9 @@ rule has one:
 
 - The section shows it at the top ("This run") with what it holds in words;
   "Copy its run code" puts it on the clipboard. In the game it stands on the
-  Extras pages Challenges and Randomizer, and in the spoiler log.
+  Extras pages Challenges and Randomizer, and in the spoiler log. A long code
+  is written small on those pages, where 5 and S or 8 and B look much alike:
+  rather copy it here.
 - It tells how the run began. A rule switched off, Ironman lost or another
   difficulty later do not change it, and every save of the run keeps it.
 - Whoever gets it enters it where a randomizer code goes: Paste, or type it
@@ -1693,7 +1696,10 @@ rule has one:
   chosen, the randomizer it brings above Start, and the difficulty and the
   encounters it asks for under the title. That line is orange when they are
   not yours: Start then sets them, as if you had done it in the settings menu,
-  so they count for your other saves too and stay until you change them.
+  so they count for your other saves too and stay until you change them. The
+  same goes for the enemies of a New Game+: if the code's choice is not yours,
+  the line "Enemies" is orange, and Start makes it your setting for every
+  New Game+ save.
 - Change anything in the window and the run gets a code of its own; the window
   says so. X there or "Remove the code" in the section takes the code out
   again. Until then it stays chosen for further new games. While one is
@@ -1703,11 +1709,15 @@ rule has one:
   mistyped, from a newer version, for a New Game+ or for a New Game. New Game
   then starts with what you choose there.
 - What stays each player's own: what a New Game+ carries over, its level limit
-  and every other setting.
+  and every other setting. The levels, the equipment and the cycle of a New
+  Game+ come from each player's own cleared game, so stronger enemies (by
+  cycle or by party level) are not equally strong for everyone with the same
+  code.
 
 A run code has 9 to 29 characters after `MMXCMRUN1` (9 for rules alone, 20
 with the randomizer, more with percents of your own); case, spaces and
-dashes do not matter, O, I and L are read as 0, 1 and 1. There is a U where a
+dashes do not matter, O, I and L are read as 0, 1 and 1 (the game's font shows
+the 1 as a bare stroke: `MMXCMRUNI` is taken as well). There is a U where a
 randomizer code has a Q, which looks like a 0 in the game's font (a Q is read
 as U). The last three characters are a check: up to three wrong characters
 are always found, two swapped ones as well, and any other mistake but for 1
@@ -1731,7 +1741,8 @@ weaknesses, with what was there in the original game (the log names a Force Meta
 does, "Power +5 -> Power +6"). The run's code and what the run started with
 stand at its top.
 "Show spoiler log" shows the one of the game in play in the section; loading a randomized save writes its log again
-when the file is missing. `save\randomizer\saves.txt` remembers which
+when the file is missing or names another run (two runs with the same randomizer code
+but other rules share the file). `save\randomizer\saves.txt` remembers which
 saves belong to a randomized game: a line per place (quick save,
 autosave, each memory card slot) with the contents of the save there and
 its flags. Saving to a place again replaces its line, and a save of the

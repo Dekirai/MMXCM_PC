@@ -27,9 +27,9 @@
 // A code chosen for the next new game (setting run_code, platform/run_code.h) opens the window with its rules,
 // its fighter and, in a New Game+, its enemies, and with the cursor on Start; nothing is taken before Start.
 // The two small lines under the title then are the code (or that the choices are no longer its own) and the
-// difficulty and encounter rate it asks for, orange while Start is going to change the player's settings. A
-// code with a problem (mistyped, newer, for the other kind of new game) says so there, and the window is as
-// without one. X removes the code.
+// difficulty and encounter rate it asks for, orange while Start is going to change the player's settings (so is
+// the value of the line "Enemies"). A code with a problem (mistyped, newer, for the other kind of new game)
+// says so there, and the window is as without one. X removes the code.
 #include "game/menu/menu_manual.h"
 
 #include "common/log.h"
@@ -163,9 +163,9 @@ const PortText kCodeUnused{{"Nothing of it is used.  {X}: Remove the code", "Rie
 const PortText kCodeNoLevel{{"It names no difficulty: yours stays.", "Difficulté non précisée : la vôtre reste.",
                              "Er nennt keine Schwierigkeit: Deine bleibt."},
                             416};
-const PortText kCodeLevelHelp{{"The difficulty then counts for all your saves.", "La difficulté vaut pour toutes vos sauvegardes.",
-                               "Die Schwierigkeit gilt für alle Spielstände."},
-                              416};
+const PortText kCodeSetsHelp{{"What is orange then counts for all your saves.", "En orange : valable pour toutes vos sauvegardes.",
+                              "Was orange ist, gilt dann für alle Spielstände."},
+                             416};
 const PortText kCodeButtons{{"{A}: Start  {X}: Remove the code  {B}: Back", "{A} : Commencer  {X} : Retirer le code  {B} : Retour",
                              "{A}: Starten  {X}: Code entfernen  {B}: Zurück"},
                             416};
@@ -400,6 +400,12 @@ bool code_changed() {
     return g_rules != r.rules || g_fighter != r.fighter || (g_ngPlus && r.enemies >= 0 && g_enemies != r.enemies);
 }
 
+// The line "Enemies" stands on the code's choice, which is not the player's setting: Start makes it that.
+bool code_sets_enemies() {
+    return g_ngPlus && code_fits() && g_code.run.enemies >= 0 && g_enemies == g_code.run.enemies &&
+           g_enemies != host_config().ngplusEnemies;
+}
+
 // Under the title, with a code: what it is, and the difficulty it asks for or that nothing of it is used.
 void draw_code_lines() {
     const s16 y1 = static_cast<s16>(window_top() + 34), y2 = static_cast<s16>(window_top() + 52);
@@ -419,11 +425,11 @@ void draw_code_lines() {
     else disp_port_text(320, y2, kCodeNoLevel, 7, 4, 16, TextAlign::kCenter);
 }
 
-// The help line of Start, with a code: the values of a difficulty of its own, or that it is a setting.
+// The help line of Start, with a code: the values of a difficulty of its own, or that Start changes settings.
 void draw_start_help(s16 y) {
     if (code_fits() && g_code.run.strength && run_code::level_of(g_code.run) == difficulty::kCustom)
         draw_code_line(y, g_valuesLine, values_line(g_code.run), 4);
-    else draw_help(y, code_fits() && !run_code::strength_set(g_code.run) ? kCodeLevelHelp : kStartHelp);
+    else draw_help(y, code_fits() && (code_sets_enemies() || !run_code::strength_set(g_code.run)) ? kCodeSetsHelp : kStartHelp);
 }
 
 void draw_rules() {
@@ -438,7 +444,8 @@ void draw_rules() {
     const int extra = extra_rows();
     if (extra) {
         draw_choice(row_y(kCarryLine), kCarry, kCarryChoice[g_choice]);
-        draw_choice(row_y(kEnemiesLine), kEnemies, kEnemiesChoice[g_enemies], g_enemies ? 5 : 7);
+        draw_choice(row_y(kEnemiesLine), kEnemies, kEnemiesChoice[g_enemies],
+                    code_sets_enemies() ? 2 : g_enemies ? 5 : 7);
     }
     for (int r = 0; r < challenge::kRules; ++r) {
         if (r == challenge::kSoloBattles) draw_solo(row_y(extra + r));

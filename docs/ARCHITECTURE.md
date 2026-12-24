@@ -2462,7 +2462,9 @@ defaults nothing is ever written, so the reference runs stay bit-identical):
   `btl_randomizer_manual.cpp`): the FNV-1a 64 of the 0x1898 bytes of the
   master work area being loaded is looked up in `save/randomizer/saves.txt`;
   a record gives its code, whose tables are generated and written (and its
-  spoiler log, when that file is missing); no record gives the originals.
+  spoiler log, when that file is missing or its line "Run code:" is not the
+  run in play's: runs with the same randomizer code share the file); no record
+  gives the originals.
   Every load goes through `set_load_data` (`mc_load`, the quick load's
   title hook, the boss rush's start and return). Two saves with byte for
   byte the same master work area (the play time in frames is part of it)
@@ -2549,7 +2551,9 @@ Reed-Solomon code over GF(32) (x^5 + x^2 + 1, roots a, a^2, a^3, the number of
 characters fed first): two codes of one length differ in at least four
 characters, so up to three wrong ones are always found; another length or more
 wrong ones pass once in 32768. The alphabet is the randomizer's with U for Q:
-in the game's font a Q is a 0 (looked at in both sizes); a Q is read as U.
+in the game's font a Q is a 0 (looked at in both sizes); a Q is read as U. O, I
+and L are read as 0, 1 and 1, the last two also as the digit of `MMXCMRUN1`
+(and of `MMXCMR1`): that font draws a 1 as a bare stroke.
 `decode` writes what it read again and refuses the code if that differs
 ("newer"), so every unused value or bit is free for a later version: rules from
 bit 10 on, option bits 19..22, the three 0 bits (more blocks at the end),
@@ -2584,7 +2588,9 @@ game: one that does not fit (`Problem`) is named in the window and nothing of it
 is used. Start calls `run_code::accept`: the randomizer of the code is this
 one game's (the keys stay), and a difficulty or encounter rate that differs is
 written to the settings (`settings::set`, saved), which the window's second
-line has said in orange. With a code the window opens without
+line has said in orange. The enemies of a New Game+ go to `ngplus_enemies` as
+the row's choice always does; its value is orange while the code's differs from
+the setting (`code_sets_enemies`). With a code the window opens without
 `challenge_select` as well (`challenges_first`, game.cpp).
 
 The other parts read the randomizer and never change it: the enemy lexicon's
@@ -2866,7 +2872,9 @@ how to start one (`challenge_select` on: New Game; off: the setting first),
 or in a marked run why it earns none. Both views have nine bars 34 pixels
 apart, the most that fit (as on More options), and small (16 px) at the
 bottom left, beside the page indicator, the rule for every badge and, in the
-run's view, the run's code above it (`run_code::active`). The top
+run's view, the run's code above it (`run_code::active`; at 24 px if it ends
+before the page indicator, as one without randomizer and own percents does,
+since 5 and S, 8 and B are hard to tell apart at 16 px). The top
 band "{X}: This run" or, outside a run, the count earned. Checked 2026-12 (hidden runs, pictures in
 `build/w9_shots/challenge`): the window in English, French and German, B
 back to the title and Start (`a new game with the rules ...`); `--boot 4`

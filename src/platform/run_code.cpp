@@ -45,6 +45,7 @@ namespace fs = std::filesystem;
 
 constexpr const char* kFamily = "MMXCMRUN";  // (and the version of the layout)
 constexpr const char* kPrefix = "MMXCMRUN1";
+constexpr size_t kLayoutAt = 8;  // (the digit's place)
 // The alphabet of the randomizer's codes (Crockford's base 32) with U for Q: a Q looks like a 0 in the game's
 // font, and the pages and the window show the code in it.
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPURSTVWXYZ";
@@ -126,13 +127,15 @@ std::string text_of(const std::vector<u8>& data) {
     return s;
 }
 
-// The text in capitals without its spaces and dashes.
+// The text in capitals without its spaces and dashes. The digit of the first characters may be an I or an L, as in
+// the rest of the code: in the game's font a 1 is a bare stroke.
 std::string plain(const std::string& text) {
     std::string s;
     for (const char ch : text) {
         const char u = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
         if (u != ' ' && u != '-' && u != '_' && u != '\t' && u != '\r' && u != '\n') s += u;
     }
+    if (s.size() > kLayoutAt && s.rfind(kFamily, 0) == 0 && (s[kLayoutAt] == 'I' || s[kLayoutAt] == 'L')) s[kLayoutAt] = '1';
     return s;
 }
 
@@ -328,7 +331,7 @@ Problem decode(const std::string& text, Run& out) {
     const std::string s = plain(text);
     if (s.rfind(kFamily, 0) != 0) return Problem::kNotACode;
     if (s.rfind(kPrefix, 0) != 0) {  // (another digit: a later layout)
-        const char v = s.size() > std::strlen(kFamily) ? s[std::strlen(kFamily)] : ' ';
+        const char v = s.size() > kLayoutAt ? s[kLayoutAt] : ' ';
         return v >= '2' && v <= '9' ? Problem::kNewer : Problem::kMistyped;
     }
     std::vector<u8> data;
@@ -613,7 +616,7 @@ void test_codes() {
         std::string loose = "  ";
         for (size_t k = 0; k < code.size(); ++k) {
             const char d = static_cast<char>(std::tolower(static_cast<unsigned char>(code[k])));
-            loose += d == '-' ? ' ' : d == '0' ? 'o' : d == '1' && k >= first ? 'l' : d == 'u' && k >= first ? 'q' : d;
+            loose += d == '-' ? ' ' : d == '0' ? 'o' : d == '1' ? (i % 2 ? 'l' : 'i') : d == 'u' && k >= first ? 'q' : d;
         }
         expect(decode(loose + "\n", back) == Problem::kNone && same(r, back), "loose spelling of " + code);
         // each character by every other one, two neighbours swapped, one left out, one twice; two to four wrong ones
@@ -714,7 +717,9 @@ void test_codes() {
     }
     const std::string one = encode(plainRun);
     expect(decode("MMXCMRUN2" + one.substr(first), back) == Problem::kNewer, "the next layout");
-    expect(decode(kPrefix, back) == Problem::kMistyped && decode("MMXCMRUN", back) == Problem::kMistyped, "too short");
+    expect(decode(kPrefix, back) == Problem::kMistyped && decode("MMXCMRUN", back) == Problem::kMistyped &&
+               decode("MMXCMRUNI", back) == Problem::kMistyped,
+           "too short");
     expect(decode(one.substr(0, one.size() - 1) + "*", back) == Problem::kMistyped, "a character outside the alphabet");
     expect(decode("MMXCMR1-0000D-W000C-1SK", back) == Problem::kNotACode && decode("HELLO", back) == Problem::kNotACode &&
                decode("", back) == Problem::kNotACode,
@@ -738,6 +743,9 @@ void test_codes() {
     const std::string fullCode = encode(fixed);
     expect(soloCode == "MMXCMRUN1-080M0-GCCG", "the code of a Solo battles run: " + soloCode);
     expect(fullCode == "MMXCMRUN1-MW0M0-G000D-W000C-1S682-AJ", "the code of a full run: " + fullCode);
+    expect(is_run_code("MMXCMRUNI -080M0-GCCG") && decode("MMXCMRUNI -080M0-GCCG", back) == Problem::kNone &&
+               encode(back) == soloCode,
+           "a code as the game's font shows it");
     log_info("run code: test: %d of %d checks passed; codes of %zu to %zu characters; caught: %d single wrong characters, "
              "%d swapped pairs, %d of another length, %d with two to four wrong ones (%d not caught); e.g. %s",
              cases - failed, cases, shortest, longest, typos, swaps, lengths, more, passed, fullCode.c_str());

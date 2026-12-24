@@ -93,7 +93,7 @@ void init();                    // after settings and the command line: the orig
 void frame();                   // host_frame: the test switches
 void new_game();                // start_new_game (the title's New Game, New Game+), the debug stage select
 // run_code::new_game and run_code::loaded, once the run's code is known: the spoiler log of the game in play
-// (`replace` false: only if the file is missing).
+// (`replace` false: only if the file is missing or of another run).
 void write_spoiler(bool replace);
 void title();                   // the title task starts: back to the original tables
 void loaded(const u8* master);  // set_load_data: the master work area being loaded (0x1898 bytes)

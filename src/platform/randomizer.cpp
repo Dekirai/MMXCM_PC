@@ -1854,6 +1854,7 @@ bool decode(const std::string& text, Options& out, std::string& error) {
         out = preset(Preset::Standard, 0);
         return true;
     }
+    if (s.size() > 6 && s.rfind("MMXCMR", 0) == 0 && (s[6] == 'I' || s[6] == 'L')) s[6] = '1';  // (as in the rest)
     if (s.rfind("MMXCMR", 0) != 0) {
         error = "Not a code (a run's starts with MMXCMRUN1, a randomizer's with MMXCMR1).";
         return false;
@@ -1993,10 +1994,10 @@ void test_codes() {
             char d = static_cast<char>(std::tolower(static_cast<unsigned char>(code[k])));
             if (d == '-') d = ' ';
             if (d == '0' && k > 7) d = 'o';
-            if (d == '1' && k > 7) d = 'l';
+            if (d == '1') d = i % 2 ? 'l' : 'i';
             loose += d;
         }
-        expect(decode(loose, back, error) && back == o, "lower case, spaces, O and L");
+        expect(decode(loose, back, error) && back == o, "lower case, spaces, O, I and L");
         if (i % 5) continue;
         // every wrong character at each of the 13 places (one that still decodes gives other tables)
         const auto newer = [](const Options& x) {
@@ -2793,13 +2794,24 @@ void new_game() {
     overlay::notify("Randomized game: %s", encode(o).c_str());
 }
 
+namespace {
+// The spoiler log on disk is of the run in play: several runs can share its name (one randomizer code with other
+// rules), and versions before the run codes wrote none into it.
+bool spoiler_names_run(const fs::path& path) {
+    std::ifstream f(path, std::ios::binary);
+    std::string line;
+    while (std::getline(f, line) && line.rfind("== ", 0) != 0)  // (the first list: the head is over)
+        if (line == "Run code: " + run_code::active()) return true;
+    return false;
+}
+}  // namespace
+
 void write_spoiler(bool replace) {
     if (!g_active) return;
     const fs::path spoiler = spoiler_file(g_options);
-    std::error_code ec;
     std::string error;
     g_spoiler = utf8(spoiler);
-    if (!replace && fs::exists(spoiler, ec)) return;
+    if (!replace && spoiler_names_run(spoiler)) return;
     if (write_text(spoiler, spoiler_text(g_options, g_tables), error)) log_info("randomizer: spoiler log %s", g_spoiler.c_str());
     else log_warn("randomizer: %s", error.c_str());
 }
@@ -3081,7 +3093,9 @@ void draw_extras() {
         }
         tip("One code for everything this run started with: the randomizer, the challenge rules and the fighter of Solo "
             "battles, New Game or New Game+ with its enemies, the difficulty and the encounter rate. Whoever enters it "
-            "below starts the same run. What you change during the run does not change the code.");
+            "below starts the same run. What you change during the run does not change the code.\n"
+            "In a New Game+ the levels, the equipment and the cycle come from each player's own cleared game, so "
+            "stronger enemies are not equally strong for everyone.");
         ImGui::PushTextWrapPos(0.0f);
         ImGui::TextDisabled("%s", run_code::active_text().c_str());
         ImGui::PopTextWrapPos();

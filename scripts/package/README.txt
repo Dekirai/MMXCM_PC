@@ -428,14 +428,21 @@ code": Paste, or type it and press Use), or write it into settings.ini
 (run_code=). The next New Game (or New Game+, if the code is for one) opens
 the Challenges window with everything chosen; Start begins the run. If the
 code asks for another difficulty or encounter rate than you have, an orange
-line says so, and Start sets them: they are your settings then, for your
-other saves too. If you change something in the window, your run gets a code
-of its own. X in the window or "Remove the code" takes the code out; until
-then it stays chosen for the next new game as well.
+line says so, and Start sets them: they are your settings then, for your other
+saves too. The same goes for the enemies of a New Game+: their line is orange
+if the code's choice is not yours. If you change something in the window, your
+run gets a code of its own. X in the window or "Remove the code" takes the
+code out; until then it stays chosen for the next new game as well.
 A mistyped code, one of a newer version, or one for a New Game+ in a New
 Game (and the other way round) is refused with the reason, and nothing of it
-is used. Upper and lower case, spaces and dashes do not matter. What a New
-Game+ carries over and its level limit are not part of the code.
+is used. Upper and lower case, spaces and dashes do not matter, and O, I and L
+are read as 0, 1 and 1 (in the game's font a 1 looks like an I). A long code is
+written small in the field menu, where 5 and S or 8 and B look much alike:
+rather copy it in the settings menu.
+What a New Game+ carries over and its level limit are not part of the code.
+Levels, equipment and cycle come from each player's own cleared game, so
+stronger enemies in a New Game+ are not equally strong for everyone with the
+same code.
 Keep save\runs\saves.txt with your saves. Version 0.4.0 and older do not know
 run codes. The code of a run begun there leaves out what its saves do not
 tell: the difficulty, the encounter rate and the enemies of a New Game+.
