@@ -2682,12 +2682,13 @@ int main(int argc, char** argv) {
         }
         else if (a == "--ngplus-enemies") optionSwitches.emplace_back("ngplus_enemies", next());
         else if (a == "--test-ngplus-enemies") g_config.testNgPlusEnemies = next();
-        else if (a == "--test-challenge") {  // HEX[:ID[:own]]
+        else if (a == "--test-challenge") {  // HEX[:ID[:own][:forms]]
             const std::string v = next();
             char* end = nullptr;
             g_config.testChallengeRules = static_cast<int>(std::strtol(v.c_str(), &end, 16));
             if (*end == ':') g_config.testChallengeFighter = std::atoi(end + 1);
-            g_config.testChallengeOwnFinds = v.size() > 4 && v.ends_with(":own");
+            g_config.testChallengeOwnFinds = v.find(":own") != std::string::npos;
+            g_config.testChallengeBossForms = v.find(":forms") != std::string::npos;
         }
         else if (a == "--chest-markers") optionSwitches.emplace_back("chest_markers", "on");
         else if (a == "--objective-log") g_config.objectiveLog = true;

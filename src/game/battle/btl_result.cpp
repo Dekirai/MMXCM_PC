@@ -1167,6 +1167,7 @@ void battle_result(task_st* t) {
           if ( mem<u16>(reinterpret_cast<u8*>(v118) + 4642) )
           {
             mem<s32>(gc<u8>(0x804A2060) + 4 * (mem<s32>(gc<u8>(0x804A3860))++ + 1537)) = P(v117);
+            axl_forms_learned(v117, mem<u16>(v119));  // port: Axl's forms
             mem<u16>(reinterpret_cast<u8*>(v118) + 4628) |= mem<u16>(v119);
             mem<u16>(v119) = 0;
           }

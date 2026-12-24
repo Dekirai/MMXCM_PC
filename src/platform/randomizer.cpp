@@ -127,6 +127,7 @@
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "game/menu/menu.h"
+#include "platform/axl_forms.h"
 #include "platform/bossrush.h"
 #include "platform/crash.h"
 #include "platform/discord_presence.h"
@@ -2806,6 +2807,7 @@ void test_bosses() {
         if (const std::string why = story_bosses::check_records(t.bosses); !why.empty()) fail(seed, why);
         if (seed == 1)
             if (const std::string why = story_bosses::check_early_forms(); !why.empty()) fail(seed, why);
+        if (const std::string why = axl_forms::check(); !why.empty()) fail(seed, why);
         for (int b = 0; b < 117; ++b)
             if (discord_presence::event_boss(b) != names[static_cast<size_t>(b)]) fail(seed, "another name in the original story");
         if (seed % 2) deactivate();  // (or the next one right away)
@@ -2814,9 +2816,10 @@ void test_bosses() {
     deactivate();
     if (const std::string why = story_bosses::check_records(story_bosses::kOriginal); !why.empty()) fail(0, why);
     if (const std::string why = story_bosses::check_early_forms(); !why.empty()) fail(0, why + " (original order)");
+    if (const std::string why = axl_forms::check(); !why.empty()) fail(0, why + " (original order)");
     if (failed) log_warn("randomizer: test: story bosses: %d checks failed, first: %s", failed, firstFail.c_str());
     else log_info("randomizer: test: story bosses: %u seeds keep the rule (%zu orders, %zu pairs of a place and a boss, %.0f random "
-                  "numbers per seed, at most %u), 200 seeds: the records and names, Axl's forms, nothing else changed, the originals back",
+                  "numbers per seed, at most %u), 200 seeds: the records and names, Axl's forms (also boss by boss), nothing else changed, the originals back",
                   kSeeds, orders.size(), pairs.size(), static_cast<double>(numbers) / kSeeds, most);
 }
 
@@ -3235,7 +3238,7 @@ void draw_extras() {
             g_codeNote = "Copied: " + run_code::active();
         }
         tip("One code for everything this run started with: the randomizer, the challenge rules, the fighter of Solo "
-            "battles and whose weapons are found, New Game or New Game+ with its enemies, the difficulty and the "
+            "battles, whose weapons are found and Axl's forms, New Game or New Game+ with its enemies, the difficulty and the "
             "encounter rate. Whoever enters it below starts the same run. What you change during the run does not "
             "change the code.\n"
             "In a New Game+ the levels, the equipment and the cycle come from each player's own cleared game, so "

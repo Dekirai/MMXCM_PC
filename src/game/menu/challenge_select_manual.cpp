@@ -17,7 +17,9 @@
 // the other rules, on with the first of the formation. With a chosen character the run also has the choice whose
 // weapons are found (challenge::own_finds, platform/solo_finds.h): small, left of the name, "own weapons" (every
 // time the window opens) or "all weapons"; Y changes it, and the help line then says what it does. It has no row of
-// its own: the window of a New Game+ with a code is as high as the screen.
+// its own: the window of a New Game+ with a code is as high as the screen. With Axl a row of its own comes below, the
+// rows moving closer together for it: the forms of his Action Trigger, from the start or boss by boss
+// (challenge::boss_forms, platform/axl_forms.h).
 //
 // A New Game+ has one more line above the rules: what comes along from the cleared game (new_game_plus.h).
 // Left/Right go through Everything, Levels only and Custom; A opens a second page with the choice and
@@ -66,6 +68,9 @@ constexpr s16 kHeadPlus = 56;  // ... in a New Game+, whose window has twelve ro
 constexpr s16 kFoot = 90;      // the last row's end to the window's bottom: the randomizer, Start, help, buttons
 constexpr s16 kStep = 23, kStepPlus = 21;  // from row to row: ten and twelve rows of the 24 px font (top 18 and 14)
 constexpr s16 kStepCode = 20;  // ... twelve rows below two small lines, with a run code (top 8)
+// ... with the row of Axl's forms: eleven rows (top 17), thirteen (top 6) and thirteen with a run code (top 5)
+constexpr s16 kStepAxl = 21, kStepPlusAxl = 20, kStepCodeAxl = 19;
+constexpr s16 kHeadCodeAxl = 70;
 constexpr s16 kStartDy = 24;   // the last row's end to Start
 // a name and its value: kNameW + kValueW + a 16 px gap = kValueX - kNameX
 constexpr int kNameW = 264, kValueW = 120;
@@ -155,6 +160,20 @@ const PortText kFighterButtons{{"←/→: Fighter  {Y}: Weapons  {START}: Start 
                                 "←/→ : Perso  {Y} : Armes  {START} : Commencer  {B} : Retour",
                                 "←/→: Kämpfer  {Y}: Waffen  {START}: Starten  {B}: Zurück"},
                                424};
+// ... and with Axl: the forms of his Action Trigger (challenge::boss_forms)
+const PortText kForms{{"Axl's forms", "Formes d'Axl", "Axls Formen"}, kSoloNameW};
+const PortText kFormsChoice[2] = {{{"From the start", "Dès le début", "Von Anfang an"}, kFighterW},
+                                  {{"Boss by boss", "Boss par boss", "Boss für Boss"}, kFighterW}};
+const PortText kFormsHelp[2] = {{{"Action Trigger with three forms, as in the original.", "Gâchette Action : trois formes, comme à l'origine.",
+                                  "Action Trigger mit drei Formen, wie im Original."},
+                                 416},
+                                {{"No Action Trigger at first: 8 bosses add a form each.", "Pas de Gâchette Action, puis une forme par boss (8).",
+                                  "Erst kein Action Trigger, 8 Bosse bringen je eine Form."},
+                                 416}};
+// (a New Game+ that carries the levels over: the Action Trigger's come along)
+const PortText kFormsCarried{{"Action Trigger with the forms he brings along.", "Gâchette Action : les formes qu'il a déjà.",
+                              "Action Trigger mit den Formen, die er mitbringt."},
+                             380};
 const PortText kNoChange{{"Rules can be switched off later, never on.", "Une règle peut être retirée, jamais ajoutée.",
                           "Regeln lassen sich später nur abschalten."},
                          380};
@@ -276,6 +295,7 @@ u32 g_rules = 0;
 int g_fighter = -1;  // Solo battles: the character who fights, -1 the first of the formation
 bool g_ownFinds = true;    // ... whose weapons alone are found
 bool g_findsHelp = false;  // (Y was the last button: the help line says so)
+bool g_bossForms = false;  // ... and, if he is Axl, who learns his forms boss by boss
 int g_cursor = 0;
 int g_tick = 0;
 bool g_ngPlus = false;    // the window of a New Game+
@@ -291,17 +311,29 @@ PortLine g_codeLine, g_levelLine, g_valuesLine;
 
 bool code_fits() { return g_withCode && g_code.problem == run_code::Problem::kNone; }
 
-// The first page's rows: the lines "Carry over" and "Enemies" (New Game+), the rules, Start. The second
-// page's: the choice, the groups, Done.
+// The first page's rows: the lines "Carry over" and "Enemies" (New Game+), the rules, with Axl his forms below Solo
+// battles, Start. The second page's: the choice, the groups, Done.
 constexpr int kCarryLine = 0, kEnemiesLine = 1, kExtraLines = 2;
 int extra_rows() { return g_ngPlus && !g_carryPage ? kExtraLines : 0; }
-int option_rows() { return g_carryPage ? 1 + ngplus::kCarryGroups : extra_rows() + challenge::kRules; }
+int forms_rows() { return g_fighter == challenge::kAxl ? 1 : 0; }
+int option_rows() { return g_carryPage ? 1 + ngplus::kCarryGroups : extra_rows() + challenge::kRules + forms_rows(); }
+int rule_row(int rule) { return extra_rows() + rule + (rule > challenge::kSoloBattles ? forms_rows() : 0); }
+// What a row of the first page is: a rule, kRules (Start), kFormsLine, below 0 the lines of a New Game+.
+constexpr int kFormsLine = challenge::kRules + 1;
+int line_at(int row) {
+    const int r = row - extra_rows();
+    if (r <= challenge::kSoloBattles || !forms_rows()) return r;
+    return r == challenge::kSoloBattles + 1 ? kFormsLine : r - 1;
+}
 
 // The window keeps its size while the second page is open.
-int window_rows() { return challenge::kRules + (g_ngPlus ? kExtraLines : 0); }
+int window_rows() { return challenge::kRules + forms_rows() + (g_ngPlus ? kExtraLines : 0); }
 s16 rules_end() { return kBottom - kFoot; }  // (the last row's end)
-s16 row_step() { return !g_ngPlus ? kStep : g_withCode ? kStepCode : kStepPlus; }
-s16 head() { return g_ngPlus && !g_withCode ? kHeadPlus : kHead; }
+s16 row_step() {
+    if (forms_rows()) return !g_ngPlus ? kStepAxl : g_withCode ? kStepCodeAxl : kStepPlusAxl;
+    return !g_ngPlus ? kStep : g_withCode ? kStepCode : kStepPlus;
+}
+s16 head() { return !g_ngPlus ? kHead : !g_withCode ? kHeadPlus : forms_rows() ? kHeadCodeAxl : kHead; }
 s16 window_top() { return static_cast<s16>(rules_end() - row_step() * window_rows() - head()); }
 s16 row_y(int row) {
     if (g_carryPage) return static_cast<s16>(window_top() + kHead + 4 + 26 * row);  // (few rows)
@@ -424,7 +456,8 @@ void draw_choice(s16 y, const PortText& name, const PortText& value, s16 color =
 // The window shows other choices than the code's.
 bool code_changed() {
     const run_code::Run& r = g_code.run;
-    return g_rules != r.rules || g_fighter != r.fighter || (g_fighter >= 0 && g_ownFinds != r.ownFinds) || (g_ngPlus && r.enemies >= 0 && g_enemies != r.enemies);
+    return g_rules != r.rules || g_fighter != r.fighter || (g_fighter >= 0 && g_ownFinds != r.ownFinds) ||
+           (g_fighter == challenge::kAxl && g_bossForms != r.bossForms) || (g_ngPlus && r.enemies >= 0 && g_enemies != r.enemies);
 }
 
 // The line "Enemies" stands on the code's choice, which is not the player's setting: Start makes it that.
@@ -471,6 +504,8 @@ void draw_start_help(s16 y) {
     else draw_help(y, code_fits() && (code_sets_enemies() || !run_code::strength_set(g_code.run)) ? kCodeSetsHelp : kStartHelp);
 }
 
+bool carries_levels() { return g_ngPlus && (ngplus::carry_groups(g_choice, g_custom) >> ngplus::kCarryLevels & 1u); }
+
 void draw_rules() {
     disp_port_text(320, static_cast<s16>(window_top() + 8), kTitle, 1, 4, 24, TextAlign::kCenter);
     if (g_withCode) {
@@ -487,22 +522,24 @@ void draw_rules() {
                     code_sets_enemies() ? 2 : g_enemies ? 5 : 7);
     }
     for (int r = 0; r < challenge::kRules; ++r) {
-        if (r == challenge::kSoloBattles) draw_solo(row_y(extra + r));
-        else draw_switch(row_y(extra + r), kNames[r], (g_rules >> r) & 1u);
+        if (r == challenge::kSoloBattles) draw_solo(row_y(rule_row(r)));
+        else draw_switch(row_y(rule_row(r)), kNames[r], (g_rules >> r) & 1u);
     }
+    if (forms_rows()) draw_choice(row_y(rule_row(challenge::kSoloBattles) + 1), kForms, kFormsChoice[g_bossForms], g_bossForms ? 5 : 7);
     s16 color = 7;
     g_randomizer.set(randomizer_line(color));
     disp_port_line(320, static_cast<s16>(start_y() - 20), g_randomizer, color, 4, 16, TextAlign::kCenter);
     disp_port_text(320, start_y(), kStart, 1, 4, 24, TextAlign::kCenter);
-    const int rule = g_cursor - extra;
+    const int rule = line_at(g_cursor);
     const bool carry = extra && g_cursor == kCarryLine;
     const s16 helpY = static_cast<s16>(start_y() + 28);
     if (rule == challenge::kSoloBattles) draw_solo_help(helpY);
     else if (rule == challenge::kRules) draw_start_help(helpY);
+    else if (rule == kFormsLine) draw_help(helpY, !g_bossForms && carries_levels() ? kFormsCarried : kFormsHelp[g_bossForms]);
     else draw_help(helpY, carry ? kCarryChoiceHelp[g_choice] : rule < 0 ? kEnemiesHelp[g_enemies] : kHelp[rule]);
     disp_port_text(320, static_cast<s16>(start_y() + 46),
                    carry                             ? kCarryButtons
-                   : rule < 0                        ? kEnemiesButtons
+                   : rule < 0 || rule == kFormsLine  ? kEnemiesButtons
                    : rule == challenge::kSoloBattles ? (g_fighter >= 0 ? kFighterButtons : kSoloButtons)
                    : rule == challenge::kRules && code_fits() ? kCodeButtons
                                                               : kButtons,
@@ -611,7 +648,7 @@ void challenge_select_open(bool ngPlus) {
     g_rules = 0;
     g_fighter = -1;
     g_ownFinds = true;
-    g_findsHelp = false;
+    g_findsHelp = g_bossForms = false;
     g_cursor = g_mainCursor = 0;
     g_tick = 0;
     g_ngPlus = ngPlus;
@@ -630,6 +667,7 @@ void challenge_select_open(bool ngPlus) {
     g_rules = g_code.run.rules;
     g_fighter = g_code.run.fighter;
     if (g_fighter >= 0) g_ownFinds = g_code.run.ownFinds;
+    g_bossForms = g_code.run.bossForms;
     if (ngPlus && g_code.run.enemies >= 0) g_enemies = g_code.run.enemies;
     g_cursor = option_rows();  // (Start: the player confirms)
     log_info("challenge: with the code %s: %s", g_code.code.c_str(), run_code::describe(g_code.run).c_str());
@@ -658,10 +696,11 @@ s32 challenge_select_frame() {
     }
     if ((trig & BTN_START) || ((trig & BTN_A) && g_cursor == option_rows())) {
         if (g_ngPlus) keep_choice();
-        challenge::choose(g_rules, g_fighter, g_ownFinds);
+        challenge::choose(g_rules, g_fighter, g_ownFinds, g_bossForms);
         if (code_fits()) run_code::accept(g_code.run);
-        log_info("challenge: Start with the rules %s%s", challenge::text(g_rules, g_fighter).c_str(),
-                 g_fighter < 0 ? "" : g_ownFinds ? ", only the fighter's weapons are found" : ", everyone's weapons are found");
+        log_info("challenge: Start with the rules %s%s%s", challenge::text(g_rules, g_fighter).c_str(),
+                 g_fighter < 0 ? "" : g_ownFinds ? ", only the fighter's weapons are found" : ", everyone's weapons are found",
+                 !forms_rows() ? "" : g_bossForms ? ", Axl's forms boss by boss" : ", Axl's forms from the start");
         return 1;  // (start_new_game plays the game's start sound)
     }
     if (g_fighter >= 0 && g_cursor - extra_rows() == challenge::kSoloBattles && (trig & BTN_Y)) {
@@ -690,8 +729,13 @@ s32 challenge_select_frame() {
         }
     } else if (g_cursor - extra_rows() == challenge::kSoloBattles && (trig & (BTN_LEFT | BTN_RIGHT))) {
         next_fighter(trig & BTN_LEFT);
+    } else if (line_at(g_cursor) == kFormsLine) {
+        if (trig & (BTN_A | BTN_LEFT | BTN_RIGHT)) {
+            g_bossForms = !g_bossForms;
+            Se_On(0, 1, nullptr);
+        }
     } else if (g_cursor < option_rows() && (trig & (BTN_A | BTN_LEFT | BTN_RIGHT))) {
-        g_rules ^= 1u << (g_cursor - extra_rows());
+        g_rules ^= 1u << line_at(g_cursor);
         if (!solo_on()) g_fighter = -1;  // (Solo battles comes back on with the first of the formation)
         Se_On(0, 1, nullptr);
     }

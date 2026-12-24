@@ -7,6 +7,7 @@
 #include "game/field.h"
 #include "game/battle/battle.h"
 #include "game/menu/menu_manual.h"
+#include "platform/axl_forms.h"
 #include "platform/bossrush.h"
 #include "platform/challenge.h"
 #include "platform/host.h"
@@ -257,6 +258,7 @@ void begin_new_game(task_st* t, bool ngPlus) {
         challenge::mark(challenge::kMarkCheat, "the New Game+ source save was made in a game with a cheat");
     party_options::fighter_joins();  // port: Solo battles: the chosen fighter is in the party from the start
     challenge_party_start();  // port: no Force Metals: the party starts without them (New Game+)
+    axl_forms::start();       // port: ... with Axl: the forms he has to learn first
     t->mode = 5;
 }
 }  // namespace
@@ -571,6 +573,7 @@ void play(task_st* t) {
             challenge::new_game();  // (no window: no rules but a run code's)
             run_code::new_game();
             party_options::fighter_joins();  // (--test-challenge HEX:ID)
+            axl_forms::start();              // (... :forms)
             if (area) {
                 g_gameMode = 7;
                 g_gameMode2 = (pos + 65) | (stage << 16) | (area << 8);

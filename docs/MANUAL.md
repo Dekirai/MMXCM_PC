@@ -658,8 +658,8 @@ fights with the original tables.
 ## Run codes
 
 A run code holds everything a playthrough started with: the randomizer (or none),
-the [challenge rules](#challenge-runs), the fighter of Solo battles and whose
-weapons are found, New Game or New Game+ with its enemies, the difficulty and the
+the [challenge rules](#challenge-runs), the fighter of Solo battles, whose weapons are
+found and Axl's forms, New Game or New Game+ with its enemies, the difficulty and the
 encounter rate. Every game that is randomized or began with a rule has one. It looks like
 `MMXCMRUN1-080M0-GCCG`.
 
@@ -777,6 +777,29 @@ and without costing a badge; it counts for boxes that are still closed and for t
 next battles. The colours of the boxes stay true, and items, Force Metals,
 collectibles and the shops are not touched. Runs begun with version 0.5.0 or older
 go on finding everyone's weapons until you change it there.
+
+**Axl's forms**: Axl's Action Trigger turns him into bosses he knows. With Axl as
+the chosen fighter the Challenges window has a line for them:
+
+- **From the start** (what a new run starts with): he knows Wild Jango, Silver Horn
+  and Mad Nautilus at once and learns five more, as in the original game.
+- **Boss by boss**: he begins with none and learns all eight by beating them. The
+  message after the battle tells you.
+
+| Boss | Where |
+| --- | --- |
+| Wild Jango, Silver Horn, Mad Nautilus, Mach Jentra, Incentas | The bosses of chapters 2 to 6 |
+| Rafflesian, Ninetails, Depth Dragoon | Optional bosses in Tianna Camp, the Central Tower and the Far East HQ |
+
+Until he has his first form the Action Trigger is grey, as with too little weapon
+energy. With randomized story bosses the boss counts, not the place. If a battle has
+no results, the message comes after the next one. In a New Game+ he learns all eight
+again.
+
+The line "Axl's forms" on the field menu's page Challenges counts them. Until he has
+the first forms, A there gives him those for good (in a New Game+ also the ones he
+brought along), and so does switching Solo battles off. The choice earns and costs
+no badge. In versions up to 0.5.0 such a run has the first forms from the start.
 
 **Ironman**: after the lost battle your saves go on without this rule, and
 loading an older one does not bring it back. Running away does not count, and

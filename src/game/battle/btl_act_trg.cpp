@@ -2555,7 +2555,8 @@ s32 pl06_act_trg_disp(u8* a1) {
     {
       disp_sprite(431, v11, 394, 0xFFFFFFFF, 18, 5, nullptr);
     }
-    if ( (mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (1157) + 2 * (mem<s16>(v7 + 2))) & mem<u32>(reinterpret_cast<u8*>(v9) + 4)) != 0 )
+    if ( (mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (1157) + 2 * (mem<s16>(v7 + 2))) & ~axl_forms_locked()  // port: Axl's forms
+          & mem<u32>(reinterpret_cast<u8*>(v9) + 4)) != 0 )
     {
       disp_dic2(439, v12, 6, mem<s16>(v9), 0, 255, 4, 16, 16);
     }
@@ -2817,7 +2818,8 @@ void pl06_act_trg(task_st* t) {
       else
       {
         v11 = mem<u32>((u32)((gc<u8>(0x803188C8))) + 4 * (10 * at<s16>(v2, 156) + 1));
-        if ( (mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (1157) + 2 * (mem<s16>(v4 + 2))) & (u16)v11) != 0 )
+        if ( (mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (1157) + 2 * (mem<s16>(v4 + 2))) & ~axl_forms_locked()  // port: Axl's forms
+              & (u16)v11) != 0 )
         {
           at<u32>(v2, 140) |= v11;
           at<u32>(v2, 144) = P(mem<s16>((u32)((gc<u8>(0x803188C8))) + 2 * (20 * at<s16>(v2, 156))));

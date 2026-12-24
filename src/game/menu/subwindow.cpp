@@ -5671,7 +5671,7 @@ s32 subwin_status2_menu(u8* a1) {
     {
       v16 = check_flag(1918) == 1;
     }
-    if ( v16 )
+    if ( v16 && !axl_form_hidden(v20, v18) )  // port: Axl's forms
     {
       if ( !v20 || !v18 || v20 == 1 && v18 == 6 )
         disp_sprite(v25, v19, 621, 0xFFFFFFFF, 18, 5, nullptr);
@@ -5684,6 +5684,7 @@ s32 subwin_status2_menu(u8* a1) {
     ++v22;
     ++v18;
   }
+  axl_forms_status_note(v20, v25, v19);  // port: Axl's forms
   sw_leftwin_move(P(a1), 11, 12, 0);
   disp_sprite(at<u16>(a1, 28) + 20, 60, 586, 0xFFFFFFFF, 18, 5, nullptr);
   disp_sprite(at<u16>(a1, 28), 71, 620, 0xFFFFFFFF, 18, 5, nullptr);
