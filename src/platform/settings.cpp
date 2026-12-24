@@ -614,9 +614,10 @@ const Entry kEntries[] = {
      BOOL_KEY(randomizer)},
     {{"run_code", "",
       "The code of a run for the next new game (MMXCMRUN1-..., from the Extras pages or the Extras tab of another "
-      "player's game: randomizer, challenge rules, fighter, New Game+ enemies, difficulty). New Game or New Game+ then "
-      "opens the Challenges window with what it holds, and only Start there takes it. A randomizer code (MMXCMR1-...) "
-      "goes as well. Stays until you remove it. Empty: none.",
+      "player's game: randomizer, challenge rules, fighter, New Game+ enemies, difficulty, encounter rate). New Game or "
+      "New Game+ then opens the Challenges window with what it holds, and only Start there takes it; Start sets the "
+      "difficulty, the encounter rate and the New Game+ enemies for your other saves too. A randomizer code "
+      "(MMXCMR1-...) goes as well. Stays until you remove it. Empty: none.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          if (v.size() > 80) return false;
@@ -884,7 +885,7 @@ const Entry kEntries[] = {
       "rules for the new playthrough (no items in battle, no Sub Tanks, no Hyper Mode, no running, no shop "
       "purchases, no Force Metals, solo battles, no random battles, Ironman, no EXP; all off by default): on or off "
       "(New Game starts at once, as in the original). The rules stay with that playthrough's saves; clearing the game earns "
-      "a badge per rule kept on (no cheats, Normal or harder). Also on the field menu's Extras page Hints and "
+      "a badge per rule kept on, and one for the fighter of solo battles (no cheats, Normal or harder). Also on the field menu's Extras page Hints and "
       "markers.",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_bool(v, c.challengeSelect); },

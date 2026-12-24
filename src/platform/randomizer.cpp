@@ -1421,6 +1421,9 @@ std::string spoiler_text(const Options& o, const Tables& t) {
                 s << "\n";
             }
     }
+    if (const std::string solo = solo_shop::spoiler(item_name); !solo.empty())
+        s << "\n== Weapon shops, for the fighter of Solo battles too (these prices and powers count, whatever the other "
+             "lists say)\n" << solo;
     if (o.encounters > 0) {
         s << "\n== Random encounters (chapter, encounter, where; the chance of each group: enemies, originally)\n";
         int last = -1;

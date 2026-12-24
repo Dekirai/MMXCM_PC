@@ -638,11 +638,11 @@ void draw_extras() {
         }
         {
             HostConfig& cfg = host_config();
-            static const char* const enemies[ngplus_enemies::kModes] = {"Original", "Stronger every cycle", "At the party's level"};
+            static const char* const enemies[ngplus_enemies::kModes] = {"Original", "By cycle", "By party level"};
             const char* enemiesTip =
-                "How strong the enemies of a New Game+ are; from the next battle on. Stronger every cycle: from level "
+                "How strong the enemies of a New Game+ are; from the next battle on. By cycle: from level "
                 "40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on (with the level limit at 150 also 115, 130 "
-                "and 150 in cycles 7 to 9). At the party's level: regular enemies 5 levels "
+                "and 150 in cycles 7 to 9). By party level: regular enemies 5 levels "
                 "below the fighting party, bosses a third above it (15 at most). No enemy is ever weaker than the "
                 "original one. Stronger ones give more EXP and zenny; the Difficulty options count on top.";
             row("Enemies", enemiesTip);

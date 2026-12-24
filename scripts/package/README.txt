@@ -22,8 +22,9 @@ path=D:\Games\MMXCM - Extracted
 
 Requirements: Windows 10 or 11, a graphics card with OpenGL 3.3.
 
-To update from an older version, move the folders save and GameData and the
-file settings.ini into the new folder.
+To update from an older version, make a copy of the folder save. Then move save,
+GameData and settings.ini into the new folder, and music and textures if you use
+them.
 
 Controls
 --------

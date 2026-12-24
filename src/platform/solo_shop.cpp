@@ -84,6 +84,8 @@ struct Cell {
     s32 was;
 };
 std::vector<Cell> g_cells;
+int g_selling = -1;      // the fighter whose weapons the shops sell now
+s32 g_madeRoom = -1;     // the weapon that left a full row for one of them
 
 template <class T>
 void put(u32 addr, s32 value) {
@@ -114,6 +116,7 @@ bool sell(const Sold& s) {
     for (int i = n - 1; i >= 0; --i)
         if (const s32 id = mem<s32>(at(i)); !can_use(id, s.fighter) && !can_use(id, kX)) {
             put<s32>(at(i), s.weapon);
+            g_madeRoom = id;
             return true;
         }
     return false;
@@ -127,6 +130,7 @@ s32 scaled(s32 now, s32 own, s32 value) {
 }  // namespace
 
 bool undo() {
+    g_selling = g_madeRoom = -1;
     if (g_cells.empty()) return false;
     for (auto c = g_cells.rbegin(); c != g_cells.rend(); ++c) {
         if (c->size == 2) mem<s16>(c->addr) = static_cast<s16>(c->was);
@@ -141,6 +145,7 @@ void refresh() {
     const int run = challenge::chosen_fighter(), selling = challenge::solo_fighter();
     int values = 0;
     std::string stock;
+    g_selling = selling;
     for (const Value& v : kValues) {
         if (v.fighter != run || !challenge::active()) continue;
         const u32 e = kWeapons + 44u * static_cast<u32>(v.weapon);
@@ -158,6 +163,22 @@ void refresh() {
                  stock.empty() ? "the original stock" : stock.c_str(), values);
     else if (before)
         log_info("solo shop: the original stock and values");
+}
+
+std::string spoiler(std::string (*name)(s32 item)) {
+    std::string out;
+    int chapter = 0;
+    for (const Sold& s : kSold) {
+        if (s.fighter != g_selling) continue;
+        const u32 e = kWeapons + 44u * static_cast<u32>(s.weapon);
+        out += s.chapter != chapter ? (out.empty() ? "chapter " : "\nchapter ") + std::to_string(s.chapter) + ": " : ", ";
+        chapter = s.chapter;
+        out += name(0x10000 | s.weapon) + " " + std::to_string(mem<s32>(e + 12)) + " (power " +
+               std::to_string(mem<s16>(e + 26)) + ")";
+    }
+    if (out.empty()) return out;
+    if (g_madeRoom >= 0) out += ", instead of " + name(0x10000 | g_madeRoom);
+    return out + "\n";
 }
 
 }  // namespace solo_shop

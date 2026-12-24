@@ -4260,7 +4260,8 @@ memory.
     after the rule was switched off), so a weapon is never sold for more
     than it cost and keeps the power it was bought with. Randomized prices
     and powers scale them (`value * now / original`). The randomizer's
-    spoiler log lists its own stock, not the additions.
+    spoiler log lists its own stock and, in a section of their own, the
+    additions with the prices and powers in the tables (`solo_shop::spoiler`).
 
     | chapter | Zero | Spider | Massimo | Marino | Cinnamon | Axl |
     | --- | --- | --- | --- | --- | --- | --- |

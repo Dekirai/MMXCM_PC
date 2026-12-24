@@ -859,6 +859,8 @@ care:
 - Older versions refuse randomizer codes with options they do not know, and
   versions up to 0.4.0 know no run codes. The codes of older versions still give
   the same game here.
+- A randomized game with an option the older version does not know goes on there as
+  the original game, and a save made there stays that way.
 - Runs that began in version 0.4.0 or earlier get a run code too, but it cannot
   tell the difficulty.
 

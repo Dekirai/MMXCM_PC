@@ -23,6 +23,10 @@
 // Nothing is written in any other game.
 #pragma once
 
+#include "common/types.h"
+
+#include <string>
+
 namespace solo_shop {
 
 // Puts the additions of the game in play into the tables (challenge.cpp: a new game, a loaded save, the
@@ -30,5 +34,8 @@ namespace solo_shop {
 void refresh();
 // Takes them out: the tables as they were. True: there were any.
 bool undo();
+// The additions for the randomizer's spoiler log, with their prices and powers in the tables now; empty
+// without any. `name` gives an item code's name.
+std::string spoiler(std::string (*name)(s32 item));
 
 }  // namespace solo_shop

@@ -91,8 +91,9 @@ GameCube and Switch 2 Pro controllers may need a driver or a cable:
   auto battle and more.
 - Your saves are in the folder `save` next to `MMXCM_PC.exe`. Copy that folder to
   back them up.
-- To update, unzip the new version into a new folder and move `save`, `GameData`
-  and `settings.ini` there.
+- To update, make a copy of `save` and unzip the new version into a new folder.
+  Then move `save`, `GameData` and `settings.ini` there, and `music` and `textures`
+  if you use them.
 
 ## If something goes wrong
 
