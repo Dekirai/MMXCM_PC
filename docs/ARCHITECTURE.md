@@ -3015,7 +3015,13 @@ adapters) and exit code 0. The questions:
 - the Extras book's first page: bar 7 is "Exit game" with the cursor box;
   the question lies over the page, B, L/R and Y close it with or before the
   page (`goal_back`, `leave`);
-- F1: "Exit game..." in the footer (`leave_game::draw_popup`).
+- F1: "Exit game..." in the footer (`leave_game::draw_popup`). Where the
+  footer's buttons do not fit in one line (a small window, a large menu
+  size), it stands in a second one with Close (`footer_in_two_lines`), and
+  the page gets that much lower. Yes closes the menu as Close does; the
+  internal resolution or MSAA level chosen but not applied is carried out and
+  saved at the end of `pause_loop`, as the next frame's `apply_pending_actions`
+  may not come any more.
 
 `menu/leave_game_manual.cpp` draws the first two: the cursor starts on No, B
 is No. In a running game the second line says that everything since the last

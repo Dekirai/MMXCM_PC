@@ -50,7 +50,7 @@ std::string last_save(int language) {
 }
 
 void draw_button() {
-    if (ImGui::Button("Exit game...")) g_open = true;
+    if (ImGui::Button(kButton)) g_open = true;
     ImGui::SetItemTooltip("Leaves the game. It asks first.");
 }
 
@@ -81,7 +81,7 @@ void draw_popup() {
     if (ImGui::Button("Yes", button)) {
         g_asking = false;
         ImGui::CloseCurrentPopup();
-        overlay::request_close();  // (the settings are saved, and a memory card save under way goes on)
+        overlay::request_close();  // (as Close does: a chosen internal resolution or MSAA level still counts)
         host_quit("Exit game in the settings menu");
     }
     ImGui::SameLine();

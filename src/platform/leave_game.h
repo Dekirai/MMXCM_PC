@@ -17,6 +17,7 @@ void forget();
 std::string last_save(int language);
 
 // The settings menu (English): the footer's button, its question (every menu frame), and the menu closed.
+inline constexpr const char* kButton = "Exit game...";
 void draw_button();
 void draw_popup();
 void menu_closed();

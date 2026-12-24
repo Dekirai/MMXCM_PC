@@ -1658,6 +1658,9 @@ void pause_loop() {
         const u64 ms = (SDL_GetPerformanceCounter() - start) * 1000 / freq;
         if (ms < target) SDL_Delay(static_cast<u32>(target - ms));
     }
+    // (the settings menu closed by its Exit game: an internal resolution or MSAA level chosen there is carried out and
+    // saved as after Close, which leaves it to the next frame; here there may be none)
+    if (g_quit) apply_pending_actions();
     // (the fast-forward key may have been released, or switched to "hold", meanwhile)
     if (g_config.ffMode == 0 && g_ffActive) g_ffActive = input::hotkey_held(input::kHotkeyFastForward, 0);
     input::pause_rumble(false);
