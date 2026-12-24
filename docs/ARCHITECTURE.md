@@ -2631,7 +2631,7 @@ and Zero's water weapons of chapter 6 Silver Horn at 74 has no end, without them
 the easier ones there. Sub weapons and the others' weapons still hurt him, and after a defeat the
 last save lets the party change its weapons; every starting weapon is free of elements.
 
-The rule (`draw`, `may`; codes are shared, so it must never change). Four places
+The rule of "shuffled" (`Rule::kShuffled`: `draw`, `may`; codes are shared, so it must never change). Four places
 draw first, each from its list (`kLists`) and nobody twice: battle 3 (X alone) from 10, 16, 74
 and 87, 2 from 3, 10, 16, 20, 74 and 88, 10 from 3, 16, 20 and 74, 73 from 2, 3 and 87.
 The first three are teaching fights, where the other bosses cost 3 to 11 times as much; 73
@@ -2642,6 +2642,74 @@ it stays, as codes need it). The other 11 places get the bosses
 left in any order. The whole draw is repeated until nobody is at his own place, Epsilon
 is at one of his three places, and no pair of `kNever` came up: the two fights of Shadow
 and of Scarface, which would look like no change, and Ferham at 20 and 74.
+
+The gentler rule (`randomizer_bosses=similar`, `Rule::kSimilar`, `kFits`) only has pairs
+whose fight was measured to be about as hard as the original one there, or easier. All of
+them are pairs of the first rule. Where a boss took too long or cost too much he gets a
+share of the place's life energy (`life_percent`, 40 to 85 %), chosen from the first fight
+and measured again with it. The limits, against the mean of the original fights there:
+
+- at most 1.4 times the life energy lost, at most 1.5 times the turns;
+- the party's biggest single hit at most half a life bar, or 1.5 times the original boss's;
+- for a fighter alone (Solo battles) no fight far longer or costlier than the original one.
+
+The same party and the same way as above, two or three fights per pair with different random
+numbers (every hit logged by a measuring build), except that 73 was fought by Zero, X and
+Axl. Per boss: life bars lost and turns against the original boss there, then the biggest
+hit in life bars; in brackets his share of the place's life energy.
+
+| Place (its fight: life bars lost, turns, biggest hit) | Bosses there |
+| --- | --- |
+| 2 (1.1, 16, 0.58) | 3: 0.5, 0.8, 0.14; 10: 0.8, 0.7, 0.53; 16 (65 %): 0.4, 0.6, 0.25; 74 (80 %): 0.6, 0.8, 0.50; 88 (70 %): 0.7, 0.7, 0.20 |
+| 3 (0.7, 15, 0.15) | 10: 1.3, 0.7, 0.42; 16 (40 %): 0.6, 0.6, 0.25; 74 (45 %): 0.6, 0.5, 0.50 |
+| 10 (1.9, 32, 0.35) | 3: 0.4, 1.1, 0.04; 20 (40 %): 0.9, 1.0, 0.13 |
+| 16 (10.3, 77, 0.50) | 2 (50 %): 0.3, 0.7, 0.28; 3: 0.3, 0.6, 0.14; 10: 0.5, 0.6, 0.51; 20 (85 %): 0.7, 1.0, 0.16; 74: 0.5, 0.5, 0.75; 73: 0.6, 0.6, 0.75; 78: 0.4, 0.6, 0.40 |
+| 20 (5.0, 74, 0.20) | 2: 0.6, 1.0, 0.25; 3: 0.4, 0.6, 0.11; 10: 0.7, 0.5, 0.46; 78: 1.3, 0.6, 0.41 |
+| 68 (4.5, 73, 0.43) | 2: 0.4, 0.6, 0.25; 10: 0.4, 0.5, 0.39; 16: 0.8, 0.7, 0.50; 20: 1.2, 1.2, 0.15; 74: 0.5, 0.5, 0.50; 73: 0.6, 0.5, 0.50; 78: 0.8, 0.5, 0.32; 81 (50 %): 0.4, 0.4, 0.25; 87: 0.5, 0.7, 0.32; 88 (45 %): 0.6, 0.3, 0.20; 95 (45 %): 0.6, 0.3, 0.20 |
+| 74 (2.5, 29, 0.75) | 2 (40 %): 0.5, 0.8, 0.25; 3: 0.4, 1.1, 0.09; 10: 0.9, 1.1, 0.38; 68 (40 %): 0.7, 0.8, 0.34; 78 (60 %): 1.4, 0.9, 0.36 |
+| 73 (9.2, 55, 0.75) | 2 (80 %): 0.5, 1.3, 0.25; 3: 0.4, 1.0, 0.19 |
+| 78 (7.2, 82, 0.35) | 2 (60 %): 0.6, 0.8, 0.25; 3: 0.5, 0.7, 0.18; 20 (55 %): 1.3, 0.9, 0.20; 74: 0.7, 0.6, 0.50; 87 (70 %): 0.7, 0.9, 0.29 |
+| 81 (3.4, 64, 0.25) | 2: 0.8, 1.2, 0.25; 3: 0.3, 0.8, 0.06; 10: 0.8, 0.8, 0.29; 20 (85 %): 1.0, 1.4, 0.11; 68 (55 %): 1.3, 0.8, 0.39; 74 (75 %): 0.6, 0.5, 0.50; 73 (75 %): 0.8, 0.6, 0.50; 87: 0.7, 0.9, 0.29 |
+| 87 (6.0, 92, 0.29) | 2 (55 %): 0.7, 0.7, 0.25; 3: 0.3, 0.7, 0.05; 10: 1.1, 1.0, 0.33; 16 (45 %): 0.7, 0.5, 0.50; 20 (60 %): 0.6, 0.9, 0.14; 74 (60 %): 0.5, 0.4, 0.50; 78 (70 %): 0.7, 0.5, 0.27 |
+| 88 (3.9, 53, 0.20) | his own boss; 3: 0.2, 0.7, 0.05; 16: 1.3, 1.3, 0.50; 68 (60 %): 0.7, 0.8, 0.31; 74: 0.6, 0.7, 0.50; 73: 0.6, 0.8, 0.50; 78: 0.7, 0.7, 0.27; 81 (50 %): 0.7, 1.2, 0.25; 87: 0.4, 0.9, 0.28 |
+| 95 (5.2, 65, 0.20) | his own boss; 2: 0.5, 1.1, 0.25; 16: 0.7, 1.0, 0.50; 20: 0.7, 1.4, 0.12; 68 (60 %): 0.5, 0.7, 0.30; 74: 0.4, 0.6, 0.50; 73: 0.5, 0.7, 0.50; 81 (55 %): 0.6, 1.2, 0.25; 87: 0.3, 0.8, 0.28 |
+| 96 (22.8, 112, 1.00) | his own boss |
+| 97 (4.3, 92, 0.15) | his own boss |
+
+Left out: Redips (97) takes about twice as long anywhere else, even with half the life
+energy; Scarface (88, 95) drains life energy and costs about 4 to 8 times as much at 16, 20,
+74, 78, 81, 87 and 97, with 40 to 50 % too; one hit of Shadow takes 0.75 of a life bar at 10
+and 20 (both of them) and at 78 and 87 (73); Botos (81) takes 7 to 14 times as long at 78
+and 87; Ferham (87) at 73 costs up to twice as much. She is not at 2, 3, 10 and 16 although
+her fights there were short: while her trace image is broken every turn she does nothing but
+make a new one, and a player who does anything else meets all her attacks (one found her at
+3 far harder than Spider). Everybody's fight at 96 is far easier than Epsilon's, but he has
+no other place, so he stays; so does Redips.
+
+The numbers err on the safe side for two bosses: the test party is always at full life
+energy, so Scarface's drain (a share of it) heals him more than against a player, and plain
+attacks go for Botos' helpers first (with attacks on Botos himself the fights were about as
+long). For 88 and 95 the numbers of the first table are the original's: with a party at full
+life energy his own fights had no end.
+
+One fighter alone: X with the level all the EXP gives him, against his own fights with the
+original bosses, one or two per pair (a longer fight than the run is projected from the
+damage done). The pairs measured cost at most 1.6 times the life energy and take at most 2.3
+times the turns; the largest: 2 at 87 1.0, 2.3; 2 at 74 0.5, 1.9; 2 at 20 1.4, 1.7; 20 at 10
+1.2, 1.5; 88 at 2 1.4, 0.9; 68 at 88 1.6, 0.8. Two bosses are the exception: plain attacks
+of one fighter often do not get Mach Jentra and Botos down, as they heal themselves, at
+their own places neither (0 of 3 fights each). So Jentra is not at 16 and 20 and Botos not
+at 16, where the original fights are short; Jentra has 40 to 60 % of the life energy at 74,
+81, 88 and 95, Botos 50 or 55 % at 68, 88 and 95. A run meets each of them once either way.
+
+`draw` counts for every set of bosses already placed in how many ways the other places can
+get the rest (`ways`, 2^15 numbers, made once), takes for each place one random number below
+the count and so gives every one of the 2,815 orders the same chance. Epsilon and Redips
+always stay. The rows 88 and 95 have their own boss too, because Scarface suits only two
+other places (2 and 68); at least one of the two stays in 60 % of the orders. The orders of
+two seeds have on average 7 of the 15 places in common (Epsilon's and Redips' included), so
+there is less variety than with the first rule: Scarface is the first boss in 78 % of the
+orders, Ferham is at 78 in 67 %.
 
 Axl's forms (DNA change) go by the enemies of a battle won, not by its place:
 `b_pl06_act_trg_lv_check` notes Mach Jentra (26, 0x8) and Incentas (28, 0x10) in
@@ -2657,7 +2725,7 @@ so the one who fights. Achievements, statistics, the lineup and Ironman go by th
 id, which is the place. `write` runs with the other tables
 (`write_tables`), so the title, a boss rush and every other game have the disc's
 records back. The spoiler log's enemy drops name, for a story boss, who pays them now and in
-which chapter. `--test-randomizer-codes` draws 20,000 seeds against the rule and, for
+which chapter. `--test-randomizer-codes` draws 20,000 seeds against each rule and, for
 200, compares every part of the records, the other tables, the names and the originals
 afterwards; it also checks Axl's two forms with and without him.
 
@@ -2738,8 +2806,9 @@ values and 12..13 the Force Metal values (0 off, 1 +-25 %, 2 +-50 %; 3 is
 refused as "a newer version", as 0.1.0 and 0.2.0 refuse any of the four), 14
 the box colours and 15..16 the starting equipment (0 off, 1 similar, 2 any, 3
 refused; 0.3.0 and older refuse both), 17..18 the enemy weaknesses (0 off, 1
-elements, 2 similar, 3 refused; 0.4.0 and older refuse them), 19 the story
-bosses (0.4.0 and older refuse it too), 20..22 are 0,
+elements, 2 similar, 3 refused; 0.4.0 and older refuse them), 19..20 the story
+bosses (0 off, 1 shuffled, 2 similar difficulty, 3 refused; 0.4.0 and older
+refuse them too, 0.5.0 knows bit 19 only and refuses bit 20), 21..22 are 0,
 23..27 the second check below) and a check character (FNV-1a 64 of the payload mod 32). That one does
 not see the three highest bits of every payload byte, so about 7 % of the
 single wrong characters pass, and those bits include 14, 15 and the encounter
@@ -2749,7 +2818,7 @@ weighted sum of the 11 characters after it mod 31, plus 1), which is 0 in every
 other code: one wrong character never switches such an option on or off, and
 in such a code none passes. The older codes stay as they were, and older
 versions still find the check character right and say "a newer version". New
-options go into bits 20..22 and are covered as they are.
+options go into bits 21..22 and are covered as they are.
 Decoding ignores case, spaces and dashes, reads O / I / L as 0 / 1 / 1, and
 refuses other versions (`MMXCMR2...`) and option bits this version does not know
 ("a newer version"). `--test-randomizer-codes` checks 500 random round trips, the
@@ -2797,7 +2866,7 @@ and L are read as 0, 1 and 1, the last two also as the digit of `MMXCMRUN1`
 (and of `MMXCMR1`): that font draws a 1 as a bare stroke.
 `decode` writes what it read again and refuses the code if that differs
 ("newer"), so every unused value or bit is free for a later version: rules from
-bit 10 on, option bits 19..22, the three 0 bits (more blocks at the end),
+bit 10 on, option bits 21..22, the three 0 bits (more blocks at the end),
 kinds of game 6 and 7, difficulties 5 to 7. A later version must give its
 additions a value this one never writes; a new layout is `MMXCMRUN2`. A code
 without randomizer and without a rule is refused as well. Up to 0.4.0
@@ -3807,7 +3876,7 @@ font), the seed with the preset
 shops and prices in one bar ("New stock, +/- 10 %", "New stock" or "Prices
 +/- 10 %"), enemy drops and starting equipment in one bar ("Shuffled";
 "Similar" or "Any"; the parts meet at x 270 / 286, measured for the German
-names), random battles ("Same chapter", "Nearby chapters", "Similar strength") and story bosses ("Shuffled") in one bar (the
+names), random battles ("Same chapter", "Nearby chapters", "Similar strength") and story bosses ("Shuffled" or "Similar") in one bar (the
 parts meet at x 398 / 410 in English, 428 / 440 in French, 390 / 402 in German), weapon stats ("Shuffled" or
 "+/- 25 %") and enemy weaknesses ("Other elements" or "Shuffled") in one bar (the
 parts meet at x 338 / 350, measured for the French and German names), and the last bar in two parts, Sub Weapons and Force Metals ("+/- 25 %", "+/- 50 %" or grey

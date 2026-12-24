@@ -194,8 +194,9 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
         return o.weaknesses == randomizer::kWeaknessesElements ? pick("Other elements", "Autres éléments", "Andere Elemente")
                                                                : pick("Shuffled", "Mélangées", "Gemischt");
     case 11:
-        if (!o.bosses) break;
-        return pick("Shuffled", "Mélangés", "Gemischt");
+        if (o.bosses == randomizer::kBossesOff) break;
+        return o.bosses == randomizer::kBossesSimilar ? pick("Similar", "Similaires", "Ähnlich")
+                                                      : pick("Shuffled", "Mélangés", "Gemischt");
     default: break;
     }
     color = 7;

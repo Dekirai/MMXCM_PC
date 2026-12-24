@@ -192,8 +192,9 @@ constexpr const char* kPrefix = "MMXCMR1";
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // Crockford's base 32
 constexpr int kCodeChars = 13;              // 60 bits of seed and options, 5 bits of check
 constexpr int kSecondCheckShift = 55;       // the first character: 0, or a second check (sealed)
-constexpr u32 kOptionBits = 0xFFFFFu;       // the option bits this version knows (the rest up to bit 22 are 0)
-constexpr u32 kChestColorsBit = 0x4000u, kBossesBit = 0x80000u;
+constexpr u32 kOptionBits = 0x1FFFFFu;      // the option bits this version knows (the rest up to bit 22 are 0)
+constexpr u32 kChestColorsBit = 0x4000u;
+constexpr u32 kBossesShift = 19;            // two bits (0.5.0 knew the first one: kBossesShuffled)
 constexpr u32 kWeaponIds = 0x802699F0u;     // s16[118]: the characters' weapons
 constexpr int kWeaponCount = 118;
 constexpr u32 kWeaponTable = 0x80345508u, kWeaponSize = 44;
@@ -734,6 +735,7 @@ struct Tables {
     Gears gear;  // the starting equipment
     std::vector<Elements> weak;  // per enemy id: what it takes from fire, water and thunder
     story_bosses::Order bosses = story_bosses::kOriginal;
+    story_bosses::Rule bossRule = story_bosses::Rule::kShuffled;
 };
 
 // The ids the characters start with (their values change by at most kStartWeaponVariance percent): the original
@@ -1123,7 +1125,10 @@ Tables generate(const Options& o) {
     // weaknesses
     t.weak = g_elements;
     if (o.weaknesses > kWeaknessesOff) draw_weaknesses(o.weaknesses == kWeaknessesSimilar, t.weak, stream(o.seed, 10));
-    if (o.bosses) t.bosses = story_bosses::draw([r = stream(o.seed, 11)](u32 n) mutable { return r.below(n); });
+    if (o.bosses) {
+        t.bossRule = static_cast<story_bosses::Rule>(o.bosses);
+        t.bosses = story_bosses::draw(t.bossRule, [r = stream(o.seed, 11)](u32 n) mutable { return r.below(n); });
+    }
     return t;
 }
 
@@ -1186,7 +1191,7 @@ void write_tables(const Tables& t) {
     for (size_t i = 0; i < g_metals.size() && i < t.metals.size(); ++i) store(g_metals[i], t.metals[i]);
     for (int c = 0; c < kGears; ++c) write_gear(c, t.gear[static_cast<size_t>(c)]);
     write_names(t);
-    story_bosses::write(t.bosses);
+    story_bosses::write(t.bossRule, t.bosses);
 }
 
 const Options kNothing{0, false, false, false, 0, false, 0};  // the original tables
@@ -1290,7 +1295,9 @@ std::string options_text(const Options& o) {
         s += std::string("\nWeaknesses: ") + (o.weaknesses == kWeaknessesElements
                                                   ? "every enemy's values on other elements"
                                                   : "swapped among enemies of similar level, on other elements");
-    if (o.bosses) s += "\nStory bosses: shuffled (experimental; the scenes still show the original boss)";
+    if (o.bosses)
+        s += std::string("\nStory bosses: shuffled") + (o.bosses == kBossesSimilar ? ", only to places of similar difficulty" : "") +
+             " (experimental; the scenes still show the original boss)";
     return s + "\n";
 }
 
@@ -1463,7 +1470,8 @@ std::string spoiler_text(const Options& o, const Tables& t) {
             if (name.empty()) continue;
             s << name << " (No. " << id << ")" << (l.boss ? ", boss" : "");
             // (his drops stay at his place in the story)
-            if (const int p = o.bosses ? story_bosses::place_of(static_cast<int>(id)) : -1; p >= 0)
+            if (const int p = o.bosses ? story_bosses::place_of(static_cast<int>(id)) : -1;
+                p >= 0 && t.bosses[static_cast<size_t>(p)] != p)
                 s << ", now from " << story_bosses::name(t.bosses[static_cast<size_t>(p)]) << " in chapter " << story_bosses::chapter(p);
             s << ":";
             for (int k = 0; k < 2; ++k) {
@@ -1488,10 +1496,14 @@ std::string spoiler_text(const Options& o, const Tables& t) {
         }
     }
     if (o.bosses) {
-        s << "\n== Story bosses (chapter, the boss of the original game -> who fights there)\n";
-        for (int p = 0; p < story_bosses::kPlaces; ++p)
+        s << "\n== Story bosses (chapter, the boss of the original game -> who fights there, with the strength of the original one)\n";
+        for (int p = 0; p < story_bosses::kPlaces; ++p) {
+            const int boss = t.bosses[static_cast<size_t>(p)];
             s << "ch " << story_bosses::chapter(p) << "  " << story_bosses::name(p) << " -> "
-              << story_bosses::name(t.bosses[static_cast<size_t>(p)]) << "\n";
+              << (boss == p ? "the same" : story_bosses::name(boss));
+            if (const int life = story_bosses::life_percent(t.bossRule, p, boss); life != 100) s << "  (" << life << " % of the life energy)";
+            s << "\n";
+        }
     }
     if (o.startEquipment != kStartOff) {
         static const char* const names[kGears] = {"X (new game)", "Zero (chapter 1)", "Spider", "Massimo", "Marino",
@@ -1594,7 +1606,10 @@ std::string tables_text(const Options& o, const Tables& t) {
         }
     if (o.bosses)
         for (int p = 0; p < story_bosses::kPlaces; ++p)
-            s << "boss " << story_bosses::battle(p) << " -> " << story_bosses::battle(t.bosses[static_cast<size_t>(p)]) << "\n";
+            s << "boss " << story_bosses::battle(p) << " -> " << story_bosses::battle(t.bosses[static_cast<size_t>(p)])
+              << (o.bosses == kBossesSimilar
+                      ? " life " + std::to_string(story_bosses::life_percent(t.bossRule, p, t.bosses[static_cast<size_t>(p)])) + "\n"
+                      : "\n");
     return s.str();
 }
 
@@ -1809,12 +1824,13 @@ u32 option_bits(const Options& o) {
            static_cast<u32>(std::clamp(o.forceMetals, 0, kValueRangeCount - 1)) << 12 |
            (o.chestColors ? kChestColorsBit : 0u) |
            static_cast<u32>(std::clamp(o.startEquipment, 0, kStartEquipmentCount - 1)) << 15 |
-           static_cast<u32>(std::clamp(o.weaknesses, 0, kWeaknessesCount - 1)) << 17 | (o.bosses ? kBossesBit : 0u);
+           static_cast<u32>(std::clamp(o.weaknesses, 0, kWeaknessesCount - 1)) << 17 | static_cast<u32>(std::clamp(o.bosses, 0, kBossesCount - 1)) << kBossesShift;
 }
 
 bool options_of(u32 bits, u32 seed, Options& out) {
     if ((bits & ~kOptionBits) || (bits >> 10 & 3) >= kValueRangeCount || (bits >> 12 & 3) >= kValueRangeCount ||
-        (bits >> 15 & 3) >= kStartEquipmentCount || (bits >> 17 & 3) >= kWeaknessesCount)
+        (bits >> 15 & 3) >= kStartEquipmentCount || (bits >> 17 & 3) >= kWeaknessesCount ||
+        (bits >> kBossesShift & 3) >= kBossesCount)
         return false;
     Options o;
     o.seed = seed;
@@ -1830,7 +1846,7 @@ bool options_of(u32 bits, u32 seed, Options& out) {
     o.chestColors = (bits & kChestColorsBit) != 0;
     o.startEquipment = static_cast<int>(bits >> 15 & 3);
     o.weaknesses = static_cast<int>(bits >> 17 & 3);
-    o.bosses = (bits & kBossesBit) != 0;
+    o.bosses = static_cast<int>(bits >> kBossesShift & 3);
     out = o;
     return true;
 }
@@ -1950,7 +1966,7 @@ Options options_from_settings() {
     o.chestColors = c.randomizerChestColors;
     o.startEquipment = std::clamp(c.randomizerStartEquipment, 0, kStartEquipmentCount - 1);
     o.weaknesses = std::clamp(c.randomizerWeaknesses, 0, kWeaknessesCount - 1);
-    o.bosses = c.randomizerBosses != 0;
+    o.bosses = std::clamp(c.randomizerBosses, 0, kBossesCount - 1);
     return o;
 }
 
@@ -1976,7 +1992,8 @@ void options_to_settings(const Options& o, bool testOnly) {
     put("randomizer_start_equipment", starts[std::clamp(o.startEquipment, 0, kStartEquipmentCount - 1)]);
     static const char* const weak[kWeaknessesCount] = {"off", "elements", "similar"};
     put("randomizer_weaknesses", weak[std::clamp(o.weaknesses, 0, kWeaknessesCount - 1)]);
-    put("randomizer_bosses", o.bosses ? "shuffled" : "off");
+    static const char* const bosses[kBossesCount] = {"off", "shuffled", "similar"};
+    put("randomizer_bosses", bosses[std::clamp(o.bosses, 0, kBossesCount - 1)]);
 }
 
 // ---------------------------------------------------------------- hooks
@@ -2011,7 +2028,7 @@ void test_codes() {
         o.chestColors = r.below(2);
         o.startEquipment = static_cast<int>(r.below(kStartEquipmentCount));
         o.weaknesses = static_cast<int>(r.below(kWeaknessesCount));
-        o.bosses = r.below(2);
+        o.bosses = static_cast<int>(r.below(kBossesCount));
         const std::string code = encode(o);
         Options back;
         std::string error;
@@ -2077,11 +2094,14 @@ void test_codes() {
         old.weaknesses = kWeaknessesSimilar;
         expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "weaknesses");
         old = preset(Preset::Standard, 12345);
-        old.bosses = true;
+        old.bosses = kBossesShuffled;
         expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "story bosses");
+        expect(encode(old) == "MMXCMR1-E200D-W000C-1SA", "a code of 0.5.0 with story bosses");
+        old.bosses = kBossesSimilar;
+        expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "story bosses of similar difficulty");
     }
     {  // an option bit or value this version does not know
-        for (const u32 bits : {kOptionBits + 1, 0xC00u, 0x3000u, 0x18000u, 0x60000u}) {  // (the next bit; the fourth value of an option)
+        for (const u32 bits : {kOptionBits + 1, 0xC00u, 0x3000u, 0x18000u, 0x60000u, 3u << kBossesShift}) {  // (the next bit; the fourth value of an option)
             const std::string code = code_of(static_cast<u64>(bits) << 32 | 7u);
             expect(!decode(code, o, error) && error.find("newer") != std::string::npos, "newer options");
         }
@@ -2749,28 +2769,36 @@ void test_weaknesses() {
                   weakSum / 200.0, otherSum / 200.0, everWeak.size());
 }
 
-// --test-randomizer-codes, part 8: the story bosses of 20,000 seeds keep the rule, and of 200 seeds: no other table
-// changes, no other option changes them, the battles' records hold them, and the disc's come back.
-void test_bosses() {
+// --test-randomizer-codes, part 8, for both rules: the story bosses of 20,000 seeds keep the rule, and of 200 seeds: no
+// other table changes, no other option changes them, the battles' records hold them, and the disc's come back; and the
+// orders of two seeds that must never change (the first rule's as 0.5.0 draws them).
+void test_bosses(int rule) {
     constexpr int kPlaces = story_bosses::kPlaces;
     int failed = 0;
     std::string firstFail;
     const auto fail = [&](u32 seed, const std::string& why) {
         if (!failed++) firstFail = "seed " + std::to_string(seed) + ": " + why;
     };
-    const auto options = [](u32 seed) {
+    const auto options = [rule](u32 seed) {
         Options o{seed, false, false, false, 0, false, 0};
-        o.bosses = true;
+        o.bosses = rule;
         return o;
     };
+    const auto kind = static_cast<story_bosses::Rule>(rule);
+    static constexpr story_bosses::Order kFixed[2][2] = {
+        {{11, 6, 4, 5, 12, 3, 1, 10, 9, 0, 13, 2, 8, 14, 7}, {4, 2, 6, 8, 12, 9, 1, 0, 3, 5, 14, 13, 7, 10, 11}},
+        {{11, 3, 1, 7, 2, 9, 8, 0, 10, 5, 4, 6, 12, 13, 14}, {2, 6, 4, 7, 8, 9, 5, 0, 1, 10, 3, 11, 12, 13, 14}},
+    };
+    for (int i = 0; i < 2; ++i)
+        if (generate(options(i ? 20261224u : 12345u)).bosses != kFixed[rule - 1][i]) fail(i ? 20261224u : 12345u, "not the bosses it always had");
     std::set<story_bosses::Order> orders;
     std::set<std::pair<int, int>> pairs;
     u32 numbers = 0, most = 0;  // the random numbers of a draw
     constexpr u32 kSeeds = 20000;
     for (u32 seed = 1; seed <= kSeeds; ++seed) {
         u32 n = 0;
-        const story_bosses::Order order = story_bosses::draw([&, r = stream(seed, 11)](u32 k) mutable { return ++n, r.below(k); });
-        if (const std::string why = story_bosses::broken_rule(order); !why.empty()) fail(seed, why);
+        const story_bosses::Order order = story_bosses::draw(kind, [&, r = stream(seed, 11)](u32 k) mutable { return ++n, r.below(k); });
+        if (const std::string why = story_bosses::broken_rule(kind, order); !why.empty()) fail(seed, why);
         orders.insert(order);
         for (int p = 0; p < kPlaces; ++p) pairs.insert({p, order[static_cast<size_t>(p)]});
         numbers += n;
@@ -2782,7 +2810,7 @@ void test_bosses() {
         Options o = preset(seed % 2 ? Preset::Standard : Preset::Chaos, seed);
         o.weaknesses = seed % 3;
         const Tables off = generate(o);
-        o.bosses = true;
+        o.bosses = rule;
         const Tables t = generate(o);
         if (t.boxes != off.boxes || std::memcmp(t.shops, off.shops, sizeof(t.shops)) != 0 || t.prices != off.prices ||
             t.drops != off.drops || t.enc != off.enc || t.weapons != off.weapons || t.subs != off.subs ||
@@ -2802,10 +2830,13 @@ void test_bosses() {
     deactivate();
     if (const std::string why = story_bosses::check_records(story_bosses::kOriginal); !why.empty()) fail(0, why);
     if (const std::string why = story_bosses::check_early_forms(); !why.empty()) fail(0, why + " (original order)");
-    if (failed) log_warn("randomizer: test: story bosses: %d checks failed, first: %s", failed, firstFail.c_str());
-    else log_info("randomizer: test: story bosses: %u seeds keep the rule (%zu orders, %zu pairs of a place and a boss, %.0f random "
+    const char* const what = rule == kBossesSimilar ? "similar difficulty" : "shuffled";
+    if (rule == kBossesSimilar && story_bosses::orders() != 2815) fail(0, "another number of orders, so other lists");
+    if (failed) log_warn("randomizer: test: story bosses: %s: %d checks failed, first: %s", what, failed, firstFail.c_str());
+    else log_info("randomizer: test: story bosses: %s: %u seeds keep the rule (%zu orders, %zu pairs of a place and a boss, %.0f random "
                   "numbers per seed, at most %u), 200 seeds: the records and names, Axl's forms, nothing else changed, the originals back",
-                  kSeeds, orders.size(), pairs.size(), static_cast<double>(numbers) / kSeeds, most);
+                  what, kSeeds, orders.size(), pairs.size(), static_cast<double>(numbers) / kSeeds, most);
+    if (rule == kBossesSimilar) log_info("randomizer: test: story bosses: %s: %llu orders in all", what, static_cast<unsigned long long>(story_bosses::orders()));
 }
 }  // namespace
 
@@ -2823,7 +2854,8 @@ void init() {
         test_start_equipment();
         test_weaknesses();
         run_code::test_codes();
-        test_bosses();
+        test_bosses(kBossesShuffled);
+        test_bosses(kBossesSimilar);
         crash_watch_frames(true);
     }
     if (run_code::is_run_code(c.testRandomizerFlags)) {
@@ -3347,18 +3379,25 @@ void draw_extras() {
             settings::changed("randomizer_weaknesses");
         const char* bossTip = "Experimental: 15 of the 18 story boss fights change places. The scenes before and after a fight "
                               "still show and name the original boss.\n"
-                              "A boss brings his attacks, helpers, music and weaknesses, and fights with the level, life "
-                              "energy, power, armor, shield, speed, EXP, zenny and drops of the boss he replaces. So a fight is "
-                              "about as hard as the original one, but some are clearly longer or harder; the first three "
-                              "fights only take bosses that suit them.\n"
+                              "A boss always takes over the strength of the place he comes to: he brings his attacks, "
+                              "helpers, music and weaknesses, but fights with the level, life energy, power, armor, shield and "
+                              "speed of the boss he replaces and gives that one's EXP, zenny and drops. (The two fights "
+                              "that give nothing in the original game, against Spider and the first against Shadow, do so "
+                              "with another boss.)\n"
+                              "Shuffled: what differs is how he fights, so some fights are twice as long or cost two to three "
+                              "times as much life energy as the original one.\n"
+                              "Shuffled, similar difficulty: only bosses whose fight at that place was measured to be about as "
+                              "hard as the original one, or easier; one who takes longer has less life energy there. Better for "
+                              "Ironman and Solo battles. Epsilon and Redips stay at their places, often a fight "
+                              "against Scarface too.\n"
                               "Botos' second fight, the last two fights, the rematches, the secret boss and the boss rush stay "
                               "as they are. Achievements and statistics count the place in the story. Part of no preset.";
         row("Story bosses", bossTip);
-        static const char* const bossItems[] = {"Unchanged", "Shuffled (experimental)"};
-        if (combo("##rbosses", c.randomizerBosses, bossItems, 2, bossTip)) settings::changed("randomizer_bosses");
+        static const char* const bossItems[] = {"Unchanged", "Shuffled", "Shuffled, similar difficulty"};
+        if (combo("##rbosses", c.randomizerBosses, bossItems, kBossesCount, bossTip)) settings::changed("randomizer_bosses");
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(1);
-        ImGui::TextDisabled("The scenes still show the original boss.");
+        ImGui::TextDisabled("Experimental; scenes show the original boss.");
         const char* seedTip = "A number or any text (up to 60 characters). Empty: a new seed for every new game. The "
                               "same seed and options give the same game.";
         row("Seed", seedTip);
@@ -3456,7 +3495,7 @@ void test_ui(int step) {
     custom.forceMetals = kValues25;
     custom.startEquipment = kStartSimilar;
     custom.weaknesses = kWeaknessesSimilar;
-    custom.bosses = true;
+    custom.bosses = kBossesSimilar;
     switch (step) {
     case 0:  // Standard
         settings::apply("randomizer", "1");

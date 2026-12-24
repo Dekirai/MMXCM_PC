@@ -22,6 +22,7 @@
 #include "platform/discord_presence.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <iterator>
@@ -101,7 +102,7 @@ constexpr int kNever[][2] = {{74, 73}, {88, 95}, {95, 88}, {20, 87}, {74, 87}};
 // Epsilon only fights at the places of the chapters 8 and 9, and with two fifths of their life energy: his Metacrush leaves
 // 1 life energy whatever his values are, and his second form heals itself by up to half of its own every few turns.
 constexpr int kEpsilonFrom = 8, kEpsilonTo = 9;
-constexpr double kEpsilonLife = 0.4;
+constexpr int kEpsilonLife = 40;  // (percent)
 
 int index_of(int battle) {
     for (int i = 0; i < kPlaces; ++i)
@@ -119,11 +120,60 @@ bool may(int place, int boss) {
     return std::none_of(std::begin(kNever), std::end(kNever), [&](const auto& n) { return n[0] == p && n[1] == b; });
 }
 
+// ---- the gentler rule (kSimilar): per place the bosses whose fight there was measured to be about as hard as the
+// original one or easier, and with how much of the place's life energy in percent (docs/ARCHITECTURE.md has the limits
+// and the numbers). A place whose own boss is in its row may keep him. Nothing here may change: the codes are shared.
+struct Fit {
+    int boss, life;
+};
+constexpr Fit kFits[kPlaces][11] = {
+    {{3, 100}, {10, 100}, {16, 65}, {74, 80}, {88, 70}},  // 2
+    {{10, 100}, {16, 40}, {74, 45}},  // 3
+    {{3, 100}, {20, 40}},  // 10
+    {{2, 50}, {3, 100}, {10, 100}, {20, 85}, {74, 100}, {73, 100}, {78, 100}},  // 16
+    {{2, 100}, {3, 100}, {10, 100}, {78, 100}},  // 20
+    {{2, 100}, {10, 100}, {16, 100}, {20, 100}, {74, 100}, {73, 100}, {78, 100}, {81, 50},  // 68
+     {87, 100}, {88, 45}, {95, 45}},
+    {{2, 40}, {3, 100}, {10, 100}, {68, 40}, {78, 60}},  // 74
+    {{2, 80}, {3, 100}},  // 73
+    {{2, 60}, {3, 100}, {20, 55}, {74, 100}, {87, 70}},  // 78
+    {{2, 100}, {3, 100}, {10, 100}, {20, 85}, {68, 55}, {74, 75}, {73, 75}, {87, 100}},  // 81
+    {{2, 55}, {3, 100}, {10, 100}, {16, 45}, {20, 60}, {74, 60}, {78, 70}},  // 87
+    {{88, 100}, {3, 100}, {16, 100}, {68, 60}, {74, 100}, {73, 100}, {78, 100}, {81, 50}, {87, 100}},  // 88
+    {{95, 100}, {2, 100}, {16, 100}, {20, 100}, {68, 60}, {74, 100}, {73, 100}, {81, 55}, {87, 100}},  // 95
+    {{96, 100}},  // 96
+    {{97, 100}},  // 97
+};
+
+const Fit* fit(int place, int boss) {
+    const int b = kBosses[boss].battle;
+    for (const Fit& f : kFits[place])
+        if (f.boss == b) return &f;
+    return nullptr;
+}
+
+// ways[bosses]: in how many ways the places after the first ones, which have the bosses of the bit mask `bosses`, can
+// get the rest of them.
+const std::vector<u64>& ways() {
+    static const std::vector<u64> table = [] {
+        std::vector<u64> w(size_t{1} << kPlaces);
+        w.back() = 1;
+        for (size_t mask = w.size() - 1; mask-- > 0;) {
+            const int place = std::popcount(mask);
+            for (int b = 0; b < kPlaces; ++b)
+                if (!(mask >> b & 1) && fit(place, b)) w[mask] += w[mask | size_t{1} << b];
+        }
+        return w;
+    }();
+    return table;
+}
+
 // ---- the records
 using Record = std::array<u8, kRecordSize>;
 using Records = std::array<Record, kPlaces + 1>;
 Records g_disc;
 Order g_order = kOriginal;
+Rule g_rule = Rule::kShuffled;
 bool g_shuffled = false;                    // (the records in memory are not the disc's)
 double g_amounts[kUnits];                   // per unit: the factor of its sub weapon attacks
 
@@ -228,7 +278,8 @@ Values at_place(const Boss& place, const Boss& boss, int enemy) {
     Values v = values_of(place.forms[0]);
     const Values last = place.forms[1] ? values_of(place.forms[1]) : v;
     const bool pays = enemy == (boss.forms[1] ? boss.forms[1] : boss.forms[0]);
-    const double share = static_cast<double>(values_of(enemy).life) / life_of(boss) * (boss.forms[0] == kEpsilon ? kEpsilonLife : 1.0);
+    const int percent = life_percent(g_rule, static_cast<int>(&place - kBosses), static_cast<int>(&boss - kBosses));
+    const double share = static_cast<double>(values_of(enemy).life) / life_of(boss) * (percent / 100.0);
     v.life = std::max(1, static_cast<s32>(std::lround(life_of(place) * share)));
     Pay pay{place.battle, last.exp, last.zenny, last.metal};
     for (const Pay& p : kPays)
@@ -253,7 +304,25 @@ std::string name(int place) {
     return s + b.note;
 }
 
-Order draw(const std::function<u32(u32)>& below) {
+Order draw(Rule rule, const std::function<u32(u32)>& below) {
+    if (rule == Rule::kSimilar) {  // every order the lists allow is as likely as any other
+        Order order;
+        size_t mask = 0;
+        for (int p = 0; p < kPlaces; ++p) {
+            u64 n = below(static_cast<u32>(ways()[mask]));
+            for (int b = 0; b < kPlaces; ++b) {
+                if (mask >> b & 1 || !fit(p, b)) continue;
+                const size_t next = mask | size_t{1} << b;
+                if (n < ways()[next]) {
+                    order[static_cast<size_t>(p)] = static_cast<u8>(b);
+                    mask = next;
+                    break;
+                }
+                n -= ways()[next];
+            }
+        }
+        return order;
+    }
     for (;;) {
         Order order;
         std::vector<u8> left(kOriginal.begin(), kOriginal.end());
@@ -271,17 +340,27 @@ Order draw(const std::function<u32(u32)>& below) {
         }
         for (size_t i = left.size(); i > 1; --i) std::swap(left[i - 1], left[below(static_cast<u32>(i))]);
         for (size_t i = 0; i < places.size(); ++i) order[static_cast<size_t>(places[i])] = left[i];
-        if (broken_rule(order).empty()) return order;
+        if (broken_rule(rule, order).empty()) return order;
     }
 }
 
-std::string broken_rule(const Order& order) {
+u64 orders() { return ways()[0]; }
+
+int life_percent(Rule rule, int place, int boss) {
+    if (place == boss) return 100;
+    if (rule != Rule::kSimilar) return kBosses[boss].forms[0] == kEpsilon ? kEpsilonLife : 100;
+    const Fit* f = fit(place, boss);
+    return f ? f->life : 100;
+}
+
+std::string broken_rule(Rule rule, const Order& order) {
     std::array<bool, kPlaces> seen{};
     for (int p = 0; p < kPlaces; ++p) {
         const int b = order[static_cast<size_t>(p)];
         if (b >= kPlaces || seen[static_cast<size_t>(b)]) return "a boss is missing";
         seen[static_cast<size_t>(b)] = true;
-        if (!may(p, b)) return "battle " + std::to_string(battle(p)) + " has the boss of battle " + std::to_string(battle(b));
+        if (rule == Rule::kSimilar ? !fit(p, b) || (p != b && !may(p, b)) : !may(p, b))
+            return "battle " + std::to_string(battle(p)) + " has the boss of battle " + std::to_string(battle(b));
     }
     return {};
 }
@@ -290,11 +369,12 @@ void read() {
     for (int i = 0; i <= kSecondRecord; ++i) std::memcpy(g_disc[static_cast<size_t>(i)].data(), &G<u8>(record(i)), kRecordSize);
 }
 
-void write(const Order& order) {
+void write(Rule rule, const Order& order) {
     if (!g_shuffled && order == kOriginal) return;
     const Records r = records_of(order);
     for (int i = 0; i <= kSecondRecord; ++i) std::memcpy(&G<u8>(record(i)), r[static_cast<size_t>(i)].data(), kRecordSize);
     g_order = order;
+    g_rule = rule;
     g_shuffled = order != kOriginal;
     std::fill(std::begin(g_amounts), std::end(g_amounts), 1.0);
 }

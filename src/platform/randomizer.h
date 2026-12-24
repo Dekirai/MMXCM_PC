@@ -49,6 +49,10 @@ enum StartEquipment : int { kStartOff, kStartSimilar, kStartAny, kStartEquipment
 // or enemies of similar level swap their values first, so others are weak or resist than originally.
 enum Weaknesses : int { kWeaknessesOff, kWeaknessesElements, kWeaknessesSimilar, kWeaknessesCount };
 
+// Which story boss fights where (story_bosses.h): any that suits the place, or only those whose fight there was
+// measured to be about as hard as the original one.
+enum StoryBosses : int { kBossesOff, kBossesShuffled, kBossesSimilar, kBossesCount };
+
 struct Options {
     u32 seed = 0;                 // 0 (only in settings.ini): a new seed for every new game
     bool chests = true;           // treasure box contents shuffled
@@ -63,7 +67,7 @@ struct Options {
     bool chestColors = false;       // a box's item comes from a box of the same color (off in every preset)
     int startEquipment = kStartOff;  // StartEquipment (off in every preset)
     int weaknesses = kWeaknessesOff;  // Weaknesses (off in every preset)
-    bool bosses = false;            // the story bosses change places: experimental (off in every preset)
+    int bosses = kBossesOff;        // StoryBosses: experimental (off in every preset)
     bool operator==(const Options&) const = default;
 };
 

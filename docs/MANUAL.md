@@ -553,7 +553,7 @@ by side.
 | Force Metal values | Erosion and amounts change by up to 25 or 50 %; "Power +5" may become "Power +6" |
 | Starting equipment | Something else for everybody, of similar strength or anything they can equip. What they bring in the original goes into the stock if it is found nowhere else |
 | Enemy weaknesses | Fire, water and thunder hurt other enemies than usual, so the Analyzer is worth using |
-| Story bosses | Experimental: 15 of the 18 story bosses change places (see below) |
+| Story bosses | Experimental: 15 of the 18 story bosses change places, freely or only for a fight of similar difficulty (see below) |
 
 Random encounters:
 
@@ -568,11 +568,19 @@ Story bosses (experimental):
 
 - **The scenes before and after a fight still show the original boss.** Another
   one stands in the arena, and the story goes on as if nothing had changed.
-- A boss brings his attacks, helpers, music, weaknesses and second form. His
-  strength, EXP, zenny and drops are those of the boss he replaces.
-- Most fights are about as hard as the original one, but some take twice as long
-  or hurt two to three times as much. Bosses who are far too hard for a place do
-  not come up there.
+- **A boss always takes over the strength of the place he comes to.** He brings
+  his attacks, helpers, music, weaknesses and second form, but he fights with the
+  level, life energy, power, armour, shield and speed of the boss he replaces,
+  and gives that one's EXP, zenny and drops. So a boss of chapter 8 in chapter 2
+  is as strong as the one of chapter 2.
+- **Shuffled**: any boss who suits the place. What differs is how he fights, so
+  some fights take twice as long or cost two to three times as much life energy.
+  Bosses who are far too hard for a place do not come up there.
+- **Shuffled, similar difficulty**: only bosses whose fight at that place was
+  measured to be about as hard as the original one, or easier. One who takes much
+  longer than the original boss has less life energy there. This is the better
+  choice for Ironman and Solo battles, but there are fewer different orders. Epsilon
+  and Redips stay at their places, and often a fight against Scarface does too.
 - The original fights against Spider in chapter 2 and the first one against
   Shadow in chapter 6 give no EXP and no zenny. Another boss in their place does:
   500 EXP and 400 zenny in chapter 2, 10,000 of each in chapter 6. This also goes

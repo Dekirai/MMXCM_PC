@@ -30,16 +30,23 @@ int battle(int place);                     // the event battle
 int chapter(int place);
 std::string name(int place);               // "Dr. Psyche / Mad Nautilus", "Shadow (first fight)": the original boss there
 
+// Who may fight where: any boss who suits a place well enough (nobody at his own, some fights two to three times as
+// hard), or only those whose fight there was measured to be about as hard as the original one, or easier (there
+// Epsilon and Redips always stay at their own place, Scarface may).
+enum class Rule { kShuffled = 1, kSimilar = 2 };  // (randomizer::StoryBosses)
 // The order of a seed; `below(n)` gives a random number 0..n-1. Codes are shared: the same numbers must give the
-// same order for ever.
-Order draw(const std::function<u32(u32)>& below);
+// same order for ever, with either rule.
+Order draw(Rule rule, const std::function<u32(u32)>& below);
+u64 orders();  // how many orders kSimilar has (below 2^32: draw takes one number of them)
+// How much of the place's life energy the boss has there, in percent: 100 for most, less for one who takes longer.
+int life_percent(Rule rule, int place, int boss);
 // Why `order` breaks the rule; empty when it does not (the self-test).
-std::string broken_rule(const Order& order);
+std::string broken_rule(Rule rule, const Order& order);
 
 // main.dol is loaded and no game ran yet: keeps a copy of the disc's records.
 void read();
 // Writes the battles' records for `order`; kOriginal puts the disc's back.
-void write(const Order& order);
+void write(Rule rule, const Order& order);
 // The self-test: why the records in memory are not those of `order`, empty when they are.
 std::string check_records(const Order& order);
 
