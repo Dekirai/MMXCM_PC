@@ -106,3 +106,17 @@ bool challenge_blocks_force_metals();              // subwin_fm_menu: putting on
 bool challenge_blocks_purchase();                  // shop_buy_menu, shop_trade_menu
 void challenge_on_join(s32 id);                    // pl_add: before pl_status_set
 void challenge_party_start();                      // a new game's party (New Game+ carries Force Metals)
+
+// btl_trigger_time_manual.cpp: more time for the timed presses (action_trigger_time); fixups.py inserts
+// the calls into disp_at_ready_go, the characters' plNN_act_trg, b_final_strike and b_fs_check. Off, the
+// clocks get nothing added and every value is the original one.
+void trigger_time_begin();                          // disp_at_ready_go: a mini game starts
+s32 trigger_time_hold(bool pressed, s32 quick);     // added to a timer: 1 when this frame does not count
+s32 trigger_time_turn(s32 turns);                   // ... Cinnamon's, with the turns of the stick so far
+void trigger_time_reels(u32 speeds);                // Marino's three reel speeds (u16)
+s32 trigger_time_volley(s32 time, u32 running);     // Ultimate Armor: the timer, the three attacks' flags
+bool trigger_time_volley_start(s32 attack);         // ... whether the pressed attack may start
+s32 trigger_time_command(s32 window);               // Absolute Zero: added to the window of a command
+s32 trigger_time_command_held();                    // ... and, the same, to the whole time
+s32 trigger_time_strike();                          // Final Strike: added to the attack time
+s32 trigger_time_frames(s32 frames);                // a length in frames, longer with the option

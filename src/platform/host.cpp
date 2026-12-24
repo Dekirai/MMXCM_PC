@@ -2646,6 +2646,7 @@ int main(int argc, char** argv) {
         else if (a == "--color-filter-strength") optionSwitches.emplace_back("color_filter_strength", next());
         else if (a == "--menu-scale") optionSwitches.emplace_back("menu_scale", next());
         else if (a == "--reduce-flashing") optionSwitches.emplace_back("reduce_flashing", "1");
+        else if (a == "--action-trigger-time") optionSwitches.emplace_back("action_trigger_time", next());
         else if (a == "--enemy-hp") optionSwitches.emplace_back("enemy_hp", next());
         else if (a == "--enemy-damage") optionSwitches.emplace_back("enemy_damage", next());
         else if (a == "--exp") optionSwitches.emplace_back("exp", next());

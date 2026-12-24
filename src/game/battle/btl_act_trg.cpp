@@ -270,6 +270,7 @@ s32 disp_at_ready_go(s32* a1, char* a2, task_st* t) {
     s32 v10 = 0;
     s32 v11 = 0;
 
+  trigger_time_begin();  // port: action_trigger_time
   v4 = P(a1);
   v5 = *a2;
   if ( v5 == 2 )
@@ -788,7 +789,7 @@ void pl09_act_trg(task_st* t) {
         {
           v54 = t->at<u32>(36) + 1;
           t->at<u32>(36) = P(v54);
-          if ( v54 > 10 )
+          if ( v54 > trigger_time_frames(10) )  // port: action_trigger_time
           {
             t->at<u32>(164) = 0;
             t->at<u32>(36) = 0;
@@ -800,7 +801,7 @@ void pl09_act_trg(task_st* t) {
         }
         if ( v52 )
           t->at<u16>(168) = 4;
-        v55 = t->at<u32>(180);
+        v55 = t->at<u32>(180) + trigger_time_command(t->at<u32>(180));  // port: action_trigger_time
         t->at<u32>(180) = P(v55 - 1);
         if ( v55 - 1 <= 0 )
         {
@@ -1413,7 +1414,7 @@ LABEL_66:
         }
       }
 LABEL_130:
-      v196 = t->at<u32>(32);
+      v196 = t->at<u32>(32) + trigger_time_command_held();  // port: action_trigger_time
       t->at<u32>(32) = P(v196 - 1);
       if ( v196 - 1 < 0 )
         t->at<u32>(192) = 1;
@@ -1900,7 +1901,7 @@ void pl08_act_trg(task_st* t) {
       at<u32>(v2, 12) = P(a1 + 1);
       break;
     case 3u:
-      v19 = mem<u32>(a1 + 32);
+      v19 = trigger_time_volley(mem<u32>(a1 + 32), v3 + 43236);  // port: action_trigger_time
       if ( v19 )
         at<u32>(v2, 8) = P(v19 - 1);
       v20 = v3;
@@ -1952,7 +1953,7 @@ void pl08_act_trg(task_st* t) {
         mem<u32>(v3 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 589824 + 4 * at<u32>(v2, 156) + 24900));
         do
         {
-          if ( ((u16)g_pad[0].trig & mem<s16>(v30)) != 0 && !mem<u32>(v27 + 43236) )
+          if ( ((u16)g_pad[0].trig & mem<s16>(v30)) != 0 && !mem<u32>(v27 + 43236) && trigger_time_volley_start(v29) )  // port: action_trigger_time
           {
             mem<u32>(v27 + 43236) = 1;
             b_seq_init(P((u8*)(v28 + 42936)), P(mem<u32>(v26)), 1);
@@ -2803,7 +2804,7 @@ void pl06_act_trg(task_st* t) {
       }
       if ( at<s16>(v2, 158) < 8 )
       {
-        v12 = at<u32>(v2, 8);
+        v12 = at<u32>(v2, 8) + trigger_time_hold(false, 0);  // port: action_trigger_time
         at<u32>(v2, 8) = P(v12 - 1);
         if ( v12 - 1 <= 0 )
         {
@@ -3560,7 +3561,7 @@ void pl05_act_trg(task_st* t) {
       v13 = 4 * at<s16>(v2, 140);
       if ( at<s16>(v2, 316) < v13 )
       {
-        v14 = at<u32>(v2, 8);
+        v14 = at<u32>(v2, 8) + trigger_time_turn(mem<u16>(a1 + 166));  // port: action_trigger_time
         at<u32>(v2, 8) = P(v14 - 1);
         if ( v14 - 1 <= 0 )
         {
@@ -3998,6 +3999,7 @@ void pl04_act_trg(task_st* t) {
       at<u16>(v4, 432) = P((s32)((f32)((f32)v15 * (f32)((f32)v14 / (f32)((f32)v17 + (f32)((f64)(s32)(((u32)(s64)(v53)) ^ 0x80000000))))) / v16));
       v54 = mem<u32>(v5 + 42824) ^ 0x80000000;
       at<u16>(v4, 434) = P((s32)((f32)((f32)v15 * (f32)((f32)v14 / (f32)((f32)v18 + (f32)((f64)(s32)(((u32)(s64)(v54)) ^ 0x80000000))))) / v16));
+      trigger_time_reels(P(v4 + 430));  // port: action_trigger_time
       v19 = mem<u16>(reinterpret_cast<u8*>(&g_frameCount) + 4 * (1157) + 2 * (mem<s16>(v5 + 2)));
       if ( (v19 & 4) != 0 )
         at<u16>(v4, 134) = 2;
@@ -4670,7 +4672,7 @@ void pl03_act_trg(task_st* t) {
       }
       else
       {
-        v13 = at<u32>(v2, 8);
+        v13 = at<u32>(v2, 8) + trigger_time_hold(false, 0);  // port: action_trigger_time
         at<u32>(v2, 8) = P(v13 - 1);
         if ( v13 - 1 <= 0 )
         {
@@ -6764,6 +6766,7 @@ void pl01_act_trg(task_st* t) {
 LABEL_176:
       pl01_act_trg_disp(P(v2));
       a1 = P(mem<u32>(reinterpret_cast<u8*>(v2) + 8));
+      a1 += trigger_time_hold((g_pad[0].trig & 0x10F) != 0, 6);  // port: action_trigger_time
       at<u32>(v2, 8) = P(a1 - 1);
       if ( (s32)(a1 - 1) <= 0 )
       {
