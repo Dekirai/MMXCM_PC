@@ -1106,7 +1106,7 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
       {
         a3 = 112;
         v3 = P((char*)(gc<u8>(0x804A34B8)));
-        result = (s8)a1[76];
+        result = party_sort_names((s8)a1[76]);  // port: Solo battles, the fighter alone
       }
     }
     else
@@ -3721,7 +3721,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
         case 1:
           v11 = name2id("subgamen");
           print_mes2(at<u16>(a1, 32) + 13, 78, 24, -1, -1, v11, 326, 2);
-          for ( i = 0; i < (s8)a1[76]; ++i )
+          for ( i = 0; i < party_sort_names((s8)a1[76]); ++i )  // port: Solo battles, the fighter alone
             disp_dic(at<u16>(a1, 32) + 13, 28 * (i + 1) + 78, 0, party_sort_member(1, i), 0, 255, 2);  // port: Solo battles, the fighter alone
           break;
         case 2:
@@ -10265,7 +10265,6 @@ void make_cockpit(task_st* t) {
     ++mem<u8>(v2 + 76);
   if ( check_flag(932) )
     ++mem<u8>(v2 + 76);
-  mem<u8>(v2 + 76) = P(party_sort_names(mem<u8>(v2 + 76)));  // port: Solo battles, the fighter alone
   mem<u8>(v2 + 67) = -1;
   mem<u8>(v2 + 68) = -1;
   mem<u8>(v2 + 69) = -1;

@@ -691,7 +691,8 @@ character is in the party from the first minute and plays the whole game alone.
 - Whoever the story brings waits outside the party. Their sub weapons and Force
   Metals go into your stock, so your fighter can use them.
 - Only the boss of chapter 1 is too much for one character: Zero helps there,
-  unless you chose him. He gets no EXP for it.
+  unless you chose him. He gets no EXP for it, and if your fighter is down at the
+  end of that battle, nobody does.
 - Switch the rule off and everybody the story has brought so far is in the party
   at once. Give them sub weapons and Force Metals from your stock again.
 - The Force Metal Generator goes by Cinnamon's level as ever. Outside the party

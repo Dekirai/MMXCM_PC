@@ -11,7 +11,8 @@
 //   that member's name.
 // - b_make_exp_haibun shares a battle's EXP among the list: a guest (Zero against the boss of chapter 1) gets none.
 // - The weapon page's sort window offers one name for every character the story has brought (make_cockpit counts
-//   them): in such a run only the fighter's.
+//   them as the field menu opens): in such a run only the fighter's. The count itself stays as it is, since the
+//   rule can be switched off while the menu is open.
 //
 // In every other game each of them returns what the original does.
 #include "game/battle/battle.h"

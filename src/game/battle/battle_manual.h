@@ -88,7 +88,7 @@ void party_rejoins(s32 code);     // pl_add: the character is in the party alrea
 
 // btl_alone_manual.cpp: in that run the party is the chosen fighter alone (platform/party_options.h);
 // fixups.py inserts the calls into pl_add, pl_del, b_player_layout, b_make_exp_haibun, set_save_data (memcard.cpp)
-// and the field menu's recipe_open, sw_recipe_cheak, sw_sort_control, sw_sortwin_move and make_cockpit
+// and the field menu's recipe_open, sw_recipe_cheak, sw_sort_control and sw_sortwin_move
 struct WholeParty {  // while it lives the party list is the story's, with the others
     WholeParty();
     ~WholeParty();
@@ -98,7 +98,7 @@ struct WholeParty {  // while it lives the party list is the story's, with the o
 private:
     bool open_;
 };
-struct OnlyFighter {  // while it lives the party list is without a battle's guest
+struct OnlyFighter {  // while it lives the party list is without a battle's guest, who gets no EXP
     OnlyFighter();
     ~OnlyFighter();
     OnlyFighter(const OnlyFighter&) = delete;
@@ -110,7 +110,7 @@ private:
 void party_save_image(u8* master);           // the copy of the master work area that is saved
 s32 party_card_level(s32 level);             // the level on the save screen: `level` is Mega Man X's
 bool party_card_name(s16 x, s16 y, u32 members);  // ... and the name, if it is not his (`members`: count, ids)
-s32 party_sort_names(s32 count);             // the weapon page's sort window: its number of characters
+s32 party_sort_names(s32 count);             // the weapon page's sort window: the characters it offers, of `count`
 s32 party_sort_member(s32 list, s32 row);    // ... and the character of a row
 
 // btl_randomizer_manual.cpp: the randomizer (platform/randomizer.h); fixups.py inserts the call into

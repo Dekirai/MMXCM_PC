@@ -4424,15 +4424,17 @@ memory.
     there (`kGuestBattle`): `battle_party` puts [Zero, fighter] into the list
     and `battle_over()`, or `frame()` for a battle that was left, takes it
     back. `b_make_exp_haibun` runs with the fighter alone (`OnlyFighter`), so
-    the EXP is not shared; with the fighter down and Zero standing nobody
-    gets any. With Zero as the fighter nobody is beside him: at levels 7 and 8
-    three recoveries were enough in four of six tries.
+    the EXP is not shared. With the fighter down and Zero standing nobody
+    gets any: the game works out the shares as ever (a fallen member has none),
+    then everybody's but the fighter's is set to 0. With Zero as the fighter
+    nobody is beside him: at levels 7 and 8 three recoveries were enough in
+    four of six tries.
   - Readers of the list and of the members' status blocks outside battles:
 
     | reader | in such a run |
     | --- | --- |
     | field menu: `subwin_*_menu`, `disp_basic_status`, `sw_equip*`, `cockpit`, item and sub tank targets | the fighter |
-    | sort window of the weapon page (`sw_sort_control`, `sw_sortwin_move`, `make_cockpit`): names in the order of the ids 0 to n - 1 | the fighter (`party_sort_names`, `party_sort_member`) |
+    | sort window of the weapon page (`sw_sort_control`, `sw_sortwin_move`): names in the order of the ids 0 to n - 1, n counted from the story's flags when the field menu opens (`make_cockpit`) | the fighter (`party_sort_names`, `party_sort_member`), and all of them as soon as the rule is switched off |
     | Force Metal Generator (`recipe_open`, `sw_recipe_cheak`): Cinnamon's level, the members' EXP for a recipe | the whole party (`WholeParty`) |
     | shops: who can use it, the change of the values, trade-in (`shop.cpp`) | the fighter; for another one's weapon no portrait |
     | `check_encount` -> `b_get_range`: Force Metals 81 and 82, `subwin_config_menu`: 79 | the fighter's (the others wear none) |

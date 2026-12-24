@@ -40,6 +40,7 @@ constexpr s32 kEventBattle = 0x10000000;    // a battle number of that table
 constexpr s32 kSpider = 2;
 constexpr s32 kChapterAfter = 7;            // the first chapter without him
 constexpr s32 kGuestBattle = kEventBattle | 2, kGuest = 1;  // Zero beside a chosen fighter against the boss of chapter 1
+constexpr u32 kExpShares = kMasterWork + 6116u;  // per character id an s32: the per cent of a battle's EXP (b_make_exp_haibun)
 constexpr u32 kBattleWork = 0x805ABDF8u;    // -> the battle's units (43896 bytes each): +2 the id, +336 the life energy
 
 const char* const kNames[kPartyMax] = {"X", "Zero", "Spider", "Massimo", "Marino", "Cinnamon", "Axl"};
@@ -239,8 +240,12 @@ void follow_rule(bool layout) {
     if (fighter < 0 || !in_party(fighter)) return;
     const std::string all = names();
     const int items = step_aside(fighter);
-    log_info("party: %s alone, the others aside (frame %u): %s; %d of their sub weapons and Force Metals into the stock",
-             kNames[fighter], host_frame_count(), all.c_str(), items);
+    static u32 last = 0;  // (an Action Replay code can write the list again in every frame: told once)
+    const u32 now = host_frame_count();
+    if (now != last + 1)
+        log_info("party: %s alone, the others aside (frame %u): %s; %d of their sub weapons and Force Metals into the stock",
+                 kNames[fighter], now, all.c_str(), items);
+    last = now;
 }
 
 // The story's own messages say who joined; the menus do not show them.
@@ -450,18 +455,20 @@ void battle_over() {
 
 bool only_fighter_begin() {
     if (g_cut != Cut::kBattle || g_alone < 0) return false;
-    // (nobody but a guest left standing: nothing for a fallen fighter, as in the original)
+    // (a fallen fighter gets nothing, as in the original; the list stays as it is then, since the game divides by
+    // the sum of the shares, and only_fighter_end takes away what the guest got)
     for (u32 i = 0; i < 3; ++i) {
         const u32 unit = static_cast<u32>(G<s32>(kBattleWork)) + 43896u * i;
-        if (mem<s16>(unit + 2) != g_alone) continue;
-        if (!mem<s32>(unit + 336)) return false;
-        std::memcpy(&G<u8>(kPartyList), g_list, sizeof(g_list));
-        return true;
+        if (mem<s16>(unit + 2) == g_alone && mem<s32>(unit + 336)) std::memcpy(&G<u8>(kPartyList), g_list, sizeof(g_list));
     }
-    return false;
+    return true;
 }
 
-void only_fighter_end() { show_fighters(); }
+void only_fighter_end() {
+    show_fighters();
+    for (int id = 0; id < kPartyMax; ++id)
+        if (id != g_alone) mem<s32>(kExpShares + 4u * static_cast<u32>(id)) = 0;
+}
 
 void results_begin() {
     g_results[0] = 0;

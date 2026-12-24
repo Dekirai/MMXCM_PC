@@ -52,7 +52,7 @@
 // are fought alone: at the level of the chapter, with the weapons on sale and a few recoveries, each of the seven
 // wins them with plain attacks. The boss of chapter 1 (2: Zero, X) is too much for one character at that point
 // (docs/ARCHITECTURE.md has the measurements), so Zero stays beside the fighter there, unless he is the fighter: a
-// guest who is in the list for that battle only and gets no EXP.
+// guest who is in the list for that battle only and gets no EXP, also when he is the only one standing at its end.
 //
 // Rule switched off: the whole list is back at once, the fighter is an ordinary member, and the story can take
 // them out again.
@@ -100,7 +100,8 @@ void whole_end();
 void whole_image(u8* master);
 // set_load_data replaced the master work area.
 void loaded();
-// b_make_exp_haibun, who gets how much of a battle's EXP: the list without a guest, for the length of the call.
+// b_make_exp_haibun, who gets how much of a battle's EXP: the list without a guest, for the length of the call; at
+// its end nobody but the fighter has a share.
 bool only_fighter_begin();
 void only_fighter_end();
 
