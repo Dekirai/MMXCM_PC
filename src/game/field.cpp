@@ -99,15 +99,17 @@ s32 footstep_se() {
 
 // port: a player who chose a faster walk is told once why he walks at the original speed: once for each kind of timed
 // section (the countdown, the factory's alarm ...) in a visit to a stage, however often its clock stops and runs
-// again. The title ends the visit (walk_notice_title). Nothing for the conveyor belts: the floor moves there.
+// again. Another stage or the title ends the visit (walk_notice_area, walk_notice_title). Nothing for the conveyor
+// belts: the floor moves there.
 std::vector<const char*> g_walkTold;
 s32 g_walkToldStage = -1;
+void walk_notice_area() {  // (every area the field task loads, so also in stages without a timed section)
+    if (g_walkToldStage == g_stage) return;
+    g_walkToldStage = g_stage;
+    g_walkTold.clear();
+}
 void walk_notice() {
     const char* why = walk_speed_timed();
-    if (g_walkToldStage != g_stage) {
-        g_walkToldStage = g_stage;
-        g_walkTold.clear();
-    }
     if (!why || std::find(g_walkTold.begin(), g_walkTold.end(), why) != g_walkTold.end()) return;
     g_walkTold.push_back(why);
     static const char* const kText[3] = {"Timed section: normal walking speed", "Section minutée : vitesse de marche normale",
@@ -760,6 +762,7 @@ void field(task_st* t) {
             g_sclCur = rds16(sp + 14);
             g_sclNext = -1;
         }
+        walk_notice_area();  // port: the notice about the walking speed
         load_area_archives(t, changed);
         ++t->mode;
         break;
