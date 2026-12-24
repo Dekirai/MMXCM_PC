@@ -13,6 +13,9 @@
 // party, and the question that the others come back (platform/party_options.h) and whether this character may
 // still leave with the story (story_takes_out). Then a row below it says whose weapons are found
 // (challenge::own_finds, platform/solo_finds.h); A or Left/Right changes it at once, without a question: it is no rule and costs no badge.
+// With Axl one more row says how he gets the forms of his Action Trigger (challenge::boss_forms, platform/axl_forms.h):
+// boss by boss with how many he has, which A gives up after a question, or from the start (the buzzer: it cannot be
+// changed to boss by boss).
 // The bar below says what the run can still earn: a badge per rule
 // on at the ending, or why nothing (a cheat, easier settings, every rule off), or, while the settings would
 // cost the badges but have not been played with yet (challenge::outlook), what has to change: the encounter
@@ -38,6 +41,7 @@
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "game/port_text.h"
+#include "platform/axl_forms.h"
 #include "platform/challenge.h"
 #include "platform/difficulty.h"
 #include "platform/host.h"
@@ -159,6 +163,22 @@ const PortText kFindsNote{{"{A}: Change whose weapons are found.", "{A} : Change
 const PortText kFindsFrom{{"For boxes still closed and the next battles.", "Pour les coffres fermés et les prochains combats.",
                            "Für geschlossene Kisten und die nächsten Kämpfe."},
                           kSmallNoteW};
+// (with Axl: the row of his forms; "%d" how many he has)
+const PortText kForms{{"Axl's forms", "Formes d'Axl", "Axls Formen"}, 330};
+const PortText kFormsStart{{"From the start", "Dès le début", "Von Anfang an"}, 240};
+const char* const kFormsBoss[3] = {"Boss by boss: %d/%d", "Boss par boss : %d/%d", "Boss für Boss: %d/%d"};
+const PortText kFormsNote{{"{A}: Get the first forms now, as in the original.", "{A} : Obtenir les premières formes maintenant.",
+                           "{A}: Die ersten Formen jetzt, wie im Original."},
+                          592};
+const PortText kFormsAsk{{"Get them now, for good? {A}: Yes  {X}: No", "Maintenant, pour de bon ? {A} : Oui  {X} : Non",
+                          "Jetzt und endgültig? {A}: Ja  {X}: Nein"},
+                         592};
+const PortText kFormsFixed{{"Boss by boss can only be chosen at the start.", "Boss par boss ne se choisit qu'au début.",
+                            "Boss für Boss lässt sich nur am Anfang wählen."},
+                           592};
+const PortText kFormsWhat{{"His Action Trigger. The badges stay.", "Sa Gâchette Action. Les badges restent.",
+                           "Sein Action Trigger. Die Abzeichen bleiben."},
+                          kSmallNoteW};
 // the badges view's explanation, or outside a run how to start one
 const PortText kExplain{{"A badge for each rule kept on until the ending.", "Un badge par règle gardée jusqu'à la fin.",
                          "Ein Abzeichen je Regel, die bis zum Ende gilt."},
@@ -180,20 +200,21 @@ int g_ruleTop = 0, g_badgeTop = 0;  // the first row shown
 bool g_asking = false;
 bool g_badgesView = false;
 u32 g_lastFrame = 0;
-PortLine g_dates[challenge::kBadgeFighters], g_count, g_code, g_finds, g_lower;
+PortLine g_dates[challenge::kBadgeFighters], g_count, g_code, g_finds, g_forms, g_lower;
 
 const char* pick(const char* e, const char* f, const char* g) {
     const int l = port_language();
     return l == 1 ? f : l == 2 ? g : e;
 }
 
-// The run view's rows: the rules in their order, with a chosen character the finds below Solo battles.
-constexpr int kFindsRow = challenge::kSoloBattles + 1;
-int rows() { return challenge::kRules + (challenge::solo_fighter() >= 0 ? 1 : 0); }
-bool finds_row(int row) { return row == kFindsRow && rows() > challenge::kRules; }
-challenge::Rule rule_of(int row) {
-    return static_cast<challenge::Rule>(row - (row > kFindsRow && rows() > challenge::kRules ? 1 : 0));
-}
+// The run view's rows: the rules in their order, with a chosen character the finds below Solo battles, with Axl his
+// forms below those.
+constexpr int kFindsRow = challenge::kSoloBattles + 1, kFormsRow = kFindsRow + 1;
+int own_rows() { return challenge::solo_fighter() < 0 ? 0 : challenge::solo_fighter() == challenge::kAxl ? 2 : 1; }
+int rows() { return challenge::kRules + own_rows(); }
+bool finds_row(int row) { return row == kFindsRow && own_rows() > 0; }
+bool forms_row(int row) { return row == kFormsRow && own_rows() > 1; }
+challenge::Rule rule_of(int row) { return static_cast<challenge::Rule>(row > challenge::kSoloBattles ? row - own_rows() : row); }
 
 s16 bar_y(int row) { return static_cast<s16>(kBarY + kBarStep * row); }
 s16 text_y(int row) { return static_cast<s16>(bar_y(row) + kTextDy); }
@@ -300,6 +321,15 @@ void draw_run(u8* w, s16 dx) {
             else disp_port_text(static_cast<s16>(kRight + dx), ty, kFindsAll, 7, 4, 24, TextAlign::kRight);
             continue;
         }
+        if (forms_row(row)) {
+            char line[48];
+            std::snprintf(line, sizeof(line), kFormsBoss[port_language()], axl_forms::count(), axl_forms::kForms);
+            g_forms.set(line);
+            disp_port_text(static_cast<s16>(kNameX + dx), ty, kForms);
+            if (challenge::boss_forms()) disp_port_line(static_cast<s16>(kRight + dx), ty, g_forms, 5, 4, 24, TextAlign::kRight);
+            else disp_port_text(static_cast<s16>(kRight + dx), ty, kFormsStart, 7, 4, 24, TextAlign::kRight);
+            continue;
+        }
         const challenge::Rule r = rule_of(row);
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kNames[r]);
         const bool on = challenge::blocks(r);
@@ -313,7 +343,9 @@ void draw_run(u8* w, s16 dx) {
     // what the run can still earn; below the button and the rule for every badge
     draw_bar(kOutlookBar, dx);
     draw_outlook(static_cast<s16>(kNameX + dx), text_y(kOutlookBar));
-    disp_port_text(24, kNoteY, g_asking ? kAsk : finds_row(g_cur) ? kFindsNote : kNote, g_asking ? 1 : 0);
+    const bool forms = forms_row(g_cur);
+    const PortText& note = finds_row(g_cur) ? kFindsNote : !forms ? kNote : challenge::boss_forms() ? kFormsNote : kFormsFixed;
+    disp_port_text(24, kNoteY, !g_asking ? note : forms ? kFormsAsk : kAsk, g_asking ? 1 : 0);
     const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;
     const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kOthersBack;
     // the code the run is shared with (run_code.h; F1 copies it), at 24 pixels if it ends before the page indicator:
@@ -325,7 +357,7 @@ void draw_run(u8* w, s16 dx) {
         disp_port_line(24, large ? kCodeY : kSmallCodeY, g_code, 1, 4, large ? 24 : 16);
     }
     disp_port_text(24, large ? kBelowCodeY : kSmallNoteY,
-                   finds_row(g_cur) ? kFindsFrom : fighter < 0 ? kCondition : g_asking ? afterwards : kNobodyElse, 7, 4, 16);
+                   finds_row(g_cur) ? kFindsFrom : forms ? kFormsWhat : fighter < 0 ? kCondition : g_asking ? afterwards : kNobodyElse, 7, 4, 16);
     disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
 }
 
@@ -402,7 +434,8 @@ void challenge_page_input(u8* w) {
         // A: yes; X or any other button of the page: no (B, L/R and Y are the book's)
         if (trig & BTN_A) {
             g_asking = false;
-            challenge::switch_off(rule_of(g_cur));
+            if (forms_row(g_cur)) challenge::all_forms();
+            else challenge::switch_off(rule_of(g_cur));
             at<u16>(w, 40) = kSoundDecide;
         } else if (trig & (BTN_X | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT)) {
             g_asking = false;
@@ -429,7 +462,7 @@ void challenge_page_input(u8* w) {
         challenge::set_own_finds(!challenge::own_finds());
         at<u16>(w, 40) = kSoundDecide;
     } else if (trig & BTN_A) {
-        if (challenge::blocks(rule_of(g_cur))) {
+        if (forms_row(g_cur) ? challenge::boss_forms() : challenge::blocks(rule_of(g_cur))) {
             g_asking = true;
             at<u16>(w, 40) = kSoundDecide;
         } else {
