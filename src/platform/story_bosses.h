@@ -45,6 +45,8 @@ std::string check_records(const Order& order);
 // The boss of event battle `battle` in the original game (an enemy), -1 for a battle that never changes: for
 // names that mean the place in the story, whoever fights there in the game in play.
 int original_boss(int battle);
+// The place whose original boss enemy `enemy` is (in one of his forms), -1 for every other enemy.
+int place_of(int enemy);
 
 // ---- hooks of the battle
 // b_enemy_add and em24_skill185 (ngplus_enemy_setup, before a New Game+ raises the values): the enemy's record
@@ -55,6 +57,12 @@ int level(int enemy, int own);
 // b_sub_damage_calc: the amount of a sub weapon attack of unit `attacker` on unit `target` (`effect`: the attack's
 // flags), fitted to the place.
 s32 sub_weapon_amount(s32 attacker, s32 target, u32 effect, s32 amount);
+// b_pl06_act_trg_lv_check, for every enemy of a battle that is won: Axl learns the forms of Mach Jentra and Incentas.
+// True: one of them fell before Axl joined, and the form is his already (the game forgets it when he joins).
+bool early_form(int enemy);
+// Its self-test, for the records in memory (without shuffled bosses the game does what it always did): what is
+// wrong, empty when nothing is.
+std::string check_early_forms();
 // Between two frames: the end of Spider's fight at another place.
 void frame();
 

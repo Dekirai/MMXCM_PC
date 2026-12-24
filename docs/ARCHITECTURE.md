@@ -2533,14 +2533,23 @@ left in any order. The whole draw is repeated until nobody is at his own place, 
 is at one of his three places, and no pair of `kNever` came up: the two fights of Shadow
 and of Scarface, which would look like no change, and Ferham at 20 and 74.
 
+Axl's forms (DNA change) go by the enemies of a battle won, not by its place:
+`b_pl06_act_trg_lv_check` notes Mach Jentra (26, 0x8) and Incentas (28, 0x10) in
+`0x804A328E`, and the results screen moves the note to `0x804A3280` if Axl is in the party. At
+16 and 20 he is not, and `pl_add` clears the note when he joins (chapter 5): the form would be
+lost, for these enemies fight in no other battle of the story. So `story_boss_early_form`
+(`early_form`) sets the form's bit at once until flag 932, his joining, is set; the game does the same for
+Rafflesian (40), whom a party can meet without him. `pl_add(6)` leaves `0x804A3280` alone.
+
 Names: `event_boss` (achievements, the boss rush's list, `--list-music`) gives the
 boss of the original story (`original_boss`), Discord Rich Presence reads the running record,
 so the one who fights. Achievements, statistics, the lineup and Ironman go by the battle's
 id, which is the place. `write` runs with the other tables
 (`write_tables`), so the title, a boss rush and every other game have the disc's
-records back. `--test-randomizer-codes` draws 20,000 seeds against the rule and, for
+records back. The spoiler log's enemy drops name, for a story boss, who pays them now and in
+which chapter. `--test-randomizer-codes` draws 20,000 seeds against the rule and, for
 200, compares every part of the records, the other tables, the names and the originals
-afterwards.
+afterwards; it also checks Axl's two forms with and without him.
 
 A character's total speed (+44 of the block or +368 of the fighter, the
 weapon's +32 and the Force Metals') is never below 0: `b_get_speed_wfm` (the

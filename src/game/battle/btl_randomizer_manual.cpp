@@ -9,7 +9,8 @@
 // and auto battle (btl_auto_manual.cpp) turns itself off.
 //
 // Randomized story bosses (platform/story_bosses.h): story_boss_sub_amount in b_sub_damage_calc fits a boss's sub
-// weapon attacks to the place he fights at; his values come through ngplus_enemy_setup.
+// weapon attacks to the place he fights at; his values come through ngplus_enemy_setup. story_boss_early_form in
+// b_pl06_act_trg_lv_check keeps the form Axl learns from a boss who is defeated before Axl joins.
 #include "game/battle/battle.h"
 
 #include "game/battle/battle_manual.h"
@@ -32,3 +33,5 @@ void randomizer_loaded(const u8* master) {
 s32 story_boss_sub_amount(s32 attacker, s32 target, u32 effect, s32 amount) {
     return story_bosses::sub_weapon_amount(attacker, target, effect, amount);
 }
+
+bool story_boss_early_form(s32 enemy) { return story_bosses::early_form(enemy); }

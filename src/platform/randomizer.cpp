@@ -1455,7 +1455,11 @@ std::string spoiler_text(const Options& o, const Tables& t) {
             if (!lexicon::loot(static_cast<int>(id), l) || (l.rate[0] <= 0 && l.rate[1] <= 0)) continue;
             std::string name = discord_presence::game_name(discord_presence::NameList::kEnemies, static_cast<int>(id), 0);
             if (name.empty()) continue;
-            s << name << " (No. " << id << ")" << (l.boss ? ", boss" : "") << ":";
+            s << name << " (No. " << id << ")" << (l.boss ? ", boss" : "");
+            // (his drops stay at his place in the story)
+            if (const int p = o.bosses ? story_bosses::place_of(static_cast<int>(id)) : -1; p >= 0)
+                s << ", now from " << story_bosses::name(t.bosses[static_cast<size_t>(p)]) << " in chapter " << story_bosses::chapter(p);
+            s << ":";
             for (int k = 0; k < 2; ++k) {
                 if (l.rate[k] <= 0 || t.drops[id][k] <= 0) continue;
                 s << " " << l.rate[k] << " %: " << item_name(t.drops[id][k]);
@@ -2775,6 +2779,8 @@ void test_bosses() {
         if (generate(options(seed)).bosses != t.bosses) fail(seed, "another option changes it");
         activate(o);
         if (const std::string why = story_bosses::check_records(t.bosses); !why.empty()) fail(seed, why);
+        if (seed == 1)
+            if (const std::string why = story_bosses::check_early_forms(); !why.empty()) fail(seed, why);
         for (int b = 0; b < 117; ++b)
             if (discord_presence::event_boss(b) != names[static_cast<size_t>(b)]) fail(seed, "another name in the original story");
         if (seed % 2) deactivate();  // (or the next one right away)
@@ -2782,9 +2788,10 @@ void test_bosses() {
     }
     deactivate();
     if (const std::string why = story_bosses::check_records(story_bosses::kOriginal); !why.empty()) fail(0, why);
+    if (const std::string why = story_bosses::check_early_forms(); !why.empty()) fail(0, why + " (original order)");
     if (failed) log_warn("randomizer: test: story bosses: %d checks failed, first: %s", failed, firstFail.c_str());
     else log_info("randomizer: test: story bosses: %u seeds keep the rule (%zu orders, %zu pairs of a place and a boss, %.0f random "
-                  "numbers per seed, at most %u), 200 seeds: the records and names, nothing else changed, the originals back",
+                  "numbers per seed, at most %u), 200 seeds: the records and names, Axl's forms, nothing else changed, the originals back",
                   kSeeds, orders.size(), pairs.size(), static_cast<double>(numbers) / kSeeds, most);
 }
 }  // namespace

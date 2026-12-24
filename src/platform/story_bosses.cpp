@@ -47,6 +47,11 @@ constexpr u32 kBattleId = 614544u;          // ... the running battle (kEventBat
 constexpr u32 kBattleRecord = 614548u;
 constexpr u32 kEventBattle = 0x10000000u;
 
+constexpr u32 kParty = 0x804A3294u;         // u8 number of members, then their ids
+constexpr u32 kForms = 0x804A3280u;         // u16 Axl's forms (a bit each)
+constexpr u32 kNewForms = 0x804A328Eu;      // u16 the ones the next results screen gives him
+constexpr int kAxl = 6, kAxlJoined = 932;   // (the story's flag right before pl_add(6), chapter 5)
+
 // A story boss at his own place.
 struct Boss {
     int battle;
@@ -312,6 +317,12 @@ int original_boss(int battle) {
     return i < 0 ? -1 : kBosses[i].forms[0];
 }
 
+int place_of(int enemy) {
+    for (int p = 0; p < kPlaces; ++p)
+        if (is_form(kBosses[p], enemy)) return p;
+    return -1;
+}
+
 void enemy_setup(u32 unit) {
     if (!g_shuffled) return;
     const u32 index = (unit - unit_of(0)) / kUnitSize;
@@ -360,6 +371,41 @@ s32 sub_weapon_amount(s32 attacker, s32 target, u32 effect, s32 amount) {
     if (!g_shuffled || attacker < 3 || attacker >= static_cast<s32>(kUnits) || target >= 3 || amount <= 0 || (effect & 0x103) != 2)
         return amount;
     return std::max(1, static_cast<s32>(std::lround(amount * g_amounts[attacker])));
+}
+
+// The game notes a new form in kNewForms and the results screen gives it to Axl, if he is in the party. When he joins,
+// pl_add clears the note, and a story boss is fought only once: at the places 16 and 20 the form would be lost for good.
+// So he gets it at once, as the game itself does it for an enemy that can be met without him (Rafflesian, 40).
+bool early_form(int enemy) {
+    const u16 form = enemy == 26 ? 8 : enemy == 28 ? 0x10 : 0;
+    if (!g_shuffled || !form || check_flag(kAxlJoined)) return false;
+    for (u32 i = 0; i < mem<u8>(kParty); ++i)
+        if (mem<u8>(kParty + 1 + i) == kAxl) return false;  // (Solo battles with Axl)
+    mem<u16>(kForms) |= form;
+    log_info("story bosses: enemy %d fell before Axl joined: his form is kept for him (forms %#x)", enemy, mem<u16>(kForms) + 0u);
+    return true;
+}
+
+std::string check_early_forms() {
+    u8 party[8];
+    std::memcpy(party, &G<u8>(kParty), sizeof(party));
+    const u16 forms = mem<u16>(kForms), news = mem<u16>(kNewForms);
+    std::string wrong;
+    for (const bool here : {false, true})  // is Axl in the party?
+        for (const auto& [enemy, form] : {std::pair{26, 8}, std::pair{28, 0x10}}) {
+            const u8 now[4] = {3, 0, 2, static_cast<u8>(here ? kAxl : 3)};
+            std::memcpy(&G<u8>(kParty), now, sizeof(now));
+            mem<u16>(kForms) = 7;
+            mem<u16>(kNewForms) = 0;
+            b_pl06_act_trg_lv_check(enemy);
+            const bool atOnce = g_shuffled && !here;
+            if (mem<u16>(kForms) != (atOnce ? 7 | form : 7) || mem<u16>(kNewForms) != (atOnce ? 0 : form))
+                wrong = "Axl's form of enemy " + std::to_string(enemy) + (here ? ", Axl there" : ", before Axl joins");
+        }
+    std::memcpy(&G<u8>(kParty), party, sizeof(party));
+    mem<u16>(kForms) = forms;
+    mem<u16>(kNewForms) = news;
+    return wrong;
 }
 
 // A boss leaves on his own and then ends his state 2, which b_boss_out_task waits for. Spider cannot: his original
