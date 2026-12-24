@@ -181,6 +181,7 @@ s32 b_get_le_min_player_pos() {
 
 // 800FAB64 b_make_exp_haibun__Fv
 s32 b_make_exp_haibun() {
+    const OnlyFighter onlyFighter;  // port: Solo battles, the fighter alone
     char* v0 = nullptr;
     s32 v1 = 0;
     s32 v2 = 0;
@@ -3935,6 +3936,7 @@ LABEL_61:
 
 // 80100214 b_player_layout__Fi
 s32 b_player_layout(s32 a1) {
+    const WholeParty wholeParty;  // port: Solo battles, the fighter alone
     alignas(8) u8 frame_[32] = {};  // original stack layout
     u16 (&v21)[8] = *reinterpret_cast<u16 (*)[8]>(frame_ + 8);
     u32 v1 = 0;

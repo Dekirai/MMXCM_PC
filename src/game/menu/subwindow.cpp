@@ -731,6 +731,7 @@ LABEL_45:
 
 // 8009D7A0 recipe_open__Fv
 s32 recipe_open() {
+    const WholeParty wholeParty;  // port: Solo battles, the fighter alone
     alignas(8) u8 frame_[64] = {};  // original stack layout
     s32 (&v78)[8] = *reinterpret_cast<s32 (*)[8]>(frame_ + 8);
     f32& v79 = *reinterpret_cast<f32*>(frame_ + 16);
@@ -1154,7 +1155,7 @@ s32 sw_sort_control(u8* a1, s32 a2, s32 a3) {
       v11 = a1[71];
       if ( v11 )
       {
-        result = call_fn<s32>(mem<u32>(gc<u8>(0x80312180) + 4 * (v4)), v11 - 1);
+        result = call_fn<s32>(mem<u32>(gc<u8>(0x80312180) + 4 * (v4)), party_sort_member(v4, v11 - 1));  // port: Solo battles, the fighter alone
       }
       else
       {
@@ -1828,6 +1829,7 @@ s32 sw_equip(u8* a1, s16 a2) {
 
 // 8009EF90 sw_recipe_cheak__FP12COCKPIT_WORKiPii
 s32 sw_recipe_cheak(u8* a1, s32 a2, s32* a3, s32 a4) {
+    const WholeParty wholeParty;  // port: Solo battles, the fighter alone
     alignas(8) u8 frame_[96] = {};  // original stack layout
     u32 (&v15)[17] = *reinterpret_cast<u32 (*)[17]>(frame_ + 8);
     s32 v6 = 0;
@@ -3720,7 +3722,7 @@ s32 sw_sortwin_move(u8* a1, s32 a2) {
           v11 = name2id("subgamen");
           print_mes2(at<u16>(a1, 32) + 13, 78, 24, -1, -1, v11, 326, 2);
           for ( i = 0; i < (s8)a1[76]; ++i )
-            disp_dic(at<u16>(a1, 32) + 13, 28 * (i + 1) + 78, 0, i, 0, 255, 2);
+            disp_dic(at<u16>(a1, 32) + 13, 28 * (i + 1) + 78, 0, party_sort_member(1, i), 0, 255, 2);  // port: Solo battles, the fighter alone
           break;
         case 2:
           v13 = P((s16*)gc<u8>(0x80269744));
@@ -10263,6 +10265,7 @@ void make_cockpit(task_st* t) {
     ++mem<u8>(v2 + 76);
   if ( check_flag(932) )
     ++mem<u8>(v2 + 76);
+  mem<u8>(v2 + 76) = P(party_sort_names(mem<u8>(v2 + 76)));  // port: Solo battles, the fighter alone
   mem<u8>(v2 + 67) = -1;
   mem<u8>(v2 + 68) = -1;
   mem<u8>(v2 + 69) = -1;
