@@ -330,6 +330,11 @@ const Entry kEntries[] = {
       "next session (the file can be deleted at any time): 1 on, 0 off.",
       Apply::Restart, true},
      BOOL_KEY(shaderCache)},
+    {{"shader_warmup", "1",
+      "Shaders are prepared ahead: those the game uses are compiled in the background from the start on, so that no "
+      "picture has to wait for one later: 1 on, 0 off (each is compiled when it is drawn with for the first time).",
+      Apply::Live, true},
+     BOOL_KEY(shaderWarmup)},
     {{"msaa", "1",
       "Multisample anti-aliasing (smooth polygon edges): 1 (off), 2, 4 or 8; limited by the graphics card and "
       "the internal resolution.",

@@ -2,6 +2,7 @@
 // display copy (XFB) that is presented to the window.
 #include "platform/gx/gx_internal.h"
 #include "platform/gx/gx_present.h"
+#include "platform/gx/gx_shader.h"
 #include "platform/host.h"
 #include "platform/perf.h"
 
@@ -431,7 +432,7 @@ uniform int uLine;    // texels per EFB line (render scale)
 uniform int uFlip;    // 1: output row 0 = top row of the rectangle (texture copies)
 uniform int uFmt;     // GXTexFmt of a texture copy, -1 = display copy
 uniform int uFilter;  // apply the vertical copy filter
-out vec4 o;
+layout(location = 0) out vec4 o;
 vec3 row(ivec4 r, int x, int y) {
     y = clamp(y, r.y, r.y + r.w - 1);
     return floor(texelFetch(uEfb, ivec2(x, y), 0).rgb * 255.0 + 0.5);
@@ -456,7 +457,7 @@ const char* kPeekFs = R"(#version 330 core
 uniform sampler2DMS uDepth;
 uniform vec4 uPos;    // the pixel, GL coordinates
 uniform int uSamples;
-out vec4 o;
+layout(location = 0) out vec4 o;
 void main() {
     ivec2 p = ivec2(uPos.xy);
     float z = texelFetch(uDepth, p, 0).r;
@@ -836,20 +837,6 @@ void blank_sides() {
     g_msDirty = true;
 }
 
-GLuint copy_shader(GLenum type, const char* src) {
-    GLuint sh = gl.CreateShader(type);
-    gl.ShaderSource(sh, 1, &src, nullptr);
-    gl.CompileShader(sh);
-    GLint ok = 0;
-    gl.GetShaderiv(sh, GL_COMPILE_STATUS, &ok);
-    if (!ok) {
-        char buf[2048];
-        gl.GetShaderInfoLog(sh, sizeof(buf), nullptr, buf);
-        log_error("EFB copy shader compile failed: %s", buf);
-    }
-    return sh;
-}
-
 }  // namespace
 
 namespace gxi {
@@ -924,6 +911,12 @@ void render_init() {
     GXSetScissor(0, 0, 640, 448);
 }
 
+std::vector<ShaderSources> helper_sources(bool msaa) {
+    std::vector<ShaderSources> list{{kCopyVs, kCopyFs}};
+    if (msaa) list.push_back({kCopyVs, kPeekFs});
+    return list;
+}
+
 GLuint efb_framebuffer() { return g_efbFbo; }
 int efb_scale() { return g_scale; }
 int efb_width() { return g_efbW; }
@@ -954,17 +947,7 @@ f32 efb_depth(int x, int y) {
     static GLuint prog = 0, vao = 0, fbo = 0, tex = 0;
     static GLint uPos = -1, uSamples = -1;
     if (!prog) {
-        GLuint vs = copy_shader(GL_VERTEX_SHADER, kCopyVs), fs = copy_shader(GL_FRAGMENT_SHADER, kPeekFs);
-        prog = gl.CreateProgram();
-        gl.AttachShader(prog, vs);
-        gl.AttachShader(prog, fs);
-        gl.BindFragDataLocation(prog, 0, "o");
-        gl.LinkProgram(prog);
-        GLint ok = 0;
-        gl.GetProgramiv(prog, GL_LINK_STATUS, &ok);
-        if (!ok) log_error("EFB depth peek program link failed");
-        gl.DeleteShader(vs);
-        gl.DeleteShader(fs);
+        prog = helper_program({kCopyVs, kPeekFs});
         uPos = gl.GetUniformLocation(prog, "uPos");
         uSamples = gl.GetUniformLocation(prog, "uSamples");
         gl.UseProgram(prog);
@@ -1007,17 +990,7 @@ void efb_copy_pass(GLuint dstFbo, int x, int y, int w, int h, bool flip, int fmt
     static GLuint prog = 0, vao = 0;
     static GLint uRect = -1, uLine = -1, uFlip = -1, uFmt = -1, uFilter = -1;
     if (!prog) {
-        GLuint vs = copy_shader(GL_VERTEX_SHADER, kCopyVs), fs = copy_shader(GL_FRAGMENT_SHADER, kCopyFs);
-        prog = gl.CreateProgram();
-        gl.AttachShader(prog, vs);
-        gl.AttachShader(prog, fs);
-        gl.BindFragDataLocation(prog, 0, "o");
-        gl.LinkProgram(prog);
-        GLint ok = 0;
-        gl.GetProgramiv(prog, GL_LINK_STATUS, &ok);
-        if (!ok) log_error("EFB copy program link failed");
-        gl.DeleteShader(vs);
-        gl.DeleteShader(fs);
+        prog = helper_program({kCopyVs, kCopyFs});
         uRect = gl.GetUniformLocation(prog, "uRect");
         uLine = gl.GetUniformLocation(prog, "uLine");
         uFlip = gl.GetUniformLocation(prog, "uFlip");
@@ -1516,7 +1489,7 @@ uniform sampler2D uXfb;
 uniform vec4 uRect;   // destination rectangle in window pixels: x, y, w, h
 uniform vec4 uLevel;  // brightness factor, 1 / gamma
 uniform vec4 uColor[3];  // colour vision filter: the matrix rows
-out vec4 o;
+layout(location = 0) out vec4 o;
 void main() {
     vec2 uv = (gl_FragCoord.xy - uRect.xy) / uRect.zw;
     vec3 c = texture(uXfb, uv).rgb;
@@ -1529,17 +1502,7 @@ void present_pass(int dx, int dy, int dw, int dh, const PresentOptions& o) {
     static GLuint prog = 0, vao = 0;
     static GLint uRect = -1, uLevel = -1, uColor = -1;
     if (!prog) {
-        GLuint vs = copy_shader(GL_VERTEX_SHADER, kCopyVs), fs = copy_shader(GL_FRAGMENT_SHADER, kPresentFs);
-        prog = gl.CreateProgram();
-        gl.AttachShader(prog, vs);
-        gl.AttachShader(prog, fs);
-        gl.BindFragDataLocation(prog, 0, "o");
-        gl.LinkProgram(prog);
-        GLint ok = 0;
-        gl.GetProgramiv(prog, GL_LINK_STATUS, &ok);
-        if (!ok) log_error("present program link failed");
-        gl.DeleteShader(vs);
-        gl.DeleteShader(fs);
+        prog = helper_program({kCopyVs, kPresentFs});
         uRect = gl.GetUniformLocation(prog, "uRect");
         uLevel = gl.GetUniformLocation(prog, "uLevel");
         uColor = gl.GetUniformLocation(prog, "uColor");
@@ -1957,7 +1920,7 @@ const char* kImageFs = R"(#version 330 core
 uniform sampler2D uImage;
 uniform vec4 uRect;     // destination rectangle in GL pixels: x, y (bottom-up), w, h
 uniform float uAlpha;
-out vec4 o;
+layout(location = 0) out vec4 o;
 void main() {
     vec2 uv = (gl_FragCoord.xy - uRect.xy) / uRect.zw;
     o = vec4(texture(uImage, vec2(uv.x, 1.0 - uv.y)).rgb, uAlpha);
@@ -1972,17 +1935,7 @@ void gx_draw_image(const u8* rgba, int width, int height, int x, int y, int w, i
     static int texW = 0, texH = 0;
     if (w <= 0 || h <= 0 || width <= 0 || height <= 0) return;
     if (!prog) {
-        GLuint vs = copy_shader(GL_VERTEX_SHADER, kCopyVs), fs = copy_shader(GL_FRAGMENT_SHADER, kImageFs);
-        prog = gl.CreateProgram();
-        gl.AttachShader(prog, vs);
-        gl.AttachShader(prog, fs);
-        gl.BindFragDataLocation(prog, 0, "o");
-        gl.LinkProgram(prog);
-        GLint ok = 0;
-        gl.GetProgramiv(prog, GL_LINK_STATUS, &ok);
-        if (!ok) log_error("image program link failed");
-        gl.DeleteShader(vs);
-        gl.DeleteShader(fs);
+        prog = helper_program({kCopyVs, kImageFs});
         uRect = gl.GetUniformLocation(prog, "uRect");
         uAlpha = gl.GetUniformLocation(prog, "uAlpha");
         gl.UseProgram(prog);
