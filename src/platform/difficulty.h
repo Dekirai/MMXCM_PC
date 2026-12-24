@@ -21,13 +21,16 @@ bool fights_original();
 // (normal, hard, or custom with both at least 100). The feat achievements (a story boss without
 // damage or in less than 90 seconds, the boss rush's) count only then.
 bool fights_not_easier();
+// The most EXP and zenny, in percent, that enemies with `life` and `damage` percent are worth: the higher of
+// the two. More makes a challenge run easier (challenge.h).
+int reward_limit(int life, int damage);
 // "Easy", "Normal", "Hard", "Custom".
 const char* level_name(int level);
 // The ranges of the custom values (settings.ini clamps to them).
 int min_percent(Value v);
 int max_percent(Value v);
 
-// --test-difficulty F:NAME: called once a frame by the host loop.
+// --test-difficulty F:NAME[,...]: called once a frame by the host loop.
 void test_frame(unsigned frame);
 
 }  // namespace difficulty

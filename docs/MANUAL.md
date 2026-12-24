@@ -171,6 +171,12 @@ Each part is on by default and can be switched off in F1, Controls, Gamepad.
 
 F1, Esc, Back or B closes it. Rest the mouse on a row to read what it does.
 
+With a controller: LB / RB change the tab, the D-pad moves through the rows and
+scrolls where there is only text, and both sticks scroll, faster the further you
+tilt them. A long list (the enemy lexicon, the randomizer's spoiler log) scrolls
+once the D-pad has reached it; B leaves it again. In the lexicon A goes into the
+list. The line at the bottom names the buttons of your controller.
+
 | Tab | What is in it |
 | --- | --- |
 | Graphics | [Display, picture, texture packs, accessibility](#graphics) |
@@ -318,8 +324,9 @@ before; the others show "???".
 
 The enemies' life energy changes with the next battle, the rest at once. Fights
 easier than the original unlock no boss feats
-([Achievements](#achievements-and-statistics)), and easier settings cost a
-challenge run its badges ([Challenge runs](#challenge-runs)).
+([Achievements](#achievements-and-statistics)), and settings that are too easy
+cost a challenge run its badges ([Challenge runs](#challenge-runs)). With Custom,
+the tooltips of the four sliders in F1 say whether your values keep the badges.
 
 ### Party options
 
@@ -618,8 +625,10 @@ game. To share the rules and the difficulty as well, use a
 [run code](#run-codes).
 
 **Spoiler log**: "Show spoiler log" lists everything the running game changed. It
-is also a text file in `save\randomizer`. The field menu's page Randomizer shows
-on request only what you have already found.
+is also a text file in `save\randomizer`. With a controller, up / down or a stick
+scrolls it and left / right jumps to the next chapter or section; with the mouse
+you can mark and copy text. The field menu's page Randomizer shows on request
+only what you have already found.
 
 In a run with a chosen fighter in [Solo battles](#challenge-runs) the weapons he
 cannot use are replaced after the shuffling. Seed and flags stay as they are, and
@@ -681,15 +690,36 @@ one more for three or more rules at once. They are kept for good and shown on
 the same page (X). A run earns none if, at any time of it,
 
 - a cheat was on or used,
-- enemy life energy or damage was below 100 %,
-- EXP or zenny was above 100 %, or
-- random encounters were below 100 %.
+- a battle was fought with enemy life energy or damage below 100 %,
+- a battle was won with EXP or zenny set higher than both enemy life energy and
+  enemy damage, or
+- random encounters were below 100 % while you played.
+
+So more EXP and zenny are fine as long as the enemies are stronger too:
+
+| Life energy | Damage | EXP | Zenny | Badges |
+| --- | --- | --- | --- | --- |
+| 400 % | 100 % | 400 % | 400 % | kept |
+| 100 % | 400 % | 300 % | 100 % | kept |
+| 150 % | 150 % | 200 % | 100 % | lost: EXP is above 150 % |
+| 100 % | 100 % | 110 % | 100 % | lost: EXP is above 100 % |
+| 99 % | 400 % | 100 % | 100 % | lost: life energy is below 100 % |
+
+Hard keeps the badges, Easy does not. The order in which you set the values does
+not matter, only what is set when a battle is fought and won. Raising life energy
+or damage in the middle of a battle does not help that battle any more: its
+lowest values count. If you lose and choose Retry, it starts again with the values
+set then.
 
 The EXP setting does not matter while No EXP is on, and the encounter rate does
-not while No random battles is on. If you switch such a rule off, the page tells
-you what to set back before you close the menu. The speed options, auto battle,
-more Action Trigger time, the party options and stronger New Game+ enemies never
-cost a badge.
+not while No random battles is on. The page says so in orange if your settings
+would cost the badges, for example after you switched such a rule off, and the
+window after New Game does too. The speed options, auto battle, more Action
+Trigger time, the party options and stronger New Game+ enemies never cost a
+badge.
+
+Versions 0.4.0 and 0.5.0 were stricter: any EXP or zenny above 100 % cost the
+badges at once. A run that lost its badges there does not get them back.
 
 **Solo battles with a chosen fighter**: in the Challenges window, Left and Right
 on Solo battles choose X, Zero, Spider, Massimo, Marino, Cinnamon or Axl. That

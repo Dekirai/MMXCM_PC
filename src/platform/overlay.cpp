@@ -8,6 +8,7 @@
 #include "platform/gl.h"
 #include "platform/gx/gx_present.h"
 #include "platform/host.h"
+#include "platform/menu_scroll.h"
 #include "platform/photo_mode.h"
 #include "platform/settings.h"
 
@@ -36,6 +37,7 @@ bool g_menuOpen = false;
 bool g_closeRequested = false;
 bool g_built = false;       // frame() built draw data for this present
 bool g_couldClose = false;  // the last menu frame had no open popup or active item: Escape / B close
+bool g_padTakesCancel = false;  // ... but B left something of the page there (menu_scroll.h), Escape did not
 float g_display = 1.0f;  // the window's display scale
 float g_dpi = 1.0f;      // the overlay's scale: the display's times menu_scale
 bool g_rescale = false;  // menu_scale changed: the style follows before the next frame
@@ -263,8 +265,9 @@ void menu_scale_changed() { g_rescale = true; }
 void open_menu() {
     if (!g_enabled || g_menuOpen) return;
     g_menuOpen = true;
-    g_couldClose = false;
+    g_couldClose = g_padTakesCancel = false;
     g_closeRequested = false;
+    menu_scroll::opened();
     ImGuiIO& io = ImGui::GetIO();
     // events were not passed on while the menu was closed: start from a clean input state
     io.ClearEventsQueue();
@@ -387,16 +390,22 @@ void frame() {
     }
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
+    // (--test-menu-pad: a fixed frame rate, so a slow or fast run measures the same speeds)
+    if (g_menuOpen && host_config().testMenuFps > 0) ImGui::GetIO().DeltaTime = 1.0f / static_cast<float>(host_config().testMenuFps);
+    if (g_menuOpen) menu_scroll::before_new_frame();
     ImGui::NewFrame();
     if (g_menuOpen) {
         // Escape or the controller's B button closes the menu unless they close a popup or leave a
         // widget (the state of the last frame: ImGui handles both while starting this one)
-        if (g_couldClose && cancel_pressed()) g_closeRequested = true;
+        if (g_couldClose && cancel_pressed() && (!g_padTakesCancel || ImGui::IsKeyPressed(ImGuiKey_Escape, false)))
+            g_closeRequested = true;
+        menu_scroll::after_new_frame();
         const ImVec2 display = ImGui::GetIO().DisplaySize;
         ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0, 0), display, IM_COL32(0, 0, 0, 110));
         if (g_dialogDraw) g_dialogDraw(g_dpi);
         else settings_menu::draw(g_dpi);
         g_couldClose = !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
+        g_padTakesCancel = menu_scroll::takes_cancel();
     }
     g_osdLeft = g_osdRight = 0.0f;
     if (osd) {
@@ -409,6 +418,7 @@ void frame() {
     if (photo && !g_menuOpen) photo_mode::draw_panel(g_dpi);
     ImGui::Render();
     g_built = true;
+    if (g_menuOpen && host_config().testMenuPad >= 0) menu_scroll::test_row();
     if (g_closeRequested) close_menu();
 }
 

@@ -9,6 +9,7 @@
 #include "platform/dispatch.h"
 #include "platform/host.h"
 #include "platform/leave_game.h"
+#include "platform/menu_scroll.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
 #include "platform/settings.h"
@@ -750,6 +751,15 @@ void draw_footer(bool twoLines) {
     leave_game::draw_button();
     const float closeWidth = ImGui::CalcTextSize(kClose).x + ImGui::GetStyle().FramePadding.x * 2.0f;
     ImGui::SameLine();
+    // (the controller's buttons, between the two)
+    const float gap = ImGui::GetStyle().ItemSpacing.x, space = ImGui::GetContentRegionAvail().x - closeWidth;
+    if (const std::string help = menu_scroll::help(space - 2.0f * gap); !help.empty()) {
+        const float x = ImGui::GetCursorPosX() + (space - ImGui::CalcTextSize(help.c_str()).x) * 0.5f;
+        ImGui::SetCursorPosX(x);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", help.c_str());
+        ImGui::SameLine();
+    }
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - closeWidth));
     if (ImGui::Button(kClose)) overlay::request_close();
     ImGui::SetItemTooltip("F1, Esc or the controller's Back button close the menu too. Changes are saved.");
@@ -859,6 +869,7 @@ void draw(float dpi) {
                 if (ImGui::BeginTabItem(kTabs[i].name, nullptr, tabFlags)) {
                     g_tab = i;
                     if (ImGui::BeginChild("##page", ImVec2(0.0f, -footer), ImGuiChildFlags_NavFlattened)) {
+                        menu_scroll::page(kTabs[i].name);
                         kTabs[i].draw();
                         // (--open-settings: the scroll target applies over the next frames)
                         if (g_scrollEnd > 0 && g_selectTab < 0) {

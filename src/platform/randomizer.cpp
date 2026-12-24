@@ -133,6 +133,7 @@
 #include "platform/game_text.h"
 #include "platform/host.h"
 #include "platform/lexicon.h"
+#include "platform/menu_scroll.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
 #include "platform/run_code.h"
@@ -3260,8 +3261,12 @@ void draw_extras() {
             "the values of the sub weapons and Force Metals (old -> new). Also in save/randomizer/<flags>.txt.");
         if (g_showSpoiler) {
             ImGui::TextDisabled("Spoiler log (save/randomizer/%s.txt):", active_flags().c_str());
-            ImGui::InputTextMultiline("##rspoiler", g_spoilerView.data(), g_spoilerView.size() + 1,
-                                      ImVec2(-1.0f, 260.0f * dpi), ImGuiInputTextFlags_ReadOnly);
+            // (a controller jumps to its titles, and to the chapters below them)
+            const auto section = [](std::string_view line) {
+                if (line.starts_with("== ")) return line;
+                return line.starts_with("ch ") ? line.substr(0, line.find("  ")) : std::string_view();
+            };
+            menu_scroll::text_box("##rspoiler", g_spoilerView, section, 260.0f * dpi);
         }
     } else {
         g_showSpoiler = false;

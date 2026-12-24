@@ -8,6 +8,7 @@
 #include "common/log.h"
 #include "platform/host.h"
 #include "platform/input.h"
+#include "platform/menu_scroll.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
 #include "platform/settings.h"
@@ -589,8 +590,8 @@ void draw_gamepad() {
         }
 
         const char* deadzoneTip = "Stick movement this close to the center is ignored, for worn sticks that drift. "
-                                  "The rest of the range is stretched, so full tilt stays full tilt. The game has a "
-                                  "small deadzone of its own.";
+                                  "The rest of the range is stretched, so full tilt stays full tilt. It counts for "
+                                  "scrolling in this menu as well. The game has a small deadzone of its own.";
         row("Stick deadzone", deadzoneTip);
         if (ImGui::SliderInt("##deadzone", &b.deadzone, 0, 50, "%d %%", ImGuiSliderFlags_AlwaysClamp))
             changed_other("pad_deadzone");
@@ -750,6 +751,7 @@ void draw_hotkeys() {
     ImGui::TextDisabled("F1 or the controller's Back button: this menu");
     ImGui::TextDisabled("GameCube controllers: Z + Start held for a second");
     ImGui::TextDisabled("Alt+Enter: fullscreen");
+    menu_scroll::buttons_line();
     ImGui::Spacing();
     if (ImGui::Button("Reset hotkeys")) reset_hotkeys();
     ImGui::SetItemTooltip("Tab, F12, F11, Pause, F5, F9 and F10; photo mode speeds 100 %%.");

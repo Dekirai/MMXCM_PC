@@ -10,6 +10,7 @@
 #include "platform/bossrush.h"
 #include "platform/cheats.h"
 #include "platform/difficulty.h"
+#include "platform/game_state.h"
 #include "platform/host.h"
 #include "platform/mini_json.h"
 #include "platform/new_game_plus.h"
@@ -57,8 +58,15 @@ bool g_retryBlocked = false;    // ... whose defeat is still on screen
 u32 g_chosen = 0;               // the Challenges window's choice for the next new game
 int g_chosenFighter = -1;
 bool g_chosenOwnFinds = false;
-bool g_ratePending = false;     // rate_pending()
-bool g_expPending = false;      // exp_pending()
+
+// The battle under way, as it counts for the badges.
+struct Fight {
+    bool on = false;    // its enemies were set up
+    bool lost = false;  // the party fell: a retry sets them up anew
+    int life = 0;       // the lowest life energy percent of an enemy set up
+    int damage = 0;     // the lowest damage percent of a frame played since
+};
+Fight g_fight;
 
 struct SaveRecord {
     u64 hash = 0;
@@ -91,17 +99,19 @@ const char* finds_text(u32 rules, bool own) {
     return own && (rules >> kSoloBattles) & 1u ? " (only the fighter's weapons are found)" : "";
 }
 
-// Why the settings are easier than Normal (null: they are not): weaker enemies (the rule of the boss
-// achievements), more EXP or zenny, fewer random encounters (No random battles makes the rate
-// meaningless and No EXP the EXP, and right after such a rule was switched off the player gets to set the
-// value: rate_pending, exp_pending).
-const char* easier_reason() {
-    if (!difficulty::fights_not_easier()) return "enemy life energy or damage below 100 %";
-    if (difficulty::percent(difficulty::kExp) > 100 && !blocks(kNoExp) && !g_expPending) return "EXP above 100 %";
-    if (difficulty::percent(difficulty::kZenny) > 100) return "zenny above 100 %";
-    if (host_config().encounterRate < 100 && !blocks(kNoRandomBattles) && !g_ratePending)
-        return "random encounters below 100 %";
-    return nullptr;
+// The game in play has badges to lose for easier settings.
+bool can_earn() { return rules() && !(g_marks & kMarkEasier); }
+
+void mark_easier(const char* format, int a, int b = 0, int c = 0) {
+    char why[128];
+    std::snprintf(why, sizeof(why), format, a, b, c);
+    mark(kMarkEasier, why);
+}
+
+// Weaker enemies in the battle under way.
+void check_fight() {
+    if (can_earn() && (g_fight.life < 100 || g_fight.damage < 100))
+        mark_easier("a battle at enemy life energy %d %%, damage %d %%", g_fight.life, g_fight.damage);
 }
 
 std::string utf8(const fs::path& p) {
@@ -325,15 +335,59 @@ int finds_fighter() { return own_finds() ? solo_fighter() : -1; }
 int encounter_rate() { return blocks(kNoRandomBattles) ? 0 : host_config().encounterRate; }
 bool ironman_lost() { return g_lost; }
 bool retry_blocked() { return g_retryBlocked; }
-bool rate_pending() { return g_ratePending && host_config().encounterRate < 100; }
-bool exp_pending() { return g_expPending && difficulty::percent(difficulty::kExp) > 100; }
+Easier easier(const int (&percent)[4], int encounterRate, u32 r) {
+    const int life = percent[difficulty::kEnemyHp], damage = percent[difficulty::kEnemyDamage];
+    const int limit = difficulty::reward_limit(life, damage);
+    if (life < 100 || damage < 100) return Easier::kFights;
+    if (percent[difficulty::kExp] > limit && !((r >> kNoExp) & 1u)) return Easier::kExp;
+    if (percent[difficulty::kZenny] > limit) return Easier::kZenny;
+    if (encounterRate < 100 && !((r >> kNoRandomBattles) & 1u)) return Easier::kEncounters;
+    return Easier::kNo;
+}
+
+Easier outlook() {
+    if (!rules() || g_marks) return Easier::kNo;
+    using namespace difficulty;
+    const int now[4] = {percent(kEnemyHp), percent(kEnemyDamage), percent(kExp), percent(kZenny)};
+    return easier(now, host_config().encounterRate, rules());
+}
+
+int battle_limit() { return rules() && !g_marks && g_fight.on ? difficulty::reward_limit(g_fight.life, g_fight.damage) : -1; }
 
 void frame() {
-    if (!g_pauseCount) g_ratePending = g_expPending = false;  // (the field menu, which holds it at 2, is closed)
+    // (the field menu holds g_pauseCount at 2, the battle's pause at 1: only what is played counts)
+    if (g_fight.on && game_state::battle() == game_state::Battle::None) {
+        g_fight = {};
+    } else if (g_fight.on && !g_fight.lost && !g_pauseCount) {
+        g_fight.damage = std::min(g_fight.damage, difficulty::percent(difficulty::kEnemyDamage));
+        check_fight();
+    }
     if (!rules()) return;  // (a run with rules on: nothing else can earn a badge)
     if (cheats::active() && !(g_marks & kMarkCheat)) mark(kMarkCheat, "a cheat is on");
-    if (!(g_marks & kMarkEasier))
-        if (const char* why = easier_reason()) mark(kMarkEasier, why);
+    if (can_earn() && !g_pauseCount && encounter_rate() < 100 && !blocks(kNoRandomBattles))
+        mark_easier("random encounters at %d %%", encounter_rate());
+}
+
+void enemy_set_up() {
+    const int life = difficulty::percent(difficulty::kEnemyHp);
+    if (!g_fight.on || g_fight.lost) g_fight = {true, false, life, difficulty::percent(difficulty::kEnemyDamage)};
+    g_fight.life = std::min(g_fight.life, life);
+    check_fight();
+}
+
+void battle_won(int exp, int zenny) {
+    Fight f = g_fight;
+    if (!f.on) f = {true, false, difficulty::percent(difficulty::kEnemyHp), difficulty::percent(difficulty::kEnemyDamage)};
+    g_fight = {};
+    if (!can_earn()) return;
+    const int limit = difficulty::reward_limit(f.life, f.damage);
+    const int e = exp > 0 && !blocks(kNoExp) ? difficulty::percent(difficulty::kExp) : 0;
+    const int z = zenny > 0 ? difficulty::percent(difficulty::kZenny) : 0;
+    if (e > limit) mark_easier("%d %% EXP for a battle at enemy life energy %d %%, damage %d %%", e, f.life, f.damage);
+    else if (z > limit) mark_easier("%d %% zenny for a battle at enemy life energy %d %%, damage %d %%", z, f.life, f.damage);
+    else if (!g_marks && (e > 100 || z > 100))
+        log_info("challenge: %d %% EXP, %d %% zenny for a battle at enemy life energy %d %%, damage %d %%: the badges stay", e,
+                 z, f.life, f.damage);
 }
 
 void mark(Mark m, const char* why) {
@@ -345,7 +399,6 @@ void mark(Mark m, const char* why) {
 
 void game_cleared() {
     achievements::story_cleared(ngplus::current_cycle());
-    g_ratePending = g_expPending = false;
     frame();  // (this frame's state counts too)
     const u32 r = rules();
     if (!r) {
@@ -379,6 +432,7 @@ void game_cleared() {
 }
 
 void battle_lost() {
+    g_fight.lost = true;
     g_retryBlocked = blocks(kIronman);
     if (!g_retryBlocked) return;
     constexpr u32 bit = 1u << kIronman;
@@ -418,14 +472,8 @@ void switch_off(Rule r) {
             randomizer::write_spoiler(true);
         }
     }
-    if (r == kNoRandomBattles) {
-        g_ratePending = host_config().encounterRate < 100;
-        log_info("challenge: encounter_rate=%d counts again", host_config().encounterRate);
-    }
-    if (r == kNoExp) {
-        g_expPending = difficulty::percent(difficulty::kExp) > 100;
-        log_info("challenge: EXP %d %% counts again", difficulty::percent(difficulty::kExp));
-    }
+    if (r == kNoRandomBattles) log_info("challenge: encounter_rate=%d counts again", host_config().encounterRate);
+    if (r == kNoExp) log_info("challenge: EXP %d %% counts again", difficulty::percent(difficulty::kExp));
 }
 
 void set_own_finds(bool own) {
@@ -452,7 +500,7 @@ void new_game() {
     g_chosen = 0;
     g_chosenFighter = -1;
     g_chosenOwnFinds = false;
-    g_ratePending = g_expPending = false;
+    g_fight = {};
     g_run = 0;
     g_lost = g_retryBlocked = false;
     if ((g_rules >> kIronman) & 1u) {
@@ -469,13 +517,15 @@ void title() {
     g_rules = g_broken = g_marks = g_chosen = g_run = 0;
     g_fighter = g_chosenFighter = -1;
     g_ownFinds = g_chosenOwnFinds = false;
-    g_ratePending = g_expPending = g_lost = g_retryBlocked = false;
+    g_lost = g_retryBlocked = false;
+    g_fight = {};
 }
 
 void loaded(const u8* master) {
     g_rules = g_broken = g_marks = g_run = 0;
     g_fighter = -1;
-    g_ratePending = g_expPending = g_lost = g_retryBlocked = g_ownFinds = false;
+    g_lost = g_retryBlocked = g_ownFinds = false;
+    g_fight = {};
     if (bossrush::active()) return;  // (the rush's way back to the title: no game is loaded)
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
@@ -502,7 +552,8 @@ void boss_rush_started() {
     if (g_rules || g_broken) log_info("challenge: boss rush: no rules (the saved game's run keeps its record)");
     g_rules = g_broken = g_marks = g_run = 0;
     g_fighter = -1;
-    g_ratePending = g_expPending = g_lost = g_retryBlocked = g_ownFinds = false;
+    g_lost = g_retryBlocked = g_ownFinds = false;
+    g_fight = {};
 }
 
 void card_written(const std::string& file, s32 offset, const void* data, s32 length) {

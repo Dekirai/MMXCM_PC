@@ -8,9 +8,9 @@
 // (challenge::choose, taken by start_new_game), B goes back to the title's menu (the cancel sound).
 // Under the subtitle: rules can later only be switched off. Above Start: what the randomizer does with
 // the next new game (its settings are the F1 Extras tab's: off, or the preset with the code or "new
-// seed"). Under Start: what the cursor's rule blocks, then the buttons. Each name has room up to the
-// widest ON/OFF value (the width check of port_text warns before the two could touch). Nothing of the
-// game's memory is used.
+// seed"). Under Start: what the cursor's rule blocks (on Start that the settings are too easy for the badges,
+// if they are), then the buttons. Each name has room up to the widest ON/OFF value (the width check of
+// port_text warns before the two could touch). Nothing of the game's memory is used.
 //
 // Solo battles has more than ON and OFF: Left/Right go through OFF, the first of the formation and the
 // seven characters (challenge::solo_fighter), its help line says what the choice does. A switches it as
@@ -124,6 +124,10 @@ const PortText kStart{{"Start", "Commencer", "Starten"}, 300};
 const PortText kStartHelp{{"Starts the new game with these rules.", "Lance la partie avec ces règles.",
                            "Startet das Spiel mit diesen Regeln."},
                           380};
+// (the difficulty or the encounter rate in force after Start, with a rule on: challenge::easier)
+const PortText kEasierHelp{{"With these settings the run earns no badges.", "Avec ces réglages, la partie n'a aucun badge.",
+                            "Mit diesen Einstellungen: keine Abzeichen."},
+                           380};
 const PortText kButtons{{"{A}: ON/OFF  {START}: Start  {B}: Back", "{A} : Choisir  {START} : Commencer  {B} : Retour",
                          "{A}: AN/AUS  {START}: Starten  {B}: Zurück"},
                         380};
@@ -448,8 +452,20 @@ void draw_code_lines() {
     else disp_port_text(320, y2, kCodeNoLevel, 7, 4, 16, TextAlign::kCenter);
 }
 
-// The help line of Start, with a code: the values of a difficulty of its own, or that Start changes settings.
+// The settings the run starts with, the code's or the player's, cost it the badges of the rules chosen.
+bool settings_easier() {
+    if (!g_rules) return false;
+    if (code_fits() && g_code.run.strength)
+        return challenge::easier(g_code.run.percent, g_code.run.encounterRate, g_rules) != challenge::Easier::kNo;
+    using namespace difficulty;
+    const int now[4] = {percent(kEnemyHp), percent(kEnemyDamage), percent(kExp), percent(kZenny)};
+    return challenge::easier(now, host_config().encounterRate, g_rules) != challenge::Easier::kNo;
+}
+
+// The help line of Start: that the settings cost the badges; with a code the values of a difficulty of its own,
+// or that Start changes settings.
 void draw_start_help(s16 y) {
+    if (settings_easier()) return disp_port_text(320, y, kEasierHelp, 2, 4, 16, TextAlign::kCenter);
     if (code_fits() && g_code.run.strength && run_code::level_of(g_code.run) == difficulty::kCustom)
         draw_code_line(y, g_valuesLine, values_line(g_code.run), 4);
     else draw_help(y, code_fits() && (code_sets_enemies() || !run_code::strength_set(g_code.run)) ? kCodeSetsHelp : kStartHelp);

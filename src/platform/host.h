@@ -344,8 +344,7 @@ struct HostConfig {
     // random encounter of the field and walks on instead of starting the battle; --test-difficulty
     // F:NAME switches the difficulty after frame F (a change in the middle of a battle).
     bool testEncounterCount = false;
-    int testDifficultyFrame = -1;
-    std::string testDifficultyName;
+    std::vector<std::pair<int, std::string>> testDifficulty;
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
     int testDispatch = -1;          // --test-dispatch F: a dispatch test fixture written after frame F, the Game
                                     // tab's pictures and the notice (dispatch.cpp; test only)
@@ -380,6 +379,9 @@ struct HostConfig {
     std::string testCheatActions;
     int testPhotoFrame = -1;    // --test-photo F:FILE: the photo mode key after frame F, then FILE's commands
     std::string testPhotoScript;
+    int testMenuPad = -1;       // --test-menu-pad F:N[:FPS]: the settings menu with the --test-pad controller for
+    int testMenuPadFrames = 0;  // N paused frames after frame F, which --test-pad-input and --window-shot-at count on
+    int testMenuFps = 0;        // ... the menu's frame rate as it sees it (0: the real one)
     int testTextureMenu = -1;   // --test-texture-menu F: the Graphics tab's texture pack section after frame F
     std::vector<std::pair<int, std::string>> windowShotsAt;  // --window-shot-at F:FILE: window pictures
 };

@@ -14,9 +14,9 @@
 // it with the story (story_takes_out). Then a row below it says whose weapons are found (challenge::own_finds,
 // platform/solo_finds.h); A or Left/Right changes it at once, without a question: it is no rule and costs no badge.
 // The bar below says what the run can still earn: a badge per rule
-// on at the ending, or why nothing (a cheat, settings easier than Normal, every rule off), or right after
-// No random battles was switched off that encounter_rate, which counts again, has to go up first
-// (challenge::rate_pending), or after No EXP that EXP has to come down (challenge::exp_pending). An
+// on at the ending, or why nothing (a cheat, easier settings, every rule off), or, while the settings would
+// cost the badges but have not been played with yet (challenge::outlook), what has to change: the encounter
+// rate before the menu closes, the enemies, the EXP or the zenny before the next battle. An
 // Ironman rule that a lost battle ended says "Lost" (challenge::ironman_lost). The bottom band has the
 // button, below it the code the run is shared with (run_code.h; small if it is a long one) and, beside the page
 // indicator, small, the rule for every badge (no cheats, Normal or harder).
@@ -39,6 +39,7 @@
 #include "game/memory.h"
 #include "game/port_text.h"
 #include "platform/challenge.h"
+#include "platform/difficulty.h"
 #include "platform/host.h"
 #include "platform/run_code.h"
 
@@ -119,15 +120,21 @@ const PortText kMarkEasier{{"Settings easier than Normal: no badges.",
                             "Réglages plus faciles que Normal : aucun badge.",
                             "Leichter als Normal eingestellt: keine Abzeichen."},
                            560};
-// (No random battles just switched off, encounter_rate below 100)
+// The settings as they are now would cost the badges (challenge::outlook), the encounter rate as soon as the menu
+// closes, the others with the next battle; %d: the most that keeps them (challenge::Easier's order)
 const PortText kRaiseRate{{"Set Encounters to 100 % now, or no badges.",
                            "Mettez Rencontres à 100 %, sinon aucun badge.",
                            "Zufallskämpfe auf 100 %, sonst keine Abzeichen."},
                           560};
-// (No EXP just switched off, EXP above 100)
-const PortText kLowerExp{{"Set EXP to 100 % now, or no badges.", "Mettez l'EXP à 100 %, sinon aucun badge.",
-                          "EXP auf 100 %, sonst keine Abzeichen."},
-                         560};
+const PortText kRaiseEnemies{{"Set the enemies to 100 % or more, or no badges.",
+                              "Ennemis à 100 % au moins, sinon aucun badge.",
+                              "Gegner ab 100 %, sonst keine Abzeichen."},
+                             560};
+const char* const kLowerExp[3] = {"Set EXP to %d %% at most, or no badges.", "EXP à %d %% au plus, sinon aucun badge.",
+                                  "EXP höchstens %d %%, sonst keine Abzeichen."};
+const char* const kLowerZenny[3] = {"Set zenny to %d %% at most, or no badges.", "Zenny à %d %% au plus, sinon aucun badge.",
+                                    "Zenny höchstens %d %%, sonst keine Abzeichen."};
+constexpr s32 kOutlookW = 560;
 const PortText kCondition{{"Badges only without cheats, on Normal or harder.",
                            "Badges : sans triche, en Normal ou plus difficile.",
                            "Abzeichen nur ohne Cheats und ab Normal."},
@@ -173,7 +180,7 @@ int g_ruleTop = 0, g_badgeTop = 0;  // the first row shown
 bool g_asking = false;
 bool g_badgesView = false;
 u32 g_lastFrame = 0;
-PortLine g_dates[challenge::kBadgeFighters], g_count, g_code, g_finds;
+PortLine g_dates[challenge::kBadgeFighters], g_count, g_code, g_finds, g_lower;
 
 const char* pick(const char* e, const char* f, const char* g) {
     const int l = port_language();
@@ -253,6 +260,27 @@ const PortText* mark_note() {
     return nullptr;
 }
 
+// The ninth bar of the run view.
+void draw_outlook(s16 x, s16 y) {
+    if (const PortText* mark = mark_note()) return disp_port_text(x, y, *mark, 2);
+    if (!challenge::rules()) return disp_port_text(x, y, kAllOff, 7);
+    const challenge::Easier easier = challenge::outlook();
+    if (easier == challenge::Easier::kNo) return disp_port_text(x, y, kOutlook);
+    if (easier == challenge::Easier::kFights) return disp_port_text(x, y, kRaiseEnemies, 2);
+    if (easier == challenge::Easier::kEncounters) return disp_port_text(x, y, kRaiseRate, 2);
+    char line[96];
+    std::snprintf(line, sizeof(line), (easier == challenge::Easier::kExp ? kLowerExp : kLowerZenny)[port_language()],
+                  difficulty::reward_limit(difficulty::percent(difficulty::kEnemyHp),
+                                           difficulty::percent(difficulty::kEnemyDamage)));
+    g_lower.set(line);
+    static bool logged = false;
+    if (const s32 w = codes_width(g_lower.codes, g_lower.count, 24); w > kOutlookW && !logged) {
+        logged = true;
+        log_warn("challenge: \"%s\" is %d pixels wide, its place has %d", line, static_cast<int>(w), static_cast<int>(kOutlookW));
+    }
+    disp_port_line(x, y, g_lower, 2);
+}
+
 void draw_run(u8* w, s16 dx) {
     const u32 pulse = static_cast<u32>(static_cast<s32>(at<s16>(w, 36))) | 0xFF000000u;  // (the game's cursor box)
     if (g_cur < g_ruleTop) g_ruleTop = g_cur;
@@ -284,12 +312,7 @@ void draw_run(u8* w, s16 dx) {
     draw_rail(kRuleBars, g_ruleTop, rows(), dx);
     // what the run can still earn; below the button and the rule for every badge
     draw_bar(kOutlookBar, dx);
-    const s16 x = static_cast<s16>(kNameX + dx);
-    if (const PortText* mark = mark_note()) disp_port_text(x, text_y(kOutlookBar), *mark, 2);
-    else if (!challenge::rules()) disp_port_text(x, text_y(kOutlookBar), kAllOff, 7);
-    else if (challenge::rate_pending()) disp_port_text(x, text_y(kOutlookBar), kRaiseRate, 2);
-    else if (challenge::exp_pending()) disp_port_text(x, text_y(kOutlookBar), kLowerExp, 2);
-    else disp_port_text(x, text_y(kOutlookBar), kOutlook);
+    draw_outlook(static_cast<s16>(kNameX + dx), text_y(kOutlookBar));
     disp_port_text(24, kNoteY, g_asking ? kAsk : finds_row(g_cur) ? kFindsNote : kNote, g_asking ? 1 : 0);
     const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;
     const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kStaysInParty;

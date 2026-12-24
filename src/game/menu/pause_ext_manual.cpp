@@ -461,6 +461,11 @@ const PortText kHelpCustomEasier{{"Set in F1. Easier: no boss achievements.",
                                   "Réglée dans F1. Plus facile : sans succès de boss.",
                                   "In F1 eingestellt. Leichter: keine Boss-Erfolge."},
                                  592};
+// (a challenge run that can still earn badges: challenge::outlook)
+const PortText kHelpLevelBadges{{"Like this the next battle costs the badges.",
+                                 "Avec ces valeurs, un combat coûte les badges.",
+                                 "So kostet der nächste Kampf die Abzeichen."},
+                                592};
 const PortText kHelpNotify{{"A notice when a Mettaur dispatch's time is over.",
                             "Avis quand une mission de Mettaur est terminée.",
                             "Hinweis, wenn eine Mettaur-Entsendung zurück ist."},
@@ -774,6 +779,8 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
         const bool easier = c.achievements && !difficulty::fights_not_easier();
         if (custom) help = easier ? &kHelpCustomEasier : &kHelpCustom;
         else if (easier) help = &kHelpEasier;
+        const challenge::Easier badges = challenge::outlook();
+        if (badges != challenge::Easier::kNo && badges != challenge::Easier::kEncounters) help = &kHelpLevelBadges;
     } else if (cur.step == info_step && c.battleInfo == 2) {
         help = &kHelpInfoFull;
     } else if (cur.step == trigger_step && trigger_get()) {
