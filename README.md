@@ -312,6 +312,30 @@ presentation):
   dimming, opaque screens and effects drawn on characters (shots, sparks,
   the encounter's swirl) stay as they are. The game itself runs as without
   it; screenshots show the dimmed flashes.
+- Action Trigger time (`action_trigger_time` = `off`, `1.5` or `2`; also on
+  the field menu's Extras page More options as "Trigger time"): more time
+  for the timed presses of Action Triggers and Final Strikes. The time bar
+  runs down slower (at 1/1.5 or half its speed) while the game waits for
+  your next press, so slow presses that ran out of time still count. The
+  best possible result stays the original one:
+  - Zero's commands, Cinnamon's stick and the commands of Absolute Zero:
+    the first frames after each press (6, 8 for a turn of the stick, 15 for
+    a command) count in full, so someone who already presses quickly gets
+    the original time. Absolute Zero's two buttons may also be pressed
+    further apart (15 or 20 frames instead of 10).
+  - Massimo's gauge and Axl's buttons end by themselves when they are
+    complete, so their bar is always slower.
+  - Marino's reels have no time limit: they turn slower instead, so each
+    symbol stays in the line longer.
+  - X's Ultimate Armor: the bar is slower while one of the three attacks
+    waits for its button, and each attack can be used at most as often as
+    in the original time; after that the rest of the bar runs out quickly.
+  - Final Strike: the bar is slower while none of the three attacks, and
+    its question gives 4.5 or 6 seconds instead of 3.
+  - X's charge and Spider's cards have no time limit; nothing changes.
+  The boss rush keeps no best times with it on (its results window and the
+  Extras tab say so). Achievements and challenge badges count as before, and
+  auto battle still leaves Action Triggers alone.
 
 Not offered: an automatic page turn for message windows (the game waits for
 A in conversations that lead into choices, battles and events; turning
@@ -653,17 +677,18 @@ they are not in this tab, only on the field menu's Extras page More options:
     slot file shows "Damaged", a missing or unusable picture "No picture".
     The files are `save/quick/slot1.sav` .. `slot10.sav` with
     `slot1.png` .. (see Quick save and autosave below).
-  - **More options**: battle speed, text speed, enemy info, walking speed,
-    random encounters and difficulty, the same settings as in F1 (Gameplay),
-    and the two party options, Fighters (3, 2 or 1 in battle) and Spider
+  - **More options**: battle speed, text speed, enemy info, more time for
+    Action Triggers ("Trigger time", in F1 under Graphics, Accessibility),
+    walking speed, random encounters and difficulty, the same settings as in
+    F1 (Gameplay), and the two party options, Fighters (3, 2 or 1 in battle) and Spider
     (leaves or stays after chapter 6), in a New Game+ also its enemies'
     strength ("NG+ enemies") and its level limit (see New Game+ below), as
     rows of the game's own Options page: Up/Down choose a row (its help
     line is at the bottom), Left/Right change it. A change applies at once
     and is saved to `settings.ini` when the page is left. With a custom
     difficulty its four values are shown below in grey: they are set in
-    F1 (the page then has more rows than fit and scrolls; the top right
-    shows which ones, "1-9/11"). Easier than Normal (enemy life energy or damage below 100 %), the
+    F1. The page has more rows than fit and scrolls; the top right shows
+    which ones ("1-9/10"). Easier than Normal (enemy life energy or damage below 100 %), the
     difficulty's help line says that no boss achievements unlock; the
     encounters' help line says that a challenge run earns no badges below
     100 %. A row that a rule of the challenge run fixes (Fighters: Solo
@@ -1270,7 +1295,8 @@ battle; the two battles against the last enemy are two).
   best times per boss and per run length are kept in `save/bossrush.json`,
   only for runs fought entirely with the original enemy life energy and
   damage (`difficulty=normal`, or `custom` with `enemy_hp` and
-  `enemy_damage` at 100; EXP and zenny do not matter) and without cheats.
+  `enemy_damage` at 100; EXP and zenny do not matter), without cheats and
+  without more time for Action Triggers (`action_trigger_time`).
   A run with easier fights (either value below 100) or with a cheat on
   also counts for no achievement. At another difficulty, or with a cheat
   on, the Extras tab says so and the results window marks the run.
@@ -2156,6 +2182,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-randomizer-shop F[:KIND]` | test switch: after frame F a shop of KIND (0 items, 1 weapons, 2 sub weapons: the weapon shop, whose second list they are, 3 Force Metals) opens over the field with the chapter's stock, which is logged with its prices |
 | `--test-randomizer-ui F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab's randomizer section: the Standard preset, Chaos, custom options, their flags copied and pasted back in lower case with spaces, a mistyped code and the spoiler view of the game in play, each logged (`randomizer: test: ui:`) with its window picture (`randomizer_standard.png`, `randomizer_chaos.png`, `randomizer_custom.png`, `randomizer_pasted.png`, `randomizer_mistyped.png`, `randomizer_spoiler.png`), then it closes; the clipboard of an automated run is the program's own, never the system's |
 | `--color-filter NAME`, `--color-filter-strength N`, `--menu-scale N`, `--reduce-flashing` | test switches: `color_filter`, `color_filter_strength`, `menu_scale`, `reduce_flashing=1` for this run, also in automated runs (with `--reduce-flashing`, `mmxcm.log` names each full-screen flash it dims: `accessibility:`) |
+| `--action-trigger-time X` | test switch: `action_trigger_time` (`off`, `1.5`, `2`) for this run, also in automated runs |
 | `--test-accessibility F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its Accessibility section: window pictures `accessibility_menu.png` and `accessibility_graphics_top.png` (the tab's top), then it closes |
 | `--test-dispatch F` | as `--test-settings`; a test fixture for the Mettaur dispatch timers (test only: it writes the game's dispatch state, which no played run does): at the first frame from F on where a game runs, a window picture of the Game tab with the game's own state (`dispatch_before.png`), then destinations 0..5 get every state the Game tab shows (away with 15 s left, away with 27:50 left, back with results waiting, available, explored, time over) with units, from the play time of that frame. Window pictures of the Game tab 2 frames later (`dispatch_away.png`), 602 frames later (`dispatch_away_later.png`, 10 s less), of the notice when the first time runs out 900 frames after the fixture (`dispatch_notice.png`) and 1000 frames after it (`dispatch_back.png`, then the names in the game's language: `dispatch_game_language.png`); `mmxcm.log` names each state with its time left (`dispatch: test:`). With a quick save: `--input work/in_qs_title.txt --test-quickload 850 --test-dispatch 1000`. With `--pause-extras` and an `--input` script that opens the field menu's Extras page before F (Y, Up, A), that page shows the same states (`--shot-every`), and the Game tab's pictures show it behind the settings menu |
 | `--test-lexicon F` | as `--test-settings`; the enemy lexicon is written to `save/lexicon.json` in an automated run, battles of the debug menus count, and `mmxcm.log` names each enemy met and defeated (`lexicon:`); after frame F the settings menu opens at the Extras tab's lexicon: window pictures `lexicon_list.png` (the first enemy met selected), `lexicon_details.png` (its details), `lexicon_most_met.png` (ordered by most met) and `lexicon_search.png` (a search for "Preon"), then it closes |

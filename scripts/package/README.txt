@@ -113,9 +113,13 @@ closes it and saves the changes in settings.ini.
   pack), the console's display filter, HD texture packs and texture dumping
   (below). Accessibility: a colour vision filter for protanopia,
   deuteranopia or tritanopia with its strength (the picture in the
-  window), the size of the menu and its text (100 to 200 %), and reduced
+  window), the size of the menu and its text (100 to 200 %), reduced
   flashing (the game's full-screen flashes brighten the picture only
-  slowly, so sudden flashes stay dim).
+  slowly, so sudden flashes stay dim), and more time for the timed presses
+  of Action Triggers and Final Strikes (1.5x or 2x: the time bar runs down
+  slower while the game waits for your next press, and Marino's reels turn
+  slower; the best possible result stays the original one, and the boss
+  rush keeps no best times with it on).
   Audio: volume, the volumes of music, sound effects, voices and movies,
   mute in the background, mute during fast-forward, replacement music
   (below).
@@ -189,7 +193,7 @@ Settings menu, Gameplay, Difficulty (the defaults are the original game):
   appear (a battle under way keeps it), damage changes from the next hit,
   EXP and zenny on the next results screen, as shown and as credited.
 - The boss rush keeps best times only with enemy life energy and damage at
-  100 % (Normal).
+  100 % (Normal) and without more time for Action Triggers.
 
 Game Boy Advance treasure radar
 -------------------------------
@@ -489,8 +493,9 @@ shown opens again. The pages, in the book's order:
   A: yes, B: no). Saving and loading follow the rules of F5 and F9: where
   those are refused the page buzzes and says why. Files:
   save\quick\slot1.sav .. slot10.sav with a .png each.
-- More options: battle speed, text speed, enemy info, walking speed, random
-  encounters and difficulty (the same settings as in F1), the number of
+- More options: battle speed, text speed, enemy info, more time for Action
+  Triggers ("Trigger time"), walking speed, random encounters and
+  difficulty (the same settings as in F1), the number of
   fighters and Spider after chapter 6 (only here), in a New Game+ also its
   enemies and level limit, in the look of the game's Options page: Up/Down
   choose, Left/Right change; saved to settings.ini when you leave the page. A
