@@ -300,7 +300,7 @@ Achievements, statistics and boss rush
 While you play, the port counts what happens (time per chapter, battles,
 enemies and bosses defeated, Action Triggers, Hyper Modes, Final Strikes,
 levels, zenny, the GBA radar's hidden treasures, Force Metals obtained and
-made...) and unlocks 58 achievements; a small notice shows when one unlocks. It only watches the
+made...) and unlocks 63 achievements; a small notice shows when one unlocks. It only watches the
 game, never changes it, and keeps everything on this PC in
 save\achievements.json. Settings menu, Extras: the list (hidden ones stay
 masked until they unlock, boss names show once you beat the boss), the
@@ -323,7 +323,8 @@ cleared, with a timer per boss, a results window and best times
 never touches the memory card, the quick saves or your story; afterwards the
 title screen comes back. With easier fights than Normal (enemy life energy
 or damage below 100 %) a story boss without damage or in less than 90
-seconds and the boss rush unlock no achievements.
+seconds, the boss rush and the last enemy of a New Game+ with stronger
+enemies unlock no achievements.
 New Game+ (Extras, from the title screen) starts a new game with the levels,
 equipment, Action Trigger levels, items, Force Metals, sub tanks and zenny
 of a cleared game: a memory card save made after the ending (the game's
@@ -468,8 +469,8 @@ for the rest of the run (it shows "Switched off" from then on), but a rule
 can never be switched on later. Hints and markers, Challenges: OFF (or
 challenge_select=off) starts New Game at once, as in the original.
 Badges: clearing the game (after the ending and the staff roll) earns a
-badge for every rule still on, and one more for three or more rules at
-once. A run in which a cheat was on or the settings were easier than
+badge for every rule still on, one more for three or more rules at once,
+and with Solo battles one for the character you chose. A run in which a cheat was on or the settings were easier than
 Normal at any time earns none (easier: enemy life energy or damage below
 100 %, EXP or zenny above 100 %, or random encounters below 100 %); so
 does a New Game+ from a save made with a cheat. With the rule No random
@@ -479,7 +480,11 @@ that rule off with random encounters below 100 %, set them to 100 % before
 you close the menu. A boss rush has no rules.
 Badges stay for good, with their date
 (save\challenges\badges.json); the Extras page shows them (X switches
-between the run's rules and the badges). Discord shows "Challenge (N
+between the run's rules and the badges). Versions up to 0.4.0 do not know
+Ironman, No EXP and the badges of the characters: a run loaded there goes on
+without the two rules, and what such a version writes to the two files no
+longer has them (nor its achievements.json the new achievements): play an
+older version in a folder of its own. Discord shows "Challenge (N
 rules)" while such a run is played.
 
 Extras in the field menu
@@ -531,7 +536,8 @@ shown opens again. The pages, in the book's order:
 - Challenges: in a challenge run each rule ON, OFF, Switched off or Lost and
   what the run can still earn; A asks "Switch it off for this run?" (A
   yes, X no); X shows the badges (earned with their date, the others
-  grey). Outside a run only the badges and how to start one.
+  grey; the last bar has the seven characters of Solo battles, Up/Down
+  scroll). Outside a run only the badges and how to start one.
 - Checklist: every treasure chest and hidden item (Treasure Radar), per
   place and area with opened / total and the totals for the whole game.
   Places you have not been to yet share one "???" row, areas you have not
@@ -551,7 +557,7 @@ shown opens again. The pages, in the book's order:
   the sets it was made with.
 - Statistics: time played, battles, enemies and bosses defeated, Action
   Triggers, zenny earned and spent, Force Metals found, distance walked.
-- Chapters and records: time per chapter, achievements unlocked (of 58),
+- Chapters and records: time per chapter, achievements unlocked (of 63),
   the fastest boss victory, games cleared.
 - Dispatched units: the Mettaur dispatch (below), from chapter 4 on; X calls
   the units back at once.
@@ -570,7 +576,7 @@ shown opens again. The pages, in the book's order:
   it (before that its name, counts and "???"). Up/Down there step through
   the enemies met, B goes back to the list. At the bottom: met and
   defeated of all 115.
-- Achievements: the 58 achievements (Extras tab in F1) in English, French
+- Achievements: the 63 achievements (Extras tab in F1) in English, French
   or German: the date once unlocked, otherwise "Locked" or the count so
   far ("9 / 100"); the description of the one under the cursor below the
   list. Boss names and hidden achievements show only once unlocked.

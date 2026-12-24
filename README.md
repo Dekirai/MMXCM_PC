@@ -729,8 +729,10 @@ they are not in this tab, only on the field menu's Extras page More options:
     choose (the list scrolls); A on a rule that is on asks "Switch it off for this run?" (A
     yes, X or another button no); a rule that is off only gives the
     buzzer, it never comes back on. X shows the badges instead (and back):
-    the nine badges, each light yellow with the date it was earned or grey
-    with "Not earned". Outside a challenge run the page shows the badges
+    one bar per rule and one for three or more rules at once, light yellow
+    with the date it was earned or grey with "Not earned", and at the end
+    (Up/Down scroll) one with the seven characters of Solo battles, each
+    name green once their badge is earned. Outside a challenge run the page shows the badges
     only, the count earned, and how to start a run (New Game, or first
     Challenges on in Hints and markers).
   - **Checklist**: every treasure chest and hidden item of the game (the
@@ -771,7 +773,7 @@ they are not in this tab, only on the field menu's Extras page More options:
     defeated, Action Triggers, zenny earned / spent, Force Metals found and
     distance walked, as counted for the achievements (Extras tab).
   - **Chapters and records**: the time played in each chapter, the
-    achievements unlocked (of 58), the fastest boss victory and the games
+    achievements unlocked (of 63), the fastest boss victory and the games
     cleared.
   - **Dispatched units**: the Mettaur dispatch (see Mettaur dispatch timers
     below), X calls the units on their way back at once; before chapter 4 the
@@ -803,7 +805,7 @@ they are not in this tab, only on the field menu's Extras page More options:
     the details Up/Down step through the enemies met and B goes back to
     the list. The bottom line counts the enemies met and defeated of all
     115 (or says that nothing is counted: `achievements=0`).
-  - **Achievements**: the 58 achievements of the F1 Extras tab with our
+  - **Achievements**: the 63 achievements of the F1 Extras tab with our
     own English, French and German names and descriptions: light yellow
     with the date once unlocked, otherwise "Locked" or the count so far
     where the F1 list has a progress bar ("9 / 100", "0:37:04 / 1:00:00").
@@ -1111,13 +1113,16 @@ temporary file, so it is never half written).
   Metals obtained and made at the Force Metal Generator with the Force
   Metal Energy spent there (the best save so far), the largest party and
   the distance walked in the field.
-- 58 achievements with this port's own names: every chapter cleared, every
+- 63 achievements with this port's own names: every chapter cleared, every
   story boss, battle, party, level and zenny milestones, firsts of Action
   Triggers, Hyper Mode, Final Strike and DNA change, a story boss without
   damage and one in less than 90 seconds, the radar's treasures, Force
   Metals (1, 25 and 50 kinds obtained; 1, 10 and 30 kinds made at the
   generator; every open Force Metal slot of a party of three or more
-  filled), play time, the boss rush, and a few hidden ones. The Force Metal
+  filled), play time, the boss rush, New Game+ (the second and the fifth
+  playthrough finished, the last enemy of the story defeated with stronger
+  enemies on, a character at level 150), the Solo battles badges of all
+  seven characters, and a few hidden ones. The Force Metal
   ones read the save's own records (the game's Data library), so a save
   that already has them counts at once. The bosses' names come from
   the game's own enemy names at run time; a locked boss achievement only
@@ -1132,7 +1137,8 @@ temporary file, so it is never half written).
   story statistics; the boss rush has its own achievements and times.
 - Every difficulty counts for the story's achievements, but the feats (a
   story boss without damage or in less than 90 seconds) and the boss rush
-  achievements need fights at least as hard as the original ones (enemy
+  achievements, and the one for the last enemy of a New Game+ with stronger
+  enemies, need fights at least as hard as the original ones (enemy
   life energy and damage at 100 % or more: `normal`, `hard`, or `custom`
   with `enemy_hp` and `enemy_damage` of 100 or more). With a cheat on
   nothing unlocks (see Cheats).
@@ -1753,7 +1759,8 @@ minute of the new game and fights every battle of the playthrough alone:
   shows them; other games are not touched. With the randomizer the additions
   come on top of the shuffled shops, and power and price change in proportion
   to the randomized values.
-- The badge is the one of Solo battles, whoever fights. The Extras page
+- Clearing the game earns the badge of Solo battles, whoever fights, and
+  beside it one for the character: seven in all. The Extras page
   Challenges shows the fighter's name. Switched off there, the fighters are
   the setting's again and the shops hold the original stock (the weapons
   keep this run's power and price), and the character stays as an ordinary
@@ -1817,7 +1824,8 @@ one nor one switched off.
 Badges: clearing the game (the final chapter's clear after the ending and
 the staff roll) earns a badge for each rule still on (so on from the first
 minute: a rule can only be switched off), and one more, "Three or more
-rules at once", when three or more were on. A run earns none if a cheat
+rules at once", when three or more were on; Solo battles with a chosen
+character earns that character's badge as well. A run earns none if a cheat
 was on or used, or the settings were easier than Normal, at any time of
 it, also before a save that was loaded (the save's record keeps the mark).
 Easier than Normal: enemy life energy or damage below 100 % (as for the

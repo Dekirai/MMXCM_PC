@@ -28,7 +28,7 @@
 // takes them out and fights every battle (party_options.h). The choice is a sixth field of the save
 // record, the character id + 1; a record without it (the first of the formation, every record of
 // v0.3.0 and older) has five as before, and those versions ignore the sixth. The Solo battles badge is
-// the same for all of them. What the weapon shops
+// the same for all of them; a chosen character earns one of their own beside it. What the weapon shops
 // hold for a chosen character: platform/solo_shop.h.
 //
 // Ironman: the first battle lost ends the rule (battle_lost, from the game's own defeat,
@@ -45,7 +45,8 @@
 //
 // Badges: one per rule, earned when the game is cleared (s_result counts the clear after the ending
 // and the staff roll) by a run that still has that rule on (a rule can only ever be switched off, so
-// it was on from the start), and one for a clear with three or more rules on. A run in which a cheat
+// it was on from the start), one for a clear with three or more rules on and one per chosen character of
+// Solo battles. A run in which a cheat
 // was on or used, or the settings were easier than Normal at any time, earns none: frame() marks the
 // run (its records keep the mark, a fifth hex field). Easier than Normal: enemy life energy or damage
 // below 100 (difficulty::fights_not_easier, the rule of the boss achievements), EXP or zenny above
@@ -56,7 +57,8 @@
 // was made in a game with a cheat (the achievements' save/cheat_saves.txt) is marked from its start.
 // A boss rush has no rules (boss_rush_started; its way back to the title loads no game). Earned
 // badges are global, with their date, in save/challenges/badges.json (written through a temporary
-// file; a file that cannot be read is kept as badges.json.bad).
+// file; a file that cannot be read is kept as badges.json.bad). v0.4.0 and older ignore the badges they
+// do not know and drop them when one is earned there.
 #pragma once
 
 #include "common/types.h"
@@ -118,13 +120,16 @@ u32 marks();
 // Marks the game in play if it has rules (`why` for the log).
 void mark(Mark m, const char* why);
 
-// The badges: kRules (one per rule, in Rule order), then the clear with three or more rules on.
+// The badges: kRules (one per rule, in Rule order), the clear with three or more rules on, then one per
+// character who fought a whole run alone (Solo battles with that chosen character).
 constexpr int kBadgeThreeRules = kRules;
-constexpr int kBadges = kRules + 1;
+constexpr int kBadgeFighters = kBadgeThreeRules + 1;
+constexpr int kBadges = kBadgeFighters + kFighters;
 constexpr int kThreeRules = 3;
 // When badge `b` was earned ("2026-12-09 19:40"), empty: not earned.
 std::string badge_date(int b);
 int badges_earned();
+int fighter_badges_earned();  // of the seven characters
 
 // ---- hooks
 void frame();                   // host_frame: a cheat or easier fights mark the run

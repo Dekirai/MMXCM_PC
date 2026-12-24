@@ -19,7 +19,8 @@
 // beside the page indicator, the rule for every badge (no cheats, Normal or harder).
 //
 // Badges: one bar per badge (the rules, then three or more rules at once): its name, light yellow
-// with the date it was earned (green) or grey with "Not earned". The bottom band explains them (in a
+// with the date it was earned (green) or grey with "Not earned". The last bar has the seven marks of the
+// characters who fought a whole run alone: each name green once earned, grey before. The bottom band explains them (in a
 // run that cannot earn any it says why), or outside a run says how to start one (New Game, or first the
 // setting on Hints and markers); its small line has the rule for every badge.
 //
@@ -53,11 +54,11 @@ constexpr int kBars = 9;
 static_assert(kBarY + kBarStep * (kBars - 1) + 32 < kNoteY, "the page's bars reach its bottom band");
 constexpr int kOutlookBar = kBars - 1;  // (the run view: below the rules)
 constexpr int kRuleBars = kBars - 1;
-constexpr int kBadgeRows = challenge::kBadges;
+constexpr int kBadgeRows = challenge::kBadgeFighters + 1;  // (the characters' marks share the last one)
 constexpr s16 kRailX = 616, kRailW = 4;
 
 const PortText kTitle{{"Challenges", "Défis", "Challenges"}, 500};
-const PortText kNames[challenge::kBadges] = {
+const PortText kNames[challenge::kBadgeFighters] = {
     {{"No items in battle", "Aucun objet en combat", "Keine Objekte im Kampf"}, 330},
     {{"No Sub Tanks", "Aucun Tank 2", "Kein Sub-Tank"}, 330},
     {{"No Hyper Mode", "Pas de Mode Hyper", "Kein Hypermodus"}, 330},
@@ -73,6 +74,7 @@ const PortText kNames[challenge::kBadges] = {
 const PortText kOn{{"ON", "ACTIVÉ", "AN"}, 220}, kOff{{"OFF", "DÉSACTIVÉ", "AUS"}, 220};
 const PortText kBroken{{"Switched off", "Retiré", "Abgeschaltet"}, 220};
 const PortText kLost{{"Lost", "Perdu", "Verloren"}, 220};  // (Ironman)
+const PortText kSoloMarks{{"Solo:", "Solo :", "Solo:"}, 80};  // (the bar of the characters' marks)
 // Solo battles: who fights (the names are the same in every language; the width is the Challenges window's)
 const PortText kFirstFights{{"First in party", "Le premier", "Erster im Team"}, 200};
 const PortText kFighterNames[challenge::kFighters] = {
@@ -133,6 +135,10 @@ const PortText kMayLeave{{"The fighter may leave the party later.", "Le combatta
 const PortText kExplain{{"A badge for each rule kept on until the ending.", "Un badge par règle gardée jusqu'à la fin.",
                          "Ein Abzeichen je Regel, die bis zum Ende gilt."},
                         592};
+// (with the characters' bar on screen)
+const PortText kExplainMarks{{"Solo: one more for each character you chose.", "Solo : un de plus par personnage choisi.",
+                              "Solo: eines mehr für jede gewählte Figur."},
+                             592};
 const PortText kHowTo{{"New Game: choose rules, keep them to the end.",
                        "Nouvelle partie : prenez des règles, gardez-les.",
                        "Neues Spiel: Regeln wählen und durchhalten."},
@@ -146,7 +152,7 @@ int g_ruleTop = 0, g_badgeTop = 0;  // the first row shown
 bool g_asking = false;
 bool g_badgesView = false;
 u32 g_lastFrame = 0;
-PortLine g_dates[challenge::kBadges], g_count;
+PortLine g_dates[challenge::kBadgeFighters], g_count;
 
 s16 bar_y(int row) { return static_cast<s16>(kBarY + kBarStep * row); }
 s16 text_y(int row) { return static_cast<s16>(bar_y(row) + kTextDy); }
@@ -243,12 +249,31 @@ void draw_run(u8* w, s16 dx) {
     disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
 }
 
+// The bar of the characters who fought a whole run alone, from X to Axl.
+void draw_marks(s16 x, s16 y) {
+    constexpr int kLabelW = 88;  // (the names spread over the rest of the bar)
+    s32 names = 0;
+    for (const PortText& name : kFighterNames) names += port_text_width(name, 16);
+    const s32 gap = (kRight - kNameX - kLabelW - names) / (challenge::kFighters - 1);
+    disp_port_text(x, y, kSoloMarks, challenge::fighter_badges_earned() ? 1 : 7);
+    s32 at = x + kLabelW;
+    for (int f = 0; f < challenge::kFighters; ++f) {
+        const bool earned = !challenge::badge_date(challenge::kBadgeFighters + f).empty();
+        disp_port_text(static_cast<s16>(at), static_cast<s16>(y + 5), kFighterNames[f], earned ? 5 : 7, 4, 16);
+        at += port_text_width(kFighterNames[f], 16) + gap;
+    }
+}
+
 void draw_badges(s16 dx) {
     const s16 x = static_cast<s16>(kNameX + dx);
     for (int bar = 0; bar < kBars; ++bar) {
         const int b = g_badgeTop + bar;
         const s16 ty = text_y(bar);
         draw_bar(bar, dx);
+        if (b == challenge::kBadgeFighters) {
+            draw_marks(x, ty);
+            continue;
+        }
         const std::string date = challenge::badge_date(b);
         disp_port_text(x, ty, kNames[b], date.empty() ? 7 : 1);
         if (date.empty()) {
@@ -262,6 +287,7 @@ void draw_badges(s16 dx) {
     const bool run = challenge::active();
     const PortText* mark = run ? mark_note() : nullptr;
     if (mark) disp_port_text(24, kNoteY, *mark, 2);
+    else if (g_badgeTop == kBadgeRows - kBars) disp_port_text(24, kNoteY, kExplainMarks);
     else disp_port_text(24, kNoteY, run ? kExplain : host_config().challengeSelect ? kHowTo : kHowToOff);
     disp_port_text(24, kSmallNoteY, kCondition, 7, 4, 16);
     if (run) {

@@ -6,11 +6,13 @@
 
 #include "common/log.h"
 #include "game/game.h"
+#include "platform/achievements.h"
 #include "platform/bossrush.h"
 #include "platform/cheats.h"
 #include "platform/difficulty.h"
 #include "platform/host.h"
 #include "platform/mini_json.h"
+#include "platform/new_game_plus.h"
 #include "platform/solo_shop.h"
 
 #include <algorithm>
@@ -39,6 +41,8 @@ constexpr const char* kNames[kRules] = {"no-battle-items", "no-sub-tanks",    "n
 
 constexpr const char* kFighterNames[kFighters] = {"x", "zero", "spider", "massimo", "marino", "cinnamon", "axl"};
 constexpr const char* kThreeRulesId = "three-rules";  // (the badge of kBadgeThreeRules in badges.json)
+constexpr const char* kFighterBadgeIds[kFighters] = {"solo-x",      "solo-zero",     "solo-spider", "solo-massimo",
+                                                     "solo-marino", "solo-cinnamon", "solo-axl"};
 constexpr u32 kAllMarks = kMarkCheat | kMarkEasier;
 
 u32 g_rules = 0, g_broken = 0;  // the game in play
@@ -201,7 +205,9 @@ bool g_badgesRead = false;
 
 fs::path badges_path() { return host_save_dir() / "challenges" / "badges.json"; }
 
-const char* badge_id(int b) { return b == kBadgeThreeRules ? kThreeRulesId : kNames[b]; }
+const char* badge_id(int b) {
+    return b >= kBadgeFighters ? kFighterBadgeIds[b - kBadgeFighters] : b == kBadgeThreeRules ? kThreeRulesId : kNames[b];
+}
 
 // A date as the file keeps it: "2026-12-09 19:40" (anything else from a hand-edited file is dropped).
 bool valid_date(const std::string& s) {
@@ -287,6 +293,13 @@ int badges_earned() {
     return n;
 }
 
+int fighter_badges_earned() {
+    read_badges();
+    int n = 0;
+    for (int i = 0; i < kFighters; ++i) n += !g_badges[kBadgeFighters + i].empty();
+    return n;
+}
+
 int battle_fighters() { return blocks(kSoloBattles) ? 1 : host_config().battleFighters; }
 int solo_fighter() { return blocks(kSoloBattles) ? chosen_fighter() : -1; }
 int chosen_fighter() {
@@ -313,6 +326,7 @@ void mark(Mark m, const char* why) {
 }
 
 void game_cleared() {
+    achievements::story_cleared(ngplus::current_cycle());
     g_ratePending = false;
     frame();  // (this frame's state counts too)
     const u32 r = rules();
@@ -336,6 +350,7 @@ void game_cleared() {
     for (int i = 0; i < kRules; ++i)
         if ((r >> i) & 1u) earn(i);
     if (std::popcount(r) >= kThreeRules) earn(kBadgeThreeRules);
+    if (const int f = solo_fighter(); f >= 0) earn(kBadgeFighters + f);
     if (earned.empty()) {
         log_info("challenge: the game is cleared with the rules %s: their badges were earned before", text(r).c_str());
         return;

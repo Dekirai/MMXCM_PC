@@ -60,6 +60,10 @@ void boss_rush_progress(const RushResult& r);
 // boss only then (or once a rush or the chosen save got there).
 bool story_boss_seen(int battle, int chapter);
 
+// The ending of a New Game+ (challenge::game_cleared, before s_result counts the clear): which
+// playthrough it was (ngplus::current_cycle, 2 or more; 0 for a first one).
+void story_cleared(int cycle);
+
 // The cheat lock: a cheat is on, or was on or used in the game played (also in the game that made
 // the save it was loaded from). Nothing unlocks and the statistics do not count meanwhile.
 bool game_cheated();
@@ -106,7 +110,7 @@ struct Info {
     bool hidden = false;               // its title and description show only once unlocked
     bool progress = false;             // while locked: value of target (F1 shows a progress bar)
     bool hours = false;                // value and target are hours of play
-    bool easierBlocks = false;         // fights easier than Normal never unlock it (flawless / fast boss, boss rush)
+    bool easierBlocks = false;         // fights easier than Normal never unlock it (flawless / fast boss, boss rush, stronger enemies)
     std::string unlocked;              // when it unlocked ("2026-11-27 14:03"), empty: locked
     double value = 0, target = 1;
 };

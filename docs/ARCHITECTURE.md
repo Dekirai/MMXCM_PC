@@ -1688,6 +1688,20 @@ now), the kinds made and the energy spent every half second, and whether
 every member of a party of three or more has each open slot filled; the
 statistics keep the best save's numbers.
 
+New Game+: `challenge::game_cleared` (the clear after the ending, before
+`s_result` counts it) hands `achievements::story_cleared` the playthrough's
+number (`ngplus::current_cycle()`: 2 for the first New Game+, 0 in a first
+game); the highest one is kept as `playthrough_best` (`ngplus_2`,
+`ngplus_5`). `new_game_plus_stronger_enemies` is set when event battle 105,
+the last enemy of the story, is won while `ngplus_enemies::mode()` is on and
+the fights are not easier than Normal (`ngplus_strong`). `level_150` uses the
+highest level seen, `solo_seven` counts the characters' badges
+(`challenge::fighter_badges_earned`). v0.4.0 and older read and write only
+the ids and counters they know: they show their 58, and the first write
+there drops the five new ones and the two counters; back in this version the
+badges and a level 150 in a loaded save count again at once, the clears do
+not.
+
 `platform/bossrush.cpp` starts from the title like a quick load: the
 Extras tab's button asks for it, the `title_task` hook (modes 1 and 3)
 copies the master work area (to restore later), applies the master work
@@ -2651,7 +2665,7 @@ the lines it writes have no sixth field. v0.4.0 masks the rules with FF and
 reads six fields (checked with the published build): a run loaded there goes
 on with the rules it knows, and the first save it records rewrites every line
 without bits 8 and 9, the id and the flag; back in this version such a run
-has no Ironman and no No EXP. Its `badges.json` reader ignores the two ids
+has no Ironman and no No EXP. Its `badges.json` reader ignores the nine ids
 it does not know, its next earned badge writes the file without them. At the
 defaults nothing is written. `--test-challenge HEX[:ID]` gives every game of a
 run those rules (the debug boots too), and Solo battles the fighter ID,
@@ -2661,9 +2675,11 @@ Badges (`challenge::game_cleared`, called by `s_result` in `gamemain.cpp`
 right before its chapter-10 branch counts the clear in `g_word21BC`: the
 ending movie, the staff roll, the epilogue and demo 104 are over): a badge
 per rule of `challenge::rules()` (on now, so on since the start: rules are
-only ever switched off), and `three-rules` when three or more are on, nine
-in all (`kBadges`; the page's order is the rules' bits, then `three-rules`,
-the file goes by id).
+only ever switched off), `three-rules` when three or more are on, and one for
+the chosen fighter of Solo battles (`solo-x`, `solo-zero`, `solo-spider`,
+`solo-massimo`, `solo-marino`, `solo-cinnamon`, `solo-axl`) beside
+`solo-battles`: 18 in all (`kBadges`; the order is the rules' bits, then
+`three-rules`, then the characters; the file goes by id).
 `challenge::frame()` (from `host_frame`, after `difficulty::test_frame`)
 marks a run with rules on: `kMarkCheat` while `cheats::active()` (a toggle
 on, or a one-shot cheat used in the last frames: the input of the
@@ -2691,7 +2707,7 @@ from the record by `loaded`, written into each record as its fifth field),
 so a save made after a cheat carries it, and a save made before it does not.
 `save/challenges/badges.json` (`mini_json`, through a temporary file)
 holds `{"version": 1, "badges": {"<id>": "YYYY-MM-DD HH:MM"}}` with the ids
-of `text()` plus `three-rules`; it is read on first use (the page, a clear),
+of `text()` plus `three-rules` and the characters'; it is read on first use (the page, a clear),
 a file that does not parse is renamed `badges.json.bad` (a warning) and the
 badges start over, an entry that is no date of that form counts as not
 earned (a warning), unknown keys are ignored. It is written only when a
@@ -2714,7 +2730,10 @@ cursor; an Ironman rule ended by a defeat says Lost. The ninth bar says what the
 (or, orange, the mark that keeps it from badges, or that Encounters has to
 go up first; grey: every rule off). The badges view lists the rules' badges and `three-rules`
 (light yellow name and the date in the game language's form, green, or a
-grey name and "Not earned"); the bottom band explains them or, outside a run,
+grey name and "Not earned") and, in its last row, the seven characters in the
+16 px font, each green once its badge is earned; Up/Down scroll its twelve
+rows. A rail at the right edge (x 616, `disp_panel`) shows the part of the
+list on screen. The bottom band explains them or, outside a run,
 how to start one (`challenge_select` on: New Game; off: the setting first),
 or in a marked run why it earns none. Both views have nine bars 34 pixels
 apart, the most that fit (as on More options), and small (16 px) at the
@@ -2786,6 +2805,31 @@ during the run the other rule's badge at 100 %, none at 50 %, and again when
 the row is raised to 100 % before the menu closes; v0.2.0's records and
 badges, a boss rush from such a save (no rules, both fight), loading saves
 with and without rules in turn.
+
+Checked 2026-12 (hidden runs, new games and saves made for the test):
+Ironman in a new game with No Sub Tanks: three saves of the run, the party
+falls in a random battle, the log names the records that lose the rule, Retry
+is grey, refuses A and shows the two lines (English, French, German); the
+older save loads without Ironman and with No Sub Tanks; a save made after the
+loss keeps the flag; the published v0.4.0 loads the lost run with its other
+rule and its next save writes five-field records. Event battle 88 lost: the
+story goes on, nothing is lost. No EXP: "the battle's EXP 4 -> 0", the results
+screen's own line in the three languages, level and EXP stay; switched off on
+the page together with a chosen Solo fighter, whose shop had the original
+stock right after. The windows of New Game and New Game+ and every row of the
+page in the three languages (no text needs more room than it has). Shops:
+Spider in chapters 2, 6 and 10 (list, price, power and description on the Buy
+page; the Ace of Clubs bought for 11,000, and traded in for his King of Clubs
+at 10,300; the same after a save and a load), first of the party and no rule:
+the original stock; a randomized save: the additions behind the shuffled
+stock with prices in proportion, the original places back once the rule is
+off, `--randomizer-tables` of two codes byte for byte as with v0.4.0. The
+clear of the game in a second playthrough with Solo battles (Axl), Ironman and
+No EXP: the four badges and, as the other six characters were there,
+`solo_seven` and `ngplus_2`; in a fifth one `ngplus_5`; with a cheat nothing.
+Event battle 105 won in a New Game+: `ngplus_strong` only with stronger
+enemies on and not at Easy; a save with a level 150 unlocks `level_150`. Not
+played: a whole run with any of these.
 
 ## Game tab: Mettaur dispatch timers
 
@@ -3191,13 +3235,13 @@ bar (chapters 1..5 left, the value right-aligned at x 300; 6..10 from x
 language's thousands separator (1,234 / 1 234 / 1.234). The bottom line
 says when nothing is counted (`achievements=0`, or the cheat lock).
 
-**Achievements** (`menu/pause_ext_achievements_manual.cpp`) lists the 58
+**Achievements** (`menu/pause_ext_achievements_manual.cpp`) lists the 63
 achievements of `achievements.cpp` in the F1 list's order through
 `achievements::count()` / `info(i)` (read only: id, the English title and
 descriptions, the battle whose boss a description names, hidden, whether
 F1 shows a progress bar and its value and target from `measure`, whether
 easier fights keep it locked: the flawless and fast boss feats and the
-boss rush ones, and the unlock date). French and German titles and
+boss rush ones and `ngplus_strong`, and the unlock date). French and German titles and
 descriptions are the page's own (`kTexts`, by id; an id missing there shows
 English). It tells what the F1 list tells: a locked boss achievement says
 "the boss of chapter 2" (`locked`), an unlocked one names the boss with
@@ -3214,10 +3258,10 @@ the Options page's choice box; bars 6..7 the cursor's description,
 wrapped word by word at 24 px (and at most a `PortLine`'s 64 codes per
 line), in the 16 px font when two lines are not enough. Up/Down (pad
 `repeat`, wrapping), Left/Right jump 6, X cycles the filter (all,
-unlocked, locked) shown with the place in the top band ("{X}: All 3/58",
+unlocked, locked) shown with the place in the top band ("{X}: All 3/63",
 right-aligned at x 512). The bottom line says why nothing unlocks
 (`achievements=0`, the cheat lock), else that the orange ones stay locked
-at an easier difficulty, else "Unlocked: 7 of 58 (12 %)". The first draw
+at an easier difficulty, else "Unlocked: 7 of 63 (11 %)". The first draw
 in a language measures every title (against the widest state) and every
 description (locked and unlocked, with the boss's name) and logs the
 result (`achievements page:`; in English, French and German every title

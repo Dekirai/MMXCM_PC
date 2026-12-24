@@ -32,6 +32,7 @@
 #include "game/pickups.h"
 #include "game/subsystems.h"
 #include "platform/bossrush.h"
+#include "platform/challenge.h"
 #include "platform/cheats.h"
 #include "platform/difficulty.h"
 #include "platform/discord_presence.h"
@@ -39,6 +40,7 @@
 #include "platform/level_limit.h"
 #include "platform/menu_ui.h"
 #include "platform/mini_json.h"
+#include "platform/ngplus_enemies.h"
 #include "platform/overlay.h"
 #include "platform/settings.h"
 
@@ -172,6 +174,7 @@ const Boss kBosses[] = {
 };
 constexpr int kBossCount = static_cast<int>(sizeof(kBosses) / sizeof(kBosses[0]));
 constexpr int kRematch = kBossCount - 2, kSecret = kBossCount - 1;
+constexpr int kLastBoss = 13;  // (the last enemy of the story)
 
 int boss_of(int battle) {
     if (battle == 102) return kRematch;
@@ -209,6 +212,8 @@ struct Stats {
     double rushRuns = 0, rushFinished = 0;
     double fmObtainedBest = 0, fmMadeBest = 0, fmeSpentBest = 0;  // (the best save seen)
     bool fmFullParty = false;
+    double playthroughBest = 0;   // the highest playthrough finished (2: a New Game+; 0: none but first ones)
+    bool strongerFinal = false;   // the last enemy of the story defeated in a New Game+ with stronger enemies on
     BossRecord boss[kBossCount];
 };
 Stats g_stats;
@@ -222,6 +227,7 @@ enum class Metric {
     kFlawlessBoss, kFastBoss, kLevel, kParty, kZennyEarned, kZennySpent, kTreasures, kTreasuresAll,
     kPlayHours, kRushFirst, kRushFinish, kRushFull, kRushIron,
     kFmObtained, kFmMade, kFmFullParty,
+    kPlaythrough, kStrongerFinal, kSoloBadges,
 };
 
 struct Def {
@@ -316,6 +322,14 @@ const Def kDefs[] = {
     {"rush_first", "Warm-Up", "Defeat the first boss of a boss rush.", Metric::kRushFirst, 1, false, false},
     {"rush_finish", "Gauntlet", "Finish a boss rush.", Metric::kRushFinish, 1, false, false},
     {"rush_full", "Marathon", "Finish a boss rush against every story boss.", Metric::kRushFull, 1, false, false},
+    {"ngplus_2", "Second Helping", "Finish a second playthrough (New Game+).", Metric::kPlaythrough, 2, false, false},
+    {"ngplus_5", "Creature of Habit", "Finish a fifth playthrough (New Game+).", Metric::kPlaythrough, 5, false, true},
+    {"ngplus_strong", "Raising the Stakes",
+     "Defeat the last enemy of the story in a New Game+ with stronger enemies on.", Metric::kStrongerFinal, 1, false,
+     false},
+    {"level_150", "No Ceiling", "Raise a character to level 150 (New Game+).", Metric::kLevel, 150, false, true},
+    {"solo_seven", "Seven Soloists", "Earn the Solo battles badge of all seven characters.", Metric::kSoloBadges,
+     challenge::kFighters, false, true},
     {"rush_iron", "Iron Will", "Finish a boss rush against every story boss without healing between battles.",
      Metric::kRushIron, 1, true, false},
     {"level_99", "Off the Charts", "Raise a character to level 99.", Metric::kLevel, 99, true, true},
@@ -543,6 +557,8 @@ void save_file() {
     w.number("force_metals_made_best", s.fmMadeBest);
     w.number("force_metal_energy_spent_best", s.fmeSpentBest);
     w.boolean("force_metal_full_party", s.fmFullParty);
+    w.number("playthrough_best", s.playthroughBest);
+    w.boolean("new_game_plus_stronger_enemies", s.strongerFinal);
     w.boolean("flawless_boss", g_flawlessSeen);
     w.boolean("fast_boss", g_fastSeen);
     w.boolean("rush_first", g_rushFirst);
@@ -627,6 +643,8 @@ void load_file() {
     s.fmMadeBest = st->num("force_metals_made_best");
     s.fmeSpentBest = st->num("force_metal_energy_spent_best");
     s.fmFullParty = st->boolean("force_metal_full_party");
+    s.playthroughBest = st->num("playthrough_best");
+    s.strongerFinal = st->boolean("new_game_plus_stronger_enemies");
     g_flawlessSeen = st->boolean("flawless_boss");
     g_fastSeen = st->boolean("fast_boss");
     g_rushFirst = st->boolean("rush_first");
@@ -702,6 +720,9 @@ void measure(const Def& d, double& value, double& target) {
     case Metric::kFmObtained: value = s.fmObtainedBest; break;
     case Metric::kFmMade: value = s.fmMadeBest; break;
     case Metric::kFmFullParty: value = s.fmFullParty; break;
+    case Metric::kPlaythrough: value = s.playthroughBest; break;
+    case Metric::kStrongerFinal: value = s.strongerFinal; break;
+    case Metric::kSoloBadges: value = challenge::fighter_badges_earned(); break;
     }
 }
 
@@ -782,6 +803,7 @@ void battle_decide(u32 work, bool partyFell) {
     if (kBosses[boss].chapter && !b.easier) {
         if (!b.damaged) g_flawlessSeen = true;
         if (b.frames < 90.0 * kFrameRate) g_fastSeen = true;
+        if (boss == kLastBoss && ngplus_enemies::mode() != ngplus_enemies::kOff) g_stats.strongerFinal = true;
     }
 }
 
@@ -1431,6 +1453,13 @@ void quick_saved(const std::string& place, const uint8_t* image, const char* wha
 
 void save_deleted(const std::string& place) { forget_save(place); }
 
+void story_cleared(int cycle) {
+    if (!tracking() || cheat_blocks() || cycle <= g_stats.playthroughBest) return;
+    g_stats.playthroughBest = cycle;
+    g_dirty = true;
+    log_info("achievements: playthrough %d finished (New Game+)", cycle);
+}
+
 float boss_rows_y() { return g_bossRowsY; }
 float force_metal_rows_y() { return g_fmRowsY; }
 
@@ -1503,7 +1532,8 @@ Info info(int index) {
     r.hours = d.metric == Metric::kPlayHours;
     r.easierBlocks = d.metric == Metric::kFlawlessBoss || d.metric == Metric::kFastBoss ||
                      d.metric == Metric::kRushFirst || d.metric == Metric::kRushFinish ||
-                     d.metric == Metric::kRushFull || d.metric == Metric::kRushIron;
+                     d.metric == Metric::kRushFull || d.metric == Metric::kRushIron ||
+                     d.metric == Metric::kStrongerFinal;
     r.unlocked = g_unlocked[index];
     if (r.progress) measure(d, r.value, r.target);
     return r;
