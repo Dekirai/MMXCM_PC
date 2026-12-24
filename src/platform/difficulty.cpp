@@ -6,6 +6,8 @@
 #include "platform/settings.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <string>
 
 namespace difficulty {
 namespace {
@@ -50,6 +52,8 @@ bool fights_original() { return percent(kEnemyHp) == 100 && percent(kEnemyDamage
 
 bool fights_not_easier() { return percent(kEnemyHp) >= 100 && percent(kEnemyDamage) >= 100; }
 
+int reward_limit(int life, int damage) { return std::max(life, damage); }
+
 const char* level_name(int level) {
     static const char* const names[] = {"Easy", "Normal", "Hard", "Custom"};
     return names[std::clamp(level, 0, 3)];
@@ -59,14 +63,24 @@ int min_percent(Value v) { return kMin[v]; }
 int max_percent(Value v) { return kMax[v]; }
 
 void test_frame(unsigned frame) {
-    const HostConfig& c = host_config();
-    if (c.testDifficultyFrame < 0 || frame != static_cast<unsigned>(c.testDifficultyFrame)) return;
-    if (settings::apply("difficulty", c.testDifficultyName))
-        log_info("test: difficulty %s after frame %u (enemy life energy %d %%, damage %d %%, EXP %d %%, zenny %d %%)",
-                 level_name(c.difficulty), frame, percent(kEnemyHp), percent(kEnemyDamage), percent(kExp),
-                 percent(kZenny));
-    else
-        log_warn("test: --test-difficulty: invalid difficulty \"%s\"", c.testDifficultyName.c_str());
+    for (const auto& [at, value] : host_config().testDifficulty) {
+        if (frame != static_cast<unsigned>(at)) continue;
+        int v[4] = {};
+        bool valid = true;
+        if (std::sscanf(value.c_str(), "%d/%d/%d/%d", &v[0], &v[1], &v[2], &v[3]) == 4) {
+            static constexpr const char* kKeys[4] = {"enemy_hp", "enemy_damage", "exp", "zenny"};
+            for (int i = 0; i < 4; ++i) valid = settings::apply(kKeys[i], std::to_string(v[i])) && valid;
+            valid = settings::apply("difficulty", "custom") && valid;
+        } else {
+            valid = settings::apply("difficulty", value);
+        }
+        if (valid)
+            log_info("test: difficulty %s after frame %u (enemy life energy %d %%, damage %d %%, EXP %d %%, zenny %d %%)",
+                     level_name(host_config().difficulty), frame, percent(kEnemyHp), percent(kEnemyDamage), percent(kExp),
+                     percent(kZenny));
+        else
+            log_warn("test: --test-difficulty: invalid difficulty \"%s\"", value.c_str());
+    }
 }
 
 }  // namespace difficulty

@@ -3,7 +3,8 @@
 // em24_skill185 (the enemy's life energy once it is set up), btl_damage (the damage a party member
 // takes) and make_result (EXP and zenny before the results screen shows and credits them). At the
 // original percents (100) each returns before it reads or writes game memory. The challenge rule No EXP
-// (platform/challenge.h) takes the EXP away at the same place.
+// (platform/challenge.h) takes the EXP away at the same place, and a challenge run hears here what its
+// battles are fought with (enemy_set_up, battle_won).
 //
 // Battle work (G<s32>(0x805ABDF8)): units of 43896 bytes, 0..2 the party and 3..6 the enemies;
 // +336 life energy, +344 its maximum. The results of a battle: 0x804A3834 zenny, 0x804A3838 EXP
@@ -37,6 +38,7 @@ s32 scale(s32 v, int percent, s32 lo, s32 hi) {
 }  // namespace
 
 void difficulty_enemy_setup(u32 unit) {
+    challenge::enemy_set_up();
     const int percent = difficulty::percent(difficulty::kEnemyHp);
     if (percent == 100) return;
     const s32 life = mem<s32>(unit + 336), max = mem<s32>(unit + 344);
@@ -60,6 +62,7 @@ s32 difficulty_damage(s32 target, s32 damage) {
 }
 
 void difficulty_results() {
+    challenge::battle_won(mem<s32>(kExp), mem<s32>(kZenny));
     if (challenge::blocks(challenge::kNoExp) && mem<s32>(kExp)) {
         log_info("challenge: the battle's EXP %d -> 0 (no EXP)", static_cast<s32>(mem<s32>(kExp)));
         mem<s32>(kExp) = 0;  // (the results screen has a line for a battle without EXP)

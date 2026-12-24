@@ -340,8 +340,7 @@ struct HostConfig {
     // random encounter of the field and walks on instead of starting the battle; --test-difficulty
     // F:NAME switches the difficulty after frame F (a change in the middle of a battle).
     bool testEncounterCount = false;
-    int testDifficultyFrame = -1;
-    std::string testDifficultyName;
+    std::vector<std::pair<int, std::string>> testDifficulty;
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
     int testDispatch = -1;          // --test-dispatch F: a dispatch test fixture written after frame F, the Game
                                     // tab's pictures and the notice (dispatch.cpp; test only)

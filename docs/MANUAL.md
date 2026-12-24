@@ -317,8 +317,9 @@ before; the others show "???".
 
 The enemies' life energy changes with the next battle, the rest at once. Fights
 easier than the original unlock no boss feats
-([Achievements](#achievements-and-statistics)), and easier settings cost a
-challenge run its badges ([Challenge runs](#challenge-runs)).
+([Achievements](#achievements-and-statistics)), and settings that are too easy
+cost a challenge run its badges ([Challenge runs](#challenge-runs)). With Custom,
+the tooltips of the four sliders in F1 say whether your values keep the badges.
 
 ### Party options
 
@@ -677,15 +678,36 @@ one more for three or more rules at once. They are kept for good and shown on
 the same page (X). A run earns none if, at any time of it,
 
 - a cheat was on or used,
-- enemy life energy or damage was below 100 %,
-- EXP or zenny was above 100 %, or
-- random encounters were below 100 %.
+- a battle was fought with enemy life energy or damage below 100 %,
+- a battle was won with EXP or zenny set higher than both enemy life energy and
+  enemy damage, or
+- random encounters were below 100 % while you played.
+
+So more EXP and zenny are fine as long as the enemies are stronger too:
+
+| Life energy | Damage | EXP | Zenny | Badges |
+| --- | --- | --- | --- | --- |
+| 400 % | 100 % | 400 % | 400 % | kept |
+| 100 % | 400 % | 300 % | 100 % | kept |
+| 150 % | 150 % | 200 % | 100 % | lost: EXP is above 150 % |
+| 100 % | 100 % | 110 % | 100 % | lost: EXP is above 100 % |
+| 99 % | 400 % | 100 % | 100 % | lost: life energy is below 100 % |
+
+Hard keeps the badges, Easy does not. The order in which you set the values does
+not matter, only what is set when a battle is fought and won. Raising life energy
+or damage in the middle of a battle does not help that battle any more: its
+lowest values count. If you lose and choose Retry, it starts again with the values
+set then.
 
 The EXP setting does not matter while No EXP is on, and the encounter rate does
-not while No random battles is on. If you switch such a rule off, the page tells
-you what to set back before you close the menu. The speed options, auto battle,
-more Action Trigger time, the party options and stronger New Game+ enemies never
-cost a badge.
+not while No random battles is on. The page says so in orange if your settings
+would cost the badges, for example after you switched such a rule off, and the
+window after New Game does too. The speed options, auto battle, more Action
+Trigger time, the party options and stronger New Game+ enemies never cost a
+badge.
+
+Versions 0.4.0 and 0.5.0 were stricter: any EXP or zenny above 100 % cost the
+badges at once. A run that lost its badges there does not get them back.
 
 **Solo battles with a chosen fighter**: in the Challenges window, Left and Right
 on Solo battles choose X, Zero, Spider, Massimo, Marino, Cinnamon or Axl. That

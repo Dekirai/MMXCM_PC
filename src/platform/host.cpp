@@ -2675,9 +2675,14 @@ int main(int argc, char** argv) {
         else if (a == "--test-encounter-count") g_config.testEncounterCount = true;
         else if (a == "--test-difficulty") {
             const std::string v = next();
-            const size_t colon = v.find(':');
-            g_config.testDifficultyFrame = std::max(0, std::atoi(v.c_str()));
-            g_config.testDifficultyName = colon == std::string::npos ? std::string() : v.substr(colon + 1);
+            for (size_t at = 0; at < v.size();) {
+                const size_t comma = std::min(v.find(',', at), v.size());
+                const std::string one = v.substr(at, comma - at);
+                const size_t colon = one.find(':');
+                g_config.testDifficulty.emplace_back(std::max(0, std::atoi(one.c_str())),
+                                                     colon == std::string::npos ? std::string() : one.substr(colon + 1));
+                at = comma + 1;
+            }
         }
         else if (a == "--music-volume") optionSwitches.emplace_back("music_volume", next());
         else if (a == "--sfx-volume") optionSwitches.emplace_back("sfx_volume", next());

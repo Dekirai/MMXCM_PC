@@ -250,7 +250,7 @@ an automated one.
 | `--encounter-rate N`, `--difficulty NAME`, `--enemy-hp N`, `--enemy-damage N`, `--exp N`, `--zenny N` | test switches: `encounter_rate`, `difficulty`, `enemy_hp`, `enemy_damage`, `exp`, `zenny` for this run, also in automated runs (`mmxcm.log` names each enemy's life energy, each hit on the party in automated runs and the results' EXP and zenny when they are changed: `difficulty:`) |
 | `--fighters N`, `--spider-stays on` | test switches: `battle_fighters` / `spider_stays` for this run, also in automated runs (who fights, the full party after the battle, and Spider joining or leaving are logged: `party:`) |
 | `--test-encounter-count` | test switch: every random encounter of the field is logged (`test: random encounter N`) and the walk goes on instead of starting the battle (the encounter counters reset as at a battle) |
-| `--test-difficulty F:NAME` | test switch: the difficulty becomes NAME after frame F (a change in the middle of a battle) |
+| `--test-difficulty F:NAME[,F:NAME...]` | test switch: the difficulty becomes NAME after frame F (a change in the middle of a battle, between two battles); NAME can also be the four values of a custom one, `LIFE/DAMAGE/EXP/ZENNY` (`400/100/400/400`) |
 
 ### Field menu, load recap, chest markers and dispatch
 

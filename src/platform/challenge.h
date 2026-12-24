@@ -46,15 +46,22 @@
 // Badges: one per rule, earned when the game is cleared (s_result counts the clear after the ending
 // and the staff roll) by a run that still has that rule on (a rule can only ever be switched off, so
 // it was on from the start), one for a clear with three or more rules on and one per chosen character of
-// Solo battles. A run in which a cheat
-// was on or used, or the settings were easier than Normal at any time, earns none: frame() marks the
-// run (its records keep the mark, a fifth hex field). Easier than Normal: enemy life energy or damage
-// below 100 (difficulty::fights_not_easier, the rule of the boss achievements), EXP or zenny above
-// 100, or random encounters below the original rate (encounter_rate; not while No random battles is on:
-// a run without their EXP and zenny is the harder one, so the rule earns its badge and lets the others
-// earn theirs, whatever the setting says meanwhile; the same goes for EXP above 100 with No EXP). A New
-// Game+ whose source save
-// was made in a game with a cheat (the achievements' save/cheat_saves.txt) is marked from its start.
+// Solo battles. A run in which a cheat was on or used, or that was played with easier settings, earns none:
+// it is marked (its records keep the mark, a fifth hex field). Easier (easier() below): enemy life energy or
+// damage below 100, EXP or zenny above what such enemies are worth (difficulty::reward_limit: the higher of
+// the two, so 400 % EXP goes with enemies of 400 % life energy; until v0.5.0 above 100), or random
+// encounters below the original rate (encounter_rate; not while No random battles is on: a run without their
+// EXP and zenny is the harder one, so the rule earns its badge and lets the others earn theirs, whatever
+// the setting says meanwhile; the same goes for the EXP with No EXP).
+//
+// The settings count where they are used, not while they are set, so the order in which a player moves the
+// sliders is no matter: the enemies' life energy when they are set up (enemy_set_up), the damage in every
+// frame of the battle played after that (frame), EXP and zenny when the battle is won (battle_won), measured
+// against the lowest life energy and damage of that battle. Values raised in F1 during a battle therefore do
+// not make up for how it was fought so far. The encounter rate counts in every frame played, but not while the
+// field menu is open. A run marked by v0.4.0 or v0.5.0, whose rule was stricter, stays marked. A New Game+
+// whose source save was made in a game with a cheat (the achievements' save/cheat_saves.txt) is marked from
+// its start.
 // A boss rush has no rules (boss_rush_started; its way back to the title loads no game). Earned
 // badges are global, with their date, in save/challenges/badges.json (written through a temporary
 // file; a file that cannot be read is kept as badges.json.bad). v0.4.0 and older ignore the badges they
@@ -100,13 +107,6 @@ constexpr int kFighters = 7;
 int solo_fighter();
 // The character this run was started with, also after the rule was switched off.
 int chosen_fighter();
-// No random battles was just switched off while encounter_rate is below 100: the rate counts against
-// the run from the moment the field menu closes, so the menu, whose row was locked until then, can
-// raise it before.
-bool rate_pending();
-// The same after No EXP was switched off with EXP above 100: the player gets to lower it before.
-bool exp_pending();
-
 // Ironman was lost in a battle of this run (not switched off by the player).
 bool ironman_lost();
 // The defeat on screen is the one that ended Ironman: it offers no Retry.
@@ -122,6 +122,17 @@ u32 marks();
 // Marks the game in play if it has rules (`why` for the log).
 void mark(Mark m, const char* why);
 
+// What makes settings too easy for the badges of a run with `rules` (the first that does): the enemies' life
+// energy or damage, the EXP, the zenny, the random encounters.
+enum class Easier { kNo, kFights, kExp, kZenny, kEncounters };
+Easier easier(const int (&percent)[4], int encounterRate, u32 rules);  // (percent: by difficulty::Value)
+// The current settings in the game in play: what they cost it once they count (above), kNo also when it has
+// no badges to lose (no rules, or marked already).
+Easier outlook();
+// A battle of a run that can still earn badges is under way: the most EXP and zenny in percent that keep them
+// when it is won; -1: no such battle.
+int battle_limit();
+
 // The badges: kRules (one per rule, in Rule order), the clear with three or more rules on, then one per
 // character who fought a whole run alone (Solo battles with that chosen character).
 constexpr int kBadgeThreeRules = kRules;
@@ -134,7 +145,9 @@ int badges_earned();
 int fighter_badges_earned();  // of the seven characters
 
 // ---- hooks
-void frame();                   // host_frame: a cheat or easier fights mark the run
+void frame();                   // host_frame: a cheat, the enemies' damage or the encounter rate mark the run
+void enemy_set_up();            // difficulty_enemy_setup: an enemy of a battle got its life energy
+void battle_won(int exp, int zenny);  // difficulty_results: a battle gives this much (before the options)
 void game_cleared();            // s_result (gamemain.cpp): the clear of the final chapter is counted
 void battle_lost();             // battle_event_die: the party fell in a battle (Ironman)
 void new_game();                // start_new_game (the title's New Game, New Game+), the debug stage select

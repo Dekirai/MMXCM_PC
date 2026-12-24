@@ -2239,7 +2239,7 @@ story has them (the members of chapter 10 at the end):
 
 `lexicon::entry` and the F1 details read `raised()` as well, so the lexicon
 shows the running game's values. `difficulty::fights_original` and
-`fights_not_easier` and the challenge runs' `easier_reason` do not look at
+`fights_not_easier` and the challenge runs' `easier` do not look at
 the option: harder enemies are no help, and their EXP comes with them.
 `--test-ngplus-enemies FILE` writes every enemy's values for both level
 limits, party levels up to the limit and cycles 2..10, and checks that no value
@@ -2977,7 +2977,8 @@ twelve 21 pixels apart and only one small line under the title (top 14), at prio
 4: a lower number is drawn over a higher one), `title_draw` leaves the
 menu sprites out in that mode. Under the title and the subtitle a grey
 line says rules can later only be switched off; under Start the cursor's
-help line, then the buttons. Each rule's name has 264 px from x 120, its
+help line (on Start, in orange, that the settings the run would start with
+earn no badges: `settings_easier`), then the buttons. Each rule's name has 264 px from x 120, its
 value 120 px right-aligned at x 520 (a `static_assert` keeps 16 px
 between them, so the port text width check warns before the two could
 touch; the widest, French "Aucun objet en combat" and "DÉSACTIVÉ", fit).
@@ -3065,24 +3066,54 @@ the chosen fighter of Solo battles (`solo-x`, `solo-zero`, `solo-spider`,
 marks a run with rules on: `kMarkCheat` while `cheats::active()` (a toggle
 on, or a one-shot cheat used in the last frames: the input of the
 achievements' cheat lock, read directly so a stale lock of an earlier game
-with `achievements=0` cannot mark a new run), `kMarkEasier` while the
-settings are easier than Normal: `!difficulty::fights_not_easier()` (enemy
-life energy or damage below 100, the rule of the boss achievements), EXP
-or zenny above 100 (Easy, Custom), or `encounter_rate` below 100 (fewer
-random battles make every rule cheaper to keep; the log names the
-reason). `encounter_rate` is not looked at while No random battles is on:
-the player asked for none at all, which costs the EXP, and the rule has its
-own badge; nor is EXP above 100 while No EXP is on. When the rule is switched off with the setting below 100,
-`challenge::rate_pending()` holds the mark back while the menu is open (its
-row was fixed until now, so the player could not have raised it): the page
-says "Set Encounters to 100 % now, or no badges.". `challenge::exp_pending()`
-does the same when No EXP is switched off with EXP above 100 ("Set EXP to
-100 % now, or no badges."; Normal on the row Difficulty of More options or
-the value in F1). The closing of the
-menu (`g_pauseCount` back at 0, also in places where the game cannot be
-saved, such as chapter 2's countdown), a clear or a load ends the respite;
-a setting still on the easy side of 100 then marks the run. A New Game+ whose source
-save is in the achievements' `cheat_saves.txt`
+with `achievements=0` cannot mark a new run), `kMarkEasier` for settings that
+are too easy (`challenge::easier`): enemy life energy or damage below 100,
+EXP or zenny above `difficulty::reward_limit` (the higher of these two: 400 %
+EXP goes with enemies of 400 % life energy), or `encounter_rate` below 100
+(fewer random battles make every rule cheaper to keep). `encounter_rate` is
+not looked at while No random battles is on: the player asked for none at
+all, which costs the EXP, and the rule has its own badge; nor is EXP while
+No EXP is on.
+
+Each value counts where the game uses it, so the order in which a player moves
+the sliders does not matter, and a value passed on the way to another costs
+nothing:
+
+| Setting | Counts | Hook |
+| --- | --- | --- |
+| Enemy life energy | when an enemy of a battle is set up, reinforcements too | `enemy_set_up`, from `difficulty_enemy_setup` |
+| Enemy damage | in every frame of the battle played since (not while the battle is paused or F1 is open) | `frame` |
+| EXP, zenny | when the battle's results are computed, if it gives any | `battle_won`, from `difficulty_results` |
+| `encounter_rate` | in every frame played, not while the field menu is open (`g_pauseCount` above 0) | `frame` |
+
+`Fight g_fight` keeps the lowest life energy and damage of the battle under
+way. Below 100 they mark the run at once; EXP and zenny are measured against
+their `reward_limit` at the win. Values raised in the middle of a battle
+therefore do not make up for how it was fought until then. The record ends with
+the win, a flight (the first frame without a battle), a new game or a load; a
+defeat (`battle_lost`) ends it as well, so a Retry sets the enemies up anew and
+counts with the values of then. The log names the reason and the numbers, and
+"the badges stay" for a win with more than 100 % EXP or zenny. Up to v0.5.0
+EXP or zenny above 100 marked the run, and every setting did so at once while
+it was set; `rate_pending` and `exp_pending` held the mark back after a rule
+was switched off. Their marks stay in the records, whose form is unchanged;
+v0.5.0 marks a run by its own rule when it loads a save with such settings.
+
+`challenge::outlook()` applies the rule to the settings of the moment, for the
+texts that warn before a mark: the ninth bar of the page Challenges ("Set EXP
+to 150 % at most, or no badges."), the help line of the row Difficulty of More
+options, and in F1 the last sentence of the four sliders' tooltips (there
+`easier` itself, also outside a run). `challenge::battle_limit()` gives the F1
+note about the battle under way. The Challenges window warns on Start, from
+the run code's values or else the settings. The achievements'
+`fights_not_easier` and the boss rush's best times go by enemy life energy and
+damage alone, as before. Checked 2026-12 (hidden runs of random battles
+that read the records and the log): the table of the manual, Easy and Hard, EXP
+set before the life energy, life energy lowered later, values changed in the
+battle, No EXP and No random battles on and switched off, a defeat with Retry,
+a flight, a run code with 400 % life energy and EXP, an old mark.
+
+A New Game+ whose source save is in the achievements' `cheat_saves.txt`
 (`achievements::save_loaded`, called by `ngplus::apply`, returns the mark;
 `begin_new_game` then calls `challenge::mark(kMarkCheat, ...)`) starts
 marked: its levels, items and zenny come from that game. A marked run earns
@@ -3111,8 +3142,9 @@ ahead of Zero, Spider or Massimo (`story_takes_out`: chapter, flags 384 and
 next save records); a rule that is off gives the buzzer: a rule is never
 switched on during a run. Bars 0..7 are the rules, which scroll with the
 cursor; an Ironman rule ended by a defeat says Lost. The ninth bar says what the run can still earn
-(or, orange, the mark that keeps it from badges, or that Encounters has to
-go up or EXP to come down first; grey: every rule off). The badges view lists
+(or, orange, the mark that keeps it from badges, or what has to be set first
+(`outlook`): the enemies to 100 % or more, EXP or zenny to the limit at most,
+Encounters to 100 %; grey: every rule off). The badges view lists
 the rules' badges and `three-rules`
 (light yellow name and the date in the game language's form, green, or a
 grey name and "Not earned") and, in its last row, the seven characters in the
@@ -3595,7 +3627,8 @@ seventh and eighth, Fighters (`battle_fighters`) and Spider
 (`spider_stays`), under Party options. The
 encounters row's help line
 says that below 100 % a challenge run earns no badges (`kHelpRate`, at a
-lower rate `kHelpRateBelow`). A challenge rule can fix the fighters and the
+lower rate `kHelpRateBelow`), the difficulty row's that the next battle would
+cost the run its badges (`kHelpLevelBadges`, by `challenge::outlook`). A challenge rule can fix the fighters and the
 encounters row (see Challenge runs). In a running New Game+ the row NG+
 enemies (`ngplus_enemies`, an arrow value: `enemies_step` / `enemies_text`)
 stands before the encounters; `list_game_options` copies the rows that mean

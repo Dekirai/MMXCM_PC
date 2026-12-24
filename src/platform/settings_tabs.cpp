@@ -780,8 +780,19 @@ void draw_difficulty(HostConfig& c) {
          "The zenny of a won battle in percent of the original: the results screen shows it and it goes into the purse "
          "(at most 9,999,999 zenny, as in the game)."},
     };
+    // (the last sentence of each tooltip: whether these four values keep a challenge run's badges)
+    using namespace difficulty;
+    const int now[4] = {percent(kEnemyHp), percent(kEnemyDamage), percent(kExp), percent(kZenny)};
+    const challenge::Easier easier = challenge::easier(now, 100, challenge::rules());
+    const std::string limit = std::to_string(reward_limit(now[kEnemyHp], now[kEnemyDamage]));
+    const std::string badges = easier == challenge::Easier::kNo ? "These four values keep the badges of a challenge run."
+                               : easier == challenge::Easier::kFights
+                                   ? "A battle with enemies below 100 % costs a challenge run its badges."
+                                   : "A won battle with these values costs a challenge run its badges: EXP and zenny would "
+                                     "have to be at " + limit + " % at most.";
     for (const Value& v : values) {
-        row(v.label, v.tooltip);
+        const std::string tooltip = v.tooltip + ("\n\n" + badges);
+        row(v.label, tooltip.c_str());
         ImGui::BeginDisabled(!custom);
         int shown = custom ? *v.field : difficulty::percent(c.difficulty, v.value);
         if (ImGui::SliderInt(v.id, &shown, difficulty::min_percent(v.value), difficulty::max_percent(v.value),
@@ -790,7 +801,7 @@ void draw_difficulty(HostConfig& c) {
             *v.field = shown;
             settings::changed(v.key);
         }
-        tip(v.tooltip);
+        tip(tooltip.c_str());
         ImGui::EndDisabled();
     }
     ImGui::EndTable();
@@ -798,8 +809,12 @@ void draw_difficulty(HostConfig& c) {
                   "and damage at 100 %."
                 : "Choose Custom to set the four values yourself. Boss rush best times are only kept at Normal "
                   "difficulty.");
-    note("A challenge run earns its badges only on Normal or harder and with random encounters at 100 % or more (or "
-         "with the rule No random battles).");
+    note("A challenge run keeps its badges while enemy life energy and damage are at 100 % or more, EXP and zenny no "
+         "higher than the higher one of these two, and random encounters at 100 % or more (or with the rule No random "
+         "battles). What counts is what is set when a battle is fought and won, not the order you set it in.");
+    if (const int most = challenge::battle_limit(); most >= 0)
+        note(("The battle under way counts with the enemies it was fought with so far: won with EXP and zenny at " +
+              std::to_string(most) + " % at most it keeps the badges.").c_str());
 }
 
 }  // namespace
