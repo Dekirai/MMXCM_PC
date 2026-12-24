@@ -258,7 +258,7 @@ void shutdown() {
     achievements::shutdown();
     lexicon::shutdown();
     texture_pack::shutdown();  // (its threads end; the counts in the log)
-    if (g_context) gx_save_shaders();
+    if (g_context) gx_finish_shaders();
     overlay::shutdown();
     audio::shutdown();
     pad_feedback::shutdown();  // (triggers relaxed, the light bar as SDL had it)
@@ -441,6 +441,7 @@ void track_auto_wide() {
 
 // Requests from the settings menu, between frames.
 void apply_pending_actions() {
+    gx_warm_shaders(g_config.shaderWarmup, g_config.frameInterpolation);
     track_auto_wide();
     const u32 r = g_requests;
     g_requests = 0;
@@ -2742,6 +2743,10 @@ int main(int argc, char** argv) {
             optionSwitches.emplace_back("texture_pack", "1");
         }
         else if (a == "--shader-cache") optionSwitches.emplace_back("shader_cache", "1");
+        else if (a == "--shader-warmup") optionSwitches.emplace_back("shader_warmup", "1");
+        else if (a == "--shader-log") g_config.shaderLog = next();
+        else if (a == "--test-shader-salt") g_config.testShaderSalt = next();
+        else if (a == "--test-shader-fail") g_config.testShaderFail = next();
         else if (a == "--texture-pack-async") optionSwitches.emplace_back("texture_pack_async", "1");
         else if (a == "--texture-dump") optionSwitches.emplace_back("texture_dump", "1");
         else if (a == "--hd-font") {
@@ -2927,8 +2932,9 @@ int main(int argc, char** argv) {
     if (g_config.automated && !exitEntry) g_config.titleExit = false;
     // and texture packs read in the background (--texture-pack-async below): every run draws the same
     if (g_config.automated && !g_config.testSave) g_config.texturePackAsync = false;
-    // and the shader cache file (--shader-cache below): test folders stay as they are
-    if (g_config.automated && !g_config.testSave) g_config.shaderCache = false;
+    // and the shader cache file and the warm-up (--shader-cache, --shader-warmup below): test folders stay as
+    // they are
+    if (g_config.automated && !g_config.testSave) g_config.shaderCache = g_config.shaderWarmup = false;
     // --test-save-all: every key counts as changed, so the exit writes each as it was read (the
     // settings.ini round trip)
     if (testSaveAll) settings::change_all();
@@ -3062,6 +3068,7 @@ int main(int argc, char** argv) {
     gx_set_display_filter(g_config.deflicker);
     if (g_config.anisotropy > 1) gx_set_anisotropy(g_config.anisotropy);
     gx_set_hd_font(g_config.hdFont);
+    gx_warm_shaders(g_config.shaderWarmup, g_config.frameInterpolation);
     if (!g_config.hidden || g_config.nullAudio) audio::init();
     if (!g_config.automated || g_config.testSettings) overlay::init(g_window, g_context);
     gba::init();

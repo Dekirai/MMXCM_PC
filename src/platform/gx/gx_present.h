@@ -55,9 +55,17 @@ bool gx_capture_xfb(int w, int h, std::vector<u8>& rgba);
 // Once a frame (and per picture of a pause): texture pack images read in the background are uploaded,
 // a part of them at a time, in about ms milliseconds at most (gx_texstream.h).
 void gx_stream_textures(double ms);
-// Exit, while the GL context exists: the programs compiled in this run go to shader_cache.bin
+// The programs the game is known to need are made ahead of time on a thread of their own, for the
+// settings as they are (gx_shaderwarm.h): called at the start (its first call on creates the thread and
+// its OpenGL context) and once a frame (nothing happens while the settings stay).
+void gx_warm_shaders(bool on, bool interpolation);
+struct GxShaderStatus {
+    int ready = 0, total = 0;  // the known programs for these settings (0: the warm-up is off)
+};
+GxShaderStatus gx_shader_status();
+// Exit, while the GL context exists: the thread ends and what is new goes to shader_cache.bin
 // (gx_shadercache.h).
-void gx_save_shaders();
+void gx_finish_shaders();
 // Draws a top-down RGBA8 image into the EFB rectangle (x, y, w, h) in
 // 640x448 EFB coordinates (movie frames; centred with native widescreen).
 void gx_draw_rgba(const u8* rgba, int width, int height, int x, int y, int w, int h);

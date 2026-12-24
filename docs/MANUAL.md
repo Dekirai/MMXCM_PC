@@ -29,8 +29,8 @@ after loading, the Challenges window after New Game) can be switched off: see
   [light bar, adaptive triggers and trigger rumble](#light-bar-adaptive-triggers-and-trigger-rumble)
 - [The settings menu](#the-settings-menu)
 - [Graphics](#graphics): [widescreen](#widescreen),
-  [frame interpolation](#frame-interpolation), [HD font](#hd-font),
-  [accessibility](#accessibility)
+  [frame interpolation](#frame-interpolation), [shaders](#shaders),
+  [HD font](#hd-font), [accessibility](#accessibility)
 - [Sound](#sound)
 - [Gameplay options](#gameplay-options): [speed](#speed),
   [enemy info](#enemy-info), [difficulty](#difficulty),
@@ -211,6 +211,7 @@ list. The line at the bottom names the buttons of your controller.
 - **Console display filter**: the slightly soft picture of a console on a TV. Off
   by default.
 - **HD texture pack** and **Dump textures**: see [Texture packs](#texture-packs).
+- **Prepare shaders**: see [Shaders](#shaders).
 
 ### Widescreen
 
@@ -247,6 +248,23 @@ move more smoothly. "Interpolation rate" follows the display or uses 120, 144 or
 - It looks best with VSync on. On a PC that is too slow for it, pictures are left
   out; the game keeps its speed.
 - Movies, fast-forward and some effects keep the game's own pictures.
+
+### Shaders
+
+Shaders are small programs for the graphics card. The driver has to translate each
+one once, and that can hold up the picture for a moment. With "Prepare shaders"
+(on by default) the ones the game uses are translated in the background as soon as
+it starts, and the menu shows how many are ready. They are kept in
+`shader_cache.bin` next to `MMXCM_PC.exe`, so the next start has them at once.
+
+- You can take `shader_cache.bin` along to a new version of the port: copy it next
+  to the new `MMXCM_PC.exe`. What the new version changed is prepared again.
+- After an update of the graphics driver, or with another graphics card, the
+  shaders are prepared again by themselves.
+- Texture packs need no shaders of their own. The same file serves with and
+  without a pack, and with every internal resolution and aspect ratio.
+- Anti-aliasing and frame interpolation need further shaders. They are prepared
+  when you switch them on and kept in the same file.
 
 ### HD font
 
@@ -922,8 +940,8 @@ The other files in `save` hold the achievements, the lexicon, the boss rush
 times, and what belongs to single saves: equipment sets, challenge rules,
 randomizer, run codes and the marks of cheats. Copy them together with the saves.
 
-`shader_cache.bin` can be deleted at any time. The folder `cheats` of early
-versions is not used any more.
+`shader_cache.bin` holds the prepared [shaders](#shaders) and can be deleted at any
+time. The folder `cheats` of early versions is not used any more.
 
 ## Saves and older versions
 
@@ -951,7 +969,7 @@ care:
 - **The game data is damaged or incomplete**: delete the folder `GameData`. The
   next start asks for the disc image again.
 - **The picture stutters**: lower the internal resolution or the anti-aliasing,
-  and switch frame interpolation off.
+  switch frame interpolation off, and leave "Prepare shaders" on.
 - **A controller is not recognised**: see [Controllers](#controllers) for the
   driver and the DLL.
 - **The button images are those of another controller**, for example because a

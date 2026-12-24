@@ -78,6 +78,9 @@ struct HostConfig {
     // The compiled GX programs are kept in shader_cache.bin (gx_shadercache.h); off in automated runs
     // but --shader-cache.
     bool shaderCache = true;
+    // The programs the game is known to need are compiled ahead of time on a thread of their own
+    // (gx_shaderwarm.h); off in automated runs but --shader-warmup.
+    bool shaderWarmup = true;
     bool textureDump = false;
     // Frame interpolation (gx_present.h gx_interp_*): in-between pictures of the last two game frames
     // on displays faster than 60 Hz, at most interpRate a second (0: the display's refresh rate)
@@ -377,6 +380,9 @@ struct HostConfig {
     int testCheats = -1;
     int testCheatActionFrame = -1;
     std::string testCheatActions;
+    std::string shaderLog;       // --shader-log FILE: every shader set-up drawn with, as text (gx_shaderwarm.cpp)
+    std::string testShaderSalt;  // --test-shader-salt TEXT: a comment in every shader, unknown to every cache
+    std::string testShaderFail;  // --test-shader-fail context|compile: what the warm-up's thread cannot do
     int testPhotoFrame = -1;    // --test-photo F:FILE: the photo mode key after frame F, then FILE's commands
     std::string testPhotoScript;
     int testMenuPad = -1;       // --test-menu-pad F:N[:FPS]: the settings menu with the --test-pad controller for

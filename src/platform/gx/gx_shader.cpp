@@ -1,12 +1,21 @@
 // Generates GLSL programs that reproduce the GX lighting, texgen and TEV
 // configuration. Programs are cached by the configuration bytes.
-#include "platform/gx/gx_internal.h"
+#include "platform/gx/gx_shader.h"
 #include "platform/gx/gx_shadercache.h"
+#include "platform/gx/gx_shaderwarm.h"
 
 #include "common/log.h"
+#include "platform/host.h"
 #include "platform/perf.h"
 
+// xxHash (BSD 2-clause) as Zstandard ships it, compiled into mmxcm_zstd (ZSTD_XXH64)
+#include "common/xxhash.h"
+
+#include <SDL3/SDL_timer.h>
+
+#include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -15,7 +24,8 @@ using namespace gxi;
 
 namespace {
 
-std::unordered_map<std::string, ShaderProgram> g_programs;
+std::unordered_map<std::string, ShaderProgram> g_programs;  // by the GX state (make_key)
+std::unordered_map<u64, ShaderProgram> g_bySource;          // by the hash of their sources
 
 std::string make_key() {
     std::string key;
@@ -114,9 +124,9 @@ void main() {
     float att;
 )";
 
-std::string light_code(int chanIndex, bool alpha) {
+std::string light_code(const ShaderConfig& cfg, int chanIndex, bool alpha) {
     // chanIndex 0/1 = COLOR0/COLOR1 (rgb) or ALPHA0/ALPHA1 (a)
-    const ChanCtrl& c = g.chans[chanIndex + (alpha ? 2 : 0)];
+    const ChanCtrl& c = cfg.chans[chanIndex + (alpha ? 2 : 0)];
     std::string vtx = chanIndex == 0 ? "aClr0" : "aClr1";
     std::string mat = c.matSrc ? vtx : "uMat[" + std::to_string(chanIndex) + "]";
     std::string out;
@@ -156,8 +166,8 @@ std::string light_code(int chanIndex, bool alpha) {
     return out;
 }
 
-std::string texgen_code(int i) {
-    const TexGen& t = g.texGens[i];
+std::string texgen_code(const ShaderConfig& cfg, int i) {
+    const TexGen& t = cfg.texGens[i];
     std::string I = std::to_string(i);
     std::string src;
     if (t.type == 10) {  // SRTG: color as coordinate
@@ -195,35 +205,35 @@ std::string texgen_code(int i) {
 // the pixel centre, which can lie outside a primitive that covers the pixel only partly (texture
 // coordinates beyond the primitive's edge would pick texels of a neighbouring atlas image). Without
 // MSAA the shaders stay as they are.
-void use_centroid(std::string& s, const char* storage) {
-    if (efb_samples() <= 1) return;
+void use_centroid(const ShaderConfig& cfg, std::string& s, const char* storage) {
+    if (!cfg.centroid) return;
     for (const char* v : {" vec4 vClr0;", " vec4 vClr1;", " vec3 vTex[8];"}) {
         const size_t at = s.find(std::string(storage) + v);
         if (at != std::string::npos) s.insert(at, "centroid ");
     }
 }
 
-std::string build_vertex() {
+std::string build_vertex(const ShaderConfig& cfg) {
     std::string s = kVertexHeader;
-    use_centroid(s, "out");
+    use_centroid(cfg, s, "out");
     s += "    vClr0 = vec4(0.0);\n    vClr1 = vec4(0.0);\n";
-    if (g.numChans >= 1) {
-        s += light_code(0, false);
-        s += light_code(0, true);
+    if (cfg.numChans >= 1) {
+        s += light_code(cfg, 0, false);
+        s += light_code(cfg, 0, true);
     }
-    if (g.numChans >= 2) {
-        s += light_code(1, false);
-        s += light_code(1, true);
+    if (cfg.numChans >= 2) {
+        s += light_code(cfg, 1, false);
+        s += light_code(cfg, 1, true);
     }
     s += "    vClr0 = clamp(vClr0, 0.0, 1.0);\n    vClr1 = clamp(vClr1, 0.0, 1.0);\n";
     for (int i = 0; i < 8; ++i) {
-        if (i < g.numTexGens)
-            s += texgen_code(i);
+        if (i < cfg.numTexGens)
+            s += texgen_code(cfg, i);
         else
             s += "    vTex[" + std::to_string(i) + "] = vec3(0.0, 0.0, 1.0);\n";
     }
     s += "}\n";
-    if (g_vertexBlend) {
+    if (cfg.vertexBlend) {
         // frame interpolation: the positions and normals between the frame before (attributes 13 and
         // 14) and the last frame (aPos, aNrm) at uVertBlend, in place of aPos and aNrm
         const std::string mainLine = "void main() {\n";
@@ -266,9 +276,9 @@ void main() {
 
 const char* kSwizzle = "rgba";
 
-std::string swizzle(int table) {
+std::string swizzle(const ShaderConfig& cfg, int table) {
     std::string s = ".";
-    for (int i = 0; i < 4; ++i) s += kSwizzle[g.swapTable[table][i] & 3];
+    for (int i = 0; i < 4; ++i) s += kSwizzle[cfg.swapTable[table][i] & 3];
     return s;
 }
 
@@ -377,12 +387,12 @@ std::string compare_code(const std::string& a, const std::string& b, int op, boo
     return gt ? "vec3(" + ka + " > " + kb + " ? 1.0 : 0.0)" : "vec3(" + ka + " == " + kb + " ? 1.0 : 0.0)";
 }
 
-std::string build_fragment() {
+std::string build_fragment(const ShaderConfig& cfg) {
     std::string s = kFragmentHeader;
-    use_centroid(s, "in");
-    for (int i = 0; i < g.numTevStages; ++i) {
-        const TevStage& t = g.tev[i];
-        bool hasTex = t.texMap != 0xFF && g.texMapValid[t.texMap & 7];
+    use_centroid(cfg, s, "in");
+    for (int i = 0; i < cfg.numTevStages; ++i) {
+        const TevStage& t = cfg.tev[i];
+        bool hasTex = t.texMap != 0xFF;
         int coord = t.texCoord < 8 ? t.texCoord : 0;
         s += "    // stage " + std::to_string(i) + "\n";
         if (hasTex) {
@@ -391,21 +401,21 @@ std::string build_fragment() {
             // Point sprites: with GXEnableTexOffsets(point) the coordinate runs from the vertex value at
             // the top-left corner to value + 1/N at the bottom-right (N from GXSetPointSize's GXTexOffset).
             static const int kTexOffsetDiv[8] = {0, 16, 8, 4, 2, 1, 1, 1};
-            const int div = kTexOffsetDiv[g.pointTexOff & 7];
-            if (g.drawingPoints && ((g.pointTexEnable >> coord) & 1) && div)
+            const int div = kTexOffsetDiv[cfg.pointTexOff & 7];
+            if (((cfg.pointTexEnable >> coord) & 1) && div)
                 st = "(" + st + " + gl_PointCoord * " + std::to_string(1.0 / div) + ")";
             s += "    tex = texture(uSampler[" + std::to_string(t.texMap & 7) + "], " + st + " / (vTex[" + C +
-                 "].z == 0.0 ? 1.0 : vTex[" + C + "].z))" + swizzle(t.texSwap & 3) + ";\n";
+                 "].z == 0.0 ? 1.0 : vTex[" + C + "].z))" + swizzle(cfg, t.texSwap & 3) + ";\n";
         } else {
             s += "    tex = vec4(1.0);\n";
         }
         switch (t.channel) {
         case 0:
         case 2:
-        case 4: s += "    ras = vClr0" + swizzle(t.rasSwap & 3) + ";\n"; break;
+        case 4: s += "    ras = vClr0" + swizzle(cfg, t.rasSwap & 3) + ";\n"; break;
         case 1:
         case 3:
-        case 5: s += "    ras = vClr1" + swizzle(t.rasSwap & 3) + ";\n"; break;
+        case 5: s += "    ras = vClr1" + swizzle(cfg, t.rasSwap & 3) + ";\n"; break;
         default: s += "    ras = vec4(0.0);\n"; break;
         }
         s += "    konst = vec4(" + konst_color(t.kcsel) + ", " + konst_alpha(t.kasel) + ");\n";
@@ -447,11 +457,11 @@ std::string build_fragment() {
         default: return "true";
         }
     };
-    if (!(g.alphaComp0 == GX_ALWAYS && g.alphaComp1 == GX_ALWAYS)) {
-        std::string c0 = cmp(g.alphaComp0, "uAlphaRef.x");
-        std::string c1 = cmp(g.alphaComp1, "uAlphaRef.y");
+    if (!(cfg.alphaComp0 == GX_ALWAYS && cfg.alphaComp1 == GX_ALWAYS)) {
+        std::string c0 = cmp(cfg.alphaComp0, "uAlphaRef.x");
+        std::string c1 = cmp(cfg.alphaComp1, "uAlphaRef.y");
         std::string e;
-        switch (g.alphaOp) {
+        switch (cfg.alphaOp) {
         case 0: e = c0 + " && " + c1; break;
         case 1: e = c0 + " || " + c1; break;
         case 2: e = c0 + " != " + c1; break;
@@ -459,10 +469,10 @@ std::string build_fragment() {
         }
         s += "    if (!(" + e + ")) discard;\n";
     }
-    if (g.fogType != 0) {
-        int type = g.fogType & 7;
+    if (cfg.fogType != 0) {
+        int type = cfg.fogType & 7;
         // hardware fog from the screen depth (GXSetFog's A, B, C in uFog)
-        if (g.fogType & 8)
+        if (cfg.fogType & 8)
             s += "    { float ze = uFog.x * gl_FragCoord.z - uFog.z;\n";
         else
             s += "    { float ze = uFog.x == 0.0 ? -uFog.z : uFog.x / (uFog.y - gl_FragCoord.z) - uFog.z;\n";
@@ -483,8 +493,10 @@ std::string build_fragment() {
 
 GLuint compile(GLenum type, const std::string& src) {
     GLuint sh = gl.CreateShader(type);
-    const char* p = src.c_str();
-    gl.ShaderSource(sh, 1, &p, nullptr);
+    // (--test-shader-salt: a comment behind it, so that the driver's own cache does not know it)
+    const std::string salt = "// " + host_config().testShaderSalt + "\n";
+    const char* parts[] = {src.c_str(), salt.c_str()};
+    gl.ShaderSource(sh, host_config().testShaderSalt.empty() ? 1 : 2, parts, nullptr);
     gl.CompileShader(sh);
     GLint ok = 0;
     gl.GetShaderiv(sh, GL_COMPILE_STATUS, &ok);
@@ -496,9 +508,144 @@ GLuint compile(GLenum type, const std::string& src) {
     return sh;
 }
 
-GLuint link_program(const std::string& vs, const std::string& fs) {
-    GLuint v = compile(GL_VERTEX_SHADER, vs);
-    GLuint f = compile(GL_FRAGMENT_SHADER, fs);
+}  // namespace
+
+namespace gxi {
+
+ShaderConfig current_config() {
+    ShaderConfig c;
+    c.numChans = std::min<u8>(g.numChans, 2);
+    for (int i = 0; i < c.numChans; ++i)
+        for (const int k : {i, i + 2}) {
+            const ChanCtrl& from = g.chans[k];
+            ChanCtrl& to = c.chans[k];
+            to.matSrc = from.matSrc != 0;
+            to.attnFn = 0;
+            if (!from.enable) continue;
+            to.enable = 1;
+            to.ambSrc = from.ambSrc != 0;
+            to.lightMask = from.lightMask;
+            if (!from.lightMask) continue;
+            to.diffFn = std::min<u8>(from.diffFn, 2);
+            to.attnFn = from.attnFn == 1;
+        }
+    c.numTexGens = std::min<u8>(g.numTexGens, kMaxTexGens);
+    for (int i = 0; i < c.numTexGens; ++i) {
+        c.texGens[i].type = g.texGens[i].type;
+        c.texGens[i].src = g.texGens[i].src;
+        c.texGens[i].mtx = g.texGens[i].mtx;
+    }
+    c.numTevStages = std::min<u8>(g.numTevStages, kMaxTevStages);
+    bool swaps[4] = {};
+    u32 read = 0;  // the texture coordinates the stages take
+    for (int i = 0; i < c.numTevStages; ++i) {
+        const TevStage& from = g.tev[i];
+        TevStage& to = c.tev[i];
+        to = from;
+        if (from.texMap != 0xFF && g.texMapValid[from.texMap & 7]) {
+            to.texMap = from.texMap & 7;
+            to.texCoord = from.texCoord < 8 ? from.texCoord : 0;
+            to.texSwap = from.texSwap & 3;
+            swaps[to.texSwap] = true;
+            read |= 1u << to.texCoord;
+            if (g.drawingPoints && ((g.pointTexEnable >> to.texCoord) & 1)) {
+                c.pointTexEnable |= static_cast<u8>(1 << to.texCoord);
+                c.pointTexOff = g.pointTexOff;
+            }
+        } else {
+            to.texMap = 0xFF;
+            to.texCoord = to.texSwap = 0;
+        }
+        to.channel = from.channel <= 5 ? from.channel & 1 : 0xF;
+        to.rasSwap = to.channel == 0xF ? 0 : from.rasSwap & 3;
+        if (to.channel != 0xF) swaps[to.rasSwap] = true;
+        if (to.cop > 1) to.cbias = to.cscale = 0;
+        if (to.aop > 1) to.abias = to.ascale = 0;
+    }
+    // (a coordinate no stage takes is whatever an earlier draw left there: always the toon shading's, a colour
+    // as coordinate, the most common one, so that leftovers make no programs of their own)
+    for (int i = 0; i < c.numTexGens; ++i)
+        if (!((read >> i) & 1)) c.texGens[i] = {10, 19, GX_IDENTITY};
+    for (int i = 0; i < 4; ++i)
+        for (int k = 0; k < 4 && swaps[i]; ++k) c.swapTable[i][k] = g.swapTable[i][k] & 3;
+    if (g.alphaComp0 != GX_ALWAYS || g.alphaComp1 != GX_ALWAYS) {
+        c.alphaComp0 = g.alphaComp0;
+        c.alphaOp = g.alphaOp;
+        c.alphaComp1 = g.alphaComp1;
+    }
+    c.fogType = g.fogType;
+    c.centroid = efb_samples() > 1;
+    c.vertexBlend = g_vertexBlend;
+    return c;
+}
+
+// Every field of a configuration in the order of its row, with its number of digits (config_text and
+// config_from_text; the counts come before what they count).
+template <class F>
+static void config_fields(ShaderConfig& c, F&& field) {
+    field(c.numChans, 1);
+    for (int i = 0; i < std::min<int>(c.numChans, 2); ++i)
+        for (const int k : {i, i + 2}) {
+            ChanCtrl& h = c.chans[k];
+            field(h.enable, 1), field(h.ambSrc, 1), field(h.matSrc, 1), field(h.diffFn, 1), field(h.attnFn, 1);
+            field(h.lightMask, 2);
+        }
+    field(c.numTexGens, 1);
+    for (int i = 0; i < std::min<int>(c.numTexGens, kMaxTexGens); ++i)
+        field(c.texGens[i].type, 1), field(c.texGens[i].src, 2), field(c.texGens[i].mtx, 2);
+    field(c.numTevStages, 2);
+    for (int i = 0; i < std::min<int>(c.numTevStages, kMaxTevStages); ++i) {
+        TevStage& t = c.tev[i];
+        field(t.texMap, 2), field(t.texCoord, 1), field(t.channel, 1);
+        field(t.ca, 1), field(t.cb, 1), field(t.cc, 1), field(t.cd, 1);
+        field(t.cop, 1), field(t.cbias, 1), field(t.cscale, 1), field(t.cclamp, 1), field(t.cout, 1);
+        field(t.aa, 1), field(t.ab, 1), field(t.ac, 1), field(t.ad, 1);
+        field(t.aop, 1), field(t.abias, 1), field(t.ascale, 1), field(t.aclamp, 1), field(t.aout, 1);
+        field(t.kcsel, 2), field(t.kasel, 2), field(t.rasSwap, 1), field(t.texSwap, 1);
+    }
+    for (auto& table : c.swapTable)
+        for (u8& v : table) field(v, 1);
+    field(c.alphaComp0, 1), field(c.alphaOp, 1), field(c.alphaComp1, 1), field(c.fogType, 1);
+    field(c.pointTexEnable, 2), field(c.pointTexOff, 1);
+}
+
+std::string config_text(const ShaderConfig& c) {
+    std::string text;
+    ShaderConfig copy = c;
+    config_fields(copy, [&](u8 v, int digits) {
+        if (digits > 1) text += "0123456789ABCDEF"[v >> 4];
+        text += "0123456789ABCDEF"[v & 15];
+    });
+    return text;
+}
+
+bool config_from_text(const std::string& text, ShaderConfig& c) {
+    c = {};
+    size_t pos = 0;
+    bool ok = true;
+    config_fields(c, [&](u8& v, int digits) {
+        int value = 0;
+        for (int i = 0; i < digits; ++i, ++pos) {
+            const char ch = pos < text.size() ? text[pos] : '?';
+            const int digit = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'A' && ch <= 'F' ? ch - 'A' + 10 : -1;
+            if (digit < 0) ok = false;
+            value = value * 16 + std::max(digit, 0);
+        }
+        v = static_cast<u8>(value);
+    });
+    return ok && pos == text.size() && c.numChans <= 2 && c.numTexGens <= kMaxTexGens &&
+           c.numTevStages <= kMaxTevStages;
+}
+
+ShaderSources shader_sources(const ShaderConfig& c) { return {build_vertex(c), build_fragment(c)}; }
+
+u64 source_hash(const ShaderSources& s) {
+    return XXH64(s.fragment.data(), s.fragment.size(), XXH64(s.vertex.data(), s.vertex.size(), 0));
+}
+
+static GLuint compile_program(const ShaderSources& s) {
+    GLuint v = compile(GL_VERTEX_SHADER, s.vertex);
+    GLuint f = compile(GL_FRAGMENT_SHADER, s.fragment);
     const GLuint program = gl.CreateProgram();
     gl.AttachShader(program, v);
     gl.AttachShader(program, f);
@@ -511,22 +658,19 @@ GLuint link_program(const std::string& vs, const std::string& fs) {
         char buf[4096];
         gl.GetProgramInfoLog(program, sizeof(buf), nullptr, buf);
         log_error("GX program link failed: %s", buf);
-    } else {
-        shadercache::built(program, vs, fs);
     }
     gl.DeleteShader(v);
     gl.DeleteShader(f);
-    return program;
+    if (ok) return program;
+    gl.DeleteProgram(program);
+    return 0;
 }
 
-ShaderProgram build_program() {
+static ShaderProgram program_uniforms(GLuint program) {
     ShaderProgram p;
-    const std::string vs = build_vertex();
-    const std::string fs = build_fragment();
-    // (compiled in an earlier run: from shader_cache.bin)
-    p.program = shadercache::load(vs, fs);
-    if (!p.program) p.program = link_program(vs, fs);
-    auto loc = [&](const char* n) { return gl.GetUniformLocation(p.program, n); };
+    p.program = program;
+    if (!program) return p;
+    auto loc = [&](const char* n) { return gl.GetUniformLocation(program, n); };
     p.uPosMtx = loc("uPosMtx");
     p.uNrmMtx = loc("uNrmMtx");
     p.uTexMtx = loc("uTexMtx");
@@ -550,22 +694,74 @@ ShaderProgram build_program() {
         std::snprintf(name, sizeof(name), "uSampler[%d]", i);
         p.uSampler[i] = loc(name);
     }
-    gl.UseProgram(p.program);
+    gl.UseProgram(program);
     for (int i = 0; i < 8; ++i)
         if (p.uSampler[i] >= 0) gl.Uniform1i(p.uSampler[i], i);
     return p;
 }
 
-}  // namespace
+ShaderProgram make_program(const ShaderSources& s, u64 source, bool* fromFile) {
+    GLuint program = shadercache::load(source);
+    if (fromFile) *fromFile = program != 0;
+    if (!program) {
+        program = compile_program(s);
+        if (program) shadercache::built(program, source);
+    }
+    return program_uniforms(program);
+}
 
-namespace gxi {
+GLuint helper_program(const ShaderSources& s) {
+    perf::Scope zone(perf::kShaderBuild);
+    zone.built = 0;  // (nothing if the warm-up has made it)
+    const u64 source = source_hash(s);
+    ShaderProgram p;
+    if (!shaderwarm::take(source, p)) {
+        zone.built = 1;
+        perf::count(perf::kShaderBuilds);
+        p = make_program(s, source);
+        shaderwarm::made_here(nullptr);
+    }
+    return p.program;
+}
+
+// --shader-log: a program's set-up, its variant (1 centroid, 2 vertex blend), the frame that needed it,
+// where it came from (ready: the warm-up; loaded: shader_cache.bin; compiled) and how long that took.
+static void log_program(const ShaderConfig& c, const char* from, u64 start) {
+    static FILE* out = _wfopen(
+        std::filesystem::path(reinterpret_cast<const char8_t*>(host_config().shaderLog.c_str())).c_str(), L"a");
+    if (!out) return;
+    const double ms = static_cast<double>(SDL_GetPerformanceCounter() - start) * 1000.0 /
+                      static_cast<double>(SDL_GetPerformanceFrequency());
+    std::fprintf(out, "%s %d %u %s %.3f\n", config_text(c).c_str(), (c.centroid ? 1 : 0) | (c.vertexBlend ? 2 : 0),
+                 host_frame_count(), from, ms);
+    std::fflush(out);
+}
+
 const ShaderProgram& shader_for_state() {
     std::string key = make_key();
     auto it = g_programs.find(key);
     if (it != g_programs.end()) return it->second;
     perf::Scope zone(perf::kShaderBuild);
-    perf::count(perf::kShaderBuilds);
-    auto [pos, inserted] = g_programs.emplace(std::move(key), build_program());
-    return pos->second;
+    zone.built = 0;  // (nothing if the program exists or the warm-up has made it)
+    // (states that differ in unused values only have the same sources: one program)
+    const u64 start = SDL_GetPerformanceCounter();
+    const ShaderConfig config = current_config();
+    const ShaderSources sources = shader_sources(config);
+    const u64 source = source_hash(sources);
+    auto [found, first] = g_bySource.try_emplace(source);
+    if (first) {
+        const char* from = "ready";
+        if (!shaderwarm::take(source, found->second)) {
+            zone.built = 1;
+            perf::count(perf::kShaderBuilds);
+            bool fromFile = false;
+            found->second = make_program(sources, source, &fromFile);
+            shaderwarm::made_here(&config);
+            from = fromFile ? "loaded" : "compiled";
+        }
+        if (!host_config().shaderLog.empty()) log_program(config, from, start);
+    }
+    return g_programs.emplace(std::move(key), found->second).first->second;
 }
+
 }  // namespace gxi

@@ -131,7 +131,7 @@ std::string mode_text(const SDL_DisplayMode& m) {
 // ---- Graphics
 
 const char* const kGraphicsKeys[] = {"fullscreen", "fullscreen_mode", "fullscreen_resolution", "width", "height",
-                                     "vsync", "frame_interpolation", "frame_interpolation_rate",
+                                     "vsync", "shader_warmup", "frame_interpolation", "frame_interpolation_rate",
                                      "frame_interpolation_timed_inputs", "scale", "stretch",
                                      "integer_scale", "widescreen", "widescreen_hud", "screen_filter", "brightness",
                                      "gamma", "anisotropy", "hd_font", "msaa", "deflicker", "color_filter",
@@ -315,6 +315,18 @@ void draw_display() {
                           hz);
             warning_row(text);
         }
+    }
+
+    const char* warmTip = "The graphics card's small programs (shaders) are prepared in the background as soon as the "
+                          "game starts, so that no picture has to wait for one later. They are kept in "
+                          "shader_cache.bin next to MMXCM_PC.exe: the next start has them at once. Off prepares each "
+                          "one when it is needed for the first time, which can cause a short stutter.";
+    row("Prepare shaders", warmTip);
+    if (ImGui::Checkbox("##shaderwarmup", &c.shaderWarmup)) settings::changed("shader_warmup");
+    tip(warmTip);
+    if (const GxShaderStatus shaders = gx_shader_status(); shaders.total > 0) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("%d of %d ready", shaders.ready, shaders.total);
     }
     ImGui::EndTable();
 }
