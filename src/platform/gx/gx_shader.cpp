@@ -537,6 +537,7 @@ ShaderConfig current_config() {
     }
     c.numTevStages = std::min<u8>(g.numTevStages, kMaxTevStages);
     bool swaps[4] = {};
+    u32 read = 0;  // the texture coordinates the stages take
     for (int i = 0; i < c.numTevStages; ++i) {
         const TevStage& from = g.tev[i];
         TevStage& to = c.tev[i];
@@ -546,6 +547,7 @@ ShaderConfig current_config() {
             to.texCoord = from.texCoord < 8 ? from.texCoord : 0;
             to.texSwap = from.texSwap & 3;
             swaps[to.texSwap] = true;
+            read |= 1u << to.texCoord;
             if (g.drawingPoints && ((g.pointTexEnable >> to.texCoord) & 1)) {
                 c.pointTexEnable |= static_cast<u8>(1 << to.texCoord);
                 c.pointTexOff = g.pointTexOff;
@@ -560,6 +562,10 @@ ShaderConfig current_config() {
         if (to.cop > 1) to.cbias = to.cscale = 0;
         if (to.aop > 1) to.abias = to.ascale = 0;
     }
+    // (a coordinate no stage takes is whatever an earlier draw left there: always the toon shading's, a colour
+    // as coordinate, the most common one, so that leftovers make no programs of their own)
+    for (int i = 0; i < c.numTexGens; ++i)
+        if (!((read >> i) & 1)) c.texGens[i] = {10, 19, GX_IDENTITY};
     for (int i = 0; i < 4; ++i)
         for (int k = 0; k < 4 && swaps[i]; ++k) c.swapTable[i][k] = g.swapTable[i][k] & 3;
     if (g.alphaComp0 != GX_ALWAYS || g.alphaComp1 != GX_ALWAYS) {
@@ -706,9 +712,11 @@ ShaderProgram make_program(const ShaderSources& s, u64 source, bool* fromFile) {
 
 GLuint helper_program(const ShaderSources& s) {
     perf::Scope zone(perf::kShaderBuild);
+    zone.built = 0;  // (nothing if the warm-up has made it)
     const u64 source = source_hash(s);
     ShaderProgram p;
     if (!shaderwarm::take(source, p)) {
+        zone.built = 1;
         perf::count(perf::kShaderBuilds);
         p = make_program(s, source);
         shaderwarm::made_here(nullptr);
@@ -719,7 +727,8 @@ GLuint helper_program(const ShaderSources& s) {
 // --shader-log: a program's set-up, its variant (1 centroid, 2 vertex blend), the frame that needed it,
 // where it came from (ready: the warm-up; loaded: shader_cache.bin; compiled) and how long that took.
 static void log_program(const ShaderConfig& c, const char* from, u64 start) {
-    static FILE* out = _wfopen(std::filesystem::u8path(host_config().shaderLog).c_str(), L"a");
+    static FILE* out = _wfopen(
+        std::filesystem::path(reinterpret_cast<const char8_t*>(host_config().shaderLog.c_str())).c_str(), L"a");
     if (!out) return;
     const double ms = static_cast<double>(SDL_GetPerformanceCounter() - start) * 1000.0 /
                       static_cast<double>(SDL_GetPerformanceFrequency());
@@ -733,6 +742,7 @@ const ShaderProgram& shader_for_state() {
     auto it = g_programs.find(key);
     if (it != g_programs.end()) return it->second;
     perf::Scope zone(perf::kShaderBuild);
+    zone.built = 0;  // (nothing if the program exists or the warm-up has made it)
     // (states that differ in unused values only have the same sources: one program)
     const u64 start = SDL_GetPerformanceCounter();
     const ShaderConfig config = current_config();
@@ -742,6 +752,7 @@ const ShaderProgram& shader_for_state() {
     if (first) {
         const char* from = "ready";
         if (!shaderwarm::take(source, found->second)) {
+            zone.built = 1;
             perf::count(perf::kShaderBuilds);
             bool fromFile = false;
             found->second = make_program(sources, source, &fromFile);

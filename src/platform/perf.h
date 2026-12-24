@@ -82,6 +82,7 @@ extern u32 g_keptCount[kZoneCount];
 // Times its scope into a zone (nothing when off, but for the kept ones).
 struct Scope {
     Zone zone;
+    u32 built = 1;  // what the kept ones count
     u64 start;
     explicit Scope(Zone z) : zone(z), start(g_on || kept(z) ? ticks() : 0) {}
     ~Scope() {
@@ -90,7 +91,7 @@ struct Scope {
         if (g_on) g_zone[g_ctx][zone] += t;
         if (kept(zone)) {
             g_keptTicks[zone] += t;
-            ++g_keptCount[zone];
+            g_keptCount[zone] += built;
         }
     }
     Scope(const Scope&) = delete;
