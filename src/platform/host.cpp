@@ -1995,6 +1995,9 @@ void host_frame() {
     if (g_config.testMenuPad >= 0 && g_frames == static_cast<u32>(g_config.testMenuPad) && overlay::enabled()) {
         overlay::open_menu();
         g_testMenuPadFrame = 0;
+    } else if (g_config.testMenuPad >= 0 && g_frames > static_cast<u32>(g_config.testMenuPad) && overlay::menu_open()) {
+        // (the script's controller closed the menu and opened it again: the same frames of the script go on in it)
+        g_testMenuPadFrame = static_cast<int>(g_frames) - g_config.testMenuPad;
     }
     apply_pending_actions();
     update_battle();

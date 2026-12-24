@@ -48,12 +48,17 @@ bool g_scrolled = false;    // the controller scrolled since the last look at th
 
 struct TextBox {
     ImGuiID id = 0;           // the text box these lines are about
-    bool reading = false;     // the D-pad scrolls it, B leaves it
+    bool reading = false;     // the D-pad scrolls it, B leaves it (reading())
+    int frame = -1;           // ImGui's count of the last frame that drew it
     const char* text = nullptr;
     size_t size = 0;
     float width = 0.0f, font = 0.0f;
     std::vector<float> sections;  // where they begin
 } g_box;
+
+// The text box is on the page just drawn and has the controller (another tab, a closed menu or another game may
+// have taken it away meanwhile).
+bool reading() { return g_box.reading && g_box.frame == ImGui::GetFrameCount(); }
 
 float speed() { return kLinesPerSecond * ImGui::GetStyle().FontSizeBase * ImGui::GetStyle().FontScaleDpi; }
 
@@ -303,7 +308,13 @@ int section_at(float y) {
 
 }  // namespace
 
+void opened() {
+    g_box.reading = false;
+    g_glide = 0.0f;
+}
+
 void before_new_frame() {
+    if (!reading()) g_box.reading = false;
     g_tilt = take_sticks();
     check_move();
 }
@@ -317,7 +328,7 @@ void after_new_frame() {
 
 bool takes_cancel() {
     const ImGuiContext& g = *ImGui::GetCurrentContext();
-    if (g_box.reading) return true;
+    if (reading()) return true;
     // (a child window ImGui entered, the lexicon's list: B goes back to the page)
     const ImGuiWindow* w = g.NavWindow;
     return w && w->WasActive && w->RootWindowForNav != w->RootWindow;
@@ -347,6 +358,7 @@ void text_box(const char* label, std::string& text, SectionOf section, float hei
         g_box = TextBox{};
         g_box.id = id;
     }
+    g_box.frame = ImGui::GetFrameCount();
     const bool focused = w && controller() && g.NavId == id && g.ActiveId != id && g.NavInputSource == ImGuiInputSource_Gamepad;
     if (!focused) g_box.reading = false;
     else if (g.NavJustMovedToId == id || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, 0, id)) {
@@ -391,7 +403,7 @@ std::string help(float width) {
                       back = cancel_name() + (takes_cancel() ? ": leave" : ": close");
     const std::string wide = "   ";
     std::vector<std::string> lines = {tabs + wide + sticks + wide + back, tabs + wide + sticks, sticks};
-    if (g_box.reading) {
+    if (reading()) {
         lines = {"D-pad: scroll, chapters" + wide + back, "D-pad: scroll" + wide + back, back};
     } else if (takes_cancel()) {
         lines = {sticks + wide + back, back};
@@ -435,7 +447,7 @@ void test_row() {
     std::fprintf(out, "%d,%.4f,%s,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%s,%08X,%.0f,%.0f,%d,%d,%d,%d\n", row++, g.Time, g_pageName.c_str(),
                  w->Scroll.y, w->ScrollMax.y, w->InnerRect.GetHeight(), w->ContentSize.y, in ? in->Scroll.y : -1.0f,
                  in ? in->ScrollMax.y : -1.0f, name, g.NavId, r.Min.y - w->InnerRect.Min.y, r.Max.y - w->InnerRect.Min.y,
-                 g.NavCursorVisible ? 1 : 0, g.OpenPopupStack.Size, g.ActiveId ? 1 : 0, g_box.reading ? 1 : 0);
+                 g.NavCursorVisible ? 1 : 0, g.OpenPopupStack.Size, g.ActiveId ? 1 : 0, reading() ? 1 : 0);
     std::fflush(out);
 }
 

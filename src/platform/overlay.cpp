@@ -267,6 +267,7 @@ void open_menu() {
     g_menuOpen = true;
     g_couldClose = g_padTakesCancel = false;
     g_closeRequested = false;
+    menu_scroll::opened();
     ImGuiIO& io = ImGui::GetIO();
     // events were not passed on while the menu was closed: start from a clean input state
     io.ClearEventsQueue();

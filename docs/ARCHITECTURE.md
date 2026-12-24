@@ -1312,7 +1312,8 @@ moves the page no faster than a stick. An item that scrolled out of view
 loses the focus, and the next press starts with one in view. The spoiler log
 (`menu_scroll::text_box`) is ImGui's read-only text field with wrapped
 lines, so marking and copying with the mouse stay ImGui's; while it has the
-controller's focus it owns the D-pad and B (`SetKeyOwner`): up and down
+controller's focus it owns the D-pad and B (`SetKeyOwner`), but only while the
+page draws it (after a change of tab B closes the menu again): up and down
 scroll, left and right jump to the chapters and sections, whose rows are
 counted with ImGui's own word wrap when the focus enters. Mouse, wheel and
 keyboard are untouched.

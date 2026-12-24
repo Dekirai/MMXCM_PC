@@ -9,7 +9,10 @@
 
 namespace menu_scroll {
 
-// ---- overlay.cpp, every menu frame
+// ---- overlay.cpp
+// The menu (or a dialog) opens: nothing of the last time goes on.
+void opened();
+// Every menu frame, the rest:
 // Between the backend's NewFrame and ImGui's: takes the sticks out of ImGui's input (its own scrolling with
 // the left stick is far faster and only knows the focused window) and checks the D-pad's move.
 void before_new_frame();
