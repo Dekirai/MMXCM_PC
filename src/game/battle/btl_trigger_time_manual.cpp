@@ -13,7 +13,8 @@
 // Where three things run side by side, each has its own share of the time (side_by_side).
 //
 //   X (pl00, pl07)      no time limit (the charge ends at the Weapon Energy)        nothing to do
-//   Zero (pl01)         commands of the D-pad, as many as fit in    6 frames a press in full
+//   Zero (pl01)         commands of the D-pad, as many as fit in    6 frames a press in full, and the
+//                       30 frames after a command in which the game takes no press
 //   Spider (pl02)       no time limit (the cards wait)                              nothing to do
 //   Massimo (pl03)      107 presses fill all meters, which ends it                  always slower
 //   Marino (pl04)       no time limit, three reels to stop at the right symbol      the reels turn slower
