@@ -15,7 +15,7 @@ Setup
 2. Start MMXCM_PC.exe and choose your disc image (.iso, .gcm, .rvz, .wia,
    .gcz, .ciso or NKit). It is unpacked once into the folder GameData (about
    1.4 GB). After that the image is not needed any more.
-3. Play. F1 opens the settings, Alt+F4 quits.
+3. Play. F1 opens the settings, Exit game on the title screen quits.
 
 If you already have an extracted copy, write its folder into settings.ini:
 path=D:\Games\MMXCM - Extracted

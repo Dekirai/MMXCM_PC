@@ -125,6 +125,8 @@ bool story_game() {
     return t && in_pool(t->parent) && t->parent->func == game_task;
 }
 
+bool card_busy() { return (g_resetState & 3) == 1; }
+
 const char* walk_speed_held() { return in_game() && g_gameMode == 7 ? ::walk_speed_held() : nullptr; }
 
 Battle battle() {

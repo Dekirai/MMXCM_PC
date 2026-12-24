@@ -100,8 +100,15 @@ path=D:\Games\MMXCM - Extracted
 | Pause | Pause |
 
 Everything can be changed in F1, Controls, except F1, Back, Z + Start and
-Alt+Enter. To quit, close the window or press Alt+F4; the game does not ask, so
-save first.
+Alt+Enter.
+
+### Leaving the game
+
+"Exit game" is on the title screen, in the field menu (Extras, first page) and at
+the bottom of F1. It asks first and works with a controller. In a running game the
+question also says how long ago you last saved. Closing the window and Alt+F4 quit
+without a question, so save first. A save to the memory card that has begun is
+always finished.
 
 ### Controllers
 
@@ -281,8 +288,8 @@ options.
   "Instant" shows the whole page at once. You still turn the pages yourself.
 - **Walking speed** (1.5x, 2x): X walks and runs faster in the field; the dash
   stays. Random battles come after the same distance. Where a faster walk would
-  beat a countdown, a guard or an alarm, the original speed holds and the row
-  says "1x here".
+  beat a countdown, a guard or an alarm, the original speed holds. This is on
+  purpose: a short notice says so once per visit, and the row in F1 "1x here".
 - **Fast-forward**: held or toggled, unlimited or at 2x to 4x. It speeds up
   everything. Unlimited skips parts of the sound.
 
@@ -347,7 +354,7 @@ entry out.
 
 | Page | What it is for |
 | --- | --- |
-| Next objective | Chapter, place and the next step of the story. It never tells more than the next step. The same window shows for a few seconds after loading a save. |
+| Next objective | Chapter, place and the next step of the story. It never tells more than the next step. The same window shows for a few seconds after loading a save. At the bottom: [Exit game](#leaving-the-game) |
 | Save slots | [Ten save slots with pictures](#quick-save-autosave-and-save-slots) |
 | More options | Battle speed, text speed, enemy info, trigger time, walking speed, encounters, difficulty and the [party options](#party-options); in a New Game+ also its enemies and its level limit |
 | Auto battle | [Auto battle and what it does](#auto-battle) |

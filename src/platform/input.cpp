@@ -792,7 +792,12 @@ void load_test_script(const std::string& path) {
         std::istringstream ss(line);
         TestPadEvent e{};
         std::string what;
+        if (line[0] == 'P') {  // (P12: the 12th paused frame)
+            ss.ignore();
+            host_config().testPausedInput = true;
+        }
         ss >> e.frame >> what >> e.duration;
+        if (line[0] == 'P') e.frame += kPausedFrame;
         if (e.duration == 0) e.duration = 1;
         std::istringstream parts(what);
         std::string part;

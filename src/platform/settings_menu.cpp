@@ -8,6 +8,7 @@
 #include "platform/cheats.h"
 #include "platform/dispatch.h"
 #include "platform/host.h"
+#include "platform/leave_game.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
 #include "platform/settings.h"
@@ -718,26 +719,39 @@ void draw_reset_popup() {
     }
 }
 
-void draw_footer() {
+constexpr const char *kApply = "Apply", *kResetTab = "Reset tab", *kResetAll = "Reset all...", *kClose = "Close";
+
+// The footer's buttons in one line, or in two where the last one, Close, would not fit any more (a small window, a
+// large menu size): Exit game and Close then have a line of their own.
+bool footer_in_two_lines() {
+    const ImGuiStyle& style = ImGui::GetStyle();
+    float width = -style.ItemSpacing.x;
+    for (const char* text : {kApply, kResetTab, kResetAll, leave_game::kButton, kClose})
+        width += ImGui::CalcTextSize(text).x + style.FramePadding.x * 2.0f + style.ItemSpacing.x;
+    return width > ImGui::GetContentRegionAvail().x;
+}
+
+void draw_footer(bool twoLines) {
     ImGui::Separator();
     ImGui::BeginDisabled(!apply_pending());
-    if (ImGui::Button("Apply")) apply();
+    if (ImGui::Button(kApply)) apply();
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Carries out the changes marked (Apply).");
     ImGui::SameLine();
     ImGui::BeginDisabled(kTabs[g_tab].reset == nullptr);
-    if (ImGui::Button("Reset tab")) kTabs[g_tab].reset();
+    if (ImGui::Button(kResetTab)) kTabs[g_tab].reset();
     ImGui::EndDisabled();
     ImGui::SetItemTooltip(g_tab == kControlsTab ? "Sets the bindings of the page shown (Keyboard, Gamepad or "
                                                   "Hotkeys) to their defaults."
                                                 : "Sets the options of this tab to their defaults.");
     ImGui::SameLine();
-    if (ImGui::Button("Reset all...")) g_openResetAll = true;
-    const char* closeText = "Close";
-    const float closeWidth = ImGui::CalcTextSize(closeText).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+    if (ImGui::Button(kResetAll)) g_openResetAll = true;
+    if (!twoLines) ImGui::SameLine();
+    leave_game::draw_button();
+    const float closeWidth = ImGui::CalcTextSize(kClose).x + ImGui::GetStyle().FramePadding.x * 2.0f;
     ImGui::SameLine();
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - closeWidth));
-    if (ImGui::Button(closeText)) overlay::request_close();
+    if (ImGui::Button(kClose)) overlay::request_close();
     ImGui::SetItemTooltip("F1, Esc or the controller's Back button close the menu too. Changes are saved.");
 }
 
@@ -764,6 +778,7 @@ void closed() {
     if (g_pendingMsaa != gx_msaa()) host_request_msaa(g_pendingMsaa);
     if (exclusive_pending()) overlay::notify("Exclusive fullscreen was not applied");
     controls_menu::closed();
+    leave_game::menu_closed();
     settings_tabs::closed();  // (an unanswered Load confirmation does not come back by itself)
 }
 
@@ -835,7 +850,9 @@ void draw(float dpi) {
             else if (ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) || ctrlTab)
                 g_selectTab = (g_tab + 1) % kTabCount;
         }
-        const float footer = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y + 1.0f;
+        const bool twoLines = footer_in_two_lines();
+        const float footer = ImGui::GetFrameHeightWithSpacing() * (twoLines ? 2.0f : 1.0f) +
+                             ImGui::GetStyle().ItemSpacing.y + std::max(1.0f, ImGui::GetStyle().SeparatorSize);
         if (ImGui::BeginTabBar("##tabs")) {
             for (int i = 0; i < kTabCount; ++i) {
                 const ImGuiTabItemFlags tabFlags = g_selectTab == i ? ImGuiTabItemFlags_SetSelected : 0;
@@ -860,9 +877,10 @@ void draw(float dpi) {
             ImGui::EndTabBar();
         }
         g_selectTab = -1;
-        draw_footer();
+        draw_footer(twoLines);
         draw_confirm_popup();
         draw_reset_popup();
+        leave_game::draw_popup();
     }
     ImGui::End();
 }

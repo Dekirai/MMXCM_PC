@@ -17,7 +17,7 @@ space and a disc image of your copy (`.iso`, `.gcm`, `.rvz`, `.wia`, `.gcz`,
    it into a folder you can write to, for example `C:\Games\MMXCM_PC`.
 2. Start `MMXCM_PC.exe` and choose your disc image. It is unpacked once; after
    that the image is not needed any more.
-3. Play. **F1** opens the settings, **Alt+F4** quits.
+3. Play. **F1** opens the settings, **Exit game** on the title screen quits.
 
 ## What it offers
 

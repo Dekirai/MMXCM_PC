@@ -279,8 +279,8 @@ void load_script(const std::string& path);
 // detected as the real one; F@D,F@D...: several, each pressing the script D frames late);
 // --test-pad-input FILE presses its inputs: "<frame> <input>[+...]
 // <duration>" with SDL names (a, b, x, y = south, east, west, north; start, rightshoulder, misc3,
-// dpup...; lefttrigger / righttrigger fully pulled; leftx=-32768 style axis values). Called once
-// per frame before the events, like the --input script.
+// dpup...; lefttrigger / righttrigger fully pulled; leftx=-32768 style axis values; the frame P12 is
+// the run's 12th paused one). Called once per frame before the events, like the --input script.
 void test_pad_frame(u32 frame);
 
 }  // namespace input

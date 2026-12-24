@@ -1140,9 +1140,9 @@ void pump_events() {
             continue;
         }
         switch (ev.type) {
-        case SDL_EVENT_QUIT: g_quit = true; break;
+        case SDL_EVENT_QUIT:
         // (with the GBA radar's window open SDL sends no quit when the game's window closes)
-        case SDL_EVENT_WINDOW_CLOSE_REQUESTED: g_quit = true; break;
+        case SDL_EVENT_WINDOW_CLOSE_REQUESTED: host_quit("the window was closed"); break;
         case SDL_EVENT_GAMEPAD_ADDED: {
             SDL_Gamepad* pad = input::pad_added(ev.gdevice.which);
             overlay::handle_event(ev);
@@ -1229,6 +1229,17 @@ void push_key(SDL_Scancode sc, SDL_Keycode key, bool down) {
     ev.key.key = key;
     ev.key.down = down;
     SDL_PushEvent(&ev);
+}
+
+// The --test-pad-input lines and --window-shot-at pictures of paused frames (P1, P2 ...: the frames this run
+// has spent paused, so a test can work the settings menu with a controller).
+void test_paused_input() {
+    static u32 paused = 0;
+    if (!g_config.testPausedInput) return;
+    const u32 frame = kPausedFrame + ++paused;
+    input::test_pad_frame(frame);
+    for (const auto& [at, file] : g_config.windowShotsAt)
+        if (static_cast<u32>(at) == frame && save_window_shot(file)) log_info("test: %s written", file.c_str());
 }
 
 // --open-settings: each page of the settings menu for a few paused frames with a window picture
@@ -1591,6 +1602,19 @@ void stream_textures() {
     gx_stream_textures(static_cast<double>(period) * 1000.0 / static_cast<double>(SDL_GetPerformanceFrequency()) / 5.0);
 }
 
+// The game was asked to end and may: the game's own memory card steps are finished first (they take it a few
+// frames, during which nothing pauses it); should they never end, the game ends all the same.
+bool quit_now() {
+    static u32 waiting = 0;
+    if (!g_quit) return false;
+    if (!game_state::card_busy()) return true;
+    if (!waiting) {
+        waiting = g_frames;
+        log_info("quit: the memory card is in use: finished first");
+    }
+    return g_frames - waiting > 600;
+}
+
 // While the settings menu is open, or the game is paused with the pause key or in the background,
 // the game waits here, at the frame boundary: nothing of the emulated machine runs (its clock,
 // sound interrupts and drive callbacks all run on this thread).
@@ -1603,6 +1627,7 @@ void pause_loop() {
     while (game_paused() && !g_quit) {
         const u64 start = SDL_GetPerformanceCounter();
         crash_note_frame();
+        test_paused_input();
         pump_events();
         apply_pending_actions();
         update_cursor();
@@ -1633,6 +1658,9 @@ void pause_loop() {
         const u64 ms = (SDL_GetPerformanceCounter() - start) * 1000 / freq;
         if (ms < target) SDL_Delay(static_cast<u32>(target - ms));
     }
+    // (the settings menu closed by its Exit game: an internal resolution or MSAA level chosen there is carried out and
+    // saved as after Close, which leaves it to the next frame; here there may be none)
+    if (g_quit) apply_pending_actions();
     // (the fast-forward key may have been released, or switched to "hold", meanwhile)
     if (g_config.ffMode == 0 && g_ffActive) g_ffActive = input::hotkey_held(input::kHotkeyFastForward, 0);
     input::pause_rumble(false);
@@ -1647,6 +1675,10 @@ void pause_loop() {
 
 HostConfig& host_config() { return g_config; }
 bool host_quit_requested() { return g_quit; }
+void host_quit(const char* from) {
+    if (!g_quit) log_info("quit: %s (frame %u)", from, g_frames);
+    g_quit = true;
+}
 u32 host_frame_count() { return g_frames; }
 
 std::filesystem::path host_disc_path(const char* name) {
@@ -1987,7 +2019,7 @@ void host_frame() {
     stream_textures();
     if (game_paused()) pause_loop();
     g_testDialogFrame = -1;  // (its confirmation is over, or did not open)
-    if (g_quit || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
+    if (quit_now() || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
         if (g_config.battleSpeed != 100) log_battle_state("run ends", SDL_GetPerformanceCounter());
         interp_note(SDL_GetPerformanceCounter(), false, false, false, true);
         shutdown();
@@ -2480,7 +2512,7 @@ int main(int argc, char** argv) {
         g_logDir = std::filesystem::current_path(ec);  // mmxcm.log goes there (common/log.cpp)
     }
     settings::load();
-    bool show = false, testSaveAll = false, widescreen = false, loadEntrance = false;
+    bool show = false, testSaveAll = false, widescreen = false, loadEntrance = false, exitEntry = false;
     int aniso = 0, msaa = 0;
     std::string extractImage, extractTo;
     std::string perfLog, perfSample;  // --perf-log, --perf-sample
@@ -2592,6 +2624,7 @@ int main(int argc, char** argv) {
         else if (a == "--test-family-switch") g_config.testFamilySwitch = next();
         else if (a == "--test-pad") g_config.testPad = next();
         else if (a == "--test-pad-input") g_config.testPadInput = next();
+        else if (a == "--exit-entry") exitEntry = true;
         else if (a == "--test-pad-feedback") g_config.testPadFeedback = true;
         // test switches for Discord Rich Presence (discord_presence.cpp): a test server's pipe
         else if (a == "--discord-pipe") g_config.discordPipe = next();
@@ -2829,7 +2862,12 @@ int main(int argc, char** argv) {
         else if (a == "--window-shot-at") {
             const std::string v = next();
             const size_t colon = v.find(':');
-            if (colon != std::string::npos) g_config.windowShotsAt.emplace_back(std::atoi(v.c_str()), v.substr(colon + 1));
+            const bool paused = v[0] == 'P';  // (P12: the 12th paused frame)
+            if (paused) g_config.testPausedInput = true;
+            if (colon != std::string::npos)
+                g_config.windowShotsAt.emplace_back(paused ? static_cast<int>(kPausedFrame) + std::atoi(v.c_str() + 1)
+                                                           : std::atoi(v.c_str()),
+                                                    v.substr(colon + 1));
         }
     }
     if (g_config.autoExitFrames > 0 && !show) g_config.hidden = true;
@@ -2853,6 +2891,8 @@ int main(int argc, char** argv) {
     // and the Challenges window after New Game (--challenge below turns it on)
     if (g_config.automated && !g_config.testSave) g_config.challengeSelect = false;
     if (g_config.automated && !g_config.testSave) g_config.ngplusEnemies = 0;
+    // and the title menu's Exit game (--exit-entry)
+    if (g_config.automated && !exitEntry) g_config.titleExit = false;
     // and texture packs read in the background (--texture-pack-async below): every run draws the same
     if (g_config.automated && !g_config.testSave) g_config.texturePackAsync = false;
     // and the shader cache file (--shader-cache below): test folders stay as they are
