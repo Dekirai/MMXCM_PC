@@ -141,9 +141,9 @@ const char* const kSoloJoins[3] = {"%s is there from the start and fights alone.
                                    "%s est là dès le début et combat en solo.",
                                    "%s ist von Anfang an dabei und kämpft allein."};
 const PortText kSoloButtons{{"{A}: ON/OFF  ←/→: Fighter  {START}: Start  {B}: Back",
-                             "{A} : Choisir  ←/→ : Qui  {START} : Commencer  {B} : Retour",
+                             "{A} : Choisir  ←/→ : Perso  {START} : Commencer  {B} : Retour",
                              "{A}: AN/AUS  ←/→: Kämpfer  {START}: Starten  {B}: Zurück"},
-                            416};
+                            424};  // (the window's inside)
 // ... and with a chosen one: whose weapons are found (the tag beside the name, what Y chose)
 const PortText kFindsTag[2] = {{{"all weapons", "toutes armes", "alle Waffen"}, 110},
                                {{"own weapons", "ses armes", "eigene Waffen"}, 110}};
@@ -152,9 +152,9 @@ const char* const kFindsHelp[2][3] = {
      "Gefunden werden die Waffen aller, wie im Original."},
     {"Only weapons %s can use are found.", "On ne trouve que des armes pour %s.", "Gefunden werden nur Waffen für %s."}};
 const PortText kFighterButtons{{"←/→: Fighter  {Y}: Weapons  {START}: Start  {B}: Back",
-                                "←/→ : Qui  {Y} : Armes  {START} : Commencer  {B} : Retour",
+                                "←/→ : Perso  {Y} : Armes  {START} : Commencer  {B} : Retour",
                                 "←/→: Kämpfer  {Y}: Waffen  {START}: Starten  {B}: Zurück"},
-                               416};
+                               424};
 const PortText kNoChange{{"Rules can be switched off later, never on.", "Une règle peut être retirée, jamais ajoutée.",
                           "Regeln lassen sich später nur abschalten."},
                          380};
