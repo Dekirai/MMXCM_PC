@@ -154,13 +154,14 @@ void draw_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), bar_y
 // change in the F1 menu, so it applies at once; the file is written when the page is left. An option a
 // rule of the challenge run in play fixes is grey and gives the buzzer (fixed_by_challenge).
 //
-// Three pages of them: "More options" (kOptions: battles, text, enemy info and whom it shows, walking,
-// the party, encounters, difficulty; the read-only rows of a custom difficulty follow its last row),
+// Three pages of them: "More options" (kOptions: battles, text, enemy info and whom it shows, Action
+// Triggers, walking, the party, encounters, difficulty; the read-only rows of a custom difficulty
+// follow its last row),
 // "Auto battle" (kAutoOptions: its mode and boss battles) and "Hints and markers" (kHintOptions:
 // notices, the load recap, the minimap's chest markers). More rows: one entry in any list; a page
 // whose bars do not fit at the other pages' step gets closer bars (opt_step: 34 pixels, 2 between the
 // 32 high bars), and one with more than nine scrolls with the cursor (OptionPage::scroll; the top band
-// then says "1-9/11").
+// then says "1-9/10").
 struct Option {
     const PortText* label;
     const PortText* help;               // the bottom band's line while the row has the cursor
@@ -239,6 +240,18 @@ bool walk_step(int dir) {
     const int i = std::clamp(walk_get() + dir, 0, 2);
     if (kWalkPercents[i] == host_config().walkSpeed) return false;
     host_config().walkSpeed = kWalkPercents[i];
+    return true;
+}
+
+// action_trigger_time (1x, 1.5x, 2x: btl_trigger_time_manual.cpp)
+int trigger_get() {
+    const int p = host_config().actionTriggerTime;
+    return p >= 200 ? 2 : p >= 150 ? 1 : 0;
+}
+bool trigger_step(int dir) {
+    const int i = std::clamp(trigger_get() + dir, 0, 2);
+    if (kWalkPercents[i] == host_config().actionTriggerTime) return false;
+    host_config().actionTriggerTime = kWalkPercents[i];
     return true;
 }
 
@@ -338,6 +351,7 @@ const PortText kOptBattle{{"Battle speed", "Vitesse combat", "Kampftempo"}, 184}
 const PortText kOptText{{"Text speed", "Vitesse texte", "Texttempo"}, 184};
 const PortText kOptInfo{{"Enemy info", "Infos ennemis", "Gegner-Infos"}, 184};
 const PortText kOptWho{{"Info for", "Infos pour", "Infos für"}, 184};
+const PortText kOptTrigger{{"Trigger time", "Temps Trigger", "Trigger-Zeit"}, 184};
 const PortText kOptWalk{{"Walking speed", "Vitesse marche", "Gehtempo"}, 184};
 const PortText kOptFighters{{"Fighters", "Combattants", "Kämpfer"}, 184};
 const PortText kOptSpider{{"Spider", "Spider", "Spider"}, 184};
@@ -349,6 +363,15 @@ const PortText kHelpBattle{{"How fast battles run. Timed presses stay at 1x.",
                             "Vitesse des combats, saisies minutées à 1x.",
                             "Kampftempo. Eingaben auf Zeit bleiben bei 1x."},
                            592};
+const PortText kHelpTrigger{{"More time for the presses of Action Triggers.",
+                             "Plus de temps pour les Action Triggers.",
+                             "Mehr Zeit für die Eingaben der Action Trigger."},
+                            592};
+// (the boss rush keeps no best times with it on: bossrush.cpp)
+const PortText kHelpTriggerOn{{"Same best result. Boss rush: no best times.",
+                               "Même maximum. Boss rush : pas de meilleur temps.",
+                               "Gleiches Maximum. Boss-Rush: keine Bestzeiten."},
+                              592};
 const PortText kHelpText{{"How fast message windows write their text.", "Vitesse d'écriture des messages.",
                           "Wie schnell Nachrichten geschrieben werden."},
                          592};
@@ -572,6 +595,7 @@ const Option kOptions[] = {
     {&kOptText, &kHelpText, "text_speed", kTextChoices, 3, text_get, text_step, nullptr},
     {&kOptInfo, &kHelpInfo, "battle_info", nullptr, 0, nullptr, info_step, info_text},
     {&kOptWho, &kHelpWho, "battle_info_enemies", kWhoChoices, 2, who_get, who_step, nullptr},
+    {&kOptTrigger, &kHelpTrigger, "action_trigger_time", kWalkChoices, 3, trigger_get, trigger_step, nullptr},
     {&kOptWalk, &kHelpWalk, "walk_speed", kWalkChoices, 3, walk_get, walk_step, nullptr},
     {&kOptFighters, &kHelpFighters, "battle_fighters", kFighterChoices, 3, fighters_get, fighters_step, nullptr},
     {&kOptSpider, &kHelpSpider, "spider_stays", kSpiderChoices, 2, spider_get, spider_step, nullptr},
@@ -636,7 +660,7 @@ void list_game_options() {
 }
 OptionPage g_autoOptions{kAutoOptions, kAutoCount, false, 0, {}};
 OptionPage g_hintOptions{kHintOptions, kHintCount, false, 0, {}};
-PortLine g_optionRange;  // "1-9/11"
+PortLine g_optionRange;  // "1-9/10"
 constexpr s16 kOptionRangeRight = 512;  // left of the game's "{B}: Back"
 void draw_opt_bar(s16 y, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), y, 622, 0xFFFFFFFF, 18, 5, nullptr); }
 
@@ -747,6 +771,8 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
         else if (easier) help = &kHelpEasier;
     } else if (cur.step == info_step && c.battleInfo == 2) {
         help = &kHelpInfoFull;
+    } else if (cur.step == trigger_step && trigger_get()) {
+        help = &kHelpTriggerOn;
     } else if (cur.step == rate_step && c.encounterRate < 100) {
         help = &kHelpRateBelow;
     } else if (cur.step == enemies_step && c.ngplusEnemies) {

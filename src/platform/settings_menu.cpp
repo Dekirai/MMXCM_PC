@@ -133,7 +133,8 @@ const char* const kGraphicsKeys[] = {"fullscreen", "fullscreen_mode", "fullscree
                                      "frame_interpolation_timed_inputs", "scale", "stretch",
                                      "integer_scale", "widescreen", "widescreen_hud", "screen_filter", "brightness",
                                      "gamma", "anisotropy", "hd_font", "msaa", "deflicker", "color_filter",
-                                     "color_filter_strength", "menu_scale", "reduce_flashing"};
+                                     "color_filter_strength", "menu_scale", "reduce_flashing",
+                                     "action_trigger_time"};
 
 void reset_graphics() {
     HostConfig& c = host_config();
@@ -562,7 +563,8 @@ void draw_picture() {
     ImGui::EndTable();
 }
 
-// Accessibility (accessibility.h): colour vision filter, menu size, reduced flashing.
+// Accessibility (accessibility.h): colour vision filter, menu size, reduced flashing; more time for the
+// timed presses of Action Triggers (btl_trigger_time_manual.cpp).
 void draw_accessibility() {
     HostConfig& c = host_config();
     if (!begin_options("accessibility")) return;
@@ -602,6 +604,20 @@ void draw_accessibility() {
     row("Reduced flashing", flashTip);
     if (ImGui::Checkbox("##reduceflashing", &c.reduceFlashing)) settings::changed("reduce_flashing");
     tip(flashTip);
+
+    const char* triggerTip = "More time for the timed presses of Action Triggers and Final Strikes. The clock slows down "
+                             "while the game waits for your next press, and Marino's reels turn slower; X's charge and "
+                             "Spider's cards have no time limit. The best result stays the original one. The boss rush "
+                             "keeps no best times with it on; achievements and challenge badges count as before. Also on "
+                             "the field menu's Extras page More options.";
+    row("Action Trigger time", triggerTip);
+    static const char* const triggerTimes[] = {"Off (original)", "1.5x", "2x"};
+    static const int triggerPercents[] = {100, 150, 200};
+    int trigger = c.actionTriggerTime >= 200 ? 2 : c.actionTriggerTime >= 150 ? 1 : 0;
+    if (combo("##actiontriggertime", trigger, triggerTimes, 3, triggerTip)) {
+        c.actionTriggerTime = triggerPercents[trigger];
+        settings::changed("action_trigger_time");
+    }
     ImGui::EndTable();
 }
 
