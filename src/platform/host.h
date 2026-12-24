@@ -174,6 +174,7 @@ struct HostConfig {
     bool randomizerChestColors = false;  // the treasure boxes of each color shuffled by themselves
     int randomizerStartEquipment = 0;  // starting equipment: 0 off, 1 about as strong, 2 anything
     int randomizerWeaknesses = 0;  // the enemies' weaknesses: 0 off, 1 on other elements, 2 swapped between similar enemies too
+    int randomizerBosses = 0;      // the story bosses: 0 off, 1 shuffled
     // Photo mode (photo_mode.h): the camera's move and look speeds, percent.
     int photoMoveSpeed = 100;
     int photoLookSpeed = 100;

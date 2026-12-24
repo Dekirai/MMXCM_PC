@@ -43,7 +43,7 @@ this comes on top, and you can leave out what you do not want:
 **More to play**
 - Difficulty levels and the rate of random battles
 - New Game+, also with stronger enemies and a higher level limit
-- Randomizer for treasures, shops, enemies and equipment
+- Randomizer for treasures, shops, enemies, bosses and equipment
 - Challenge runs with rules and badges, and codes to share a run
 - Boss rush with best times
 - Achievements, statistics and an enemy lexicon

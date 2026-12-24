@@ -40,6 +40,7 @@
 #include "platform/refresh_pacing.h"
 #include "platform/sdk/dolphin.h"
 #include "platform/settings.h"
+#include "platform/story_bosses.h"
 #include "platform/test_display.h"
 #include "platform/texture_pack.h"
 
@@ -1913,6 +1914,7 @@ void host_frame() {
     bossrush::frame();      // (between two frames: a boss rush's next boss)
     ngplus::frame();        // (between two frames: a New Game+ start on its way)
     randomizer::frame();    // (its test switch)
+    story_bosses::frame();  // (between two frames: a boss at another place leaves the battle)
     difficulty::test_frame(g_frames);  // --test-difficulty F:NAME
     challenge::frame();     // (after it: a cheat or easier fights mark a challenge run)
     photo_mode::test_frame(g_frames);  // --test-photo F:FILE

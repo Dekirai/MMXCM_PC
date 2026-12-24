@@ -6,6 +6,9 @@
 // missile), the one caller of b_enemy_add itself. With the option off, in a first or a cleared game and in a
 // boss rush the setup returns before it writes game memory.
 //
+// A story boss at another place (platform/story_bosses.h) gets that place's values here first, so a New Game+
+// raises those.
+//
 // Everything the battle shows and works out from the unit follows: the damage, the level differences
 // (attack base damage, status effects, one-hit kills, the chance to run), the analyzer, the battle info,
 // EXP and zenny of the results (b_enemy_bonus). The speed and with it the order of the turns stay.
@@ -16,6 +19,7 @@
 #include "game/memory.h"
 #include "platform/lexicon.h"
 #include "platform/ngplus_enemies.h"
+#include "platform/story_bosses.h"
 
 namespace {
 
@@ -33,6 +37,7 @@ u32 unit_of(int i) { return static_cast<u32>(G<s32>(0x805ABDF8)) + kUnitSize * s
 void ngplus_enemy_called(s32 caller) { g_caller = caller >= 3 && caller < 7 ? caller : -1; }
 
 void ngplus_enemy_setup(u32 unit) {
+    story_bosses::enemy_setup(unit);
     const int caller = g_caller;
     g_caller = -1;
     if (ngplus_enemies::mode() == ngplus_enemies::kOff) return;
@@ -55,7 +60,8 @@ void ngplus_enemy_setup(u32 unit) {
     if (caller >= 0 && unit_of(caller) != unit && lexicon::loot(mem<s16>(unit_of(caller) + 2), by)) {
         // an enemy called into the battle is raised by as much as the one that called it (a boss' bits
         // and missiles stay the small fry they are beside it)
-        to = ngplus_enemies::grow(id, own, info.boss, by.level, mem<s32>(unit_of(caller) + kLevel), game);
+        const int from = story_bosses::level(mem<s16>(unit_of(caller) + 2), by.level);
+        to = ngplus_enemies::grow(id, own, info.boss, from, mem<s32>(unit_of(caller) + kLevel), game);
     } else {
         to = ngplus_enemies::raised(id, own, info.boss);
     }

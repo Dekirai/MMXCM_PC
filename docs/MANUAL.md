@@ -553,6 +553,7 @@ by side.
 | Force Metal values | Erosion and amounts change by up to 25 or 50 %; "Power +5" may become "Power +6" |
 | Starting equipment | Something else for everybody, of similar strength or anything they can equip. What they bring in the original goes into the stock if it is found nowhere else |
 | Enemy weaknesses | Fire, water and thunder hurt other enemies than usual, so the Analyzer is worth using |
+| Story bosses | Experimental: 15 of the 18 story bosses change places (see below) |
 
 Random encounters:
 
@@ -562,6 +563,23 @@ Random encounters:
 - **Groups of similar strength**: from every chapter, but only where the group
   that was there was about as strong. More variety, about as hard as the
   original.
+
+Story bosses (experimental):
+
+- **The scenes before and after a fight still show the original boss.** Another
+  one stands in the arena, and the story goes on as if nothing had changed.
+- A boss brings his attacks, helpers, music, weaknesses and second form. His
+  strength, EXP, zenny and drops are those of the boss he replaces.
+- Most fights are about as hard as the original one, but some take twice as long
+  or hurt two to three times as much. Bosses who are far too hard for a place do
+  not come up there.
+- Some bosses absorb an element. If a fight goes nowhere, change your weapons.
+- Axl still learns the forms of Mach Jentra and Incentas, even if you beat them
+  before he joins.
+- Achievements and statistics count the place in the story: "Dehorned" is for the
+  boss of chapter 3, whoever that is.
+- The second fight against Botos, the last two fights, the rematches in the last
+  chapter, the secret boss and the boss rush stay as they are.
 
 Presets:
 
@@ -578,7 +596,8 @@ values of the game you are playing.
 
 **What never changes**: key items (cards, keys, armour parts, the radar), the
 hidden treasures of the radar, the collectibles, items the story hands over, boss
-drops, what can be stolen, boss and event battles, and the story. A few scripted
+drops, what can be stolen, boss and event battles (except with "Story bosses"),
+and the story. A few scripted
 fights take their enemies from the area's random encounters, as in the original;
 those are shuffled too. Seven enemies whose behaviour depends on one element keep
 their weaknesses.

@@ -6242,6 +6242,8 @@ s32 b_pl06_act_trg_lv_check(s32 a1) {
     s32 v2 = 0;
     s32 v3 = 0;
 
+  if ( story_boss_early_form(a1) )  // port: randomized story bosses
+    return a1;
   switch ( a1 )
   {
     case 26:

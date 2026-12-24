@@ -6535,7 +6535,7 @@ s32 b_sub_damage_calc(s32 a1, s32 a2, s32 a3, u8* a4, u8* a5) {
     f64 v62 = 0;
     f64 v63 = 0;
 
-  v8 = at<u32>(a4, 4);
+  v8 = story_boss_sub_amount(a2, a3, at<u16>(a4, 28), at<u32>(a4, 4));  // port: randomized story bosses
   v11 = P((u8*)(G<s32>(0x805ABDF8) + 43896 * a2));
   v12 = G<s32>(0x805ABDF8) + 43896 * a3;
   v13 = game_rand();

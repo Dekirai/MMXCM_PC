@@ -2243,13 +2243,14 @@ a playthrough that was started with `randomizer=1`. At start (`init`, after
 | Force Metal values | `0x80324510`, 84 bytes per id: s32 Erosion +8, s32 value +12, s16 power +30, armor +32, shield +34, speed +36, hit ratio +38, critical +40, dodges +42 / +44 (+48.. the recipe, +16 the price); read when needed (`b_get_pl_fm_sin`, `b_get_status`, `get_pl_max_le`, `b_set_fm_caption_string`, the battle) | 122 numbers: the Erosion of every Force Metal that has one but the SFM fragments (39, 40), and the amounts of 1..33, 35..38, 70, 71, 74..76, 80, 84..87, 90 and 91; and the names of the 36 that carry their amount (below); only with `randomizer_force_metals` |
 | Starting equipment | the starting status blocks `pl_add` copies at a join: `0x80327C38`, 212 bytes per character id (`battle_status_init` calls it for X), and Zero's return `0x80328204` (`pl_add(17)`, `pl_add(33)`): s16 weapon +184, s16 sub weapons +186 and +188, s16 Force Metals +192..+198, -1 none | these seven numbers of the 8 blocks; the count of Force Metal slots (+190), the level and everything else stay; only with `randomizer_start_equipment` |
 | Enemy weaknesses | `b_enc.arc` chunk 0x14 (`g_enemyDat`, as the drops): three s32 at +108 / +112 / +116 of an enemy's 880 bytes, what it takes from fire, water and thunder (0..7: 200, 150, 100, 75, 50, 25, 0, -100 %). `b_enemy_add` copies them into the unit (+432..+440), where `b_get_atr_d_atr`, the damage formula's copies of it and the analyzer read them. The 15 reactions of an enemy (32 bytes each from +400: s32 condition +0, second condition +8, count of actions +24, first action +28, which `set_arc` turns into a pointer; an action is {s32 command, 8 parameters}) can give the unit new ones: command 7, parameters 1..3 | the three values, and those of every command 7 the enemy has, written right after `set_arc` resolved the chunk (`set_weaknesses`); only with `randomizer_weaknesses` |
+| Story bosses | the event battles' records, 120 bytes each, behind the 117 pointers at `0x803242E8` | parts of 16 records (15 places and battle 21, Mad Nautilus): Shuffled story bosses below; only with `randomizer_bosses` |
 
 Generation (`generate`): every feature has its own random stream
 (splitmix64 seeded from the seed and the feature number), so a seed gives
 the same tables on every build and switching one feature off leaves the
 others as they were (1 boxes, 2 shops, 3 prices, 4 drops, 5 encounter
 groups, 6 weapon stats, 7 sub weapon values, 8 Force Metal values, 9
-starting equipment, 10 enemy weaknesses). Boxes: a Fisher-Yates shuffle, or with "chapter"
+starting equipment, 10 enemy weaknesses, 11 story bosses). Boxes: a Fisher-Yates shuffle, or with "chapter"
 40 x N random swaps that are only taken when both items stay within one
 chapter of the box they came from (the chapter of a box is its stage, 1..10:
 the stages are numbered in story order). With `randomizer_chest_colors` the same
@@ -2516,6 +2517,136 @@ option's table changed) and runs `set_weaknesses` on a copy of the disc's chunk:
 other byte changes, the states follow the table, a second call and a game without the
 option change nothing.
 
+#### Shuffled story bosses
+
+`platform/story_bosses.cpp` (stream 11, `randomizer_bosses`, experimental). 15 of the
+18 story boss fights take part: the event battles 2, 3, 10, 16, 20 (which changes
+into 21), 68, 74, 73, 78, 81, 87, 88, 95, 96 and 97. Not 82 (Botos with 3
+life energy; his 0 EXP divide by zero in the results elsewhere), 104 (cannot be
+won), 105 (the last fight), the rematches 98 to 102 and the secret boss 103.
+"Place" is the event battle the story starts, "boss" the one whose enemy fights
+there.
+
+The record of an event battle (`records_of`, `check_records`):
+
+| Offset | What | From |
+| --- | --- | --- |
+| +0 s16, +6 s16 | song; the stream before the fight (a voice) | boss |
+| +2 s16, +60 | background, arena | place |
+| +16 s8, +17 s8 | number of enemies, the boss's slot | boss |
+| +18 s16 | flags: 1 no escape, 2 no Final Strike (74, 104) | place |
+| +20, +28, +36: 4 x s16 each | the enemies; held at 1 life energy until the last blow is shown; the enemies to load (helpers, the second form) | boss |
+| +48 3 x s8 | lineup (Zero and X at 2, Spider and X at 10, Zero at 73) | place |
+| +52 s8 | how many events are looked at (Epsilon 1: his second form switches the victory on) | boss |
+| +54 s16 | first camera | place |
+| +64, +92: 28 bytes each | event 0, the party fell, and event 1, the victory: {who, what, value, 0, action, next `g_gameMode`, next `g_gameMode2`} | place, but the victory's action |
+
+- The victory's action is how the boss leaves (`b_boss_out_task`: 4 his exits 0
+  and 2, 5 exit 1, 1 at once and without results). Wild Jango, Silver Horn and
+  Mad Nautilus have no exit 1 and the game crashes or hangs with another one's
+  action, so it is the boss's own (1 becomes 5). A place with action 1 (3 and 74)
+  keeps it: there the story goes on without results.
+- Psyche changes into Mad Nautilus by an event with action 9, which goes on in
+  battle 21 with that one's record. So the place's record keeps this event of
+  his, and record 21 gets the place's flags, arena, defeat and victory. The
+  battle's id stays the place's (`battle_tbl_init`). Epsilon changes within his
+  battle (`em24_skill185`: enemy 34 into 36).
+- Spider has no exit: his own fight ends at once, and `enemy_die` takes him from the
+  battle in state 2 (a unit's +6), whose end `b_boss_out_task` waits for with
+  every other boss. `frame` ends it (3) once he is gone.
+- What a boss says in the fight is in his reactions (`b_enc.arc`) and moves with him;
+  the defeat's message and the results name the boss who fought. The defeat at 88,
+  which the story allows (event 0 leads to scene 76), belongs to the place. The
+  scenes are demos (`0x802C3958`) with the original's model and text; nothing in them changes.
+- The archives of a battle fill at most 11.6 of the 14.2 MB with any boss at any
+  place (measured; the highest is Mach Jentra at home).
+
+Strength (`enemy_setup`, first thing in `ngplus_enemy_setup`, so for every
+enemy `b_enemy_add` sets up and for Eject Epsilon): the original values are no
+use at another place (1,800 to 78,500 life energy), and the level curve
+alone misses the place's boss by a factor of 0.4 to 2.4 in life energy and 0.02 to 3
+in power. So the boss gets that boss's level, power, armor, shield, speed, base
+damage and interrupts limit; his forms share the life energy as they share their own
+(Epsilon's two get 40 % of it, below);
+the last form pays EXP, zenny, Force Metal Energy and drops, every form can be
+stolen from. Helpers go along the curves of `ngplus_enemies.cpp` from the boss's level to the
+place's. A New Game+ with stronger enemies then raises these values (`level` gives
+it the level of the unit that calls a helper) and the difficulty applies to the
+result, as in any battle. Two things do not follow the values:
+
+- A sub weapon attack (flag 2 at +28 of its effect without 1 and 0x100) does
+  amount * (1 + power / 100) * (1 - defence / 500) with an amount of 150 to 600
+  whatever the level. `b_sub_damage_calc` asks `story_boss_sub_amount`, which
+  multiplies an enemy's amount by the life energy X usually has at the place / at the
+  boss's own place, and by the ratio of the two power terms: the hit takes the
+  same share of a life bar as at home.
+- Drains (10 to 75 % of the life energy left) and the heals of Eject Epsilon, Jentra,
+  Incentas and Silver Horn are shares already. Metacrush leaves its target 1 life
+  energy everywhere.
+
+Measured with one or two fights per pair: plain attacks with the strongest weapon of the
+shops, no healing, no sub weapons, a usual party of the place. The first number is
+the life energy the party lost in the whole fight, the second the length in turns, both
+against the original boss there; below a factor of 1.5 it is no finding.
+
+| Place (its fight: life bars lost, turns) | Bosses there |
+| --- | --- |
+| 2 (0.8, 16) | 3: 0.2, 0.7; 10: 0.5, 0.7; 16: 1.4, 0.9; 20: 1.7, 2.1; 74: 0.6, 0.9; 88: 1.4, 1.0; not allowed: 68: 7.8, 4.9; 81: 3.0, 4.3; 87: 4.1, 1.8; 96: 11, 2.6 |
+| 3 (0.7, 17) | 10: 1.1, 0.6; 16: 3.1, 1.3; 74: 1.6, 0.8; 87: 1.1, 0.9; not allowed: 2: 9.0, 4.1; 88: 6.8, 2.3 |
+| 10 (2.0, 30) | 3: 0.5, 1.3; 16: 2.5, 1.6; 20: 2.4, 2.4; 74: 1.7, 1.1; not allowed: 2: 5.0, 5.9; 78: 3.2, 1.7; 87: 3.4, 1.6; 88: 6.4, 3.7; 96: 8.4, 2.9 |
+| 16 (6.8, 50) | 2: 1.1, 2.3; 68: 1.5 to 2.0, 1.7 to 2.0; 78: 0.9, 0.9; 87: 2.2, 1.2; 97: 2.5, 1.8 |
+| 20 (3.5, 77) | 68: 0.8, 0.9; 73: 1.3, 0.5; 78: 1.3, 0.6; 97: 2.0, 1.1; not allowed: 87: 3.5, 0.8 |
+| 68 (3.8, 55) | 10: 0.7, 0.6; 73: 0.6, 0.7; 78: 0.9, 0.6; 87: 0.6, 1.0; 97: 2.2, 1.7 |
+| 74 (2.1, 28) | 3: 0.7, 1.1; 20: 0.9, 1.8; 68: 2.2, 1.9; 78: 3.0, 1.8; 88: 1.5, 1.4; 97: 1.4, 2.2; 16: 0.4, 0.9 (below); not allowed: 87: 8.4, 2.5; 96: 14, 4.3 |
+| 73 (11, 63) | 2: 0.3, 0.9; 3: 0.6, 1.0; 87: 1.4, 2.8; not allowed: 16: no end (he absorbs water, the element of the weapon used); 20: 3.2, 9; 68: 3.5, 9; 81: 1.9, 4.0; 97: 0.7, 3.1 |
+| 78 (8.1, 93) | 68: 1.0, 0.7; 87: 1.9, 1.2; 95: 2.1, 0.9; 97: 0.9, 1.1; not allowed: 96: 4.4, 1.3 |
+| 81 (3.3, 64) | 73: 0.9, 0.8; 87: 1.2, 1.1; 97: 2.2, 1.7; 16: 1.5, 0.8 (below); not allowed: 96: 7.7, 2.1 |
+| 87 (4.8, 86) | 2: 1.3, 1.6; 10: 1.2, 0.9; 16: 1.7, 0.8; 78: 1.6, 0.7; 97: 1.5, 2.3; 96 with 40 %: about 3, 0.7 |
+| 88 (3.9, 53) | 3: 0.2, 0.7; 20: 0.4, 1.1; 87: 0.5, 0.8; 97: 1.8, 1.2; 96 with 40 %: 2.5, 0.8 (with 100 %: 6.0, 2.1) |
+| 95 (5.2, 65) | 81: 0.6, 1.0; 87: 0.2, 0.7; 97: 0.9, 1.2; 96 with 40 %: 2.6, 0.8 (with 100 %: 3.8, 1.6) |
+| 96 (16, 105) | 10: 0.2, 0.7 |
+| 97 (4.9, 109) | 2: 1.0, 1.0; not allowed: 96 with 40 %: above 3 |
+
+Epsilon is the exception: Metacrush makes up about half of what he costs, and Eject
+Epsilon heals himself by half, later a quarter of his life energy every third turn or
+so, more than plain attacks do. So he only goes to places of the chapters 8 and 9 (87, 88, 95),
+where a party has the means the story expects against him, with 40 % of the
+life energy (`kEpsilonLife`).
+
+A boss who absorbs an element (Silver Horn water, Wild Jango and Scarface thunder, Jentra and
+Incentas fire) is healed by a weapon of that element as in the original game: with X's
+and Zero's water weapons of chapter 6 Silver Horn at 74 has no end, without them he is one of
+the easier ones there. Sub weapons and the others' weapons still hurt him, and after a defeat the
+last save lets the party change its weapons; every starting weapon is free of elements.
+
+The rule (`draw`, `may`; codes are shared, so it must never change). Four places
+draw first, each from its list (`kLists`) and nobody twice: battle 3 (X alone) from 10, 16, 74
+and 87, 2 from 3, 10, 16, 20, 74 and 88, 10 from 3, 16, 20 and 74, 73 from 2, 3 and 87.
+The first three are teaching fights, where the other bosses cost 3 to 11 times as much; at
+73 Zero is alone with one weapon, so nobody who absorbs an element may come (he could
+not be hurt), nor who takes several times as long. The other 11 places get the bosses
+left in any order. The whole draw is repeated until nobody is at his own place, Epsilon
+is at one of his three places, and no pair of `kNever` came up: the two fights of Shadow
+and of Scarface, which would look like no change, and Ferham at 20 and 74.
+
+Axl's forms (DNA change) go by the enemies of a battle won, not by its place:
+`b_pl06_act_trg_lv_check` notes Mach Jentra (26, 0x8) and Incentas (28, 0x10) in
+`0x804A328E`, and the results screen moves the note to `0x804A3280` if Axl is in the party. At
+16 and 20 he is not, and `pl_add` clears the note when he joins (chapter 5): the form would be
+lost, for these enemies fight in no other battle of the story. So `story_boss_early_form`
+(`early_form`) sets the form's bit at once until flag 932, his joining, is set; the game does the same for
+Rafflesian (40), whom a party can meet without him. `pl_add(6)` leaves `0x804A3280` alone.
+
+Names: `event_boss` (achievements, the boss rush's list, `--list-music`) gives the
+boss of the original story (`original_boss`), Discord Rich Presence reads the running record,
+so the one who fights. Achievements, statistics, the lineup and Ironman go by the battle's
+id, which is the place. `write` runs with the other tables
+(`write_tables`), so the title, a boss rush and every other game have the disc's
+records back. The spoiler log's enemy drops name, for a story boss, who pays them now and in
+which chapter. `--test-randomizer-codes` draws 20,000 seeds against the rule and, for
+200, compares every part of the records, the other tables, the names and the originals
+afterwards; it also checks Axl's two forms with and without him.
+
 A character's total speed (+44 of the block or +368 of the fighter, the
 weapon's +32 and the Force Metals') is never below 0: `b_get_speed_wfm` (the
 pages), `b_get_speed` (the time to the next turn, `101 - speed / 2`) and
@@ -2593,7 +2724,8 @@ values and 12..13 the Force Metal values (0 off, 1 +-25 %, 2 +-50 %; 3 is
 refused as "a newer version", as 0.1.0 and 0.2.0 refuse any of the four), 14
 the box colours and 15..16 the starting equipment (0 off, 1 similar, 2 any, 3
 refused; 0.3.0 and older refuse both), 17..18 the enemy weaknesses (0 off, 1
-elements, 2 similar, 3 refused; 0.4.0 and older refuse them), 19..22 are 0,
+elements, 2 similar, 3 refused; 0.4.0 and older refuse them), 19 the story
+bosses (0.4.0 and older refuse it too), 20..22 are 0,
 23..27 the second check below) and a check character (FNV-1a 64 of the payload mod 32). That one does
 not see the three highest bits of every payload byte, so about 7 % of the
 single wrong characters pass, and those bits include 14, 15 and the encounter
@@ -2603,7 +2735,7 @@ weighted sum of the 11 characters after it mod 31, plus 1), which is 0 in every
 other code: one wrong character never switches such an option on or off, and
 in such a code none passes. The older codes stay as they were, and older
 versions still find the check character right and say "a newer version". New
-options go into bits 19..22 and are covered as they are.
+options go into bits 20..22 and are covered as they are.
 Decoding ignores case, spaces and dashes, reads O / I / L as 0 / 1 / 1, and
 refuses other versions (`MMXCMR2...`) and option bits this version does not know
 ("a newer version"). `--test-randomizer-codes` checks 500 random round trips, the
@@ -3661,12 +3793,14 @@ font), the seed with the preset
 shops and prices in one bar ("New stock, +/- 10 %", "New stock" or "Prices
 +/- 10 %"), enemy drops and starting equipment in one bar ("Shuffled";
 "Similar" or "Any"; the parts meet at x 270 / 286, measured for the German
-names), random battles as set or grey "Unchanged", weapon stats ("Shuffled" or
+names), random battles ("Same chapter", "Nearby chapters", "Similar strength") and story bosses ("Shuffled") in one bar (the
+parts meet at x 398 / 410 in English, 428 / 440 in French, 390 / 402 in German), weapon stats ("Shuffled" or
 "+/- 25 %") and enemy weaknesses ("Other elements" or "Shuffled") in one bar (the
 parts meet at x 338 / 350, measured for the French and German names), and the last bar in two parts, Sub Weapons and Force Metals ("+/- 25 %", "+/- 50 %" or grey
 "Unchanged"; the parts meet at x 296 / 312, measured for the French names). It
 shows nothing of the tables: the bottom line offers "{X}: Spoilers (boxes
-opened: 14 / 308)", the count of those shuffled
+opened: 14 / 308)" and, with shuffled story bosses, beside the page number in the
+small font "Experimental: scenes show the original boss"; the count of the boxes shuffled
 (`randomizer::boxes_shuffled()` / `boxes_opened()`: the boxes of `g_boxes`,
 one per flag, whose flag `check_flag` finds set); X asks "Show spoilers? {A}: Yes
 {X}: No" (decide sound; A opens, X or a direction says no with the cancel

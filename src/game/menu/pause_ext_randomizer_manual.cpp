@@ -3,9 +3,10 @@
 // Listed in the book only while the game in play is randomized (randomizer::active: a new game with
 // the randomizer on, or a save of such a game loaded). It shows what the randomized game was started
 // with, in the game's font and language, and nothing of what the tables changed: the run's code (run_code.h:
-// it starts the same game again, with its challenge rules and difficulty), the seed and preset, each option (enemy drops and starting equipment
-// share a bar, so do the weapon stats and the enemies' weaknesses, and sub weapons and Force Metals) and, in
-// the bottom line, how many of the shuffled treasure boxes are open. The spoiler log
+// it starts the same game again, with its challenge rules and difficulty), the seed and preset, each option (enemy drops and
+// starting equipment share a bar, so do the random battles and the story bosses, the weapon stats and the enemies' weaknesses,
+// and sub weapons and Force Metals) and, in the bottom line, how many of the shuffled treasure boxes are open; with
+// shuffled story bosses the line below says that the scenes do not know of it. The spoiler log
 // (save/randomizer/<flags>.txt, the F1 Extras tab) tells it all; this page tells only what the player already
 // found, and only when asked: X asks "Show spoilers?" ({A} yes, {X} or anything else no), and the spoiler view
 // lists the treasure boxes the player opened with what each held in this game and what it holds in the original
@@ -103,6 +104,15 @@ constexpr s16 kSubRight = 296, kMetalX = 312;
 constexpr int kDropRow = 4;
 constexpr s16 kDropRight = 270, kStartX = 286;
 const PortText kStartGear{{"Starting gear", "Équip. de départ", "Startausrüstung"}, 200};
+// The random battles' bar: the story bosses on the right, further left or right as the language needs it.
+constexpr int kBattleRow = 5;
+constexpr s16 kBossX[3] = {410, 440, 402};
+const PortText kBosses{{"Bosses", "Boss", "Bosse"}, 80};
+// (the small font, beside the book's page number)
+const PortText kBossNote{{"Experimental: scenes show the original boss", "Expérimental : scènes avec le boss d'origine",
+                          "Experimentell: Szenen zeigen den Originalboss"},
+                         376};
+constexpr s16 kBossNoteY = 421;
 // The weapon stats' bar: the enemies' weaknesses on the right.
 constexpr int kStatsRow = 6;
 constexpr s16 kStatsRight = 338, kWeakX = 350;
@@ -119,7 +129,7 @@ bool g_asking = false;    // "Show spoilers?" waits for an answer
 bool g_spoilers = false;  // the spoiler view is open (closed when the page is left)
 int g_cur = 0, g_top = 0;
 u32 g_lastFrame = 0;      // the last frame the page ran
-PortLine g_value[8], g_metals, g_start, g_weak, g_found[kRows], g_original[kRows], g_place, g_countLine;
+PortLine g_value[8], g_metals, g_start, g_weak, g_boss, g_found[kRows], g_original[kRows], g_place, g_countLine;
 
 std::string percent(int n) { return "+/- " + std::to_string(n) + " %"; }
 
@@ -160,10 +170,10 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
     case 5:
         if (o.encounters <= randomizer::kEncountersOff) break;
         if (o.encounters == randomizer::kEncountersLevel)
-            return pick("Groups of similar strength", "Groupes de force similaire", "Gruppen ähnlicher Stärke");
+            return pick("Similar strength", "Force similaire", "Ähnliche Stärke");
         return o.encounters == randomizer::kEncountersChapter
-                   ? pick("Groups of the chapter", "Groupes du chapitre", "Gruppen des Kapitels")
-                   : pick("Groups of nearby chapters", "Groupes des chapitres voisins", "Gruppen naher Kapitel");
+                   ? pick("Same chapter", "Même chapitre", "Gleiches Kapitel")
+                   : pick("Nearby chapters", "Chap. voisins", "Nahe Kapitel");
     case 6:
         if (o.weaponStats == randomizer::kWeaponsOff) break;
         if (o.weaponStats == randomizer::kWeaponsShuffled)
@@ -183,14 +193,17 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
         if (o.weaknesses == randomizer::kWeaknessesOff) break;
         return o.weaknesses == randomizer::kWeaknessesElements ? pick("Other elements", "Autres éléments", "Andere Elemente")
                                                                : pick("Shuffled", "Mélangées", "Gemischt");
+    case 11:
+        if (!o.bosses) break;
+        return pick("Shuffled", "Mélangés", "Gemischt");
     default: break;
     }
     color = 7;
     return unchanged;
 }
 
-// The bars with two options: enemy drops and starting equipment, weapon stats and weaknesses, sub weapons and
-// Force Metals.
+// The bars with two options: enemy drops and starting equipment, random battles and story bosses, weapon stats and
+// weaknesses, sub weapons and Force Metals.
 void draw_shared_bars(s16 dx, const randomizer::Options& o) {
     const auto part = [&](s16 ty, s16 x, s16 right, const PortText& name, int row, PortLine& value) {
         disp_port_text(static_cast<s16>(x + dx), ty, name, 1);
@@ -201,6 +214,9 @@ void draw_shared_bars(s16 dx, const randomizer::Options& o) {
     };
     part(text_y(kDropRow), kNameX, kDropRight, kOptNames[kDropRow], kDropRow, g_value[kDropRow]);
     part(text_y(kDropRow), kStartX, kRight, kStartGear, 9, g_start);
+    const s16 bossX = kBossX[port_language()];
+    part(text_y(kBattleRow), kNameX, static_cast<s16>(bossX - 12), kOptNames[kBattleRow], kBattleRow, g_value[kBattleRow]);
+    part(text_y(kBattleRow), bossX, kRight, kBosses, 11, g_boss);
     part(text_y(kStatsRow), kNameX, kStatsRight, kOptNames[kStatsRow], kStatsRow, g_value[kStatsRow]);
     part(text_y(kStatsRow), kWeakX, kRight, kWeaknesses, 10, g_weak);
     part(text_y(7), kNameX, kSubRight, kOptNames[7], 7, g_value[7]);
@@ -210,7 +226,7 @@ void draw_shared_bars(s16 dx, const randomizer::Options& o) {
 void draw_summary(s16 dx) {
     const randomizer::Options& o = randomizer::active_options();
     for (int row = 0; row < 7; ++row) {
-        if (row == kDropRow || row == kStatsRow) continue;
+        if (row == kDropRow || row == kBattleRow || row == kStatsRow) continue;
         const s16 ty = text_y(row);
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kOptNames[row], 1);
         s16 color = 0;
@@ -220,6 +236,7 @@ void draw_summary(s16 dx) {
         draw_fit(static_cast<s16>(kRight + dx), ty, g_value[row], color, room, TextAlign::kRight, "a value");
     }
     draw_shared_bars(dx, o);
+    if (o.bosses) disp_port_text(24, kBossNoteY, kBossNote, 0, 4, 16);
     if (g_asking) {
         disp_port_text(24, kNoteY, kAsk, 1);
     } else if (const int total = randomizer::boxes_shuffled(); total > 0) {

@@ -751,6 +751,14 @@ const Entry kEntries[] = {
          static const char* const names[] = {"off", "elements", "similar"};
          return std::string(names[std::clamp(c.randomizerWeaknesses, 0, 2)]);
      }},
+    {{"randomizer_bosses", "off",
+      "Randomizer, experimental: off or shuffled (15 of the 18 story boss fights change places; a boss fights with about "
+      "the strength and gives the EXP and zenny of the one he replaces). The scenes before and after a fight still show "
+      "the original boss. Botos' second fight, the last two fights, the rematches, the secret boss and the boss rush "
+      "stay as they are. Part of no preset.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "shuffled"}, c.randomizerBosses); },
+     [](const HostConfig& c) { return std::string(c.randomizerBosses ? "shuffled" : "off"); }},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
       Apply::Live, true},
