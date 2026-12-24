@@ -86,8 +86,10 @@ std::string mark_text(u32 m) {
     return "none";
 }
 
-// (behind the rules in the log)
-const char* finds_text(bool own) { return own ? " (only the fighter's weapons are found)" : ""; }
+// (behind the rules in the log; with Solo battles switched off everyone's weapons are found again)
+const char* finds_text(u32 rules, bool own) {
+    return own && (rules >> kSoloBattles) & 1u ? " (only the fighter's weapons are found)" : "";
+}
 
 // Why the settings are easier than Normal (null: they are not): weaker enemies (the rule of the boss
 // achievements), more EXP or zenny, fewer random encounters (No random battles makes the rate
@@ -207,7 +209,7 @@ void remember(const std::string& place, const u8* master, const char* what) {
     if (!write_saves()) return;
     if (!rec.rules && !rec.broken) log_info("challenge: %s without rules: the old record (%s) removed", what, place.c_str());
     else log_info("challenge: %s recorded as %s (%016llX): rules %s%s, switched off %s, marks %s", what, place.c_str(),
-                  static_cast<unsigned long long>(hash), text(rec.rules, rec.fighter).c_str(), finds_text(rec.ownFinds),
+                  static_cast<unsigned long long>(hash), text(rec.rules, rec.fighter).c_str(), finds_text(rec.rules, rec.ownFinds),
                   text(rec.broken).c_str(), mark_text(rec.marks).c_str());
 }
 
@@ -458,7 +460,7 @@ void new_game() {
         g_run = std::max<u32>(1, std::random_device{}() ^ static_cast<u32>(t ^ (t >> 32)));
     }
     if (g_rules)
-        log_info("challenge: a new game with the rules %s%s", text(g_rules, g_fighter).c_str(), finds_text(g_ownFinds));
+        log_info("challenge: a new game with the rules %s%s", text(g_rules, g_fighter).c_str(), finds_text(g_rules, g_ownFinds));
     solo_shop::refresh();  // (randomizer::new_game wrote its tables before)
     solo_finds::refresh();
 }
@@ -486,7 +488,7 @@ void loaded(const u8* master) {
         g_lost = r->lost;
         g_ownFinds = r->ownFinds;
         log_info("challenge: the loaded save (%016llX) is a challenge run: rules %s%s, switched off %s%s, marks %s",
-                 static_cast<unsigned long long>(hash), text(g_rules, g_fighter).c_str(), finds_text(g_ownFinds),
+                 static_cast<unsigned long long>(hash), text(g_rules, g_fighter).c_str(), finds_text(g_rules, g_ownFinds),
                  text(g_broken).c_str(), g_lost ? " (Ironman lost)" : "", mark_text(g_marks).c_str());
     } else if (test_override()) {
         log_info("challenge: the loaded save (%016llX) has no record (test rules %s)",

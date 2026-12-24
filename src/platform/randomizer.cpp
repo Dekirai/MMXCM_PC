@@ -1137,6 +1137,8 @@ bool g_active = false;
 Options g_options;
 Tables g_tables;
 std::string g_spoiler;
+bool g_showSpoiler = false;  // F1's spoiler view of the game in play is open, also while the menu is closed
+std::string g_spoilerView;   // its text (made when it opens, and by write_spoiler)
 
 // The amounts the Force Metals' names showed since the program started, other than their own.
 std::map<int, std::set<s32>> g_named;
@@ -2946,6 +2948,7 @@ bool spoiler_names_run(const fs::path& path) {
 
 void write_spoiler(bool replace) {
     if (!g_active) return;
+    if (g_showSpoiler) g_spoilerView = spoiler_text(g_options, g_tables);  // (another game, or other finds)
     const fs::path spoiler = spoiler_file(g_options);
     std::string error;
     g_spoiler = utf8(spoiler);
@@ -3169,8 +3172,6 @@ char g_codeBuf[64] = {};      // the flags field
 bool g_codeEditing = false;   // (while it is typed in, the options do not overwrite it)
 std::string g_codeError;      // why the text in the field is no code
 std::string g_codeNote;       // what the last Copy / Paste / Use did
-bool g_showSpoiler = false;   // the spoiler view of the game in play is open
-std::string g_spoilerView;    // its text (made when it opens)
 std::string g_testClipboard;  // automated runs never touch the system clipboard
 
 void copy_text(const std::string& text) {
@@ -3232,9 +3233,10 @@ void draw_extras() {
             copy_text(run_code::active());
             g_codeNote = "Copied: " + run_code::active();
         }
-        tip("One code for everything this run started with: the randomizer, the challenge rules and the fighter of Solo "
-            "battles, New Game or New Game+ with its enemies, the difficulty and the encounter rate. Whoever enters it "
-            "below starts the same run. What you change during the run does not change the code.\n"
+        tip("One code for everything this run started with: the randomizer, the challenge rules, the fighter of Solo "
+            "battles and whose weapons are found, New Game or New Game+ with its enemies, the difficulty and the "
+            "encounter rate. Whoever enters it below starts the same run. What you change during the run does not "
+            "change the code.\n"
             "In a New Game+ the levels, the equipment and the cycle come from each player's own cleared game, so "
             "stronger enemies are not equally strong for everyone.");
         ImGui::PushTextWrapPos(0.0f);

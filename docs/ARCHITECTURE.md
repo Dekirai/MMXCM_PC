@@ -2747,7 +2747,8 @@ The Extras tab's section edits the `randomizer_*` keys (`Apply::Live`: they
 take effect at the next new game, which it says in so many words), shows
 the game in play ("This game: randomized, flags ..." with Copy and the
 spoiler view, `spoiler_text` of the active tables in a read-only
-multi-line field, or "not randomized"), the presets (Custom when the
+multi-line field, which `write_spoiler` renews while it is open: another save
+or another choice whose weapons are found; or "not randomized"), the presets (Custom when the
 options match none) and the flags of the current options (seed 0 while it
 is empty: "the seed is chosen when the game starts") with Copy, Paste and
 Use; a text that is no code shows why under the field and changes nothing.
