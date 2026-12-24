@@ -137,6 +137,7 @@ struct Source {
     int slot = -1;  // 0..7
     bool valid = false;
     std::vector<u8> master;
+    int leader = 0;  // whose level tells how far the save is: X, or the chosen fighter of a Solo battles run
     s32 chapter = 0, clears = 0, leaderLevel = 0, zenny = 0, members = 0, forceMetals = 0;
     u32 playFrames = 0;
     bool finished = false;  // flag 1926: this game reached the ending
@@ -158,11 +159,11 @@ std::string Source::text() const {
     char buf[200];
     const std::string chapterText = chapter == 10 ? "Final Chapter" : "Chapter " + std::to_string(chapter);
     if (clears > 0)
-        std::snprintf(buf, sizeof(buf), "%s, cleared %d time%s \xC2\xB7 X Lv %d \xC2\xB7 %d of 7 characters \xC2\xB7 %d zenny \xC2\xB7 %s%s",
-                      chapterText.c_str(), clears, clears == 1 ? "" : "s", leaderLevel, members, zenny,
+        std::snprintf(buf, sizeof(buf), "%s, cleared %d time%s \xC2\xB7 %s Lv %d \xC2\xB7 %d of 7 characters \xC2\xB7 %d zenny \xC2\xB7 %s%s",
+                      chapterText.c_str(), clears, clears == 1 ? "" : "s", kNames[leader], leaderLevel, members, zenny,
                       play_time(playFrames).c_str(), finished ? "" : " (not cleared in this cycle)");
     else
-        std::snprintf(buf, sizeof(buf), "%s \xC2\xB7 X Lv %d \xC2\xB7 %s (not cleared)", chapterText.c_str(), leaderLevel,
+        std::snprintf(buf, sizeof(buf), "%s \xC2\xB7 %s Lv %d \xC2\xB7 %s (not cleared)", chapterText.c_str(), kNames[leader], leaderLevel,
                       play_time(playFrames).c_str());
     return buf;
 }
@@ -192,7 +193,10 @@ std::array<Source, kCardSlots> read_card() {
         src.clears = static_cast<s32>(le32(p, 0x804A21BCu));
         src.playFrames = le32(p, 0x804A2068u);  // g_skipFrames
         src.finished = image_flag(p, kClearedFlag);
-        src.leaderLevel = be32(p, kStatusBlocks);
+        // (the entry the save screen shows: +32 the number of members, then their ids; btl_alone_manual.cpp)
+        const u8* members = file.data() + 9808u + 40u * static_cast<size_t>(s) + 32u;
+        if (members[0] == 1 && members[1] < kCharacters) src.leader = members[1];
+        src.leaderLevel = be32(p, kStatusBlocks + kBlockSize * static_cast<u32>(src.leader));
         src.zenny = be32(p, 0x804A2C94u);
         for (int id = 0; id < kCharacters; ++id) {
             const u32 blk = kStatusBlocks + kBlockSize * static_cast<u32>(id);

@@ -25,7 +25,8 @@
 //
 // Solo battles can name its fighter (solo_fighter): one of the seven characters instead of the first of
 // the formation. That character is in the party from the start of the new game, stays when the story
-// takes them out and fights every battle (party_options.h). The choice is a sixth field of the save
+// takes them out, fights every battle and is the only member: the others are kept aside until the rule is
+// switched off (party_options.h). The choice is a sixth field of the save
 // record, the character id + 1; a record without it (the first of the formation, every record of
 // v0.3.0 and older) has five as before, and those versions ignore the sixth. The Solo battles badge is
 // the same for all of them; a chosen character earns one of their own beside it. What the weapon shops
