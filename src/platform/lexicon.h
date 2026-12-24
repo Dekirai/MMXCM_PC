@@ -53,16 +53,9 @@ int enemy_count();
 bool loot(int id, Loot& out);
 
 // The battle info (battle_info=full, btl_info_manual.cpp): how often enemy `id` was defeated (0: never,
-// so its weak points stay hidden), and its element and status values from the enemy table: fire,
-// water, thunder 0..7 (the damage factor element_percent gives: 200, 150, 100, 75, 50, 25, 0, -100 %
-// = absorbed) and virus, bind, freeze, berserk, blind, DOA 0..10 (10: immune). False when the table
-// or the entry is missing.
+// so its weak points stay hidden), and the damage factor of an element value 0..7 of the enemy table:
+// 200, 150, 100, 75, 50, 25, 0, -100 % (absorbed).
 double defeated(int id);
-struct Resist {
-    int element[3] = {};
-    int status[6] = {};
-};
-bool resist(int id, Resist& out);
 int element_percent(int level);
 
 // The values of enemy `id` the option "stronger enemies in New Game+" raises (ngplus_enemies.h), as the
@@ -74,8 +67,9 @@ bool fight_values(int id, ngplus_enemies::Stats& out, bool& boss);
 // table cannot be read), how often enemy `id` was met (defeated() above), and what the page shows of
 // it: level and life energy at the options of the running game (ngplus_enemy_setup, then
 // difficulty_enemy_setup: a New Game+ with stronger enemies, the difficulty set now), kind (0..7,
-// namcap 23 + kind), elements and status values as resist() gives them, and its drops (as the game in
-// play drops them: the randomizer's, when its drops are randomized) and the items that can be stolen.
+// namcap 23 + kind), elements (fire, water, thunder 0..7) and status values (virus, bind, freeze, berserk,
+// blind, DOA 0..10, 10: immune), its drops and the items that can be stolen; the elements and the drops
+// are those of the game in play (the randomizer's, when they are randomized).
 const std::vector<int>& listed_enemies();
 double met_count(int id);
 struct Entry {

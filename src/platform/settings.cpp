@@ -708,6 +708,19 @@ const Entry kEntries[] = {
          static const char* const names[] = {"off", "similar", "any"};
          return std::string(names[std::clamp(c.randomizerStartEquipment, 0, 2)]);
      }},
+    {{"randomizer_weaknesses", "off",
+      "Randomizer: what the enemies take from fire, water and thunder (weak, resists, absorbs): off, elements (every "
+      "enemy keeps its three values, but on other elements) or similar (enemies of similar level swap their values as "
+      "well, bosses with bosses). The seven enemies that react to a certain element stay as they are. Attacks without "
+      "an element, status effects and the enemies' own attacks stay. Part of no preset.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         return parse_choice(v, {"off", "elements", "similar"}, c.randomizerWeaknesses);
+     },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "elements", "similar"};
+         return std::string(names[std::clamp(c.randomizerWeaknesses, 0, 2)]);
+     }},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
       Apply::Live, true},

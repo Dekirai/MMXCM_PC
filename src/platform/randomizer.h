@@ -1,7 +1,7 @@
 // The randomizer (stage 1): treasure box contents, shop inventories, prices, enemy drops, the enemy
 // groups of random encounters and (only on request) the values of the main weapons, the sub weapons and
-// the Force Metals and the characters' starting equipment, chosen in the Extras tab for the next new game and
-// kept with that playthrough across its saves (randomizer.cpp).
+// the Force Metals, the characters' starting equipment and the enemies' weaknesses, chosen in the Extras tab
+// for the next new game and kept with that playthrough across its saves (randomizer.cpp).
 // The enemies' strength, EXP and zenny are the Difficulty options (difficulty.h).
 //
 // Nothing on the disc is changed: the tables are changed in memory after the game loaded them
@@ -44,6 +44,10 @@ enum Encounters : int { kEncountersOff, kEncountersChapter, kEncountersWide, kEn
 // they join): other things about as strong as the original ones, or anything they can equip.
 enum StartEquipment : int { kStartOff, kStartSimilar, kStartAny, kStartEquipmentCount };
 
+// What the enemies take from fire, water and thunder: every enemy keeps its three values, but on other elements;
+// or enemies of similar level swap their values first, so others are weak or resist than originally.
+enum Weaknesses : int { kWeaknessesOff, kWeaknessesElements, kWeaknessesSimilar, kWeaknessesCount };
+
 struct Options {
     u32 seed = 0;                 // 0 (only in settings.ini): a new seed for every new game
     bool chests = true;           // treasure box contents shuffled
@@ -57,6 +61,7 @@ struct Options {
     int forceMetals = kValuesOff;   // ValueRange (off in every preset)
     bool chestColors = false;       // a box's item comes from a box of the same color (off in every preset)
     int startEquipment = kStartOff;  // StartEquipment (off in every preset)
+    int weaknesses = kWeaknessesOff;  // Weaknesses (off in every preset)
     bool operator==(const Options&) const = default;
 };
 
@@ -128,6 +133,10 @@ std::string spoiler_path();
 // Drop `slot` (0, 1) of enemy `id` in the game in play (the enemy lexicon): false when that game's
 // drops are not randomized; otherwise true with its item code.
 bool active_drop(int id, int slot, s32& item);
+// What enemy `id` takes from fire, water and thunder in the game in play (the enemy lexicon and what reads its
+// values): false when that game's weaknesses are not randomized; otherwise true with the enemy table's numbers
+// (0..7: 200, 150, 100, 75, 50, 25, 0, -100 %).
+bool active_weakness(int id, int (&element)[3]);
 // The field menu's Extras page "Randomizer" (game/menu/pause_ext_randomizer_manual.cpp): the treasure
 // boxes of the game in play whose contents the randomizer shuffles, and which of them were opened
 // (the box's own flag is set). Item codes as the tables hold them; the page names them in the game

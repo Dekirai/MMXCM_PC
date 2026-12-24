@@ -19,7 +19,8 @@
 // battle_info=full adds one line below: the elements whose factor (b_get_atr_d_atr) is not 100 %, with
 // the game's own words (namcap), nothing when all are normal, but only for enemy types the enemy lexicon
 // counts as defeated at least once (lexicon::defeated); the others show "???", so nothing is given away
-// that the player has not fought yet.
+// that the player has not fought yet. The elements are the unit's own too (+432..+440): a randomized
+// game's, and the ones Incentas and Twotails change to during the fight.
 //
 // Where: under each enemy on the 3D picture (untagged, like the game's marks over the fighters), kept
 // between y 54 (below the band of the enemy's action name) and 336 (above the party status panel), and
@@ -44,6 +45,7 @@
 #include "platform/lexicon.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -53,6 +55,7 @@ namespace {
 
 constexpr u32 kBattleWork = 0x805ABDF8u;
 constexpr u32 kUnitSize = 43896u;
+constexpr u32 kUnitElements = 432u;         // unit: what it takes from fire, water, thunder now (3 s32, 0..7)
 constexpr u32 kHudBits = 614600u;           // battle work: bit 2 the party status panel is drawn
 constexpr u32 kTaskPool = 0x80481678u;      // gclib.cpp g_taskPool
 constexpr u32 kTaskPoolEnd = kTaskPool + 256u * sizeof(task_st);
@@ -102,9 +105,9 @@ s32 text_width(const std::string& utf8) {
 }
 
 // The line below the bar for enemy `id` in language `lang` (battle_info=full): the elements whose factor
-// is not 100 %, nothing when all are normal, "???" for an enemy type not defeated yet. (The status
-// immunities are on the enemy lexicon's page; under every enemy they were too much.)
-std::vector<std::string> build_lines(int id, int lang) {
+// is not 100 % (`element`: the unit's levels), nothing when all are normal, "???" for an enemy type not
+// defeated yet. (The status immunities are on the enemy lexicon's page; under every enemy they were too much.)
+std::vector<std::string> build_lines(int id, int lang, const std::array<int, 3>& element) {
     std::vector<std::string> lines;
     // (once: the longest line fits in every language)
     static bool checked = false;
@@ -124,14 +127,9 @@ std::vector<std::string> build_lines(int id, int lang) {
         lines.push_back(std::string("{c7}") + word(kUnknown, lang) + "{/c}");
         return lines;
     }
-    lexicon::Resist r;
-    if (!lexicon::resist(id, r)) {
-        lines.push_back(std::string("{c7}") + word(kUnknown, lang) + "{/c}");
-        return lines;
-    }
     std::string line;
     for (int k = 0; k < 3; ++k) {
-        const int pct = lexicon::element_percent(r.element[k]);
+        const int pct = lexicon::element_percent(element[static_cast<size_t>(k)]);
         if (pct == 100) continue;
         const std::string name = caption(kElementCaption[k], kElement[k], lang);
         std::string t;
@@ -144,15 +142,15 @@ std::vector<std::string> build_lines(int id, int lang) {
     return lines;
 }
 
-const std::vector<std::string>& lines_of(int id, int lang) {
-    static std::map<int, std::vector<std::string>> cache;  // (id * 3 + lang; the lexicon's count can change)
-    static std::map<int, bool> known;
+const std::vector<std::string>& lines_of(int id, int lang, const std::array<int, 3>& element) {
+    static std::map<int, std::vector<std::string>> cache;  // (id * 3 + lang; the lexicon's count can change,
+    static std::map<int, std::array<int, 3>> known;        // and the elements; -1: not defeated yet)
     const int key = id * 3 + lang;
-    const bool k = lexicon::defeated(id) > 0;
+    const std::array<int, 3> k = lexicon::defeated(id) > 0 ? element : std::array<int, 3>{-1, -1, -1};
     auto it = cache.find(key);
     if (it == cache.end() || known[key] != k) {
         known[key] = k;
-        it = cache.insert_or_assign(key, build_lines(id, lang)).first;
+        it = cache.insert_or_assign(key, build_lines(id, lang, element)).first;
     }
     return it->second;
 }
@@ -248,7 +246,8 @@ void battle_info_draw(u32 cockpitFlags) {
         }
         const std::string* line = nullptr;
         if (mode >= 2) {
-            const std::vector<std::string>& l = lines_of(id, lang);
+            const std::vector<std::string>& l =
+                lines_of(id, lang, {mem<s32>(u + kUnitElements), mem<s32>(u + kUnitElements + 4), mem<s32>(u + kUnitElements + 8)});
             if (!l.empty()) line = &l[0];
         }
         if (line) s.line.set(*line);

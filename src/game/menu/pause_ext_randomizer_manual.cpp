@@ -4,12 +4,12 @@
 // the randomizer on, or a save of such a game loaded). It shows what the randomized game was started
 // with, in the game's font and language, and nothing of what the tables changed: the flags (the code
 // that starts the same game again), the seed and preset, each option (enemy drops and starting equipment
-// share a bar, sub weapons and Force Metals the last one) and, in the bottom line, how many of the shuffled
-// treasure boxes are open. The spoiler log (save/randomizer/<flags>.txt, the F1 Extras tab) tells it
-// all; this page tells only what the player already found, and only when asked: X asks "Show
-// spoilers?" ({A} yes, {X} or anything else no), and the spoiler view lists the treasure boxes the
-// player opened with what each held in this game and what it holds in the original game, the box's
-// place for the cursor's row in the bottom band. Up/Down move, Left/Right jump 7; B closes the view
+// share a bar, so do the weapon stats and the enemies' weaknesses, and sub weapons and Force Metals) and, in
+// the bottom line, how many of the shuffled treasure boxes are open. The spoiler log
+// (save/randomizer/<flags>.txt, the F1 Extras tab) tells it all; this page tells only what the player already
+// found, and only when asked: X asks "Show spoilers?" ({A} yes, {X} or anything else no), and the spoiler view
+// lists the treasure boxes the player opened with what each held in this game and what it holds in the original
+// game, the box's place for the cursor's row in the bottom band. Up/Down move, Left/Right jump 7; B closes the view
 // (the book asks randomizer_page_back first), and leaving the page closes it too.
 #include "game/menu/pause_ext_randomizer_manual.h"
 
@@ -102,6 +102,10 @@ constexpr s16 kSubRight = 296, kMetalX = 312;
 constexpr int kDropRow = 4;
 constexpr s16 kDropRight = 270, kStartX = 286;
 const PortText kStartGear{{"Starting gear", "Équip. de départ", "Startausrüstung"}, 200};
+// The weapon stats' bar: the enemies' weaknesses on the right.
+constexpr int kStatsRow = 6;
+constexpr s16 kStatsRight = 338, kWeakX = 350;
+const PortText kWeaknesses{{"Weaknesses", "Faiblesses", "Schwächen"}, 130};
 const PortText kAsk{{"Show spoilers? {A}: Yes  {X}: No", "Afficher les spoilers ? {A} : Oui  {X} : Non",
                      "Spoiler anzeigen? {A}: Ja  {X}: Nein"},
                     592};
@@ -114,7 +118,7 @@ bool g_asking = false;    // "Show spoilers?" waits for an answer
 bool g_spoilers = false;  // the spoiler view is open (closed when the page is left)
 int g_cur = 0, g_top = 0;
 u32 g_lastFrame = 0;      // the last frame the page ran
-PortLine g_value[8], g_metals, g_start, g_found[kRows], g_original[kRows], g_place, g_countLine;
+PortLine g_value[8], g_metals, g_start, g_weak, g_found[kRows], g_original[kRows], g_place, g_countLine;
 
 std::string percent(int n) { return "+/- " + std::to_string(n) + " %"; }
 
@@ -162,7 +166,7 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
     case 6:
         if (o.weaponStats == randomizer::kWeaponsOff) break;
         if (o.weaponStats == randomizer::kWeaponsShuffled)
-            return pick("Shuffled per character", "Mélangées par personnage", "Gemischt je Figur");
+            return pick("Shuffled", "Mélangées", "Gemischt");
         return percent(randomizer::weapon_variance(o.weaponStats));
     case 7:
     case 8: {
@@ -174,13 +178,18 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
         if (o.startEquipment == randomizer::kStartOff) break;
         return o.startEquipment == randomizer::kStartSimilar ? pick("Similar", "Similaire", "Ähnlich")
                                                              : pick("Any", "Au hasard", "Beliebig");
+    case 10:
+        if (o.weaknesses == randomizer::kWeaknessesOff) break;
+        return o.weaknesses == randomizer::kWeaknessesElements ? pick("Other elements", "Autres éléments", "Andere Elemente")
+                                                               : pick("Shuffled", "Mélangées", "Gemischt");
     default: break;
     }
     color = 7;
     return unchanged;
 }
 
-// The two bars with two options: enemy drops and starting equipment, sub weapons and Force Metals.
+// The bars with two options: enemy drops and starting equipment, weapon stats and weaknesses, sub weapons and
+// Force Metals.
 void draw_shared_bars(s16 dx, const randomizer::Options& o) {
     const auto part = [&](s16 ty, s16 x, s16 right, const PortText& name, int row, PortLine& value) {
         disp_port_text(static_cast<s16>(x + dx), ty, name, 1);
@@ -191,6 +200,8 @@ void draw_shared_bars(s16 dx, const randomizer::Options& o) {
     };
     part(text_y(kDropRow), kNameX, kDropRight, kOptNames[kDropRow], kDropRow, g_value[kDropRow]);
     part(text_y(kDropRow), kStartX, kRight, kStartGear, 9, g_start);
+    part(text_y(kStatsRow), kNameX, kStatsRight, kOptNames[kStatsRow], kStatsRow, g_value[kStatsRow]);
+    part(text_y(kStatsRow), kWeakX, kRight, kWeaknesses, 10, g_weak);
     part(text_y(7), kNameX, kSubRight, kOptNames[7], 7, g_value[7]);
     part(text_y(7), kMetalX, kRight, kForceMetals, 8, g_metals);
 }
@@ -198,7 +209,7 @@ void draw_shared_bars(s16 dx, const randomizer::Options& o) {
 void draw_summary(s16 dx) {
     const randomizer::Options& o = randomizer::active_options();
     for (int row = 0; row < 7; ++row) {
-        if (row == kDropRow) continue;
+        if (row == kDropRow || row == kStatsRow) continue;
         const s16 ty = text_y(row);
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kOptNames[row], 1);
         s16 color = 0;

@@ -2146,13 +2146,14 @@ a playthrough that was started with `randomizer=1`. At start (`init`, after
 | Sub weapon values | `0x80343868`, 36 bytes per id: s32 power or amount +4, s32 percent of a lowered ability +8, s16 Weapon Energy cost +30, s16 hit ratio +32 (+22 kind and element, +24 status effects, +26 target, +34 hits); read when needed by the descriptions (`b_set_sub_wep_caption_string`), the battle's buttons (`b_set_navi_cockpit`), the cost and the damage | 79 numbers of the ids 1..43 (49..56 are the Hyper Modes' own): every cost, the power of 1..20, 24..27 and 30, the percent of 24..27, the hit ratio of 2, 4, 6 and 7, the amounts of 35 and 36, the divisor of 38 and 39; only with `randomizer_sub_weapons` |
 | Force Metal values | `0x80324510`, 84 bytes per id: s32 Erosion +8, s32 value +12, s16 power +30, armor +32, shield +34, speed +36, hit ratio +38, critical +40, dodges +42 / +44 (+48.. the recipe, +16 the price); read when needed (`b_get_pl_fm_sin`, `b_get_status`, `get_pl_max_le`, `b_set_fm_caption_string`, the battle) | 122 numbers: the Erosion of every Force Metal that has one but the SFM fragments (39, 40), and the amounts of 1..33, 35..38, 70, 71, 74..76, 80, 84..87, 90 and 91; and the names of the 36 that carry their amount (below); only with `randomizer_force_metals` |
 | Starting equipment | the starting status blocks `pl_add` copies at a join: `0x80327C38`, 212 bytes per character id (`battle_status_init` calls it for X), and Zero's return `0x80328204` (`pl_add(17)`, `pl_add(33)`): s16 weapon +184, s16 sub weapons +186 and +188, s16 Force Metals +192..+198, -1 none | these seven numbers of the 8 blocks; the count of Force Metal slots (+190), the level and everything else stay; only with `randomizer_start_equipment` |
+| Enemy weaknesses | `b_enc.arc` chunk 0x14 (`g_enemyDat`, as the drops): three s32 at +108 / +112 / +116 of an enemy's 880 bytes, what it takes from fire, water and thunder (0..7: 200, 150, 100, 75, 50, 25, 0, -100 %). `b_enemy_add` copies them into the unit (+432..+440), where `b_get_atr_d_atr`, the damage formula's copies of it and the analyzer read them. The 15 reactions of an enemy (32 bytes each from +400: s32 condition +0, second condition +8, count of actions +24, first action +28, which `set_arc` turns into a pointer; an action is {s32 command, 8 parameters}) can give the unit new ones: command 7, parameters 1..3 | the three values, and those of every command 7 the enemy has, written right after `set_arc` resolved the chunk (`set_weaknesses`); only with `randomizer_weaknesses` |
 
 Generation (`generate`): every feature has its own random stream
 (splitmix64 seeded from the seed and the feature number), so a seed gives
 the same tables on every build and switching one feature off leaves the
 others as they were (1 boxes, 2 shops, 3 prices, 4 drops, 5 encounter
 groups, 6 weapon stats, 7 sub weapon values, 8 Force Metal values, 9
-starting equipment). Boxes: a Fisher-Yates shuffle, or with "chapter"
+starting equipment, 10 enemy weaknesses). Boxes: a Fisher-Yates shuffle, or with "chapter"
 40 x N random swaps that are only taken when both items stay within one
 chapter of the box they came from (the chapter of a box is its stage, 1..10:
 the stages are numbered in story order). With `randomizer_chest_colors` the same
@@ -2372,6 +2373,53 @@ character (each original thing once, twice joined or not, a sold weapon replaced
 nothing at all without the option). No story script or help page needs a certain
 weapon or sub weapon.
 
+Enemy weaknesses (stream 10, `draw_weaknesses`). The disc's table: of the 115
+enemies with a name 76 take 100 % from everything, 39 do not; the usual set is one
+weakness (150 or 200 %) with one resistance (75 down to 25 %) or absorption
+(-100 %) and one 100 %, 0 % does not occur. `read_weaknesses` puts the entries of
+one enemy together (`Foe`: the same English name and the same values: Wild
+Jango and his rematch, three of the four Botos (31 with 40,000 life energy and 100
+and 101 with 3), and by hand Epsilon with Eject Epsilon, whom he turns into, and the
+two Supra-Force Metals): 93 enemies. The fourth Botos (102, 12,000 life energy, event
+battles 84 and 86) takes 100 % from everything on the disc, where the others take
+50 / 150 / 100, so he is an enemy of his own: with `elements` he stays as he is, with
+`similar` he takes part in the swaps by himself.
+`elements`: an enemy's three values go to the elements in another order, drawn
+among those that differ from the original one, so whoever had a value other than
+100 % is worth analyzing again and nobody is stronger or weaker as a whole.
+`similar`: first 40 x N random swaps of whole sets, taken when both enemies are
+bosses or both are not and each is within 10 levels, or a third of the higher level,
+of the enemy whose set it gets (`near_levels`; without the third the last bosses
+would have nobody to swap with); then the same reordering. The sets are only moved,
+so there are as many weaknesses, resistances and absorptions as on the disc, on about
+16 enemies that had none (the self-test logs the numbers). Left out:
+the seven that react to a named element (a condition 1, 2 or 3 of a reaction: hit by a
+fire, water or thunder attack: Duckbill Mole, Super Tripuffer, Fire Glob, Plasma
+Glob, Gulpfast, Mega Mantor, Liquid Glob; `g_foeKind` 1), because their tactics and
+messages ("absorbed flame for Power Boost") are about it; they are also the only ones
+that heal each other with an element (skills 20 and 21 on their own side: Duckbill
+Mole and Gulpfast). Twotails and Incentas (28 and the rematch 99) change their elements
+in the fight (`g_foeKind` 2: a reaction with command 7, message "Elemental Change"):
+they swap with nobody, and the order drawn for them is applied to the values of
+every state, so each form still has one weakness and one absorption. Their looks
+and attacks stay: the flaming Incentas can be weak to fire. No other code depends on an
+enemy's own element.
+
+Fairness: a set only ever helps or hinders attacks with an element. Every
+character's starting weapon has none, neither have most of their weapons, and with
+`randomizer_start_equipment` the original starting weapon is in the stock; so an
+enemy that absorbs something can be beaten by anybody, also in Solo battles, as in
+the original game. The stronger enemies of a New Game+ (`ngplus_enemy_setup`)
+and the difficulty change other fields of the unit. Who shows the values: the
+analyzer and the battle info read the unit, the enemy lexicon (F1 and the field menu's
+page, `lexicon::entry`) asks `active_weakness`, so what it tells of an enemy known
+from another game is right for the game in play. `--test-randomizer-codes` checks
+200 seeds per value (who stays, the entries of an enemy alike, no enemy with its old
+set, the sets of the bosses and of the others complete, the levels, no other
+option's table changed) and runs `set_weaknesses` on a copy of the disc's chunk: no
+other byte changes, the states follow the table, a second call and a game without the
+option change nothing.
+
 A character's total speed (+44 of the block or +368 of the fighter, the
 weapon's +32 and the Force Metals') is never below 0: `b_get_speed_wfm` (the
 pages), `b_get_speed` (the time to the next turn, `101 - speed / 2`) and
@@ -2442,8 +2490,9 @@ refused as "a newer version"), 8..9 the weapon stats (0 off, 1 shuffled, 2 +-25 
 values and 12..13 the Force Metal values (0 off, 1 +-25 %, 2 +-50 %; 3 is
 refused as "a newer version", as 0.1.0 and 0.2.0 refuse any of the four), 14
 the box colours and 15..16 the starting equipment (0 off, 1 similar, 2 any, 3
-refused; 0.3.0 and older refuse both), 17..22 are 0, 23..27 the second check
-below) and a check character (FNV-1a 64 of the payload mod 32). That one does
+refused; 0.3.0 and older refuse both), 17..18 the enemy weaknesses (0 off, 1
+elements, 2 similar, 3 refused; 0.4.0 and older refuse them), 19..22 are 0,
+23..27 the second check below) and a check character (FNV-1a 64 of the payload mod 32). That one does
 not see the three highest bits of every payload byte, so about 7 % of the
 single wrong characters pass, and those bits include 14, 15 and the encounter
 groups. So a code with an option 0.3.0 does not know (bit 14 or higher, or 3 in
@@ -2452,7 +2501,7 @@ weighted sum of the 11 characters after it mod 31, plus 1), which is 0 in every
 other code: one wrong character never switches such an option on or off, and
 in such a code none passes. The older codes stay as they were, and older
 versions still find the check character right and say "a newer version". New
-options go into bits 17..22 and are covered as they are.
+options go into bits 19..22 and are covered as they are.
 Decoding ignores case, spaces and dashes, reads O / I / L as 0 / 1 / 1, and
 refuses other versions (`MMXCMR2...`) and option bits this version does not know
 ("a newer version"). `--test-randomizer-codes` checks 500 random round trips, the
@@ -2474,8 +2523,8 @@ system's. `--test-randomizer-ui` (host.cpp `test_randomizer_frame`, steps of
 back in lower case with spaces, a mistyped code and the spoiler view.
 
 The other parts read the randomizer and never change it: the enemy lexicon's
-details show `active_drop` (the active table's drop, "(randomized)" where it
-differs, the original in the tooltip); Discord Rich Presence joins
+details show `active_drop` and `active_weakness` (the active table's drop and
+elements, "(randomized)" where they differ, the original in the tooltip); Discord Rich Presence joins
 "Randomizer" to the chapter of the state line ("Chapter 3 · Randomizer ·
 Lv. 12 · X, Zero") while `active()`; achievements and statistics count as
 in any game (no achievement depends on what the randomizer shuffles: the
@@ -2486,7 +2535,8 @@ from `game_text` (`namitem`, `nambuki`, `namforce`, `namsubw`, `namspitm`,
 (`item_add` adds 0x50000 to `0x804A2C98` and 0x60000 to `0x804A2C94`).
 
 Not covered: the boxes scripts place with their own contents (`script02`,
-`script04` tables), the items events hand over and the enemies' own values.
+`script04` tables), the items events hand over and the enemies' own values but
+their elements.
 
 ### Challenge runs
 
@@ -3286,7 +3336,8 @@ name, by number, built once), `met_count(id)`, `defeated(id)` and
 `entry(id)` (level, life energy scaled by `difficulty::percent(kEnemyHp)`
 as `difficulty_enemy_setup` scales it, kind, elements, the six status
 values, the drop and steal chances and items; a drop the randomizer
-changed in the game in play comes as `randomizer::active_drop` gives it).
+changed in the game in play comes as `randomizer::active_drop` gives it, the
+elements as `active_weakness` does).
 It tells no more than `battle_info=full`: an enemy never met is a grey
 "???", one met shows its name (`namenemy` in the game language through
 `discord_presence::game_name`, English where that language has none) and
@@ -3427,9 +3478,9 @@ Its eight bars: the code (`active_flags`), the seed with the preset
 shops and prices in one bar ("New stock, +/- 10 %", "New stock" or "Prices
 +/- 10 %"), enemy drops and starting equipment in one bar ("Shuffled";
 "Similar" or "Any"; the parts meet at x 270 / 286, measured for the German
-names), random battles and weapon stats ("Shuffled per
-character" or "+/- 25 %") as set or grey "Unchanged", and the last bar in two
-parts, Sub Weapons and Force Metals ("+/- 25 %", "+/- 50 %" or grey
+names), random battles as set or grey "Unchanged", weapon stats ("Shuffled" or
+"+/- 25 %") and enemy weaknesses ("Other elements" or "Shuffled") in one bar (the
+parts meet at x 338 / 350, measured for the French and German names), and the last bar in two parts, Sub Weapons and Force Metals ("+/- 25 %", "+/- 50 %" or grey
 "Unchanged"; the parts meet at x 296 / 312, measured for the French names). It
 shows nothing of the tables: the bottom line offers "{X}: Spoilers (boxes
 opened: 14 / 308)", the count of those shuffled
@@ -3743,8 +3794,9 @@ the cheats (`cheat_damage_apply`, `--test-win`). A row stays between y 54
 panel, `disp_data` from y 345), and moves down past a row already placed
 there (two enemies one behind the other).
 
-`full` adds one line centred below the bar from the lexicon's enemy table
-(`lexicon::resist`, fire, water, thunder at +108..+116): the elements whose
+`full` adds one line centred below the bar from the unit's elements (+432..+440,
+which come from the enemy table's +108..+116, a randomized game's too, and change
+with Incentas' and Twotails' Elemental Change): the elements whose
 factor is not 100 % (`Fire 150%` orange above 100, cyan below, grey at 0 %,
 green "Absorbs Water" / "Absorbe : Eau" / "Absorbiert Wasser" at -100 %),
 nothing when all are normal. The status immunities are left to the enemy
@@ -3755,7 +3807,8 @@ The first build checks the longest line in all three languages against
 320 px at 12 px text (`battle info: its longest line N px of 320` in
 `mmxcm.log`). Enemy
 types with no defeat in `save/lexicon.json` (`lexicon::defeated`) show
-"???"; the line is built once per enemy, language and known state.
+"???"; the line is built once per enemy and language, and again when its
+elements or the known state change.
 
 The battle menu's window (x 24..210, y 90..270) and its help line (y
 20..50) would overlap, hence the task check. Priorities 7..9 are behind the

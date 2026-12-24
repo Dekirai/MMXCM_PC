@@ -455,6 +455,12 @@ void detail_row(const char* label, const char* tip = nullptr) {
     ImGui::TableSetColumnIndex(1);
 }
 
+// The elements of enemy `id` in the game in play; true when the randomizer gave it others than the disc's.
+bool elements_now(int id, const Enemy& e, int (&element)[3]) {
+    for (int k = 0; k < 3; ++k) element[k] = e.element[k];
+    return randomizer::active_weakness(id, element) && !std::equal(element, element + 3, e.element);
+}
+
 std::string element_text(int level) {
     const int f = kElementFactor[std::clamp(level, 0, 7)];
     if (f == 0) return "immune";
@@ -558,9 +564,16 @@ void draw_details(int id) {
                            difficulty::level_name(host_config().difficulty));
     }
     detail_row("Elements", "The damage it takes from fire, water and thunder attacks.");
-    grid("##elements", {{"Fire", element_text(e.element[0])}, {"Water", element_text(e.element[1])},
-                        {"Thunder", element_text(e.element[2])}},
+    int element[3];
+    const bool otherElements = elements_now(id, e, element);
+    grid("##elements", {{"Fire", element_text(element[0])}, {"Water", element_text(element[1])},
+                        {"Thunder", element_text(element[2])}},
          3);
+    if (otherElements) {  // (as the drops below)
+        ImGui::TextColored(kWarnColor, "(randomized)");
+        tip(("In the original game: fire " + element_text(e.element[0]) + ", water " + element_text(e.element[1]) +
+             ", thunder " + element_text(e.element[2]) + ".").c_str());
+    }
     const char* statusTip = "The chance of the effect against it before the level difference: an attacker of a "
                             "higher level gets up to 25 % more, a lower one less (DOA: the chance the level "
                             "difference gives, times this).";
@@ -822,16 +835,6 @@ double defeated(int id) {
     return r ? r->defeated : 0.0;
 }
 
-bool resist(int id, Resist& out) {
-    ensure_table();
-    if (!g_tableOk || id < 0 || id >= static_cast<int>(g_enemies.size())) return false;
-    const Enemy& e = g_enemies[static_cast<size_t>(id)];
-    if (!e.valid) return false;
-    for (int k = 0; k < 3; ++k) out.element[k] = e.element[k];
-    for (int k = 0; k < 6; ++k) out.status[k] = e.status[k];
-    return true;
-}
-
 int element_percent(int level) { return kElementFactor[std::clamp(level, 0, 7)]; }
 
 const std::vector<int>& listed_enemies() {
@@ -870,7 +873,7 @@ bool entry(int id, Entry& out) {
     out.life = static_cast<int>(scaled(now.life, difficulty::percent(difficulty::kEnemyHp), 1, 999999));
     out.kind = e.kind;
     out.boss = e.boss;
-    for (int k = 0; k < 3; ++k) out.element[k] = e.element[k];
+    elements_now(id, e, out.element);
     for (int k = 0; k < 6; ++k) out.status[k] = e.status[k];
     for (int k = 0; k < 4; ++k) {
         out.rate[k] = e.rate[k];

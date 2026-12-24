@@ -96,6 +96,22 @@
 //   they come into the stock at the join (joined), so nothing is missing from the game, and the starting
 //   weapon nobody can sell is there to fall back to (start_weapon). The other options' "starting equipment
 //   changes by at most 10 percent" goes for the new equipment and what comes into the stock with it.
+// - weaknesses: three s32 at +108 of an enemy's data (b_enc.arc, as the drops): what it takes from fire, water
+//   and thunder, 0..7 for 200, 150, 100, 75, 50, 25, 0 and -100 percent. b_enemy_add copies them into the
+//   battle's unit, where the damage formula and the analyzer read them. 39 of the 115
+//   enemies with a name have others than 100 percent. "Elements": an enemy's three values change places, always
+//   to something it did not have, so nobody gets stronger or weaker as a whole. "Similar": the enemies swap
+//   their values as sets first (bosses among bosses, within 10 levels, from level 30 on a third of the higher
+//   one), then the values change places. No set is lost or invented, and none can make an enemy unbeatable: every
+//   character starts with a weapon without element, and one can always be had again.
+//   The entries of one enemy (Wild Jango and his rematch; the same name and values, and the pairs of kOneFoe)
+//   change alike. Two kinds of enemies are special, both told by the reactions in their data (15 of 32 bytes at
+//   +400: {s32 condition, parameter, condition, parameter, once, message, count of actions, the first action}):
+//   the seven that react to a named element (conditions 1..3, a hit by fire, water or thunder: Fire Glob takes
+//   flames for a Power Boost, Liquid Glob freezes) stay as they are, their texts and tactics are about that
+//   element, and only they are healed by a companion's fire or thunder; and Incentas and Twotails, who take new
+//   values during the fight (action 7 with the three values), only change places, the same way in each of their
+//   states. Status effects, the enemies' own attacks and everything else stay.
 //
 // Every feature draws from its own random stream of the seed, so switching one feature off leaves
 // the others' tables as they were. The random numbers are this file's own (splitmix64), so a seed
@@ -173,7 +189,7 @@ constexpr const char* kPrefix = "MMXCMR1";
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // Crockford's base 32
 constexpr int kCodeChars = 13;              // 60 bits of seed and options, 5 bits of check
 constexpr int kSecondCheckShift = 55;       // the first character: 0, or a second check (sealed)
-constexpr u32 kOptionBits = 0x1FFFFu;       // the option bits this version knows (the rest up to bit 22 are 0)
+constexpr u32 kOptionBits = 0x7FFFFu;       // the option bits this version knows (the rest up to bit 22 are 0)
 constexpr u32 kChestColorsBit = 0x4000u;
 constexpr u32 kWeaponIds = 0x802699F0u;     // s16[118]: the characters' weapons
 constexpr int kWeaponCount = 118;
@@ -203,6 +219,13 @@ constexpr u32 kMetalStock = 0x804A3328u, kWeaponStock = 0x804A34B8u;
 constexpr int kMetalStockCount = 100, kWeaponStockCount = 120;
 constexpr const char* kEncArc = "data/battle/b_enc.arc";
 constexpr int kEncMaxRecords = 16;          // battle_in_init looks at no more records than this
+constexpr u32 kElements = 108;              // three s32 in an enemy's data: fire, water, thunder (0..7)
+constexpr u32 kReactions = 400, kReactionSize = 32;  // 15 in an enemy's data: when (+0, +8), +24 how many actions, +28 the first
+constexpr int kReactionCount = 15;
+constexpr u32 kActionSize = 36;             // {s32 command, 8 parameters}
+constexpr s32 kActionElements = 7;          // the command that gives the enemy new elements (parameters 1..3)
+constexpr int kNeutral = 2;                 // 100 percent
+constexpr int kFoeLevels = 10;              // "similar": enemies within this many levels, or a third of the higher level
 
 // ---------------------------------------------------------------- random numbers
 
@@ -219,7 +242,7 @@ struct Rng {
 };
 
 // One stream per feature (1 boxes, 2 shops, 3 prices, 4 drops, 5 encounters, 6 weapon stats, 7 sub weapons, 8
-// Force Metals, 9 starting equipment).
+// Force Metals, 9 starting equipment, 10 weaknesses).
 Rng stream(u32 seed, u32 feature) { return Rng((static_cast<u64>(seed) << 32 | feature) ^ 0x4D4D58434D52ull); }
 
 template <class T>
@@ -476,8 +499,8 @@ void read_force_metals() {
 
 u32 be32(const u8* p) { return static_cast<u32>(p[0]) << 24 | static_cast<u32>(p[1]) << 16 | p[2] << 8 | p[3]; }
 
-// The encounter chunk of the disc file (as lexicon.cpp reads the enemy data chunk).
-bool read_enc_chunk(std::vector<u8>& out) {
+// The encounter chunk (0x12) or the enemy data chunk (0x14) of the disc file, as lexicon.cpp reads the latter.
+bool read_enc_chunk(u16 wanted, std::vector<u8>& out) {
     std::ifstream f(host_disc_path(kEncArc), std::ios::binary);
     if (!f) return false;
     f.seekg(0, std::ios::end);
@@ -488,7 +511,7 @@ bool read_enc_chunk(std::vector<u8>& out) {
         if (!f.read(reinterpret_cast<char*>(h), sizeof(h))) return false;
         const u16 more = static_cast<u16>(h[8] << 8 | h[9]), type = static_cast<u16>(h[10] << 8 | h[11]);
         const u32 length = be32(h + 12);
-        if (type == 0x12 && off + 32 + length <= size && length >= 12) {
+        if (type == wanted && off + 32 + length <= size && length >= 12) {
             out.resize(length);
             f.seekg(static_cast<std::streamoff>(off + 32));
             return static_cast<bool>(f.read(reinterpret_cast<char*>(out.data()), length));
@@ -501,7 +524,7 @@ bool read_enc_chunk(std::vector<u8>& out) {
 
 void read_encounters() {
     std::vector<u8> d;
-    if (!read_enc_chunk(d)) {
+    if (!read_enc_chunk(0x12, d)) {
         log_warn("randomizer: the encounter table of files/%s could not be read", kEncArc);
         return;
     }
@@ -564,12 +587,78 @@ void read_encounters() {
     }
 }
 
+// What the enemies take from fire, water and thunder (0..7 each).
+using Elements = std::array<u8, 3>;
+// An enemy whose elements the option may change.
+struct Foe {
+    std::vector<int> ids;  // its entries in the enemy table
+    Elements own;          // the original values, of every entry
+    int level;             // of its first entry
+    bool boss;
+    bool changes;          // it takes new values during the fight: they only change places
+};
+std::vector<Foe> g_foes;
+std::vector<Elements> g_elements;       // the original values of every entry of the enemy table
+std::vector<u8> g_foeKind;              // per entry: 1 reacts to a named element (stays), 2 changes during the fight
+constexpr int kOneFoe[2][2] = {{34, 36}, {29, 30}};  // Epsilon, who turns into Eject Epsilon; the two Supra-Force Metals
+constexpr int kMissile = 117;           // Mad Nautilus' Shark Missile: no enemy to analyze
+
+bool neutral(const Elements& e) { return e == Elements{kNeutral, kNeutral, kNeutral}; }
+
+Elements read_elements(const u8* entry) {
+    Elements e;
+    for (size_t k = 0; k < 3; ++k) e[k] = static_cast<u8>(std::clamp<s32>(static_cast<s32>(rd32(entry + kElements + 4 * k)), 0, 7));
+    return e;
+}
+
+void read_weaknesses() {
+    std::vector<u8> d;
+    const int enemies = lexicon::enemy_count();
+    if (!read_enc_chunk(0x14, d) || enemies <= 0 || static_cast<s32>(be32(&d[0])) != enemies) {
+        log_warn("randomizer: the enemy table of files/%s could not be read", kEncArc);
+        return;
+    }
+    const u32 data = be32(&d[4]), actions = be32(&d[8]);
+    std::map<std::pair<std::string, Elements>, size_t> known;  // the foe of a name and its values
+    for (int id = 0; id < enemies; ++id) {
+        const u8* e = &d[data + kEnemySize * static_cast<u32>(id)];
+        g_elements.push_back(read_elements(e));
+        u8 kind = 0;
+        for (int i = 0; i < kReactionCount; ++i) {
+            const u8* r = e + kReactions + kReactionSize * static_cast<u32>(i);
+            const s32 count = static_cast<s32>(be32(r + 24));
+            if (count <= 0) continue;
+            for (const u32 when : {be32(r), be32(r + 8)})
+                if (when >= 1 && when <= 3) kind = 1;
+            for (s32 a = 0; a < count && kind != 1; ++a) {
+                const u64 at = actions + kActionSize * (static_cast<u64>(be32(r + 28)) + static_cast<u64>(a));
+                if (at + kActionSize <= d.size() && static_cast<s32>(be32(&d[static_cast<size_t>(at)])) == kActionElements) kind = 2;
+            }
+        }
+        g_foeKind.push_back(kind);
+        const Elements& own = g_elements.back();
+        const std::string name = discord_presence::game_name(discord_presence::NameList::kEnemies, id, 0);
+        lexicon::Loot l;
+        if (kind == 1 || id == kMissile || name.empty() || !lexicon::loot(id, l)) continue;
+        // (which place a state's value came from must be plain)
+        if (kind == 2 && (own[0] == own[1] || own[0] == own[2] || own[1] == own[2])) continue;
+        size_t foe = g_foes.size();
+        for (const auto& pair : kOneFoe)
+            for (size_t f = 0; id == pair[1] && f < g_foes.size(); ++f)
+                if (g_foes[f].ids.front() == pair[0] && g_foes[f].own == own) foe = f;
+        if (foe == g_foes.size()) foe = known.try_emplace({name, own}, foe).first->second;
+        if (foe == g_foes.size()) g_foes.push_back({{}, own, l.level, l.boss, kind == 2});
+        g_foes[foe].ids.push_back(id);
+    }
+}
+
 bool g_read = false;
 
 void read_originals() {
     g_read = true;
     const bool solo = solo_shop::undo();  // (the game in play may have its additions in the tables)
     read_encounters();
+    read_weaknesses();
     for (u32 stage = 0; stage < 12; ++stage)
         for (u32 area = 0; area < 32; ++area) {
             const u32 info = mem<u32>(kAreaTable + 4u * (32u * stage + area));
@@ -623,8 +712,8 @@ void read_originals() {
     read_force_metals();
     read_gears();
     log_info("randomizer: %zu treasure boxes, %zu prices in main.dol, %zu random encounter groups of %zu encounters, "
-             "%zu weapons, %zu numbers of sub weapons, %zu of Force Metals", g_boxes.size(), g_prices.size(), g_enc.size(),
-             g_encAreas.size(), g_weapons.size(), g_subs.size(), g_metals.size());
+             "%zu weapons, %zu numbers of sub weapons, %zu of Force Metals, the elements of %zu enemies", g_boxes.size(),
+             g_prices.size(), g_enc.size(), g_encAreas.size(), g_weapons.size(), g_subs.size(), g_metals.size(), g_foes.size());
     if (solo) solo_shop::refresh();
 }
 
@@ -639,6 +728,7 @@ struct Tables {
     std::vector<std::array<s16, 4>> weapons;  // per g_weapons: power, armor, shield, speed
     std::vector<s32> subs, metals;  // per g_subs, g_metals
     Gears gear;  // the starting equipment
+    std::vector<Elements> weak;  // per enemy id: what it takes from fire, water and thunder
 };
 
 // The ids the characters start with (their values change by at most kStartWeaponVariance percent): the original
@@ -844,6 +934,35 @@ std::vector<s32> draw_numbers(const std::vector<Number>& list, const std::set<in
     return out;
 }
 
+// "Similar" weaknesses: two enemies of these levels may swap their values.
+bool near_levels(int a, int b) { return std::abs(a - b) <= std::max(kFoeLevels, std::max(a, b) / 3); }
+
+// The enemies' elements: with `swap` random swaps of whole sets first, taken when both enemies are of similar level;
+// then every set lies on the elements in another order, never the enemy's original one.
+void draw_weaknesses(bool swap, std::vector<Elements>& weak, Rng r) {
+    const u32 n = static_cast<u32>(g_foes.size());
+    std::vector<size_t> from(n);  // whose values a foe has
+    for (u32 i = 0; i < n; ++i) from[i] = i;
+    for (u32 k = 0; swap && k < 40 * n; ++k) {
+        const u32 i = r.below(n), j = r.below(n);
+        const Foe &a = g_foes[i], &b = g_foes[j];
+        if (i == j || a.boss != b.boss || a.changes || b.changes || !near_levels(g_foes[from[j]].level, a.level) ||
+            !near_levels(g_foes[from[i]].level, b.level))
+            continue;
+        std::swap(from[i], from[j]);
+    }
+    constexpr int kOrders[6][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
+    for (u32 i = 0; i < n; ++i) {
+        const Elements& set = g_foes[from[i]].own;
+        std::vector<Elements> other;
+        for (const auto& o : kOrders)
+            if (const Elements e{set[o[0]], set[o[1]], set[o[2]]}; e != g_foes[i].own) other.push_back(e);
+        const u32 pick = r.below(static_cast<u32>(other.size()));
+        if (other.empty()) continue;  // (100 percent everywhere, as before)
+        for (const int id : g_foes[i].ids) weak[static_cast<size_t>(id)] = other[pick];
+    }
+}
+
 // kEncountersLevel: group `g` may take the place of group `p` of any chapter when both are about as strong.
 // The levels alone do not say it: the armor is subtracted from the power, so a hit takes X at level 4 about 20
 // LE from enemies of level 3, 30 to 300 from those of level 5 and 80 to 340 from those of level 9 (the game's
@@ -996,6 +1115,9 @@ Tables generate(const Options& o) {
     if (const int v = value_variance(o.subWeapons)) t.subs = draw_numbers(g_subs, starts.subs, v, stream(o.seed, 7));
     if (const int v = value_variance(o.forceMetals))
         t.metals = draw_numbers(g_metals, starts.metals, v, stream(o.seed, 8));
+    // weaknesses
+    t.weak = g_elements;
+    if (o.weaknesses > kWeaknessesOff) draw_weaknesses(o.weaknesses == kWeaknessesSimilar, t.weak, stream(o.seed, 10));
     return t;
 }
 
@@ -1080,6 +1202,36 @@ void activate(const Options& o) {
     g_options = o;
 }
 
+// The elements of the battle's enemy table (g_enemyDat), and the ones an enemy takes during the fight: `from` tells
+// for each element whose original value it has now, and the same goes for the values of its other states. The
+// numbers of enemies and of such states changed, for the log.
+std::pair<int, int> set_weaknesses() {
+    const s32 count = std::min<s32>(g_enemyDatCount, static_cast<s32>(g_tables.weak.size()));
+    int changed = 0, states = 0;
+    for (s32 id = 0; id < count; ++id) {
+        u8* e = g_enemyDat + kEnemySize * static_cast<u32>(id);
+        const Elements &was = g_elements[static_cast<size_t>(id)], &now = g_tables.weak[static_cast<size_t>(id)];
+        if (was == now || read_elements(e) != was) continue;  // (not the original values)
+        for (size_t k = 0; k < 3; ++k) wr32(e + kElements + 4 * k, now[k]);
+        ++changed;
+        if (g_foeKind[static_cast<size_t>(id)] != 2) continue;
+        std::array<size_t, 3> from{};
+        for (size_t k = 0; k < 3; ++k) from[k] = static_cast<size_t>(std::find(was.begin(), was.end(), now[k]) - was.begin()) % 3;
+        std::set<u8*> done;
+        for (int i = 0; i < kReactionCount; ++i) {
+            const u8* r = e + kReactions + kReactionSize * static_cast<u32>(i);
+            u8* a = ptr<u8>(rd32(r + 28));
+            for (s32 n = static_cast<s32>(rd32(r + 24)); n > 0; --n, a += kActionSize) {
+                if (static_cast<s32>(rd32(a)) != kActionElements || !done.insert(a).second) continue;
+                const u32 v[3] = {rd32(a + 4), rd32(a + 8), rd32(a + 12)};
+                for (size_t k = 0; k < 3; ++k) wr32(a + 4 + 4 * k, v[from[k]]);
+                ++states;
+            }
+        }
+    }
+    return {changed, states};
+}
+
 // ---------------------------------------------------------------- names (the spoiler log)
 
 std::string item_name(s32 item) {
@@ -1127,6 +1279,10 @@ std::string options_text(const Options& o) {
     if (o.startEquipment > kStartOff)
         s += std::string("\nStarting equipment: ") +
              (o.startEquipment == kStartSimilar ? "about as strong as the original" : "anything the character can equip");
+    if (o.weaknesses > kWeaknessesOff)
+        s += std::string("\nWeaknesses: ") + (o.weaknesses == kWeaknessesElements
+                                                  ? "every enemy's values on other elements"
+                                                  : "swapped among enemies of similar level, on other elements");
     return s + "\n";
 }
 
@@ -1221,6 +1377,16 @@ std::vector<s32> replaced(const Gear& was) {
     return items;
 }
 
+// "200 / 75 / absorbs": what an enemy takes from fire, water and thunder.
+std::string elements_text(const Elements& e) {
+    std::string s;
+    for (const u8 level : e) {
+        const int pct = lexicon::element_percent(level);
+        s += (s.empty() ? "" : " / ") + (pct < 0 ? std::string("absorbs") : std::to_string(pct));
+    }
+    return s;
+}
+
 std::string spoiler_text(const Options& o, const Tables& t) {
     std::ostringstream s;
     s << "Mega Man X Command Mission - randomizer spoiler log\n\nFlags: " << encode(o) << "\nSeed: " << o.seed << "\n"
@@ -1289,6 +1455,18 @@ std::string spoiler_text(const Options& o, const Tables& t) {
                 if (t.drops[id][k] != t.dropsOrig[id][k]) s << " (was " << item_name(t.dropsOrig[id][k]) << ")";
                 s << ";";
             }
+            s << "\n";
+        }
+    }
+    if (o.weaknesses != kWeaknessesOff) {
+        s << "\n== Weaknesses (percent of the damage taken from fire / water / thunder, originally; all others 100 / 100 / 100)\n";
+        for (size_t id = 0; id < t.weak.size(); ++id) {
+            const std::string name = discord_presence::game_name(discord_presence::NameList::kEnemies, static_cast<int>(id), 0);
+            const Elements &now = t.weak[id], &was = g_elements[id];
+            if (name.empty() || (neutral(now) && neutral(was))) continue;
+            s << name << " (No. " << id << "): " << elements_text(now);
+            if (now != was) s << "  (was " << elements_text(was) << ")";
+            if (g_foeKind[id] == 2) s << "  at first, the same values change places during the fight";
             s << "\n";
         }
     }
@@ -1384,6 +1562,12 @@ std::string tables_text(const Options& o, const Tables& t) {
                 for (const s16 m : g.metals) s << " " << m;
             }
             s << "\n";
+        }
+    if (o.weaknesses != kWeaknessesOff)
+        for (size_t id = 0; id < t.weak.size(); ++id) {
+            const Elements &was = g_elements[id], &now = t.weak[id];
+            std::snprintf(b, sizeof(b), "weak %zu: %d %d %d -> %d %d %d\n", id, was[0], was[1], was[2], now[0], now[1], now[2]);
+            s << b;
         }
     return s.str();
 }
@@ -1599,11 +1783,12 @@ u32 option_bits(const Options& o) {
            static_cast<u32>(std::clamp(o.subWeapons, 0, kValueRangeCount - 1)) << 10 |
            static_cast<u32>(std::clamp(o.forceMetals, 0, kValueRangeCount - 1)) << 12 |
            (o.chestColors ? kChestColorsBit : 0u) |
-           static_cast<u32>(std::clamp(o.startEquipment, 0, kStartEquipmentCount - 1)) << 15;
+           static_cast<u32>(std::clamp(o.startEquipment, 0, kStartEquipmentCount - 1)) << 15 |
+           static_cast<u32>(std::clamp(o.weaknesses, 0, kWeaknessesCount - 1)) << 17;
 }
 u32 check_of(u64 payload) { return static_cast<u32>(fnv64(reinterpret_cast<const u8*>(&payload), 8) % 32); }
 // That character does not see the three highest bits of every payload byte, among them the box colors, the
-// starting equipment and the encounters: one mistyped character could switch them on. So a code with an option
+// starting equipment, the weaknesses and the encounters: one mistyped character could switch them on. So a code with an option
 // 0.3.0 does not know (bit 14 or higher, encounters by strength) has a second check in its first character,
 // which is 0 in every other code: 1..31, a weighted sum of the 11 characters after it. A single wrong character
 // never makes a code with a new option out of one without, or the other way round, and the first check still
@@ -1677,7 +1862,7 @@ bool decode(const std::string& text, Options& out, std::string& error) {
     }
     const u32 bits = static_cast<u32>(payload >> 32) & ((1u << (kSecondCheckShift - 32)) - 1);
     if ((bits & ~kOptionBits) || (bits >> 10 & 3) >= kValueRangeCount || (bits >> 12 & 3) >= kValueRangeCount ||
-        (bits >> 15 & 3) >= kStartEquipmentCount) {
+        (bits >> 15 & 3) >= kStartEquipmentCount || (bits >> 17 & 3) >= kWeaknessesCount) {
         error = "This code uses options of a newer version of the randomizer.";
         return false;
     }
@@ -1694,6 +1879,7 @@ bool decode(const std::string& text, Options& out, std::string& error) {
     o.forceMetals = static_cast<int>(bits >> 12 & 3);
     o.chestColors = (bits & kChestColorsBit) != 0;
     o.startEquipment = static_cast<int>(bits >> 15 & 3);
+    o.weaknesses = static_cast<int>(bits >> 17 & 3);
     out = o;
     return true;
 }
@@ -1729,6 +1915,7 @@ Options options_from_settings() {
     o.forceMetals = std::clamp(c.randomizerForceMetals, 0, kValueRangeCount - 1);
     o.chestColors = c.randomizerChestColors;
     o.startEquipment = std::clamp(c.randomizerStartEquipment, 0, kStartEquipmentCount - 1);
+    o.weaknesses = std::clamp(c.randomizerWeaknesses, 0, kWeaknessesCount - 1);
     return o;
 }
 
@@ -1752,6 +1939,8 @@ void options_to_settings(const Options& o, bool testOnly) {
     put("randomizer_chest_colors", o.chestColors ? "1" : "0");
     static const char* const starts[kStartEquipmentCount] = {"off", "similar", "any"};
     put("randomizer_start_equipment", starts[std::clamp(o.startEquipment, 0, kStartEquipmentCount - 1)]);
+    static const char* const weak[kWeaknessesCount] = {"off", "elements", "similar"};
+    put("randomizer_weaknesses", weak[std::clamp(o.weaknesses, 0, kWeaknessesCount - 1)]);
 }
 
 // ---------------------------------------------------------------- hooks
@@ -1785,6 +1974,7 @@ void test_codes() {
         o.forceMetals = static_cast<int>(r.below(kValueRangeCount));
         o.chestColors = r.below(2);
         o.startEquipment = static_cast<int>(r.below(kStartEquipmentCount));
+        o.weaknesses = static_cast<int>(r.below(kWeaknessesCount));
         const std::string code = encode(o);
         Options back;
         std::string error;
@@ -1801,7 +1991,7 @@ void test_codes() {
         if (i % 5) continue;
         // every wrong character at each of the 13 places (one that still decodes gives other tables)
         const auto newer = [](const Options& x) {
-            return x.chestColors || x.startEquipment || x.encounters == kEncountersLevel;
+            return x.chestColors || x.startEquipment || x.weaknesses || x.encounters == kEncountersLevel;
         };
         for (size_t at = 8; at < code.size(); ++at) {
             if (code[at] == '-') continue;
@@ -1846,9 +2036,12 @@ void test_codes() {
         old = preset(Preset::Standard, 12345);
         old.startEquipment = kStartAny;
         expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "starting equipment");
+        old = preset(Preset::Standard, 12345);
+        old.weaknesses = kWeaknessesSimilar;
+        expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "weaknesses");
     }
     {  // an option bit or value this version does not know
-        for (const u32 bits : {kOptionBits + 1, 0xC00u, 0x3000u, 0x18000u}) {  // (the next bit; the fourth value of an option)
+        for (const u32 bits : {kOptionBits + 1, 0xC00u, 0x3000u, 0x18000u, 0x60000u}) {  // (the next bit; the fourth value of an option)
             const std::string code = code_of(static_cast<u64>(bits) << 32 | 7u);
             expect(!decode(code, o, error) && error.find("newer") != std::string::npos, "newer options");
         }
@@ -2383,6 +2576,138 @@ void test_start_equipment() {
     else log_info("randomizer: test: starting equipment: %d of %d checks passed (200 seeds x similar, any, and the stock at 24 joins; "
                   "different weapons/sub weapons/Force Metals per block: %s; Erosion borne at the join: %s)", checks, checks, kinds.c_str(), bears.c_str());
 }
+
+// --test-randomizer-codes, part 8: the weaknesses of 200 seeds per option. The enemies that react to an element and
+// everything without a name keep their values, the entries of one enemy are alike, every enemy that has values other
+// than 100 percent gets others; with "elements" everyone keeps its own three, with "similar" the bosses together and
+// the others together keep theirs, each from an enemy of similar level. In the enemy table a battle loads (a copy of the
+// disc's) only the elements change, and the states of an enemy that changes during the fight in the same way.
+void test_weaknesses() {
+    int checks = 0, failed = 0;
+    std::string firstFail;
+    std::vector<u8> disc;
+    if (!read_enc_chunk(0x14, disc) || g_foes.empty()) {
+        log_warn("randomizer: test: weaknesses: no enemy table");
+        return;
+    }
+    const auto sorted = [](Elements e) {
+        std::sort(e.begin(), e.end());
+        return e;
+    };
+    const u32 data = be32(&disc[4]), actions = be32(&disc[8]), entries = static_cast<u32>(g_elements.size());
+    const auto load = [&](std::vector<u8>& d) {  // as set_arc does it
+        d = disc;
+        for (u32 id = 0; id < entries; ++id)
+            for (int i = 0; i < kReactionCount; ++i) {
+                u8* r = &d[data + kEnemySize * id + kReactions + kReactionSize * static_cast<u32>(i) + 28];
+                wr32(r, addr(&d[actions]) + kActionSize * rd32(r));
+            }
+    };
+    u8* const datWas = g_enemyDat;
+    const s32 countWas = g_enemyDatCount;
+    std::vector<u8> before, now;
+    std::set<int> everWeak;  // the foes that had 100 percent everywhere and got something else in some seed
+    int weakSum = 0, otherSum = 0;
+    for (const int option : {kWeaknessesElements, kWeaknessesSimilar})
+        for (u32 seed = 1; seed <= 200; ++seed) {
+            Options o = preset(seed % 2 ? Preset::Standard : Preset::Chaos, seed);
+            o.drops = seed % 3 != 0;
+            const Tables off = generate(o);
+            o.weaknesses = option;
+            const Tables t = generate(o);
+            std::string why;
+            if (t.boxes != off.boxes || std::memcmp(t.shops, off.shops, sizeof(t.shops)) != 0 || t.prices != off.prices ||
+                t.drops != off.drops || t.enc != off.enc || t.weapons != off.weapons || t.subs != off.subs ||
+                t.metals != off.metals || t.gear != off.gear)
+                why = "another table changed";
+            if (off.weak != g_elements) why = "changed without the option";
+            Options alone{seed, false, false, false, 0, false, 0};
+            alone.weaknesses = option;
+            if (generate(alone).weak != t.weak) why = "another option changes it";
+            std::vector<bool> may(entries, false);
+            std::multiset<Elements> was[2], has[2];
+            for (size_t f = 0; f < g_foes.size(); ++f) {
+                const Foe& foe = g_foes[f];
+                const Elements e = t.weak[static_cast<size_t>(foe.ids.front())];
+                for (const int id : foe.ids) {
+                    may[static_cast<size_t>(id)] = true;
+                    if (t.weak[static_cast<size_t>(id)] != e) why = "two entries of one enemy differ (No. " + std::to_string(id) + ")";
+                }
+                was[foe.boss].insert(sorted(foe.own));
+                has[foe.boss].insert(sorted(e));
+                if (!neutral(foe.own) && e == foe.own) why = "an enemy keeps its values (No. " + std::to_string(foe.ids.front()) + ")";
+                if ((option == kWeaknessesElements || foe.changes) && sorted(e) != sorted(foe.own))
+                    why = "an enemy has other values than its own (No. " + std::to_string(foe.ids.front()) + ")";
+                if (std::none_of(g_foes.begin(), g_foes.end(), [&](const Foe& x) {
+                        return x.boss == foe.boss && sorted(x.own) == sorted(e) && near_levels(x.level, foe.level);
+                    }))
+                    why = "values of an enemy of another level (No. " + std::to_string(foe.ids.front()) + ")";
+                if (option == kWeaknessesSimilar && neutral(foe.own) != neutral(e)) {
+                    ++(neutral(foe.own) ? weakSum : otherSum);
+                    if (neutral(foe.own)) everWeak.insert(static_cast<int>(f));
+                }
+            }
+            if (was[0] != has[0] || was[1] != has[1]) why = "a set of values is lost or new";
+            for (u32 id = 0; id < entries; ++id)
+                if (!may[id] && t.weak[id] != g_elements[id]) why = "an enemy that should stay changes (No. " + std::to_string(id) + ")";
+            // the battle's table
+            activate(o);
+            load(now);
+            before = now;
+            g_enemyDat = &now[data];
+            g_enemyDatCount = static_cast<s32>(entries);
+            if (set_weaknesses().first <= 0) why = "nothing set";
+            if (set_weaknesses().first != 0) why = "set twice";
+            for (u32 id = 0; id < entries; ++id) {
+                u8 *a = &before[data + kEnemySize * id], *b = &now[data + kEnemySize * id];
+                int shown[3] = {};
+                if (!active_weakness(static_cast<int>(id), shown)) why = "not told";
+                for (u32 k = 0; k < 3; ++k) {
+                    const u32 v = rd32(b + kElements + 4 * k);
+                    if (v != t.weak[id][k] || static_cast<int>(v) != shown[k]) why = "not in the battle's table (No. " + std::to_string(id) + ")";
+                    wr32(a + kElements + 4 * k, v);
+                }
+                if (g_foeKind[id] != 2) continue;
+                int states = 0;
+                for (u32 at = actions; at + kActionSize <= now.size(); at += kActionSize) {
+                    bool mine = false;
+                    for (int i = 0; i < kReactionCount; ++i) {
+                        const u8* r = b + kReactions + kReactionSize * static_cast<u32>(i);
+                        const u32 first = rd32(r + 28) - addr(&now[0]);
+                        mine |= at >= first && at < first + kActionSize * rd32(r + 24);
+                    }
+                    if (!mine || rd32(&now[at]) != static_cast<u32>(kActionElements)) continue;
+                    ++states;
+                    for (u32 k = 0; k < 3; ++k)
+                        for (u32 j = 0; j < 3; ++j)
+                            if (t.weak[id][k] == g_elements[id][j] && rd32(&now[at + 4 + 4 * k]) != rd32(&disc[at + 4 + 4 * j]))
+                                why = "a state changes in another way (No. " + std::to_string(id) + ")";
+                    std::memcpy(&before[at + 4], &now[at + 4], 12);
+                }
+                if (states < 3) why = "too few states (No. " + std::to_string(id) + ")";
+            }
+            if (now != before && why.empty()) why = "something else changed in the battle's table";
+            deactivate();
+            load(now);
+            before = now;
+            g_enemyDat = &now[data];
+            battle_data_loaded();
+            if (now != before) why = "changed in the original game";
+            ++checks;
+            if (!why.empty()) {
+                ++failed;
+                if (firstFail.empty()) firstFail = "option " + std::to_string(option) + ", seed " + std::to_string(seed) + ": " + why;
+            }
+        }
+    g_enemyDat = datWas;
+    g_enemyDatCount = countWas;
+    const auto kinds = [](u8 kind) { return static_cast<int>(std::count(g_foeKind.begin(), g_foeKind.end(), kind)); };
+    if (failed) log_warn("randomizer: test: weaknesses: %d of %d failed, first: %s", failed, checks, firstFail.c_str());
+    else log_info("randomizer: test: weaknesses: %d of %d checks passed (200 seeds x other elements, similar enemies; %zu enemies, "
+                  "%d entries stay because they react to an element, %d change during the fight; similar: per seed %.1f enemies "
+                  "without get values, %.1f lose theirs, %zu different ones)", checks, checks, g_foes.size(), kinds(1), kinds(2),
+                  weakSum / 200.0, otherSum / 200.0, everWeak.size());
+}
 }  // namespace
 
 void init() {
@@ -2397,6 +2722,7 @@ void init() {
         test_colors();
         test_encounters();
         test_start_equipment();
+        test_weaknesses();
         crash_watch_frames(true);
     }
     if (!c.testRandomizerFlags.empty()) {
@@ -2515,7 +2841,12 @@ void save_deleted(const std::string& place) {
 }
 
 void battle_data_loaded() {
-    if (!g_active || !g_options.drops || !g_enemyDat) return;
+    if (!g_active || !g_enemyDat) return;
+    if (g_options.weaknesses > kWeaknessesOff) {
+        const auto [enemies, states] = set_weaknesses();
+        log_info("randomizer: battle data loaded: the elements of %d enemies set, and %d states during a fight", enemies, states);
+    }
+    if (!g_options.drops) return;
     const s32 count = std::min<s32>(g_enemyDatCount, static_cast<s32>(g_tables.drops.size()));
     int changed = 0;
     for (s32 id = 0; id < count; ++id)
@@ -2629,6 +2960,13 @@ bool active_drop(int id, int slot, s32& item) {
     return true;
 }
 
+bool active_weakness(int id, int (&element)[3]) {
+    if (!g_active || g_options.weaknesses <= kWeaknessesOff || id < 0 || id >= static_cast<int>(g_tables.weak.size()))
+        return false;
+    for (size_t k = 0; k < 3; ++k) element[k] = g_tables.weak[static_cast<size_t>(id)][k];
+    return true;
+}
+
 bool active() { return g_active; }
 const Options& active_options() { return g_options; }
 std::string active_flags() { return g_active ? encode(g_options) : std::string(); }
@@ -2700,8 +3038,9 @@ void draw_extras() {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("Shuffles what the treasure boxes hold, what the shops sell and for how much, what enemies "
                         "drop and which enemy groups random encounters bring; on request also the values of the "
-                        "main weapons, the sub weapons and the Force Metals and what the characters start with. Key items, the radar's hidden "
-                        "treasures, the viewers' collectibles, story items, the bosses' drops and the boss and "
+                        "main weapons, the sub weapons and the Force Metals, what the characters start with and which "
+                        "elements the enemies are weak to. Key items, the radar's hidden treasures, the viewers' "
+                        "collectibles, story items, the bosses' drops and the boss and "
                         "event battles stay as they are (a few scripted fights roll their enemies from the area's "
                         "random encounters, as the game does: those get the shuffled groups too).");
     ImGui::TextColored(kWarnColor, "These options are for the next new game: New Game or New Game+ from the title. "
@@ -2721,8 +3060,8 @@ void draw_extras() {
             if (g_showSpoiler) g_spoilerView = spoiler_text(g_options, g_tables);
         }
         tip("Everything this game's randomizer changed: where every item went, the shops with their prices, the "
-            "enemy drops, the encounter groups, the starting equipment, the weapon stats and the values of the sub "
-            "weapons and Force Metals (old -> new). Also in save/randomizer/<flags>.txt.");
+            "enemy drops, the encounter groups, the enemies' weaknesses, the starting equipment, the weapon stats and "
+            "the values of the sub weapons and Force Metals (old -> new). Also in save/randomizer/<flags>.txt.");
         if (g_showSpoiler) {
             ImGui::TextDisabled("Spoiler log (save/randomizer/%s.txt):", active_flags().c_str());
             ImGui::InputTextMultiline("##rspoiler", g_spoilerView.data(), g_spoilerView.size() + 1,
@@ -2844,6 +3183,20 @@ void draw_extras() {
         static const char* const startItems[] = {"Unchanged", "Similar strength", "Anything they can equip"};
         if (combo("##rstart", c.randomizerStartEquipment, startItems, kStartEquipmentCount, startTip))
             settings::changed("randomizer_start_equipment");
+        const char* weakTip = "How much damage the enemies take from fire, water and thunder (weak, resists, absorbs), so "
+                              "the Analyzer and the elemental weapons matter again.\n"
+                              "Other elements: every enemy keeps its three values, but on other elements.\n"
+                              "Swapped between enemies: those of similar level swap their values as well "
+                              "(bosses with bosses), so others are weak than in the original game.\n"
+                              "The seven enemies that react to a certain element stay as they are: Duckbill Mole, Super "
+                              "Tripuffer, Gulpfast, Mega Mantor, Fire, Plasma and Liquid Glob. Incentas and Twotails keep "
+                              "changing during the fight. Attacks without an element, status effects and the enemies' own "
+                              "attacks stay. The Analyzer, the enemy information in battles and the enemy lexicon show the "
+                              "values of the game in play. Part of no preset.";
+        row("Enemy weaknesses", weakTip);
+        static const char* const weakItems[] = {"Unchanged", "Other elements", "Swapped between enemies"};
+        if (combo("##rweak", c.randomizerWeaknesses, weakItems, kWeaknessesCount, weakTip))
+            settings::changed("randomizer_weaknesses");
         const char* seedTip = "A number or any text (up to 60 characters). Empty: a new seed for every new game. The "
                               "same seed and options give the same game.";
         row("Seed", seedTip);
@@ -2910,6 +3263,7 @@ void test_ui(int step) {
     custom.subWeapons = kValues50;
     custom.forceMetals = kValues25;
     custom.startEquipment = kStartSimilar;
+    custom.weaknesses = kWeaknessesSimilar;
     switch (step) {
     case 0:  // Standard
         settings::apply("randomizer", "1");
@@ -2922,7 +3276,7 @@ void test_ui(int step) {
                  preset_of(options_from_settings()));
         break;
     case 2:  // custom: Standard without drops, the boxes' colors, encounters by strength, weapon stats, sub
-             // weapon and Force Metal values, starting equipment
+             // weapon and Force Metal values, starting equipment, weaknesses
         options_to_settings(custom, true);
         log_info("randomizer: test: ui: custom options: %s (preset %d: custom)", encode(options_from_settings()).c_str(),
                  preset_of(options_from_settings()));
@@ -2968,7 +3322,7 @@ void reset_settings() {
     for (const char* key : {"randomizer", "randomizer_seed", "randomizer_chests", "randomizer_shops", "randomizer_prices",
                             "randomizer_drops", "randomizer_encounters", "randomizer_weapon_stats",
                             "randomizer_sub_weapons", "randomizer_force_metals", "randomizer_chest_colors",
-                            "randomizer_start_equipment"})
+                            "randomizer_start_equipment", "randomizer_weaknesses"})
         settings::reset(key);
 }
 

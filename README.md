@@ -868,7 +868,7 @@ times and New Game+ from a cleared game, and sets up the randomizer for the
 next new game (`randomizer`, `randomizer_seed`, `randomizer_chests`,
 `randomizer_shops`, `randomizer_prices`, `randomizer_drops`,
 `randomizer_encounters`, `randomizer_weapon_stats`, `randomizer_sub_weapons`,
-`randomizer_force_metals`, `randomizer_start_equipment`,
+`randomizer_force_metals`, `randomizer_start_equipment`, `randomizer_weaknesses`,
 `randomizer_chest_colors`); see below.
 
 The Game tab shows the state of the running game: the Mettaur dispatches
@@ -1603,12 +1603,39 @@ randomized, flags ..." or "not randomized").
   them at. In a New Game+ the equipment carried over
   stays; the option counts for whoever starts without any (Equipment not
   carried over, a character the old game did not have yet).
+- Enemy weaknesses (`randomizer_weaknesses`: `off`, `elements`, `similar`;
+  off by default and part of no preset): how much damage the enemies take
+  from fire, water and thunder, from 200 % down to 25 %, or absorbed. In
+  the original game 39 of the 115 enemies take something else than 100 %.
+  In the settings menu:
+  - "Other elements" (`elements`): each of these enemies keeps its three
+    values, but at least two of them change places: one that was weak to
+    thunder may now be weak to fire or water. Nobody gets stronger or weaker
+    as a whole.
+  - "Swapped between enemies" (`similar`): enemies of similar level
+    swap their values as well (within 10 levels, from level 30 on a third of
+    the level; bosses with bosses), so about 16 enemies that had no weakness
+    have one and as many others lose theirs.
+
+  Every form of an enemy and its rematch have the same values; only Botos
+  can have others in some of his fights, as in the original game. Seven
+  enemies keep theirs, because what they do is about one element: Duckbill
+  Mole, Super Tripuffer, Gulpfast, Mega Mantor, Fire Glob, Plasma Glob and
+  Liquid Glob. Incentas and Twotails, who change their elements during the
+  fight, still do, but what each form is weak to and absorbs has changed
+  places: Incentas in flames may well be weak to fire. The colour of an
+  enemy or the element of its attacks is no hint any more, the Analyzer is.
+  Attacks without an element (every character's first weapon is one) work
+  as always, so no enemy becomes unbeatable for anyone. Status effects, the
+  enemies' own attacks and everything else about them stay. The Analyzer,
+  the enemy information in battles and both enemy lexicons show the values
+  of the game in play, also for enemies you know from another game.
 
 **What never changes:** key items (cards, keys, armour parts, the radar),
 the GBA radar's hidden treasures, the figure and file collectibles, the
 boxes story scripts place, items the story hands over, the bosses' drops,
 the items that can be stolen, the boss and event battles, the enemies'
-own values (strength, EXP, zenny: those are the Difficulty options of the
+strength, EXP and zenny (those are the Difficulty options of the
 Gameplay tab) and the story. (A few scripted fights in chapters 3, 4, 5, 7
 and 9 roll their enemies from the area's random encounters, as the game
 does for any random battle: with `randomizer_encounters` they get the
@@ -1623,7 +1650,7 @@ shuffled groups too.)
   +-50 %, enemy drops, encounter groups of nearby chapters too); changing an
   option shows Custom. No preset keeps the box colours, uses the encounter
   groups of similar strength, changes the values of weapons, sub weapons or
-  Force Metals or the starting equipment.
+  Force Metals, the starting equipment or the enemies' weaknesses.
 - Seed (`randomizer_seed`): a number or any text; empty picks a new seed
   for every new game. The same seed and options give the same game.
 
@@ -1631,12 +1658,12 @@ shuffled groups too.)
 `MMXCMR1-0000D-W000C-1SK` (Standard, seed 12345). Copy puts it on the
 clipboard; whoever gets it presses Paste (or types it into the field and
 presses Use) and starts a new game: the same seed and options give the
-same boxes, shops, prices, drops, encounter groups, values and starting
-equipment. The codes of versions 0.1.0, 0.2.0 and 0.3.0 still give exactly
-the same game; a code with weapon stats is refused by 0.1.0, one with sub
-weapon or Force Metal values also by 0.2.0, one with the box colours, the
+same boxes, shops, prices, drops, encounter groups, values, starting
+equipment and weaknesses. The codes of versions 0.1.0 to 0.4.0 still give
+exactly the same game; a code with weapon stats is refused by 0.1.0, one with
+sub weapon or Force Metal values also by 0.2.0, one with the box colours, the
 encounter groups of similar strength or the starting equipment also by
-0.3.0, as one of a newer version (a save of such a game loads there with the
+0.3.0, one with the enemy weaknesses also by 0.4.0, as one of a newer version (a save of such a game loads there with the
 original tables: everybody keeps what they have, and who joins later brings
 the original equipment; a save made there is no longer randomized, in later
 versions either). Letters may be lower case, spaces may stand for the
@@ -1647,8 +1674,8 @@ dashes, and O, I and L are read as 0, 1 and 1; a mistyped code is refused.
 to `save\randomizer\<flags>.txt` (such as `MMXCMR1-0000D-W000C-1SK.txt`,
 so the same seed with other options has a log of its own): every box,
 shop (with its prices), enemy drop, encounter group, changed weapon, sub
-weapon and Force Metal and each character's starting equipment, with what
-was there in the original game (the log names a Force Metal as this game
+weapon and Force Metal, each character's starting equipment and the enemies'
+weaknesses, with what was there in the original game (the log names a Force Metal as this game
 does, "Power +5 -> Power +6").
 "Show spoiler log" shows the one of the game in play in the section; loading a randomized save writes its log again
 when the file is missing. `save\randomizer\saves.txt` remembers which
@@ -1669,6 +1696,7 @@ original game.
 - The enemy lexicon shows the drops of the game in play: a drop the
   randomizer changed is marked "(randomized)" (its tooltip names the
   original one); without a randomized game it shows the original drops.
+  The same goes for the elements with other enemy weaknesses.
 - A boss rush always fights with the original tables, also from a
   randomized save; the save is randomized again when it is loaded after the
   rush.
@@ -2208,7 +2236,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), `extras_ngplus.png` (the New Game+ section), `extras_randomizer.png` (the randomizer), then it closes |
 | `--randomizer CODE` | test switch: the next new game of this run (also the debug stage select's start, `--boot 1`) is randomized with this code, or with the Standard options and a plain seed (`--randomizer 12345`) |
 | `--randomizer-tables FILE` | test switch: writes the tables of the randomizer options (with `--randomizer`) as numbers to FILE at start: two runs of one code write the same file |
-| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) and of the weapon stats of 200 seeds per option (every value within its range, no value lost in the shuffle, the starting weapons, no other table changed) and of the sub weapon and Force Metal values of 200 seeds per range (ranges and limits, the starting equipment, the names in three languages, nothing else changed in memory, the originals back) and of the box colors (200 seeds with each way to shuffle: every color holds what it held, the chapter limit) and the encounter groups of 200 seeds per option (every group once, within the option's limits, no other table changed) and the starting equipment of 200 seeds per option (only what the character can equip, the option's limits, no Hazard, the other options' tables as without it, the originals back, and what comes into the stock at the joins) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`, `randomizer: test: weapon stats:`, `randomizer: test: sub weapon and Force Metal values:`, `randomizer: test: box colors:`, `randomizer: test: encounters:`, `randomizer: test: starting equipment:`) and, for the groups by strength, each chapter's variety and strongest enemies against the original (`randomizer: test: encounters by strength:`) |
+| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) and of the weapon stats of 200 seeds per option (every value within its range, no value lost in the shuffle, the starting weapons, no other table changed) and of the sub weapon and Force Metal values of 200 seeds per range (ranges and limits, the starting equipment, the names in three languages, nothing else changed in memory, the originals back) and of the box colors (200 seeds with each way to shuffle: every color holds what it held, the chapter limit) and the encounter groups of 200 seeds per option (every group once, within the option's limits, no other table changed) and the starting equipment of 200 seeds per option (only what the character can equip, the option's limits, no Hazard, the other options' tables as without it, the originals back, and what comes into the stock at the joins) and the weaknesses of 200 seeds per option (who keeps its values, every entry of an enemy alike, no value lost or new, the levels, and the enemy table a battle loads: only the elements change, the states of Incentas and Twotails in the same way) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`, `randomizer: test: weapon stats:`, `randomizer: test: sub weapon and Force Metal values:`, `randomizer: test: box colors:`, `randomizer: test: encounters:`, `randomizer: test: starting equipment:`, `randomizer: test: weaknesses:`) and, for the groups by strength, each chapter's variety and strongest enemies against the original (`randomizer: test: encounters by strength:`) |
 | `--test-encounter-group REC` | test switch: every random encounter brings the enemy group of record REC (the third number of an `enc` line of `--randomizer-tables`), whatever the area, to fight any group in any arena; `mmxcm.log` names the group |
 | `--test-randomizer-box F[,F...]` | test switch: after frame F the treasure boxes of the area are logged with their items and the original ones, and X stands next to the first closed box (an input of B dashes into it) |
 | `--test-randomizer-shop F[:KIND]` | test switch: after frame F a shop of KIND (0 items, 1 weapons, 2 sub weapons: the weapon shop, whose second list they are, 3 Force Metals) opens over the field with the chapter's stock, which is logged with its prices |
