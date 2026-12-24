@@ -471,14 +471,14 @@ can never be switched on later. Hints and markers, Challenges: OFF (or
 challenge_select=off) starts New Game at once, as in the original.
 Badges: clearing the game (after the ending and the staff roll) earns a
 badge for every rule still on, one more for three or more rules at once,
-and with Solo battles one for the character you chose. A run in which a cheat was on or the settings were easier than
-Normal at any time earns none (easier: enemy life energy or damage below
-100 %, EXP or zenny above 100 %, or random encounters below 100 %); so
-does a New Game+ from a save made with a cheat. With the rule No random
-battles the encounter setting never counts against the run, with No EXP the
-EXP setting. If you switch
-that rule off with random encounters below 100 %, set them to 100 % before
-you close the menu. A boss rush has no rules.
+and with Solo battles one for the character you chose. A run in which a
+cheat was on or the settings were easier than Normal at any time earns none
+(easier: enemy life energy or damage below 100 %, EXP or zenny above 100 %,
+or random encounters below 100 %); so does a New Game+ from a save made with
+a cheat. With the rule No random battles the encounter setting never counts
+against the run, with No EXP the EXP setting. If you switch such a rule off
+with random encounters below 100 % or EXP above 100 %, set the value to
+100 % before you close the menu. A boss rush has no rules.
 Badges stay for good, with their date
 (save\challenges\badges.json); the Extras page shows them (X switches
 between the run's rules and the badges). Versions up to 0.4.0 do not know

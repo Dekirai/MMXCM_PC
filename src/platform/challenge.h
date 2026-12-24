@@ -104,6 +104,8 @@ int chosen_fighter();
 // the run from the moment the field menu closes, so the menu, whose row was locked until then, can
 // raise it before.
 bool rate_pending();
+// The same after No EXP was switched off with EXP above 100: the player gets to lower it before.
+bool exp_pending();
 
 // Ironman was lost in a battle of this run (not switched off by the player).
 bool ironman_lost();

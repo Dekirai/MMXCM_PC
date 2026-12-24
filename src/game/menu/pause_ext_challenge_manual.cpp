@@ -14,9 +14,9 @@
 // it with the story (story_takes_out). The bar below says what the run can still earn: a badge per rule
 // on at the ending, or why nothing (a cheat, settings easier than Normal, every rule off), or right after
 // No random battles was switched off that encounter_rate, which counts again, has to go up first
-// (challenge::rate_pending). An Ironman rule that a lost battle ended says "Lost" (challenge::ironman_lost).
-// The bottom band has the button and, small
-// beside the page indicator, the rule for every badge (no cheats, Normal or harder).
+// (challenge::rate_pending), or after No EXP that EXP has to come down (challenge::exp_pending). An
+// Ironman rule that a lost battle ended says "Lost" (challenge::ironman_lost). The bottom band has the
+// button and, small beside the page indicator, the rule for every badge (no cheats, Normal or harder).
 //
 // Badges: one bar per badge (the rules, then three or more rules at once): its name, light yellow
 // with the date it was earned (green) or grey with "Not earned". The last bar has the seven marks of the
@@ -117,6 +117,10 @@ const PortText kRaiseRate{{"Set Encounters to 100 % now, or no badges.",
                            "Mettez Rencontres à 100 %, sinon aucun badge.",
                            "Zufallskämpfe auf 100 %, sonst keine Abzeichen."},
                           560};
+// (No EXP just switched off, EXP above 100)
+const PortText kLowerExp{{"Set EXP to 100 % now, or no badges.", "Mettez l'EXP à 100 %, sinon aucun badge.",
+                          "EXP auf 100 %, sonst keine Abzeichen."},
+                         560};
 const PortText kCondition{{"Badges only without cheats, on Normal or harder.",
                            "Badges : sans triche, en Normal ou plus difficile.",
                            "Abzeichen nur ohne Cheats und ab Normal."},
@@ -241,6 +245,7 @@ void draw_run(u8* w, s16 dx) {
     if (const PortText* mark = mark_note()) disp_port_text(x, text_y(kOutlookBar), *mark, 2);
     else if (!challenge::rules()) disp_port_text(x, text_y(kOutlookBar), kAllOff, 7);
     else if (challenge::rate_pending()) disp_port_text(x, text_y(kOutlookBar), kRaiseRate, 2);
+    else if (challenge::exp_pending()) disp_port_text(x, text_y(kOutlookBar), kLowerExp, 2);
     else disp_port_text(x, text_y(kOutlookBar), kOutlook);
     disp_port_text(24, kNoteY, g_asking ? kAsk : kNote, g_asking ? 1 : 0);
     const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;

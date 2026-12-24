@@ -2694,10 +2694,13 @@ the player asked for none at all, which costs the EXP, and the rule has its
 own badge; nor is EXP above 100 while No EXP is on. When the rule is switched off with the setting below 100,
 `challenge::rate_pending()` holds the mark back while the menu is open (its
 row was fixed until now, so the player could not have raised it): the page
-says "Set Encounters to 100 % now, or no badges.", and the closing of the
+says "Set Encounters to 100 % now, or no badges.". `challenge::exp_pending()`
+does the same when No EXP is switched off with EXP above 100 ("Set EXP to
+100 % now, or no badges."; Normal on the row Difficulty of More options or
+the value in F1). The closing of the
 menu (`g_pauseCount` back at 0, also in places where the game cannot be
 saved, such as chapter 2's countdown), a clear or a load ends the respite;
-a setting still below 100 then marks the run. A New Game+ whose source
+a setting still on the easy side of 100 then marks the run. A New Game+ whose source
 save is in the achievements' `cheat_saves.txt`
 (`achievements::save_loaded`, called by `ngplus::apply`, returns the mark;
 `begin_new_game` then calls `challenge::mark(kMarkCheat, ...)`) starts
@@ -2728,7 +2731,8 @@ next save records); a rule that is off gives the buzzer: a rule is never
 switched on during a run. Bars 0..7 are the rules, which scroll with the
 cursor; an Ironman rule ended by a defeat says Lost. The ninth bar says what the run can still earn
 (or, orange, the mark that keeps it from badges, or that Encounters has to
-go up first; grey: every rule off). The badges view lists the rules' badges and `three-rules`
+go up or EXP to come down first; grey: every rule off). The badges view lists
+the rules' badges and `three-rules`
 (light yellow name and the date in the game language's form, green, or a
 grey name and "Not earned") and, in its last row, the seven characters in the
 16 px font, each green once its badge is earned; Up/Down scroll its twelve

@@ -1841,9 +1841,10 @@ fewer battles, so less EXP, the run is harder, and it earns that rule's
 badge and those of its other rules. When that rule is switched off with
 `encounter_rate` below 100 %, the page asks to raise it: set to 100 % or
 more before the menu closes, the run goes on without a mark. In the same way
-an EXP setting above 100 % does not count while No EXP is on; set it back to
-100 % before switching that rule off, or the run is marked. The walking
-speed, battle speed, text speed,
+an EXP setting above 100 % does not count while No EXP is on; when that rule
+is switched off, the page asks to set EXP to 100 % (Difficulty on Normal, or
+the value itself in the F1 menu) before the menu closes, else the run is
+marked. The walking speed, battle speed, text speed,
 fast-forward, auto battle, the number of fighters, Spider staying and
 calling the dispatches back never do. A New Game+ from a save made in
 a game with a cheat (the achievements' `save/cheat_saves.txt`) carries
