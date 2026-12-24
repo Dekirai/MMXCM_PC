@@ -491,8 +491,9 @@ nothing like it.
 
 You need a memory card save made after the ending (save when the game asks after
 the credits). On the title screen open F1, Extras, New Game+, choose the save and
-press "Start New Game+". The old save is only read. Save the new game in another
-slot to keep the cleared one.
+press "Start New Game+". It does not matter whether the Challenges window of a new
+game is already open. The old save is only read; one from an older version of the
+port works as well. Save the new game in another slot to keep the cleared one.
 
 **What comes along** is chosen in the window that opens first, in the line "Carry
 over": everything, the levels only, or your own choice of these groups:

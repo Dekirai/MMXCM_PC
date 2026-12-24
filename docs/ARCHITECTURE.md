@@ -2999,9 +2999,12 @@ the setting off and no run code mode 3 runs
 `start_new_game` as the original. The debug stage select's start has no
 window and no rules. While the window is open the title is not idle
 (`quicksave::title_idle`): a quick load says "not while the Challenges
-window is open" (`title_blocker`), a New Game+ or boss rush request from
-the F1 Extras tab "close the Challenges window first"
-(`quicksave::challenges_window_open`).
+window is open" (`title_blocker`). A New Game+ or a boss rush from the F1
+Extras tab takes the window's place (`quicksave::title_ready`; the New Game+
+opens it again with its own lines, all rules OFF), and one asked for while
+the title fades in starts when it has (F1 pauses the fade). In the title's
+options and its load screen the button names what to close first
+(`quicksave::title_start_blocker`).
 
 Records: `save/challenges/saves.txt` holds "<place> <FNV-1a 64 of the
 master work area> <rules hex> <switched off hex> <marks hex>" per line (a

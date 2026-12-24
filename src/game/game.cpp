@@ -256,15 +256,17 @@ void title_task(task_st* t) {
     s32& timer = t->ref<s32>(32);
     // port: a quick load (platform/quicksave.h) or a boss rush (platform/bossrush.h) on the title
     // screen goes into the game the way the title's Load does after the memory card screen loaded a
-    // save (mode 5)
-    if ((t->mode == 1 || t->mode == 3) && (quicksave::title_load() || bossrush::title_start())) {
+    // save (mode 5). A boss rush and a New Game+ also take the place of an open Challenges window.
+    const auto waits = [t] { return t->mode == 1 || t->mode == 3; };
+    const auto ready = [t, waits] { return waits() || t->mode == kTitleModeChallenges; };
+    if ((waits() && quicksave::title_load()) || (ready() && bossrush::title_start())) {
         Stream_FadeOut_Stereo(500);
         set_fade_out();
         t->mode = 5;
     }
     // port: New Game+ (platform/new_game_plus.h) starts as the title's New Game does, then carries
     // the cleared game's data over onto the new game's before the first frame of the game
-    if ((t->mode == 1 || t->mode == 3) && ngplus::title_start()) {
+    if (ready() && ngplus::title_start()) {
         if (challenges_first()) {
             g_challengeNgPlus = true;
             challenge_select_open(true);

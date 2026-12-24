@@ -208,7 +208,7 @@ std::array<Source, kCardSlots> read_card() {
     return out;
 }
 
-enum class State { kIdle, kStarting };
+enum class State { kIdle, kRequested, kStarting };
 State g_state = State::kIdle;
 u32 g_since = 0;
 int g_slot = -1;         // the requested card slot
@@ -217,13 +217,12 @@ int g_selected = -1;     // the Extras tab's choice
 int g_testFrame = -1, g_testSlot = 0;
 
 void request(int slot) {
-    if (!quicksave::title_idle()) {
-        overlay::notify("New Game+: %s", quicksave::challenges_window_open() ? "close the Challenges window first"
-                                                                            : "only from the title screen");
+    if (const char* blocker = quicksave::title_start_blocker()) {
+        overlay::notify("New Game+: %s", blocker);
         return;
     }
     g_slot = slot;
-    g_state = State::kStarting;
+    g_state = State::kRequested;
     g_since = host_frame_count();
     log_info("new game+: requested from memory card slot %d (frame %u)", slot + 1, host_frame_count());
 }
@@ -391,7 +390,8 @@ void init() {
 
 void frame() {
     const u32 now = host_frame_count();
-    if (g_testFrame >= 0 && static_cast<int>(now) >= g_testFrame && g_state == State::kIdle && quicksave::title_idle()) {
+    if (g_testFrame >= 0 && static_cast<int>(now) >= g_testFrame && g_state == State::kIdle &&
+        !quicksave::title_start_blocker()) {
         g_testFrame = -1;
         request(g_testSlot);
     }
@@ -412,7 +412,16 @@ void frame() {
                  mem<s16>(blk + 196) + 0, mem<s16>(blk + 198) + 0, static_cast<int>(erosion), static_cast<int>(mem<s32>(blk + 200)),
                  static_cast<int>(b_get_h_lv(who, erosion)), static_cast<int>(mem<s32>(blk + 12)), static_cast<int>(mem<s32>(blk + 20)));
     }
-    if (g_state == State::kStarting && now - g_since > 30) {  // (the title went on without taking it)
+    if (g_state == State::kRequested) {
+        if (quicksave::title_ready()) {
+            g_state = State::kStarting;
+            g_since = now;
+        } else if (now - g_since > 300) {  // (longer than the title screen takes to fade in)
+            overlay::notify("New Game+: only possible on the title screen");
+            log_warn("new game+: the title screen did not come");
+            g_state = State::kIdle;
+        }
+    } else if (g_state == State::kStarting && now - g_since > 30) {  // (the title went on without taking it)
         log_warn("new game+: the title screen did not start it");
         g_state = State::kIdle;
     }
@@ -651,7 +660,7 @@ void draw_extras() {
         }
         std::string blocker;
         if (g_selected < 0) blocker = "It needs a cleared game on the memory card.";
-        else if (!atTitle) blocker = "Only possible on the title screen.";
+        else if (const char* why = quicksave::title_start_blocker()) blocker = why;
         row("", nullptr);
         ImGui::BeginDisabled(!blocker.empty());
         char button[48];

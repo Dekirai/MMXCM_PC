@@ -594,7 +594,8 @@ void frame() {
     const u32 now = host_frame_count();
     if (host_config().testWin >= 0 && now >= static_cast<u32>(host_config().testWin) && g_state != State::kRunning)
         weaken_enemies(scan_tasks());
-    if (g_testFrame >= 0 && static_cast<int>(now) >= g_testFrame && g_state == State::kIdle && quicksave::title_idle()) {
+    if (g_testFrame >= 0 && static_cast<int>(now) >= g_testFrame && g_state == State::kIdle &&
+        !quicksave::title_start_blocker()) {
         Options o = g_testOptions;
         o.slot = host_config().bossRushParty;
         o.heal = host_config().bossRushHeal;
@@ -603,12 +604,11 @@ void frame() {
     }
     switch (g_state) {
     case State::kRequested:
-        if (quicksave::title_idle()) {
+        if (quicksave::title_ready()) {
             g_state = State::kStarting;
             g_since = now;
         } else if (now - g_since > 300) {
-            overlay::notify("Boss rush: %s", quicksave::challenges_window_open() ? "close the Challenges window first"
-                                                                              : "only from the title screen");
+            overlay::notify("Boss rush: only possible on the title screen");
             g_state = State::kIdle;
         }
         break;
@@ -721,7 +721,6 @@ void draw_hud(float dpi) {
 void draw_extras() {
     using namespace menu_ui;
     HostConfig& c = host_config();
-    const bool atTitle = quicksave::title_idle();
     // (the slot file is read again at most once a second while the menu shows it)
     static SlotInfo info;
     static int infoSlot = -1;
@@ -763,7 +762,7 @@ void draw_extras() {
         if (active()) blocker = "A boss rush is running.";
         else if (!info.valid) blocker = "It needs a saved game in the chosen slot.";
         else if (steps.empty()) blocker = "The saved game has not cleared a chapter yet.";
-        else if (!atTitle) blocker = "Only possible on the title screen.";
+        else if (const char* why = quicksave::title_start_blocker()) blocker = why;
         row("", nullptr);
         ImGui::BeginDisabled(!blocker.empty());
         if (ImGui::Button("Start boss rush")) {

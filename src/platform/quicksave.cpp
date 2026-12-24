@@ -938,9 +938,27 @@ bool remove(Slot slot) {
 bool title_idle() { return title_idle(scan_tasks()); }
 bool autosave_enabled() { return autosave_on(); }
 
-bool challenges_window_open() {
+bool title_ready() {
     const Tasks k = scan_tasks();
-    return k.title && !k.gamemain && k.title->mode == kTitleModeChallenges;
+    return title_idle(k) || (k.title && !k.gamemain && k.title->mode == kTitleModeChallenges && !g_resetRequest);
+}
+
+const char* title_start_blocker() {
+    const Tasks k = scan_tasks();
+    if (!k.title || k.gamemain || g_resetRequest) return "Only possible on the title screen.";
+    switch (static_cast<u8>(k.title->mode)) {
+    case 6:
+    case 7: return "Close the game's options first, then start it from the title screen.";
+    case 10:
+    case 11: return "Close the game's load screen first, then start it from the title screen.";
+    case 2:
+    case 4:
+    case 5: return "The title screen is just closing. Open this menu again when it is back.";
+    case 0xFE:
+    case 0xFF:  // (loading; a game over's Continue goes on to the load screen)
+        return g_gameMode2 == -2 ? "Close the game's load screen first, then start it from the title screen." : nullptr;
+    default: return nullptr;  // (fading in, waiting, or the Challenges window)
+    }
 }
 
 bool read_master(Slot slot, std::vector<u8>& master, s32& chapter, std::string& text, std::string& error) {

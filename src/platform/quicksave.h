@@ -109,9 +109,13 @@ bool remove(Slot slot);
 bool title_idle();
 // The autosave runs (autosave=area, or --test-autosave in an automated run).
 bool autosave_enabled();
-// The title screen shows the Challenges window (game.h kTitleModeChallenges): New Game+, the boss
-// rush and a quick load wait for it to close.
-bool challenges_window_open();
+// A New Game+ or a boss rush can start now: the title screen waits (title_idle) or shows the Challenges
+// window (game.h kTitleModeChallenges), which they take the place of. A quick load wants title_idle.
+bool title_ready();
+// Why the F1 menu cannot start one, a sentence for its button; nullptr when it can: now, or once the
+// title screen has faded in (the menu pauses the game, so a menu opened during the fade has to take the
+// request for afterwards).
+const char* title_start_blocker();
 // A slot's game state for other modes that start from it (the boss rush): the master work area as
 // set_load_data takes it (XOR undone, CRC checked), the slot's chapter and its summary line. False
 // when there is no valid slot (`error` says why; empty: there is none).
