@@ -2722,6 +2722,7 @@ Axl's forms (DNA change) go by the enemies of a battle won, not by its place:
 lost, for these enemies fight in no other battle of the story. So `story_boss_early_form`
 (`early_form`) sets the form's bit at once until flag 932, his joining, is set; the game does the same for
 Rafflesian (40), whom a party can meet without him. `pl_add(6)` leaves `0x804A3280` alone.
+A run in which he learns them boss by boss has its own way (Axl's forms, under Party options).
 
 Names: `event_boss` (achievements, the boss rush's list, `--list-music`) gives the
 boss of the original story (`original_boss`), Discord Rich Presence reads the running record,
@@ -2856,7 +2857,8 @@ in groups of 5, the first bit of a field the highest:
 | 16 | the rules at the start (`challenge::Rule`, ten so far) |
 | 3 | Solo battles' fighter + 1, 0 the first of the party |
 | 1 | only this fighter's weapons are found (`challenge::own_finds`); 0 without a fighter |
-| 2 | 0 |
+| 1 | Axl learns his forms boss by boss (`challenge::boss_forms`); 0 unless he is the fighter |
+| 1 | 0 |
 | 23 + 32 | randomizer: its option bits (as in its own code) and the seed, never 0 |
 | 4 x 9 | enemy life energy, damage, EXP, zenny in percent |
 | 8 | the encounter rate |
@@ -2871,14 +2873,14 @@ and L are read as 0, 1 and 1, the last two also as the digit of `MMXCMRUN1`
 (and of `MMXCMR1`): that font draws a 1 as a bare stroke.
 `decode` writes what it read again and refuses the code if that differs
 ("newer"), so every unused value or bit is free for a later version: rules from
-bit 10 on, option bits 19..22, the two 0 bits (more blocks at the end),
+bit 10 on, option bits 19..22, the 0 bit (more blocks at the end),
 kinds of game 6 and 7, difficulties 5 to 7. A later version must give its
 additions a value this one never writes; a new layout is `MMXCMRUN2`. A code
 without randomizer and without a rule is refused as well. Up to 0.4.0
 `randomizer::decode` answers a run code with "made by another version of the
-randomizer". 0.5.0 has 0 in the bit of the finds: it refuses a code that sets it as
-"made by a newer version", and every code without it is the same in both versions
-(checked with the published build).
+randomizer". 0.5.0 has 0 in the bits of the finds and of Axl's forms: it refuses a
+code that sets one of them as "made by a newer version", and every code without them
+is the same in both versions (checked with the published build).
 
 `run_code::new_game` (game.cpp, last in `start_new_game` and in the debug
 stage select's start) makes the code from the state itself: the active tables' options,
@@ -3064,7 +3066,10 @@ their own (`draw_solo_help`, `kSoloButtons`). With a chosen character a small
 tag left of the name says whose weapons are found ("own weapons", each time the
 window opens, or "all weapons"); Y on the row changes it (`kFighterButtons`), and
 a code brings its own choice. A row of its own would not fit into the window of a
-New Game+ with a code. A on Start or START
+New Game+ with a code. With Axl a row "Axl's forms" does come below Solo battles
+(From the start, each time the window opens, or Boss by boss; A, Left or Right), and
+the rows move closer together for it: eleven 21 pixels apart (top 17), thirteen in a
+New Game+ 20 (top 6), with a run code 19 (top 5); `line_at` says what a row is. A on Start or START
 calls `challenge::choose` and then `start_new_game` (which plays the
 game's start sound and takes the choice in `challenge::new_game`), then
 `ngplus::apply` for a New Game+, `challenge_party_start`, mode 5 as before;
@@ -3143,7 +3148,8 @@ battles, written only when one was chosen, also after the rule was switched
 off; a run started with Ironman has the sixth always, 0 for none, then the
 run's id, eight hex digits, and 0 or 1, Ironman lost; a ninth, 1, means that only
 the fighter's weapons are found, with the two before it 0 in a run without
-Ironman) for the places
+Ironman; a tenth, 1, that Axl learns his forms boss by boss, the ninth then 0 in a
+run that finds everyone's weapons) for the places
 `quick`, `auto`, `slot<N>` (the Extras page's save slots), `card<N>`, kept
 as `save/equipsets/saves.txt` (the same hooks: `card_written` in
 `CARDWriteAsync`, `quick_saved` in the quick save writer with the slot's
@@ -3176,10 +3182,11 @@ it does not know, its next earned badge writes the file without them. v0.5.0
 reads eight fields and v0.4.0 six (both checked with the published builds): a run
 with the ninth goes on there with everyone's weapons, and the first save they
 record rewrites every line without it; back in this version such a run finds
-everyone's until the player changes it on the page. At the
-defaults nothing is written. `--test-challenge HEX[:ID[:own]]` gives every game of
-a run those rules (the debug boots too), Solo battles the fighter ID and the run
-only his weapons, without recording them.
+everyone's until the player changes it on the page. The tenth is lost the same way:
+Axl has the original's forms there and afterwards (Axl's forms, under Party options).
+At the defaults nothing is written. `--test-challenge HEX[:ID[:own][:forms]]` gives
+every game of a run those rules (the debug boots too), Solo battles the fighter ID, the
+run only his weapons and Axl his forms boss by boss, without recording them.
 
 Badges (`challenge::game_cleared`, called by `s_result` in `gamemain.cpp`
 right before its chapter-10 branch counts the clear in `g_word21BC`: the
@@ -3270,7 +3277,9 @@ ahead of Zero, Spider or Massimo (`story_takes_out`: chapter, flags 384 and
 next save records); a rule that is off gives the buzzer: a rule is never
 switched on during a run. Bars 0..7 are the rules, which scroll with the
 cursor; with a chosen fighter in play the row "Weapons found" comes below Solo
-battles, whose A, Left and Right change `challenge::set_own_finds` at once; an
+battles, whose A, Left and Right change `challenge::set_own_finds` at once, and with
+Axl below it "Axl's forms", "Boss by boss" with how many he has, which A gives up after a
+question (`challenge::all_forms`), or "From the start" (the buzzer); an
 Ironman rule ended by a defeat says Lost. The ninth bar says what the run can still earn
 (or, orange, the mark that keeps it from badges, or what has to be set first
 (`outlook`): the enemies to 100 % or more, EXP or zenny to the limit at most,
@@ -4776,6 +4785,43 @@ memory.
 
     (Spider's cards at the prices of `solo_shop`.) The 19 others come from the
     enemies of random battles and always give a weapon.
+  - Axl's forms (`platform/axl_forms.cpp`; `challenge::boss_forms()`: chosen in the
+    Challenges window, only with Axl as the fighter). His Action Trigger (DNA Change)
+    keeps the forms in the u16 `0x804A3280`, `b_pl06_act_trg_lv_init` sets the first
+    three:
+
+    | Bit | Boss (enemy) | Event battle |
+    | --- | --- | --- |
+    | 0x01 | Wild Jango (22) | 10, chapter 2 |
+    | 0x02 | Silver Horn (23) | 16, chapter 3 |
+    | 0x04 | Mad Nautilus (25, Dr. Psyche's second form) | 20, chapter 4 |
+    | 0x08 | Mach Jentra (26) | 68, chapter 5 |
+    | 0x10 | Incentas (28) | 78, chapter 6 |
+    | 0x20 | Depth Dragoon (38) | 103, stage 10, optional |
+    | 0x40 | Rafflesian (40) | 107, stage 3, optional |
+    | 0x80 | Ninetails (39) | 116, stage 2, optional |
+
+    The word's high byte is free: with the choice it holds the forms still locked
+    (`start()`, after the party of a new game is complete: every bit of the low byte,
+    in a New Game+ also the ones carried over). The low byte stays what the original
+    would have, and the locks count only while `boss_forms()` and Solo battles with
+    Axl do. So wherever the choice does not apply (Solo battles switched off, a boss
+    rush, a save without its record, an older version) he has the original's forms and
+    never fewer. `beaten()`, in front of `early_form` in `story_boss_early_form`, notes a
+    locked form in `0x804A328E` like the game's own five; `battle_result` adds the note
+    with the game's message, and `learned()` takes the lock away. Two story battles have
+    no results screen (3 and 74): the note waits for the next one and is in the save. A
+    lost battle notes nothing, but for 88, which the story goes on after: a form learned
+    from a boss shuffled there comes either way, for he is met only once.
+
+    With no form at all every row of the list would be "????" and every end of the
+    Action Trigger the miss, so it is not available: the navigator has it grey
+    (`disp_navi`) and R gives the buzzer (`b_player_turn`), both as below 50 weapon
+    energy, a line below the navigator says why for three seconds
+    (`axl_trigger_note_draw`), and so does the page of skills (`subwin_status2_menu`).
+    With at least one, a locked form is "????" as an unknown one (`pl06_act_trg_disp`,
+    `pl06_act_trg`). `all()` ends the choice for the rest of the run
+    (`challenge::all_forms`).
 - `spider_stays`: `s_result` still takes Spider out after chapter 6
   (`pl_del(2)`). `frame()` (between two game frames) compares the option with
   the list: in a story game (`game_state::story_game`: `gamemain` started by
