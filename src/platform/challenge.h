@@ -29,7 +29,13 @@
 // record, the character id + 1; a record without it (the first of the formation, every record of
 // v0.3.0 and older) has five as before, and those versions ignore the sixth. The Solo battles badge is
 // the same for all of them; a chosen character earns one of their own beside it. What the weapon shops
-// hold for a chosen character: platform/solo_shop.h.
+// hold for a chosen character: platform/solo_shop.h. Such a run also has the choice whose weapons are found
+// (finds_fighter): everyone's, as in the original game, or only the ones this character can use, the others'
+// being replaced (platform/solo_finds.h). The Challenges window chooses it, the field menu's page changes it at
+// any time, and it costs no badge. It is the ninth field of the save record, 1 for only the character's (the
+// seventh and eighth are 0 then in a run without Ironman); a record without it, every one of v0.5.0 and older,
+// means everyone's. Those versions read the fields they know, so there the run finds everyone's weapons, and
+// they forget the choice when they write the file again.
 //
 // Ironman: the first battle lost ends the rule (battle_lost, from the game's own defeat,
 // battle_event_die; the one story battle that goes on after a defeat, event battle 88, never gets there).
@@ -100,6 +106,13 @@ constexpr int kFighters = 7;
 int solo_fighter();
 // The character this run was started with, also after the rule was switched off.
 int chosen_fighter();
+// The character whose weapons alone are found (solo_finds.h): solo_fighter() in a run that finds only his;
+// -1: everyone's.
+int finds_fighter();
+// The run's choice itself, also after the rule was switched off (which brings back everyone's), and the field
+// menu's change of it: from now on, in the boxes not opened yet and in the next battle.
+bool own_finds();
+void set_own_finds(bool own);
 // No random battles was just switched off while encounter_rate is below 100: the rate counts against
 // the run from the moment the field menu closes, so the menu, whose row was locked until then, can
 // raise it before.
@@ -113,8 +126,8 @@ bool ironman_lost();
 bool retry_blocked();
 
 // The Challenges window's choice, taken by the next new game (new_game), then cleared. `fighter`:
-// solo_fighter() of the run (-1 the first of the formation).
-void choose(u32 rules, int fighter = -1);
+// solo_fighter() of the run (-1 the first of the formation). `ownFinds`: only his weapons are found.
+void choose(u32 rules, int fighter = -1, bool ownFinds = false);
 
 // What keeps the game in play from earning badges (bits, kept for the rest of the run).
 enum Mark : u32 { kMarkCheat = 1, kMarkEasier = 2 };

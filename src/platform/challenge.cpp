@@ -13,6 +13,8 @@
 #include "platform/host.h"
 #include "platform/mini_json.h"
 #include "platform/new_game_plus.h"
+#include "platform/randomizer.h"
+#include "platform/solo_finds.h"
 #include "platform/solo_shop.h"
 
 #include <algorithm>
@@ -48,11 +50,13 @@ constexpr u32 kAllMarks = kMarkCheat | kMarkEasier;
 u32 g_rules = 0, g_broken = 0;  // the game in play
 u32 g_marks = 0;                // what keeps the game in play from earning badges (Mark)
 int g_fighter = -1;             // Solo battles: the run's chosen fighter (-1 the first of the formation)
+bool g_ownFinds = false;        // ... and only his weapons are found
 u32 g_run = 0;                  // the run's id (0: a run started without Ironman)
 bool g_lost = false;            // Ironman ended in a lost battle
 bool g_retryBlocked = false;    // ... whose defeat is still on screen
 u32 g_chosen = 0;               // the Challenges window's choice for the next new game
 int g_chosenFighter = -1;
+bool g_chosenOwnFinds = false;
 bool g_ratePending = false;     // rate_pending()
 bool g_expPending = false;      // exp_pending()
 
@@ -62,6 +66,7 @@ struct SaveRecord {
     int fighter = -1;
     u32 run = 0;
     bool lost = false;
+    bool ownFinds = false;
     bool operator==(const SaveRecord&) const = default;
 };
 std::map<std::string, SaveRecord> g_saves;  // per place
@@ -80,6 +85,9 @@ std::string mark_text(u32 m) {
     if (m & kMarkEasier) return "easier settings";
     return "none";
 }
+
+// (behind the rules in the log)
+const char* finds_text(bool own) { return own ? " (only the fighter's weapons are found)" : ""; }
 
 // Why the settings are easier than Normal (null: they are not): weaker enemies (the rule of the boss
 // achievements), more EXP or zenny, fewer random encounters (No random battles makes the rate
@@ -121,12 +129,14 @@ void read_saves() {
         unsigned rules = 0, broken = 0, marks = 0;  // (marks: a fifth field, none in older lines)
         unsigned fighter = 0;                       // (a sixth: the id + 1 of the chosen fighter)
         unsigned run = 0, lost = 0;                 // (with Ironman: the run's id, 1 once it is lost)
-        if (std::sscanf(line.c_str(), "%15s %llx %x %x %x %x %x %x", place, &hash, &rules, &broken, &marks, &fighter, &run,
-                        &lost) < 4 ||
+        unsigned ownFinds = 0;                      // (with a chosen fighter: 1 when only his weapons are found)
+        if (std::sscanf(line.c_str(), "%15s %llx %x %x %x %x %x %x %x", place, &hash, &rules, &broken, &marks, &fighter, &run,
+                        &lost, &ownFinds) < 4 ||
             !known_place(place))
             continue;
         g_saves[place] = {hash, rules & kAllRules, broken & kAllRules, marks & kAllMarks,
-                          fighter <= kFighters ? static_cast<int>(fighter) - 1 : -1, run, lost != 0};
+                          fighter <= kFighters ? static_cast<int>(fighter) - 1 : -1, run, lost != 0,
+                          ownFinds != 0 && fighter >= 1 && fighter <= kFighters};
     }
 }
 
@@ -165,10 +175,11 @@ bool write_saves() {
                       r.rules, r.broken, r.marks);
         out += b;
         if (r.fighter >= 0 || r.run) out += " " + std::to_string(r.fighter + 1);
-        if (r.run) {
+        if (r.run || r.ownFinds) {
             std::snprintf(b, sizeof(b), " %08X %d", r.run, r.lost ? 1 : 0);
             out += b;
         }
+        if (r.ownFinds) out += " 1";
         out += "\n";
     }
     std::string error;
@@ -182,7 +193,7 @@ bool write_saves() {
 void remember(const std::string& place, const u8* master, const char* what) {
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
-    SaveRecord rec{hash, g_rules, g_broken, g_marks, g_fighter, g_run, g_lost};
+    SaveRecord rec{hash, g_rules, g_broken, g_marks, g_fighter, g_run, g_lost, g_ownFinds};
     if (!rec.rules && !rec.broken)
         if (const SaveRecord* copy = find_save(hash)) rec = *copy;
     const auto it = g_saves.find(place);
@@ -195,9 +206,9 @@ void remember(const std::string& place, const u8* master, const char* what) {
     }
     if (!write_saves()) return;
     if (!rec.rules && !rec.broken) log_info("challenge: %s without rules: the old record (%s) removed", what, place.c_str());
-    else log_info("challenge: %s recorded as %s (%016llX): rules %s, switched off %s, marks %s", what, place.c_str(),
-                  static_cast<unsigned long long>(hash), text(rec.rules, rec.fighter).c_str(), text(rec.broken).c_str(),
-                  mark_text(rec.marks).c_str());
+    else log_info("challenge: %s recorded as %s (%016llX): rules %s%s, switched off %s, marks %s", what, place.c_str(),
+                  static_cast<unsigned long long>(hash), text(rec.rules, rec.fighter).c_str(), finds_text(rec.ownFinds),
+                  text(rec.broken).c_str(), mark_text(rec.marks).c_str());
 }
 
 // ---------------------------------------------------------------- badges
@@ -273,7 +284,7 @@ std::string now_text() {
     return buf;
 }
 
-// --test-challenge HEX[:ID]: the rules of every game in play (automated checks of the enforcement)
+// --test-challenge HEX[:ID[:own]]: the rules of every game in play (automated checks of the enforcement)
 u32 test_rules() { return static_cast<u32>(host_config().testChallengeRules) & kAllRules; }
 bool test_override() { return host_config().testChallengeRules >= 0; }
 
@@ -307,6 +318,8 @@ int solo_fighter() { return blocks(kSoloBattles) ? chosen_fighter() : -1; }
 int chosen_fighter() {
     return test_override() ? std::clamp(host_config().testChallengeFighter, -1, kFighters - 1) : g_fighter;
 }
+bool own_finds() { return test_override() ? host_config().testChallengeOwnFinds : g_ownFinds; }
+int finds_fighter() { return own_finds() ? solo_fighter() : -1; }
 int encounter_rate() { return blocks(kNoRandomBattles) ? 0 : host_config().encounterRate; }
 bool ironman_lost() { return g_lost; }
 bool retry_blocked() { return g_retryBlocked; }
@@ -390,6 +403,7 @@ bool active() { return rules() || g_broken; }
 
 void switch_off(Rule r) {
     if (r < 0 || r >= kRules || !blocks(r)) return;
+    const bool finds = finds_fighter() >= 0;
     g_rules &= ~(1u << r);
     g_broken |= 1u << r;
     log_info("challenge: %s switched off for this run (rules now %s, switched off %s)", kNames[r], text(rules()).c_str(),
@@ -397,6 +411,10 @@ void switch_off(Rule r) {
     if (r == kSoloBattles) {
         log_info("challenge: battle_fighters=%d counts again from the next battle", host_config().battleFighters);
         solo_shop::refresh();  // (the original stock again)
+        if (finds) {           // (and everyone's weapons)
+            solo_finds::refresh();
+            randomizer::write_spoiler(true);
+        }
     }
     if (r == kNoRandomBattles) {
         g_ratePending = host_config().encounterRate < 100;
@@ -408,17 +426,30 @@ void switch_off(Rule r) {
     }
 }
 
-void choose(u32 r, int fighter) {
+void set_own_finds(bool own) {
+    if (own == own_finds() || solo_fighter() < 0) return;
+    if (test_override()) host_config().testChallengeOwnFinds = own;
+    else g_ownFinds = own;
+    log_info("challenge: the run finds %s weapons from now on (frame %u)", own ? "only the fighter's" : "everyone's",
+             host_frame_count());
+    solo_finds::refresh();
+    randomizer::write_spoiler(true);  // (it lists what is found)
+}
+
+void choose(u32 r, int fighter, bool ownFinds) {
     g_chosen = r & kAllRules;
     g_chosenFighter = (r >> kSoloBattles) & 1u && fighter >= 0 && fighter < kFighters ? fighter : -1;
+    g_chosenOwnFinds = ownFinds && g_chosenFighter >= 0;
 }
 
 void new_game() {
     g_rules = g_chosen;
     g_fighter = g_chosenFighter;
+    g_ownFinds = g_chosenOwnFinds;
     g_broken = g_marks = 0;
     g_chosen = 0;
     g_chosenFighter = -1;
+    g_chosenOwnFinds = false;
     g_ratePending = g_expPending = false;
     g_run = 0;
     g_lost = g_retryBlocked = false;
@@ -426,20 +457,23 @@ void new_game() {
         const u64 t = static_cast<u64>(std::chrono::system_clock::now().time_since_epoch().count());
         g_run = std::max<u32>(1, std::random_device{}() ^ static_cast<u32>(t ^ (t >> 32)));
     }
-    if (g_rules) log_info("challenge: a new game with the rules %s", text(g_rules, g_fighter).c_str());
+    if (g_rules)
+        log_info("challenge: a new game with the rules %s%s", text(g_rules, g_fighter).c_str(), finds_text(g_ownFinds));
     solo_shop::refresh();  // (randomizer::new_game wrote its tables before)
+    solo_finds::refresh();
 }
 
 void title() {
     g_rules = g_broken = g_marks = g_chosen = g_run = 0;
     g_fighter = g_chosenFighter = -1;
+    g_ownFinds = g_chosenOwnFinds = false;
     g_ratePending = g_expPending = g_lost = g_retryBlocked = false;
 }
 
 void loaded(const u8* master) {
     g_rules = g_broken = g_marks = g_run = 0;
     g_fighter = -1;
-    g_ratePending = g_expPending = g_lost = g_retryBlocked = false;
+    g_ratePending = g_expPending = g_lost = g_retryBlocked = g_ownFinds = false;
     if (bossrush::active()) return;  // (the rush's way back to the title: no game is loaded)
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
@@ -450,21 +484,23 @@ void loaded(const u8* master) {
         g_fighter = r->fighter;
         g_run = r->run;
         g_lost = r->lost;
-        log_info("challenge: the loaded save (%016llX) is a challenge run: rules %s, switched off %s%s, marks %s",
-                 static_cast<unsigned long long>(hash), text(g_rules, g_fighter).c_str(), text(g_broken).c_str(),
-                 g_lost ? " (Ironman lost)" : "", mark_text(g_marks).c_str());
+        g_ownFinds = r->ownFinds;
+        log_info("challenge: the loaded save (%016llX) is a challenge run: rules %s%s, switched off %s%s, marks %s",
+                 static_cast<unsigned long long>(hash), text(g_rules, g_fighter).c_str(), finds_text(g_ownFinds),
+                 text(g_broken).c_str(), g_lost ? " (Ironman lost)" : "", mark_text(g_marks).c_str());
     } else if (test_override()) {
         log_info("challenge: the loaded save (%016llX) has no record (test rules %s)",
                  static_cast<unsigned long long>(hash), text(test_rules()).c_str());
     }
     solo_shop::refresh();  // (randomizer::loaded wrote its tables before)
+    solo_finds::refresh();
 }
 
 void boss_rush_started() {
     if (g_rules || g_broken) log_info("challenge: boss rush: no rules (the saved game's run keeps its record)");
     g_rules = g_broken = g_marks = g_run = 0;
     g_fighter = -1;
-    g_ratePending = g_expPending = g_lost = g_retryBlocked = false;
+    g_ratePending = g_expPending = g_lost = g_retryBlocked = g_ownFinds = false;
 }
 
 void card_written(const std::string& file, s32 offset, const void* data, s32 length) {

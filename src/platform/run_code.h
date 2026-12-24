@@ -1,6 +1,6 @@
 // Run codes: one code for everything a playthrough was started with, to share it: the randomizer (or none) with
-// its seed and options, the rules of the Challenges window with Solo battles' fighter, New Game or New Game+ with
-// how strong its enemies are, the difficulty and the encounter rate.
+// its seed and options, the rules of the Challenges window with Solo battles' fighter and whose weapons are found,
+// New Game or New Game+ with how strong its enemies are, the difficulty and the encounter rate.
 //
 // "MMXCMRUN1-" and 9 to 29 characters in groups of 5: the alphabet (but U for Q, which looks like a 0 in the
 // game's font) and the loose reading of a randomizer code (randomizer.h), which goes on meaning the randomizer
@@ -36,6 +36,7 @@ struct Run {
     randomizer::Options options;  // (randomized: the seed is never 0)
     u32 rules = 0;                // challenge::Rule bits at the start
     int fighter = -1;             // Solo battles: the chosen character, -1 the first of the party
+    bool ownFinds = false;        // ... and only his weapons are found (solo_finds.h)
     int game = kNewGame;          // Game
     int enemies = -1;             // kNgPlus: its ngplus_enemies::Mode, -1: not known
     bool strength = false;        // the four percents and the encounter rate are known

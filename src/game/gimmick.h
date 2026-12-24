@@ -17,6 +17,9 @@ void make_itembox(u8* info, task_st* parent);
 bool itembox_task(const task_st* t);
 bool itembox_closed(const task_st* t);
 bool gba_itembox_task(const task_st* t);
+// port: the main weapon an event gives, which a Solo battles run may have replaced (platform/solo_finds.h): the item
+// that is given; the weapon's name in the event's message (the part in the item colour) becomes its name
+s32 gift_weapon(s32 item, u64 mes, s16 index);
 // port: the part of this area that times the player's walk right now (field.cpp walk_speed_held), in
 // English for the menu and the log; nullptr: none
 const char* timed_gimmick();

@@ -1839,7 +1839,7 @@ LABEL_566:
         result = t->child_done;
         if ( result == 1 )
         {
-          item_add(65593);
+          item_add(gift_weapon(65593, name2id("kaiwa07"), 64));  // port: a Solo battles run's finds
           flag_on(1463);
           t->child_done = 0;
           v108 = name2id("kaiwa07");

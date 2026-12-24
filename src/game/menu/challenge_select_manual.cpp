@@ -14,7 +14,10 @@
 //
 // Solo battles has more than ON and OFF: Left/Right go through OFF, the first of the formation and the
 // seven characters (challenge::solo_fighter), its help line says what the choice does. A switches it as
-// the other rules, on with the first of the formation.
+// the other rules, on with the first of the formation. With a chosen character the run also has the choice whose
+// weapons are found (challenge::own_finds, platform/solo_finds.h): small, left of the name, "own weapons" (every
+// time the window opens) or "all weapons"; Y changes it, and the help line then says what it does. It has no row of
+// its own: the window of a New Game+ with a code is as high as the screen.
 //
 // A New Game+ has one more line above the rules: what comes along from the cleared game (new_game_plus.h).
 // Left/Right go through Everything, Levels only and Custom; A opens a second page with the choice and
@@ -137,6 +140,17 @@ const PortText kSoloButtons{{"{A}: ON/OFF  ←/→: Fighter  {START}: Start  {B}
                              "{A} : Choisir  ←/→ : Qui  {START} : Commencer  {B} : Retour",
                              "{A}: AN/AUS  ←/→: Kämpfer  {START}: Starten  {B}: Zurück"},
                             416};
+// ... and with a chosen one: whose weapons are found (the tag beside the name, what Y chose)
+const PortText kFindsTag[2] = {{{"all weapons", "toutes armes", "alle Waffen"}, 110},
+                               {{"own weapons", "ses armes", "eigene Waffen"}, 110}};
+const char* const kFindsHelp[2][3] = {
+    {"Everyone's weapons are found, as in the original.", "On trouve les armes de tous, comme à l'origine.",
+     "Gefunden werden die Waffen aller, wie im Original."},
+    {"Only weapons %s can use are found.", "On ne trouve que des armes pour %s.", "Gefunden werden nur Waffen für %s."}};
+const PortText kFighterButtons{{"←/→: Fighter  {Y}: Weapons  {START}: Start  {B}: Back",
+                                "←/→ : Qui  {Y} : Armes  {START} : Commencer  {B} : Retour",
+                                "←/→: Kämpfer  {Y}: Waffen  {START}: Starten  {B}: Zurück"},
+                               416};
 const PortText kNoChange{{"Rules can be switched off later, never on.", "Une règle peut être retirée, jamais ajoutée.",
                           "Regeln lassen sich später nur abschalten."},
                          380};
@@ -256,6 +270,8 @@ const PortText kGroupButtons{{"{A}: Change  {B}: Back", "{A} : Choisir  {B} : Re
 
 u32 g_rules = 0;
 int g_fighter = -1;  // Solo battles: the character who fights, -1 the first of the formation
+bool g_ownFinds = true;    // ... whose weapons alone are found
+bool g_findsHelp = false;  // (Y was the last button: the help line says so)
 int g_cursor = 0;
 int g_tick = 0;
 bool g_ngPlus = false;    // the window of a New Game+
@@ -365,15 +381,22 @@ void draw_switch(s16 y, const PortText& name, bool on) {
 bool solo_on() { return (g_rules >> challenge::kSoloBattles) & 1u; }
 
 void draw_solo(s16 y) {
+    const PortText& value = solo_on() ? challenge_fighter_text(g_fighter) : kOff;
     disp_port_text(kNameX, y, kNames[challenge::kSoloBattles], 0);
-    disp_port_text(kValueX, y, solo_on() ? challenge_fighter_text(g_fighter) : kOff, solo_on() ? 5 : 7, 4, 24, TextAlign::kRight);
+    disp_port_text(kValueX, y, value, solo_on() ? 5 : 7, 4, 24, TextAlign::kRight);
+    if (g_fighter < 0) return;
+    const s16 x = static_cast<s16>(kValueX - port_text_width(value) - 10);
+    disp_port_text(x, static_cast<s16>(y + 5), kFindsTag[g_ownFinds], g_ownFinds ? 5 : 7, 4, 16, TextAlign::kRight);
 }
 
 void draw_solo_help(s16 y) {
     if (!solo_on()) return draw_help(y, kSoloOff);
     if (g_fighter < 0) return draw_help(y, kHelp[challenge::kSoloBattles]);
     char line[96];
-    std::snprintf(line, sizeof(line), g_fighter ? kSoloJoins[port_language()] : kSoloX[port_language()],
+    std::snprintf(line, sizeof(line),
+                  g_findsHelp ? kFindsHelp[g_ownFinds][port_language()]
+                  : g_fighter ? kSoloJoins[port_language()]
+                              : kSoloX[port_language()],
                   challenge_fighter_text(g_fighter).text[0]);
     g_soloHelp.set(line);
     disp_port_line(320, y, g_soloHelp, 4, 4, 16, TextAlign::kCenter);
@@ -397,7 +420,7 @@ void draw_choice(s16 y, const PortText& name, const PortText& value, s16 color =
 // The window shows other choices than the code's.
 bool code_changed() {
     const run_code::Run& r = g_code.run;
-    return g_rules != r.rules || g_fighter != r.fighter || (g_ngPlus && r.enemies >= 0 && g_enemies != r.enemies);
+    return g_rules != r.rules || g_fighter != r.fighter || (g_fighter >= 0 && g_ownFinds != r.ownFinds) || (g_ngPlus && r.enemies >= 0 && g_enemies != r.enemies);
 }
 
 // The line "Enemies" stands on the code's choice, which is not the player's setting: Start makes it that.
@@ -464,7 +487,7 @@ void draw_rules() {
     disp_port_text(320, static_cast<s16>(start_y() + 46),
                    carry                             ? kCarryButtons
                    : rule < 0                        ? kEnemiesButtons
-                   : rule == challenge::kSoloBattles ? kSoloButtons
+                   : rule == challenge::kSoloBattles ? (g_fighter >= 0 ? kFighterButtons : kSoloButtons)
                    : rule == challenge::kRules && code_fits() ? kCodeButtons
                                                               : kButtons,
                    0, 4, 16, TextAlign::kCenter);
@@ -571,6 +594,8 @@ void carry_page_input(u16 trig, u16 rep) {
 void challenge_select_open(bool ngPlus) {
     g_rules = 0;
     g_fighter = -1;
+    g_ownFinds = true;
+    g_findsHelp = false;
     g_cursor = g_mainCursor = 0;
     g_tick = 0;
     g_ngPlus = ngPlus;
@@ -588,6 +613,7 @@ void challenge_select_open(bool ngPlus) {
     }
     g_rules = g_code.run.rules;
     g_fighter = g_code.run.fighter;
+    if (g_fighter >= 0) g_ownFinds = g_code.run.ownFinds;
     if (ngPlus && g_code.run.enemies >= 0) g_enemies = g_code.run.enemies;
     g_cursor = option_rows();  // (Start: the player confirms)
     log_info("challenge: with the code %s: %s", g_code.code.c_str(), run_code::describe(g_code.run).c_str());
@@ -616,11 +642,20 @@ s32 challenge_select_frame() {
     }
     if ((trig & BTN_START) || ((trig & BTN_A) && g_cursor == option_rows())) {
         if (g_ngPlus) keep_choice();
-        challenge::choose(g_rules, g_fighter);
+        challenge::choose(g_rules, g_fighter, g_ownFinds);
         if (code_fits()) run_code::accept(g_code.run);
-        log_info("challenge: Start with the rules %s", challenge::text(g_rules, g_fighter).c_str());
+        log_info("challenge: Start with the rules %s%s", challenge::text(g_rules, g_fighter).c_str(),
+                 g_fighter < 0 ? "" : g_ownFinds ? ", only the fighter's weapons are found" : ", everyone's weapons are found");
         return 1;  // (start_new_game plays the game's start sound)
     }
+    if (g_fighter >= 0 && g_cursor - extra_rows() == challenge::kSoloBattles && (trig & BTN_Y)) {
+        g_ownFinds = !g_ownFinds;
+        g_findsHelp = true;
+        Se_On(0, 1, nullptr);
+        draw();
+        return 0;
+    }
+    if ((trig & (BTN_A | BTN_LEFT | BTN_RIGHT)) || (rep & (BTN_UP | BTN_DOWN))) g_findsHelp = false;
     if (rep & (BTN_UP | BTN_DOWN)) {
         move_cursor(rep);
     } else if (g_cursor < extra_rows() && g_cursor == kEnemiesLine) {

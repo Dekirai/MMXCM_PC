@@ -137,6 +137,7 @@
 #include "platform/overlay.h"
 #include "platform/run_code.h"
 #include "platform/settings.h"
+#include "platform/solo_finds.h"
 #include "platform/solo_shop.h"
 #include "platform/story_bosses.h"
 
@@ -660,6 +661,7 @@ bool g_read = false;
 void read_originals() {
     g_read = true;
     const bool solo = solo_shop::undo();  // (the game in play may have its additions in the tables)
+    const bool finds = solo_finds::undo();
     read_encounters();
     read_weaknesses();
     for (u32 stage = 0; stage < 12; ++stage)
@@ -719,6 +721,7 @@ void read_originals() {
              "%zu weapons, %zu numbers of sub weapons, %zu of Force Metals, the elements of %zu enemies", g_boxes.size(),
              g_prices.size(), g_enc.size(), g_encAreas.size(), g_weapons.size(), g_subs.size(), g_metals.size(), g_foes.size());
     if (solo) solo_shop::refresh();
+    if (finds) solo_finds::refresh();
 }
 
 // ---------------------------------------------------------------- the tables of a seed
@@ -1401,6 +1404,8 @@ std::string spoiler_text(const Options& o, const Tables& t) {
       << options_text(o);
     if (!run_code::active().empty())
         s << "Run code: " << run_code::active() << "\nThe run started with: " << run_code::active_text() << "\n";
+    // (a Solo battles run with a chosen fighter: the boxes and drops below say what he finds)
+    if (const std::string finds = solo_finds::head_line(); !finds.empty()) s << finds << "\n";
     if (o.chests) {
         s << "\n== Treasure boxes (chapter, place: item, originally)\n";
         for (size_t i = 0; i < g_boxes.size(); ++i) {
@@ -1408,8 +1413,8 @@ std::string spoiler_text(const Options& o, const Tables& t) {
             std::string where = discord_presence::location(b.stage, b.area);
             if (where.empty()) where = "stage " + std::to_string(b.stage) + " area " + std::to_string(b.area);
             s << "ch " << b.chapter << "  " << where << " (" << (o.chestColors ? std::string(color_name(b.kind)) + " " : "")
-              << "box " << b.flag << "): " << item_name(t.boxes[i]);
-            if (t.boxes[i] != b.item) s << "  (was " << item_name(b.item) << ")";
+              << "box " << b.flag << "): " << item_name(solo_finds::find(t.boxes[i]));
+            if (solo_finds::find(t.boxes[i]) != b.item) s << "  (was " << item_name(b.item) << ")";
             s << "\n";
         }
     }
@@ -1431,6 +1436,9 @@ std::string spoiler_text(const Options& o, const Tables& t) {
     if (const std::string solo = solo_shop::spoiler(item_name); !solo.empty())
         s << "\n== Weapon shops, for the fighter of Solo battles too (these prices and powers count, whatever the other "
              "lists say)\n" << solo;
+    if (const std::string finds = solo_finds::spoiler(item_name); !finds.empty())
+        s << "\n== Weapons the fighter of Solo battles cannot use -> what is found instead, in every box, drop, theft and gift "
+             "(the lists here say so already; the field menu's page Challenges can change it)\n" << finds;
     if (o.encounters > 0) {
         s << "\n== Random encounters (chapter, encounter, where; the chance of each group: enemies, originally)\n";
         int last = -1;
@@ -1468,8 +1476,9 @@ std::string spoiler_text(const Options& o, const Tables& t) {
             s << ":";
             for (int k = 0; k < 2; ++k) {
                 if (l.rate[k] <= 0 || t.drops[id][k] <= 0) continue;
-                s << " " << l.rate[k] << " %: " << item_name(t.drops[id][k]);
-                if (t.drops[id][k] != t.dropsOrig[id][k]) s << " (was " << item_name(t.dropsOrig[id][k]) << ")";
+                const s32 found = solo_finds::find(t.drops[id][k]);
+                s << " " << l.rate[k] << " %: " << item_name(found);
+                if (found != t.dropsOrig[id][k]) s << " (was " << item_name(t.dropsOrig[id][k]) << ")";
                 s << ";";
             }
             s << "\n";
@@ -2807,6 +2816,39 @@ void test_bosses() {
                   "numbers per seed, at most %u), 200 seeds: the records and names, Axl's forms, nothing else changed, the originals back",
                   kSeeds, orders.size(), pairs.size(), static_cast<double>(numbers) / kSeeds, most);
 }
+
+// --test-randomizer-codes, part 9: a Solo battles run that finds only the fighter's weapons (solo_finds.h), each of the
+// seven fighters in the original game and in 200 randomized ones, with the enemy table a battle loads.
+void test_finds() {
+    std::vector<u8> disc, now;
+    if (!read_enc_chunk(0x14, disc)) return log_warn("randomizer: test: finds: no enemy table");
+    const u32 data = be32(&disc[4]), entries = be32(&disc[0]);
+    u8* const datWas = g_enemyDat;
+    const s32 countWas = g_enemyDatCount;
+    std::string why;
+    u32 seed = 0;
+    for (; seed <= 200 && why.empty(); ++seed) {
+        if (seed) {
+            Options o = preset(static_cast<Preset>(seed % 3), seed);
+            o.chestColors = seed % 2;
+            o.drops = seed % 5 != 0;
+            o.bosses = seed % 4 == 0;
+            o.startEquipment = static_cast<int>(seed % 3);
+            o.weaknesses = kWeaknessesOff;  // (they need the table's pointers, which set_arc makes)
+            activate(o);
+        }
+        now = disc;
+        g_enemyDat = &now[data];
+        g_enemyDatCount = static_cast<s32>(entries);
+        if (seed) battle_data_loaded();
+        why = solo_finds::check(g_enemyDat, g_enemyDatCount);
+    }
+    g_enemyDat = datWas;
+    g_enemyDatCount = countWas;
+    deactivate();
+    if (!why.empty()) log_warn("randomizer: test: finds: seed %u failed: %s", seed - 1, why.c_str());
+    solo_finds::check_table(item_name);
+}
 }  // namespace
 
 void init() {
@@ -2824,6 +2866,7 @@ void init() {
         test_weaknesses();
         run_code::test_codes();
         test_bosses();
+        test_finds();
         crash_watch_frames(true);
     }
     if (run_code::is_run_code(c.testRandomizerFlags)) {
@@ -2864,6 +2907,7 @@ void frame() {
 
 void new_game() {
     solo_shop::undo();  // (challenge.cpp puts the new game's in, on top of these tables)
+    solo_finds::undo();
     bool randomized = host_config().randomizer;
     Options o = options_from_settings();
     run_code::next_randomizer(randomized, o);  // (a run code confirmed in the Challenges window says it instead)
@@ -2886,13 +2930,17 @@ void new_game() {
 
 namespace {
 // The spoiler log on disk is of the run in play: several runs can share its name (one randomizer code with other
-// rules), and versions before the run codes wrote none into it.
+// rules), versions before the run codes wrote none into it, and two saves of a run may differ in the choice whose
+// weapons are found (solo_finds.h).
 bool spoiler_names_run(const fs::path& path) {
     std::ifstream f(path, std::ios::binary);
-    std::string line;
-    while (std::getline(f, line) && line.rfind("== ", 0) != 0)  // (the first list: the head is over)
-        if (line == "Run code: " + run_code::active()) return true;
-    return false;
+    std::string line, finds;
+    bool code = false;
+    while (std::getline(f, line) && line.rfind("== ", 0) != 0) {  // (the first list: the head is over)
+        code |= line == "Run code: " + run_code::active();
+        if (line.rfind("Weapons found: ", 0) == 0) finds = line;
+    }
+    return code && finds == solo_finds::head_line();
 }
 }  // namespace
 
@@ -2908,12 +2956,14 @@ void write_spoiler(bool replace) {
 
 void title() {
     solo_shop::undo();
+    solo_finds::undo();
     if (g_active || g_applied) log_info("randomizer: title: original tables");
     deactivate();
 }
 
 void loaded(const u8* master) {
     solo_shop::undo();
+    solo_finds::undo();
     if (!g_read) read_originals();
     if (bossrush::active()) {  // (the rush's way back to the title: the originals)
         if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
@@ -3004,6 +3054,7 @@ void names_loaded() {
 
 bool boss_rush_started() {
     solo_shop::undo();
+    solo_finds::undo();
     if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
     const bool metals = g_active && g_options.forceMetals != kValuesOff;
     deactivate();
@@ -3106,7 +3157,7 @@ std::vector<OpenedBox> boxes_opened() {
     for (size_t i = 0; i < g_boxes.size() && i < g_tables.boxes.size(); ++i) {
         const Box& b = g_boxes[i];
         if (b.flag <= 0 || b.flag >= 2048 || !seen.insert(b.flag).second || check_flag(b.flag) != 1) continue;
-        r.push_back({b.stage, b.area, b.chapter, g_tables.boxes[i], b.item});
+        r.push_back({b.stage, b.area, b.chapter, solo_finds::find(g_tables.boxes[i]), b.item});
     }
     return r;
 }

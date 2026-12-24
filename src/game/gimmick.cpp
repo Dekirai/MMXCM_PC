@@ -5,12 +5,14 @@
 #include "game/gimmick.h"
 
 #include <cstdlib>
+#include <cstring>
 
 #include "game/field.h"
 #include "game/memory.h"
 #include "game/mdlware.h"
 #include "game/sound.h"
 #include "game/subsystems.h"
+#include "platform/solo_finds.h"
 
 namespace {
 // Door models per door type: kind, model, second model, glow model, glow
@@ -1070,7 +1072,7 @@ void make_itembox(u8* info, task_st* parent) {
         t->at<f32>(104) = 0.0f;
         make_efc(503, nullptr, 0, &t->at<f32>(104), nullptr, t->at<f32>(44), t->at<f32>(48),
                  t->at<f32>(52), 1.0f);
-        t->at<s32>(112) = rds32(info + 12);
+        t->at<s32>(112) = solo_finds::find(rds32(info + 12));  // (port: a Solo battles run's finds)
         t->at<s16>(108) = flag;
         t->at<s32>(116) = 0;
         t->mode = 0;
@@ -1083,7 +1085,7 @@ void make_itembox(u8* info, task_st* parent) {
     t->at<f32>(60) = x;
     t->at<f32>(64) = 0.0f;
     t->at<f32>(68) = z;
-    t->at<s32>(220) = rds32(info + 12);
+    t->at<s32>(220) = solo_finds::find(rds32(info + 12));  // (port: a Solo battles run's finds)
     t->at<s16>(150) = flag;
     clg_floor_check(x, z, &t->at<f32>(64), nullptr, nullptr);
     MATRIX& m = t->ref<MATRIX>(72);
@@ -1118,6 +1120,28 @@ void make_itembox(u8* info, task_st* parent) {
 // port: what a task is, by its function (the chest markers, the Checklist's --checklist-log). Its work
 // data alone does not tell: make_task and kill_task clear none of it, and tasks of the same priority
 // that write little of theirs (eventeye, time_count) can get a slot an item box had.
+s32 gift_weapon(s32 item, u64 mes, s16 index) {
+    const s32 found = solo_finds::find(item);
+    u8* const info = get_mes_info(mes, index);
+    if (!info) return found;
+    u8* codes = nullptr;
+    for (const MesEntry& m : g_mes)
+        if (m.id == mes && !codes) codes = m.codes + 2 * fd16(info, 0);
+    const s32 count = fd16(info, 2);
+    s32 from = 0;  // the first code of the name, behind its colour ...
+    while (from < count && fd16(codes, 2 * from) != 0x8306) ++from;
+    s32 to = ++from;  // ... and the end of the colour
+    while (to < count && fd16(codes, 2 * to) != 0x8400) ++to;
+    if (to >= count || to == from) return found;
+    // (the game's own text stays as it is while the weapon does, unless it was changed before)
+    const bool changed = (fd16(codes, 2 * from) & 0xC000) == 0xC000;
+    if (found == item && !changed) return found;
+    wr16(codes + 2 * from, static_cast<u16>(0xC000 | item_dic(found) << 9 | (found & 0x1FF)));  // (a dictionary's entry)
+    std::memmove(codes + 2 * (from + 1), codes + 2 * to, 2 * static_cast<size_t>(count - to));
+    wr16(info + 2, static_cast<u16>(count - (to - from - 1)));
+    return found;
+}
+
 bool itembox_task(const task_st* t) { return t->func == itembox; }
 bool itembox_closed(const task_st* t) { return itembox_task(t) && t->at<s32>(216) == 1; }
 bool gba_itembox_task(const task_st* t) { return t->func == gba_itembox; }

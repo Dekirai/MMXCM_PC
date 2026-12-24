@@ -11,7 +11,9 @@
 // switched on again, so OFF and "Switched off" rows give the buzzer. Solo battles shows who fights instead
 // of ON (challenge::solo_fighter); with a chosen character its small line says that the field and the
 // story stay as they are, and the question whether this character stays in the party or may still leave
-// it with the story (story_takes_out). The bar below says what the run can still earn: a badge per rule
+// it with the story (story_takes_out). Then a row below it says whose weapons are found (challenge::own_finds,
+// platform/solo_finds.h); A or Left/Right changes it at once, without a question: it is no rule and costs no badge.
+// The bar below says what the run can still earn: a badge per rule
 // on at the ending, or why nothing (a cheat, settings easier than Normal, every rule off), or right after
 // No random battles was switched off that encounter_rate, which counts again, has to go up first
 // (challenge::rate_pending), or after No EXP that EXP has to come down (challenge::exp_pending). An
@@ -140,6 +142,16 @@ const PortText kStaysInParty{{"The fighter stays in the party.", "Le combattant 
 const PortText kMayLeave{{"The fighter may leave the party later.", "Le combattant pourra quitter l'équipe plus tard.",
                           "Der Kämpfer kann später das Team verlassen."},
                          kSmallNoteW};
+// (Solo battles with a chosen character: the row whose weapons are found; "%s" the character)
+const PortText kFinds{{"Weapons found", "Armes trouvées", "Gefundene Waffen"}, 330};
+const PortText kFindsAll{{"Everyone's", "De tous", "Von allen"}, 220};
+const char* const kFindsOwn[3] = {"Only %s's", "Pour %s", "Nur für %s"};
+const PortText kFindsNote{{"{A}: Change whose weapons are found.", "{A} : Changer les armes que l'on trouve.",
+                           "{A}: Ändern, wessen Waffen gefunden werden."},
+                          592};
+const PortText kFindsFrom{{"For boxes still closed and the next battles.", "Pour les coffres fermés et les prochains combats.",
+                           "Für geschlossene Kisten und die nächsten Kämpfe."},
+                          kSmallNoteW};
 // the badges view's explanation, or outside a run how to start one
 const PortText kExplain{{"A badge for each rule kept on until the ending.", "Un badge par règle gardée jusqu'à la fin.",
                          "Ein Abzeichen je Regel, die bis zum Ende gilt."},
@@ -156,16 +168,24 @@ const PortText kHowToOff{{"Turn on Challenges in Hints and markers first.", "Act
                           "Unter Hinweise und Markierungen einschalten."},
                          592};
 
-int g_cur = 0;
+int g_cur = 0;                      // the run view's row
 int g_ruleTop = 0, g_badgeTop = 0;  // the first row shown
 bool g_asking = false;
 bool g_badgesView = false;
 u32 g_lastFrame = 0;
-PortLine g_dates[challenge::kBadgeFighters], g_count, g_code;
+PortLine g_dates[challenge::kBadgeFighters], g_count, g_code, g_finds;
 
 const char* pick(const char* e, const char* f, const char* g) {
     const int l = port_language();
     return l == 1 ? f : l == 2 ? g : e;
+}
+
+// The run view's rows: the rules in their order, with a chosen character the finds below Solo battles.
+constexpr int kFindsRow = challenge::kSoloBattles + 1;
+int rows() { return challenge::kRules + (challenge::solo_fighter() >= 0 ? 1 : 0); }
+bool finds_row(int row) { return row == kFindsRow && rows() > challenge::kRules; }
+challenge::Rule rule_of(int row) {
+    return static_cast<challenge::Rule>(row - (row > kFindsRow && rows() > challenge::kRules ? 1 : 0));
 }
 
 s16 bar_y(int row) { return static_cast<s16>(kBarY + kBarStep * row); }
@@ -197,6 +217,8 @@ void continuity() {
     }
     g_lastFrame = now;
     if (!challenge::active()) g_badgesView = true;
+    g_cur = std::min(g_cur, rows() - 1);
+    g_ruleTop = std::min(g_ruleTop, rows() - kRuleBars);
 }
 
 // "2026-12-09 19:40" as the language writes a date
@@ -236,19 +258,30 @@ void draw_run(u8* w, s16 dx) {
     if (g_cur < g_ruleTop) g_ruleTop = g_cur;
     if (g_cur >= g_ruleTop + kRuleBars) g_ruleTop = g_cur - kRuleBars + 1;
     for (int bar = 0; bar < kRuleBars; ++bar) {
-        const int r = g_ruleTop + bar;
+        const int row = g_ruleTop + bar;
         const s16 ty = text_y(bar);
         draw_bar(bar, dx);
-        if (r == g_cur) draw_box(static_cast<s16>(30 + dx), static_cast<s16>(bar_y(bar) + 4), 24, pulse);
+        if (row == g_cur) draw_box(static_cast<s16>(30 + dx), static_cast<s16>(bar_y(bar) + 4), 24, pulse);
+        if (finds_row(row)) {
+            const bool own = challenge::own_finds();
+            char line[48];
+            std::snprintf(line, sizeof(line), kFindsOwn[port_language()], challenge_fighter_text(challenge::solo_fighter()).text[0]);
+            g_finds.set(line);
+            disp_port_text(static_cast<s16>(kNameX + dx), ty, kFinds);
+            if (own) disp_port_line(static_cast<s16>(kRight + dx), ty, g_finds, 5, 4, 24, TextAlign::kRight);
+            else disp_port_text(static_cast<s16>(kRight + dx), ty, kFindsAll, 7, 4, 24, TextAlign::kRight);
+            continue;
+        }
+        const challenge::Rule r = rule_of(row);
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kNames[r]);
-        const bool on = challenge::blocks(static_cast<challenge::Rule>(r));
+        const bool on = challenge::blocks(r);
         const bool broken = (challenge::broken() >> r) & 1u;
         const PortText& onText = r == challenge::kSoloBattles ? challenge_fighter_text(challenge::solo_fighter()) : kOn;
         const PortText& brokenText = r == challenge::kIronman && challenge::ironman_lost() ? kLost : kBroken;
         disp_port_text(static_cast<s16>(kRight + dx), ty, on ? onText : broken ? brokenText : kOff, on ? 5 : broken ? 2 : 7,
                        4, 24, TextAlign::kRight);
     }
-    draw_rail(kRuleBars, g_ruleTop, challenge::kRules, dx);
+    draw_rail(kRuleBars, g_ruleTop, rows(), dx);
     // what the run can still earn; below the button and the rule for every badge
     draw_bar(kOutlookBar, dx);
     const s16 x = static_cast<s16>(kNameX + dx);
@@ -257,7 +290,7 @@ void draw_run(u8* w, s16 dx) {
     else if (challenge::rate_pending()) disp_port_text(x, text_y(kOutlookBar), kRaiseRate, 2);
     else if (challenge::exp_pending()) disp_port_text(x, text_y(kOutlookBar), kLowerExp, 2);
     else disp_port_text(x, text_y(kOutlookBar), kOutlook);
-    disp_port_text(24, kNoteY, g_asking ? kAsk : kNote, g_asking ? 1 : 0);
+    disp_port_text(24, kNoteY, g_asking ? kAsk : finds_row(g_cur) ? kFindsNote : kNote, g_asking ? 1 : 0);
     const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;
     const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kStaysInParty;
     // the code the run is shared with (run_code.h; F1 copies it), at 24 pixels if it ends before the page indicator:
@@ -269,7 +302,7 @@ void draw_run(u8* w, s16 dx) {
         disp_port_line(24, large ? kCodeY : kSmallCodeY, g_code, 1, 4, large ? 24 : 16);
     }
     disp_port_text(24, large ? kBelowCodeY : kSmallNoteY,
-                   fighter <= 0 ? kCondition : g_asking ? afterwards : kOnlyBattles, 7, 4, 16);
+                   finds_row(g_cur) ? kFindsFrom : fighter <= 0 ? kCondition : g_asking ? afterwards : kOnlyBattles, 7, 4, 16);
     disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
 }
 
@@ -346,7 +379,7 @@ void challenge_page_input(u8* w) {
         // A: yes; X or any other button of the page: no (B, L/R and Y are the book's)
         if (trig & BTN_A) {
             g_asking = false;
-            challenge::switch_off(static_cast<challenge::Rule>(g_cur));
+            challenge::switch_off(rule_of(g_cur));
             at<u16>(w, 40) = kSoundDecide;
         } else if (trig & (BTN_X | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT)) {
             g_asking = false;
@@ -366,10 +399,14 @@ void challenge_page_input(u8* w) {
         return;
     }
     if (rep & (BTN_UP | BTN_DOWN)) {
-        g_cur = (g_cur + ((rep & BTN_UP) ? challenge::kRules - 1 : 1)) % challenge::kRules;
+        g_cur = (g_cur + ((rep & BTN_UP) ? rows() - 1 : 1)) % rows();
         at<u16>(w, 40) = kSoundCursor;
+    } else if (finds_row(g_cur)) {
+        if (!(trig & (BTN_A | BTN_LEFT | BTN_RIGHT))) return;
+        challenge::set_own_finds(!challenge::own_finds());
+        at<u16>(w, 40) = kSoundDecide;
     } else if (trig & BTN_A) {
-        if (challenge::blocks(static_cast<challenge::Rule>(g_cur))) {
+        if (challenge::blocks(rule_of(g_cur))) {
             g_asking = true;
             at<u16>(w, 40) = kSoundDecide;
         } else {

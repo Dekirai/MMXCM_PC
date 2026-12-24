@@ -54,6 +54,7 @@
 #include "platform/overlay.h"
 #include "platform/randomizer.h"
 #include "platform/settings.h"
+#include "platform/solo_finds.h"
 
 #include <imgui.h>
 
@@ -597,6 +598,7 @@ void draw_details(int id) {
             // a randomized game in play: its own drop, marked where it is not the original one
             s32 item = e.item[k];
             const bool randomized = randomizer::active_drop(id, k, item) && item != e.item[k];
+            item = solo_finds::find(item);  // (a Solo battles run that finds only the fighter's weapons)
             ImGui::Text("%s: %d %%", item_name(item, lang).c_str(), e.rate[k]);
             if (randomized) {
                 ImGui::SameLine();
@@ -611,7 +613,7 @@ void draw_details(int id) {
     any = false;
     for (int k = 2; k < 4; ++k)
         if (e.rate[k] > 0) {
-            ImGui::Text("%s: %d %%", item_name(e.item[k], lang).c_str(), e.rate[k]);
+            ImGui::Text("%s: %d %%", item_name(solo_finds::find(e.item[k]), lang).c_str(), e.rate[k]);
             any = true;
         }
     if (!any) ImGui::TextDisabled("nothing");
@@ -883,6 +885,7 @@ bool entry(int id, Entry& out) {
         s32 item = e.item[k];
         if (e.rate[k] > 0 && randomizer::active_drop(id, k, item)) out.item[k] = item;
     }
+    for (int& item : out.item) item = solo_finds::find(item);  // (and a Solo battles run's finds)
     return true;
 }
 

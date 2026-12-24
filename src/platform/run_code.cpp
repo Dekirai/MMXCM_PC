@@ -9,7 +9,9 @@
 //   1  the encounter rate follows (else it is 100, or not known with the difficulty)
 //   16 the rules (challenge::Rule)
 //   3  Solo battles' fighter: 0 the first of the party, else the character id + 1
-//   3  zero
+//   1  only the fighter's weapons are found (never without a chosen fighter; v0.5.0, which wrote a zero here, refuses
+//      such a code as a newer version's)
+//   2  zero
 //   55 the randomizer: its options (randomizer::option_bits, 23 bits) and the seed (32)
 //   36 the percents: enemy life energy, enemy damage, EXP, zenny (9 bits each)
 //   8  the encounter rate
@@ -158,7 +160,8 @@ std::vector<u8> pack(const Run& r) {
     w.put(rate, 1);
     w.put(r.rules, 16);
     w.put(solo(r) ? static_cast<u32>(r.fighter + 1) : 0u, 3);
-    w.put(0, 3);
+    w.put(solo(r) && r.fighter >= 0 && r.ownFinds, 1);
+    w.put(0, 2);
     if (r.randomized) {
         w.put(randomizer::option_bits(r.options), 23);
         w.put(r.options.seed, 32);
@@ -178,7 +181,8 @@ bool unpack(const std::vector<u8>& data, Run& r) {
     const bool rate = in.get(1) != 0;
     r.rules = in.get(16);
     r.fighter = static_cast<int>(in.get(3)) - 1;
-    in.get(3);
+    r.ownFinds = in.get(1) != 0;
+    in.get(2);
     if (game > 5 || level > kCustom || (r.rules & ~challenge::kAllRules)) return false;
     r.game = game == 5 ? kAnyGame : game ? kNgPlus : kNewGame;
     r.enemies = game >= 1 && game <= 3 ? static_cast<int>(game) - 1 : -1;
@@ -307,6 +311,7 @@ void set_content(Run& r) {
     if (r.randomized) r.options = randomizer::active_options();
     r.rules = challenge::rules() | challenge::broken();
     r.fighter = solo(r) ? challenge::chosen_fighter() : -1;
+    r.ownFinds = r.fighter >= 0 && challenge::own_finds();
 }
 
 }  // namespace
@@ -373,7 +378,7 @@ std::string describe(const Run& r) {
         else if (rules[i] == ' ') rules.replace(i++, 1, ", ");
         else if (rules[i] == '=') rules.replace(i++, 1, ": ");
     }
-    add("rules: " + rules);
+    add("rules: " + rules + (r.ownFinds ? ", only this fighter's weapons are found" : ""));
     if (r.strength) {
         char b[128];
         const int level = level_of(r);
@@ -493,7 +498,7 @@ void debug_start() {
     if (!chosen()) return;
     const Choice c = choice(false);
     if (c.problem != Problem::kNone) return log_warn("run code: %s: %s", c.code.c_str(), problem_text(c.problem));
-    challenge::choose(c.run.rules, c.run.fighter);
+    challenge::choose(c.run.rules, c.run.fighter, c.run.ownFinds);
     accept(c.run);
 }
 
@@ -585,6 +590,7 @@ void test_codes() {
         if (r.randomized)
             while (!randomizer::options_of(below(1u << 23) & below(1u << 23), 1 + below(0x7FFFFFFFu) * 2, r.options)) {}
         if (solo(r)) r.fighter = static_cast<int>(below(challenge::kFighters + 1)) - 1;
+        r.ownFinds = r.fighter >= 0 && below(2);
         r.game = static_cast<int>(below(3));
         if (r.game == kNgPlus) r.enemies = static_cast<int>(below(ngplus_enemies::kModes + 1)) - 1;
         r.strength = below(4) != 0;
@@ -600,7 +606,7 @@ void test_codes() {
     };
     const auto same = [](const Run& a, const Run& b) {
         return a.randomized == b.randomized && a.options == b.options && a.rules == b.rules && a.fighter == b.fighter &&
-               a.game == b.game && a.enemies == b.enemies && a.strength == b.strength &&
+               a.ownFinds == b.ownFinds && a.game == b.game && a.enemies == b.enemies && a.strength == b.strength &&
                std::equal(a.percent, a.percent + kValues, b.percent) && a.encounterRate == b.encounterRate;
     };
     const size_t first = std::strlen(kPrefix);
@@ -658,6 +664,10 @@ void test_codes() {
         Run changed = r;
         changed.rules ^= 1u << challenge::kIronman;
         if (changed.randomized || changed.rules) expect(encode(changed) != code, "another rule, another code");
+        changed = r;
+        changed.ownFinds = !r.ownFinds;
+        if (r.fighter >= 0) expect(encode(changed) != code && plain(encode(changed)).size() == bare.size(), "other finds, another code");
+        else expect(encode(changed) == code, "no choice of finds without a fighter");
     }
     expect(passed == 0, "typing mistakes (" + std::to_string(passed) + " pass)");
     // what a later version may add: the next rules, options, values, layout bits, blocks and the next layout
@@ -688,6 +698,12 @@ void test_codes() {
     refused(raw(0, 0, 1, 0, 1, 3, 0).out, "fighter without Solo battles");
     refused(raw(0, 0, 1, 0, 0, 0, 0).out, "code of no run");
     for (u32 b = 1; b < 8; b <<= 1) refused(raw(0, 0, 1, 0, 1, 0, b).out, "layout bit");
+    // (the highest of the three is known with a fighter: only his weapons are found)
+    constexpr u32 kSolo = 1u << challenge::kSoloBattles;
+    for (u32 b = 1; b < 4; b <<= 1) refused(raw(0, 0, 1, 0, kSolo, 7, b).out, "layout bit behind a fighter");
+    refused(raw(0, 0, 1, 0, kSolo, 0, 4).out, "finds without a fighter");
+    expect(decode(text_of(raw(0, 0, 1, 0, kSolo, 7, 4).out), back) == Problem::kNone && back.ownFinds && back.fighter == 6,
+           "the bit of the fighter's finds");
     {
         Writer w = raw(0, 0, 1, 0, 1, 0, 0);
         w.put(1, 5);
@@ -741,8 +757,11 @@ void test_codes() {
     std::copy(hard.percent, hard.percent + kValues, fixed.percent);
     fixed.encounterRate = 50;
     const std::string fullCode = encode(fixed);
+    fixed.ownFinds = true;
+    const std::string ownCode = encode(fixed);
     expect(soloCode == "MMXCMRUN1-080M0-GCCG", "the code of a Solo battles run: " + soloCode);
     expect(fullCode == "MMXCMRUN1-MW0M0-G000D-W000C-1S682-AJ", "the code of a full run: " + fullCode);
+    expect(ownCode == "MMXCMRUN1-MW0M0-M000D-W000C-1S68N-T2", "the code of a full run with the fighter's finds: " + ownCode);
     expect(is_run_code("MMXCMRUNI -080M0-GCCG") && decode("MMXCMRUNI -080M0-GCCG", back) == Problem::kNone &&
                encode(back) == soloCode,
            "a code as the game's font shows it");

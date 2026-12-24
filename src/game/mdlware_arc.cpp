@@ -6,6 +6,7 @@
 
 #include "common/log.h"
 #include "platform/randomizer.h"
+#include "platform/solo_finds.h"
 #include "game/sound.h"
 
 
@@ -228,6 +229,7 @@ void set_arc() {
                 }
             }
             randomizer::battle_data_loaded();  // port: a randomized game's enemy drops
+            solo_finds::battle_data_loaded();  // port: ... and a Solo battles run's finds
             break;
         }
         case 0x15: {  // minimap geometry groups
