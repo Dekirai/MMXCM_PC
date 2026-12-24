@@ -1371,7 +1371,9 @@ between `check_move` can take the move back: when the item is more than a
 third of the page outside the view, or when the focus would leave a page
 that has more to show, the page scrolls by a third instead. A held D-pad
 moves the page no faster than a stick. An item that scrolled out of view
-loses the focus, and the next press starts with one in view. The spoiler log
+loses the focus, and the next press starts with one in view; an item a press
+has just reached outside the view keeps it, as ImGui scrolls to it only in the
+frame that follows (`let_go_of_hidden_focus`). The spoiler log
 (`menu_scroll::text_box`) is ImGui's read-only text field with wrapped
 lines, so marking and copying with the mouse stay ImGui's; while it has the
 controller's focus it owns the D-pad and B (`SetKeyOwner`), but only while the

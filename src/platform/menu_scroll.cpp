@@ -22,6 +22,7 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -258,9 +259,11 @@ void check_move() {
 // The focused item is no longer in view because of the controller's scrolling: nothing has the focus.
 void let_go_of_hidden_focus() {
     if (!g_scrolled) return;
-    g_scrolled = false;
     ImGuiContext& g = *ImGui::GetCurrentContext();
     const ImGuiWindow* w = g.NavWindow;
+    // (a press just reached an item outside the view, and ImGui scrolls to it in this frame: the next one tells)
+    if (w && w->ScrollTarget.y != FLT_MAX) return;
+    g_scrolled = false;
     if (!w || !w->WasActive || !scrollable(w) || !g.NavId || g.ActiveId || g.NavLayer != ImGuiNavLayer_Main) return;
     if (!w->InnerRect.Overlaps(ImGui::WindowRectRelToAbs(const_cast<ImGuiWindow*>(w), w->NavRectRel[0]))) g.NavId = 0;
 }
