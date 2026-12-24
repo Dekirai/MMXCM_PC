@@ -1547,8 +1547,10 @@ void test_shop() {
         const s32 id = mem<s32>(kShopTables[k] + 64u * row + 4u * s);
         const auto p = std::find_if(g_prices.begin(), g_prices.end(),
                                     [&](const auto& x) { return x.category == kShopCategory[k] && x.id == id; });
-        stock += (s ? ", " : "") + item_name(kShopCategory[k] << 16 | id) + " " +
-                 std::to_string(p == g_prices.end() ? 0u : static_cast<u32>(mem<u32>(p->addr)));
+        u32 price = p == g_prices.end() ? 0u : static_cast<u32>(mem<u32>(p->addr));
+        if (p == g_prices.end() && k == 1)  // (a weapon without a price of its own: solo_shop.h gives it one)
+            price = mem<u32>(kWeaponTable + kWeaponSize * static_cast<u32>(id) + 12);
+        stock += (s ? ", " : "") + item_name(kShopCategory[k] << 16 | id) + " " + std::to_string(price);
     }
     // make_shop's kind (shop task +63): 0 items, 1 the weapon shop (weapons, its second list the sub
     // weapons), 2 Force Metals, 3 the combined shop with trade-in

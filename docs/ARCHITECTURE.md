@@ -2587,7 +2587,7 @@ level 1 at least 350 with an elemental buster; Redips (armor 146, shield 133,
 51,500 life energy) takes 910 from Zero. Spider and Cinnamon do
 nothing to him with any main weapon at their first level except with a
 critical hit (it adds 10 x power / 3 x the enemy's factor for the kind of
-attack, which no armor lowers either: 380 for Spider with the Ace of Clubs),
+attack, which no armor lowers either: 240 for Spider with the Ace of Clubs),
 hence the README's warning about Solo battles. Not played to the end.
 
 Selection: `challenge_select` (`HostConfig::challengeSelect`, on by
@@ -2818,9 +2818,10 @@ screen's own line in the three languages, level and EXP stay; switched off on
 the page together with a chosen Solo fighter, whose shop had the original
 stock right after. The windows of New Game and New Game+ and every row of the
 page in the three languages (no text needs more room than it has). Shops:
-Spider in chapters 2, 6 and 10 (list, price, power and description on the Buy
-page; the Ace of Clubs bought for 11,000, and traded in for his King of Clubs
-at 10,300; the same after a save and a load), first of the party and no rule:
+the rows of all seven characters read from the running game; Spider in
+chapters 6 to 10 (list, price, power and description on the trade-in page in
+the three languages; the Joker bought for 11,000, and traded in for his King
+of Clubs at 10,300; the same after a save and a load), first of the party and no rule:
 the original stock; a randomized save: the additions behind the shuffled
 stock with prices in proportion, the original places back once the rule is
 off, `--randomizer-tables` of two codes byte for byte as with v0.4.0. The
@@ -4022,11 +4023,11 @@ memory.
     | 3 | Z Saber+ 10 (1.19), Thunder Saber 35 (1.53) | - | Crash Hammer 30 (1.21) | Beam Dagger, Beam Blade 24 (1.38) | Metal Boxer (1.17) | Machine Bullets (1.19), Noise Cancellor 45 |
     | 4 | Z Saber+ (1.18), Ice Saber 36 (1.27) | - | Crash Hammer (1.20) | Beam Blade (1.37) | Metal Boxer (1.17) | Machine Bullets (1.17), Noise Cancellor |
     | 5 | Z Saber++ 24 (1.47) | - | - | - | - | Axl Bullets 2 36 (1.30) |
-    | 6 | - | Ace of Spades 25 -> 39 (1.38) | - | - | - | - |
-    | 7 | - | Ace of Hearts 23 -> 45 (1.40) | - | - | - | - |
-    | 8 | - | Ace of Diamonds 21 -> 55 (1.51) | - | - | - | - |
-    | 9 | - | Joker 21 -> 70 (1.56) | - | - | - | - |
-    | 10 | - | Ace of Clubs 29 -> 75 (1.69) | - | - | - | - |
+    | 6 | - | Ace of Clubs 29 -> 33 (1.29; with its critical hits 1.48) | - | - | - | - |
+    | 7 | - | Ace of Spades 25 -> 50 (1.47) | - | - | - | - |
+    | 8 | - | Ace of Hearts 23 -> 60 (1.57) | - | - | - | - |
+    | 9 | - | Ace of Diamonds 21 -> 75 (1.61) | - | - | - | - |
+    | 10 | - | Joker 21 -> 90 (1.85) | - | - | - | - |
 
     In brackets the best one's normal attack compared with the character's
     starting weapon, against the chapter's random enemies at about its level
@@ -4035,22 +4036,33 @@ memory.
     Buster), 1.20 / 1.81 (Ice Buster), 1.35, 1.9 to 2.0 (elemental), 1.36,
     1.47, 1.52 and 2.5 (elemental): the higher numbers are the elemental
     part, which resistant enemies take away. Spider has no elemental card;
-    his Clubs hit twice and his Spades spread at 75 % Weapon Energy or more,
-    the Joker does either at random, which the table leaves out. Spider's own
-    cards end with King of Clubs (28) in chapter 6; the four Aces (two in
-    boxes of chapter 6, one dropped, one stolen) and the Joker (nowhere in
-    the original) have 21 to 29. Their power in the run is close to that of
-    X's weapon of the same chapter (39, 43, 53, 72, 83), so that they are
-    worth their price; the Ace of Clubs comes last and with 75, because its
+    at 75 % Weapon Energy or more his Clubs hit twice, his Spades hit every
+    enemy, Hearts and Diamonds raise the EXP and the zenny of a final blow,
+    and the Joker does one of the four at random at any energy (skills 31 to
+    35 -> 36 to 39 in `btl_core.cpp`), which the table leaves out. Spider's
+    own cards end with King of Clubs (28) in chapter 6; the four Aces and the
+    Joker have 21 to 29. Their power in the run makes up for his lower status
+    power beside X's weapon of the same chapter (39, 43, 53, 72, 83), so that
+    a hit does about what one of X does and each card more than the one
+    before. The order is that of the game's own sources: Mega Mantor (110) of
+    chapters 5 to 7 drops the Ace of Clubs (chance 10, about one of these
+    enemies in five battles of chapter 5), the Aces of Spades and Hearts lie
+    in boxes of chapter 6, Silver Mettaur (109, chapter 6) can be robbed of
+    the Ace of Diamonds, and the Joker is nowhere. So the card that comes
+    early for many is the weakest: the Ace of Clubs has only 33, as its
     critical bonus of 30 (`b_critical_check`: about that many percent; a
     critical hit adds a third of the power, past armor and shield) and its
-    double hit come on top. No
-    enemy carries one of them, and every page reads the table, texts
-    included. Prices are those of X's weapons in the chapter
-    (500, 900, 1300, 3000, 4300 ... 11000); a weapon of a later chapter at
-    its own price would cost more than the random battles bring in before
-    it. Sub weapons and Force Metals have no gap: every character can use
-    all of them from the first shop on.
+    double hit come on top; the King of Clubs, on sale in chapter 5, hits
+    twice as well. Against a single enemy at 75 % or more the Clubs therefore
+    stay ahead of the later cards, as in the original. No enemy carries one
+    of these cards, and every page reads the table, texts included. Prices
+    are those of X's weapons in the chapter (500, 900, 1300, 3000, 4300 ...
+    11000); a weapon of a later chapter at its own price would cost more than
+    the random battles bring in before it. A weapon sold earlier is still in
+    its own chapter's row, which then has nothing new for the character (Zero
+    in 6, Massimo in 5, Marino in 6 and 7, Cinnamon in 3 to 5, Axl in 4 and
+    7). Sub weapons and Force Metals have no gap: every character can use all
+    of them from the first shop on.
 
     Measured in the port (normal attacks by auto battle against the chapter's
     boss, a new game with that fighter raised to the chapter's level, starting
@@ -4059,11 +4071,23 @@ memory.
     Cinnamon 301 -> 540, Axl 440 -> 562, Massimo 286 -> 195 (Shock Lance; this
     boss resists it); chapter 3 X 219 -> 260, Zero 404 -> 472, Massimo 311 ->
     412, Marino 324 -> 506, Cinnamon 284 -> 564, Axl 410 -> 532; chapter 5 X
-    425 -> 577, Zero 824 -> 1194, Axl 212 -> 276; chapter 6 X 370 -> 614,
-    Spider 320 -> 547; chapter 8 X 656 -> 1017, Spider 589 -> 950; chapter 9
-    Spider 646 -> 1086; chapter 10 (four seeds) X 640..784 -> 1166..1426, both
-    times 1.82, Spider 554..678 -> 1008..1233, also 1.82, and 1921 a hit when
-    critical.
+    425 -> 577, Zero 824 -> 1194, Axl 212 -> 276. Spider's cards, the same way
+    against random enemies of the chapter (one hit with two seeds, in chapter
+    10 two attacks of one; the second number of a pair is the chapter's shop
+    weapon):
+
+    | chapter, enemy | X | Spider | the Clubs, each of two hits |
+    | --- | --- | --- | --- |
+    | 5 Mega Mantor | 106 -> 146, 114 -> 157 | 94, 101 | King 126, 136; Ace (dropped) 136, critical 239 |
+    | 6 Mega Mantor | 148 -> 204, 159 -> 220 (Thunder); 309, 333 (Ice) | 136, 146 | King 168, 181; Ace 178, critical 302 |
+    | 7 D-Rex | 295 -> 483, 321 -> 469 | 262 -> 399, 286 -> 435 | King 320, 349; Ace 338, 368 |
+    | 8 Preon Pressure | 640 -> 950, 698 -> 1035 | 583 -> 928, 636 -> 1012 | King 698, 761; Ace 734, 800 |
+    | 9 Preon S Face | 748 -> 1195, 816 -> 1302 | 640 -> 1094, 698 -> 1192 | King 756, 824; Ace 792, 863 |
+    | 10 B Blader | 698 -> 1224, 943 -> 1468 | 612 -> 1173, 856 -> 1418 | King 727, 972; Ace 763, 1008 |
+
+    The cards found early, in chapter 6 against Mega Mantor: Ace of Spades
+    212 and 228, of Hearts 232 and 250, of Diamonds 262 and 282, so between
+    X's Thunder and his Ice Buster MKII.
 - `spider_stays`: `s_result` still takes Spider out after chapter 6
   (`pl_del(2)`). `frame()` (between two game frames) compares the option with
   the list: in a story game (`game_state::story_game`: `gamemain` started by

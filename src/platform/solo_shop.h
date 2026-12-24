@@ -12,7 +12,9 @@
 //   enemies that do not resist it.
 // - Spider's four Aces and the Joker, which no shop sells and which are hardly stronger than his Kings,
 //   are his weapons of chapters 6 to 10, one per chapter, with about the power X's weapons have there
-//   (docs/ARCHITECTURE.md has the numbers). Every page reads the weapon table, so they all show it.
+//   (docs/ARCHITECTURE.md has the numbers), in the order in which the game itself gives them away: one
+//   that a box, a drop or a theft brings earlier is no stronger than X's weapon of that chapter, or
+//   hardly. Every page reads the weapon table, so they all show the raised power.
 //
 // The rows change while the rule is on; switched off, the shops hold the original stock. The power and
 // the prices stay for the rest of the run (challenge::chosen_fighter), so a weapon bought before stays

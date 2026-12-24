@@ -438,9 +438,10 @@ what the randomizer does with this new game (off, or its preset and code):
   the field and in the cut scenes the original characters walk and talk as
   always. Weapon shops have something for the character from the first one
   on (in the original only once the story has brought them): some weapons
-  are on sale earlier and cheaper, and Spider finds one of the four Aces or
-  the Joker in each of the chapters 6 to 10, about as powerful as Mega Man
-  X's weapons there. These powers and prices belong to this run only.
+  are on sale earlier and cheaper (so a later chapter may have nothing new
+  for the character), and Spider finds one of the four Aces or the Joker in
+  each of the chapters 6 to 10, about as powerful as Mega Man X's weapons
+  there. These powers and prices belong to this run only.
   Version 0.3.0 does not know the choice: there the first
   of the party fights, and once it saves a challenge run the choice is lost
   in all saves of the folder.

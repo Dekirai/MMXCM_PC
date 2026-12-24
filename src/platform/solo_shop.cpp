@@ -33,11 +33,11 @@ constexpr Sold kSold[] = {
     {kZero, 5, 58},      // Z Saber++
     {kSpider, 2, 75},    // Jack of Spades
     {kSpider, 2, 78},    // Jack of Hearts
-    {kSpider, 6, 87},    // Ace of Spades
-    {kSpider, 7, 90},    // Ace of Hearts
-    {kSpider, 8, 89},    // Ace of Diamonds
-    {kSpider, 9, 91},    // Joker
-    {kSpider, 10, 88},   // Ace of Clubs (last: it hits twice at 75 % Weapon Energy and is often critical)
+    {kSpider, 6, 88},    // Ace of Clubs (an enemy of chapters 5 to 7 drops it, so it is the first)
+    {kSpider, 7, 87},    // Ace of Spades (in a box of chapter 6)
+    {kSpider, 8, 90},    // Ace of Hearts (in a box of chapter 6)
+    {kSpider, 9, 89},    // Ace of Diamonds (can be stolen from an enemy of chapter 6)
+    {kSpider, 10, 91},   // Joker (nowhere else)
     {kMassimo, 2, 101},  // Protect Lance
     {kMassimo, 2, 103},  // Shock Lance
     {kMassimo, 3, 102},  // Crash Hammer
@@ -59,6 +59,7 @@ constexpr Sold kSold[] = {
 };
 
 // A weapon's price and power in the run, with the game's own values (a randomized game: in proportion).
+// The Ace of Clubs is often critical, which makes up for its lower power.
 struct Value {
     s8 fighter;
     s16 weapon;
@@ -68,8 +69,8 @@ struct Value {
 constexpr Value kValues[] = {
     {kZero, 52, 4600, 500, 34, 34},     {kZero, 51, 0, 900, 10, 10},         {kZero, 54, 4600, 900, 35, 35},
     {kZero, 53, 4600, 1300, 36, 36},    {kZero, 58, 8200, 3000, 24, 24},     {kSpider, 75, 700, 500, 15, 15},
-    {kSpider, 78, 700, 500, 13, 13},    {kSpider, 87, 3600, 4300, 25, 39},   {kSpider, 90, 3600, 5600, 23, 45},
-    {kSpider, 89, 3600, 7500, 21, 55},  {kSpider, 91, 4900, 8800, 21, 70},   {kSpider, 88, 3600, 11000, 29, 75},
+    {kSpider, 78, 700, 500, 13, 13},    {kSpider, 88, 3600, 4300, 29, 33},   {kSpider, 87, 3600, 5600, 25, 50},
+    {kSpider, 90, 3600, 7500, 23, 60},  {kSpider, 89, 3600, 8800, 21, 75},   {kSpider, 91, 4900, 11000, 21, 90},
     {kMassimo, 101, 2000, 500, 19, 19}, {kMassimo, 103, 2600, 500, 20, 20},  {kMassimo, 102, 3500, 900, 30, 30},
     {kMarino, 133, 6000, 500, 42, 42},  {kMarino, 132, 4900, 1200, 24, 24},  {kCinnamon, 157, 3100, 500, 20, 20},
     {kAxl, 178, 5500, 500, 28, 28},     {kAxl, 186, 4300, 500, 40, 40},      {kAxl, 179, 5200, 900, 45, 45},

@@ -1747,18 +1747,22 @@ minute of the new game and fights every battle of the playthrough alone:
   the story has brought them (Spider from chapter 3, Massimo 4, Marino and
   Cinnamon 5, Zero and Axl 6) and nothing new for Spider after chapter 6. In
   this run some of those weapons are on sale earlier, for about what Mega
-  Man X's cost there. In chapters 6 to 10 Spider finds the Ace of Spades,
-  the Ace of Hearts, the Ace of Diamonds, the Joker and the Ace of Clubs,
-  which no shop sells in the original, one new card per chapter and about as
-  powerful as Mega Man X's weapons of that chapter (power 39, 45, 55, 70 and
-  75; the Ace of Clubs also hits twice at 75 % Weapon Energy or more and is
-  often critical, as in the original). The rest of the stock stays (only
-  chapter 10's list is full: there the Ace of Clubs takes the place of one
-  weapon that neither Spider nor Mega Man X can use). The changed powers and
-  prices belong to this run, also for a weapon out of a box, and every page
-  shows them; other games are not touched. With the randomizer the additions
-  come on top of the shuffled shops, and power and price change in proportion
-  to the randomized values.
+  Man X's cost there; the chapter they come from may then have nothing new for
+  the character. In chapters 6 to 10 Spider finds the Ace of Clubs, the Ace
+  of Spades, the Ace of Hearts, the Ace of Diamonds and the Joker, which no
+  shop sells in the original, one new card per chapter and about as powerful
+  as Mega Man X's weapons of that chapter (power 33, 50, 60, 75 and 90). What
+  the suits do stays: the Ace of Clubs has the lowest power, but it is often
+  critical and hits twice at 75 % Weapon Energy or more, so against a single
+  enemy it stays the strongest while that much energy is left. As in the
+  original the Aces can turn up earlier: the Ace of Clubs is dropped in
+  chapters 5 to 7, chapter 6 has two of the others in boxes and one to steal.
+  The rest of the stock stays (only chapter 10's list is full: there the
+  Joker takes the place of one weapon that neither Spider nor Mega Man X can
+  use). The changed powers and prices belong to this run, also for a weapon
+  out of a box or from an enemy, and every page shows them; other games are
+  not touched. With the randomizer the additions come on top of the shuffled
+  shops, and power and price change in proportion to the randomized values.
 - Clearing the game earns the badge of Solo battles, whoever fights, and
   beside it one for the character: seven in all. The Extras page
   Challenges shows the fighter's name. Switched off there, the fighters are
