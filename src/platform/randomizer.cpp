@@ -119,6 +119,7 @@
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
 #include "platform/settings.h"
+#include "platform/solo_shop.h"
 
 #include <imgui.h>
 
@@ -567,6 +568,7 @@ bool g_read = false;
 
 void read_originals() {
     g_read = true;
+    const bool solo = solo_shop::undo();  // (the game in play may have its additions in the tables)
     read_encounters();
     for (u32 stage = 0; stage < 12; ++stage)
         for (u32 area = 0; area < 32; ++area) {
@@ -623,6 +625,7 @@ void read_originals() {
     log_info("randomizer: %zu treasure boxes, %zu prices in main.dol, %zu random encounter groups of %zu encounters, "
              "%zu weapons, %zu numbers of sub weapons, %zu of Force Metals", g_boxes.size(), g_prices.size(), g_enc.size(),
              g_encAreas.size(), g_weapons.size(), g_subs.size(), g_metals.size());
+    if (solo) solo_shop::refresh();
 }
 
 // ---------------------------------------------------------------- the tables of a seed
@@ -1540,11 +1543,12 @@ void test_shop() {
     }
     const int k = c.testRandomizerShopKind, row = g_scenario - 2;
     std::string stock;
-    for (int s = 0; row >= 0 && row < kShopRows && s < g_shopCount[k][row]; ++s) {
+    for (int s = 0; row >= 0 && row < kShopRows && s < 16 && mem<s32>(kShopTables[k] + 64u * row + 4u * s) >= 0; ++s) {
         const s32 id = mem<s32>(kShopTables[k] + 64u * row + 4u * s);
+        const auto p = std::find_if(g_prices.begin(), g_prices.end(),
+                                    [&](const auto& x) { return x.category == kShopCategory[k] && x.id == id; });
         stock += (s ? ", " : "") + item_name(kShopCategory[k] << 16 | id) + " " +
-                 std::to_string(price_of(g_active ? g_tables : generate(Options{0, false, false, false, 0, false}),
-                                         kShopCategory[k], id));
+                 std::to_string(p == g_prices.end() ? 0u : static_cast<u32>(mem<u32>(p->addr)));
     }
     // make_shop's kind (shop task +63): 0 items, 1 the weapon shop (weapons, its second list the sub
     // weapons), 2 Force Metals, 3 the combined shop with trade-in
@@ -2427,6 +2431,7 @@ void frame() {
 }
 
 void new_game() {
+    solo_shop::undo();  // (challenge.cpp puts the new game's in, on top of these tables)
     if (!host_config().randomizer) {
         if (g_active || g_applied) log_info("randomizer: new game without randomizer: original tables");
         deactivate();
@@ -2451,11 +2456,13 @@ void new_game() {
 }
 
 void title() {
+    solo_shop::undo();
     if (g_active || g_applied) log_info("randomizer: title: original tables");
     deactivate();
 }
 
 void loaded(const u8* master) {
+    solo_shop::undo();
     if (!g_read) read_originals();
     if (bossrush::active()) {  // (the rush's way back to the title: the originals)
         if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
@@ -2545,6 +2552,7 @@ void names_loaded() {
 }
 
 bool boss_rush_started() {
+    solo_shop::undo();
     if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
     const bool metals = g_active && g_options.forceMetals != kValuesOff;
     deactivate();

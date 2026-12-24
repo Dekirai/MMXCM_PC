@@ -3916,6 +3916,71 @@ memory.
   - Switched off: the character stays an ordinary member until the story's
     own `pl_del`, so the list changes only where the story changes it and the
     levels and equipment earned stay in play.
+  - Weapon shops (`platform/solo_shop.cpp`): `refresh()` puts the run's
+    additions into the shop rows (`0x80317300`) and the weapon table
+    (`0x80345508`: price +12, flag 4 "not for sale" of +16, power +26),
+    `undo()` takes them out. The randomizer calls `undo` before it reads or
+    writes these tables (`new_game`, `title`, `loaded`,
+    `boss_rush_started`, `read_originals`), so its stock, its values and
+    every code stay as they are; `challenge.cpp` calls `refresh` right after
+    it (`new_game`, `loaded`) and when the rule is switched off. A row holds
+    16 ids with its end mark: the additions go behind the stock, an id that
+    is there already stays, and in a full row (chapter 10 has 15) the last
+    weapon neither the fighter nor X can use makes room. The rows follow
+    `solo_fighter()` (rule on), price and power `chosen_fighter()` (also
+    after the rule was switched off), so a weapon is never sold for more
+    than it cost and keeps the power it was bought with. Randomized prices
+    and powers scale them (`value * now / original`). The randomizer's
+    spoiler log lists its own stock, not the additions.
+
+    | chapter | Zero | Spider | Massimo | Marino | Cinnamon | Axl |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | 2 | Flame Saber 34 (1.58) | Jack of Spades 15 (1.09), Jack of Hearts 13 | Protect Lance 19, Shock Lance 20 (1.49) | Beam Dagger 42 (1.04) | Metal Boxer 20 (1.20) | Machine Bullets 28 (1.21), Mettaur Crash 40 |
+    | 3 | Z Saber+ 10 (1.19), Thunder Saber 35 (1.53) | - | Crash Hammer 30 (1.21) | Beam Dagger, Beam Blade 24 (1.38) | Metal Boxer (1.17) | Machine Bullets (1.19), Noise Cancellor 45 |
+    | 4 | Z Saber+ (1.18), Ice Saber 36 (1.27) | - | Crash Hammer (1.20) | Beam Blade (1.37) | Metal Boxer (1.17) | Machine Bullets (1.17), Noise Cancellor |
+    | 5 | Z Saber++ 24 (1.47) | - | - | - | - | Axl Bullets 2 36 (1.30) |
+    | 6 | - | Ace of Spades 25 -> 39 (1.38) | - | - | - | - |
+    | 7 | - | Ace of Hearts 23 -> 45 (1.40) | - | - | - | - |
+    | 8 | - | Ace of Diamonds 21 -> 55 (1.51) | - | - | - | - |
+    | 9 | - | Joker 21 -> 70 (1.56) | - | - | - | - |
+    | 10 | - | Ace of Clubs 29 -> 75 (1.69) | - | - | - | - |
+
+    In brackets the best one's normal attack compared with the character's
+    starting weapon, against the chapter's random enemies at about its level
+    (5, 8, 12 ... 35; the damage formula above). Mega Man X's weapons there:
+    1.06 and 1.67 (Fire Buster) in chapter 2, then 1.24 / 2.17 (Thunder
+    Buster), 1.20 / 1.81 (Ice Buster), 1.35, 1.9 to 2.0 (elemental), 1.36,
+    1.47, 1.52 and 2.5 (elemental): the higher numbers are the elemental
+    part, which resistant enemies take away. Spider has no elemental card;
+    his Clubs hit twice and his Spades spread at 75 % Weapon Energy or more,
+    the Joker does either at random, which the table leaves out. Spider's own
+    cards end with King of Clubs (28) in chapter 6; the four Aces (two in
+    boxes of chapter 6, one dropped, one stolen) and the Joker (nowhere in
+    the original) have 21 to 29. Their power in the run is close to that of
+    X's weapon of the same chapter (39, 43, 53, 72, 83), so that they are
+    worth their price; the Ace of Clubs comes last and with 75, because its
+    critical bonus of 30 (`b_critical_check`: about that many percent; a
+    critical hit adds a third of the power, past armor and shield) and its
+    double hit come on top. No
+    enemy carries one of them, and every page reads the table, texts
+    included. Prices are those of X's weapons in the chapter
+    (500, 900, 1300, 3000, 4300 ... 11000); a weapon of a later chapter at
+    its own price would cost more than the random battles bring in before
+    it. Sub weapons and Force Metals have no gap: every character can use
+    all of them from the first shop on.
+
+    Measured in the port (normal attacks by auto battle against the chapter's
+    boss, a new game with that fighter raised to the chapter's level, starting
+    weapon -> shop weapon, the same seed for both): chapter 2 X 219 -> 391
+    (Fire Buster), Zero 266 -> 568, Spider 202 -> 227, Marino 324 -> 346,
+    Cinnamon 301 -> 540, Axl 440 -> 562, Massimo 286 -> 195 (Shock Lance; this
+    boss resists it); chapter 3 X 219 -> 260, Zero 404 -> 472, Massimo 311 ->
+    412, Marino 324 -> 506, Cinnamon 284 -> 564, Axl 410 -> 532; chapter 5 X
+    425 -> 577, Zero 824 -> 1194, Axl 212 -> 276; chapter 6 X 370 -> 614,
+    Spider 320 -> 547; chapter 8 X 656 -> 1017, Spider 589 -> 950; chapter 9
+    Spider 646 -> 1086; chapter 10 (four seeds) X 640..784 -> 1166..1426, both
+    times 1.82, Spider 554..678 -> 1008..1233, also 1.82, and 1921 a hit when
+    critical.
 - `spider_stays`: `s_result` still takes Spider out after chapter 6
   (`pl_del(2)`). `frame()` (between two game frames) compares the option with
   the list: in a story game (`game_state::story_game`: `gamemain` started by

@@ -11,6 +11,7 @@
 #include "platform/difficulty.h"
 #include "platform/host.h"
 #include "platform/mini_json.h"
+#include "platform/solo_shop.h"
 
 #include <algorithm>
 #include <bit>
@@ -338,7 +339,10 @@ void switch_off(Rule r) {
     g_broken |= 1u << r;
     log_info("challenge: %s switched off for this run (rules now %s, switched off %s)", kNames[r], text(rules()).c_str(),
              text(g_broken).c_str());
-    if (r == kSoloBattles) log_info("challenge: battle_fighters=%d counts again from the next battle", host_config().battleFighters);
+    if (r == kSoloBattles) {
+        log_info("challenge: battle_fighters=%d counts again from the next battle", host_config().battleFighters);
+        solo_shop::refresh();  // (the original stock again)
+    }
     if (r == kNoRandomBattles) {
         g_ratePending = host_config().encounterRate < 100;
         log_info("challenge: encounter_rate=%d counts again", host_config().encounterRate);
@@ -358,6 +362,7 @@ void new_game() {
     g_chosenFighter = -1;
     g_ratePending = false;
     if (g_rules) log_info("challenge: a new game with the rules %s", text(g_rules, g_fighter).c_str());
+    solo_shop::refresh();  // (randomizer::new_game wrote its tables before)
 }
 
 void title() {
@@ -385,6 +390,7 @@ void loaded(const u8* master) {
         log_info("challenge: the loaded save (%016llX) has no record (test rules %s)",
                  static_cast<unsigned long long>(hash), text(test_rules()).c_str());
     }
+    solo_shop::refresh();  // (randomizer::loaded wrote its tables before)
 }
 
 void boss_rush_started() {

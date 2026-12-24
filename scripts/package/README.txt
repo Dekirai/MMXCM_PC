@@ -435,9 +435,12 @@ what the randomizer does with this new game (off, or its preset and code):
   before the story brings them and after it takes them away. In the three
   story battles with their own lineup Zero or Spider fights beside them. In
   the field and in the cut scenes the original characters walk and talk as
-  always. Shops sell weapons for a character only once the story has
-  brought them (Spider from chapter 3, Massimo 4, Marino and Cinnamon 5,
-  Zero and Axl 6). Version 0.3.0 does not know the choice: there the first
+  always. Weapon shops have something for the character from the first one
+  on (in the original only once the story has brought them): some weapons
+  are on sale earlier and cheaper, and Spider finds one of the four Aces or
+  the Joker in each of the chapters 6 to 10, about as powerful as Mega Man
+  X's weapons there. These powers and prices belong to this run only.
+  Version 0.3.0 does not know the choice: there the first
   of the party fights, and once it saves a challenge run the choice is lost
   in all saves of the folder.
 - No random battles: none starts while you walk; the story's battles do.

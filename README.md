@@ -1732,15 +1732,29 @@ minute of the new game and fights every battle of the playthrough alone:
 - In the three story battles with a lineup of their own Zero or Spider, whom
   the story puts there, fights beside your character, who takes the place of
   Mega Man X.
-- The fighter gets all the EXP, the rest of the party none. Shops sell
-  weapons for the character only once the story has brought them: from
-  chapter 3 for Spider, 4 for Massimo, 5 for Marino and Cinnamon, 6 for Zero
-  and Axl. Spider's last ones come in chapter 6, so his last chapters are
-  the hardest.
+- The fighter gets all the EXP, the rest of the party none.
+- Weapon shops have something for the character from the first one, in
+  chapter 2, on. In the original they sell weapons for a character only once
+  the story has brought them (Spider from chapter 3, Massimo 4, Marino and
+  Cinnamon 5, Zero and Axl 6) and nothing new for Spider after chapter 6. In
+  this run some of those weapons are on sale earlier, for about what Mega
+  Man X's cost there. In chapters 6 to 10 Spider finds the Ace of Spades,
+  the Ace of Hearts, the Ace of Diamonds, the Joker and the Ace of Clubs,
+  which no shop sells in the original, one new card per chapter and about as
+  powerful as Mega Man X's weapons of that chapter (power 39, 45, 55, 70 and
+  75; the Ace of Clubs also hits twice at 75 % Weapon Energy or more and is
+  often critical, as in the original). The rest of the stock stays (only
+  chapter 10's list is full: there the Ace of Clubs takes the place of one
+  weapon that neither Spider nor Mega Man X can use). The changed powers and
+  prices belong to this run, also for a weapon out of a box, and every page
+  shows them; other games are not touched. With the randomizer the additions
+  come on top of the shuffled shops, and power and price change in proportion
+  to the randomized values.
 - The badge is the one of Solo battles, whoever fights. The Extras page
   Challenges shows the fighter's name. Switched off there, the fighters are
-  the setting's again, and the character stays as an ordinary member of the
-  party, whom the story may take out later as in the original.
+  the setting's again and the shops hold the original stock (the weapons
+  keep this run's power and price), and the character stays as an ordinary
+  member of the party, whom the story may take out later as in the original.
 
 While the cursor of the battle menu is on an entry a rule greys, the band
 at the top says "Not allowed in this challenge run." (an entry the game
