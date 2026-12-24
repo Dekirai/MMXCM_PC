@@ -12,12 +12,12 @@ You need Windows 10 or 11, a graphics card with OpenGL 3.3, about 1.4 GB of free
 space and a disc image of your copy (`.iso`, `.gcm`, `.rvz`, `.wia`, `.gcz`,
 `.ciso` or NKit).
 
-1. Download the zip file of the
+1. Download the file ending in `win32.zip` from the
    [latest release](https://github.com/Dekirai/MMXCM_PC/releases/latest) and unzip
    it into a folder you can write to, for example `C:\Games\MMXCM_PC`.
 2. Start `MMXCM_PC.exe` and choose your disc image. It is unpacked once; after
    that the image is not needed any more.
-3. Play. **F1** opens the settings.
+3. Play. **F1** opens the settings, **Alt+F4** quits.
 
 ## What it offers
 
@@ -36,7 +36,7 @@ this comes on top, and you can leave out what you do not want:
 - Faster battles, texts and walking, fast-forward, auto battle
 - Life energy and weak points shown under the enemies
 - Treasure chests on the minimap, a checklist and the next objective
-- Equipment sets, Force Metal recipes and the time left of the dispatches
+- Equipment sets, Force Metal recipes and when dispatched units come back
 - Help for colour vision deficiencies, less flashing, more time for Action
   Triggers
 
@@ -53,7 +53,7 @@ this comes on top, and you can leave out what you do not want:
 **Controllers**
 - Xbox, PlayStation, Nintendo and GameCube controllers, with their own button
   images in the game
-- Everything can be rebound
+- Keys and buttons can be changed
 
 The [manual](docs/MANUAL.md) explains each of them.
 
@@ -72,7 +72,7 @@ The [manual](docs/MANUAL.md) explains each of them.
 
 | Key | |
 | --- | --- |
-| F1 | Settings (controller: Back; GameCube controller: hold Z, then Start) |
+| F1 | Settings (controller: Back, View or Share; GameCube controller: hold Z, then Start) |
 | F5 / F9 | Quick save / quick load |
 | F10 | Photo mode |
 | F11 | Fullscreen |
@@ -99,8 +99,9 @@ GameCube and Switch 2 Pro controllers may need a driver or a cable:
 Look at the [list of common problems](docs/MANUAL.md#if-something-goes-wrong)
 first. If that does not help, please
 [open an issue](https://github.com/Dekirai/MMXCM_PC/issues): say what you did, and
-add the file `mmxcm.log` from the game's folder. After a crash add
-`mmxcm_crash.log` and `mmxcm_crash.dmp` too.
+add the file `mmxcm.log` from the game's folder (`mmxcm.previous.log` if you have
+started the game again since). After a crash add `mmxcm_crash.log` and
+`mmxcm_crash.dmp` too.
 
 ## For developers
 

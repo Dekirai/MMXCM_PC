@@ -137,6 +137,7 @@ an automated one.
 | `--window-shot FILE` | write the window picture (picture options and overlay included) when the run ends |
 | `--window-shot-at F:FILE` | the window picture with the overlay after frame F (repeatable) |
 | `--dump-audio FILE.wav` | record the mixed sound output |
+| `--dump-ram N` | write the game's memory after frame N to `dumps/` (repeatable; for comparing runs) |
 | `--dump-movie-audio FILE.wav` | record the movies' sound as the output mixes it (with `movie_volume`) |
 | `--null-audio` | test switch: a hidden run gets SDL's silent `dummy` sound device, which takes the sound at about the real rate (for the sound statistics of `--battle-speed`) |
 | `--boot 1` / `--boot 4` | start in the debug stage select / debug battle menu |

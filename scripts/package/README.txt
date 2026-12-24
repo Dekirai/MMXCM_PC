@@ -15,7 +15,7 @@ Setup
 2. Start MMXCM_PC.exe and choose your disc image (.iso, .gcm, .rvz, .wia,
    .gcz, .ciso or NKit). It is unpacked once into the folder GameData (about
    1.4 GB). After that the image is not needed any more.
-3. Play. F1 opens the settings.
+3. Play. F1 opens the settings, Alt+F4 quits.
 
 If you already have an extracted copy, write its folder into settings.ini:
 path=D:\Games\MMXCM - Extracted
@@ -39,8 +39,8 @@ Controls
   Z               Z                        right shoulder
   D-pad           numpad 8 / 2 / 4 / 6     D-pad
 
-  F1              settings (controller: Back; GameCube controller: hold Z,
-                  then Start, for a second)
+  F1              settings (controller: Back, View or Share; GameCube
+                  controller: hold Z, then Start, for a second)
   F5 / F9         quick save / quick load
   F10             photo mode (controller: both stick clicks together)
   F11             fullscreen (or Alt+Enter)
@@ -50,7 +50,7 @@ Controls
 
 Everything but F1, Back, Z + Start and Alt+Enter can be changed in F1,
 Controls. Xbox, PlayStation, Nintendo and GameCube controllers are
-recognised by themselves, and the button images in the game follow the
+recognised automatically, and the button images in the game follow the
 controller or keyboard you use. GameCube adapters (also Mayflash in "Wii U"
 mode) need the WinUSB driver, installed with Zadig as for Dolphin.
 
@@ -89,8 +89,8 @@ Saves and other files
   music, textures   your own music and texture packs (see the manual)
   settings.ini      all settings, each with an explanation
 
-Give an older version of MMXCM_PC a folder and a copy of the saves of its
-own: it does not know everything newer saves hold.
+Do not open your saves with an older version of MMXCM_PC. It does not know
+everything they hold and can drop some of it: give it a copy.
 
 If something goes wrong
 -----------------------

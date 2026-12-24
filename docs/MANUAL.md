@@ -5,15 +5,20 @@ you just want to play, the [README](../README.md) is enough.
 
 There are two menus:
 
-- **The settings menu** opens with F1, or with the Back / View button of a
-  controller. It pauses the game and saves your changes when you close it.
+- **The settings menu** opens with F1, or with the Back button of a controller
+  (View on Xbox, Share or Create on PlayStation, Minus on Nintendo controllers).
+  It pauses the game and saves your changes when you close it.
 - **The field menu's Extras** is a book of pages inside the game's own menu (Y
   in the field, last entry; "Bonus" in French). L and R turn the pages.
 
 Buttons are called by their GameCube names here (A, B, X, Y, Z, L, R, Start);
 [Controls](#controls) says where they are on your device. All settings are
 stored in `settings.ini` next to `MMXCM_PC.exe`, where every line is explained.
-Out of the box the game plays like the original, only with a sharper picture.
+
+Out of the box the game plays like the original. What the port shows in addition
+(the entry Extras, the chest markers on the minimap, the next step of the story
+after loading, the Challenges window after New Game) can be switched off: see
+[Extras in the field menu](#extras-in-the-field-menu).
 
 ## Contents
 
@@ -29,7 +34,7 @@ Out of the box the game plays like the original, only with a sharper picture.
 - [Sound](#sound)
 - [Gameplay options](#gameplay-options): [speed](#speed),
   [enemy info](#enemy-info), [difficulty](#difficulty),
-  [party options](#party-options)
+  [party options](#party-options), [other options](#other-options)
 - [Extras in the field menu](#extras-in-the-field-menu)
 - [Auto battle](#auto-battle)
 - [Quick save, autosave and save slots](#quick-save-autosave-and-save-slots)
@@ -95,11 +100,12 @@ path=D:\Games\MMXCM - Extracted
 | Pause | Pause |
 
 Everything can be changed in F1, Controls, except F1, Back, Z + Start and
-Alt+Enter.
+Alt+Enter. To quit, close the window or press Alt+F4; the game does not ask, so
+save first.
 
 ### Controllers
 
-Recognised by themselves: Xbox 360 / One / Series, DualShock 4, DualSense,
+Recognised automatically: Xbox 360 / One / Series, DualShock 4, DualSense,
 Switch Pro, Switch 2 Pro (USB cable), Wii U Pro (Bluetooth) and GameCube
 controllers (official adapter, Mayflash adapter, Switch 2 GameCube controller).
 Most others work as well.
@@ -114,8 +120,8 @@ Most others work as well.
 - The Switch 2 Pro Controller and the GameCube adapters need `libusb-1.0.dll`
   next to `MMXCM_PC.exe` (it is in the download). The official adapter and
   Mayflash adapters in "Wii U" mode also need the WinUSB driver, installed with
-  Zadig as for Dolphin. Only one program can use an adapter at a time, so close
-  Dolphin while you play.
+  [Zadig](https://zadig.akeo.ie/) as for Dolphin. Only one program can use an
+  adapter at a time, so close Dolphin while you play.
 
 ### Changing the controls
 
@@ -175,7 +181,8 @@ F1, Esc, Back or B closes it. Rest the mouse on a row to read what it does.
 
 - **Display mode**: windowed, borderless or exclusive fullscreen. A change of the
   mode has to be confirmed within 15 seconds, or the old one comes back.
-- **VSync**: off, on or adaptive. It never changes the speed of the game.
+- **VSync**: off, on or adaptive. On a display below 60 Hz the game runs slower
+  with it.
 - **Internal resolution**: 1x (the original) to 8x. It is switched with Apply, or
   when the menu closes.
 - **Anti-aliasing (MSAA)**: smooths the edges of the 3D models. High internal
@@ -698,9 +705,10 @@ story wants.
 
 **What a cheat costs**: while one is on, and in a game where one was used,
 achievements do not unlock and their statistics do not count, the boss rush keeps
-no best times, and a challenge run earns no badges. A save made after a cheat
-keeps what it changed and stays marked. Save to another slot first, or keep a
-copy of the folder `save`.
+no best times, and a challenge run earns no badges. Achievements count again once
+every cheat is off and you load a save made without one, or start a new game. A
+save made after a cheat keeps what it changed and stays marked. Save to another
+slot first, or keep a copy of the folder `save`.
 
 The walking speed, the difficulty, the speed options and "Units return now" are
 no cheats.
@@ -781,7 +789,7 @@ where it stopped.
 
 | | Keyboard and mouse | Controller |
 | --- | --- | --- |
-| Move | W A S D, Q / E for up / down | Left stick, triggers for up / down |
+| Move | W A S D, Q / E for up / down | Left stick, left / right trigger for down / up |
 | Look | Arrow keys, or hold a mouse button and move | Right stick |
 | Roll | Z / C | Shoulder buttons |
 | Zoom | Mouse wheel, + / - | D-pad |
@@ -858,9 +866,10 @@ care:
 
 - **The game cannot write to its folder**: move the whole folder to a place you can
   write to, for example `C:\Games`, not to `Program Files`.
-- **The game data is not found, or the wrong game is reported**: only the PAL
-  release works (`GXRP08`). Empty the line `path=` in `settings.ini`, and the next
-  start asks for the disc image again.
+- **The disc image is refused**: only the PAL release of the GameCube version works
+  (game ID `GXRP08`).
+- **The game data is damaged or incomplete**: delete the folder `GameData`. The
+  next start asks for the disc image again.
 - **The picture stutters**: lower the internal resolution or the anti-aliasing,
   and switch frame interpolation off.
 - **A controller is not recognised**: see [Controllers](#controllers) for the

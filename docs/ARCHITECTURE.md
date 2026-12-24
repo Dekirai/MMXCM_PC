@@ -1415,8 +1415,9 @@ touches game memory, so the default runs are bit-identical.
   the random numbers it draws as they were; 0 skips the roll (no random
   battles). A walk of 12000 frames in stage 1 area 4 met 26 random battles at
   100 %, 13 at 50 % and 48 at 200 %. The forced encounter
-  (`check_encount(t, 1)`, the debug R of pad 2) and every scripted battle do not go through it. In the DOL's
-  tables both distances are always above 0 (4000..40000 and 2..8000).
+  (`check_encount(t, 1)`, the debug R of pad 2) and every scripted battle do
+  not go through it. In the DOL's tables both distances are always above 0
+  (4000..40000 and 2..8000).
 - Difficulty (`battle/btl_difficulty_manual.cpp`): `work/tools/fixups.py`
   inserts one call each into translated functions (its `HOOKS` list, which
   applies only where `btl_difficulty_manual.cpp` exists):
