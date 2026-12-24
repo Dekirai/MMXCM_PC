@@ -378,6 +378,8 @@ struct Battle {
     int battleId = -1;  // event battle (current table), -1 none
     bool cheated = false;  // cheat_blocks held during the battle: it counts for nothing
     bool easier = false;   // the fights were easier than the original ones: no flawless / fast feat
+    bool enemiesSeen = false;  // the enemies are set up ...
+    bool stronger = false;     // ... with a New Game+'s stronger enemies on (a later change counts from the next battle)
 };
 Battle g_battle;
 bool g_hadGamemain = false;
@@ -803,7 +805,7 @@ void battle_decide(u32 work, bool partyFell) {
     if (kBosses[boss].chapter && !b.easier) {
         if (!b.damaged) g_flawlessSeen = true;
         if (b.frames < 90.0 * kFrameRate) g_fastSeen = true;
-        if (boss == kLastBoss && ngplus_enemies::mode() != ngplus_enemies::kOff) g_stats.strongerFinal = true;
+        if (boss == kLastBoss && b.stronger) g_stats.strongerFinal = true;
     }
 }
 
@@ -839,6 +841,10 @@ void battle_frame(const Scan& k, bool count) {
     for (int i = 3; i < 7; ++i) {
         const bool present = unit_present(work, i);
         const bool alive = present && unit_le(work, i) > 0;
+        if (alive && !b.enemiesSeen) {
+            b.enemiesSeen = true;
+            b.stronger = ngplus_enemies::mode() != ngplus_enemies::kOff;
+        }
         if (b.enemyAlive[i] && present && !alive && b.counted) {
             g_stats.enemies += 1;
             g_dirty = true;

@@ -1693,8 +1693,10 @@ New Game+: `challenge::game_cleared` (the clear after the ending, before
 number (`ngplus::current_cycle()`: 2 for the first New Game+, 0 in a first
 game); the highest one is kept as `playthrough_best` (`ngplus_2`,
 `ngplus_5`). `new_game_plus_stronger_enemies` is set when event battle 105,
-the last enemy of the story, is won while `ngplus_enemies::mode()` is on and
-the fights are not easier than Normal (`ngplus_strong`). `level_150` uses the
+the last enemy of the story, is won, `ngplus_enemies::mode()` was on when its
+enemies were set up (`Battle::stronger`; a change during the battle counts
+from the next one) and the fights are not easier than Normal
+(`ngplus_strong`). `level_150` uses the
 highest level seen, `solo_seven` counts the characters' badges
 (`challenge::fighter_badges_earned`). v0.4.0 and older read and write only
 the ids and counters they know: they show their 58, and the first write
@@ -2833,8 +2835,11 @@ clear of the game in a second playthrough with Solo battles (Axl), Ironman and
 No EXP: the four badges and, as the other six characters were there,
 `solo_seven` and `ngplus_2`; in a fifth one `ngplus_5`; with a cheat nothing.
 Event battle 105 won in a New Game+: `ngplus_strong` only with stronger
-enemies on and not at Easy; a save with a level 150 unlocks `level_150`. Not
-played: a whole run with any of these.
+enemies on and not at Easy; switched on in the middle of that battle it does
+not unlock, switched off there it still does. No EXP switched off at EXP
+200 %: the page asks for 100 % in the three languages, the run is marked when
+the menu closes, and not with Difficulty set to Normal before. A save with a
+level 150 unlocks `level_150`. Not played: a whole run with any of these.
 
 ## Game tab: Mettaur dispatch timers
 

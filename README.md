@@ -1121,9 +1121,9 @@ temporary file, so it is never half written).
   generator; every open Force Metal slot of a party of three or more
   filled), play time, the boss rush, New Game+ (the second and the fifth
   playthrough finished, the last enemy of the story defeated with stronger
-  enemies on, a character at level 150), the Solo battles badges of all
-  seven characters, and a few hidden ones. The Force Metal
-  ones read the save's own records (the game's Data library), so a save
+  enemies on when that battle began, a character at level 150), the Solo
+  battles badges of all seven characters, and a few hidden ones. The Force
+  Metal ones read the save's own records (the game's Data library), so a save
   that already has them counts at once. The bosses' names come from
   the game's own enemy names at run time; a locked boss achievement only
   names the boss's chapter, so the list tells nothing of the story ahead.
