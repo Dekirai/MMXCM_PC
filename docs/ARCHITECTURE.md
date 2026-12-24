@@ -3922,7 +3922,8 @@ generator (`subwin_fmg_menu`) tells and no more. Each frame `fm_update`
 asks the game's own checks for ids 1..92: `sw_recipe_cheak(work, id,
 &closed, 0)` (closed: flag 1249 + id off, set by `recipe_open` and the
 story; the count of conditions not met: closed, Cinnamon (status id 5)
-in the party with the recipe's level, each ingredient in stock, the
+in the party with the recipe's level (in a run with a chosen fighter the
+fighter's level, `party_recipe_level`), each ingredient in stock, the
 energy at `0x804A2C98`, fewer than 9 of the Force Metal carried; 0 = it
 can be made now), the Data library's bits 500 + id (obtained) and 999 +
 id (made: `subwin_fmg_menu` step 11 sets bit 1000 + cursor), and
@@ -3945,7 +3946,8 @@ game's "{B}: Back"). The right half (from x 330, values right-aligned at
 energy, level, then {kind 0 item / 1 weapon / 2 Force Metal / 3 sub
 weapon, id, count}) gives the generator's own labels `subgamen` 87
 (required level, grey unless Cinnamon is in the party at that level;
-the game greys by the level at `0x804A30CC` only), 88 (energy used, grey
+the game greys by the level at `0x804A30CC` only; again the fighter's in
+such a run), 88 (energy used, grey
 above the stock), our energy in stock, refined before or never (and
 "Ready" when it can be made now), and up to four ingredients by their
 dictionary (`namitem` 3, `nambuki` 4, `namforce` 5, `namsubw` 11) with
@@ -4632,7 +4634,8 @@ memory.
     | --- | --- |
     | field menu: `subwin_*_menu`, `disp_basic_status`, `sw_equip*`, `cockpit`, item and sub tank targets | the fighter |
     | sort window of the weapon page (`sw_sort_control`, `sw_sortwin_move`): names in the order of the ids 0 to n - 1, n counted from the story's flags when the field menu opens (`make_cockpit`) | the fighter (`party_sort_names`, `party_sort_member`), and all of them as soon as the rule is switched off |
-    | Force Metal Generator (`recipe_open`, `sw_recipe_cheak`): Cinnamon's level, the members' EXP for a recipe | the whole party (`WholeParty`) |
+    | Force Metal Generator (`recipe_open`, `sw_recipe_cheak`): Cinnamon there, the members' EXP for a recipe | the whole party (`WholeParty`) |
+    | the level a recipe asks for (`sw_recipe_cheak`, its colour in `subwin_fmg_menu`, the recipes page) | the fighter's (`party_recipe_level`); Cinnamon, aside, stays at level 1, and 73 of the 77 recipes ask for more |
     | shops: who can use it, the change of the values, trade-in (`shop.cpp`) | the fighter; for another one's weapon no portrait |
     | `check_encount` -> `b_get_range`: Force Metals 81 and 82, `subwin_config_menu`: 79 | the fighter's (the others wear none) |
     | `b_pl_recover_bed` (rest, chapter end) | the fighter |

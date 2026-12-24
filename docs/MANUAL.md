@@ -755,8 +755,8 @@ character is in the party from the first minute and plays the whole game alone.
   end of that battle, nobody does.
 - Switch the rule off and everybody the story has brought so far is in the party
   at once. Give them sub weapons and Force Metals from your stock again.
-- The Force Metal Generator goes by Cinnamon's level as ever. Outside the party
-  she gets no EXP, so most of its recipes need her as your fighter.
+- The Force Metal Generator goes by your fighter's level instead of Cinnamon's,
+  who gets no EXP outside the party.
 - The weapon shops sell something for the character from chapter 2 on, and Spider
   finds new cards in chapters 6 to 10.
 - Each of the seven has a badge.
