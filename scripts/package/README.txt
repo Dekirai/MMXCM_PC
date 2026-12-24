@@ -389,10 +389,14 @@ sub weapons and Force Metals: of similar strength (as many as originally, so
 X, Zero, Cinnamon and Axl have no Force Metals), or anything they can equip
 (the start can then be far easier or harder). The original starting
 weapon, and the original Force Metals found nowhere else, are in the stock;
-equipment carried into a New Game+ stays. Version 0.3.0 continues a game
-with one of these new options (similar strength, box colours, starting
-equipment) as the original game, and a save made there is no longer
-randomized. The randomizer applies to the
+equipment carried into a New Game+ stays. "Enemy weaknesses" (part of no
+preset) changes what the enemies take from fire, water and thunder: every
+enemy keeps its values but on other elements, or enemies of similar level
+swap them as well. The colour of an enemy is no hint any more; the Analyzer,
+the enemy information in battles and the lexicon show the new values. Version
+0.4.0 continues a game with other enemy weaknesses, and 0.3.0 one with similar
+strength, box colours or starting equipment, as the original game, and a save
+made there is no longer randomized. The randomizer applies to the
 NEXT new game (New Game or New Game+ from the title), from a seed (empty: a
 new one every game) or a shared code such as MMXCMR1-0000D-W000C-1SK (Copy
 / Paste in the section). A randomized game stays randomized in its saves;
