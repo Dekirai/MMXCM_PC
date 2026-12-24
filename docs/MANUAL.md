@@ -573,6 +573,10 @@ Story bosses (experimental):
 - Most fights are about as hard as the original one, but some take twice as long
   or hurt two to three times as much. Bosses who are far too hard for a place do
   not come up there.
+- The original fights against Spider in chapter 2 and the first one against
+  Shadow in chapter 6 give no EXP and no zenny. Another boss in their place does:
+  500 EXP and 400 zenny in chapter 2, 10,000 of each in chapter 6. This also goes
+  for games you started with version 0.5.0.
 - Some bosses absorb an element. If a fight goes nowhere, change your weapons.
 - Axl still learns the forms of Mach Jentra and Incentas, even if you beat them
   before he joins.

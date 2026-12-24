@@ -2536,7 +2536,7 @@ The record of an event battle (`records_of`, `check_records`):
 | +16 s8, +17 s8 | number of enemies, the boss's slot | boss |
 | +18 s16 | flags: 1 no escape, 2 no Final Strike (74, 104) | place |
 | +20, +28, +36: 4 x s16 each | the enemies; held at 1 life energy until the last blow is shown; the enemies to load (helpers, the second form) | boss |
-| +48 3 x s8 | lineup (Zero and X at 2, Spider and X at 10, Zero at 73) | place |
+| +48 3 x s8 | lineup (Zero and X at 2, Spider and X at 10, Zero first at 73; the party fills the rest) | place |
 | +52 s8 | how many events are looked at (Epsilon 1: his second form switches the victory on) | boss |
 | +54 s16 | first camera | place |
 | +64, +92: 28 bytes each | event 0, the party fell, and event 1, the victory: {who, what, value, 0, action, next `g_gameMode`, next `g_gameMode2`} | place, but the victory's action |
@@ -2544,8 +2544,15 @@ The record of an event battle (`records_of`, `check_records`):
 - The victory's action is how the boss leaves (`b_boss_out_task`: 4 his exits 0
   and 2, 5 exit 1, 1 at once and without results). Wild Jango, Silver Horn and
   Mad Nautilus have no exit 1 and the game crashes or hangs with another one's
-  action, so it is the boss's own (1 becomes 5). A place with action 1 (3 and 74)
-  keeps it: there the story goes on without results.
+  action, so it is the boss's own (1 becomes 5).
+- Two places have action 1 in the original, 3 (Spider) and 74 (Shadow's first
+  fight): no results screen, 0 EXP and zenny. Up to 0.5.0 another boss kept it and
+  paid nothing either. Now he leaves by his own exit and the normal results follow:
+  `battle_event_fin` writes the next mode and "with results" (its parent's +44 / +48
+  and +52: 1 for the actions 2, 4, 5 and 6), `battle_in` then runs `make_result`,
+  and `battle_in_fin` waits for its end before it takes the next mode, the same
+  one either way (3 leads to scene 8, 74 to scene 0x33 with Zero's return). With the original
+  boss at home the record is the disc's.
 - Psyche changes into Mad Nautilus by an event with action 9, which goes on in
   battle 21 with that one's record. So the place's record keeps this event of
   his, and record 21 gets the place's flags, arena, defeat and victory. The
@@ -2569,7 +2576,12 @@ in power. So the boss gets that boss's level, power, armor, shield, speed, base
 damage and interrupts limit; his forms share the life energy as they share their own
 (Epsilon's two get 40 % of it, below);
 the last form pays EXP, zenny, Force Metal Energy and drops, every form can be
-stolen from. Helpers go along the curves of `ngplus_enemies.cpp` from the boss's level to the
+stolen from. At 3 and 74, where the original pays nothing, `kPays` says what: 500 EXP, 400
+zenny and 120 Force Metal Energy, and 10,000, 10,000 and 700, between the fights
+before and after them (2: 200, 250, 60; 10: 1,000, 500, 200; 68: 10,000, 12,000, 800; 73: 9,000,
+8,000, 600), no drops. They go through the unit's values like every other boss's, so
+the finishing blow's doubling, No EXP, the difficulty's percentages, the cheats and New
+Game+ work on them. Every other place pays what its original boss does, whoever fights. Helpers go along the curves of `ngplus_enemies.cpp` from the boss's level to the
 place's. A New Game+ with stronger enemies then raises these values (`level` gives
 it the level of the unit that calls a helper) and the difficulty applies to the
 result, as in any battle. Two things do not follow the values:
@@ -2622,9 +2634,11 @@ last save lets the party change its weapons; every starting weapon is free of el
 The rule (`draw`, `may`; codes are shared, so it must never change). Four places
 draw first, each from its list (`kLists`) and nobody twice: battle 3 (X alone) from 10, 16, 74
 and 87, 2 from 3, 10, 16, 20, 74 and 88, 10 from 3, 16, 20 and 74, 73 from 2, 3 and 87.
-The first three are teaching fights, where the other bosses cost 3 to 11 times as much; at
-73 Zero is alone with one weapon, so nobody who absorbs an element may come (he could
-not be hurt), nor who takes several times as long. The other 11 places get the bosses
+The first three are teaching fights, where the other bosses cost 3 to 11 times as much; 73
+was measured with Zero alone and one weapon, so nobody who absorbs an element may come (he could
+not be hurt), nor who takes several times as long (in the game the lineup only puts Zero
+first there and the party fills the other two places, so this list is stricter than it need be;
+it stays, as codes need it). The other 11 places get the bosses
 left in any order. The whole draw is repeated until nobody is at his own place, Epsilon
 is at one of his three places, and no pair of `kNever` came up: the two fights of Shadow
 and of Scarface, which would look like no change, and Ferham at 20 and 74.

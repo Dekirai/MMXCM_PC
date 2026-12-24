@@ -6,7 +6,8 @@
 // A boss brings his song, warning voice, helpers, reactions and attacks. The place keeps its arena, lineup, first
 // camera, what follows the fight (a defeat too), and its strength: the boss fights with the level, life energy,
 // power, armor, shield, speed and base damage of the one he replaces and pays that one's EXP, zenny, Force Metal
-// Energy, drops and steals. docs/ARCHITECTURE.md, "Shuffled story bosses": how this was found and measured.
+// Energy, drops and steals. The original fights at the places 3 and 74 pay nothing and end without results; another
+// boss pays there too. docs/ARCHITECTURE.md, "Shuffled story bosses": how this was found and measured.
 //
 // The scenes before and after a fight are demos with the original boss's model and stay as they are.
 // Not part of it: battles 82 (Botos' three hits), 104 (cannot be won) and 105 (the last one), the rematches
