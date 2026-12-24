@@ -270,7 +270,7 @@ for its screen effects and shadow passes, `fmb2texture`), never Z, so no
 other depth resolve exists. The generated shaders
 interpolate colours and texture coordinates at the centroid with MSAA (a pixel
 centre outside a partly covered primitive would read neighbouring atlas
-texels); the shader cache keys on it. Lines are drawn with `GL_MULTISAMPLE`
+texels), so MSAA on and off need programs of their own. Lines are drawn with `GL_MULTISAMPLE`
 off (single-sample rasterisation, full coverage of each pixel they touch):
 multisampled wide lines are rectangles with the width across the line, so
 diagonal ones would be up to 41 % wider than GX draws them (GX, like
@@ -605,7 +605,60 @@ and fragment source and carries a checksum. A file of another driver is
 ignored and written anew, a damaged one is used up to the damage, and a
 program the driver refuses is compiled again; the sources themselves are the
 key, so a changed shader generator needs no version number. New programs are
-written at exit (`gx_save_shaders`, before the GL context goes).
+written by the thread of the next section, without it at exit
+(`gx_finish_shaders`, before the GL context goes).
+
+### Shaders prepared ahead
+
+The generated sources depend on the lighting channels, texture coordinate
+generators, TEV stages, swap tables, alpha test, fog type and point sprite
+offsets (`ShaderConfig`, `gx/gx_shader.h`), on MSAA being on (centroid) and, for
+skinned meshes in in-between pictures, on frame interpolation. The internal
+resolution, the MSAA level, widescreen, the HD font and texture packs change
+uniforms, targets and textures, never a source. The game sets all of this up in
+a handful of places (`set_render_state`, the draw functions of `mdlware_model.cpp`
+and `mdlware_fx.cpp`, `particle.cpp`), so the whole game needs few set-ups:
+`gx/gx_shader_states.inc` lists them, one row of digits (`config_text`) each. The
+rows hold combiner inputs and operations as numbers, nothing of the disc. The
+list is made by `scripts/shader_states.py` from recorded runs
+(docs/DEVELOPING.md); it adds each set-up with the other fog types and alpha
+tests, which areas and materials switch on their own.
+
+`shader_warmup` (on by default; automated runs only with `--shader-warmup`)
+starts a thread at the start of the game (`gx/gx_shaderwarm.cpp`) that has a hidden
+window and an OpenGL context sharing the game's, and a priority below it. It
+goes through the list and the set-ups learned by this player's own sessions,
+loads each program from `shader_cache.bin` or compiles it, and writes the file
+right afterwards, so a crash or a killed process loses nothing. When MSAA or
+frame interpolation is switched on it does the same for their variants. The main
+thread takes finished programs (`shaderwarm::take`, about 0.03 ms); it waits for
+one that is being made at that moment, and makes one whose turn has not come
+itself, as without the thread. A program made on the main thread is saved by the
+thread 10 seconds later. A thread with a context of its own is used instead of
+`KHR_parallel_shader_compile` because it needs nothing beyond OpenGL 3.3 (not
+every driver has the extension) and also reads and writes the binaries off the
+main thread.
+
+A set-up the list does not have is drawn as before and learned: it goes to
+`shader_cache.bin` as an entry with format 0 (no driver uses it) holding its row.
+Such entries outlive a change of the driver, unlike the programs. Version 0.5.0
+reads and keeps them as programs nothing asks for. From 16 MB on, programs the
+session did not use are left out of the file (those of older versions pile up).
+
+Measured on a Ryzen 7 7800X3D with a GeForce RTX 5070 Ti, both caches empty (the
+driver's own cache is kept out by `--test-shader-salt`): the programs compiled on
+the main thread after the boot logos, and its longest time for them in one frame:
+
+| Run | Without the thread | With it |
+| --- | --- | --- |
+| Field and a random battle | 9, 60 ms (six in one frame) | none, 0.7 ms |
+| Battle with Hyper Mode | 12, 38 ms (three in one frame) | none, 0.5 ms |
+| Boss battle | 14, 26 ms | none, 0.3 ms |
+
+The list's programs take the thread about 1.2 seconds there (12 ms each; a PC ten
+times slower would need 12 seconds, the most common ones first) and well under
+0.1 seconds from `shader_cache.bin`. The second context needs about 20 MB of
+memory.
 
 ### HD font
 
@@ -762,7 +815,7 @@ atlas, such as the charge shot's streaks moving 1/8 of their texture a frame,
 keeps the last frame's image instead of showing parts of two); meshes
 whose vertices changed (skinned on the CPU, in world space) blend their
 positions and normals in the vertex shader from both frames' buffers (a
-shader variant only replays use); 2D whose vertices moved up to 32 pixels is
+shader variant only replays use, also prepared ahead); 2D whose vertices moved up to 32 pixels is
 blended on the CPU; 2D (matrices and vertices) only from its second frame of
 motion on and while it moves at most twice as far (plus 2 pixels) as in the
 frame before (a menu cursor stepping to the next entry, a pulsing one too,

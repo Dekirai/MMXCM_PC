@@ -11,6 +11,7 @@ changes are checked. How the port works inside is in
 - [Game data](#game-data)
 - [Automated runs](#automated-runs)
 - [How runs are verified](#how-runs-are-verified)
+- [The list of shader set-ups](#the-list-of-shader-set-ups)
 - [Command line](#command-line)
 - [Logs and crash files](#logs-and-crash-files)
 
@@ -108,6 +109,24 @@ Details, the profiler and the Dolphin settings are in
 [ARCHITECTURE.md, Testing](ARCHITECTURE.md#testing). `settings.ini` keys are
 explained in [`scripts/package/settings.ini`](../scripts/package/settings.ini).
 
+## The list of shader set-ups
+
+`src/platform/gx/gx_shader_states.inc` lists the shader set-ups that are compiled
+ahead of time (docs/ARCHITECTURE.md, "Shaders prepared ahead"). It only has to be
+renewed when a change makes the game draw with a new one; a missing row costs one
+compilation during play, which the player's own `shader_cache.bin` then remembers.
+Record runs that reach the new drawing code and add their logs:
+
+```bat
+MMXCM_PC.exe --hidden --null-audio --turbo --boot 4 --frames 3000 --input battle.txt --shader-log states\battle.txt
+py scripts\shader_states.py states
+```
+
+The script takes log files or folders of them, keeps the rows of the list
+(`--fresh` starts anew), adds new ones and needs no game data. A run whose log
+says `compiled` with `--shader-warmup` and a row the list does not have shows
+what is missing.
+
 ## Command line
 
 "Test switch" marks options that exist for checks only. "As `--test-settings`"
@@ -172,6 +191,9 @@ an automated one.
 | `--test-widescreen F[:SHAPE]` | switch native widescreen on (16:9; off with `--widescreen`), or to SHAPE (`0`, `16:9`, `21:9`, `32:9`, `auto`), after frame F (the live change of the settings menu) |
 | `--hd-font [MODE]` | test switch: `hd_font=on`, or MODE (`off`, `on`, `over_pack`), also in automated runs (the font pages rebuilt at the internal resolution; `mmxcm.log` names each rebuild with its size and time, and which font is shown when a texture pack has one) |
 | `--shader-cache` | test switch: `shader_cache.bin` next to the exe is read and written (`shader_cache=1`), also in automated runs |
+| `--shader-warmup` | test switch: the known shaders are prepared in the background (`shader_warmup=1`), also in automated runs; `mmxcm.log` gives their number and the time |
+| `--shader-log FILE` | test switch: a line is added to FILE for every shader set-up the run draws with: its row (see [The list of shader set-ups](#the-list-of-shader-set-ups)), the variant (1 MSAA, 2 vertex blend of frame interpolation), the frame, how the program came (`ready` from the background, `loaded` from the file, `compiled`) and the milliseconds the main thread spent on it |
+| `--test-shader-salt TEXT` | test switch: every shader gets a comment with TEXT, so neither `shader_cache.bin` nor the driver's own cache knows it (a new TEXT measures a first start) |
 | `--texture-pack DIR` | test switch: the texture pack folder DIR (`texture_folder`, holding `GXRP08/` ...) with `texture_pack=1`, also in automated runs; the log names each file used and the counts at exit |
 | `--texture-pack-async` | test switch: the pack's images are read in the background as in played games (`texture_pack_async=1`), also in automated runs, whose pictures then depend on the PC's speed |
 | `--texture-dump` | test switch: `texture_dump=1` also in automated runs (into `textures_dump/<GameID>/` next to the exe) |
