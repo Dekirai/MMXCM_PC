@@ -134,6 +134,7 @@
 #include "platform/lexicon.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
+#include "platform/run_code.h"
 #include "platform/settings.h"
 #include "platform/solo_shop.h"
 
@@ -1391,6 +1392,8 @@ std::string spoiler_text(const Options& o, const Tables& t) {
     std::ostringstream s;
     s << "Mega Man X Command Mission - randomizer spoiler log\n\nFlags: " << encode(o) << "\nSeed: " << o.seed << "\n"
       << options_text(o);
+    if (!run_code::active().empty())
+        s << "Run code: " << run_code::active() << "\nThe run started with: " << run_code::active_text() << "\n";
     if (o.chests) {
         s << "\n== Treasure boxes (chapter, place: item, originally)\n";
         for (size_t i = 0; i < g_boxes.size(); ++i) {
@@ -1774,7 +1777,6 @@ int preset_of(const Options& o) {
     return -1;
 }
 
-namespace {
 u32 option_bits(const Options& o) {
     return (o.chests ? 1u : 0u) | (o.chestsByChapter ? 2u : 0u) | (o.shops ? 4u : 0u) |
            static_cast<u32>(std::clamp(o.prices, 0, 3)) << 3 | (o.drops ? 32u : 0u) |
@@ -1786,6 +1788,30 @@ u32 option_bits(const Options& o) {
            static_cast<u32>(std::clamp(o.startEquipment, 0, kStartEquipmentCount - 1)) << 15 |
            static_cast<u32>(std::clamp(o.weaknesses, 0, kWeaknessesCount - 1)) << 17;
 }
+
+bool options_of(u32 bits, u32 seed, Options& out) {
+    if ((bits & ~kOptionBits) || (bits >> 10 & 3) >= kValueRangeCount || (bits >> 12 & 3) >= kValueRangeCount ||
+        (bits >> 15 & 3) >= kStartEquipmentCount || (bits >> 17 & 3) >= kWeaknessesCount)
+        return false;
+    Options o;
+    o.seed = seed;
+    o.chests = bits & 1;
+    o.chestsByChapter = (bits & 2) != 0;
+    o.shops = (bits & 4) != 0;
+    o.prices = static_cast<int>(bits >> 3 & 3);
+    o.drops = (bits & 32) != 0;
+    o.encounters = static_cast<int>(bits >> 6 & 3);
+    o.weaponStats = static_cast<int>(bits >> 8 & 3);
+    o.subWeapons = static_cast<int>(bits >> 10 & 3);
+    o.forceMetals = static_cast<int>(bits >> 12 & 3);
+    o.chestColors = (bits & kChestColorsBit) != 0;
+    o.startEquipment = static_cast<int>(bits >> 15 & 3);
+    o.weaknesses = static_cast<int>(bits >> 17 & 3);
+    out = o;
+    return true;
+}
+
+namespace {
 u32 check_of(u64 payload) { return static_cast<u32>(fnv64(reinterpret_cast<const u8*>(&payload), 8) % 32); }
 // That character does not see the three highest bits of every payload byte, among them the box colors, the
 // starting equipment, the weaknesses and the encounters: one mistyped character could switch them on. So a code with an option
@@ -1829,11 +1855,12 @@ bool decode(const std::string& text, Options& out, std::string& error) {
         return true;
     }
     if (s.rfind("MMXCMR", 0) != 0) {
-        error = "Not a randomizer code (it starts with MMXCMR1).";
+        error = "Not a code (a run's starts with MMXCMRUN1, a randomizer's with MMXCMR1).";
         return false;
     }
     if (s.rfind(kPrefix, 0) != 0) {
-        error = "This code was made by another version of the randomizer.";
+        error = s.size() > 6 && s[6] >= '0' && s[6] <= '9' ? "This code was made by another version of the randomizer."
+                                                           : "The code is mistyped (it starts with neither MMXCMR1 nor MMXCMRUN1).";
         return false;
     }
     s.erase(0, std::strlen(kPrefix));
@@ -1861,27 +1888,9 @@ bool decode(const std::string& text, Options& out, std::string& error) {
         return false;
     }
     const u32 bits = static_cast<u32>(payload >> 32) & ((1u << (kSecondCheckShift - 32)) - 1);
-    if ((bits & ~kOptionBits) || (bits >> 10 & 3) >= kValueRangeCount || (bits >> 12 & 3) >= kValueRangeCount ||
-        (bits >> 15 & 3) >= kStartEquipmentCount || (bits >> 17 & 3) >= kWeaknessesCount) {
-        error = "This code uses options of a newer version of the randomizer.";
-        return false;
-    }
-    Options o;
-    o.seed = static_cast<u32>(payload);
-    o.chests = bits & 1;
-    o.chestsByChapter = (bits & 2) != 0;
-    o.shops = (bits & 4) != 0;
-    o.prices = static_cast<int>(bits >> 3 & 3);
-    o.drops = (bits & 32) != 0;
-    o.encounters = static_cast<int>(bits >> 6 & 3);
-    o.weaponStats = static_cast<int>(bits >> 8 & 3);
-    o.subWeapons = static_cast<int>(bits >> 10 & 3);
-    o.forceMetals = static_cast<int>(bits >> 12 & 3);
-    o.chestColors = (bits & kChestColorsBit) != 0;
-    o.startEquipment = static_cast<int>(bits >> 15 & 3);
-    o.weaknesses = static_cast<int>(bits >> 17 & 3);
-    out = o;
-    return true;
+    if (options_of(bits, static_cast<u32>(payload), out)) return true;
+    error = "This code uses options of a newer version of the randomizer.";
+    return false;
 }
 
 u32 seed_from_text(const std::string& text) {
@@ -2723,9 +2732,12 @@ void init() {
         test_encounters();
         test_start_equipment();
         test_weaknesses();
+        run_code::test_codes();
         crash_watch_frames(true);
     }
-    if (!c.testRandomizerFlags.empty()) {
+    if (run_code::is_run_code(c.testRandomizerFlags)) {
+        run_code::test_switch(c.testRandomizerFlags);
+    } else if (!c.testRandomizerFlags.empty()) {
         Options o;
         std::string error;
         bool ok = decode(c.testRandomizerFlags, o, error);
@@ -2743,7 +2755,8 @@ void init() {
         }
     }
     if (!c.testRandomizerTables.empty()) {
-        Options o = options_from_settings();
+        const run_code::Run run = run_code::choice().run;
+        const Options o = run.randomized ? run.options : options_from_settings();
         const Tables t = generate(o);
         std::string error;
         if (write_text(c.testRandomizerTables, tables_text(o, t), error))
@@ -2760,12 +2773,14 @@ void frame() {
 
 void new_game() {
     solo_shop::undo();  // (challenge.cpp puts the new game's in, on top of these tables)
-    if (!host_config().randomizer) {
+    bool randomized = host_config().randomizer;
+    Options o = options_from_settings();
+    run_code::next_randomizer(randomized, o);  // (a run code confirmed in the Challenges window says it instead)
+    if (!randomized) {
         if (g_active || g_applied) log_info("randomizer: new game without randomizer: original tables");
         deactivate();
         return;
     }
-    Options o = options_from_settings();
     if (o.seed == 0) {
         // a new seed: the clock and the system's random device
         std::random_device rd;
@@ -2774,13 +2789,19 @@ void new_game() {
         if (o.seed == 0) o.seed = 1;
     }
     activate(o);
-    const std::string flags = encode(o);
+    log_info("randomizer: new game randomized: %s", encode(o).c_str());
+    overlay::notify("Randomized game: %s", encode(o).c_str());
+}
+
+void write_spoiler(bool replace) {
+    if (!g_active) return;
+    const fs::path spoiler = spoiler_file(g_options);
+    std::error_code ec;
     std::string error;
-    const fs::path spoiler = spoiler_file(o);
-    if (write_text(spoiler, spoiler_text(o, g_tables), error)) g_spoiler = utf8(spoiler);
+    g_spoiler = utf8(spoiler);
+    if (!replace && fs::exists(spoiler, ec)) return;
+    if (write_text(spoiler, spoiler_text(g_options, g_tables), error)) log_info("randomizer: spoiler log %s", g_spoiler.c_str());
     else log_warn("randomizer: %s", error.c_str());
-    log_info("randomizer: new game randomized: %s (spoiler log %s)", flags.c_str(), g_spoiler.c_str());
-    overlay::notify("Randomized game: %s", flags.c_str());
 }
 
 void title() {
@@ -2803,11 +2824,6 @@ void loaded(const u8* master) {
         std::string error;
         if (decode(r->flags, o, error)) {
             activate(o);
-            const fs::path spoiler = spoiler_file(o);
-            std::error_code ec;
-            if (!fs::exists(spoiler, ec) && !write_text(spoiler, spoiler_text(o, g_tables), error))  // (one deleted)
-                log_warn("randomizer: %s", error.c_str());
-            g_spoiler = utf8(spoiler);
             log_info("randomizer: the loaded save is randomized: %s", encode(o).c_str());
             return;
         }
@@ -3015,8 +3031,15 @@ std::string paste_text() {
     return t ? t : "";
 }
 
-// The text of the flags field is taken: its seed and options become the next new game's.
+// The text of the flags field is taken: a randomizer code's seed and options become the next new game's, a run code
+// is chosen as it is (run_code.h: the Challenges window shows it, and only Start there takes it).
 bool use_code(const std::string& text) {
+    if (run_code::is_run_code(text)) {
+        const run_code::Problem p = run_code::take(text);
+        g_codeError = p == run_code::Problem::kNone ? "" : run_code::problem_text(p);
+        g_codeNote.clear();
+        return p == run_code::Problem::kNone;
+    }
     Options in;
     std::string error;
     if (!decode(text, in, error)) {
@@ -3025,6 +3048,8 @@ bool use_code(const std::string& text) {
         return false;
     }
     options_to_settings(in, false);
+    run_code::drop();  // (the last code counts)
+    if (!host_config().randomizer) settings::set("randomizer", "1");
     g_codeError.clear();
     g_codeNote = "Taken: " + encode(in) + (in.seed == 0 ? " (a new seed at every new game)" : "");
     std::snprintf(g_codeBuf, sizeof(g_codeBuf), "%s", encode(in).c_str());
@@ -3047,13 +3072,27 @@ void draw_extras() {
                                    "A game in progress keeps what it started with, and every save keeps the tables "
                                    "of the game that made it.");
     ImGui::PopTextWrapPos();
+    if (!run_code::active().empty()) {
+        ImGui::Text("This run: %s", run_code::active().c_str());
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Copy its run code##runactive")) {
+            copy_text(run_code::active());
+            g_codeNote = "Copied: " + run_code::active();
+        }
+        tip("One code for everything this run started with: the randomizer, the challenge rules and the fighter of Solo "
+            "battles, New Game or New Game+ with its enemies, the difficulty and the encounter rate. Whoever enters it "
+            "below starts the same run. What you change during the run does not change the code.");
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", run_code::active_text().c_str());
+        ImGui::PopTextWrapPos();
+    }
     if (g_active) {
         ImGui::Text("This game: randomized, flags %s", active_flags().c_str());
         if (ImGui::SmallButton("Copy its flags##ractive")) {
             copy_text(active_flags());
             g_codeNote = "Copied: " + active_flags();
         }
-        tip("Copies the flags of the game in play, to share it.");
+        tip("Copies the flags of the game in play: the randomizer alone, also for version 0.4.0 and older.");
         ImGui::SameLine();
         if (ImGui::SmallButton(g_showSpoiler ? "Hide spoiler log" : "Show spoiler log")) {
             g_showSpoiler = !g_showSpoiler;
@@ -3072,7 +3111,12 @@ void draw_extras() {
         ImGui::TextDisabled("This game: not randomized (the original game).");
     }
     Options o = options_from_settings();
+    const bool byCode = run_code::chosen();  // (the next new game is a run code's)
+    if (byCode)
+        ImGui::TextColored(kWarnColor, "A run code is chosen for the next new game (Flags or run code, below): it says what "
+                                       "is randomized, not these options.");
     if (begin_options("randomizer")) {
+        ImGui::BeginDisabled(byCode);
         const char* onTip = "Randomizes the next new game (New Game or New Game+). Games already started keep what "
                             "they are.";
         row("Next new game", onTip);
@@ -3209,30 +3253,60 @@ void draw_extras() {
         }
         seedEditing = ImGui::IsItemActive();
         tip(seedTip);
+        ImGui::EndDisabled();
+        ImGui::EndDisabled();
         const char* codeTip = "The seed and the options as one code to share. Paste a code someone shared (or type "
-                              "it) and press Use to play the same randomized game.";
-        row("Flags", codeTip);
-        if (!g_codeEditing && g_codeError.empty()) std::snprintf(g_codeBuf, sizeof(g_codeBuf), "%s", encode(o).c_str());
-        ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x - 150.0f * dpi, 250.0f * dpi));
+                              "it) and press Use to play the same randomized game.\n"
+                              "A run code (MMXCMRUN1-...) goes in here as well. It holds a whole run: the randomizer or "
+                              "none, the challenge rules, the fighter, New Game or New Game+ with its enemies, the "
+                              "difficulty and the encounter rate. Nothing changes until you confirm it in the Challenges "
+                              "window, which New Game or New Game+ then opens.";
+        row("Flags or run code", codeTip);
+        if (!g_codeEditing && g_codeError.empty())
+            std::snprintf(g_codeBuf, sizeof(g_codeBuf), "%s", byCode ? run_code::choice().code.c_str() : encode(o).c_str());
+        const float room = ImGui::GetContentRegionAvail().x;  // (a run code's own line, the buttons below it)
+        ImGui::SetNextItemWidth(byCode ? room : std::min(room - 150.0f * dpi, 250.0f * dpi));
         if (ImGui::InputText("##rcode", g_codeBuf, sizeof(g_codeBuf))) {
             g_codeError.clear();
             g_codeNote.clear();
         }
         g_codeEditing = ImGui::IsItemActive();
         tip(codeTip);
-        ImGui::SameLine();
+        if (!byCode) ImGui::SameLine();
         if (ImGui::SmallButton("Copy##rcode")) {
             copy_text(g_codeBuf);
             g_codeNote = std::string("Copied: ") + g_codeBuf;
         }
-        tip("Copies the flags to the clipboard.");
+        tip("Copies the code to the clipboard.");
         ImGui::SameLine();
         if (ImGui::SmallButton("Paste##rcode")) use_code(paste_text());
-        tip("Takes the flags on the clipboard.");
+        tip("Takes the code on the clipboard.");
         ImGui::SameLine();
         if (ImGui::SmallButton("Use##rcode")) use_code(g_codeBuf);
-        tip("Takes the flags typed into the field.");
-        if (o.seed == 0 && g_codeError.empty()) {
+        tip("Takes the code typed into the field.");
+        if (byCode) {
+            const run_code::Choice chosen = run_code::choice();
+            const std::string about = chosen.problem == run_code::Problem::kNone
+                                          ? "Chosen: " + run_code::describe(chosen.run) + "."
+                                          : std::string(run_code::problem_text(chosen.problem)) + " Nothing of it is used.";
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(1);
+            ImGui::PushTextWrapPos(0.0f);
+            if (chosen.problem == run_code::Problem::kNone) ImGui::TextUnformatted(about.c_str());
+            else ImGui::TextColored(kWarnColor, "%s", about.c_str());
+            ImGui::TextDisabled("The Challenges window shows it at the next %s; Start there takes it. The code stays "
+                                "chosen until you remove it.",
+                                chosen.run.game == run_code::kNgPlus    ? "New Game+"
+                                : chosen.run.game == run_code::kNewGame ? "New Game"
+                                                                        : "New Game or New Game+");
+            ImGui::PopTextWrapPos();
+            if (ImGui::SmallButton("Remove the code##rcode")) {
+                run_code::drop();
+                g_codeError.clear();
+                g_codeNote.clear();
+            }
+            tip("The next new game goes by the options above again.");
+        } else if (o.seed == 0 && g_codeError.empty()) {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(1);
             ImGui::TextDisabled("(the seed is chosen when the game starts)");
@@ -3243,11 +3317,11 @@ void draw_extras() {
             ImGui::TableSetColumnIndex(1);
             ImGui::TextDisabled("%s", g_codeNote.c_str());
         }
-        ImGui::EndDisabled();
         ImGui::EndTable();
     }
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("Enemy strength, EXP and zenny are not part of the randomizer: Gameplay tab, Difficulty. "
+    ImGui::TextDisabled("Enemy strength, EXP and zenny are not part of the randomizer (Gameplay tab, Difficulty); a run "
+                        "code holds them. "
                         "The spoiler log of a randomized game is written to save/randomizer/<flags>.txt when it "
                         "starts.");
     ImGui::PopTextWrapPos();
@@ -3303,7 +3377,29 @@ void test_ui(int step) {
                  g_codeError.c_str());
         break;
     }
-    case 5:  // the spoiler view of the game in play
+    case 5: {  // a run code pasted: chosen, and the options stay what they are; mistyped: the chosen one stays
+        run_code::Run run;
+        run.randomized = true;
+        run.options = custom;
+        run.rules = 0x140;  // (Solo battles with Zero, Ironman)
+        run.fighter = 1;
+        run.strength = true;
+        run.percent[0] = 150;
+        run.encounterRate = 50;
+        const Options before = options_from_settings();
+        const std::string code = run_code::encode(run);
+        g_testClipboard = code;
+        const bool taken = use_code(paste_text()) && host_config().runCode == code && options_from_settings() == before;
+        std::string typo = code;
+        typo.back() = typo.back() == 'A' ? 'B' : 'A';
+        const bool refused = !use_code(typo) && host_config().runCode == code;
+        log_info("randomizer: test: ui: run code %s %s; mistyped %s (%s)", code.c_str(), taken ? "chosen" : "NOT TAKEN",
+                 refused ? "refused" : "TAKEN", g_codeError.c_str());
+        use_code(code);
+        break;
+    }
+    case 6:  // the spoiler view of the game in play
+        run_code::drop();
         g_codeError.clear();
         g_codeNote.clear();
         if (g_active) {
@@ -3322,7 +3418,7 @@ void reset_settings() {
     for (const char* key : {"randomizer", "randomizer_seed", "randomizer_chests", "randomizer_shops", "randomizer_prices",
                             "randomizer_drops", "randomizer_encounters", "randomizer_weapon_stats",
                             "randomizer_sub_weapons", "randomizer_force_metals", "randomizer_chest_colors",
-                            "randomizer_start_equipment", "randomizer_weaknesses"})
+                            "randomizer_start_equipment", "randomizer_weaknesses", "run_code"})
         settings::reset(key);
 }
 

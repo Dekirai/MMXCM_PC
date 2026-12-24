@@ -33,6 +33,7 @@
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
 #include "platform/randomizer.h"
+#include "platform/run_code.h"
 #include "platform/settings.h"
 
 #include <SDL3/SDL.h>
@@ -653,6 +654,7 @@ bool title_start() {
     if (randomizer::boss_rush_started())  // (a randomized slot's tables are not the rush's)
         ngplus::fit_force_metals();       // (its Force Metals weighed and gave something else)
     challenge::boss_rush_started();   // (nor are a challenge run's rules)
+    run_code::boss_rush_started();
     g_gameMode = 8;
     g_gameMode2 = 0x10000000 | kSteps[run.steps[0]].battle;
     g_run = std::move(run);

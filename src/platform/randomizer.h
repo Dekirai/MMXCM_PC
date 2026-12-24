@@ -76,6 +76,10 @@ int preset_of(const Options& o);  // the preset the options match (seed aside), 
 // reads O as 0 and I / L as 1; an empty text is the Standard preset with seed 0.
 std::string encode(const Options& o);
 bool decode(const std::string& text, Options& out, std::string& error);
+// The options as the bits of a code (0..22, also those of a run code: run_code.h) and back; false: a bit or a
+// value this version does not know.
+u32 option_bits(const Options& o);
+bool options_of(u32 bits, u32 seed, Options& out);
 // A seed typed by the player: a number (1 to 4294967295) as it is, any other text hashed; 0 for
 // an empty text.
 u32 seed_from_text(const std::string& text);
@@ -88,6 +92,9 @@ void options_to_settings(const Options& o, bool testOnly);
 void init();                    // after settings and the command line: the original tables of main.dol
 void frame();                   // host_frame: the test switches
 void new_game();                // start_new_game (the title's New Game, New Game+), the debug stage select
+// run_code::new_game and run_code::loaded, once the run's code is known: the spoiler log of the game in play
+// (`replace` false: only if the file is missing).
+void write_spoiler(bool replace);
 void title();                   // the title task starts: back to the original tables
 void loaded(const u8* master);  // set_load_data: the master work area being loaded (0x1898 bytes)
 // CARDWriteAsync: a write to a memory card file (the game's slots: "RockmanX CM", 0x2000 bytes at

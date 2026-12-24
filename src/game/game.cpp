@@ -15,6 +15,7 @@
 #include "platform/quicksave.h"
 #include "platform/equip_sets.h"
 #include "platform/randomizer.h"
+#include "platform/run_code.h"
 
 s32 check_flag(s16 flag) { return (g_flags[flag / 32] & (1u << (flag % 32))) != 0; }
 void flag_off(s16 flag) { g_flags[flag / 32] &= ~(1u << (flag % 32)); }
@@ -230,13 +231,17 @@ void start_new_game() {
     set_fade_out();
     equip_sets::new_game();  // port: a new game has no equipment sets
     challenge::new_game();   // port: the rules the Challenges window chose (none without it)
+    run_code::new_game();    // port: the code of what this game starts with
 }
 
 // port: the Challenges window (challenge_select) before a new game: New Game opens it instead of
-// starting, and so does a New Game+ the F1 Extras tab asked for (its source save was read already).
+// starting, and so does a New Game+ the F1 Extras tab asked for (its source save was read already). A run code
+// chosen for the next new game (run_code) always opens it: the player confirms there what it holds.
 bool g_challengeNgPlus = false;
+bool challenges_first() { return host_config().challengeSelect || run_code::chosen(); }
 
 void begin_new_game(task_st* t, bool ngPlus) {
+    run_code::starting(ngPlus);
     start_new_game();
     if (ngPlus && ngplus::apply())  // (what a cheat gave the source game is carried over)
         challenge::mark(challenge::kMarkCheat, "the New Game+ source save was made in a game with a cheat");
@@ -260,7 +265,7 @@ void title_task(task_st* t) {
     // port: New Game+ (platform/new_game_plus.h) starts as the title's New Game does, then carries
     // the cleared game's data over onto the new game's before the first frame of the game
     if ((t->mode == 1 || t->mode == 3) && ngplus::title_start()) {
-        if (host_config().challengeSelect) {
+        if (challenges_first()) {
             g_challengeNgPlus = true;
             challenge_select_open(true);
             t->mode = kTitleModeChallenges;
@@ -273,6 +278,7 @@ void title_task(task_st* t) {
         randomizer::title();  // port: the original tables until a new game starts or a save is loaded
         equip_sets::title();  // port: no equipment sets until a save is loaded
         challenge::title();   // port: no challenge rules until a new game chooses them or a save brings them
+        run_code::title();
         load_arc(g_language == 0 ? 20 : (g_language == 1 ? 21 : 22));
         ++t->mode;
         break;
@@ -348,7 +354,7 @@ void title_task(task_st* t) {
                 Stream_FadeOut_Stereo(500);
                 set_fade_out();
                 t->mode = 10;
-            } else if (sel == 0 && host_config().challengeSelect) {
+            } else if (sel == 0 && challenges_first()) {
                 Se_On(0, 1, nullptr);  // port: the Challenges window first
                 g_challengeNgPlus = false;
                 challenge_select_open(false);
@@ -530,9 +536,11 @@ void play(task_st* t) {
             g_prevStage = -1;
             g_areaTimer = 0;
             set_flag_on();
+            run_code::debug_start();
             randomizer::new_game();  // port: a debug start is a new game for the randomizer
             equip_sets::new_game();
-            challenge::new_game();  // (no window: no rules)
+            challenge::new_game();  // (no window: no rules but a run code's)
+            run_code::new_game();
             party_options::fighter_joins();  // (--test-challenge HEX:ID)
             if (area) {
                 g_gameMode = 7;

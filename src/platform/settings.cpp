@@ -595,6 +595,18 @@ const Entry kEntries[] = {
       "stays randomized in its saves. 0: the original game.",
       Apply::Live, true},
      BOOL_KEY(randomizer)},
+    {{"run_code", "",
+      "The code of a run for the next new game (MMXCMRUN1-..., from the Extras pages or the Extras tab of another "
+      "player's game: randomizer, challenge rules, fighter, New Game+ enemies, difficulty). New Game or New Game+ then "
+      "opens the Challenges window with what it holds, and only Start there takes it. A randomizer code (MMXCMR1-...) "
+      "goes as well. Stays until you remove it. Empty: none.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         if (v.size() > 80) return false;
+         c.runCode = v;
+         return true;
+     },
+     [](const HostConfig& c) { return c.runCode; }},
     {{"randomizer_seed", "",
       "Randomizer: the seed, a number or any text (at most 60 characters, as the Extras tab's field takes "
       "them); empty: a new seed for every new game. The spoiler log is save/randomizer/<flags>.txt.",

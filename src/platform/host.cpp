@@ -1437,24 +1437,24 @@ void test_extras_frame() {
 
 // --test-randomizer-ui F: after frame F the settings menu opens at the Extras tab's randomizer
 // section (host_frame): the Standard preset, Chaos, custom options, their flags copied and pasted back
-// in a loose spelling, a mistyped code and the spoiler view of the game in play, each with its window
+// in a loose spelling, a mistyped code, a run code and the spoiler view of the game in play, each with its window
 // picture (randomizer_<step>.png), then it closes.
 void test_randomizer_frame() {
     const int frame = g_testRandomizerFrame++;
-    static const char* const names[] = {"standard", "chaos", "custom", "pasted", "mistyped", "spoiler"};
+    static const char* const names[] = {"standard", "chaos", "custom", "pasted", "mistyped", "run_code", "spoiler"};
     if (frame == 0) settings_menu::test_action("extras_randomizer");
-    if (frame % 10 == 2 && frame / 10 < 6) {
+    if (frame % 10 == 2 && frame / 10 < 7) {
         randomizer::test_ui(frame / 10);
         // (custom, pasted, mistyped: the page's end with the encounters, the seed and the flags)
         const int step = frame / 10;
-        settings_menu::test_action(step >= 2 && step <= 4 ? "extras_end" : "extras_randomizer");
+        settings_menu::test_action(step >= 2 && step <= 5 ? "extras_end" : "extras_randomizer");
     }
-    if (frame % 10 == 9 && frame / 10 < 6) {
+    if (frame % 10 == 9 && frame / 10 < 7) {
         save_window_shot(std::string("randomizer_") + names[frame / 10] + ".png");
         log_info("test: randomizer_%s.png written", names[frame / 10]);
     }
-    if (frame == 60) {
-        randomizer::test_ui(6);
+    if (frame == 70) {
+        randomizer::test_ui(7);
         overlay::close_menu();
         g_testRandomizerFrame = -1;
     }

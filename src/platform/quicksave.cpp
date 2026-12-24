@@ -19,6 +19,7 @@
 #include "platform/gx/gx_present.h"
 #include "platform/png.h"
 #include "platform/randomizer.h"
+#include "platform/run_code.h"
 
 #include <imgui.h>
 
@@ -579,6 +580,7 @@ bool save_now(Slot kind) {
     randomizer::quick_saved(where, img.slot.data(), what.c_str());
     equip_sets::quick_saved(where, img.slot.data(), what.c_str());
     challenge::quick_saved(where, img.slot.data(), what.c_str());
+    run_code::quick_saved(where, img.slot.data(), what.c_str());
     achievements::quick_saved(where, img.slot.data(), what.c_str());
     log_info("quick save: %s written to %s (frame %u): %s", what.c_str(), utf8(slot_path(kind)).c_str(),
              host_frame_count(), state_text().c_str());
@@ -927,6 +929,7 @@ bool remove(Slot slot) {
     randomizer::save_deleted(where);
     equip_sets::save_deleted(where);
     challenge::save_deleted(where);
+    run_code::save_deleted(where);
     achievements::save_deleted(where);
     log_info("quick save: %s deleted%s", slot_name(slot).c_str(), removed ? "" : " (there was none)");
     return true;

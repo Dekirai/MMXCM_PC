@@ -158,6 +158,7 @@ struct HostConfig {
     // 1 shuffled within the same or a neighbouring chapter, 2 anywhere), the shops, the price
     // variance (percent: 0, 10, 25 or 50) and the enemy drops.
     bool randomizer = false;
+    std::string runCode;  // run_code.h: the code of a run (or of a randomizer) for the next new game
     std::string randomizerSeed;
     int randomizerChests = 1;
     bool randomizerShops = true;
@@ -340,7 +341,7 @@ struct HostConfig {
     int testExtras = -1;            // --test-extras F: the settings menu's Extras tab after frame F (pictures)
     int testDispatch = -1;          // --test-dispatch F: a dispatch test fixture written after frame F, the Game
                                     // tab's pictures and the notice (dispatch.cpp; test only)
-    std::string testRandomizerFlags;   // --randomizer FLAGS: the next new game randomized with this code
+    std::string testRandomizerFlags;   // --randomizer CODE: the next new game with this randomizer or run code
     std::string testRandomizerTables;  // --randomizer-tables FILE: the tables of the randomizer options as text
     bool testRandomizerCodes = false;  // --test-randomizer-codes: the flags strings' self-test (log)
     int testRandomizerShop = -1;       // --test-randomizer-shop F[:KIND]: a shop of KIND (0..3) opens after frame F

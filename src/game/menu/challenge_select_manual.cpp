@@ -23,6 +23,13 @@
 // where ngplus::apply reads it. Below it the line "Enemies": how strong they are in the New Game+
 // (platform/ngplus_enemies.h; Left/Right and A go through its three choices; ngplus_enemies, kept the
 // same way, and changed later on the field menu's Extras page "More options").
+//
+// A code chosen for the next new game (setting run_code, platform/run_code.h) opens the window with its rules,
+// its fighter and, in a New Game+, its enemies, and with the cursor on Start; nothing is taken before Start.
+// The two small lines under the title then are the code (or that the choices are no longer its own) and the
+// difficulty and encounter rate it asks for, orange while Start is going to change the player's settings. A
+// code with a problem (mistyped, newer, for the other kind of new game) says so there, and the window is as
+// without one. X removes the code.
 #include "game/menu/menu_manual.h"
 
 #include "common/log.h"
@@ -33,14 +40,17 @@
 #include "game/port_text.h"
 #include "game/sound.h"
 #include "platform/challenge.h"
+#include "platform/difficulty.h"
 #include "platform/host.h"
 #include "platform/new_game_plus.h"
 #include "platform/ngplus_enemies.h"
 #include "platform/randomizer.h"
+#include "platform/run_code.h"
 #include "platform/settings.h"
 
 #include <algorithm>
 #include <cstdio>
+#include <set>
 #include <string>
 
 namespace {
@@ -52,6 +62,7 @@ constexpr s16 kHead = 74;      // the window's top to the first row: the title a
 constexpr s16 kHeadPlus = 56;  // ... in a New Game+, whose window has twelve rows: the title and one small line
 constexpr s16 kFoot = 90;      // the last row's end to the window's bottom: the randomizer, Start, help, buttons
 constexpr s16 kStep = 23, kStepPlus = 21;  // from row to row: ten and twelve rows of the 24 px font (top 18 and 14)
+constexpr s16 kStepCode = 20;  // ... twelve rows below two small lines, with a run code (top 8)
 constexpr s16 kStartDy = 24;   // the last row's end to Start
 // a name and its value: kNameW + kValueW + a 16 px gap = kValueX - kNameX
 constexpr int kNameW = 264, kValueW = 120;
@@ -129,6 +140,36 @@ const PortText kSoloButtons{{"{A}: ON/OFF  ←/→: Fighter  {START}: Start  {B}
 const PortText kNoChange{{"Rules can be switched off later, never on.", "Une règle peut être retirée, jamais ajoutée.",
                           "Regeln lassen sich später nur abschalten."},
                          380};
+
+// ---- a code chosen for this new game (platform/run_code.h): two small lines in place of those under the title
+const PortText kCodeChanged{{"Changed: this run gets a code of its own.", "Modifié : la partie aura son propre code.",
+                             "Geändert: Der Durchgang bekommt seinen eigenen Code."},
+                            416};
+const PortText kCodeWrong{{"The code is mistyped or not complete.", "Le code est mal saisi ou incomplet.",
+                           "Der Code ist falsch getippt oder unvollständig."},
+                          416};
+const PortText kCodeNewer{{"The code is from a newer version.", "Le code vient d'une version plus récente.",
+                           "Der Code stammt aus einer neueren Version."},
+                          416};
+const PortText kCodeForPlus{{"The code is for a New Game+.", "Le code est pour une Nouvelle partie+.",
+                             "Der Code ist für ein Neues Spiel+."},
+                            416};
+const PortText kCodeForNew{{"The code is for a New Game, not a New Game+.", "Le code n'est pas pour une Nouvelle partie+.",
+                            "Der Code ist nicht für ein Neues Spiel+."},
+                           416};
+const PortText kCodeUnused{{"Nothing of it is used.  {X}: Remove the code", "Rien n'en est repris.  {X} : Retirer le code",
+                            "Nichts davon gilt.  {X}: Code entfernen"},
+                           416};
+const PortText kCodeNoLevel{{"It names no difficulty: yours stays.", "Difficulté non précisée : la vôtre reste.",
+                             "Er nennt keine Schwierigkeit: Deine bleibt."},
+                            416};
+const PortText kCodeLevelHelp{{"The difficulty then counts for all your saves.", "La difficulté vaut pour toutes vos sauvegardes.",
+                               "Die Schwierigkeit gilt für alle Spielstände."},
+                              416};
+const PortText kCodeButtons{{"{A}: Start  {X}: Remove the code  {B}: Back", "{A} : Commencer  {X} : Retirer le code  {B} : Retour",
+                             "{A}: Starten  {X}: Code entfernen  {B}: Zurück"},
+                            416};
+constexpr int kCodeLineW = 424;  // (the lines that are put together: the window's inside)
 
 // ---- New Game+: what comes along
 const PortText kCarry{{"Carry over", "À conserver", "Mitnehmen"}, kCarryNameW};
@@ -224,6 +265,11 @@ u32 g_custom = ngplus::kCarryAll;  // the groups of Custom
 int g_enemies = 0;        // ngplus_enemies::Mode
 int g_mainCursor = 0;     // the first page's cursor while the second one is open
 PortLine g_randomizer, g_soloHelp;
+bool g_withCode = false;  // a run code (or a randomizer code) is chosen for this new game
+run_code::Choice g_code;  // ... and what it says (nothing, if it has a problem)
+PortLine g_codeLine, g_levelLine, g_valuesLine;
+
+bool code_fits() { return g_withCode && g_code.problem == run_code::Problem::kNone; }
 
 // The first page's rows: the lines "Carry over" and "Enemies" (New Game+), the rules, Start. The second
 // page's: the choice, the groups, Done.
@@ -234,12 +280,12 @@ int option_rows() { return g_carryPage ? 1 + ngplus::kCarryGroups : extra_rows()
 // The window keeps its size while the second page is open.
 int window_rows() { return challenge::kRules + (g_ngPlus ? kExtraLines : 0); }
 s16 rules_end() { return kBottom - kFoot; }  // (the last row's end)
-s16 window_top() {
-    return static_cast<s16>(rules_end() - (g_ngPlus ? kStepPlus : kStep) * window_rows() - (g_ngPlus ? kHeadPlus : kHead));
-}
+s16 row_step() { return !g_ngPlus ? kStep : g_withCode ? kStepCode : kStepPlus; }
+s16 head() { return g_ngPlus && !g_withCode ? kHeadPlus : kHead; }
+s16 window_top() { return static_cast<s16>(rules_end() - row_step() * window_rows() - head()); }
 s16 row_y(int row) {
     if (g_carryPage) return static_cast<s16>(window_top() + kHead + 4 + 26 * row);  // (few rows)
-    return static_cast<s16>(window_top() + (g_ngPlus ? kHeadPlus + kStepPlus * row : kHead + kStep * row));
+    return static_cast<s16>(window_top() + head() + row_step() * row);
 }
 s16 start_y() { return static_cast<s16>(rules_end() + kStartDy); }
 s16 done_y() { return static_cast<s16>(row_y(option_rows()) + 6); }
@@ -253,9 +299,10 @@ const char* pick(const char* e, const char* f, const char* g) {
 std::string randomizer_line(s16& color) {
     const char* name = pick("Randomizer: ", "Randomizer : ", "Randomizer: ");
     color = 7;
-    if (!host_config().randomizer) return std::string(name) + pick("Off", "Désactivé", "Aus");
+    if (!(code_fits() ? g_code.run.randomized : host_config().randomizer))
+        return std::string(name) + pick("Off", "Désactivé", "Aus");
     color = 1;
-    const randomizer::Options o = randomizer::options_from_settings();
+    const randomizer::Options o = code_fits() ? g_code.run.options : randomizer::options_from_settings();
     static const char* const presets[randomizer::kPresetCount + 1][3] = {{"Light", "Léger", "Leicht"},
                                                                          {"Standard", "Standard", "Standard"},
                                                                          {"Chaos", "Chaos", "Chaos"},
@@ -263,7 +310,45 @@ std::string randomizer_line(s16& color) {
     const int p = randomizer::preset_of(o);
     const auto& preset = presets[p < 0 ? randomizer::kPresetCount : p];
     return std::string(name) + pick(preset[0], preset[1], preset[2]) + ", " +
-           (o.seed ? randomizer::encode(o) : std::string(pick("new seed", "nouvelle graine", "neuer Seed")));
+           (!o.seed       ? std::string(pick("new seed", "nouvelle graine", "neuer Seed"))
+            : code_fits() ? pick("seed ", "graine ", "Seed ") + std::to_string(o.seed)  // (its code is above)
+                          : randomizer::encode(o));
+}
+
+// The difficulty and the encounter rate the code asks for; Start sets them, unless they are the player's already.
+std::string level_line(const run_code::Run& r, bool sets) {
+    static const char* const levels[4][3] = {{"Easy", "Facile", "Leicht"},  // (difficulty::Level)
+                                             {"Normal", "Normale", "Normal"},
+                                             {"Hard", "Difficile", "Schwer"},
+                                             {"Custom", "Personnalisée", "Eigene Werte"}};
+    const int level = run_code::level_of(r);
+    char line[128];
+    std::snprintf(line, sizeof(line),
+                  sets ? pick("Start sets Difficulty %s, Encounters %d %%", "Commencer règle : %s, Rencontres %d %%",
+                              "Starten stellt ein: %s, Zufallskämpfe %d %%")
+                       : pick("Difficulty: %s, Encounters: %d %%", "Difficulté : %s, Rencontres : %d %%",
+                              "Schwierigkeit: %s, Zufallskämpfe: %d %%"),
+                  pick(levels[level][0], levels[level][1], levels[level][2]), r.encounterRate);
+    return line;
+}
+
+// The four values of a difficulty that is none of the three presets.
+std::string values_line(const run_code::Run& r) {
+    char line[128];
+    std::snprintf(line, sizeof(line),
+                  pick("Enemy life %d, damage %d, EXP %d, zenny %d %%", "Vie ennemie %d, dégâts %d, EXP %d, zenny %d %%",
+                       "Gegnerleben %d, Schaden %d, EXP %d, Zenny %d %%"),
+                  r.percent[0], r.percent[1], r.percent[2], r.percent[3]);
+    return line;
+}
+
+// (a line wider than the window is named in the log once)
+void draw_code_line(s16 y, PortLine& l, const std::string& text, s16 color) {
+    static std::set<std::string> logged;
+    l.set(text);
+    if (const s32 w = codes_width(l.codes, l.count, 16); w > kCodeLineW && logged.insert(text).second)
+        log_warn("challenge: \"%s\" is %d pixels wide, its place has %d", text.c_str(), static_cast<int>(w), kCodeLineW);
+    disp_port_line(320, y, l, color, 4, 16, TextAlign::kCenter);
 }
 
 // (a lower priority number is drawn over a higher one: the window 6, its frame and the cursor's bar 5,
@@ -309,11 +394,47 @@ void draw_choice(s16 y, const PortText& name, const PortText& value, s16 color =
     disp_port_text(kValueX, y, value, color, 4, 24, TextAlign::kRight);
 }
 
+// The window shows other choices than the code's.
+bool code_changed() {
+    const run_code::Run& r = g_code.run;
+    return g_rules != r.rules || g_fighter != r.fighter || (g_ngPlus && r.enemies >= 0 && g_enemies != r.enemies);
+}
+
+// Under the title, with a code: what it is, and the difficulty it asks for or that nothing of it is used.
+void draw_code_lines() {
+    const s16 y1 = static_cast<s16>(window_top() + 34), y2 = static_cast<s16>(window_top() + 52);
+    if (!code_fits()) {
+        const PortText& why = g_code.problem == run_code::Problem::kNewer        ? kCodeNewer
+                              : g_code.problem == run_code::Problem::kForNgPlus  ? kCodeForPlus
+                              : g_code.problem == run_code::Problem::kForNewGame ? kCodeForNew
+                                                                                 : kCodeWrong;
+        disp_port_text(320, y1, why, 2, 4, 16, TextAlign::kCenter);
+        disp_port_text(320, y2, kCodeUnused, 0, 4, 16, TextAlign::kCenter);
+        return;
+    }
+    if (code_changed()) disp_port_text(320, y1, kCodeChanged, 7, 4, 16, TextAlign::kCenter);
+    else draw_code_line(y1, g_codeLine, g_code.code, 1);
+    const bool sets = !run_code::strength_set(g_code.run);
+    if (g_code.run.strength) draw_code_line(y2, g_levelLine, level_line(g_code.run, sets), sets ? 2 : 7);
+    else disp_port_text(320, y2, kCodeNoLevel, 7, 4, 16, TextAlign::kCenter);
+}
+
+// The help line of Start, with a code: the values of a difficulty of its own, or that it is a setting.
+void draw_start_help(s16 y) {
+    if (code_fits() && g_code.run.strength && run_code::level_of(g_code.run) == difficulty::kCustom)
+        draw_code_line(y, g_valuesLine, values_line(g_code.run), 4);
+    else draw_help(y, code_fits() && !run_code::strength_set(g_code.run) ? kCodeLevelHelp : kStartHelp);
+}
+
 void draw_rules() {
     disp_port_text(320, static_cast<s16>(window_top() + 8), kTitle, 1, 4, 24, TextAlign::kCenter);
-    // (a New Game+ has room for one of the two small lines: the one that matters later)
-    if (!g_ngPlus) disp_port_text(320, static_cast<s16>(window_top() + 34), kSubtitle, 7, 4, 16, TextAlign::kCenter);
-    disp_port_text(320, static_cast<s16>(window_top() + (g_ngPlus ? 34 : 52)), kNoChange, 7, 4, 16, TextAlign::kCenter);
+    if (g_withCode) {
+        draw_code_lines();
+    } else {
+        // (a New Game+ has room for one of the two small lines: the one that matters later)
+        if (!g_ngPlus) disp_port_text(320, static_cast<s16>(window_top() + 34), kSubtitle, 7, 4, 16, TextAlign::kCenter);
+        disp_port_text(320, static_cast<s16>(window_top() + (g_ngPlus ? 34 : 52)), kNoChange, 7, 4, 16, TextAlign::kCenter);
+    }
     const int extra = extra_rows();
     if (extra) {
         draw_choice(row_y(kCarryLine), kCarry, kCarryChoice[g_choice]);
@@ -331,15 +452,14 @@ void draw_rules() {
     const bool carry = extra && g_cursor == kCarryLine;
     const s16 helpY = static_cast<s16>(start_y() + 28);
     if (rule == challenge::kSoloBattles) draw_solo_help(helpY);
-    else draw_help(helpY, carry                      ? kCarryChoiceHelp[g_choice]
-                          : rule < 0                 ? kEnemiesHelp[g_enemies]
-                          : rule < challenge::kRules ? kHelp[rule]
-                                                     : kStartHelp);
+    else if (rule == challenge::kRules) draw_start_help(helpY);
+    else draw_help(helpY, carry ? kCarryChoiceHelp[g_choice] : rule < 0 ? kEnemiesHelp[g_enemies] : kHelp[rule]);
     disp_port_text(320, static_cast<s16>(start_y() + 46),
                    carry                             ? kCarryButtons
                    : rule < 0                        ? kEnemiesButtons
                    : rule == challenge::kSoloBattles ? kSoloButtons
-                                                     : kButtons,
+                   : rule == challenge::kRules && code_fits() ? kCodeButtons
+                                                              : kButtons,
                    0, 4, 16, TextAlign::kCenter);
 }
 
@@ -452,6 +572,18 @@ void challenge_select_open(bool ngPlus) {
     g_custom = host_config().ngplusCustom & ngplus::kCarryAll;
     g_enemies = std::clamp<int>(host_config().ngplusEnemies, 0, ngplus_enemies::kModes - 1);
     log_info("challenge: the Challenges window opens%s", ngPlus ? " (New Game+)" : "");
+    g_withCode = run_code::chosen();
+    if (!g_withCode) return;
+    g_code = run_code::choice(ngPlus);
+    if (!code_fits()) {
+        log_info("challenge: the code %s is not used: %s", g_code.code.c_str(), run_code::problem_text(g_code.problem));
+        return;
+    }
+    g_rules = g_code.run.rules;
+    g_fighter = g_code.run.fighter;
+    if (ngPlus && g_code.run.enemies >= 0) g_enemies = g_code.run.enemies;
+    g_cursor = option_rows();  // (Start: the player confirms)
+    log_info("challenge: with the code %s: %s", g_code.code.c_str(), run_code::describe(g_code.run).c_str());
 }
 
 s32 challenge_select_frame() {
@@ -466,9 +598,19 @@ s32 challenge_select_frame() {
         log_info("challenge: the Challenges window closed (back to the title)");
         return -1;
     }
+    if ((trig & BTN_X) && g_withCode) {  // without the code: the window as it opens then
+        run_code::drop();
+        std::string error;
+        if (!settings::save(error)) log_warn("%s", error.c_str());
+        challenge_select_open(g_ngPlus);
+        Se_On(0, 2, nullptr);
+        draw();
+        return 0;
+    }
     if ((trig & BTN_START) || ((trig & BTN_A) && g_cursor == option_rows())) {
         if (g_ngPlus) keep_choice();
         challenge::choose(g_rules, g_fighter);
+        if (code_fits()) run_code::accept(g_code.run);
         log_info("challenge: Start with the rules %s", challenge::text(g_rules, g_fighter).c_str());
         return 1;  // (start_new_game plays the game's start sound)
     }

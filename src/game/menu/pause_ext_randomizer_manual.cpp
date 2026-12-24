@@ -2,8 +2,8 @@
 //
 // Listed in the book only while the game in play is randomized (randomizer::active: a new game with
 // the randomizer on, or a save of such a game loaded). It shows what the randomized game was started
-// with, in the game's font and language, and nothing of what the tables changed: the flags (the code
-// that starts the same game again), the seed and preset, each option (enemy drops and starting equipment
+// with, in the game's font and language, and nothing of what the tables changed: the run's code (run_code.h:
+// it starts the same game again, with its challenge rules and difficulty), the seed and preset, each option (enemy drops and starting equipment
 // share a bar, so do the weapon stats and the enemies' weaknesses, and sub weapons and Force Metals) and, in
 // the bottom line, how many of the shuffled treasure boxes are open. The spoiler log
 // (save/randomizer/<flags>.txt, the F1 Extras tab) tells it all; this page tells only what the player already
@@ -22,6 +22,7 @@
 #include "platform/game_text.h"
 #include "platform/host.h"
 #include "platform/randomizer.h"
+#include "platform/run_code.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -126,7 +127,7 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
     color = 0;
     const char* unchanged = pick("Unchanged", "Inchangé", "Unverändert");
     switch (row) {
-    case 0: return randomizer::active_flags();
+    case 0: return run_code::active();
     case 1: {
         const int p = randomizer::preset_of(o);
         static const char* const presets[3][3] = {
@@ -214,7 +215,8 @@ void draw_summary(s16 dx) {
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kOptNames[row], 1);
         s16 color = 0;
         g_value[row].set(option_value(row, o, color));
-        const s32 room = kRight - std::max<s32>(kValueLeft, kNameX + port_text_width(kOptNames[row]) + 16);
+        const s32 name = kNameX + port_text_width(kOptNames[row]) + 16;
+        const s32 room = kRight - (row ? std::max<s32>(kValueLeft, name) : name);  // (a run code can be long)
         draw_fit(static_cast<s16>(kRight + dx), ty, g_value[row], color, room, TextAlign::kRight, "a value");
     }
     draw_shared_bars(dx, o);
