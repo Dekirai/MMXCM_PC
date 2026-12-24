@@ -137,8 +137,8 @@ const PortText kNobodyElse{{"Nobody else is in the party.", "Personne d'autre da
 const PortText kOthersBack{{"The others come back to the party.", "Les autres reviennent dans l'équipe.",
                             "Die anderen kommen ins Team zurück."},
                            kSmallNoteW};
-const PortText kMayLeave{{"The others come back; he may leave later.", "Les autres reviennent ; il pourra partir.",
-                          "Die anderen kommen wieder; er kann später gehen."},
+const PortText kMayLeave{{"The others come back, the fighter may leave.", "Les autres reviennent, il pourra partir.",
+                          "Die anderen kommen wieder, er kann später gehen."},
                          kSmallNoteW};
 // the badges view's explanation, or outside a run how to start one
 const PortText kExplain{{"A badge for each rule kept on until the ending.", "Un badge par règle gardée jusqu'à la fin.",
