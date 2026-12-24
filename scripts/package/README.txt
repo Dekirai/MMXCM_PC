@@ -400,7 +400,8 @@ strength, box colours or starting equipment, as the original game, and a save
 made there is no longer randomized. The randomizer applies to the
 NEXT new game (New Game or New Game+ from the title), from a seed (empty: a
 new one every game) or a shared code such as MMXCMR1-0000D-W000C-1SK (Copy
-/ Paste in the section). A randomized game stays randomized in its saves;
+/ Paste in the section; a code for a whole run: see Sharing a run). A
+randomized game stays randomized in its saves;
 every other game, the title and a boss rush are the original. Key items,
 the GBA radar's hidden treasures, the collectibles, story items, the
 bosses' drops and the boss and event battles stay as they are (a few
@@ -411,6 +412,33 @@ The spoiler log is save\randomizer\<flags>.txt, such as
 MMXCMR1-0000D-W000C-1SK.txt (also "Show spoiler log" in the section); keep
 save\randomizer\saves.txt with your saves. Enemy strength, EXP and zenny:
 Gameplay, Difficulty.
+
+Sharing a run
+-------------
+Every game that is randomized or began with a challenge rule has a run code,
+such as MMXCMRUN1-080M0-GCCG (Solo battles with Zero and Ironman). It holds
+all that the run started with: the randomizer (seed and options) or none, the
+challenge rules and the fighter, New Game or New Game+ with its choice for the
+enemies, the difficulty and the encounter rate. You find it in the settings
+menu, Extras, Randomizer ("This run", with a button to copy it), on the Extras
+pages Challenges and Randomizer of the field menu and in the spoiler log.
+What you change during the run does not change the code.
+To play the run of a code: paste it into the same section ("Flags or run
+code": Paste, or type it and press Use), or write it into settings.ini
+(run_code=). The next New Game (or New Game+, if the code is for one) opens
+the Challenges window with everything chosen; Start begins the run. If the
+code asks for another difficulty or encounter rate than you have, an orange
+line says so, and Start sets them: they are your settings then, for your
+other saves too. If you change something in the window, your run gets a code
+of its own. X in the window or "Remove the code" takes the code out; until
+then it stays chosen for the next new game as well.
+A mistyped code, one of a newer version, or one for a New Game+ in a New
+Game (and the other way round) is refused with the reason, and nothing of it
+is used. Upper and lower case, spaces and dashes do not matter. What a New
+Game+ carries over and its level limit are not part of the code.
+Keep save\runs\saves.txt with your saves. Version 0.4.0 and older do not know
+run codes. The code of a run begun there leaves out what its saves do not
+tell: the difficulty, the encounter rate and the enemies of a New Game+.
 
 Challenge runs
 --------------
@@ -538,9 +566,9 @@ shown opens again. The pages, in the book's order:
   pink or yellow, and goes once opened; the game itself marks them only
   with a small cyan square, like an open door; hidden items stay for the
   Treasure Radar), the same way.
-- Challenges: in a challenge run each rule ON, OFF, Switched off or Lost and
-  what the run can still earn; A asks "Switch it off for this run?" (A
-  yes, X no); X shows the badges (earned with their date, the others
+- Challenges: in a challenge run each rule ON, OFF, Switched off or Lost,
+  what the run can still earn and the run's code; A asks "Switch it off for
+  this run?" (A yes, X no); X shows the badges (earned with their date, the others
   grey; the last bar has the seven characters of Solo battles, Up/Down
   scroll). Outside a run only the badges and how to start one.
 - Checklist: every treasure chest and hidden item (Treasure Radar), per
@@ -587,7 +615,7 @@ shown opens again. The pages, in the book's order:
   list. Boss names and hidden achievements show only once unlocked.
   Up/Down choose, Left/Right jump 6, X filters (all, unlocked, locked).
   Orange: easier than Normal, these cannot unlock now.
-- Randomizer (only while the game in play is randomized): the code, the
+- Randomizer (only while the game in play is randomized): the run's code, the
   seed and preset, the options, and how many shuffled treasure boxes are
   open. X asks "Show spoilers?"; A then lists the boxes you opened with
   what each held and what it holds in the original game (B goes back).

@@ -44,6 +44,7 @@ src/platform   native platform layer
   new_game_plus.cpp New Game+: a new game with a cleared game's progress (Extras)
   level_limit.cpp New Game+'s level limit: the level table's steps above level 99
   ngplus_enemies.cpp Stronger enemies in New Game+: the level an enemy is raised to, its values there
+  run_code.cpp   run codes: one code for the randomizer, the challenge rules, New Game+ and the difficulty
   extras_tab.cpp the settings menu's Extras tab; mini_json.h their files
 ```
 
@@ -2441,9 +2442,13 @@ defaults nothing is ever written, so the reference runs stay bit-identical):
   the debug stage select's start (`play`, `--boot 1`: there X was set up at the
   boot and keeps the original equipment): with `randomizer=1` the options of
   the settings (a seed of 0 / empty: a new one from the clock and
-  `std::random_device`) are generated and written, the spoiler log
-  `save/randomizer/<flags>.txt` is written (named by the code, so the same
-  seed with other options has its own log); otherwise the originals.
+  `std::random_device`) are generated and written; otherwise the originals. A
+  run code confirmed in the Challenges window says both instead
+  (`run_code::next_randomizer`). The spoiler log
+  `save/randomizer/<flags>.txt` (named by the code, so the same
+  seed with other options has its own log) follows at the end of the start
+  (`write_spoiler`, called by `run_code::new_game`), when the run's code is
+  known: it stands in the log.
 - `title` in `title_task`'s first step (0xFE): the originals, whatever comes
   next (a reset, a game over's Continue, a quick load from the field, the
   boss rush's way back all pass there).
@@ -2520,7 +2525,67 @@ Use; a text that is no code shows why under the field and changes nothing.
 Automated runs keep their own clipboard string and never touch the
 system's. `--test-randomizer-ui` (host.cpp `test_randomizer_frame`, steps of
 `randomizer::test_ui`) shows the presets, custom options, a copy pasted
-back in lower case with spaces, a mistyped code and the spoiler view.
+back in lower case with spaces, a mistyped code, a run code and the spoiler view.
+
+`platform/run_code.cpp` is the code for a whole run. A game has one when it is
+randomized or began with a challenge rule. `MMXCMRUN1-` and 9 to 29 characters
+in groups of 5, the first bit of a field the highest:
+
+| Bits | Content |
+| --- | --- |
+| 1 | the randomizer's block follows |
+| 3 | 0 New Game; 1, 2, 3 New Game+ with the enemies off, by cycle, by level; 4 New Game+, its enemies not known; 5 not known which of the two |
+| 3 | difficulty: 0 not known (nor the encounter rate), 1 Normal, 2 Easy, 3 Hard, 4 the four percents follow |
+| 1 | the encounter rate follows (else 100) |
+| 16 | the rules at the start (`challenge::Rule`, ten so far) |
+| 3 | Solo battles' fighter + 1, 0 the first of the party |
+| 3 | 0 |
+| 23 + 32 | randomizer: its option bits (as in its own code) and the seed, never 0 |
+| 4 x 9 | enemy life energy, damage, EXP, zenny in percent |
+| 8 | the encounter rate |
+
+Then zero bits up to a whole character and three check characters. The check is a
+Reed-Solomon code over GF(32) (x^5 + x^2 + 1, roots a, a^2, a^3, the number of
+characters fed first): two codes of one length differ in at least four
+characters, so up to three wrong ones are always found; another length or more
+wrong ones pass once in 32768. The alphabet is the randomizer's with U for Q:
+in the game's font a Q is a 0 (looked at in both sizes); a Q is read as U.
+`decode` writes what it read again and refuses the code if that differs
+("newer"), so every unused value or bit is free for a later version: rules from
+bit 10 on, option bits 19..22, the three 0 bits (more blocks at the end),
+kinds of game 6 and 7, difficulties 5 to 7. A later version must give its
+additions a value this one never writes; a new layout is `MMXCMRUN2`. A code
+without randomizer and without a rule is refused as well. Up to 0.4.0
+`randomizer::decode` answers a run code with "made by another version of the
+randomizer".
+
+`run_code::new_game` (game.cpp, last in `start_new_game` and in the debug
+stage select's start) makes the code from the state itself: the active tables' options,
+the rules and the fighter, New Game+ (`starting`, `begin_new_game`) with
+`ngplus_enemies`, `difficulty::percent` and `encounter_rate` (percents equal to
+a preset's are that preset). It stays in memory until `title`, another load or
+the boss rush's start. `save/runs/saves.txt` keeps it: `<place> <FNV-1a 64 of
+the master work area> <code>`, the places and hooks of
+`save/randomizer/saves.txt`, called after them; a code of a newer version stays
+as it is. `loaded` without a line there makes one from the two other records:
+the rules on and switched off, the fighter, the randomizer; New Game+ if
+`level_limit::available`, not known if the game was cleared more than once
+(`g_word21BC`), without the difficulty and the New Game+ choice, which no
+record holds. Versions up to 0.4.0 neither read nor write the file; a save made
+there has other bytes, so its old line does not match and the code is made
+from the records too (checked with the published build).
+
+The code for the next new game is the setting `run_code` (`choice`: decoded
+each time; a randomizer code goes there too and fits both kinds of new game).
+`Paste` and `Use` of the F1 section set it, or, for a randomizer code, the
+`randomizer_*` keys as before (which also takes a chosen run code out and
+switches Randomize on). `challenge_select_open` reads it for the kind of new
+game: one that does not fit (`Problem`) is named in the window and nothing of it
+is used. Start calls `run_code::accept`: the randomizer of the code is this
+one game's (the keys stay), and a difficulty or encounter rate that differs is
+written to the settings (`settings::set`, saved), which the window's second
+line has said in orange. With a code the window opens without
+`challenge_select` as well (`challenges_first`, game.cpp).
 
 The other parts read the randomizer and never change it: the enemy lexicon's
 details show `active_drop` and `active_weakness` (the active table's drop and
@@ -2675,7 +2740,14 @@ see Stronger enemies); Start stores the choices (`ngplus_carry`,
 `ngplus_custom`, `ngplus_enemies`, written to settings.ini) before `apply`
 reads them, B on the first page leaves the old ones. The line above Start is `randomizer_line`: off, or
 `randomizer::preset_of` the options and their code (`encode`; "new seed"
-while the seed is empty). With the setting off mode 3 runs
+while the seed is empty). With a run code chosen (Randomizer, above) the
+window starts with its choices and the cursor on Start; two small lines under
+the title are the code ("Changed: this run gets a code of its own." once a
+choice differs) and the difficulty and encounters it brings, orange if Start
+changes the settings, or the reason it cannot be used and "{X}: Remove the
+code". The twelve rows of a New Game+ are 20 pixels apart then (top 8). A line
+wider than its 424 px is logged (`challenge: "..." is ... pixels wide`). With
+the setting off and no run code mode 3 runs
 `start_new_game` as the original. The debug stage select's start has no
 window and no rules. While the window is open the title is not idle
 (`quicksave::title_idle`): a quick load says "not while the Challenges
@@ -2793,7 +2865,8 @@ list on screen. The bottom band explains them or, outside a run,
 how to start one (`challenge_select` on: New Game; off: the setting first),
 or in a marked run why it earns none. Both views have nine bars 34 pixels
 apart, the most that fit (as on More options), and small (16 px) at the
-bottom left, beside the page indicator, the rule for every badge. The top
+bottom left, beside the page indicator, the rule for every badge and, in the
+run's view, the run's code above it (`run_code::active`). The top
 band "{X}: This run" or, outside a run, the count earned. Checked 2026-12 (hidden runs, pictures in
 `build/w9_shots/challenge`): the window in English, French and German, B
 back to the title and Start (`a new game with the rules ...`); `--boot 4`
@@ -3473,7 +3546,8 @@ energy), `--test-cheat-action F:items,sub_weapons` for ingredients and
 The **Randomizer** (`menu/pause_ext_randomizer_manual.cpp`) is in the book
 only while `randomizer::active()` (`listed`): a new game with the
 randomizer on, or a save recorded in `save/randomizer/saves.txt` loaded.
-Its eight bars: the code (`active_flags`), the seed with the preset
+Its eight bars: the run's code (`run_code::active`; a long one in the 16 px
+font), the seed with the preset
 (`preset_of`: Light, Standard, Chaos or Custom), the treasure boxes, the
 shops and prices in one bar ("New stock, +/- 10 %", "New stock" or "Prices
 +/- 10 %"), enemy drops and starting equipment in one bar ("Shuffled";

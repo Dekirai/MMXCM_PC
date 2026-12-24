@@ -725,7 +725,7 @@ they are not in this tab, only on the field menu's Extras page More options:
     battle: Lost), then what the run can
     still earn (a badge per rule on at the ending, or in orange why
     nothing: a cheat, settings easier than Normal); small at the bottom the
-    rule for every badge. Up/Down
+    run's code (Sharing a run, below) and the rule for every badge. Up/Down
     choose (the list scrolls); A on a rule that is on asks "Switch it off for this run?" (A
     yes, X or another button no); a rule that is off only gives the
     buzzer, it never comes back on. X shows the badges instead (and back):
@@ -817,7 +817,7 @@ they are not in this tab, only on the field menu's Extras page More options:
     (`achievements=0`, a cheat); easier than Normal, the boss feats and
     boss rush achievements that cannot unlock then are orange.
   - **Randomizer**: only in the book while the game in play is randomized
-    (see Randomizer below): the code (flags), the seed and preset, each
+    (see Randomizer below): the run's code (Sharing a run), the seed and preset, each
     option, and how many of the shuffled treasure boxes are open. Nothing
     of the tables is shown unless asked: X asks "Show spoilers?" and A
     opens a list of the treasure boxes already opened, each with what it
@@ -865,7 +865,7 @@ masked until they unlock) and the play statistics, switches the tracking
 resets both after a confirmation, shows the enemy lexicon (`lexicon_names`)
 and starts the boss rush (`boss_rush_party`, `boss_rush_heal`) with its best
 times and New Game+ from a cleared game, and sets up the randomizer for the
-next new game (`randomizer`, `randomizer_seed`, `randomizer_chests`,
+next new game (`randomizer`, `run_code`, `randomizer_seed`, `randomizer_chests`,
 `randomizer_shops`, `randomizer_prices`, `randomizer_drops`,
 `randomizer_encounters`, `randomizer_weapon_stats`, `randomizer_sub_weapons`,
 `randomizer_force_metals`, `randomizer_start_equipment`, `randomizer_weaknesses`,
@@ -1668,7 +1668,59 @@ original tables: everybody keeps what they have, and who joins later brings
 the original equipment; a save made there is no longer randomized, in later
 versions either). Letters may be lower case, spaces may stand for the
 dashes, and O, I and L are read as 0, 1 and 1; a mistyped code is refused.
-"Copy its flags" under "This game" copies the code of the game in play.
+"Copy its flags" under "This game" copies the randomizer's code of the game
+in play.
+
+**Sharing a run.** A run code holds everything a playthrough was started with:
+the randomizer with its seed and options, or none; the rules of the
+Challenges window and the fighter of Solo battles; New Game, or New Game+
+with its choice for the enemies; the difficulty (enemy life energy, enemy
+damage, EXP and zenny in percent) and the encounter rate. So
+`MMXCMRUN1-080M0-GCCG` is a New Game on Normal with Zero in Solo battles and
+Ironman, without the randomizer. Each game that is randomized or began with a
+rule has one:
+
+- The section shows it at the top ("This run") with what it holds in words;
+  "Copy its run code" puts it on the clipboard. In the game it stands on the
+  Extras pages Challenges and Randomizer, and in the spoiler log.
+- It tells how the run began. A rule switched off, Ironman lost or another
+  difficulty later do not change it, and every save of the run keeps it.
+- Whoever gets it enters it where a randomizer code goes: Paste, or type it
+  into "Flags or run code" and press Use, or `run_code=` in `settings.ini`. The
+  program tells the two kinds apart by itself (MMXCMRUN1, MMXCMR1).
+- Nothing changes at that moment. The next New Game (or New Game+) opens the
+  Challenges window with the rules, the fighter and the enemies of the code
+  chosen, the randomizer it brings above Start, and the difficulty and the
+  encounters it asks for under the title. That line is orange when they are
+  not yours: Start then sets them, as if you had done it in the settings menu,
+  so they count for your other saves too and stay until you change them.
+- Change anything in the window and the run gets a code of its own; the window
+  says so. X there or "Remove the code" in the section takes the code out
+  again. Until then it stays chosen for further new games. While one is
+  chosen, the randomizer's options in the section are grey: the code says what
+  is randomized. They come back unchanged without it.
+- A code that does not fit is never used in part. The window says why: it is
+  mistyped, from a newer version, for a New Game+ or for a New Game. New Game
+  then starts with what you choose there.
+- What stays each player's own: what a New Game+ carries over, its level limit
+  and every other setting.
+
+A run code has 9 to 29 characters after `MMXCMRUN1` (9 for rules alone, 20
+with the randomizer, more with percents of your own); case, spaces and
+dashes do not matter, O, I and L are read as 0, 1 and 1. There is a U where a
+randomizer code has a Q, which looks like a 0 in the game's font (a Q is read
+as U). The last three characters are a check: up to three wrong characters
+are always found, two swapped ones as well, and any other mistake but for 1
+in about 32,000.
+
+`save\runs\saves.txt` keeps the code of each save (keep it with the saves).
+Versions up to 0.4.0 know no run codes: they refuse one ("made by another
+version of the randomizer"), do not touch that file and play the run's saves
+as described for the randomizer and the challenge rules. A save made there, or
+before this version, gets its code from what those saves do tell: the
+randomizer, the rules and the fighter. The difficulty and the enemies of a New
+Game+ are not known then; the code leaves them out ("difficulty and encounter
+rate not in the code"), and whoever uses it keeps their own.
 
 **Spoiler log.** When a randomized game starts, its spoiler log is written
 to `save\randomizer\<flags>.txt` (such as `MMXCMR1-0000D-W000C-1SK.txt`,
@@ -1676,7 +1728,8 @@ so the same seed with other options has a log of its own): every box,
 shop (with its prices), enemy drop, encounter group, changed weapon, sub
 weapon and Force Metal, each character's starting equipment and the enemies'
 weaknesses, with what was there in the original game (the log names a Force Metal as this game
-does, "Power +5 -> Power +6").
+does, "Power +5 -> Power +6"). The run's code and what the run started with
+stand at its top.
 "Show spoiler log" shows the one of the game in play in the section; loading a randomized save writes its log again
 when the file is missing. `save\randomizer\saves.txt` remembers which
 saves belong to a randomized game: a line per place (quick save,
@@ -1703,7 +1756,7 @@ original game.
 - Discord Rich Presence adds "Randomizer" after the chapter while a
   randomized game is played.
 - The field menu's Extras entry gets a page Randomizer while a randomized
-  game is played: its code, seed and options and the treasure boxes opened,
+  game is played: the run's code, seed and options and the treasure boxes opened,
   and on request ("Show spoilers?") what the boxes already opened held,
   never more.
 
@@ -1722,6 +1775,10 @@ The line above Start says what the randomizer does with this new game:
 while none is set (its options are in the settings menu, Extras). Before a
 New Game+ the first two lines are "Carry over" and "Enemies" (New Game+,
 above).
+With a run code chosen (Sharing a run, above) the window opens with its rules,
+its fighter and, before a New Game+, its enemies, and the cursor on Start; the
+two lines under the title are the code and the difficulty it brings, and X
+removes the code. It then opens with `challenge_select=off` too.
 While the window is open, New Game+, a boss rush and a quick load wait
 until it is closed. `challenge_select=off` (Hints and
 markers, Challenges) skips the window: New Game starts at once, as in the
@@ -2234,13 +2291,13 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--test-win F` | test switch: from frame F on, the enemies of every battle (story, random, debug) keep at most 1 life energy, so one hit defeats them (for tests that have to get past a battle, such as an event battle followed by a cut scene; another switch in the place of F: from frame 0, with a warning in `mmxcm.log`) |
 | `--test-hang SECONDS` | test switch: after frame 60 the game presents no frame for SECONDS while it writes the log and uses the heap all the time; the hang watchdog must report it after 5 seconds (stack in `mmxcm.log`, minidump) and the game must go on afterwards (`hang: test: over`) |
 | `--test-extras F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab: window pictures `extras_top.png`, `extras_statistics.png`, `extras_bossrush.png`, `extras_end.png`, `extras_list_end.png` (the end of the achievement list), `extras_bosses.png` (its story bosses), `extras_force_metals.png` (its Force Metal achievements), `extras_ngplus.png` (the New Game+ section), `extras_randomizer.png` (the randomizer), then it closes |
-| `--randomizer CODE` | test switch: the next new game of this run (also the debug stage select's start, `--boot 1`) is randomized with this code, or with the Standard options and a plain seed (`--randomizer 12345`) |
+| `--randomizer CODE` | test switch: the next new game of this run (also the debug stage select's start, `--boot 1`) is randomized with this code, or with the Standard options and a plain seed (`--randomizer 12345`); a run code (`MMXCMRUN1-...`) is chosen as with `run_code`: the Challenges window shows it and Start takes it (`--boot 1` takes it at once; `run code:` in `mmxcm.log`) |
 | `--randomizer-tables FILE` | test switch: writes the tables of the randomizer options (with `--randomizer`) as numbers to FILE at start: two runs of one code write the same file |
-| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) and of the weapon stats of 200 seeds per option (every value within its range, no value lost in the shuffle, the starting weapons, no other table changed) and of the sub weapon and Force Metal values of 200 seeds per range (ranges and limits, the starting equipment, the names in three languages, nothing else changed in memory, the originals back) and of the box colors (200 seeds with each way to shuffle: every color holds what it held, the chapter limit) and the encounter groups of 200 seeds per option (every group once, within the option's limits, no other table changed) and the starting equipment of 200 seeds per option (only what the character can equip, the option's limits, no Hazard, the other options' tables as without it, the originals back, and what comes into the stock at the joins) and the weaknesses of 200 seeds per option (who keeps its values, every entry of an enemy alike, no value lost or new, the levels, and the enemy table a battle loads: only the elements change, the states of Incentas and Twotails in the same way) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`, `randomizer: test: weapon stats:`, `randomizer: test: sub weapon and Force Metal values:`, `randomizer: test: box colors:`, `randomizer: test: encounters:`, `randomizer: test: starting equipment:`, `randomizer: test: weaknesses:`) and, for the groups by strength, each chapter's variety and strongest enemies against the original (`randomizer: test: encounters by strength:`) |
+| `--test-randomizer-codes` | test switch: the self-test of the randomizer codes (round trips, case, O / I / L, typos, other versions), of the run codes (`run code: test:`; the same, and every single wrong character, swapped neighbours, characters missing or twice, what a newer version could add, codes that must never change) and of the shops of 200 seeds (every row as long as before without repeats, everything that was for sale sold again, within one chapter of the rows that sold it, the cures kept) and of the weapon stats of 200 seeds per option (every value within its range, no value lost in the shuffle, the starting weapons, no other table changed) and of the sub weapon and Force Metal values of 200 seeds per range (ranges and limits, the starting equipment, the names in three languages, nothing else changed in memory, the originals back) and of the box colors (200 seeds with each way to shuffle: every color holds what it held, the chapter limit) and the encounter groups of 200 seeds per option (every group once, within the option's limits, no other table changed) and the starting equipment of 200 seeds per option (only what the character can equip, the option's limits, no Hazard, the other options' tables as without it, the originals back, and what comes into the stock at the joins) and the weaknesses of 200 seeds per option (who keeps its values, every entry of an enemy alike, no value lost or new, the levels, and the enemy table a battle loads: only the elements change, the states of Incentas and Twotails in the same way) at start; `mmxcm.log` names the results (`randomizer: test: codes:`, `randomizer: test: shops:`, `randomizer: test: weapon stats:`, `randomizer: test: sub weapon and Force Metal values:`, `randomizer: test: box colors:`, `randomizer: test: encounters:`, `randomizer: test: starting equipment:`, `randomizer: test: weaknesses:`) and, for the groups by strength, each chapter's variety and strongest enemies against the original (`randomizer: test: encounters by strength:`) |
 | `--test-encounter-group REC` | test switch: every random encounter brings the enemy group of record REC (the third number of an `enc` line of `--randomizer-tables`), whatever the area, to fight any group in any arena; `mmxcm.log` names the group |
 | `--test-randomizer-box F[,F...]` | test switch: after frame F the treasure boxes of the area are logged with their items and the original ones, and X stands next to the first closed box (an input of B dashes into it) |
 | `--test-randomizer-shop F[:KIND]` | test switch: after frame F a shop of KIND (0 items, 1 weapons, 2 sub weapons: the weapon shop, whose second list they are, 3 Force Metals) opens over the field with the chapter's stock, which is logged with its prices |
-| `--test-randomizer-ui F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab's randomizer section: the Standard preset, Chaos, custom options, their flags copied and pasted back in lower case with spaces, a mistyped code and the spoiler view of the game in play, each logged (`randomizer: test: ui:`) with its window picture (`randomizer_standard.png`, `randomizer_chaos.png`, `randomizer_custom.png`, `randomizer_pasted.png`, `randomizer_mistyped.png`, `randomizer_spoiler.png`), then it closes; the clipboard of an automated run is the program's own, never the system's |
+| `--test-randomizer-ui F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab's randomizer section: the Standard preset, Chaos, custom options, their flags copied and pasted back in lower case with spaces, a mistyped code, a run code (taken, a mistyped one refused) and the spoiler view of the game in play, each logged (`randomizer: test: ui:`) with its window picture (`randomizer_standard.png`, `randomizer_chaos.png`, `randomizer_custom.png`, `randomizer_pasted.png`, `randomizer_mistyped.png`, `randomizer_run_code.png`, `randomizer_spoiler.png`), then it closes; the clipboard of an automated run is the program's own, never the system's |
 | `--color-filter NAME`, `--color-filter-strength N`, `--menu-scale N`, `--reduce-flashing` | test switches: `color_filter`, `color_filter_strength`, `menu_scale`, `reduce_flashing=1` for this run, also in automated runs (with `--reduce-flashing`, `mmxcm.log` names each full-screen flash it dims: `accessibility:`) |
 | `--test-accessibility F` | as `--test-settings`; after frame F the settings menu opens at the Graphics tab scrolled to its Accessibility section: window pictures `accessibility_menu.png` and `accessibility_graphics_top.png` (the tab's top), then it closes |
 | `--test-dispatch F` | as `--test-settings`; a test fixture for the Mettaur dispatch timers (test only: it writes the game's dispatch state, which no played run does): at the first frame from F on where a game runs, a window picture of the Game tab with the game's own state (`dispatch_before.png`), then destinations 0..5 get every state the Game tab shows (away with 15 s left, away with 27:50 left, back with results waiting, available, explored, time over) with units, from the play time of that frame. Window pictures of the Game tab 2 frames later (`dispatch_away.png`), 602 frames later (`dispatch_away_later.png`, 10 s less), of the notice when the first time runs out 900 frames after the fixture (`dispatch_notice.png`) and 1000 frames after it (`dispatch_back.png`, then the names in the game's language: `dispatch_game_language.png`); `mmxcm.log` names each state with its time left (`dispatch: test:`). With a quick save: `--input work/in_qs_title.txt --test-quickload 850 --test-dispatch 1000`. With `--pause-extras` and an `--input` script that opens the field menu's Extras page before F (Y, Up, A), that page shows the same states (`--shot-every`), and the Game tab's pictures show it behind the settings menu |
