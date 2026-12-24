@@ -982,8 +982,8 @@ panel says so. A high-resolution capture is not offered: the record's EFB
 snapshot and copy textures are at the internal resolution, and new render
 targets reset the record.
 
-Verification (`--test-photo F:FILE`, README): the battle of `--boot 4`
-(in_battle2), the field from the user's quick save and two scenes of the
+Verification (`--test-photo F:FILE`, [DEVELOPING.md](DEVELOPING.md#picture)):
+the battle of `--boot 4` (in_battle2), the field from the user's quick save and two scenes of the
 opening cut scene (`--boot 6`, demo 0) seen from moved, turned, rolled and
 zoomed cameras with the HUD hidden and shown, in 4:3, 16:9 with MSAA 4 and
 frame interpolation at 144 pictures a second, and 32:9 with MSAA 4; the
@@ -1057,7 +1057,9 @@ Final Strike's question (`b_fs_check`, step 1: the target and A within 180
 frames, battle work +1937840) is timed as well, and so is the time from its
 answer until the strike's task starts (`strike_coming`). The Final Strike and
 X's Fire armour play their last blows out after their time is up, in the same
-step: there the timer (battle work +1937828, task +32) ends the phase.
+step: there the timer (battle work +1937828, task +32) ends the phase. The speed
+needs a PC that computes that many frames: 2x is 120 battle frames a second, 3x
+180; the test PC computes 440 to 670 in the debug battle.
 
 `present_due` chooses the frames shown above 1x. Where the swap returns at once
 it is the frame nearest to each field by the clock (59.94 a second, whatever
@@ -1326,6 +1328,13 @@ copies (shots, sparks, the encounter swirl, glare) are not panels and stay.
 The opening's lightning (frames 1149..1157 of `work/in_intro.txt`: additive
 grey 0x96 falling to 0x46, drawn at 6, 12 ... 54) is the reference scene.
 
+Not offered: an automatic page turn for message windows (the game waits for A in
+conversations that lead into choices, battles and events; turning pages by time
+would skip what the player has to answer, and `text_speed` already writes pages
+faster), and larger in-game text (the game's text is drawn from fixed-size font
+textures into windows, menus and bands laid out for 640x448; larger letters would
+run out of them).
+
 ### More time for Action Triggers
 
 `action_trigger_time` (`HostConfig::actionTriggerTime`, percent: 100, 150,
@@ -1404,8 +1413,9 @@ touches game memory, so the default runs are bit-identical.
   other than 100 divides both distances by rate / 100, which scales the
   encounters per distance walked linearly and leaves the roll itself and
   the random numbers it draws as they were; 0 skips the roll (no random
-  battles). The forced encounter (`check_encount(t, 1)`, the debug R of
-  pad 2) and every scripted battle do not go through it. In the DOL's
+  battles). A walk of 12000 frames in stage 1 area 4 met 26 random battles at
+  100 %, 13 at 50 % and 48 at 200 %. The forced encounter
+  (`check_encount(t, 1)`, the debug R of pad 2) and every scripted battle do not go through it. In the DOL's
   tables both distances are always above 0 (4000..40000 and 2..8000).
 - Difficulty (`battle/btl_difficulty_manual.cpp`): `work/tools/fixups.py`
   inserts one call each into translated functions (its `HOOKS` list, which
@@ -1488,6 +1498,26 @@ is that server: it answers the handshake with READY, a CLOSE or nothing,
 logs every frame, sends PING, ERROR replies, and drops and reopens the pipe
 like a Discord restart. A `--discord-test` run of the intro script gives the same
 screenshot as without it.
+
+The Discord application (ID `1575242104056184992`, named "Mega Man X Command
+Mission" in the Developer Portal) has one art asset, `logo`, the large image, whose
+hover text is the chapter. Rich Presence over the local pipe needs no OAuth,
+redirect URL or approval. The texts:
+
+| Where | Details | State |
+| --- | --- | --- |
+| Logos, title | Starting the game / Title screen | |
+| Opening movie | Watching the opening movie | |
+| Field | Lagrano Ruins - Entrance Hall | Chapter 1 · Lv. 12 · X, Zero, Axl |
+| Field, challenge run | Central Tower - Shaft 999F | Chapter 2 · Lv. 5 · X · Challenge (4 rules) |
+| Field menu, map, shop, save | Central Tower - Command Room | In the menu · Chapter 5 (Looking at the map, Shopping, Saving the game) |
+| Battle | In battle - Lagrano Ruins | Chapter 1 · Lv. 12 · X, Zero, Axl |
+| Boss battle | Boss battle vs. Silver Horn | Chapter 3 · Lv. 20 · X, Zero, Massimo |
+| Cutscene | Watching a cutscene | Chapter 1 · Lagrano Ruins |
+| Chapter title / clear | Chapter 3: The Paper Hero / Chapter 3 cleared | Lv. 20 · X, Zero, Massimo |
+| Other | On the world map, Watching the ending, Watching the credits, Game over | |
+
+A randomized game adds "Randomizer" after the chapter.
 
 ## Game Boy Advance radar
 
@@ -1987,6 +2017,9 @@ would take Massimo with one +1000 Force Metal to the cap of 9999; with two he
 is there from level 126 on, Zero from 141, nobody else, and no twenty of
 Massimo's own steps are small enough to avoid it), speed and erosion of the
 steps to levels 80..99 (speed decides the turn order and is capped at 200).
+From level 99 to 150 (without equipment) X goes from 5592 life energy, 253 power,
+178 armor and 177 shield to 6883, 327, 237 and 235, Massimo from 7174, 276, 185
+and 149 to 8758, 356, 250 and 196.
 `--test-level-table FILE` writes all of it with the checks.
 
 EXP: 65,535 a step, as every step of the original from level 50 (Axl: about 55)
@@ -2772,7 +2805,8 @@ level 1 at least 350 with an elemental buster; Redips (armor 146, shield 133,
 nothing to him with any main weapon at their first level except with a
 critical hit (it adds 10 x power / 3 x the enemy's factor for the kind of
 attack, which no armor lowers either: 240 for Spider with the Ace of Clubs),
-hence the README's warning about Solo battles. Not played to the end.
+hence the warning about Solo battles in [MANUAL.md](MANUAL.md#challenge-runs).
+Not played to the end.
 
 Selection: `challenge_select` (`HostConfig::challengeSelect`, on by
 default, off in automated runs unless `--challenge`; also the fourth row of
@@ -3106,7 +3140,7 @@ own state, then (at the next frame) sets destinations 0..5 to away
 with 900 frames left, away with 27:50 left, back (4), available, explored
 and away with no time left, with units and their unit records at 2, from
 the play time of that frame; then the window pictures (`dispatch_*.png`)
-and the log lines named in README's command line table.
+and the log lines named in [DEVELOPING.md](DEVELOPING.md#command-line).
 
 The reading is shared: `dispatch.h` exports `State`, `Entry`, `read(d,
 now)`, `readable()`, `play_time()` and `clock_text()`, which the Game tab
