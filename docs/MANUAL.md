@@ -796,10 +796,10 @@ energy. With randomized story bosses the boss counts, not the place. In chapters
 and 6 one story battle each has no results; the message then comes after the next
 battle. In a New Game+ he learns all eight again.
 
-The line "Axl's forms" on the field menu's page Challenges counts them. A there
-gives him the first forms for good, and so does switching Solo battles off. The
-choice earns and costs no badge. In versions up to 0.5.0 such a run has the first
-forms from the start.
+The line "Axl's forms" on the field menu's page Challenges counts them. Until he has
+the first forms, A there gives him those for good (in a New Game+ also the ones he
+brought along), and so does switching Solo battles off. The choice earns and costs
+no badge. In versions up to 0.5.0 such a run has the first forms from the start.
 
 **Ironman**: after the lost battle your saves go on without this rule, and
 loading an older one does not bring it back. Running away does not count, and

@@ -14,8 +14,8 @@
 // still leave with the story (story_takes_out). Then a row below it says whose weapons are found
 // (challenge::own_finds, platform/solo_finds.h); A or Left/Right changes it at once, without a question: it is no rule and costs no badge.
 // With Axl one more row says how he gets the forms of his Action Trigger (challenge::boss_forms, platform/axl_forms.h):
-// boss by boss with how many he has, which A gives up after a question, or from the start (the buzzer: it cannot be
-// changed to boss by boss).
+// boss by boss with how many he has, which A gives up after a question while one is still locked (the buzzer once he has
+// the original's first ones), or from the start (the buzzer: it cannot be changed to boss by boss).
 // The bar below says what the run can still earn: a badge per rule
 // on at the ending, or why nothing (a cheat, easier settings, every rule off), or, while the settings would
 // cost the badges but have not been played with yet (challenge::outlook), what has to change: the encounter
@@ -170,6 +170,9 @@ const char* const kFormsBoss[3] = {"Boss by boss: %d/%d", "Boss par boss : %d/%d
 const PortText kFormsNote{{"{A}: Get the first forms now, as in the original.", "{A} : Obtenir les premières formes maintenant.",
                            "{A}: Die ersten Formen jetzt, wie im Original."},
                           592};
+const PortText kFormsDone{{"Axl already has the first forms.", "Axl a déjà les premières formes.",
+                           "Axl hat die ersten Formen schon."},
+                          592};
 const PortText kFormsAsk{{"Get them now, for good? {A}: Yes  {X}: No", "Maintenant, pour de bon ? {A} : Oui  {X} : Non",
                           "Jetzt und endgültig? {A}: Ja  {X}: Nein"},
                          592};
@@ -214,6 +217,7 @@ int own_rows() { return challenge::solo_fighter() < 0 ? 0 : challenge::solo_figh
 int rows() { return challenge::kRules + own_rows(); }
 bool finds_row(int row) { return row == kFindsRow && own_rows() > 0; }
 bool forms_row(int row) { return row == kFormsRow && own_rows() > 1; }
+bool forms_to_get() { return axl_forms::locked() != 0; }  // (else giving the choice up would give him nothing)
 challenge::Rule rule_of(int row) { return static_cast<challenge::Rule>(row > challenge::kSoloBattles ? row - own_rows() : row); }
 
 s16 bar_y(int row) { return static_cast<s16>(kBarY + kBarStep * row); }
@@ -344,7 +348,8 @@ void draw_run(u8* w, s16 dx) {
     draw_bar(kOutlookBar, dx);
     draw_outlook(static_cast<s16>(kNameX + dx), text_y(kOutlookBar));
     const bool forms = forms_row(g_cur);
-    const PortText& note = finds_row(g_cur) ? kFindsNote : !forms ? kNote : challenge::boss_forms() ? kFormsNote : kFormsFixed;
+    const PortText& formsNote = !challenge::boss_forms() ? kFormsFixed : forms_to_get() ? kFormsNote : kFormsDone;
+    const PortText& note = finds_row(g_cur) ? kFindsNote : forms ? formsNote : kNote;
     disp_port_text(24, kNoteY, !g_asking ? note : forms ? kFormsAsk : kAsk, g_asking ? 1 : 0);
     const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;
     const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kOthersBack;
@@ -462,11 +467,11 @@ void challenge_page_input(u8* w) {
         challenge::set_own_finds(!challenge::own_finds());
         at<u16>(w, 40) = kSoundDecide;
     } else if (trig & BTN_A) {
-        if (forms_row(g_cur) ? challenge::boss_forms() : challenge::blocks(rule_of(g_cur))) {
+        if (forms_row(g_cur) ? forms_to_get() : challenge::blocks(rule_of(g_cur))) {
             g_asking = true;
             at<u16>(w, 40) = kSoundDecide;
         } else {
-            at<u16>(w, 40) = kSoundBuzzer;  // (a rule that is off never comes back on)
+            at<u16>(w, 40) = kSoundBuzzer;  // (a rule that is off never comes back on; no form left to get)
         }
     }
 }

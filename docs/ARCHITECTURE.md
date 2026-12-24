@@ -3279,7 +3279,8 @@ switched on during a run. Bars 0..7 are the rules, which scroll with the
 cursor; with a chosen fighter in play the row "Weapons found" comes below Solo
 battles, whose A, Left and Right change `challenge::set_own_finds` at once, and with
 Axl below it "Axl's forms", "Boss by boss" with how many he has, which A gives up after a
-question (`challenge::all_forms`), or "From the start" (the buzzer); an
+question (`challenge::all_forms`; the buzzer when no form is locked any more, for it
+would give him nothing), or "From the start" (the buzzer); an
 Ironman rule ended by a defeat says Lost. The ninth bar says what the run can still earn
 (or, orange, the mark that keeps it from badges, or what has to be set first
 (`outlook`): the enemies to 100 % or more, EXP or zenny to the limit at most,
