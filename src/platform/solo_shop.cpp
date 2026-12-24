@@ -37,7 +37,7 @@ constexpr Sold kSold[] = {
     {kSpider, 7, 87},    // Ace of Spades (in a box of chapter 6)
     {kSpider, 8, 90},    // Ace of Hearts (in a box of chapter 6)
     {kSpider, 9, 89},    // Ace of Diamonds (can be stolen from an enemy of chapter 6)
-    {kSpider, 10, 91},   // Joker (nowhere else)
+    {kSpider, 10, 91},   // Joker (in a box of chapter 4, the Rare Item Storage Room)
     {kMassimo, 2, 101},  // Protect Lance
     {kMassimo, 2, 103},  // Shock Lance
     {kMassimo, 3, 102},  // Crash Hammer

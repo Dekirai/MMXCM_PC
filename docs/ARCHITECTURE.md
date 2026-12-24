@@ -4452,14 +4452,14 @@ memory.
     in boxes of chapter 6, Silver Mettaur (109, chapter 6) can be robbed of
     the Ace of Diamonds, and the Joker lies in the Rare Item Storage Room of
     chapter 4, at the end of one way through the doors (`set_houmotu` in
-    `script04.cpp`, `g_areaTimer` 4). So the card that comes
-    early for many is the weakest: the Ace of Clubs has only 33, as its
-    critical bonus of 30 (`b_critical_check`: about that many percent; a
-    critical hit adds a third of the power, past armor and shield) and its
-    double hit come on top; the King of Clubs, on sale in chapter 5, hits
-    twice as well. Against a single enemy at 75 % or more the Clubs therefore
-    stay ahead of the later cards, as in the original. No enemy carries one
-    of these cards, and every page reads the table, texts included. Prices
+    `script04.cpp`, `g_areaTimer` 4), where its 90 is three times the power of
+    X's weapons. The card that comes early for many is the weakest: the Ace of
+    Clubs has only 33, as its critical bonus of 30 (`b_critical_check`: about
+    that many percent; a critical hit adds a third of the power, past armor and
+    shield) and its double hit come on top; the King of Clubs, on sale in
+    chapter 5, hits twice as well. Against a single enemy at 75 % or more the
+    Clubs therefore stay ahead of the later cards, as in the original.
+    No enemy carries one of these cards, and every page reads the table, texts included. Prices
     are those of X's weapons in the chapter (500, 900, 1300, 3000, 4300 ...
     11000); a weapon of a later chapter at its own price would cost more than
     the random battles bring in before it. A weapon sold earlier is still in

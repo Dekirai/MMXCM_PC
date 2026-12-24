@@ -14,7 +14,9 @@
 //   are his weapons of chapters 6 to 10, one per chapter, with about the power X's weapons have there
 //   (docs/ARCHITECTURE.md has the numbers), in the order in which the game itself gives them away: one
 //   that a box, a drop or a theft brings earlier is no stronger than X's weapon of that chapter, or
-//   hardly. Every page reads the weapon table, so they all show the raised power.
+//   hardly. The exception is the Joker: it also lies in the Rare Item Storage Room of chapter 4, at the
+//   end of one way through its doors, and found there it has three times the power of X's weapons.
+//   Every page reads the weapon table, so they all show the raised power.
 //
 // The rows change while the rule is on; switched off, the shops hold the original stock. The power and
 // the prices stay for the rest of the run (challenge::chosen_fighter), so a weapon bought before stays
