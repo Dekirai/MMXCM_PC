@@ -7,6 +7,7 @@
 #include "common/log.h"
 #include "game/game.h"
 #include "platform/achievements.h"
+#include "platform/axl_forms.h"
 #include "platform/bossrush.h"
 #include "platform/cheats.h"
 #include "platform/difficulty.h"
@@ -52,12 +53,14 @@ u32 g_rules = 0, g_broken = 0;  // the game in play
 u32 g_marks = 0;                // what keeps the game in play from earning badges (Mark)
 int g_fighter = -1;             // Solo battles: the run's chosen fighter (-1 the first of the formation)
 bool g_ownFinds = false;        // ... and only his weapons are found
+bool g_bossForms = false;       // ... Axl learns the forms of his Action Trigger boss by boss
 u32 g_run = 0;                  // the run's id (0: a run started without Ironman)
 bool g_lost = false;            // Ironman ended in a lost battle
 bool g_retryBlocked = false;    // ... whose defeat is still on screen
 u32 g_chosen = 0;               // the Challenges window's choice for the next new game
 int g_chosenFighter = -1;
 bool g_chosenOwnFinds = false;
+bool g_chosenBossForms = false;
 
 // The battle under way, as it counts for the badges.
 struct Fight {
@@ -75,6 +78,7 @@ struct SaveRecord {
     u32 run = 0;
     bool lost = false;
     bool ownFinds = false;
+    bool bossForms = false;
     bool operator==(const SaveRecord&) const = default;
 };
 std::map<std::string, SaveRecord> g_saves;  // per place
@@ -98,6 +102,7 @@ std::string mark_text(u32 m) {
 const char* finds_text(u32 rules, bool own) {
     return own && (rules >> kSoloBattles) & 1u ? " (only the fighter's weapons are found)" : "";
 }
+const char* forms_text(bool bossForms) { return bossForms ? " (Axl's forms boss by boss)" : ""; }
 
 // The game in play has badges to lose for easier settings.
 bool can_earn() { return rules() && !(g_marks & kMarkEasier); }
@@ -142,13 +147,14 @@ void read_saves() {
         unsigned fighter = 0;                       // (a sixth: the id + 1 of the chosen fighter)
         unsigned run = 0, lost = 0;                 // (with Ironman: the run's id, 1 once it is lost)
         unsigned ownFinds = 0;                      // (with a chosen fighter: 1 when only his weapons are found)
-        if (std::sscanf(line.c_str(), "%15s %llx %x %x %x %x %x %x %x", place, &hash, &rules, &broken, &marks, &fighter, &run,
-                        &lost, &ownFinds) < 4 ||
+        unsigned bossForms = 0;                     // (with Axl: 1 when he learns his forms boss by boss)
+        if (std::sscanf(line.c_str(), "%15s %llx %x %x %x %x %x %x %x %x", place, &hash, &rules, &broken, &marks, &fighter, &run,
+                        &lost, &ownFinds, &bossForms) < 4 ||
             !known_place(place))
             continue;
         g_saves[place] = {hash, rules & kAllRules, broken & kAllRules, marks & kAllMarks,
                           fighter <= kFighters ? static_cast<int>(fighter) - 1 : -1, run, lost != 0,
-                          ownFinds != 0 && fighter >= 1 && fighter <= kFighters};
+                          ownFinds != 0 && fighter >= 1 && fighter <= kFighters, bossForms != 0 && fighter == kAxl + 1};
     }
 }
 
@@ -187,11 +193,12 @@ bool write_saves() {
                       r.rules, r.broken, r.marks);
         out += b;
         if (r.fighter >= 0 || r.run) out += " " + std::to_string(r.fighter + 1);
-        if (r.run || r.ownFinds) {
+        if (r.run || r.ownFinds || r.bossForms) {
             std::snprintf(b, sizeof(b), " %08X %d", r.run, r.lost ? 1 : 0);
             out += b;
         }
-        if (r.ownFinds) out += " 1";
+        if (r.ownFinds || r.bossForms) out += r.ownFinds ? " 1" : " 0";
+        if (r.bossForms) out += " 1";
         out += "\n";
     }
     std::string error;
@@ -205,7 +212,7 @@ bool write_saves() {
 void remember(const std::string& place, const u8* master, const char* what) {
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
-    SaveRecord rec{hash, g_rules, g_broken, g_marks, g_fighter, g_run, g_lost, g_ownFinds};
+    SaveRecord rec{hash, g_rules, g_broken, g_marks, g_fighter, g_run, g_lost, g_ownFinds, g_bossForms};
     if (!rec.rules && !rec.broken)
         if (const SaveRecord* copy = find_save(hash)) rec = *copy;
     const auto it = g_saves.find(place);
@@ -218,9 +225,9 @@ void remember(const std::string& place, const u8* master, const char* what) {
     }
     if (!write_saves()) return;
     if (!rec.rules && !rec.broken) log_info("challenge: %s without rules: the old record (%s) removed", what, place.c_str());
-    else log_info("challenge: %s recorded as %s (%016llX): rules %s%s, switched off %s, marks %s", what, place.c_str(),
+    else log_info("challenge: %s recorded as %s (%016llX): rules %s%s%s, switched off %s, marks %s", what, place.c_str(),
                   static_cast<unsigned long long>(hash), text(rec.rules, rec.fighter).c_str(), finds_text(rec.rules, rec.ownFinds),
-                  text(rec.broken).c_str(), mark_text(rec.marks).c_str());
+                  forms_text(rec.bossForms), text(rec.broken).c_str(), mark_text(rec.marks).c_str());
 }
 
 // ---------------------------------------------------------------- badges
@@ -296,7 +303,7 @@ std::string now_text() {
     return buf;
 }
 
-// --test-challenge HEX[:ID[:own]]: the rules of every game in play (automated checks of the enforcement)
+// --test-challenge HEX[:ID[:own][:forms]]: the rules of every game in play (automated checks of the enforcement)
 u32 test_rules() { return static_cast<u32>(host_config().testChallengeRules) & kAllRules; }
 bool test_override() { return host_config().testChallengeRules >= 0; }
 
@@ -332,6 +339,7 @@ int chosen_fighter() {
 }
 bool own_finds() { return test_override() ? host_config().testChallengeOwnFinds : g_ownFinds; }
 int finds_fighter() { return own_finds() ? solo_fighter() : -1; }
+bool boss_forms() { return test_override() ? host_config().testChallengeBossForms : g_bossForms; }
 int encounter_rate() { return blocks(kNoRandomBattles) ? 0 : host_config().encounterRate; }
 bool ironman_lost() { return g_lost; }
 bool retry_blocked() { return g_retryBlocked; }
@@ -471,6 +479,7 @@ void switch_off(Rule r) {
             solo_finds::refresh();
             randomizer::write_spoiler(true);
         }
+        all_forms();           // (and Axl's forms)
     }
     if (r == kNoRandomBattles) log_info("challenge: encounter_rate=%d counts again", host_config().encounterRate);
     if (r == kNoExp) log_info("challenge: EXP %d %% counts again", difficulty::percent(difficulty::kExp));
@@ -486,20 +495,30 @@ void set_own_finds(bool own) {
     randomizer::write_spoiler(true);  // (it lists what is found)
 }
 
-void choose(u32 r, int fighter, bool ownFinds) {
+void all_forms() {
+    if (!boss_forms()) return;
+    if (test_override()) host_config().testChallengeBossForms = false;
+    else g_bossForms = false;
+    log_info("challenge: Axl learns no forms boss by boss any more (frame %u)", host_frame_count());
+    axl_forms::all();
+}
+
+void choose(u32 r, int fighter, bool ownFinds, bool bossForms) {
     g_chosen = r & kAllRules;
     g_chosenFighter = (r >> kSoloBattles) & 1u && fighter >= 0 && fighter < kFighters ? fighter : -1;
     g_chosenOwnFinds = ownFinds && g_chosenFighter >= 0;
+    g_chosenBossForms = bossForms && g_chosenFighter == kAxl;
 }
 
 void new_game() {
     g_rules = g_chosen;
     g_fighter = g_chosenFighter;
     g_ownFinds = g_chosenOwnFinds;
+    g_bossForms = g_chosenBossForms;
     g_broken = g_marks = 0;
     g_chosen = 0;
     g_chosenFighter = -1;
-    g_chosenOwnFinds = false;
+    g_chosenOwnFinds = g_chosenBossForms = false;
     g_fight = {};
     g_run = 0;
     g_lost = g_retryBlocked = false;
@@ -508,7 +527,8 @@ void new_game() {
         g_run = std::max<u32>(1, std::random_device{}() ^ static_cast<u32>(t ^ (t >> 32)));
     }
     if (g_rules)
-        log_info("challenge: a new game with the rules %s%s", text(g_rules, g_fighter).c_str(), finds_text(g_rules, g_ownFinds));
+        log_info("challenge: a new game with the rules %s%s%s", text(g_rules, g_fighter).c_str(), finds_text(g_rules, g_ownFinds),
+                 forms_text(g_bossForms));
     solo_shop::refresh();  // (randomizer::new_game wrote its tables before)
     solo_finds::refresh();
 }
@@ -516,7 +536,7 @@ void new_game() {
 void title() {
     g_rules = g_broken = g_marks = g_chosen = g_run = 0;
     g_fighter = g_chosenFighter = -1;
-    g_ownFinds = g_chosenOwnFinds = false;
+    g_ownFinds = g_chosenOwnFinds = g_bossForms = g_chosenBossForms = false;
     g_lost = g_retryBlocked = false;
     g_fight = {};
 }
@@ -524,7 +544,7 @@ void title() {
 void loaded(const u8* master) {
     g_rules = g_broken = g_marks = g_run = 0;
     g_fighter = -1;
-    g_lost = g_retryBlocked = g_ownFinds = false;
+    g_lost = g_retryBlocked = g_ownFinds = g_bossForms = false;
     g_fight = {};
     if (bossrush::active()) return;  // (the rush's way back to the title: no game is loaded)
     read_saves();
@@ -537,9 +557,10 @@ void loaded(const u8* master) {
         g_run = r->run;
         g_lost = r->lost;
         g_ownFinds = r->ownFinds;
-        log_info("challenge: the loaded save (%016llX) is a challenge run: rules %s%s, switched off %s%s, marks %s",
+        g_bossForms = r->bossForms;
+        log_info("challenge: the loaded save (%016llX) is a challenge run: rules %s%s%s, switched off %s%s, marks %s",
                  static_cast<unsigned long long>(hash), text(g_rules, g_fighter).c_str(), finds_text(g_rules, g_ownFinds),
-                 text(g_broken).c_str(), g_lost ? " (Ironman lost)" : "", mark_text(g_marks).c_str());
+                 forms_text(g_bossForms), text(g_broken).c_str(), g_lost ? " (Ironman lost)" : "", mark_text(g_marks).c_str());
     } else if (test_override()) {
         log_info("challenge: the loaded save (%016llX) has no record (test rules %s)",
                  static_cast<unsigned long long>(hash), text(test_rules()).c_str());
@@ -552,7 +573,7 @@ void boss_rush_started() {
     if (g_rules || g_broken) log_info("challenge: boss rush: no rules (the saved game's run keeps its record)");
     g_rules = g_broken = g_marks = g_run = 0;
     g_fighter = -1;
-    g_lost = g_retryBlocked = g_ownFinds = false;
+    g_lost = g_retryBlocked = g_ownFinds = g_bossForms = false;
     g_fight = {};
 }
 

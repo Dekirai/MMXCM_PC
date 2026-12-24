@@ -38,6 +38,12 @@
 // means everyone's. Those versions read the fields they know, so there the run finds everyone's weapons, and
 // they forget the choice when they write the file again.
 //
+// With Axl as the chosen fighter there is one more choice, made in the Challenges window: the forms of his Action
+// Trigger as in the original, three from the start, or none and boss by boss (boss_forms, platform/axl_forms.h).
+// The field menu's page can only give it up, for the original's forms at once (all_forms); it costs no badge either.
+// It is the tenth field of the save record, 1 for boss by boss (the ninth is 0 then in a run that finds everyone's
+// weapons). A version that does not know it, or a save without its record, has the original's forms.
+//
 // Ironman: the first battle lost ends the rule (battle_lost, from the game's own defeat,
 // battle_event_die; the one story battle that goes on after a defeat, event battle 88, never gets there).
 // It is then broken like a rule switched off, marked as lost, and that defeat offers no Retry
@@ -111,6 +117,7 @@ int encounter_rate();
 // Solo battles with a chosen character: who fights (0 X, 1 Zero, 2 Spider, 3 Massimo, 4 Marino,
 // 5 Cinnamon, 6 Axl); -1: the first of the formation, or the rule is off.
 constexpr int kFighters = 7;
+constexpr int kAxl = 6;
 int solo_fighter();
 // The character this run was started with, also after the rule was switched off.
 int chosen_fighter();
@@ -121,14 +128,19 @@ int finds_fighter();
 // menu's change of it: from now on, in the boxes not opened yet and in the next battle.
 bool own_finds();
 void set_own_finds(bool own);
+// Axl, the chosen fighter, learns the forms of his Action Trigger boss by boss (axl_forms.h), and the field menu's end
+// of that, for the rest of the run: the original's forms at once. Solo battles switched off ends it too.
+bool boss_forms();
+void all_forms();
 // Ironman was lost in a battle of this run (not switched off by the player).
 bool ironman_lost();
 // The defeat on screen is the one that ended Ironman: it offers no Retry.
 bool retry_blocked();
 
 // The Challenges window's choice, taken by the next new game (new_game), then cleared. `fighter`:
-// solo_fighter() of the run (-1 the first of the formation). `ownFinds`: only his weapons are found.
-void choose(u32 rules, int fighter = -1, bool ownFinds = false);
+// solo_fighter() of the run (-1 the first of the formation). `ownFinds`: only his weapons are found. `bossForms`:
+// boss_forms(), only with Axl (kAxl).
+void choose(u32 rules, int fighter = -1, bool ownFinds = false, bool bossForms = false);
 
 // What keeps the game in play from earning badges (bits, kept for the rest of the run).
 enum Mark : u32 { kMarkCheat = 1, kMarkEasier = 2 };

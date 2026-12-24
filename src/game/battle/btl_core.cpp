@@ -7294,7 +7294,7 @@ LABEL_109:
       }
       else if ( (g_pad[0].trig & 0x20) != 0 )
       {
-        if ( at<s32>(a2, 42824) < 50 )
+        if ( at<s32>(a2, 42824) < 50 || axl_trigger_refused(a2) )  // port: Axl's forms
           goto LABEL_109;
         v31 = at<u16>(a2, 2) == 1 && at<u32>(a2, 584) == 2 && at<s16>(a2, 12) < 3;
         if ( v31 && at<u16>(a2, 6) == 14 )

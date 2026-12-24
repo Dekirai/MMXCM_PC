@@ -119,7 +119,19 @@ void randomizer_loaded(const u8* master);  // set_load_data: the master work are
 // ... and into b_sub_damage_calc (btl_calc.cpp): the amount of a sub weapon attack (platform/story_bosses.h)
 s32 story_boss_sub_amount(s32 attacker, s32 target, u32 effect, s32 amount);
 // ... and into b_pl06_act_trg_lv_check (btl_players.cpp): enemy `enemy` is defeated; true: Axl's form is dealt with
+// (also a form he learns boss by boss, platform/axl_forms.h)
 bool story_boss_early_form(s32 enemy);
+
+// btl_axl_forms_manual.cpp: a Solo battles run whose Axl learns his forms boss by boss (platform/axl_forms.h);
+// fixups.py inserts the calls into the translated functions
+u32 axl_forms_locked();                                // pl06_act_trg, pl06_act_trg_disp: forms he does not have
+void axl_forms_learned(s32 id, u32 forms);             // battle_result: the noted forms are added
+bool axl_trigger_refused(const u8* unit);              // b_player_turn: R, as with too little Weapon Energy
+bool axl_form_hidden(s32 id, s32 row);                 // subwin_status2_menu: a row of the list of skills
+void axl_forms_status_note(s32 id, s16 x, s16 y);      // ... below the list: why there is no form in it
+// ... and battle_cockpit's (btl_cockpit_manual.cpp): the navigator's grey Action Trigger, why R was refused
+bool axl_trigger_none(u32 unit);
+void axl_trigger_note_draw(u32 cockpitFlags);
 
 // btl_start_gear_manual.cpp: the randomizer's starting equipment; fixups.py inserts the call into pl_add
 void randomizer_on_join(s32 who);  // pl_add: before the equipment is taken from the stock

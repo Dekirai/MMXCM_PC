@@ -183,7 +183,7 @@ State read_battle(const task_st* core) {
         s.hyperStart = phase == kPhaseHyper;
         if (phase == kPhaseCommand) {
             s.scene = Scene::kCommand;
-            s.actionTrigger = mem<s32>(unit(acting) + kUnitWe) >= kActionTriggerWe;
+            s.actionTrigger = mem<s32>(unit(acting) + kUnitWe) >= kActionTriggerWe && !axl_trigger_none(unit(acting));
             s.change = mem<u8>(kPartyList) > 3;
         }
     }

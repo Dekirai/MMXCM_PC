@@ -66,6 +66,7 @@ void battle_cockpit(task_st* t) {
     if (cockpit_flags() & 8) disp_fs_navi(P(w));                // (tags its parts itself)
     battle_info_draw(cockpit_flags());                           // (port: battle_info; tags itself)
     battle_auto_draw(cockpit_flags());                           // (port: auto_battle's badge)
+    axl_trigger_note_draw(cockpit_flags());                      // (port: axl_forms.h)
     at<u32>(w, 16) = P(cockpit_flags());
 }
 
@@ -372,7 +373,7 @@ s32 disp_navi(u8* a1) {
     disp_sprite(440, 45, 244, 0xFFFFFFFF, 18, 4, nullptr);
   }
   v9 = mem<u32>(v3 + 42824);
-  if ( v9 < 50 )
+  if ( v9 < 50 || axl_trigger_none(v3) )  // (port: axl_forms.h)
   {
     if ( (mem<u32>(G<s32>(0x805ABDF8) + 614600) & 4) != 0 )
       disp_sprite(497, 24, 247, 0x808080FF, 18, 4, nullptr);
