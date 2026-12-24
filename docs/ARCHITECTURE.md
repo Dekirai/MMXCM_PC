@@ -20,6 +20,7 @@ src/platform   native platform layer
   settings.cpp   settings.ini: key table, loader, writer that keeps the file
   overlay.cpp    Dear ImGui overlay: settings menu (settings_menu.cpp,
                  controls_menu.cpp, settings_tabs.cpp), OSD
+  menu_scroll.cpp the settings menu's scrolling with a controller
   gx/            GX graphics API on OpenGL
   sdk/           Dolphin SDK subset: OS, DVD, CARD, PAD, MTX, AR/ARQ
   audio.cpp      SDL audio output
@@ -1293,6 +1294,28 @@ into green and blue), blended with the identity by the strength. Grey stays
 grey (each row of S sums to 1). The menu size scales the overlay: the
 style's sizes and `FontScaleDpi` take the display scale times `menu_scale`
 (`overlay::menu_scale_changed` applies it before the next ImGui frame).
+
+With a controller the settings menu scrolls by `menu_scroll.cpp`, not by
+ImGui, whose left stick moves the focused window by a hundred lines a second
+(and nothing while the tab bar, the footer or a text box has the focus) and
+whose D-pad jumps to the next item however much text lies between.
+`before_new_frame` takes the stick events out of ImGui's queue; both sticks
+then scroll by 40 lines of text a second when fully tilted (720 pixels at
+100 %), in proportion to the tilt and to the frame's time. The area that
+scrolls is the focused one: a popup, the lexicon's list, the spoiler log; at
+its end the page goes on. ImGui looks for the D-pad's next item while it
+builds a frame and moves the focus at the start of the next one, so in
+between `check_move` can take the move back: when the item is more than a
+third of the page outside the view, or when the focus would leave a page
+that has more to show, the page scrolls by a third instead. A held D-pad
+moves the page no faster than a stick. An item that scrolled out of view
+loses the focus, and the next press starts with one in view. The spoiler log
+(`menu_scroll::text_box`) is ImGui's read-only text field with wrapped
+lines, so marking and copying with the mouse stay ImGui's; while it has the
+controller's focus it owns the D-pad and B (`SetKeyOwner`): up and down
+scroll, left and right jump to the chapters and sections, whose rows are
+counted with ImGui's own word wrap when the focus enters. Mouse, wheel and
+keyboard are untouched.
 
 Reduced flashing works in the game's own panel drawer: fades (`fade_proc`),
 flashes (`flash_proc`) and every `disp_panel` (the full-screen panels of

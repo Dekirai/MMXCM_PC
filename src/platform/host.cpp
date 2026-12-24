@@ -150,6 +150,7 @@ int g_testRandomizerFrame = -1;  // --test-randomizer-ui: paused frames of the s
 int g_testLexiconFrame = -1; // --test-lexicon: the same
 int g_testAccessFrame = -1;  // --test-accessibility: the same
 int g_testCheatsFrame = -1;  // --test-cheats: paused frames of the settings menu so far
+int g_testMenuPadFrame = -1;  // --test-menu-pad: the same
 int g_testTextureFrame = -1;  // --test-texture-menu: paused frames of the settings menu so far
 bool g_pauseKey = false;   // paused with the pause key
 bool g_focused = true;     // the window has the keyboard focus (as far as focus events said)
@@ -1591,6 +1592,16 @@ void stream_textures() {
     gx_stream_textures(static_cast<double>(period) * 1000.0 / static_cast<double>(SDL_GetPerformanceFrequency()) / 5.0);
 }
 
+// --test-menu-pad F:N[:FPS]: after frame F the settings menu opens (host_frame) for N paused frames; the
+// controller of --test-pad and the pictures of --window-shot-at count on through them (F + 1, F + 2...).
+void test_menu_pad_frame() {
+    const u32 frame = static_cast<u32>(g_config.testMenuPad + ++g_testMenuPadFrame);
+    for (const auto& [at, file] : g_config.windowShotsAt)
+        if (static_cast<u32>(at) == frame && save_window_shot(file)) log_info("test: %s written", file.c_str());
+    input::test_pad_frame(frame);
+    if (g_testMenuPadFrame >= g_config.testMenuPadFrames) overlay::close_menu();
+}
+
 // While the settings menu is open, or the game is paused with the pause key or in the background,
 // the game waits here, at the frame boundary: nothing of the emulated machine runs (its clock,
 // sound interrupts and drive callbacks all run on this thread).
@@ -1625,10 +1636,12 @@ void pause_loop() {
         if (g_testAccessFrame >= 0) test_accessibility_frame();
         if (g_testCheatsFrame >= 0) test_cheats_frame();
         if (g_testTextureFrame >= 0) test_texture_frame();
+        if (g_testMenuPadFrame >= 0) test_menu_pad_frame();
         bossrush::test_paused_frame();
         dispatch::test_paused_frame();
         // about 60 Hz while paused (with VSync the swap waits already, a minimized window does
         // not), slower while in the background
+        if (g_config.testMenuFps > 0 && g_testMenuPadFrame >= 0) continue;  // (its frame rate is a number)
         const u64 target = overlay::menu_open() || g_pauseKey || photo_mode::active() ? 16 : 50;
         const u64 ms = (SDL_GetPerformanceCounter() - start) * 1000 / freq;
         if (ms < target) SDL_Delay(static_cast<u32>(target - ms));
@@ -1979,6 +1992,10 @@ void host_frame() {
         overlay::open_menu();
         g_testTextureFrame = 0;
     }
+    if (g_config.testMenuPad >= 0 && g_frames == static_cast<u32>(g_config.testMenuPad) && overlay::enabled()) {
+        overlay::open_menu();
+        g_testMenuPadFrame = 0;
+    }
     apply_pending_actions();
     update_battle();
     update_audio();
@@ -1987,6 +2004,8 @@ void host_frame() {
     stream_textures();
     if (game_paused()) pause_loop();
     g_testDialogFrame = -1;  // (its confirmation is over, or did not open)
+    if (g_testMenuPadFrame >= 0) log_info("test: the settings menu closed after %d frames", g_testMenuPadFrame);
+    g_testMenuPadFrame = -1;
     if (g_quit || (g_config.autoExitFrames && g_frames >= static_cast<u32>(g_config.autoExitFrames))) {
         if (g_config.battleSpeed != 100) log_battle_state("run ends", SDL_GetPerformanceCounter());
         interp_note(SDL_GetPerformanceCounter(), false, false, false, true);
@@ -2694,6 +2713,11 @@ int main(int argc, char** argv) {
             const size_t colon = v.find(':');
             g_config.testPhotoFrame = std::atoi(v.c_str());
             if (colon != std::string::npos) g_config.testPhotoScript = v.substr(colon + 1);
+        }
+        else if (a == "--test-menu-pad") {
+            const std::string v = next();
+            std::sscanf(v.c_str(), "%d:%d:%d", &g_config.testMenuPad, &g_config.testMenuPadFrames, &g_config.testMenuFps);
+            g_config.testSettings = true;
         }
         else if (a == "--test-texture-menu") {
             g_config.testTextureMenu = std::atoi(next().c_str());

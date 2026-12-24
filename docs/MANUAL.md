@@ -164,6 +164,12 @@ Each part is on by default and can be switched off in F1, Controls, Gamepad.
 
 F1, Esc, Back or B closes it. Rest the mouse on a row to read what it does.
 
+With a controller: LB / RB change the tab, the D-pad moves through the rows and
+scrolls where there is only text, and both sticks scroll, faster the further you
+tilt them. A long list (the enemy lexicon, the randomizer's spoiler log) scrolls
+once the D-pad has reached it; B leaves it again. In the lexicon A goes into the
+list. The line at the bottom names the buttons of your controller.
+
 | Tab | What is in it |
 | --- | --- |
 | Graphics | [Display, picture, texture packs, accessibility](#graphics) |
@@ -610,8 +616,10 @@ game. To share the rules and the difficulty as well, use a
 [run code](#run-codes).
 
 **Spoiler log**: "Show spoiler log" lists everything the running game changed. It
-is also a text file in `save\randomizer`. The field menu's page Randomizer shows
-on request only what you have already found.
+is also a text file in `save\randomizer`. With a controller, up / down or a stick
+scrolls it and left / right jumps to the next chapter or section; with the mouse
+you can mark and copy text. The field menu's page Randomizer shows on request
+only what you have already found.
 
 The randomizer is no cheat; achievements count as always. A boss rush always
 fights with the original tables.
