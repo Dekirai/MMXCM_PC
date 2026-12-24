@@ -378,6 +378,7 @@ struct HostConfig {
     std::string testCheatActions;
     std::string shaderLog;       // --shader-log FILE: every shader set-up drawn with, as text (gx_shaderwarm.cpp)
     std::string testShaderSalt;  // --test-shader-salt TEXT: a comment in every shader, unknown to every cache
+    std::string testShaderFail;  // --test-shader-fail context|compile: what the warm-up's thread cannot do
     int testPhotoFrame = -1;    // --test-photo F:FILE: the photo mode key after frame F, then FILE's commands
     std::string testPhotoScript;
     int testTextureMenu = -1;   // --test-texture-menu F: the Graphics tab's texture pack section after frame F

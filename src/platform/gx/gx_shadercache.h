@@ -31,9 +31,9 @@ void built(GLuint program, u64 source);
 void learn(const std::string& row);
 // The set-ups the file holds.
 std::vector<std::string> learned();
-// Something waits for save().
+// Something new waits for save().
 bool unsaved();
-// Reads the new programs from the driver and writes the file.
+// Reads the new programs from the driver and writes the file, also when the last save could not write it.
 void save();
 
 }  // namespace shadercache

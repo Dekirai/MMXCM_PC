@@ -4,7 +4,8 @@
 // recorded runs, and those this player's own sessions met: gx_shadercache.h) and loads each program from
 // shader_cache.bin or compiles it, for the settings as they are (MSAA, frame interpolation). It also
 // writes shader_cache.bin, right after that and later whenever something new came up. A program that is
-// needed before its turn is made on the main thread, as without the warm-up.
+// needed before its turn, or that the thread cannot make, is made on the main thread, as without the
+// warm-up; so are all when the driver refuses the second context.
 #pragma once
 
 #include "platform/gx/gx_shader.h"

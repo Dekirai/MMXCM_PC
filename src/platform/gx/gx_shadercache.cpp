@@ -47,6 +47,7 @@ std::map<u64, Binary> g_file;                 // the programs by the hash of the
 std::map<u64, std::string> g_rows;            // the set-ups by their own hash
 std::vector<std::pair<u64, GLuint>> g_new;    // compiled since the last save
 bool g_changed = false;                       // g_file or g_rows differ from the file
+bool g_unwritten = false;                     // the last write failed: the next save writes, new things or not
 int g_loaded = 0, g_refused = 0, g_built = 0;
 
 std::filesystem::path file_path() { return host_exe_dir() / "shader_cache.bin"; }
@@ -226,7 +227,7 @@ void save() {
     std::vector<std::pair<u64, GLuint>> programs;
     {
         std::lock_guard<std::mutex> lock(g_mutex);
-        if (!g_usable || (!g_changed && g_new.empty())) return;
+        if (!g_usable || (!g_changed && g_new.empty() && !g_unwritten)) return;
         programs.swap(g_new);
     }
     clear_errors();
@@ -257,8 +258,11 @@ void save() {
         log_info("shader cache: %d programs loaded, %d refused by the driver, %d new", g_loaded, g_refused, g_built);
         g_built = 0;
     }
-    if (write_file(bytes))
+    const bool written = write_file(bytes);
+    if (written)
         log_info("shader cache: %d programs (%.1f MB) written", count, static_cast<double>(bytes.size()) / 1048576.0);
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_unwritten = !written;
 }
 
 }  // namespace shadercache

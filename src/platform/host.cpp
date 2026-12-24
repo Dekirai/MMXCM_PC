@@ -2685,6 +2685,7 @@ int main(int argc, char** argv) {
         else if (a == "--shader-warmup") optionSwitches.emplace_back("shader_warmup", "1");
         else if (a == "--shader-log") g_config.shaderLog = next();
         else if (a == "--test-shader-salt") g_config.testShaderSalt = next();
+        else if (a == "--test-shader-fail") g_config.testShaderFail = next();
         else if (a == "--texture-pack-async") optionSwitches.emplace_back("texture_pack_async", "1");
         else if (a == "--texture-dump") optionSwitches.emplace_back("texture_dump", "1");
         else if (a == "--hd-font") {
