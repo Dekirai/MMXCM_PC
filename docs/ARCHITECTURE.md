@@ -2358,12 +2358,16 @@ nothing at all without the option). No story script or help page needs a certain
 weapon or sub weapon.
 
 Enemy weaknesses (stream 10, `draw_weaknesses`). The disc's table: of the 115
-enemies with a name 74 take 100 % from everything, 41 do not; the usual set is one
+enemies with a name 76 take 100 % from everything, 39 do not; the usual set is one
 weakness (150 or 200 %) with one resistance (75 down to 25 %) or absorption
 (-100 %) and one 100 %, 0 % does not occur. `read_weaknesses` puts the entries of
 one enemy together (`Foe`: the same English name and the same values: Wild
-Jango and his rematch, the three Botos of the later fights, and by hand Epsilon with
-Eject Epsilon, whom he turns into, and the two Supra-Force Metals): 93 enemies.
+Jango and his rematch, three of the four Botos (31 with 40,000 life energy and 100
+and 101 with 3), and by hand Epsilon with Eject Epsilon, whom he turns into, and the
+two Supra-Force Metals): 93 enemies. The fourth Botos (102, 12,000 life energy, event
+battles 84 and 86) takes 100 % from everything on the disc, where the others take
+50 / 150 / 100, so he is an enemy of his own: with `elements` he stays as he is, with
+`similar` he takes part in the swaps by himself.
 `elements`: an enemy's three values go to the elements in another order, drawn
 among those that differ from the original one, so whoever had a value other than
 100 % is worth analyzing again and nobody is stronger or weaker as a whole.
@@ -2372,7 +2376,7 @@ bosses or both are not and each is within 10 levels, or a third of the higher le
 of the enemy whose set it gets (`near_levels`; without the third the last bosses
 would have nobody to swap with); then the same reordering. The sets are only moved,
 so there are as many weaknesses, resistances and absorptions as on the disc, on about
-15 enemies that had none (the self-test logs the numbers). Left out:
+16 enemies that had none (the self-test logs the numbers). Left out:
 the seven that react to a named element (a condition 1, 2 or 3 of a reaction: hit by a
 fire, water or thunder attack: Duckbill Mole, Super Tripuffer, Fire Glob, Plasma
 Glob, Gulpfast, Mega Mantor, Liquid Glob; `g_foeKind` 1), because their tactics and

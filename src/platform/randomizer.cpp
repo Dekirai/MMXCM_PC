@@ -98,7 +98,7 @@
 //   changes by at most 10 percent" goes for the new equipment and what comes into the stock with it.
 // - weaknesses: three s32 at +108 of an enemy's data (b_enc.arc, as the drops): what it takes from fire, water
 //   and thunder, 0..7 for 200, 150, 100, 75, 50, 25, 0 and -100 percent. b_enemy_add copies them into the
-//   battle's unit, where the damage formula and the analyzer read them. 41 of the 115
+//   battle's unit, where the damage formula and the analyzer read them. 39 of the 115
 //   enemies with a name have others than 100 percent. "Elements": an enemy's three values change places, always
 //   to something it did not have, so nobody gets stronger or weaker as a whole. "Similar": the enemies swap
 //   their values as sets first (bosses among bosses, within 10 levels, from level 30 on a third of the higher

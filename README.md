@@ -1599,7 +1599,7 @@ randomized, flags ..." or "not randomized").
 - Enemy weaknesses (`randomizer_weaknesses`: `off`, `elements`, `similar`;
   off by default and part of no preset): how much damage the enemies take
   from fire, water and thunder, from 200 % down to 25 %, or absorbed. In
-  the original game 41 of the 115 enemies take something else than 100 %.
+  the original game 39 of the 115 enemies take something else than 100 %.
   In the settings menu:
   - "Other elements" (`elements`): each of these enemies keeps its three
     values, but at least two of them change places: one that was weak to
@@ -1607,10 +1607,11 @@ randomized, flags ..." or "not randomized").
     as a whole.
   - "Swapped between enemies" (`similar`): enemies of similar level
     swap their values as well (within 10 levels, from level 30 on a third of
-    the level; bosses with bosses), so about 15 enemies that had no weakness
+    the level; bosses with bosses), so about 16 enemies that had no weakness
     have one and as many others lose theirs.
 
-  Every form of an enemy and its rematch have the same values. Seven
+  Every form of an enemy and its rematch have the same values; only Botos
+  can have others in some of his fights, as in the original game. Seven
   enemies keep theirs, because what they do is about one element: Duckbill
   Mole, Super Tripuffer, Gulpfast, Mega Mantor, Fire Glob, Plasma Glob and
   Liquid Glob. Incentas and Twotails, who change their elements during the
