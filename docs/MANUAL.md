@@ -681,13 +681,21 @@ cost a badge.
 
 **Solo battles with a chosen fighter**: in the Challenges window, Left and Right
 on Solo battles choose X, Zero, Spider, Massimo, Marino, Cinnamon or Axl. That
-character is in the party from the first minute and fights the whole game alone.
+character is in the party from the first minute and plays the whole game alone.
 
 - They begin with their own equipment, at a level that lets them stand up to the
   first enemies.
-- The story and the field stay as they are. The character goes on through it,
-  also where the story would bring them or take them away.
-- In three story battles Zero or Spider fights beside them, as the story wants.
+- Nobody else is in the party: menus, shops, results and the save screen show
+  this character only, who gets all the EXP. In the field you still walk as
+  Mega Man X, and the scenes stay as they are.
+- Whoever the story brings waits outside the party. Their sub weapons and Force
+  Metals go into your stock, so your fighter can use them.
+- Only the boss of chapter 1 is too much for one character: Zero helps there,
+  unless you chose him. He gets no EXP for it.
+- Switch the rule off and everybody the story has brought so far is in the party
+  at once. Give them sub weapons and Force Metals from your stock again.
+- The Force Metal Generator goes by Cinnamon's level as ever. Outside the party
+  she gets no EXP, so most of its recipes need her as your fighter.
 - The weapon shops sell something for the character from chapter 2 on, and Spider
   finds new cards in chapters 6 to 10.
 - Each of the seven has a badge.

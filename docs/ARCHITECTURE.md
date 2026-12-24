@@ -2188,7 +2188,7 @@ version (`kLimit99Sum` of the self-test):
   corridors of a late cycle would be the best place of all to gain levels.
 - `target_level` raises by 4/6 of the levels with two fighters and by 3/6 with
   one (`Game::fighters`: the party list, which `party_options` cuts for Fighters
-  in battle and Solo battles when a battle is built; before that, for the
+  in battle and Solo battles when a battle is built, or a chosen fighter's own list; before that, for the
   lexicon, the options themselves). In cycle 6 X alone lost 2.3 of his life bars
   for a fifth of Spider's life energy, and X and Zero at 99 1.7 bars for two and
   a half of three wild dogs; with the rule X (87) takes Spider for about one bar
@@ -2874,7 +2874,7 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 | No running (3) | `b_menu_main` row 4 (its help line is then the game's message 16); `b_pl_z_esc` takes the branch of `614552 & 1` (sound 3, `b_mess_entry` message 16) |
 | No shop purchases (4) | `shop_buy_menu`: A on an article clears the "can buy" flag the stock count and zenny set (sound +36 = 3, as without the zenny); `shop_trade_menu` (the weapon trade-in, which costs the price difference): A takes the branch of its refusals (+36 = 3). `shop_sell_menu` stays |
 | No Force Metals (5) | `subwin_fm_menu`: A on a Force Metal of the list (one in stock or equipped) gives sound 3 instead of `sw_equip(w, 2)`; the empty row (`sw_equip_remove`) stays. `pl_add`: right before `pl_status_set`, after its end took the equipment from the stock, `challenge_on_join` puts the joining character's Force Metals (+192.., the starting values of Spider, Massimo, Marino and Zero's return have some) back into the stock list (`0x804A3328`: equipped -1, in stock +1, the slot -1), as `pl_del` does, and works the maximum life energy (+20) out again without them (`get_pl_max_le`: a block carried by New Game+ holds it with their bonus, and `pl_add`'s end fills the life energy up to it); at the start of a new game (`challenge_party_start`, after `ngplus::apply`) the same for the party, with life energy and its maximum from `b_get_status` as `subwin_fm_menu` sets them. The equipment sets page (`pause_ext_equip_manual.cpp`) leaves Force Metals off (shown grey, counted as missing) |
-| Solo battles (6) | `battle_party` (`party_options.cpp`) cuts the party to `challenge::battle_fighters()`: 1 with the rule, else the setting. What stays uncut there (battles 2, 10, 73, the boss rush, the debug battle menu) stays uncut. With a chosen fighter (`challenge::solo_fighter()`) the list is that character: "Chosen fighter" under Party options |
+| Solo battles (6) | `battle_party` (`party_options.cpp`) cuts the party to `challenge::battle_fighters()`: 1 with the rule, else the setting. What stays uncut there (battles 2, 10, 73, the boss rush, the debug battle menu) stays uncut. With a chosen fighter (`challenge::solo_fighter()`) the party is that character everywhere, not only in battles: "Chosen fighter" under Party options |
 | No random battles (7) | `check_encount` (`field.cpp`) reads `challenge::encounter_rate()`: 0 with the rule, else the setting. The scripts start their battles themselves (`g_gameMode` 8), also the ones that take the battle from the area's encounter table (`script03`, `script04`, `script05`, `script07` case 5, `script09` command 0x232) |
 | Ironman (8) | `battle_event_die` (`btl_core.cpp`) calls `challenge_battle_lost` in the step that shows the defeat's message; `b_die_task` (`btl_die.cpp`, the choice Retry / Load / Game Over) draws Retry grey, gives sound 3 for A on it and draws two port lines in place of its help (Ironman, below) |
 | No EXP (9) | `difficulty_results` (called first in `make_result`) sets the battle's EXP `0x804A3838` to 0, before the results screen shows and credits it; the screen's own line for 0 EXP ("Unable to obtain EXP") comes by itself |
@@ -3080,10 +3080,10 @@ listed) has two views; a visit starts in the run view while
 otherwise, and X switches between them in a run. The run view shows each
 rule ON / OFF / Switched off, for Solo battles who fights instead of ON
 (`challenge_fighter_text`; with a chosen character the small line at the
-bottom says that only battles change, and while the page asks, that the
-character stays in the party or, while a `pl_del` of the story is still
+bottom says that nobody else is in the party, and while the page asks, that
+the others come back and, while a `pl_del` of the story is still
 ahead of Zero, Spider or Massimo (`story_takes_out`: chapter, flags 384 and
-784), that they may leave it later); A on a rule that is on asks, A again calls
+784), that the character may leave it later); A on a rule that is on asks, A again calls
 `challenge::switch_off` (the bit moves to the switched-off mask, which the
 next save records); a rule that is off gives the buzzer: a rule is never
 switched on during a run. Bars 0..7 are the rules, which scroll with the
@@ -4354,9 +4354,45 @@ memory.
     and lost a fight.) A character with carried values
     (`ngplus::carries`) keeps them; New Game+ without the levels uses the same
     first level.
-  - The list: `pl_add` of a member who is there changes nothing, so the
+  - The list: while such a game is played (`game_state::in_game()`, the rule
+    on, no boss rush), the list in memory holds the fighter alone. `frame()`
+    and `battle_party()` keep it that way (`follow_rule`), so a new game, a
+    loaded save and the rule switched off need nothing of their own. The
+    others are aside behind the count, where the game keeps nothing:
+
+        0x804A3294  1 | fighter | the others in the story's order | fighter ... (up to the end)
+
+    `g_alone` (the fighter's id, -1: the list is the ordinary one) says that
+    the bytes behind the count mean something, `loaded()` forgets it when a
+    save or a new game replaced the list. The battle's retry copy
+    (`0x80561880`) brings the bytes back with the rest. So every page and
+    every function that goes through the list sees one member, without a
+    change of its own. Where the game means the story's party, a `WholeParty`
+    (`btl_alone_manual.cpp`, hooks) puts the whole list there for the length
+    of the call: `pl_add` and `pl_del` do all they do for the others (status
+    block, level, equipment, stock) in the right order, and whoever they
+    brought goes aside again at its end.
+  - Going aside (`take_off`): sub weapons and Force Metals move from equipped
+    to in stock, as `pl_del` moves them, and the slots become -1; the main
+    weapon, which nobody else can use, stays. Done a second time it finds
+    nothing, so a save can be loaded any number of times, and one made by
+    v0.5.0 or older changes with its first frame.
+  - Saves hold the whole list, the fighter first: `set_save_data` and the
+    quick saves copy the master work area and `whole_image()` writes the list
+    into that copy, before the checksum and the key of the challenge record
+    are made from it. v0.5.0, v0.4.0 and the original game load such a save
+    with everybody in the party. The entry the save screen shows (40 bytes at
+    9808 + 40 x slot of the card file) has the fighter's level at +28 instead
+    of X's; its members at +32 come from the list in memory. The screen's
+    name is the game's own text "X"; `party_card_name` draws the member's
+    name instead if the entry has one member who is not X, which no other
+    game writes. (An older version shows "X" with the fighter's level and
+    portrait.) New Game+ names its source save the same way.
+  - A join is told once Mega Man X walks freely again (`tell_joined`), as the
+    story's own message says that somebody joined and no page shows them.
+  - `pl_add` of a member who is there changes nothing, so the
     story's joins (scripts 1 to 5, `s_result`, `battle_in_fin`,
-    `b_player_layout`) neither double nor reset them. `pl_del` asks
+    `b_player_layout`) neither double nor reset the fighter. `pl_del` asks
     `keeps_member()` first (`btl_solo_manual.cpp`, a hook): the chosen
     fighter stays, with a message at the bottom left, since the story's own
     text says they left. Seven ids are the most the list holds, and each is
@@ -4366,19 +4402,53 @@ memory.
     into the stock. The later `pl_add(33)` gives no equipment in the story
     either. Owning the weapon is no sign that this happened: a New Game+ can
     bring it along.
-  - Battles: `battle_party` makes the list that one id wherever it stands;
-    `battle_over`, `PartyResults` and `frame()` work on the whole list then
-    (`g_fighters`, `g_list`). In the event battles 2 [Zero, X], 10 [Spider,
-    X] and 73 [Zero] `solo_lineup` puts the fighter in the place of X, or
-    beside Zero in 73. Every condition of the event battles' records (type at
+  - Battles: the list is the fighter's already, so there is nothing to cut.
+    Every condition of the event battles' records (type at
     +64 + 28 n) is one of 4 to 7 (party down, boss down, all enemies down,
-    turns), none asks who fights.
-  - Story checks: no script reads the list or asks for a member; the only
-    reader was the port's own objective hint, which now asks flag 788 for
-    Massimo's return (set with `pl_add(19)`).
-  - Switched off: the character stays an ordinary member until the story's
-    own `pl_del`, so the list changes only where the story changes it and the
-    levels and equipment earned stay in play.
+    turns), none asks who fights, and the battles with a lineup of their own,
+    2 [Zero, X], 10 [Spider, X] and 73 [Zero], run with one fighter, messages
+    and cameras included. Whether one can win them, measured with normal
+    attacks by script (no Hyper Mode, no Action Trigger), the original boss,
+    the level of the chapter and the best weapon its shops have for the
+    character; the number is how often the life energy had to be filled up:
+
+    | battle | level | X | Zero | Spider | Massimo | Marino | Cinnamon | Axl |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | 2 Hippopressor (5,000) | 6, 7 | lost with 9 | 3 to 5 | lost with 9 | 5 | 8 | 9 | 9 |
+    | 10 Wild Jango (9,000) | 12, 13 | 3 | 1 | 4 | 2 | 4 | 2 | 3 |
+    | 73 Shadow (28,000) | 31 | 6 | 6 | 6 | 6 | 6 | 7 | 6 |
+
+    The Shark Missile of battle 2 takes 500 of anybody, and at that point
+    there are two sub tanks (three full recoveries) and hardly an item. X and Spider still lose at
+    level 14. So Zero, whom the story has just brought, is the fighter's guest
+    there (`kGuestBattle`): `battle_party` puts [Zero, fighter] into the list
+    and `battle_over()`, or `frame()` for a battle that was left, takes it
+    back. `b_make_exp_haibun` runs with the fighter alone (`OnlyFighter`), so
+    the EXP is not shared; with the fighter down and Zero standing nobody
+    gets any. With Zero as the fighter nobody is beside him: at levels 7 and 8
+    three recoveries were enough in four of six tries.
+  - Readers of the list and of the members' status blocks outside battles:
+
+    | reader | in such a run |
+    | --- | --- |
+    | field menu: `subwin_*_menu`, `disp_basic_status`, `sw_equip*`, `cockpit`, item and sub tank targets | the fighter |
+    | sort window of the weapon page (`sw_sort_control`, `sw_sortwin_move`, `make_cockpit`): names in the order of the ids 0 to n - 1 | the fighter (`party_sort_names`, `party_sort_member`) |
+    | Force Metal Generator (`recipe_open`, `sw_recipe_cheak`): Cinnamon's level, the members' EXP for a recipe | the whole party (`WholeParty`) |
+    | shops: who can use it, the change of the values, trade-in (`shop.cpp`) | the fighter; for another one's weapon no portrait |
+    | `check_encount` -> `b_get_range`: Force Metals 81 and 82, `subwin_config_menu`: 79 | the fighter's (the others wear none) |
+    | `b_pl_recover_bed` (rest, chapter end) | the fighter |
+    | scripts 1 to 5, `s_result`, `battle_in_fin`: `pl_add`, `pl_del` | the whole party (`WholeParty`) |
+    | `set_save_data`, `set_load_data`, quick saves, New Game+ | the whole party; the entry on the save screen the fighter |
+    | Extras: equipment sets, save slots, Discord, light bar, cheat Level up | the fighter |
+    | recipes page (Cinnamon there?) | `belongs()`, the whole party |
+
+    No script reads the list or asks for a member; the port's own objective
+    hint asks flag 788 for Massimo's return (set with `pl_add(19)`). The
+    field, the scenes and the hub show Mega Man X without a look at the list.
+  - Switched off: the next frame has the whole list again, with the field
+    menu open too, the fighter in front. Nobody lost a level or an item; the
+    others' sub weapons and Force Metals are in the stock. The character
+    stays an ordinary member until the story's own `pl_del`.
   - Weapon shops (`platform/solo_shop.cpp`): `refresh()` puts the run's
     additions into the shop rows (`0x80317300`) and the weapon table
     (`0x80345508`: price +12, flag 4 "not for sale" of +16, power +26),
@@ -4513,6 +4583,19 @@ save written by v0.3.0; New Game+ with everything, the levels and the
 equipment; the boss rush (three fighters). With the rule off and with the
 first of the party, the battles 1 and 2 are picture for picture those of
 v0.3.0.
+The fighter as the only member checked 2026-12 (hidden runs): every item
+counted (stock and worn, from memory dumps) before and after each of the
+story's joins and leaves above, for each of the seven fighters, also with the
+randomizer's starting equipment, and after New Game+ from such a save: the
+same totals as in the ordinary game, and what is worn is marked as worn;
+status, equipment, sorting, items, shops, save slots, equipment sets, the
+Challenges page and the save screen after chapter 1 in pictures; battles 2, 10
+and 73 won, 2 also lost and retried, a random battle with its EXP; the rule
+switched off with the menu open, then saved; quick saves and memory card saves
+written by v0.5.0 loaded here (twice), and the ones from here in v0.5.0 and
+v0.4.0. An ordinary game, Solo battles without a chosen fighter and two
+fighters give the same save data and the same pictures as v0.5.0 over a new
+game, six joins, the field menu and a random battle.
 
 **Battle and reward cheats** (menu keys `cheat_invincible`,
 `cheat_damage` (percent 100/200/400/1000 or 0 = one-hit kills),
