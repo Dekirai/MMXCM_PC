@@ -1760,9 +1760,10 @@ no script task (`is_script_task`), message window (`is_message_task`:
 (`g_word2090`), not during the stage 2 escape countdown, and the entrance
 `g_startPos` must be in the area's start list. The slot's `g_gameMode` is 7
 and its `g_gameMode2` the entrance the area was entered by. Loading takes
-the game's own path: on the title screen (`title_task` modes 1 and 3, faded
-in; its `child_done` stays set after the options or the memory card screen
-returned to mode 3 and means nothing there) the hook in `title_task` calls
+the game's own path: on the title screen (`title_task` modes 1 and 3 or the
+question of Exit game, mode 13, faded in; its `child_done` stays set after the
+options or the memory card screen returned to mode 3 and means nothing there)
+the hook in `title_task` calls
 `heya_status_init` and `set_load_data` as the title's Load and `mc_load` do
 and continues as after the memory card screen (mode 5); in the field (`gamemain` under `game_task`), after the overlay's
 confirmation, `field` mode 4 ends the field with `g_gameMode` 11 and
@@ -1886,7 +1887,8 @@ badges and a level 150 in a loaded save count again at once, the clears do
 not.
 
 `platform/bossrush.cpp` starts from the title like a quick load: the
-Extras tab's button asks for it, the `title_task` hook (modes 1 and 3)
+Extras tab's button asks for it, the `title_task` hook (modes 1 and 3, the
+question of Exit game and the open Challenges window: `quicksave::title_ready`)
 copies the master work area (to restore later), applies the master work
 area of the chosen quick save slot with `heya_status_init` and
 `set_load_data`, sets `g_gameMode` 8 and `g_gameMode2`
@@ -2003,9 +2005,9 @@ is set. `s_result` sets the flag at every clear, also at the end of a New
 Game+ cycle (which starts with it off), so a save made in a cycle before its
 ending (count above 0, flag off) is listed greyed out ("not cleared in this
 cycle"); in the original game the two always go together. The Extras tab's
-Start button asks for one; a hook in `title_task` (modes 1 and 3, the title
-waiting) runs `start_new_game` as the title's New Game does, then `apply`,
-and goes on as from mode 5 (the same path New Game takes from mode 3). The
+Start button asks for one; a hook in `title_task` (the title waiting, or the
+Challenges window open: `quicksave::title_ready`) runs `start_new_game` as the
+title's New Game does, then `apply`, and goes on as from mode 5 (the same path New Game takes from mode 3). The
 copy, from the source's master work area (all addresses in it):
 
 | Address | Carried |
@@ -3042,9 +3044,10 @@ Not played to the end.
 Selection: `challenge_select` (`HostConfig::challengeSelect`, on by
 default, off in automated runs unless `--challenge`; also the fourth row of
 Hints and markers). The title's New Game (`title_task` mode 3, A on row 0)
-and a New Game+ request (`ngplus::title_start`, modes 1 and 3) go to title
-mode 12 (`kTitleModeChallenges`, game.h), a mode the game never uses,
-instead of `start_new_game`: `menu/challenge_select_manual.cpp` draws a
+and a New Game+ request (`ngplus::title_start`, in modes 1 and 3, the question
+of Exit game and this window itself) go to title mode 12
+(`kTitleModeChallenges`, game.h), a mode the game never uses, instead of
+`start_new_game`: `menu/challenge_select_manual.cpp` draws a
 window as the load recap's (`disp_panel`: the window from x 96 to 544,
 its bottom at line 412, above the title's copyright line, as high as its
 rows need: ten rows 23 pixels apart (top 18); with the two New Game+ rows

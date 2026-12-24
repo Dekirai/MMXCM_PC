@@ -27,8 +27,8 @@ void init();
 void frame();
 
 // Hooks in the game code (port additions, inert unless a boss rush starts or ends).
-// title_task modes 1 and 3: a requested rush applies its party and the first boss; true: the
-// title goes on into the game.
+// title_task, while the title waits or shows the Challenges window (quicksave::title_ready): a requested rush
+// applies its party and the first boss; true: the title goes on into the game.
 bool title_start();
 // title_task's load step with g_gameMode2 -2: the rush ended; the game state from before it comes
 // back and the title shows its menu again (true) instead of the memory card's load screen.

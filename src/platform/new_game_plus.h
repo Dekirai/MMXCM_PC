@@ -61,8 +61,9 @@ void init();
 // Every frame (host_frame), between two game frames: the test switch, a start request timing out.
 void frame();
 
-// Hook in title_task (modes 1 and 3): a New Game+ start was asked for and its source save is
-// valid; the title then runs start_new_game, apply and goes on into the game as its New Game does.
+// Hook in title_task (while the title waits or shows the Challenges window, quicksave::title_ready): a New Game+
+// start was asked for and its source save is valid; the title then runs start_new_game, apply and goes on into the
+// game as its New Game does.
 bool title_start();
 // Right after start_new_game: copies the carried fields of the source save onto the new game. True
 // when the source save was made in a game with a cheat (achievements::save_loaded).
