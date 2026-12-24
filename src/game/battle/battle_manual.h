@@ -89,6 +89,8 @@ void party_rejoins(s32 code);     // pl_add: the character is in the party alrea
 // btl_randomizer_manual.cpp: the randomizer (platform/randomizer.h); fixups.py inserts the call into
 // set_load_data (memcard.cpp)
 void randomizer_loaded(const u8* master);  // set_load_data: the master work area just loaded
+// ... and into b_sub_damage_calc (btl_calc.cpp): the amount of a sub weapon attack (platform/story_bosses.h)
+s32 story_boss_sub_amount(s32 attacker, s32 target, u32 effect, s32 amount);
 
 // btl_start_gear_manual.cpp: the randomizer's starting equipment; fixups.py inserts the call into pl_add
 void randomizer_on_join(s32 who);  // pl_add: before the equipment is taken from the stock

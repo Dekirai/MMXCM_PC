@@ -7,6 +7,9 @@
 // only reads. The load recap (objective_manual.cpp) is armed here as well, the equipment sets
 // (platform/equip_sets.h) and the challenge rules (platform/challenge.h) of the save are looked up,
 // and auto battle (btl_auto_manual.cpp) turns itself off.
+//
+// Randomized story bosses (platform/story_bosses.h): story_boss_sub_amount in b_sub_damage_calc fits a boss's sub
+// weapon attacks to the place he fights at; his values come through ngplus_enemy_setup.
 #include "game/battle/battle.h"
 
 #include "game/battle/battle_manual.h"
@@ -15,6 +18,7 @@
 #include "platform/challenge.h"
 #include "platform/equip_sets.h"
 #include "platform/randomizer.h"
+#include "platform/story_bosses.h"
 
 void randomizer_loaded(const u8* master) {
     randomizer::loaded(master);
@@ -23,4 +27,8 @@ void randomizer_loaded(const u8* master) {
     challenge::loaded(master);   // the challenge rules of this playthrough
     objective_recap_arm();  // the load recap (load_recap) once the field is free
     battle_auto_loaded();   // a loaded game begins with the player in command (auto_battle)
+}
+
+s32 story_boss_sub_amount(s32 attacker, s32 target, u32 effect, s32 amount) {
+    return story_bosses::sub_weapon_amount(attacker, target, effect, amount);
 }

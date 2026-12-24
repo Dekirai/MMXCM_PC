@@ -26,6 +26,7 @@
 #include "platform/host.h"
 #include "platform/level_limit.h"
 #include "platform/randomizer.h"
+#include "platform/story_bosses.h"
 
 #include <bit>
 #include <cctype>
@@ -464,9 +465,11 @@ std::string stage_name(int stage) {
     return stage >= 1 && stage <= 11 ? n.get(kStages, stage) : std::string();
 }
 
-std::string event_boss(int battle) { return boss_name(names_for(0), 0x10000000 | battle); }
+std::string event_boss(int battle) { return event_boss(battle, 0); }
 std::string event_boss(int battle, int lang) {
-    return boss_name(names_for(lang >= 0 && lang <= 2 ? lang : 0), 0x10000000 | battle);
+    const Names& n = names_for(lang >= 0 && lang <= 2 ? lang : 0);
+    const int boss = story_bosses::original_boss(battle);  // (the record may hold another one in a randomized game)
+    return boss >= 0 ? n.get(kEnemies, boss) : boss_name(n, 0x10000000 | battle);
 }
 
 }  // namespace discord_presence

@@ -28,7 +28,8 @@ bool connected();
 // cannot be read.
 std::string location(int stage, int area);
 std::string stage_name(int stage);
-// The boss of event battle `battle` (the battle table at 0x803242E8; empty: none).
+// The boss of event battle `battle` in the original game (the battle table at 0x803242E8; empty: none). The
+// presence itself names the boss who fights: a randomized game may have another one there (story_bosses.h).
 std::string event_boss(int battle);
 // The same in language `lang` (0 English, 1 French, 2 German).
 std::string event_boss(int battle, int lang);

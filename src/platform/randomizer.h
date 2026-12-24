@@ -1,7 +1,8 @@
 // The randomizer (stage 1): treasure box contents, shop inventories, prices, enemy drops, the enemy
 // groups of random encounters and (only on request) the values of the main weapons, the sub weapons and
-// the Force Metals, the characters' starting equipment and the enemies' weaknesses, chosen in the Extras tab
-// for the next new game and kept with that playthrough across its saves (randomizer.cpp).
+// the Force Metals, the characters' starting equipment, the enemies' weaknesses and which story boss fights
+// where (story_bosses.h), chosen in the Extras tab for the next new game and kept with that playthrough
+// across its saves (randomizer.cpp).
 // The enemies' strength, EXP and zenny are the Difficulty options (difficulty.h).
 //
 // Nothing on the disc is changed: the tables are changed in memory after the game loaded them
@@ -9,8 +10,8 @@
 // at the title, in a boss rush and when a game without randomizer starts or is loaded. Key items
 // (category 7: cards, keys, armour parts, the radar), the collectibles of the figure and file viewers
 // (category 8), the GBA radar's hidden treasures, the boxes scripts place with their own contents,
-// items the story hands over in events, the bosses' drops, and the boss and event battles stay as
-// they are. (A few scripted fights of stages 3, 4, 5, 7 and 9 start the area's first random
+// items the story hands over in events, the bosses' drops, and the boss and event battles (but for the
+// story bosses' option) stay as they are. (A few scripted fights of stages 3, 4, 5, 7 and 9 start the area's first random
 // encounter, whose group the game rolls as for any random battle: they get the shuffled groups.)
 #pragma once
 
@@ -62,6 +63,7 @@ struct Options {
     bool chestColors = false;       // a box's item comes from a box of the same color (off in every preset)
     int startEquipment = kStartOff;  // StartEquipment (off in every preset)
     int weaknesses = kWeaknessesOff;  // Weaknesses (off in every preset)
+    bool bosses = false;            // the story bosses change places: experimental (off in every preset)
     bool operator==(const Options&) const = default;
 };
 
