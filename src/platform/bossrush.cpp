@@ -139,6 +139,9 @@ struct Run {
     // ... and made them easier (difficulty::fights_not_easier false): the run counts for no
     // achievement either.
     bool easier = false;
+    // More time for the presses of Action Triggers (action_trigger_time) was on at some point of the
+    // run: no best times, but the run counts for the achievements.
+    bool triggerTime = false;
     // A cheat was on at some point of the run: no best times, and its feats do not count towards
     // the achievements.
     bool cheated = false;
@@ -299,7 +302,8 @@ void conclude() {
     r.newBest.assign(r.splits.size(), false);
     if (r.notOriginal) log_info("boss rush: not at normal difficulty, the times are not kept as best times");
     if (r.cheated) log_info("boss rush: a cheat was on, the times are not kept as best times");
-    const bool keep = !r.notOriginal && !r.cheated;
+    if (r.triggerTime) log_info("boss rush: more time for Action Triggers, the times are not kept as best times");
+    const bool keep = !r.notOriginal && !r.cheated && !r.triggerTime;
     for (size_t i = 0; i < r.splits.size() && i < static_cast<size_t>(defeated) && keep; ++i) {
         const int battle = kSteps[r.steps[i]].battle;
         const auto it = g_best.find(battle);
@@ -407,6 +411,10 @@ void running_frame() {
     if (!r.easier && !difficulty::fights_not_easier()) {
         r.easier = true;
         log_info("boss rush: easier than normal difficulty: this run counts for no achievement");
+    }
+    if (!r.triggerTime && host_config().actionTriggerTime > 100) {
+        r.triggerTime = true;
+        log_info("boss rush: more time for Action Triggers (action_trigger_time) is on: no best times for this run");
     }
     if (!r.cheated && achievements::game_cheated()) {  // (a cheat on, or the saved game was made with one)
         r.cheated = true;
@@ -542,6 +550,9 @@ void draw_results(float dpi) {
                                                     "the run unlocks no achievements.");
         else if (r.notOriginal)
             ImGui::TextColored(menu_ui::kWarnColor, "Not at Normal difficulty: these times are not kept as best times.");
+        if (r.triggerTime)
+            ImGui::TextColored(menu_ui::kWarnColor, "More time for Action Triggers was on: these times are not kept "
+                                                    "as best times.");
         if (r.cheated)
             ImGui::TextColored(menu_ui::kWarnColor, "A cheat was on, or the saved game was made with one: these "
                                                     "times are not kept as best times and the run unlocks no "
@@ -780,6 +791,9 @@ void draw_extras() {
                            "energy and damage at 100 %%; Gameplay, Difficulty).%s",
                            difficulty::level_name(c.difficulty),
                            difficulty::fights_not_easier() ? "" : " Easier fights unlock no achievements either.");
+    if (c.actionTriggerTime > 100)
+        ImGui::TextColored(kWarnColor, "More time for Action Triggers is on (Graphics, Accessibility): a boss rush "
+                           "keeps no best times while it is on.");
     if (cheats::active())
         ImGui::TextColored(kWarnColor, "A cheat is on (Cheats tab): a boss rush keeps no best times and unlocks no "
                            "achievements while any cheat is on.");

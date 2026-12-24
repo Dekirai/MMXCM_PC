@@ -166,7 +166,7 @@ void b_final_strike(task_st* t) {
   v3 = (s8)mem<u8>(a1 + 24);
   if ( v3 == 1 )
   {
-    v9 = mem<u32>(G<s32>(0x805ABDF8) + 1937828);
+    v9 = mem<u32>(G<s32>(0x805ABDF8) + 1937828) + trigger_time_strike();  // port: action_trigger_time
     if ( v9 )
       mem<u32>(G<s32>(0x805ABDF8) + 1937828) = P(v9 - 1);
     a1 = P((u32)(G<s32>(0x805ABDF8) + 1966080));
@@ -628,7 +628,7 @@ void b_fs_check(task_st* t) {
       b_stream_start(107);
       at<u32>(v2, 16) = 0;
       v3 = 0;
-      mem<u32>(G<s32>(0x805ABDF8) + 1937840) = 180;
+      mem<u32>(G<s32>(0x805ABDF8) + 1937840) = trigger_time_frames(180);  // port: action_trigger_time
       do
       {
         if ( b_life_check(v3 + 3) )

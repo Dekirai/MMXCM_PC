@@ -377,6 +377,23 @@ const Entry kEntries[] = {
       "so sudden flashes stay dim (slow fades to white reach full strength; fades to black stay).",
       Apply::Live, true},
      BOOL_KEY(reduceFlashing)},
+    {{"action_trigger_time", "off",
+      "More time for the timed presses of Action Triggers and Final Strikes: off (original), 1.5 or 2 (times). The "
+      "clock slows down while the game waits for your next press (Marino's reels turn slower), so the best result "
+      "stays the original one. The boss rush keeps no best times with it on; everything else counts as before.",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         std::string s = lower(v);
+         if (!s.empty() && s.back() == 'x') s.pop_back();
+         if (s == "off" || s == "0" || s == "1" || s == "100" || s == "100%") c.actionTriggerTime = 100;
+         else if (s == "1.5" || s == "150" || s == "150%") c.actionTriggerTime = 150;
+         else if (s == "2" || s == "200" || s == "200%") c.actionTriggerTime = 200;
+         else return false;
+         return true;
+     },
+     [](const HostConfig& c) {
+         return std::string(c.actionTriggerTime >= 200 ? "2" : c.actionTriggerTime >= 150 ? "1.5" : "off");
+     }},
     {{"vsync", "0", "VSync: 0 off, 1 on, 2 adaptive (the game keeps its own 59.94 Hz timing).", Apply::Live, true},
      [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "on", "adaptive"}, c.vsync); },
      [](const HostConfig& c) { return std::to_string(c.vsync); }},

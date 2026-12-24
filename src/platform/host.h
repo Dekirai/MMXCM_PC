@@ -61,6 +61,9 @@ struct HostConfig {
     int colorFilterStrength = 100;
     int menuScale = 100;
     bool reduceFlashing = false;
+    // Action Triggers and Final Strikes: more time for the timed presses, percent of the original one
+    // (100 off, 150, 200; btl_trigger_time_manual.cpp)
+    int actionTriggerTime = 100;
     int widescreenHud = 0;       // widescreen HUD: 0 centred in the 4:3 picture, 1 at the screen edges, 2 at
                                  // the edges of a centred 16:9 area (gx.h)
     int vsync = 0;               // 0 off, 1 on, 2 adaptive (late frames are not held back)

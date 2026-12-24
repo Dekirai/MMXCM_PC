@@ -1326,6 +1326,66 @@ copies (shots, sparks, the encounter swirl, glare) are not panels and stay.
 The opening's lightning (frames 1149..1157 of `work/in_intro.txt`: additive
 grey 0x96 falling to 0x46, drawn at 6, 12 ... 54) is the reference scene.
 
+### More time for Action Triggers
+
+`action_trigger_time` (`HostConfig::actionTriggerTime`, percent: 100, 150,
+200) slows the clocks of the timed presses. The code is
+`battle/btl_trigger_time_manual.cpp`; `work/tools/fixups.py` puts its calls
+into the translated functions. The game's timers keep their start values,
+and every bar is drawn as time left / start value, so bars, their colours
+and all that depends on them stay right: a hook adds 0 or 1 to a timer
+before the game takes a frame off, 1 for a frame that does not count (one of
+two at 200, one of three at 150; see `side_by_side` below for more in a row).
+Off, every hook returns the original value before anything else.
+
+The help must not raise the best result, so the clock is only slower while
+the game waits for a press. Per function (task +0x20 is the timer, WE the
+Weapon Energy):
+
+| Function | Original time | With the help |
+| --- | --- | --- |
+| `pl01_act_trg` (Zero) | 6 WE | in full for 6 frames after a press of the D-pad or A |
+| `pl03_act_trg` (Massimo) | 6 WE | always slower (107 presses fill all meters and end it) |
+| `pl04_act_trg` (Marino) | none | the three reel speeds (task +454..458) divided once when they are set |
+| `pl05_act_trg` (Cinnamon) | 6 WE | in full for 8 frames after a turn of the C stick (its 8 directions) |
+| `pl06_act_trg` (Axl) | 5 WE | always slower (the way of 8 presses ends it) |
+| `pl08_act_trg` (X, Ultimate Armor) | 5 WE | `side_by_side`: the three attacks (at work while the unit's flag +43236, +43240, +43244 is set: 42, 17 and 17 frames) |
+| `pl09_act_trg` (Zero, Absolute Zero) | 12 WE, 90 a command | in full for 15 frames of a command; the window (+180) and the whole time (+32) skip the same frames; both buttons within 10 frames x the factor |
+| `b_final_strike` | 240 / 360 / 450 / 540 | `side_by_side`: the three `plNN_final_strike` tasks (at work in every step but 0, 1 and 4) |
+| `b_fs_check` (its question) | 180 | starts at 270 / 360; the seconds and the tick every 60 frames follow |
+
+In the Ultimate Armor and the Final Strike three things run side by side, and
+each of them limits the best result by itself. `side_by_side` gives each a
+clock that counts the frames in which it is at work and the first one after
+that, where a perfect press starts it again; a fourth clock counts every
+frame at 1/1.5 or half the speed. The game's timer goes with the clock that
+is furthest: a frame counts when a clock that is not behind the timer moves
+on. So none of the three is at work for longer than the original time (the
+best result stays), no press is ever refused while the bar runs, and with
+long pauses the bar lasts the full 1.5 or 2 times. After an attack that was
+longer than the slow clock allows, the timer stands still until that clock
+has caught up.
+
+A fighter of the Final Strike waits for A at step 0 or 1 (at his own place)
+or at step 4: Zero, Massimo, Marino, X Fire (`b_pl07_final_strike`) and
+Absolute Zero (`b_pl09_final_strike`) stay beside the enemy after a blow and
+wait there. Steps 2, 3 and 10 are the way there, the attack and the way back.
+A sub weapon that reloads (unit +42896, +42900) counts as work for all three:
+the fighters who stand beside the enemy cannot shoot, so its time must not
+run beside theirs.
+
+`pl00`, `pl07` (X's charge) and `pl02` (Spider's cards) have no time limit.
+`disp_at_ready_go` starts each count anew, `side_by_side` also when the timer
+is not where it left it (a new Final Strike, or the option was off
+meanwhile). The option may change at any time: the clocks only take the new
+pace, Marino's reels and the question keep theirs until the next time.
+Action Triggers need 50 % Weapon Energy, so the shortest times are half the
+full ones. `game_state.cpp` still sees the
+presses through the same timers, so `battle_speed` runs them at 1x and frame
+interpolation treats them as before. A boss rush with the option on at any
+moment keeps no best times (`Run::triggerTime`) but counts for the
+achievements.
+
 ### Random encounters and difficulty
 
 `encounter_rate`, `difficulty` and its custom values live in `HostConfig`;
@@ -1370,7 +1430,8 @@ touches game memory, so the default runs are bit-identical.
   change during a battle never rescales enemies that are on the field.
 - The boss rush follows `fights_original()` every frame of a run; a run
   that was not at the original life energy and damage at some point keeps
-  no best times (its results window and the Extras tab say so).
+  no best times (its results window and the Extras tab say so). The same
+  goes for `action_trigger_time`.
 
 ## Discord Rich Presence
 
@@ -3294,9 +3355,9 @@ holding it; a quick save and a new process bring the sets back
 **More options**, **Auto battle** and **Hints and markers** draw the game's
 Options page (`subwin_config_menu`) with the port's settings, one
 `OptionPage` each (`draw_options` / `input_options`): one `opt_w00` bar per
-row (`kOptions`: battle speed, text speed, enemy info, info for, walking
-speed, fighters, Spider, the New Game+ rows enemies and level limit, listed
-only where they mean something (`list_game_options`), encounters,
+row (`kOptions`: battle speed, text speed, enemy info, info for, Trigger
+time, walking speed, fighters, Spider, the New Game+ rows enemies and level
+limit, listed only where they mean something (`list_game_options`), encounters,
 difficulty; `kAutoOptions`: the auto battle's mode, its boss
 battles; `kHintOptions`: the dispatch notice, the load recap, the chest
 markers, the Challenges window (`challenge_select`);
@@ -3335,19 +3396,24 @@ defeated before (`kHelpInfoFull`). The fourth row, Info for
 (`battle_info_enemies`), is two choice boxes (`who_get` / `who_step`:
 Target, All). The change applies from the next
 battle frame (`battle_info_draw` reads `host_config()` each frame). The
-fifth row, Walking speed (`walk_speed`, `walk_get` / `walk_step`: 1x, 1.5x,
-2x), is described under Walking speed below, the sixth and seventh, Fighters
-(`battle_fighters`) and Spider (`spider_stays`), under Party options. The
+fifth row, Trigger time (`action_trigger_time`, `trigger_get` /
+`trigger_step`: 1x, 1.5x, 2x), is described under More time for Action
+Triggers above (at 1.5x and 2x its help line says that the boss rush keeps no
+best times, `kHelpTriggerOn`), the sixth, Walking speed (`walk_speed`,
+`walk_get` / `walk_step`: 1x, 1.5x, 2x), under Walking speed below, the
+seventh and eighth, Fighters (`battle_fighters`) and Spider
+(`spider_stays`), under Party options. The
 encounters row's help line
 says that below 100 % a challenge run earns no badges (`kHelpRate`, at a
 lower rate `kHelpRateBelow`). A challenge rule can fix the fighters and the
 encounters row (see Challenge runs). In a running New Game+ the row NG+
 enemies (`ngplus_enemies`, an arrow value: `enemies_step` / `enemies_text`)
 stands before the encounters; `list_game_options` copies the rows that mean
-something now into `g_gameRows` each frame. The page has nine bars, the most that fit (34
-pixels apart); with that row or a custom difficulty's two more it scrolls with the
+something now into `g_gameRows` each frame. The page shows nine bars, the most that fit (34
+pixels apart), of its ten rows (more in a New Game+ or with a custom
+difficulty's two): it scrolls with the
 cursor (`OptionPage::scroll`: the last row brings the bars below it into
-view) and the top band says which ones show ("1-9/11"). The
+view) and the top band says which ones show ("1-9/10"). The
 third page, **Auto battle** (`kAutoOptions`, right after More options),
 has two rows: Mode (`auto_battle`) is an arrow value too (`auto_step` /
 `auto_text`: Off, Attack, Repeat) whose help line follows the value
