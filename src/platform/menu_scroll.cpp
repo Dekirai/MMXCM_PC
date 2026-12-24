@@ -162,6 +162,15 @@ void scroll_by_glide(float seconds) {
     if (const int px = whole_pixels(step, g_glideRest)) scroll(w, px);
 }
 
+// The backend's value of a stick direction (0 at its own dead zone, 1 fully tilted) with the player's stick
+// deadzone instead where that one is larger, the rest of the way stretched as in the game (input.cpp).
+float past_deadzone(float value) {
+    constexpr float kBackend = 8000.0f / 32767.0f;  // (thumb_dead_zone, imgui_impl_sdl3.cpp)
+    const float own = static_cast<float>(host_config().controls.deadzone) / 100.0f;
+    if (own <= kBackend) return value;
+    return std::max(0.0f, (kBackend + value * (1.0f - kBackend) - own) / (1.0f - own));
+}
+
 // The sticks' vertical axes in the events the backend queued for this frame. The events themselves go: ImGui
 // never sees a tilted stick, so the backend queues it again every frame.
 float take_sticks() {
@@ -180,7 +189,7 @@ float take_sticks() {
         g.InputEventsQueue[kept++] = e;
     }
     g.InputEventsQueue.resize(kept);
-    return down - up;
+    return past_deadzone(down) - past_deadzone(up);
 }
 
 // The item ImGui would focus for the last frame's D-pad press (as NavMoveRequestApplyResult picks it).

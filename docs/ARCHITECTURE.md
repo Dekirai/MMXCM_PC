@@ -1301,7 +1301,8 @@ ImGui, whose left stick moves the focused window by a hundred lines a second
 whose D-pad jumps to the next item however much text lies between.
 `before_new_frame` takes the stick events out of ImGui's queue; both sticks
 then scroll by 40 lines of text a second when fully tilted (720 pixels at
-100 %), in proportion to the tilt and to the frame's time. The area that
+100 %), in proportion to the tilt and to the frame's time; their dead zone is
+the backend's 24 % or the player's `pad_deadzone`, the larger one. The area that
 scrolls is the focused one: a popup, the lexicon's list, the spoiler log; at
 its end the page goes on. ImGui looks for the D-pad's next item while it
 builds a frame and moves the focus at the start of the next one, so in

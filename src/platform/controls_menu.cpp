@@ -590,8 +590,8 @@ void draw_gamepad() {
         }
 
         const char* deadzoneTip = "Stick movement this close to the center is ignored, for worn sticks that drift. "
-                                  "The rest of the range is stretched, so full tilt stays full tilt. The game has a "
-                                  "small deadzone of its own.";
+                                  "The rest of the range is stretched, so full tilt stays full tilt. It counts for "
+                                  "scrolling in this menu as well. The game has a small deadzone of its own.";
         row("Stick deadzone", deadzoneTip);
         if (ImGui::SliderInt("##deadzone", &b.deadzone, 0, 50, "%d %%", ImGuiSliderFlags_AlwaysClamp))
             changed_other("pad_deadzone");
