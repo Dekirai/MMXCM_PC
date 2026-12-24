@@ -1888,7 +1888,7 @@ s32 sw_recipe_cheak(u8* a1, s32 a2, s32* a3, s32 a4) {
       v13 = P(&(&g_frameCount)[53 * mem<s8>(reinterpret_cast<u8*>(v11) + 4661)]);
       if ( mem<s32>(v13 + (787)) == 5 )
       {
-        if ( mem<s32>(v13 + (786)) < v15[2] )
+        if ( party_recipe_level(mem<s32>(v13 + (786))) < v15[2] )  // port: Solo battles, the fighter alone
           ++v6;
         v7 = 1;
       }
@@ -6729,7 +6729,7 @@ void subwin_fmg_menu(task_st* t) {
       ++v26;
     }
     v45 = v96;
-    v46 = ((((u64)(v96 >> 31) << 32 | (u32)(mem<s32>(gc<u8>(0x804A30CC)))) - ((u64)((u32)mem<s32>(gc<u8>(0x804A30CC)) >> 31) << 32 | (u32)(v96))) >> 32) & 7;
+    v46 = ((((u64)(v96 >> 31) << 32 | (u32)(party_recipe_level(mem<s32>(gc<u8>(0x804A30CC))))) - ((u64)((u32)party_recipe_level(mem<s32>(gc<u8>(0x804A30CC))) >> 31) << 32 | (u32)(v96))) >> 32) & 7;  // port: Solo battles, the fighter alone
     v47 = 0;
     while ( v45 >= 1 )
     {

@@ -1071,7 +1071,8 @@ void dispatch_draw(u8*, s16 dx) {
 // is open; the hint how to open it, the game's recipe caption, while it is not) plus what the
 // panel only shows by colour (the ingredients in stock against the count needed, the energy in
 // stock) and whether it was made before (the Data library's flag 999 + id). The checks are the
-// game's: sw_recipe_cheak (open, Cinnamon in the party with the level, ingredients, energy, fewer
+// game's: sw_recipe_cheak (open, Cinnamon in the party with the level (in a run with a chosen fighter: the
+// fighter's level, party_recipe_level), ingredients, energy, fewer
 // than 9 carried), shop_search_num for the counts, b_get_fm_recipe for the recipe. Nothing is
 // written but the message string slots 51..54 and 60..68 that b_set_fm_caption_string fills
 // before a caption, as the generator does (their only writer; it sets them again before each caption);
@@ -1263,7 +1264,7 @@ void fm_draw(u8* w, s16 dx) {
             const s32 parts = std::clamp<s32>(at<s32>(recipe, 0), 0, 4);
             const s32 cost = at<s32>(recipe, 4), level = at<s32>(recipe, 8);
             const s32 stock = mem<s32>(kFmEnergy);
-            const bool levelOk = cinnamon_in_party() && mem<s32>(kCinnamonLevel) >= level;
+            const bool levelOk = cinnamon_in_party() && party_recipe_level(mem<s32>(kCinnamonLevel)) >= level;
             fm_game_label(0, 87, dx);  // required level
             fm_value(0, std::to_string(level), levelOk ? 0 : 7, dx);
             fm_game_label(1, 88, dx);  // energy used
