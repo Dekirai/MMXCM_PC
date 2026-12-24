@@ -617,12 +617,16 @@ skinned meshes in in-between pictures, on frame interpolation. The internal
 resolution, the MSAA level, widescreen, the HD font and texture packs change
 uniforms, targets and textures, never a source. The game sets all of this up in
 a handful of places (`set_render_state`, the draw functions of `mdlware_model.cpp`
-and `mdlware_fx.cpp`, `particle.cpp`), so the whole game needs few set-ups:
+and `mdlware_fx.cpp`, `particle.cpp`), so it needs few set-ups:
 `gx/gx_shader_states.inc` lists them, one row of digits (`config_text`) each. The
 rows hold combiner inputs and operations as numbers, nothing of the disc. The
 list is made by `scripts/shader_states.py` from recorded runs
-(docs/DEVELOPING.md); it adds each set-up with the other fog types and alpha
-tests, which areas and materials switch on their own.
+(docs/DEVELOPING.md): the 32 set-ups they drew with, then the same ones with and
+without fog (the game has one type, `fog_on`), alpha test (one comparison) and
+texture scrolling, which areas and materials switch on their own (`apply_material`),
+124 in all. Recorded runs cannot prove that none is missing. A texture coordinate
+no combiner stage takes keeps what an earlier draw left there; `current_config`
+gives it one fixed value, so that leftovers make no set-ups of their own.
 
 `shader_warmup` (on by default; automated runs only with `--shader-warmup`)
 starts a thread at the start of the game (`gx/gx_shaderwarm.cpp`) that has a hidden
@@ -634,10 +638,13 @@ frame interpolation is switched on it does the same for their variants. The main
 thread takes finished programs (`shaderwarm::take`, about 0.03 ms); it waits for
 one that is being made at that moment, and makes one whose turn has not come
 itself, as without the thread. A program made on the main thread is saved by the
-thread 10 seconds later. A thread with a context of its own is used instead of
-`KHR_parallel_shader_compile` because it needs nothing beyond OpenGL 3.3 (not
-every driver has the extension) and also reads and writes the binaries off the
-main thread.
+thread 10 seconds later, and a file that could not be written (another program had
+it open) is tried again with the next save, at the latest at exit. When the driver
+refuses the second context or the thread cannot make a program, the main thread
+makes them when they are needed (`--test-shader-fail`). A thread with a context of
+its own is used instead of `KHR_parallel_shader_compile` because it needs nothing
+beyond OpenGL 3.3 (not every driver has the extension) and also reads and writes
+the binaries off the main thread.
 
 A set-up the list does not have is drawn as before and learned: it goes to
 `shader_cache.bin` as an entry with format 0 (no driver uses it) holding its row.
@@ -655,10 +662,11 @@ the main thread after the boot logos, and its longest time for them in one frame
 | Battle with Hyper Mode | 12, 38 ms (three in one frame) | none, 0.5 ms |
 | Boss battle | 14, 26 ms | none, 0.3 ms |
 
-The list's programs take the thread about 1.2 seconds there (12 ms each; a PC ten
-times slower would need 12 seconds, the most common ones first) and well under
-0.1 seconds from `shader_cache.bin`. The second context needs about 20 MB of
-memory.
+The list's programs take the thread 1.2 to 2 seconds there (10 to 16 ms each, with
+other programs running; a PC ten times slower would need about 20 seconds, the
+set-ups of the recorded runs first) and about 0.2 seconds from `shader_cache.bin`.
+With frame interpolation there are twice as many (2.7 to 3.5 seconds, 3.4 MB in the
+file instead of 1.7). The second context needs about 20 MB of memory.
 
 ### HD font
 

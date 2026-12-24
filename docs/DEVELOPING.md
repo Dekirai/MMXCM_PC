@@ -123,7 +123,8 @@ py scripts\shader_states.py states
 ```
 
 The script takes log files or folders of them, keeps the rows of the list
-(`--fresh` starts anew), adds new ones and needs no game data. A run whose log
+(`--fresh` starts anew), adds new ones, each also with the other fog types and alpha
+tests and with its texture scrolling or still, and needs no game data. A run whose log
 says `compiled` with `--shader-warmup` and a row the list does not have shows
 what is missing.
 
@@ -193,6 +194,7 @@ an automated one.
 | `--shader-cache` | test switch: `shader_cache.bin` next to the exe is read and written (`shader_cache=1`), also in automated runs |
 | `--shader-warmup` | test switch: the known shaders are prepared in the background (`shader_warmup=1`), also in automated runs; `mmxcm.log` gives their number and the time |
 | `--shader-log FILE` | test switch: a line is added to FILE for every shader set-up the run draws with: its row (see [The list of shader set-ups](#the-list-of-shader-set-ups)), the variant (1 MSAA, 2 vertex blend of frame interpolation), the frame, how the program came (`ready` from the background, `loaded` from the file, `compiled`) and the milliseconds the main thread spent on it |
+| `--test-shader-fail WHAT` | test switch for the fallback of `--shader-warmup`: `context`, the driver refuses the background thread's OpenGL context; `compile`, the thread cannot make any shader. The pictures stay the same: the main thread makes the shaders |
 | `--test-shader-salt TEXT` | test switch: every shader gets a comment with TEXT, so neither `shader_cache.bin` nor the driver's own cache knows it (a new TEXT measures a first start) |
 | `--texture-pack DIR` | test switch: the texture pack folder DIR (`texture_folder`, holding `GXRP08/` ...) with `texture_pack=1`, also in automated runs; the log names each file used and the counts at exit |
 | `--texture-pack-async` | test switch: the pack's images are read in the background as in played games (`texture_pack_async=1`), also in automated runs, whose pictures then depend on the PC's speed |
