@@ -6766,7 +6766,7 @@ void pl01_act_trg(task_st* t) {
 LABEL_176:
       pl01_act_trg_disp(P(v2));
       a1 = P(mem<u32>(reinterpret_cast<u8*>(v2) + 8));
-      a1 += trigger_time_hold((g_pad[0].trig & 0x10F) != 0, 6);  // port: action_trigger_time
+      a1 += trigger_time_hold((g_pad[0].trig & 0x10F) != 0 || at<u16>(v2, 376), 6);  // port: action_trigger_time
       at<u32>(v2, 8) = P(a1 - 1);
       if ( (s32)(a1 - 1) <= 0 )
       {

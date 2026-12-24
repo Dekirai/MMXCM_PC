@@ -1353,7 +1353,7 @@ Weapon Energy):
 
 | Function | Original time | With the help |
 | --- | --- | --- |
-| `pl01_act_trg` (Zero) | 6 WE | in full for 6 frames after a press of the D-pad or A |
+| `pl01_act_trg` (Zero) | 6 WE | in full for 6 frames after a press of the D-pad or A and for the 30 frames after a command in which the game takes no press (task +376) |
 | `pl03_act_trg` (Massimo) | 6 WE | always slower (107 presses fill all meters and end it) |
 | `pl04_act_trg` (Marino) | none | the three reel speeds (task +454..458) divided once when they are set |
 | `pl05_act_trg` (Cinnamon) | 6 WE | in full for 8 frames after a turn of the C stick (its 8 directions) |
