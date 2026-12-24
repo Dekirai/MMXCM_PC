@@ -1334,8 +1334,8 @@ into the translated functions. The game's timers keep their start values,
 and every bar is drawn as time left / start value, so bars, their colours
 and all that depends on them stay right: a hook adds 0 or 1 to a timer
 before the game takes a frame off, 1 for a frame that does not count (one of
-two at 200, one of three at 150). Off, every hook returns the original value
-before anything else.
+two at 200, one of three at 150; see `side_by_side` below for more in a row).
+Off, every hook returns the original value before anything else.
 
 The help must not raise the best result, so the clock is only slower while
 the game waits for a press. Per function (task +0x20 is the timer, WE the
@@ -1348,14 +1348,38 @@ Weapon Energy):
 | `pl04_act_trg` (Marino) | none | the three reel speeds (task +454..458) divided once when they are set |
 | `pl05_act_trg` (Cinnamon) | 6 WE | in full for 8 frames after a turn of the C stick (its 8 directions) |
 | `pl06_act_trg` (Axl) | 5 WE | always slower (the way of 8 presses ends it) |
-| `pl08_act_trg` (X, Ultimate Armor) | 5 WE | slower while an attack that is left waits; each at most `1 + (T - 2) / length` starts, what the original time allows; then the bar runs out at 8 a frame |
+| `pl08_act_trg` (X, Ultimate Armor) | 5 WE | `side_by_side`: the three attacks (at work while the unit's flag +43236, +43240, +43244 is set: 42, 17 and 17 frames) |
 | `pl09_act_trg` (Zero, Absolute Zero) | 12 WE, 90 a command | in full for 15 frames of a command; the window (+180) and the whole time (+32) skip the same frames; both buttons within 10 frames x the factor |
-| `b_final_strike` | 240 / 360 / 450 / 540 | slower while every `plNN_final_strike` task is at step 0 or 1 and no sub weapon reloads (unit +42896, +42900) |
+| `b_final_strike` | 240 / 360 / 450 / 540 | `side_by_side`: the three `plNN_final_strike` tasks (at work in every step but 0, 1 and 4) |
 | `b_fs_check` (its question) | 180 | starts at 270 / 360; the seconds and the tick every 60 frames follow |
 
+In the Ultimate Armor and the Final Strike three things run side by side, and
+each of them limits the best result by itself. `side_by_side` gives each a
+clock that counts the frames in which it is at work and the first one after
+that, where a perfect press starts it again; a fourth clock counts every
+frame at 1/1.5 or half the speed. The game's timer goes with the clock that
+is furthest: a frame counts when a clock that is not behind the timer moves
+on. So none of the three is at work for longer than the original time (the
+best result stays), no press is ever refused while the bar runs, and with
+long pauses the bar lasts the full 1.5 or 2 times. After an attack that was
+longer than the slow clock allows, the timer stands still until that clock
+has caught up.
+
+A fighter of the Final Strike waits for A at step 0 or 1 (at his own place)
+or at step 4: Zero, Massimo, Marino, X Fire (`b_pl07_final_strike`) and
+Absolute Zero (`b_pl09_final_strike`) stay beside the enemy after a blow and
+wait there. Steps 2, 3 and 10 are the way there, the attack and the way back.
+A sub weapon that reloads (unit +42896, +42900) counts as work for all three:
+the fighters who stand beside the enemy cannot shoot, so its time must not
+run beside theirs.
+
 `pl00`, `pl07` (X's charge) and `pl02` (Spider's cards) have no time limit.
-`disp_at_ready_go` starts each count anew. The option may change at any
-time: the clock only takes its new pace. `game_state.cpp` still sees the
+`disp_at_ready_go` starts each count anew, `side_by_side` also when the timer
+is not where it left it (a new Final Strike, or the option was off
+meanwhile). The option may change at any time: the clocks only take the new
+pace, Marino's reels and the question keep theirs until the next time.
+Action Triggers need 50 % Weapon Energy, so the shortest times are half the
+full ones. `game_state.cpp` still sees the
 presses through the same timers, so `battle_speed` runs them at 1x and frame
 interpolation treats them as before. A boss rush with the option on at any
 moment keeps no best times (`Run::triggerTime`) but counts for the

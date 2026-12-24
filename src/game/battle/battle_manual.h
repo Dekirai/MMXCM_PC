@@ -115,7 +115,6 @@ s32 trigger_time_hold(bool pressed, s32 quick);     // added to a timer: 1 when 
 s32 trigger_time_turn(s32 turns);                   // ... Cinnamon's, with the turns of the stick so far
 void trigger_time_reels(u32 speeds);                // Marino's three reel speeds (u16)
 s32 trigger_time_volley(s32 time, u32 running);     // Ultimate Armor: the timer, the three attacks' flags
-bool trigger_time_volley_start(s32 attack);         // ... whether the pressed attack may start
 s32 trigger_time_command(s32 window);               // Absolute Zero: added to the window of a command
 s32 trigger_time_command_held();                    // ... and, the same, to the whole time
 s32 trigger_time_strike();                          // Final Strike: added to the attack time

@@ -1953,7 +1953,7 @@ void pl08_act_trg(task_st* t) {
         mem<u32>(v3 + 144) = P(mem<u32>(G<s32>(0x805ABDF8) + 589824 + 4 * at<u32>(v2, 156) + 24900));
         do
         {
-          if ( ((u16)g_pad[0].trig & mem<s16>(v30)) != 0 && !mem<u32>(v27 + 43236) && trigger_time_volley_start(v29) )  // port: action_trigger_time
+          if ( ((u16)g_pad[0].trig & mem<s16>(v30)) != 0 && !mem<u32>(v27 + 43236) )
           {
             mem<u32>(v27 + 43236) = 1;
             b_seq_init(P((u8*)(v28 + 42936)), P(mem<u32>(v26)), 1);

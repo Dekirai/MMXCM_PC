@@ -316,8 +316,10 @@ presentation):
   the field menu's Extras page More options as "Trigger time"): more time
   for the timed presses of Action Triggers and Final Strikes. The time bar
   runs down slower (at 1/1.5 or half its speed) while the game waits for
-  your next press, so slow presses that ran out of time still count. The
-  best possible result stays the original one:
+  your next press, so slow presses that ran out of time still count. How
+  much time that gives depends on the pauses between your presses: without
+  any it is the original time, with long ones up to 1.5 or 2 times as much.
+  The best possible result stays the original one:
   - Zero's commands, Cinnamon's stick and the commands of Absolute Zero:
     the first frames after each press (6, 8 for a turn of the stick, 15 for
     a command) count in full, so someone who already presses quickly gets
@@ -327,11 +329,15 @@ presentation):
     complete, so their bar is always slower.
   - Marino's reels have no time limit: they turn slower instead, so each
     symbol stays in the line longer.
-  - X's Ultimate Armor: the bar is slower while one of the three attacks
-    waits for its button, and each attack can be used at most as often as
-    in the original time; after that the rest of the bar runs out quickly.
-  - Final Strike: the bar is slower while none of the three attacks, and
-    its question gives 4.5 or 6 seconds instead of 3.
+  - X's Ultimate Armor: each of the three attacks can be at work for as
+    long as the original time in all, and the bar follows the one you use
+    most. One button pressed again and again without a pause gets the
+    original time, pauses make it longer, and every press counts until the
+    bar is empty.
+  - Final Strike: the same for the three fighters. While the one who has
+    attacked most waits for your press, the bar runs slower or stands
+    still; a sub weapon's reload counts for all three. Its question gives
+    4.5 or 6 seconds instead of 3.
   - X's charge and Spider's cards have no time limit; nothing changes.
   The boss rush keeps no best times with it on (its results window and the
   Extras tab say so). Achievements and challenge badges count as before, and
