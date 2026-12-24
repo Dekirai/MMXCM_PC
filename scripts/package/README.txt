@@ -394,8 +394,14 @@ equipment carried into a New Game+ stays. "Enemy weaknesses" (part of no
 preset) changes what the enemies take from fire, water and thunder: every
 enemy keeps its values but on other elements, or enemies of similar level
 swap them as well. The colour of an enemy is no hint any more; the Analyzer,
-the enemy information in battles and the lexicon show the new values. Version
-0.4.0 continues a game with other enemy weaknesses, and 0.3.0 one with similar
+the enemy information in battles and the lexicon show the new values. "Story
+bosses" (experimental, part of no preset) lets 15 of the 18 story bosses change
+places. The scenes before and after a fight still show the original boss. A
+boss brings his attacks, helpers, music and second form, and fights with the
+strength, EXP, zenny and drops of the one he replaces, so a fight costs about
+as much as the original one; some are clearly longer or harder. Botos' second fight,
+the two last fights, the rematches, the secret boss and the boss rush stay.
+Version 0.4.0 continues a game with other enemy weaknesses or story bosses, and 0.3.0 one with similar
 strength, box colours or starting equipment, as the original game, and a save
 made there is no longer randomized. The randomizer applies to the
 NEXT new game (New Game or New Game+ from the title), from a seed (empty: a
@@ -403,7 +409,7 @@ new one every game) or a shared code such as MMXCMR1-0000D-W000C-1SK (Copy
 / Paste in the section). A randomized game stays randomized in its saves;
 every other game, the title and a boss rush are the original. Key items,
 the GBA radar's hidden treasures, the collectibles, story items, the
-bosses' drops and the boss and event battles stay as they are (a few
+bosses' drops and the other boss and event battles stay as they are (a few
 scripted fights that roll their enemies from the area's random encounters
 get the shuffled groups too).
 Achievements count as always; the enemy lexicon marks randomized drops.
