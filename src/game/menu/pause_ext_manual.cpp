@@ -391,6 +391,11 @@ const PortText kHelpWalk{{"X walks faster, but not at alarms and countdowns.",
                           "X va plus vite, sauf alarme et compte à rebours.",
                           "X geht schneller, außer bei Alarm und Countdown."},
                          592};
+// (the menu was opened where the original speed holds: field.cpp walk_speed_timed)
+const PortText kHelpWalkHeld{{"Original speed here: this section is timed.",
+                              "Vitesse d'origine ici : cette section est minutée.",
+                              "Hier gilt das Originaltempo: Abschnitt auf Zeit."},
+                             592};
 const PortText kHelpFighters{{"How many fight: the first ones of the party.",
                               "Combien combattent : les premiers de l'équipe.",
                               "Wie viele kämpfen: die Ersten im Team."},
@@ -773,6 +778,8 @@ void draw_options(OptionPage& page, u8* w, s16 dx) {
         help = &kHelpInfoFull;
     } else if (cur.step == trigger_step && trigger_get()) {
         help = &kHelpTriggerOn;
+    } else if (cur.step == walk_step && c.walkSpeed != 100 && walk_speed_timed()) {
+        help = &kHelpWalkHeld;
     } else if (cur.step == rate_step && c.encounterRate < 100) {
         help = &kHelpRateBelow;
     } else if (cur.step == enemies_step && c.ngplusEnemies) {

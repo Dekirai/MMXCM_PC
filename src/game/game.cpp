@@ -290,6 +290,7 @@ void title_task(task_st* t) {
         equip_sets::title();  // port: no equipment sets until a save is loaded
         challenge::title();   // port: no challenge rules until a new game chooses them or a save brings them
         run_code::title();
+        walk_notice_title();
         load_arc(g_language == 0 ? 20 : (g_language == 1 ? 21 : 22));
         ++t->mode;
         break;

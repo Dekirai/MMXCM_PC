@@ -4331,6 +4331,14 @@ frame while the option is not 1x (a change is logged, `walking speed:`):
   `et_parts` pad or `emtrans` set whose time runs (stage 9 areas
   1 to 5).
 
+`walk_notice` tells the player (`overlay::notify`, in the game's language):
+"Timed section: normal walking speed", when he first walks in such a section,
+once for each of these reasons until the stage changes or the title comes, so
+not again each time he leaves and enters the alarm floor or a sensor room. Not
+for the belts (`walk_speed_timed`): the floor moves there, which one sees. The
+help line of More options says it too while the menu is opened in such a place,
+F1 shows "1x here" beside the choice.
+
 These are all the parts of the field that time the player: the area tables of
 `main.dol` hold no others (checked for every stage), floors do no damage, foot
 panels only count their order, and scripts wait for places and flags.

@@ -288,8 +288,8 @@ options.
   "Instant" shows the whole page at once. You still turn the pages yourself.
 - **Walking speed** (1.5x, 2x): X walks and runs faster in the field; the dash
   stays. Random battles come after the same distance. Where a faster walk would
-  beat a countdown, a guard or an alarm, the original speed holds and the row
-  says "1x here".
+  beat a countdown, a guard or an alarm, the original speed holds. This is on
+  purpose: a short notice says so once per visit, and the row in F1 "1x here".
 - **Fast-forward**: held or toggled, unlimited or at 2x to 4x. It speeds up
   everything. Unlimited skips parts of the sound.
 

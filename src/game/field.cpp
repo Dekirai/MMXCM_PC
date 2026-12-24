@@ -1,15 +1,19 @@
 // field.o: the field task (area loading, player, cameras, encounters).
 #include "game/field.h"
 
+#include <algorithm>
 #include <cstdlib>
+#include <vector>
 
 #include "game/mdlware.h"
 #include "game/sound.h"
 #include "game/gimmick.h"
 #include "game/subsystems.h"
 #include "common/log.h"
+#include "game/port_text.h"
 #include "platform/challenge.h"
 #include "platform/host.h"
+#include "platform/overlay.h"
 #include "platform/quicksave.h"
 
 f32 fov_persp(s32 fov) {
@@ -93,6 +97,26 @@ s32 footstep_se() {
     return -1;
 }
 
+// port: a player who chose a faster walk is told once why he walks at the original speed: once for each kind of timed
+// section (the countdown, the factory's alarm ...) in a visit to a stage, however often its clock stops and runs
+// again. The title ends the visit (walk_notice_title). Nothing for the conveyor belts: the floor moves there.
+std::vector<const char*> g_walkTold;
+s32 g_walkToldStage = -1;
+void walk_notice() {
+    const char* why = walk_speed_timed();
+    if (g_walkToldStage != g_stage) {
+        g_walkToldStage = g_stage;
+        g_walkTold.clear();
+    }
+    if (!why || std::find(g_walkTold.begin(), g_walkTold.end(), why) != g_walkTold.end()) return;
+    g_walkTold.push_back(why);
+    static const char* const kText[3] = {"Timed section: normal walking speed", "Section minutée : vitesse de marche normale",
+                                         "Abschnitt auf Zeit: normales Gehtempo"};
+    overlay::notify("%s", kText[port_language()]);
+    log_info("walking speed: notice \"%s\" (%s; stage %d area %d, frame %u)", kText[port_language()], why, g_stage, g_area,
+             host_frame_count());
+}
+
 // port: the walking speed option (walk_speed in settings.ini). Only the free walk: the dash, scripted
 // walks and everything timed keep the original speed. Encounters come per distance (g_encWalk), so
 // they stay as frequent.
@@ -106,6 +130,7 @@ f32 walk_speed(f32 speed) {
         if (held) log_info("walking speed: the original speed here (%s; stage %d area %d, frame %u)", held, g_stage, g_area, host_frame_count());
         else log_info("walking speed: %d %% again (stage %d area %d, frame %u)", percent, g_stage, g_area, host_frame_count());
     }
+    if (held) walk_notice();
     return held ? speed : speed * static_cast<f32>(percent) / 100.0f;
 }
 
@@ -874,12 +899,18 @@ bool is_field_task(const task_st* t) { return t->func == field; }
 // stands still outside the floor, but an alarm that is on stays on there); then the area's timed parts,
 // and the conveyor belts of stage 5, which are faster than the original walk (the push of the last
 // frame, taken by player() on the next one).
+constexpr const char* kBelt = "a conveyor belt";
 const char* walk_speed_held() {
     if (g_stage == 2 && g_scenario == 2 && !check_flag(747) && g_areaTimer > 0) return "the countdown";
     if (g_stage == 5 && g_area <= 2 && !check_flag(747) && (g_areaTimer > 0 || on_alarm_floor())) return "the factory's alarm";
-    if (g_plPushX != 0.0f || g_plPushZ != 0.0f) return "a conveyor belt";
+    if (g_plPushX != 0.0f || g_plPushZ != 0.0f) return kBelt;
     return timed_gimmick();
 }
+const char* walk_speed_timed() {
+    const char* held = walk_speed_held();
+    return held == kBelt ? nullptr : held;
+}
+void walk_notice_title() { g_walkToldStage = -1; }
 
 void make_field(task_st* parent) {
     task_st* t = make_task(field, parent, 0x24200000u);

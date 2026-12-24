@@ -95,4 +95,6 @@ void check_encount(task_st* t, s32 force);
 // would beat a clock, a guard or an alarm: what holds it back right now, in English for the settings
 // menu and the log; nullptr: nothing.
 const char* walk_speed_held();
+const char* walk_speed_timed();  // the same without the conveyor belts: a clock, a guard or an alarm
+void walk_notice_title();        // the title: the notice about it (field.cpp) may show again in the next game
 void cell_filter();

@@ -849,7 +849,8 @@ void draw_gameplay() {
         if (combo("##textspeed", c.textSpeed, textSpeeds, 3, textTip)) settings::changed("text_speed");
         const char* walkTip = "Mega Man X walks and runs faster in the field; the dash and scripted walks stay. Random "
                               "battles still come after the same distance. Where a countdown, an alarm, guards or a "
-                              "conveyor belt run he keeps the original speed. A convenience, no cheat: achievements, "
+                              "conveyor belt run he keeps the original speed; a short notice says so in timed "
+                              "sections. A convenience, no cheat: achievements, "
                               "challenge badges and boss rush times keep counting.";
         row("Walking speed", walkTip);
         static const char* const walkSpeeds[] = {"1x (original)", "1.5x", "2x"};
