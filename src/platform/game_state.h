@@ -34,6 +34,10 @@ bool in_game();
 // The same for a game started from the title, not from the debug stage select.
 bool story_game();
 
+// The game works on its memory card (mounts, reads, writes): its own mark, which holds its reset button back
+// until the step is done. Clear while the card screens wait for the player.
+bool card_busy();
+
 // In the field, what keeps the walking speed option at the original speed right now (field.h
 // walk_speed_held), or nullptr.
 const char* walk_speed_held();

@@ -13,6 +13,7 @@
 #include "platform/challenge.h"
 #include "platform/discord_presence.h"
 #include "platform/host.h"
+#include "platform/leave_game.h"
 #include "platform/overlay.h"
 #include "platform/party_options.h"
 #include "platform/equip_sets.h"
@@ -367,12 +368,13 @@ std::string refusal_text(Refusal r) {
 
 std::string field_blocker(const Tasks& k, bool load) { return refusal_text(field_refusal(k, load)); }
 
-// The title screen waits for Start or a menu choice (title_task modes 1 and 3, faded in). (Its
+// The title screen waits for Start or a menu choice (title_task modes 1 and 3, faded in; or for the answer whether to
+// leave the game, a question that gives way to what starts here). (Its
 // child_done is no sign of anything there: it stays set when the options or the memory card screen
 // went back to the menu, mode 3.)
 bool title_idle(const Tasks& k) {
-    return k.title && !k.gamemain && (k.title->mode == 1 || k.title->mode == 3) && !check_fade() &&
-           !g_resetRequest;
+    return k.title && !k.gamemain && (k.title->mode == 1 || k.title->mode == 3 || k.title->mode == kTitleModeLeave) &&
+           !check_fade() && !g_resetRequest;
 }
 
 // Why the title screen cannot load yet (title_task runs, but is not idle).
@@ -582,6 +584,7 @@ bool save_now(Slot kind) {
     challenge::quick_saved(where, img.slot.data(), what.c_str());
     run_code::quick_saved(where, img.slot.data(), what.c_str());
     achievements::quick_saved(where, img.slot.data(), what.c_str());
+    leave_game::saved();
     log_info("quick save: %s written to %s (frame %u): %s", what.c_str(), utf8(slot_path(kind)).c_str(),
              host_frame_count(), state_text().c_str());
     // (the Extras page says it in the game's own font)

@@ -10,6 +10,7 @@
 #include "platform/bossrush.h"
 #include "platform/challenge.h"
 #include "platform/host.h"
+#include "platform/leave_game.h"
 #include "platform/new_game_plus.h"
 #include "platform/party_options.h"
 #include "platform/quicksave.h"
@@ -144,6 +145,9 @@ void game_task(task_st* t) {
 // ------------------------------------------------------------------ title
 
 namespace {
+constexpr s16 kTitleExitRow = 3;  // port: "Exit game" below New Game, Load Game and Options (HostConfig::titleExit)
+s16 title_last_row() { return host_config().titleExit ? kTitleExitRow : 2; }
+
 void title_layer(const char* tex, s16 y) {
     auto* v = static_cast<POLY_DIRECT*>(alloc_coord_buf(96));
     f32 y0 = static_cast<f32>(y), y1 = static_cast<f32>(y + 448);
@@ -185,21 +189,24 @@ void title_draw(task_st* t) {
         dxOpt = -7;
     }
     s16 sel = t->at<s16>(40);
-    if (t->mode == kTitleModeChallenges) {
-        // port: the Challenges window covers the menu (challenge_select_manual.cpp draws it)
+    if (t->mode == kTitleModeChallenges || t->mode == kTitleModeLeave) {
+        // port: a window covers the menu (challenge_select_manual.cpp, leave_game_manual.cpp draw it)
     } else if (t->mode >= 3) {
+        const s16 up = host_config().titleExit ? kTitleExitUp : 0;  // port: room for the fourth entry
+        const s16 yNew = static_cast<s16>(312 - up), yLoad = static_cast<s16>(340 - up), yOpt = static_cast<s16>(368 - up);
         if (sel)
-            disp_sprite(static_cast<s16>(dxNew + 249), 312, 66, 0x808080FFu, 17, 2, nullptr);
+            disp_sprite(static_cast<s16>(dxNew + 249), yNew, 66, 0x808080FFu, 17, 2, nullptr);
         else
-            disp_sprite(static_cast<s16>(dxNew + 249), 312, 66, bright, 18, 2, nullptr);
+            disp_sprite(static_cast<s16>(dxNew + 249), yNew, 66, bright, 18, 2, nullptr);
         if (sel == 1)
-            disp_sprite(static_cast<s16>(dxLoad + 247), 340, 67, bright, 18, 2, nullptr);
+            disp_sprite(static_cast<s16>(dxLoad + 247), yLoad, 67, bright, 18, 2, nullptr);
         else
-            disp_sprite(static_cast<s16>(dxLoad + 247), 340, 67, 0x808080FFu, 17, 2, nullptr);
+            disp_sprite(static_cast<s16>(dxLoad + 247), yLoad, 67, 0x808080FFu, 17, 2, nullptr);
         if (sel == 2)
-            disp_sprite(static_cast<s16>(dxOpt + 264), 368, 68, bright, 18, 2, nullptr);
+            disp_sprite(static_cast<s16>(dxOpt + 264), yOpt, 68, bright, 18, 2, nullptr);
         else
-            disp_sprite(static_cast<s16>(dxOpt + 264), 368, 68, 0x808080FFu, 17, 2, nullptr);
+            disp_sprite(static_cast<s16>(dxOpt + 264), yOpt, 68, 0x808080FFu, 17, 2, nullptr);
+        if (up) leave_game_title_entry(static_cast<s16>(396 - up), sel == kTitleExitRow ? level : 0x80);  // port
     } else {
         disp_sprite(static_cast<s16>(dxStart + 240), 320, 70, bright, 17, 2, nullptr);
     }
@@ -240,6 +247,9 @@ void start_new_game() {
 bool g_challengeNgPlus = false;
 bool challenges_first() { return host_config().challengeSelect || run_code::chosen(); }
 
+// port: the title waits for the player (the question whether to leave the game then gives way)
+bool title_waits(const task_st* t) { return t->mode == 1 || t->mode == 3 || t->mode == kTitleModeLeave; }
+
 void begin_new_game(task_st* t, bool ngPlus) {
     run_code::starting(ngPlus);
     start_new_game();
@@ -252,19 +262,20 @@ void begin_new_game(task_st* t, bool ngPlus) {
 }  // namespace
 
 void title_task(task_st* t) {
+    leave_game::forget();  // port: the next game starts here, whichever way (also a quick load)
     s16& sel = t->ref<s16>(40);
     s32& timer = t->ref<s32>(32);
     // port: a quick load (platform/quicksave.h) or a boss rush (platform/bossrush.h) on the title
     // screen goes into the game the way the title's Load does after the memory card screen loaded a
     // save (mode 5)
-    if ((t->mode == 1 || t->mode == 3) && (quicksave::title_load() || bossrush::title_start())) {
+    if (title_waits(t) && (quicksave::title_load() || bossrush::title_start())) {
         Stream_FadeOut_Stereo(500);
         set_fade_out();
         t->mode = 5;
     }
     // port: New Game+ (platform/new_game_plus.h) starts as the title's New Game does, then carries
     // the cleared game's data over onto the new game's before the first frame of the game
-    if ((t->mode == 1 || t->mode == 3) && ngplus::title_start()) {
+    if (title_waits(t) && ngplus::title_start()) {
         if (challenges_first()) {
             g_challengeNgPlus = true;
             challenge_select_open(true);
@@ -335,12 +346,12 @@ void title_task(task_st* t) {
     case 3:
         if (g_pad[0].repeat & BTN_UP) {
             Se_On(0, 0, nullptr);
-            if (--sel < 0) sel = 2;
+            if (--sel < 0) sel = title_last_row();
             timer = 0;
             t->at<s32>(36) = 0;
         } else if (g_pad[0].repeat & BTN_DOWN) {
             Se_On(0, 0, nullptr);
-            if (++sel > 2) sel = 0;
+            if (++sel > title_last_row()) sel = 0;
             timer = 0;
             t->at<s32>(36) = 0;
         } else if (g_pad[0].trig & BTN_A) {
@@ -362,6 +373,10 @@ void title_task(task_st* t) {
             } else if (sel == 0) {
                 start_new_game();
                 t->mode = static_cast<s8>(t->mode + 2);
+            } else if (sel == kTitleExitRow) {
+                Se_On(0, 1, nullptr);  // port: asks first
+                leave_game_ask(false);
+                t->mode = kTitleModeLeave;
             }
         } else if (timer++ == 2879) {
             Stream_FadeOut_Stereo(500);
@@ -413,6 +428,18 @@ void title_task(task_st* t) {
         if (r > 0) {
             begin_new_game(t, g_challengeNgPlus);
         } else if (r < 0) {
+            timer = 0;
+            t->at<s32>(36) = 0;
+            t->mode = 3;
+        }
+        break;
+    }
+    case kTitleModeLeave: {  // port
+        const s16 sound = leave_game_input();
+        if (sound >= 0) Se_On(0, sound, nullptr);
+        if (leave_game_asking()) {
+            leave_game_draw();
+        } else {
             timer = 0;
             t->at<s32>(36) = 0;
             t->mode = 3;

@@ -71,8 +71,8 @@ int g_page = 0;        // the page shown (kept while the program runs: the book 
 // band up to where the list page has its "{Z}" hint)
 const PortText kLabel{{"Extras", "Bonus", "Extras"}, 170};  // the main list's row
 // (what the book holds, first of all the save slots, which nothing else in the menu points to)
-const PortText kCaption{{"Save slots, options, checklist and more", "Sauvegardes, options, inventaire, etc.",
-                         "Spielstände, Optionen, Fundliste und mehr"},
+const PortText kCaption{{"Save slots, options, exit game and more", "Sauvegardes, options, quitter le jeu, etc.",
+                         "Spielstände, Optionen, Spiel beenden usw."},
                         500};
 
 // The text of the game language (port_language: 0 English, 1 French, 2 German).
@@ -1328,9 +1328,13 @@ const PortText kGoalNote{{"Also after loading a save (Hints and markers).",
                           "Auch nach dem Laden (Hinweise und Markierungen)."},
                          592};
 constexpr int kGoalLines = 4;
+// ... and the way out of the game, on the last bar: A asks first (leave_game_manual.cpp)
+constexpr int kExitBar = 7;
+const PortText kExitGame{{"Exit game", "Quitter le jeu", "Spiel beenden"}, 300};
+const PortText kExitButton{{"{A}", "{A}", "{A}"}, 60};
 PortLine g_goalTitle, g_goalPlace, g_goalLine[kGoalLines];
 
-void goal_draw(u8*, s16 dx) {
+void goal_draw(u8* w, s16 dx) {
     const ObjectiveInfo o = objective_now();
     constexpr s32 kRoom = kValueX - kNameX;
     const s16 x = static_cast<s16>(kNameX + dx);
@@ -1354,7 +1358,30 @@ void goal_draw(u8*, s16 dx) {
         g_goalLine[i].set(lines[i]);
         disp_port_line(x, static_cast<s16>(bar_y(3 + i) + kTextDy), g_goalLine[i]);
     }
+    draw_bar(kExitBar, dx);
+    if (!leave_game_asking())  // (the game's pulsing cursor box; the question has the cursor)
+        draw_box(static_cast<s16>(30 + dx), static_cast<s16>(bar_y(kExitBar) + 4), 24,
+                 static_cast<u32>(static_cast<s32>(at<s16>(w, 36))) | 0xFF000000u);
+    disp_port_text(x, static_cast<s16>(bar_y(kExitBar) + kTextDy), kExitGame);
+    disp_port_text(static_cast<s16>(kValueX + dx), static_cast<s16>(bar_y(kExitBar) + kTextDy), kExitButton, 0, 4, 24,
+                   TextAlign::kRight);
     disp_port_text(24, kNoteY, kGoalNote);
+    if (leave_game_asking()) leave_game_draw();
+}
+
+void goal_input(u8* w) {
+    if (leave_game_asking()) {
+        const s16 sound = leave_game_input();
+        if (sound >= 0) at<u16>(w, 40) = static_cast<u16>(sound);
+    } else if (g_pad[0].trig & BTN_A) {
+        leave_game_ask(true);
+        at<u16>(w, 40) = 1;  // decide sound
+    }
+}
+bool goal_back() {  // B: No
+    const bool asking = leave_game_asking();
+    leave_game_close();
+    return asking;
 }
 
 // ------------------------------------------- the pages, in book order
@@ -1363,7 +1390,7 @@ void goal_draw(u8*, s16 dx) {
 // are switched off there), then what the player tracks and looks up; the randomizer last (listed only
 // in a randomized game).
 const Page kPages[] = {
-    {&kGoalTitle, goal_draw, nullptr, nullptr, nullptr},
+    {&kGoalTitle, goal_draw, goal_input, nullptr, leave_game_close, false, goal_back},
     {&kSaveSlotsTitle, save_slots_draw, save_slots_input, nullptr, save_slots_leave, true,
      save_slots_back},  // pause_ext_slots_manual.cpp
     {&kOptionsTitle, options_draw, options_input, nullptr, options_leave},
@@ -1468,6 +1495,7 @@ void pause_ext_page(task_st* t) {
     if (g_fresh) {
         g_fresh = false;
         g_arrowTick = 0;
+        leave_game_close();  // (left open by a quick load or a reset over it)
     }
     if (!page_listed(g_page)) g_page = next_page(g_page, 1);  // (the randomized game ended since)
     disp_sprite(0, 0, 540, 0xFFFFFFFF, 18, -1, nullptr);   // top band

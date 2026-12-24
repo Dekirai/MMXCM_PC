@@ -67,6 +67,16 @@ void objective_field_frame();   // field mode 4, every frame: the recap window, 
 void challenge_select_open(bool ngPlus);  // ngPlus: with the line of what comes along (new_game_plus.h)
 s32 challenge_select_frame();  // 0 open, 1 Start (the rules chosen), -1 back to the title's menu
 
+// leave_game_manual.cpp: the question before the game is left (platform/leave_game.h), on the title and on the
+// Extras book's start page, and the title menu's entry "Exit game"
+void leave_game_ask(bool inGame);  // opens it, the cursor on No; inGame: it says what is lost
+bool leave_game_asking();
+void leave_game_close();
+s16 leave_game_input();  // once a frame while it asks: the game's sound to play (-1 none); Yes ends the program
+void leave_game_draw();
+constexpr s16 kTitleExitUp = 12;  // how much higher the title's menu stands with the entry
+void leave_game_title_entry(s16 y, u32 level);  // level: its brightness, 0..255
+
 // pause_ext_challenge_manual.cpp: the Extras page "Challenges" (registered in pause_ext_manual.cpp's
 // book), always listed: the rules of a challenge run and the badges
 const PortText& challenge_page_title();

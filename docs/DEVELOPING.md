@@ -135,7 +135,7 @@ an automated one.
 | `--input FILE` | play a recorded input script (`FRAME BUTTON DURATION` per line; `GBA_A`, `GBA_B`, `GBA_L`, `GBA_R` press the GBA radar's buttons; `P2_` before a button name (`P2_A`, `P2_R`...) presses it on controller 2, which then counts as connected: the game reads it only with `debug_controller2=on`; `STICK:x,y` and `CSTICK:x,y` tilt the control stick and the C stick, -100..100 each, y up positive) |
 | `--shot-every N`, `--shot-from N`, `--screenshot FILE` | write screenshots (to `shots/`; `--shot-from` skips the frames before N) |
 | `--window-shot FILE` | write the window picture (picture options and overlay included) when the run ends |
-| `--window-shot-at F:FILE` | the window picture with the overlay after frame F (repeatable) |
+| `--window-shot-at F:FILE` | the window picture with the overlay after frame F (repeatable); `P12:FILE`: after the 12th paused frame |
 | `--dump-audio FILE.wav` | record the mixed sound output |
 | `--dump-ram N` | write the game's memory after frame N to `dumps/` (repeatable; for comparing runs) |
 | `--dump-movie-audio FILE.wav` | record the movies' sound as the output mixes it (with `movie_volume`) |
@@ -215,7 +215,7 @@ an automated one.
 | `--test-family-switch N:F[,N:F...]` | from frame N on the device used last reads as family F (switches the automatic button prompts during a run: `--glyphs automatic`) |
 | `--test-pad F` | attaches a virtual SDL controller of family F with the USB IDs and name of the real one, so it goes through the same detection and binding set; every change of player 1's controller state is logged (`test controller: frame N: buttons ...`). `F@D,F@D...`: several controllers, each pressing the `--test-pad-input` script D frames late (D 0: one controller seen twice, as with DS4Windows; a larger D: a hand-over) |
 | `--test-pad-feedback` | the controller feedback (light bar, adaptive triggers, trigger rumble) in an automated run, only to the `--test-pad` controllers, which then report a light bar, trigger effects and trigger motors to SDL and log every colour, effect report (47 bytes: the valid flags, then the right and the left trigger effect) and trigger rumble they get (`test controller #N: frame F: ...`); the feedback's scene changes and moments are logged as `controller feedback: frame F: ...` |
-| `--test-pad-input FILE` | presses for the `--test-pad` controller: `FRAME INPUT[+INPUT] DURATION` per line with SDL names (`a b x y` = south east west north, `start`, `rightshoulder`, `misc3`, `dpup` …, `lefttrigger` fully pulled or `lefttrigger=16384`, `leftx=-32768`); with the presses of an `--input` script at the same frames the run is bit-identical to it |
+| `--test-pad-input FILE` | presses for the `--test-pad` controller: `FRAME INPUT[+INPUT] DURATION` per line with SDL names (`a b x y` = south east west north, `start`, `rightshoulder`, `misc3`, `dpup` …, `lefttrigger` fully pulled or `lefttrigger=16384`, `leftx=-32768`); with the presses of an `--input` script at the same frames the run is bit-identical to it; `P12` as the frame: the run's 12th paused frame, so a script can work the F1 menu (keep A off the "Open" buttons there: they open a window on the desktop) |
 
 ### Game Boy Advance radar
 
@@ -256,6 +256,7 @@ an automated one.
 | Option | Meaning |
 | --- | --- |
 | `--pause-extras` | test switch: the field menu's Extras entry (`pause_menu_extras=on`) in this run; automated runs (`--frames`, `--input`, `--turbo` ...) keep the original field menu without it |
+| `--exit-entry` | test switch: the title menu's entry "Exit game" in this run; automated runs keep the original menu without it (`quit: ...` in `mmxcm.log` names the way a run was left) |
 | `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
 | `--chest-markers` | test switch: the chest markers on the field minimap (`chest_markers=on`) in this run; automated runs draw none without it |
 | `--checklist-log` | test switch: at the first free field frame every chest and hidden item of the Extras page Checklist is logged with its area, flag, item and state (`checklist: ...`), then for every area entered the pickups the game built there against the page's table (`checklist: live pickups in stage S area A: ... -> match`) |

@@ -130,6 +130,9 @@ struct HostConfig {
     // The Challenges window after the title's New Game (game.cpp, platform/challenge.h); off in automated
     // runs but --challenge.
     bool challengeSelect = true;
+    // The title menu's entry "Exit game" (menu/leave_game_manual.cpp); no setting: off in automated runs
+    // but --exit-entry.
+    bool titleExit = true;
     // New Game+: the highest level characters can gain in one, 99 (the original's) or 150 (level_limit.h).
     int ngplusLevelLimit = 99;
     // New Game+ (new_game_plus.h): what comes along from the cleared game, chosen in that window: 0
@@ -286,6 +289,7 @@ struct HostConfig {
     std::string testFamilySwitch;  // --test-family-switch N:F,...: ... and changes to F at frame N
     std::string testPad;         // --test-pad F: a virtual controller of family F (input.cpp)
     std::string testPadInput;    // --test-pad-input FILE: its presses
+    bool testPausedInput = false;  // ... or --window-shot-at has lines of paused frames (P12)
     bool testPadFeedback = false;  // --test-pad-feedback: controller feedback in an automated run, only to
                                    // the --test-pad controllers, which log every light bar colour, trigger
                                    // effect and trigger rumble they get (pad_feedback.h)
@@ -381,10 +385,16 @@ struct HostConfig {
 
 HostConfig& host_config();
 
+// Test scripts: the number of the first paused frame (P1), above every frame of a run.
+constexpr u32 kPausedFrame = 1000000000;
+
 // Presents the current display copy, paces to 60 Hz and pumps events.
 // Returns false once the user closed the window.
 void host_frame();
 bool host_quit_requested();
+// The game ends after this frame, the way it does when its window is closed (settings, statistics, shader
+// cache ...; a memory card save under way is finished first). `from` says in the log who asked.
+void host_quit(const char* from);
 u32 host_frame_count();
 
 // Controller state for pad channel 0..3 in PADStatus layout (input.cpp).

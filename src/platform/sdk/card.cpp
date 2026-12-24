@@ -9,6 +9,7 @@
 #include "platform/host.h"
 #include "platform/challenge.h"
 #include "platform/equip_sets.h"
+#include "platform/leave_game.h"
 #include "platform/randomizer.h"
 #include "platform/run_code.h"
 
@@ -273,6 +274,9 @@ s32 CARDWriteAsync(CARDFileInfo* info, const void* addr, s32 length, s32 offset,
     challenge::card_written(f->name, offset, addr, length);   // (and the rules of a challenge run)
     run_code::card_written(f->name, offset, addr, length);    // (and the run's code)
     achievements::card_written(f->name, offset, addr, length);  // (so is the save of a game with a cheat)
+    // (a slot behind the 16 KiB of the file's header: the first word of a game's save is 0, stored XOR 0x5A; the slots
+    // of a new file are plain zeros)
+    if (offset >= 0x4000 && length > 0 && *static_cast<const u8*>(addr) == 0x5A) leave_game::saved();
     // writes the sectors, then the directory (the file's modification time)
     return finish(0, CARD_RESULT_READY, cb, 0, round_up(static_cast<u64>(length), kBlockSize) + kBlockSize);
 }

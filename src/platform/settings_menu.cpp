@@ -8,6 +8,7 @@
 #include "platform/cheats.h"
 #include "platform/dispatch.h"
 #include "platform/host.h"
+#include "platform/leave_game.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
 #include "platform/settings.h"
@@ -733,6 +734,8 @@ void draw_footer() {
                                                 : "Sets the options of this tab to their defaults.");
     ImGui::SameLine();
     if (ImGui::Button("Reset all...")) g_openResetAll = true;
+    ImGui::SameLine();
+    leave_game::draw_button();
     const char* closeText = "Close";
     const float closeWidth = ImGui::CalcTextSize(closeText).x + ImGui::GetStyle().FramePadding.x * 2.0f;
     ImGui::SameLine();
@@ -764,6 +767,7 @@ void closed() {
     if (g_pendingMsaa != gx_msaa()) host_request_msaa(g_pendingMsaa);
     if (exclusive_pending()) overlay::notify("Exclusive fullscreen was not applied");
     controls_menu::closed();
+    leave_game::menu_closed();
     settings_tabs::closed();  // (an unanswered Load confirmation does not come back by itself)
 }
 
@@ -863,6 +867,7 @@ void draw(float dpi) {
         draw_footer();
         draw_confirm_popup();
         draw_reset_popup();
+        leave_game::draw_popup();
     }
     ImGui::End();
 }

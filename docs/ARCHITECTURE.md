@@ -2989,6 +2989,42 @@ window is open" (`title_blocker`), a New Game+ or boss rush request from
 the F1 Extras tab "close the Challenges window first"
 (`quicksave::challenges_window_open`).
 
+**Leaving the game** (`platform/leave_game.h`): everything that ends the
+program goes through `host_quit(from)`, which logs who asked (`quit: ...`)
+and sets the flag that `host_frame` looks at after each frame and
+`pause_loop` leaves on: the window's close request and SDL's quit (no
+question), and Yes in one of three questions. `quit_now` then waits while
+`game_state::card_busy()`: the game's own mark for a memory card step under
+way (`g_resetState` & 3 == 1, which holds its reset button back as well),
+at most 600 frames; the game runs on for those frames, whatever would pause
+it. So a save written in several steps is whole or was never begun
+(checked by closing the window at the first frame of a save: 0.5.0 left an
+empty slot). Quick saves are written within one frame. After that comes
+`shutdown()` as always (settings, statistics, shader cache, Discord,
+adapters) and exit code 0. The questions:
+
+- the title: the menu has a fourth entry (`HostConfig::titleExit`: on, off in
+  automated runs unless `--exit-entry`; no setting). The other three are
+  pictures, so it is text in the game's font, drawn wider
+  (`leave_game_title_entry`), and all four stand 12 pixels higher
+  (`kTitleExitUp`), clear of the copyright line. A goes to `title_task` mode
+  13 (`kTitleModeLeave`), which the game never uses: the menu gives way to
+  the window, there is no idle timer (after No it starts anew, then the
+  opening film as always), and a quick load, a boss rush or a New Game+ may
+  start from it as from the menu (`title_waits`, `quicksave::title_idle`);
+- the Extras book's first page: bar 7 is "Exit game" with the cursor box;
+  the question lies over the page, B, L/R and Y close it with or before the
+  page (`goal_back`, `leave`);
+- F1: "Exit game..." in the footer (`leave_game::draw_popup`).
+
+`menu/leave_game_manual.cpp` draws the first two: the cursor starts on No, B
+is No. In a running game the second line says that everything since the last
+save is lost, and a third one how long ago that was: `leave_game::saved()`
+notes the time in `save_now` (quick save, autosave, slots) and in
+`CARDWriteAsync` for a game's slot (an empty slot of a new file starts with
+0, a saved one with 0x5A); `title_task` forgets it, as every game, also a
+quick load's, starts there.
+
 Records: `save/challenges/saves.txt` holds "<place> <FNV-1a 64 of the
 master work area> <rules hex> <switched off hex> <marks hex>" per line (a
 line without the fifth field, from an older version, reads as no marks; a
@@ -3398,7 +3434,8 @@ the bars' 560 pixels (`objective_wrap`: word by word, measured with
 `codes_width` at 24 px) on up to four bars. A title or place wider than
 its bar is drawn in the 16 px font (the French title of chapter 5, the
 German silo deck of the Melda Ore Plant). The bottom line says the load
-recap shows the same.
+recap shows the same. Bar 7 is the way out of the game (Leaving the game,
+above).
 
 **Save slots** (`menu/pause_ext_slots_manual.cpp`, the files in
 `platform/quicksave.cpp`, Saves above) lists the quick save, the autosave
