@@ -444,7 +444,16 @@ what the randomizer does with this new game (off, or its preset and code):
   of the party fights, and once it saves a challenge run the choice is lost
   in all saves of the folder.
 - No random battles: none starts while you walk; the story's battles do.
-The last two fix a setting (Fighters, Encounters) while they are on: its
+- Ironman: the first lost battle ends the rule. Retry is grey then, Load
+  and Game Over work as always. Your saves stay as they are and go on
+  without this rule, also older ones of the same run (the Extras page says
+  "Lost"); the other rules stay. The one story battle that goes on after a
+  defeat (Scarface, chapter 9) does not count.
+- No EXP: battles give no EXP, everybody keeps the level they start or join
+  with (a New Game+ keeps the carried levels). Only for experts: Mega Man X
+  stays at level 1 in a first playthrough. We have not played it to the
+  end; with Solo battles on as well it can become impossible.
+Solo battles and No random battles fix a setting (Fighters, Encounters) while they are on: its
 row shows the value in force and cannot be changed; your own setting comes
 back when the rule is switched off (or in any other game).
 Each rule blocks the action the way the game blocks things (a grey entry,
@@ -464,7 +473,8 @@ once. A run in which a cheat was on or the settings were easier than
 Normal at any time earns none (easier: enemy life energy or damage below
 100 %, EXP or zenny above 100 %, or random encounters below 100 %); so
 does a New Game+ from a save made with a cheat. With the rule No random
-battles the encounter setting never counts against the run. If you switch
+battles the encounter setting never counts against the run, with No EXP the
+EXP setting. If you switch
 that rule off with random encounters below 100 %, set them to 100 % before
 you close the menu. A boss rush has no rules.
 Badges stay for good, with their date
@@ -518,7 +528,7 @@ shown opens again. The pages, in the book's order:
   pink or yellow, and goes once opened; the game itself marks them only
   with a small cyan square, like an open door; hidden items stay for the
   Treasure Radar), the same way.
-- Challenges: in a challenge run each rule ON, OFF or Switched off and
+- Challenges: in a challenge run each rule ON, OFF, Switched off or Lost and
   what the run can still earn; A asks "Switch it off for this run?" (A
   yes, X no); X shows the badges (earned with their date, the others
   grey). Outside a run only the badges and how to start one.

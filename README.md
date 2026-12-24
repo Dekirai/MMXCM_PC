@@ -721,11 +721,12 @@ they are not in this tab, only on the field menu's Extras page More options:
     once, as the original does.
   - **Challenges** (see Challenge runs below), right after the settings: in a
     challenge run first the run's rules, one bar per rule with ON (green),
-    OFF (grey, not chosen) or Switched off (orange), then what the run can
+    OFF (grey, not chosen) or Switched off (orange; Ironman after a lost
+    battle: Lost), then what the run can
     still earn (a badge per rule on at the ending, or in orange why
     nothing: a cheat, settings easier than Normal); small at the bottom the
     rule for every badge. Up/Down
-    choose; A on a rule that is on asks "Switch it off for this run?" (A
+    choose (the list scrolls); A on a rule that is on asks "Switch it off for this run?" (A
     yes, X or another button no); a rule that is off only gives the
     buzzer, it never comes back on. X shows the badges instead (and back):
     the nine badges, each light yellow with the date it was earned or grey
@@ -1702,8 +1703,10 @@ original.
 | No Force Metals | the Force Metal page gives the buzzer instead of putting one on (taking one off works); equipment sets leave Force Metals off; a character who joins, and the party of a New Game+, start with their Force Metals in the stock |
 | Solo battles | only the first of the party fights, as with `battle_fighters=1`: the field menu's Formation chooses who. The others stay in the party and get no EXP. The three story battles with a lineup of their own keep it. Or one of the seven characters, chosen here, fights the whole game (below) |
 | No random battles | no random battle starts while walking, as with `encounter_rate=0`; every battle of the story still does |
+| Ironman | the first lost battle ends the rule for this run: Retry is grey and gives the buzzer (below) |
+| No EXP | battles give no EXP: everybody keeps the level they start or join with |
 
-The last two rules fix a setting instead of blocking an action: the
+Solo battles and No random battles fix a setting instead of blocking an action: the
 setting itself is not changed, its rows (More options, and the settings
 menu's Gameplay for the encounters) show the value in force and cannot be
 changed meanwhile. Switched off during the run, the setting counts again,
@@ -1756,6 +1759,27 @@ minute of the new game and fights every battle of the playthrough alone:
   keep this run's power and price), and the character stays as an ordinary
   member of the party, whom the story may take out later as in the original.
 
+**Ironman.** The first battle lost ends the rule: the party's defeat, in a
+random battle or in one of the story. Retry is grey then, A on it gives the
+buzzer, and two lines at the top say that Ironman is lost and that your saves
+go on without this rule. Load and Game Over work as always. Nothing happens
+to the saves: every save of this run loads as before and keeps its other
+rules, but Ironman is off in all of them (the Extras page says Lost), so
+loading an older one does not bring the rule or its badge back. The one
+story battle that goes on with the story after a defeat (Scarface in chapter
+9) does not count. Loading a save or running away is no lost battle.
+
+**No EXP.** The results screen shows the game's own line for a battle without
+EXP ("Unable to obtain EXP"). Characters still join with the level the story
+gives them, and a New Game+ keeps the levels that come along. In a first
+playthrough that leaves Mega Man X at level 1, so the rule is only for
+experts: strong equipment has to do what levels normally do. No boss of the
+story is out of reach by its armour or shield alone, but we worked that out
+from the game's numbers and have not played it to the end. Together with
+Solo battles it can become impossible: at their first level a normal attack
+of Spider or Cinnamon, for example, does no damage to Redips, a boss of the
+last chapter, with any main weapon a shop sells, unless it is a critical hit.
+
 While the cursor of the battle menu is on an entry a rule greys, the band
 at the top says "Not allowed in this challenge run." (an entry the game
 greys itself keeps the game's own line, such as "Cannot run from this
@@ -1780,7 +1804,12 @@ save fights without them; the save keeps its record). Records and badges of
 Solo battles and No random battles, so a run loaded and saved there goes on
 without them. 0.3.0 knows Solo battles, but not a chosen fighter: there the
 first of the party fights and the character stays in the party. As soon as
-0.3.0 saves a challenge run, the choice is lost in every save of that folder. The field menu's Extras page Challenges
+0.3.0 saves a challenge run, the choice is lost in every save of that folder.
+0.4.0 and older do not know Ironman and No EXP: a run loaded there goes on
+without the two, and once such a version saves a challenge run they are gone
+from every save of that folder. It also drops the badges and achievements it
+does not know when it next writes `badges.json` or `achievements.json`, so
+play an older version in a folder of its own. The field menu's Extras page Challenges
 lists them; a rule can be switched off there for the rest of the run
 (shown as Switched off from then on), but never switched on, neither a new
 one nor one switched off.
@@ -1799,7 +1828,9 @@ count against a run). While the rule No random battles is on
 fewer battles, so less EXP, the run is harder, and it earns that rule's
 badge and those of its other rules. When that rule is switched off with
 `encounter_rate` below 100 %, the page asks to raise it: set to 100 % or
-more before the menu closes, the run goes on without a mark. The walking
+more before the menu closes, the run goes on without a mark. In the same way
+an EXP setting above 100 % does not count while No EXP is on; set it back to
+100 % before switching that rule off, or the run is marked. The walking
 speed, battle speed, text speed,
 fast-forward, auto battle, the number of fighters, Spider staying and
 calling the dispatches back never do. A New Game+ from a save made in
@@ -2072,7 +2103,7 @@ chord and Alt+Enter can be rebound in F1 → Controls (Nintendo controllers:
 | `--load-recap` | test switch: the load recap (`load_recap=on`) in this run; automated runs show no recap without it (`load recap:` in `mmxcm.log` names what it shows) |
 | `--chest-markers` | test switch: the chest markers on the field minimap (`chest_markers=on`) in this run; automated runs draw none without it |
 | `--challenge` | test switch: the Challenges window after New Game (`challenge_select=on`) in this run; automated runs start New Game at once without it |
-| `--test-challenge HEX[:ID]` | test switch: the challenge rules (bit 0 no items in battle, 1 no Sub Tanks, 2 no Hyper Mode, 3 no running, 4 no shop purchases, 5 no Force Metals, 6 solo battles, 7 no random battles; ID: the chosen fighter of solo battles, 0 X, 1 Zero, 2 Spider, 3 Massimo, 4 Marino, 5 Cinnamon, 6 Axl) apply to every game of the run, also the debug boots; nothing is recorded for them (`challenge:` lines in `mmxcm.log` name every action refused). A clear of the game in such a run earns the badges as a played one would (`save/challenges/badges.json`; `challenge: the game is cleared ...` names them, or why none); with `--boot 1` and `work/dref/trans/ch10_clear.txt` of the main repository as `--ar` the clear comes within 3000 frames |
+| `--test-challenge HEX[:ID]` | test switch: the challenge rules (bit 0 no items in battle, 1 no Sub Tanks, 2 no Hyper Mode, 3 no running, 4 no shop purchases, 5 no Force Metals, 6 solo battles, 7 no random battles, 8 Ironman, 9 no EXP; ID: the chosen fighter of solo battles, 0 X, 1 Zero, 2 Spider, 3 Massimo, 4 Marino, 5 Cinnamon, 6 Axl) apply to every game of the run, also the debug boots; nothing is recorded for them (`challenge:` lines in `mmxcm.log` name every action refused). A clear of the game in such a run earns the badges as a played one would (`save/challenges/badges.json`; `challenge: the game is cleared ...` names them, or why none); with `--boot 1` and `work/dref/trans/ch10_clear.txt` of the main repository as `--ar` the clear comes within 3000 frames |
 | `--checklist-log` | test switch: at the first free field frame every chest and hidden item of the Extras page Checklist is logged with its area, flag, item and state (`checklist: ...`), then for every area entered the pickups the game built there against the page's table (`checklist: live pickups in stage S area A: ... -> match`) |
 | `--objective-log` | test switch: each change of the next objective while Mega Man X walks freely in the field is logged (`objective: chapter N stage S area A -> rule "text" (place)`), for checks of story states |
 | `--battle-speed X`, `--text-speed NAME` | test switches: `battle_speed` / `text_speed` for this run, also in automated runs (each change of the battle state is logged with the frames and the frame rate of the state before it, Action Triggers and Final Strikes too, and every 120 battle frames the frame rate, the frames shown and, with `--null-audio`, the sound output's speed, gaps and dropped frames: `battle speed:` in `mmxcm.log`) |

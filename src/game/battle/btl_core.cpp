@@ -2407,6 +2407,7 @@ void battle_event_die(task_st* t) {
   }
   else
   {
+    challenge_battle_lost();  // port: challenge runs (Ironman)
     b_mess_entry(-1, 0, 65, 1);
     ++t->at<u8>(24);
   }

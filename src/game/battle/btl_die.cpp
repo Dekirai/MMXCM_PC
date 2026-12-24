@@ -69,7 +69,7 @@ void b_die_task(task_st* t) {
         t->at<u32>(40) = 2;
       if ( v3 != t->at<u32>(40) )
         Se_On(0, 0, 0);
-      if ( (g_pad[0].trig & 0x100) != 0 )
+      if ( (g_pad[0].trig & 0x100) != 0 && !challenge_retry_refused(t->at<s32>(40)) )  // port: challenge runs (Ironman)
       {
         Se_On(0, 1, 0);
         set_fade_out();
@@ -103,8 +103,8 @@ void b_die_task(task_st* t) {
     v7 = P((s16*)(gc<u8>(0x805AB888)));
     do
     {
-      disp_sprite(mem<s16>(v6), mem<s16>(v6 + (1)), v5 + 184, 0xFFFFFFFF, 18, 2, nullptr);
-      if ( t->at<u32>(40) == v5 )
+      disp_sprite(mem<s16>(v6), mem<s16>(v6 + (1)), v5 + 184, challenge_retry_color(v5), 18, 2, nullptr);  // port: challenge runs (Ironman)
+      if ( t->at<u32>(40) == v5 && !challenge_retry_note(v5) )  // port: challenge runs (Ironman)
       {
         v8 = name2id("battle");
         print_mes2(40, 24, 24, 328, 36, v8, mem<s16>(v7), 2);

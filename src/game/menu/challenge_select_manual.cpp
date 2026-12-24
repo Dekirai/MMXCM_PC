@@ -48,9 +48,10 @@ namespace {
 constexpr s16 kX0 = 96, kX1 = 544;
 constexpr s16 kBottom = 412;   // the window's bottom: right above the title's copyright line (y 416)
 constexpr s16 kNameX = 120, kValueX = 520;
-constexpr s16 kHead = 78;      // the window's top to the first row
-constexpr s16 kFoot = 94;      // the last row's end to the window's bottom: the randomizer, Start, help, buttons
-constexpr s16 kTight = 4;      // ... both by so much less in a New Game+, whose window has ten rows
+constexpr s16 kHead = 74;      // the window's top to the first row: the title and two small lines
+constexpr s16 kHeadPlus = 56;  // ... in a New Game+, whose window has twelve rows: the title and one small line
+constexpr s16 kFoot = 90;      // the last row's end to the window's bottom: the randomizer, Start, help, buttons
+constexpr s16 kStep = 23, kStepPlus = 21;  // from row to row: ten and twelve rows of the 24 px font (top 18 and 14)
 constexpr s16 kStartDy = 24;   // the last row's end to Start
 // a name and its value: kNameW + kValueW + a 16 px gap = kValueX - kNameX
 constexpr int kNameW = 264, kValueW = 120;
@@ -75,6 +76,8 @@ const PortText kNames[challenge::kRules] = {
     {{"No Force Metals", "Aucun Métal de force", "Kein Kraftmetall"}, kNameW},
     {{"Solo battles", "Combats en solo", "Solokämpfe"}, kSoloNameW},
     {{"No random battles", "Aucun combat aléatoire", "Keine Zufallskämpfe"}, kNameW},
+    {{"Ironman", "Ironman", "Ironman"}, kNameW},
+    {{"No EXP", "Aucune EXP", "Keine EXP"}, kNameW},
 };
 const PortText kHelp[challenge::kRules] = {
     {{"Item cannot be chosen in battle.", "Objet est bloqué en combat.", "Objekt ist im Kampf gesperrt."}, 380},
@@ -94,6 +97,12 @@ const PortText kHelp[challenge::kRules] = {
     {{"Only the first of the party fights.", "Seul le premier de l'équipe combat.", "Nur der Erste im Team kämpft."}, 380},
     {{"Only the battles of the story start.", "Seuls les combats de l'histoire ont lieu.",
       "Nur die Kämpfe der Story finden statt."},
+     380},
+    {{"One lost battle and this rule is lost.", "Une seule défaite et la règle est perdue.",
+      "Eine Niederlage und die Regel ist verloren."},
+     380},
+    {{"Nobody gains EXP. Only for experts.", "Personne ne gagne d'EXP. Pour experts.",
+      "Niemand bekommt EXP. Nur für Experten."},
      380},
 };
 const PortText kOn{{"ON", "ACTIVÉ", "AN"}, kValueW}, kOff{{"OFF", "DÉSACTIVÉ", "AUS"}, kValueW};
@@ -224,12 +233,15 @@ int option_rows() { return g_carryPage ? 1 + ngplus::kCarryGroups : extra_rows()
 
 // The window keeps its size while the second page is open.
 int window_rows() { return challenge::kRules + (g_ngPlus ? kExtraLines : 0); }
-s16 row_step() { return g_ngPlus ? 23 : 26; }  // (ten and eight rows of the 24 px font: top 18 and 32)
-s16 tight() { return g_ngPlus ? kTight : s16{0}; }
-s16 window_height() { return static_cast<s16>(kHead + row_step() * window_rows() + kFoot - 2 * tight()); }
-s16 window_top() { return static_cast<s16>(kBottom - window_height()); }
-s16 row_y(int row) { return static_cast<s16>(window_top() + kHead - tight() + row_step() * row); }
-s16 start_y() { return static_cast<s16>(row_y(window_rows()) + kStartDy); }
+s16 rules_end() { return kBottom - kFoot; }  // (the last row's end)
+s16 window_top() {
+    return static_cast<s16>(rules_end() - (g_ngPlus ? kStepPlus : kStep) * window_rows() - (g_ngPlus ? kHeadPlus : kHead));
+}
+s16 row_y(int row) {
+    if (g_carryPage) return static_cast<s16>(window_top() + kHead + 4 + 26 * row);  // (few rows)
+    return static_cast<s16>(window_top() + (g_ngPlus ? kHeadPlus + kStepPlus * row : kHead + kStep * row));
+}
+s16 start_y() { return static_cast<s16>(rules_end() + kStartDy); }
 s16 done_y() { return static_cast<s16>(row_y(option_rows()) + 6); }
 
 const char* pick(const char* e, const char* f, const char* g) {
@@ -299,8 +311,9 @@ void draw_choice(s16 y, const PortText& name, const PortText& value, s16 color =
 
 void draw_rules() {
     disp_port_text(320, static_cast<s16>(window_top() + 8), kTitle, 1, 4, 24, TextAlign::kCenter);
-    disp_port_text(320, static_cast<s16>(window_top() + 36), kSubtitle, 7, 4, 16, TextAlign::kCenter);
-    disp_port_text(320, static_cast<s16>(window_top() + 54), kNoChange, 7, 4, 16, TextAlign::kCenter);
+    // (a New Game+ has room for one of the two small lines: the one that matters later)
+    if (!g_ngPlus) disp_port_text(320, static_cast<s16>(window_top() + 34), kSubtitle, 7, 4, 16, TextAlign::kCenter);
+    disp_port_text(320, static_cast<s16>(window_top() + (g_ngPlus ? 34 : 52)), kNoChange, 7, 4, 16, TextAlign::kCenter);
     const int extra = extra_rows();
     if (extra) {
         draw_choice(row_y(kCarryLine), kCarry, kCarryChoice[g_choice]);
@@ -356,7 +369,7 @@ void draw_carry() {
 
 void draw() {
     // the window (as the load recap's)
-    const s16 y0 = window_top(), y1 = static_cast<s16>(y0 + window_height());
+    const s16 y0 = window_top(), y1 = kBottom;
     panel(kX0, y0, kX1, y1, 0x101840F4u, 6);  // (nearly opaque: the title logo behind it)
     panel(kX0, y0, kX1, static_cast<s16>(y0 + 2), 0x90B0F0FFu);
     panel(kX0, static_cast<s16>(y1 - 2), kX1, y1, 0x90B0F0FFu);
@@ -366,7 +379,7 @@ void draw() {
     g_tick = (g_tick + 1) % 60;
     const u32 pulse = static_cast<u32>(0x60 + (g_tick < 30 ? g_tick : 60 - g_tick) * 2);
     const s16 cy = g_cursor < option_rows() ? row_y(g_cursor) : g_carryPage ? done_y() : start_y();
-    panel(static_cast<s16>(kX0 + 12), static_cast<s16>(cy - 2), static_cast<s16>(kX1 - 12), static_cast<s16>(cy + 24),
+    panel(static_cast<s16>(kX0 + 12), static_cast<s16>(cy - 1), static_cast<s16>(kX1 - 12), static_cast<s16>(cy + 23),
           0x3050B000u | pulse);
     if (g_carryPage) draw_carry();
     else draw_rules();

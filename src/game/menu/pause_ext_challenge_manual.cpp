@@ -14,7 +14,8 @@
 // it with the story (story_takes_out). The bar below says what the run can still earn: a badge per rule
 // on at the ending, or why nothing (a cheat, settings easier than Normal, every rule off), or right after
 // No random battles was switched off that encounter_rate, which counts again, has to go up first
-// (challenge::rate_pending). The bottom band has the button and, small
+// (challenge::rate_pending). An Ironman rule that a lost battle ended says "Lost" (challenge::ironman_lost).
+// The bottom band has the button and, small
 // beside the page indicator, the rule for every badge (no cheats, Normal or harder).
 //
 // Badges: one bar per badge (the rules, then three or more rules at once): its name, light yellow
@@ -22,7 +23,9 @@
 // run that cannot earn any it says why), or outside a run says how to start one (New Game, or first the
 // setting on Hints and markers); its small line has the rule for every badge.
 //
-// Both views have nine bars, the most that fit: 34 pixels apart as on the page More options.
+// Nine bars fit, 34 pixels apart as on the page More options. Both views have more and scroll: the rules
+// with the cursor (the bar of what the run can still earn stays), the badges with Up/Down. The rail at the
+// right edge shows where the rows on screen are in the list.
 #include "game/menu/menu_manual.h"
 
 #include "common/log.h"
@@ -34,6 +37,7 @@
 #include "platform/challenge.h"
 #include "platform/host.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
 
@@ -45,9 +49,12 @@ constexpr s16 kSmallNoteW = 380;
 constexpr s16 kNameX = 40, kRight = 600;
 constexpr s16 kTopRight = 512;  // the top band, before the game's "{B}: Back"
 constexpr s16 kSoundCursor = 0, kSoundDecide = 1, kSoundCancel = 2, kSoundBuzzer = 3;
-constexpr int kOutlookBar = challenge::kRules;  // (the run view)
-static_assert(kBarY + kBarStep * kOutlookBar + 32 < kNoteY && kBarY + kBarStep * (challenge::kBadges - 1) + 32 < kNoteY,
-              "the page's bars reach its bottom band");
+constexpr int kBars = 9;
+static_assert(kBarY + kBarStep * (kBars - 1) + 32 < kNoteY, "the page's bars reach its bottom band");
+constexpr int kOutlookBar = kBars - 1;  // (the run view: below the rules)
+constexpr int kRuleBars = kBars - 1;
+constexpr int kBadgeRows = challenge::kBadges;
+constexpr s16 kRailX = 616, kRailW = 4;
 
 const PortText kTitle{{"Challenges", "Défis", "Challenges"}, 500};
 const PortText kNames[challenge::kBadges] = {
@@ -59,10 +66,13 @@ const PortText kNames[challenge::kBadges] = {
     {{"No Force Metals", "Aucun Métal de force", "Kein Kraftmetall"}, 330},
     {{"Solo battles", "Combats en solo", "Solokämpfe"}, 330},
     {{"No random battles", "Aucun combat aléatoire", "Keine Zufallskämpfe"}, 330},
+    {{"Ironman", "Ironman", "Ironman"}, 330},
+    {{"No EXP", "Aucune EXP", "Keine EXP"}, 330},
     {{"Three or more rules at once", "Trois règles ou plus à la fois", "Drei oder mehr Regeln zugleich"}, 380},
 };
 const PortText kOn{{"ON", "ACTIVÉ", "AN"}, 220}, kOff{{"OFF", "DÉSACTIVÉ", "AUS"}, 220};
 const PortText kBroken{{"Switched off", "Retiré", "Abgeschaltet"}, 220};
+const PortText kLost{{"Lost", "Perdu", "Verloren"}, 220};  // (Ironman)
 // Solo battles: who fights (the names are the same in every language; the width is the Challenges window's)
 const PortText kFirstFights{{"First in party", "Le premier", "Erster im Team"}, 200};
 const PortText kFighterNames[challenge::kFighters] = {
@@ -132,6 +142,7 @@ const PortText kHowToOff{{"Turn on Challenges in Hints and markers first.", "Act
                          592};
 
 int g_cur = 0;
+int g_ruleTop = 0, g_badgeTop = 0;  // the first row shown
 bool g_asking = false;
 bool g_badgesView = false;
 u32 g_lastFrame = 0;
@@ -141,6 +152,14 @@ s16 bar_y(int row) { return static_cast<s16>(kBarY + kBarStep * row); }
 s16 text_y(int row) { return static_cast<s16>(bar_y(row) + kTextDy); }
 
 void draw_bar(int row, s16 dx) { disp_sprite(static_cast<s16>(kBarX + dx), bar_y(row), 622, 0xFFFFFFFF, 18, 5, nullptr); }
+
+// The rail beside the bars 0..`bars` - 1 of a list of `count` rows, from row `top` on.
+void draw_rail(int bars, int top, int count, s16 dx) {
+    const s16 x = static_cast<s16>(kRailX + dx), y = bar_y(0), h = static_cast<s16>(kBarStep * bars - 2);
+    disp_panel(x, y, static_cast<s16>(x + kRailW), static_cast<s16>(y + h), 0x20305080u, 18, 5);
+    disp_panel(x, static_cast<s16>(y + h * top / count), static_cast<s16>(x + kRailW),
+               static_cast<s16>(y + h * (top + bars) / count), 0x90B0F0FFu, 18, 4);
+}
 
 void draw_box(s16 x, s16 y, int middles, u32 color) {  // a choice box of the Options page (631..633)
     disp_sprite(x, y, 631, color, 18, 4, nullptr);
@@ -194,17 +213,22 @@ const PortText* mark_note() {
 
 void draw_run(u8* w, s16 dx) {
     const u32 pulse = static_cast<u32>(static_cast<s32>(at<s16>(w, 36))) | 0xFF000000u;  // (the game's cursor box)
-    for (int r = 0; r < challenge::kRules; ++r) {
-        const s16 ty = text_y(r);
-        draw_bar(r, dx);
-        if (r == g_cur) draw_box(static_cast<s16>(30 + dx), static_cast<s16>(bar_y(r) + 4), 24, pulse);
+    if (g_cur < g_ruleTop) g_ruleTop = g_cur;
+    if (g_cur >= g_ruleTop + kRuleBars) g_ruleTop = g_cur - kRuleBars + 1;
+    for (int bar = 0; bar < kRuleBars; ++bar) {
+        const int r = g_ruleTop + bar;
+        const s16 ty = text_y(bar);
+        draw_bar(bar, dx);
+        if (r == g_cur) draw_box(static_cast<s16>(30 + dx), static_cast<s16>(bar_y(bar) + 4), 24, pulse);
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kNames[r]);
         const bool on = challenge::blocks(static_cast<challenge::Rule>(r));
         const bool broken = (challenge::broken() >> r) & 1u;
         const PortText& onText = r == challenge::kSoloBattles ? challenge_fighter_text(challenge::solo_fighter()) : kOn;
-        disp_port_text(static_cast<s16>(kRight + dx), ty, on ? onText : broken ? kBroken : kOff, on ? 5 : broken ? 2 : 7, 4,
-                       24, TextAlign::kRight);
+        const PortText& brokenText = r == challenge::kIronman && challenge::ironman_lost() ? kLost : kBroken;
+        disp_port_text(static_cast<s16>(kRight + dx), ty, on ? onText : broken ? brokenText : kOff, on ? 5 : broken ? 2 : 7,
+                       4, 24, TextAlign::kRight);
     }
+    draw_rail(kRuleBars, g_ruleTop, challenge::kRules, dx);
     // what the run can still earn; below the button and the rule for every badge
     draw_bar(kOutlookBar, dx);
     const s16 x = static_cast<s16>(kNameX + dx);
@@ -221,9 +245,10 @@ void draw_run(u8* w, s16 dx) {
 
 void draw_badges(s16 dx) {
     const s16 x = static_cast<s16>(kNameX + dx);
-    for (int b = 0; b < challenge::kBadges; ++b) {
-        const s16 ty = text_y(b);
-        draw_bar(b, dx);
+    for (int bar = 0; bar < kBars; ++bar) {
+        const int b = g_badgeTop + bar;
+        const s16 ty = text_y(bar);
+        draw_bar(bar, dx);
         const std::string date = challenge::badge_date(b);
         disp_port_text(x, ty, kNames[b], date.empty() ? 7 : 1);
         if (date.empty()) {
@@ -233,6 +258,7 @@ void draw_badges(s16 dx) {
             disp_port_line(static_cast<s16>(kRight + dx), ty, g_dates[b], 5, 4, 24, TextAlign::kRight);
         }
     }
+    draw_rail(kBars, g_badgeTop, kBadgeRows, dx);
     const bool run = challenge::active();
     const PortText* mark = run ? mark_note() : nullptr;
     if (mark) disp_port_text(24, kNoteY, *mark, 2);
@@ -283,7 +309,12 @@ void challenge_page_input(u8* w) {
         at<u16>(w, 40) = kSoundCursor;
         return;
     }
-    if (g_badgesView) return;  // (the badges view only shows)
+    if (g_badgesView) {  // (it only shows)
+        const int top = std::clamp(g_badgeTop + (rep & BTN_DOWN ? 1 : 0) - (rep & BTN_UP ? 1 : 0), 0, kBadgeRows - kBars);
+        if (top != g_badgeTop) at<u16>(w, 40) = kSoundCursor;
+        g_badgeTop = top;
+        return;
+    }
     if (rep & (BTN_UP | BTN_DOWN)) {
         g_cur = (g_cur + ((rep & BTN_UP) ? challenge::kRules - 1 : 1)) % challenge::kRules;
         at<u16>(w, 40) = kSoundCursor;

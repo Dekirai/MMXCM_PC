@@ -5,7 +5,8 @@
 // enforcement point).
 //
 // The rules belong to the playthrough, never to the memory card data: save/challenges/saves.txt holds
-// "<place> <FNV-1a 64 of the saved master work area> <rules> <broken> <marks>" (hex masks) per line for
+// "<place> <FNV-1a 64 of the saved master work area> <rules> <broken> <marks>" (hex masks; more fields
+// below) per line for
 // the places a challenge run saved to ("quick", "auto", "slot<N>": the Extras page "Save slots",
 // "card<N>": the places of save/randomizer/saves.txt), kept with the same hooks (a deleted save slot
 // loses its line). A save replaces its place's line; a save of a
@@ -26,7 +27,21 @@
 // the formation. That character is in the party from the start of the new game, stays when the story
 // takes them out and fights every battle (party_options.h). The choice is a sixth field of the save
 // record, the character id + 1; a record without it (the first of the formation, every record of
-// v0.3.0 and older) has five as before, and those versions ignore the sixth. The badge is the same.
+// v0.3.0 and older) has five as before, and those versions ignore the sixth. The Solo battles badge is
+// the same for all of them. What the weapon shops
+// hold for a chosen character: platform/solo_shop.h.
+//
+// Ironman: the first battle lost ends the rule (battle_lost, from the game's own defeat,
+// battle_event_die; the one story battle that goes on after a defeat, event battle 88, never gets there).
+// It is then broken like a rule switched off, marked as lost, and that defeat offers no Retry
+// (battle/btl_ironman_manual.cpp). The saves themselves stay as they are, but every record of the same run
+// loses the rule with it, so an older save of the run does not bring it back: a run with Ironman gets an id
+// at its start, the seventh field (hex) of its records, and an eighth, 1 once it is lost (the sixth is 0
+// then without a chosen character). v0.4.0 and older read the first six fields: they load such a save
+// with the rules they know, and forget the rest when they write the file again.
+//
+// No EXP: a battle's EXP is 0 on the results screen (btl_difficulty_manual.cpp), the game's own case of a
+// battle without EXP. Characters still join with the EXP the story gives them.
 //
 // Badges: one per rule, earned when the game is cleared (s_result counts the clear after the ending
 // and the staff roll) by a run that still has that rule on (a rule can only ever be switched off, so
@@ -36,7 +51,8 @@
 // below 100 (difficulty::fights_not_easier, the rule of the boss achievements), EXP or zenny above
 // 100, or random encounters below the original rate (encounter_rate; not while No random battles is on:
 // a run without their EXP and zenny is the harder one, so the rule earns its badge and lets the others
-// earn theirs, whatever the setting says meanwhile). A New Game+ whose source save
+// earn theirs, whatever the setting says meanwhile; the same goes for EXP above 100 with No EXP). A New
+// Game+ whose source save
 // was made in a game with a cheat (the achievements' save/cheat_saves.txt) is marked from its start.
 // A boss rush has no rules (boss_rush_started; its way back to the title loads no game). Earned
 // badges are global, with their date, in save/challenges/badges.json (written through a temporary
@@ -58,6 +74,8 @@ enum Rule : int {
     kNoForceMetals,  // the field menu's Force Metal page puts none on; joining characters bring none
     kSoloBattles,    // one fighter, the first of the formation (party_options.cpp battle_party)
     kNoRandomBattles,  // no random encounter in the field (field.cpp check_encount)
+    kIronman,        // a lost battle ends the rule: no Retry (btl_ironman_manual.cpp)
+    kNoExp,          // battles give no EXP (btl_difficulty_manual.cpp)
     kRules           // (the records hold the bits: a new rule goes at the end)
 };
 constexpr u32 kAllRules = (1u << kRules) - 1;
@@ -85,6 +103,11 @@ int chosen_fighter();
 // raise it before.
 bool rate_pending();
 
+// Ironman was lost in a battle of this run (not switched off by the player).
+bool ironman_lost();
+// The defeat on screen is the one that ended Ironman: it offers no Retry.
+bool retry_blocked();
+
 // The Challenges window's choice, taken by the next new game (new_game), then cleared. `fighter`:
 // solo_fighter() of the run (-1 the first of the formation).
 void choose(u32 rules, int fighter = -1);
@@ -106,6 +129,7 @@ int badges_earned();
 // ---- hooks
 void frame();                   // host_frame: a cheat or easier fights mark the run
 void game_cleared();            // s_result (gamemain.cpp): the clear of the final chapter is counted
+void battle_lost();             // battle_event_die: the party fell in a battle (Ironman)
 void new_game();                // start_new_game (the title's New Game, New Game+), the debug stage select
 void title();                   // the title task starts
 // set_load_data: the master work area being loaded (0x1898 bytes; the boss rush's way back to the

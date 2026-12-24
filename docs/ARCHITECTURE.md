@@ -2475,11 +2475,13 @@ Not covered: the boxes scripts place with their own contents (`script02`,
 ### Challenge runs
 
 `platform/challenge.cpp` holds the rules of the game in play (a mask of
-eight bits, `challenge::Rule`, and a mask of the rules switched off during
+ten bits, `challenge::Rule`, and a mask of the rules switched off during
 the run; a new rule goes at the end, the bits are in the records);
 `battle/btl_challenge_manual.cpp` enforces rules 0..5 through
 `work/tools/fixups.py` hooks (its `HOOKS` list, applied only where that
-file exists), rules 6 and 7 fix a setting (below). Every one of the six
+file exists), rules 6 and 7 fix a setting (below), rule 8 ends with the
+first defeat (`battle/btl_ironman_manual.cpp`) and rule 9 takes the EXP away
+(`battle/btl_difficulty_manual.cpp`). Every one of the first six
 blocks the action the way the game blocks one:
 the battle menu's own "can be chosen" byte (grey, A gives the buzzer), the
 buzzer (`Se_On(0, 3)`), or the game's own path of a battle that cannot be
@@ -2510,6 +2512,8 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 | No Force Metals (5) | `subwin_fm_menu`: A on a Force Metal of the list (one in stock or equipped) gives sound 3 instead of `sw_equip(w, 2)`; the empty row (`sw_equip_remove`) stays. `pl_add`: right before `pl_status_set`, after its end took the equipment from the stock, `challenge_on_join` puts the joining character's Force Metals (+192.., the starting values of Spider, Massimo, Marino and Zero's return have some) back into the stock list (`0x804A3328`: equipped -1, in stock +1, the slot -1), as `pl_del` does, and works the maximum life energy (+20) out again without them (`get_pl_max_le`: a block carried by New Game+ holds it with their bonus, and `pl_add`'s end fills the life energy up to it); at the start of a new game (`challenge_party_start`, after `ngplus::apply`) the same for the party, with life energy and its maximum from `b_get_status` as `subwin_fm_menu` sets them. The equipment sets page (`pause_ext_equip_manual.cpp`) leaves Force Metals off (shown grey, counted as missing) |
 | Solo battles (6) | `battle_party` (`party_options.cpp`) cuts the party to `challenge::battle_fighters()`: 1 with the rule, else the setting. What stays uncut there (battles 2, 10, 73, the boss rush, the debug battle menu) stays uncut. With a chosen fighter (`challenge::solo_fighter()`) the list is that character: "Chosen fighter" under Party options |
 | No random battles (7) | `check_encount` (`field.cpp`) reads `challenge::encounter_rate()`: 0 with the rule, else the setting. The scripts start their battles themselves (`g_gameMode` 8), also the ones that take the battle from the area's encounter table (`script03`, `script04`, `script05`, `script07` case 5, `script09` command 0x232) |
+| Ironman (8) | `battle_event_die` (`btl_core.cpp`) calls `challenge_battle_lost` in the step that shows the defeat's message; `b_die_task` (`btl_die.cpp`, the choice Retry / Load / Game Over) draws Retry grey, gives sound 3 for A on it and draws two port lines in place of its help (Ironman, below) |
+| No EXP (9) | `difficulty_results` (called first in `make_result`) sets the battle's EXP `0x804A3838` to 0, before the results screen shows and credits it; the screen's own line for 0 EXP ("Unable to obtain EXP") comes by itself |
 
 Rules 6 and 7 never write `HostConfig` (so nothing gets into
 `settings.ini`): the two functions above give the value in force, and
@@ -2545,6 +2549,33 @@ makes the game unwinnable. Not covered: the vending machines (tokens,
 `vender_sys_*`) and the Force Metal Generator stay, both are no purchase
 with zenny and no Force Metal put on.
 
+**Ironman.** The event battles' records (`0x803242E8`, conditions at +64 +
+28 n) send "the party is down" to event 3, `battle_event_die`, in 116 of 117
+battles; the exception is 88 (Scarface, chapter 9), whose defeat goes on with
+the story (event 1), so it never gets to the hook. Random battles use the
+same event. `challenge::battle_lost` clears the rule's bit, sets it in the
+switched-off mask and the flag `ironman_lost` (the page says Lost), and does
+the same in every record of `saves.txt` with the run's id: the saves
+themselves are not touched, and whichever is loaded next has no Ironman. The
+id is a random number other than 0, made by `new_game` when the rule is on
+and carried in the records (below). `retry_blocked()` holds from the defeat
+until the next title, load or new game. What does not count: running away,
+loading a save, leaving the game before the defeat's message.
+
+**No EXP** leaves the EXP the story gives at a join alone (levels X, Massimo
+and Cinnamon 1, Zero 5 and 18 at his return, Spider 9, Marino 15, Axl 17; a
+chosen fighter's first level). Worked out from the tables with these levels
+and the weapons the shops sell (`b_main_damage_calc`: 10 x (power x skill % -
+armor or shield) a hit, plus for an elemental weapon 10 x power / 3 x the
+enemy's factor, which no armor lowers): no boss of the story is out of reach,
+Marino does about 3,300 and more a normal attack to each, Mega Man X at
+level 1 at least 350 with an elemental buster; Redips (armor 146, shield 133,
+51,500 life energy) takes 910 from Zero. Spider and Cinnamon do
+nothing to him with any main weapon at their first level except with a
+critical hit (it adds 10 x power / 3 x the enemy's factor for the kind of
+attack, which no armor lowers either: 380 for Spider with the Ace of Clubs),
+hence the README's warning about Solo battles. Not played to the end.
+
 Selection: `challenge_select` (`HostConfig::challengeSelect`, on by
 default, off in automated runs unless `--challenge`; also the fourth row of
 Hints and markers). The title's New Game (`title_task` mode 3, A on row 0)
@@ -2553,7 +2584,8 @@ mode 12 (`kTitleModeChallenges`, game.h), a mode the game never uses,
 instead of `start_new_game`: `menu/challenge_select_manual.cpp` draws a
 window as the load recap's (`disp_panel`: the window from x 96 to 544,
 its bottom at line 412, above the title's copyright line, as high as its
-rows need, 26 pixels apart, with the two New Game+ rows 23 and 8 pixels less around them, at priority 6, its frame and the cursor's pulsing bar at 5, the text at
+rows need: ten rows 23 pixels apart (top 18); with the two New Game+ rows
+twelve 21 pixels apart and only one small line under the title (top 14), at priority 6, its frame and the cursor's pulsing bar at 5, the text at
 4: a lower number is drawn over a higher one), `title_draw` leaves the
 menu sprites out in that mode. Under the title and the subtitle a grey
 line says rules can later only be switched off; under Start the cursor's
@@ -2590,7 +2622,8 @@ master work area> <rules hex> <switched off hex> <marks hex>" per line (a
 line without the fifth field, from an older version, reads as no marks; a
 sixth field, hex, is the character id + 1 of a chosen fighter of Solo
 battles, written only when one was chosen, also after the rule was switched
-off) for the places
+off; a run started with Ironman has the sixth always, 0 for none, then the
+run's id, eight hex digits, and 0 or 1, Ironman lost) for the places
 `quick`, `auto`, `slot<N>` (the Extras page's save slots), `card<N>`, kept
 as `save/equipsets/saves.txt` (the same hooks: `card_written` in
 `CARDWriteAsync`, `quick_saved` in the quick save writer with the slot's
@@ -2614,7 +2647,12 @@ ignores the two new ids and its next earned badge writes the file without
 them (checked with a v0.2.0 build). v0.3.0 reads the first five fields and
 ignores the sixth (checked with the published build): Solo battles is on
 with the first of the party, the chosen character is an ordinary member, and
-the lines it writes have no sixth field. At the
+the lines it writes have no sixth field. v0.4.0 masks the rules with FF and
+reads six fields (checked with the published build): a run loaded there goes
+on with the rules it knows, and the first save it records rewrites every line
+without bits 8 and 9, the id and the flag; back in this version such a run
+has no Ironman and no No EXP. Its `badges.json` reader ignores the two ids
+it does not know, its next earned badge writes the file without them. At the
 defaults nothing is written. `--test-challenge HEX[:ID]` gives every game of a
 run those rules (the debug boots too), and Solo battles the fighter ID,
 without recording them.
@@ -2637,7 +2675,7 @@ or zenny above 100 (Easy, Custom), or `encounter_rate` below 100 (fewer
 random battles make every rule cheaper to keep; the log names the
 reason). `encounter_rate` is not looked at while No random battles is on:
 the player asked for none at all, which costs the EXP, and the rule has its
-own badge. When the rule is switched off with the setting below 100,
+own badge; nor is EXP above 100 while No EXP is on. When the rule is switched off with the setting below 100,
 `challenge::rate_pending()` holds the mark back while the menu is open (its
 row was fixed until now, so the player could not have raised it): the page
 says "Set Encounters to 100 % now, or no badges.", and the closing of the
@@ -2671,9 +2709,10 @@ ahead of Zero, Spider or Massimo (`story_takes_out`: chapter, flags 384 and
 784), that they may leave it later); A on a rule that is on asks, A again calls
 `challenge::switch_off` (the bit moves to the switched-off mask, which the
 next save records); a rule that is off gives the buzzer: a rule is never
-switched on during a run. Its ninth bar says what the run can still earn
+switched on during a run. Bars 0..7 are the rules, which scroll with the
+cursor; an Ironman rule ended by a defeat says Lost. The ninth bar says what the run can still earn
 (or, orange, the mark that keeps it from badges, or that Encounters has to
-go up first; grey: every rule off). The badges view lists the nine badges
+go up first; grey: every rule off). The badges view lists the rules' badges and `three-rules`
 (light yellow name and the date in the game language's form, green, or a
 grey name and "Not earned"); the bottom band explains them or, outside a run,
 how to start one (`challenge_select` on: New Game; off: the setting first),

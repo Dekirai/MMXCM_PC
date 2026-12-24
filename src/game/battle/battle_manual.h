@@ -98,6 +98,10 @@ void randomizer_on_join(s32 who);  // pl_add: before the equipment is taken from
 // subwin_subtank_menu, subwin_fm_menu, shop_buy_menu, shop_trade_menu, pl_add)
 bool challenge_battle_row(s32 row, bool enabled);  // b_menu_main: a battle menu entry can be chosen
 bool challenge_battle_help(u8* menu);              // b_menu_task: true when it drew the help band's line
+void challenge_battle_lost();                     // battle_event_die: a defeat ends the rule Ironman
+bool challenge_retry_refused(s32 choice);         // b_die_task: true: Retry is not offered (the buzzer)
+u32 challenge_retry_color(s32 choice);            // ... and grey
+bool challenge_retry_note(s32 choice);            // ... true: it drew why, in place of the choice's help
 bool challenge_z_blocked(s32 kind);                // the Z shortcut: 0 Sub Tank, 1 Item, 3 Hyper Mode
 s32 challenge_z_refuse(u8* work);                  // the buzzer, back to the command input
 bool challenge_blocks_escape();                    // b_pl_z_esc: as a battle that cannot be run from

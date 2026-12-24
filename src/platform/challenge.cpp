@@ -15,11 +15,13 @@
 
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <random>
 #include <vector>
 
 namespace challenge {
@@ -32,7 +34,8 @@ constexpr s32 kCardSlots = 0x4000;   // the first slot's offset in "RockmanX CM"
 constexpr s32 kCardSlotSize = 0x2000;
 constexpr const char* kCardFile = "RockmanX CM";
 constexpr const char* kNames[kRules] = {"no-battle-items", "no-sub-tanks",    "no-hyper-mode", "no-escape",
-                                        "no-shopping",     "no-force-metals", "solo-battles",  "no-random-battles"};
+                                        "no-shopping",     "no-force-metals", "solo-battles",  "no-random-battles",
+                                        "ironman",         "no-exp"};
 
 constexpr const char* kFighterNames[kFighters] = {"x", "zero", "spider", "massimo", "marino", "cinnamon", "axl"};
 constexpr const char* kThreeRulesId = "three-rules";  // (the badge of kBadgeThreeRules in badges.json)
@@ -41,6 +44,9 @@ constexpr u32 kAllMarks = kMarkCheat | kMarkEasier;
 u32 g_rules = 0, g_broken = 0;  // the game in play
 u32 g_marks = 0;                // what keeps the game in play from earning badges (Mark)
 int g_fighter = -1;             // Solo battles: the run's chosen fighter (-1 the first of the formation)
+u32 g_run = 0;                  // the run's id (0: a run started without Ironman)
+bool g_lost = false;            // Ironman ended in a lost battle
+bool g_retryBlocked = false;    // ... whose defeat is still on screen
 u32 g_chosen = 0;               // the Challenges window's choice for the next new game
 int g_chosenFighter = -1;
 bool g_ratePending = false;     // rate_pending()
@@ -49,6 +55,9 @@ struct SaveRecord {
     u64 hash = 0;
     u32 rules = 0, broken = 0, marks = 0;
     int fighter = -1;
+    u32 run = 0;
+    bool lost = false;
+    bool operator==(const SaveRecord&) const = default;
 };
 std::map<std::string, SaveRecord> g_saves;  // per place
 bool g_savesRead = false;
@@ -72,7 +81,7 @@ std::string mark_text(u32 m) {
 // meaningless, and right after it was switched off the player gets to raise it: rate_pending).
 const char* easier_reason() {
     if (!difficulty::fights_not_easier()) return "enemy life energy or damage below 100 %";
-    if (difficulty::percent(difficulty::kExp) > 100) return "EXP above 100 %";
+    if (difficulty::percent(difficulty::kExp) > 100 && !blocks(kNoExp)) return "EXP above 100 %";
     if (difficulty::percent(difficulty::kZenny) > 100) return "zenny above 100 %";
     if (host_config().encounterRate < 100 && !blocks(kNoRandomBattles) && !g_ratePending)
         return "random encounters below 100 %";
@@ -105,11 +114,13 @@ void read_saves() {
         unsigned long long hash = 0;
         unsigned rules = 0, broken = 0, marks = 0;  // (marks: a fifth field, none in older lines)
         unsigned fighter = 0;                       // (a sixth: the id + 1 of the chosen fighter)
-        if (std::sscanf(line.c_str(), "%15s %llx %x %x %x %x", place, &hash, &rules, &broken, &marks, &fighter) < 4 ||
+        unsigned run = 0, lost = 0;                 // (with Ironman: the run's id, 1 once it is lost)
+        if (std::sscanf(line.c_str(), "%15s %llx %x %x %x %x %x %x", place, &hash, &rules, &broken, &marks, &fighter, &run,
+                        &lost) < 4 ||
             !known_place(place))
             continue;
         g_saves[place] = {hash, rules & kAllRules, broken & kAllRules, marks & kAllMarks,
-                          fighter <= kFighters ? static_cast<int>(fighter) - 1 : -1};
+                          fighter <= kFighters ? static_cast<int>(fighter) - 1 : -1, run, lost != 0};
     }
 }
 
@@ -147,7 +158,11 @@ bool write_saves() {
         std::snprintf(b, sizeof(b), "%s %016llX %02X %02X %02X", p.c_str(), static_cast<unsigned long long>(r.hash),
                       r.rules, r.broken, r.marks);
         out += b;
-        if (r.fighter >= 0) out += " " + std::to_string(r.fighter + 1);
+        if (r.fighter >= 0 || r.run) out += " " + std::to_string(r.fighter + 1);
+        if (r.run) {
+            std::snprintf(b, sizeof(b), " %08X %d", r.run, r.lost ? 1 : 0);
+            out += b;
+        }
         out += "\n";
     }
     std::string error;
@@ -161,7 +176,7 @@ bool write_saves() {
 void remember(const std::string& place, const u8* master, const char* what) {
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
-    SaveRecord rec{hash, g_rules, g_broken, g_marks, g_fighter};
+    SaveRecord rec{hash, g_rules, g_broken, g_marks, g_fighter, g_run, g_lost};
     if (!rec.rules && !rec.broken)
         if (const SaveRecord* copy = find_save(hash)) rec = *copy;
     const auto it = g_saves.find(place);
@@ -169,9 +184,7 @@ void remember(const std::string& place, const u8* master, const char* what) {
         if (it == g_saves.end()) return;  // (no rules, and no record to forget)
         g_saves.erase(it);
     } else {
-        if (it != g_saves.end() && it->second.hash == hash && it->second.rules == rec.rules &&
-            it->second.broken == rec.broken && it->second.marks == rec.marks && it->second.fighter == rec.fighter)
-            return;
+        if (it != g_saves.end() && it->second == rec) return;
         g_saves[place] = rec;
     }
     if (!write_saves()) return;
@@ -280,6 +293,8 @@ int chosen_fighter() {
     return test_override() ? std::clamp(host_config().testChallengeFighter, -1, kFighters - 1) : g_fighter;
 }
 int encounter_rate() { return blocks(kNoRandomBattles) ? 0 : host_config().encounterRate; }
+bool ironman_lost() { return g_lost; }
+bool retry_blocked() { return g_retryBlocked; }
 bool rate_pending() { return g_ratePending && host_config().encounterRate < 100; }
 
 void frame() {
@@ -330,6 +345,28 @@ void game_cleared() {
              earned.c_str(), badges_earned(), kBadges);
 }
 
+void battle_lost() {
+    g_retryBlocked = blocks(kIronman);
+    if (!g_retryBlocked) return;
+    constexpr u32 bit = 1u << kIronman;
+    g_rules &= ~bit;
+    g_broken |= bit;
+    g_lost = true;
+    // the run's saves keep everything else (an id of 0: --test-challenge, or a record without one)
+    read_saves();
+    int saves = 0;
+    for (auto& [place, r] : g_saves) {
+        if (!g_run || r.run != g_run || !(r.rules & bit)) continue;
+        r.rules &= ~bit;
+        r.broken |= bit;
+        r.lost = true;
+        ++saves;
+    }
+    if (saves) write_saves();
+    log_info("challenge: a battle is lost: Ironman ends in this run %08X (frame %u), also in %d of its saves; rules now %s",
+             g_run, host_frame_count(), saves, text(rules()).c_str());
+}
+
 bool blocks(Rule r) { return (rules() >> r) & 1u; }
 bool active() { return rules() || g_broken; }
 
@@ -361,20 +398,26 @@ void new_game() {
     g_chosen = 0;
     g_chosenFighter = -1;
     g_ratePending = false;
+    g_run = 0;
+    g_lost = g_retryBlocked = false;
+    if ((g_rules >> kIronman) & 1u) {
+        const u64 t = static_cast<u64>(std::chrono::system_clock::now().time_since_epoch().count());
+        g_run = std::max<u32>(1, std::random_device{}() ^ static_cast<u32>(t ^ (t >> 32)));
+    }
     if (g_rules) log_info("challenge: a new game with the rules %s", text(g_rules, g_fighter).c_str());
     solo_shop::refresh();  // (randomizer::new_game wrote its tables before)
 }
 
 void title() {
-    g_rules = g_broken = g_marks = g_chosen = 0;
+    g_rules = g_broken = g_marks = g_chosen = g_run = 0;
     g_fighter = g_chosenFighter = -1;
-    g_ratePending = false;
+    g_ratePending = g_lost = g_retryBlocked = false;
 }
 
 void loaded(const u8* master) {
-    g_rules = g_broken = g_marks = 0;
+    g_rules = g_broken = g_marks = g_run = 0;
     g_fighter = -1;
-    g_ratePending = false;
+    g_ratePending = g_lost = g_retryBlocked = false;
     if (bossrush::active()) return;  // (the rush's way back to the title: no game is loaded)
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
@@ -383,9 +426,11 @@ void loaded(const u8* master) {
         g_broken = r->broken;
         g_marks = r->marks;
         g_fighter = r->fighter;
-        log_info("challenge: the loaded save (%016llX) is a challenge run: rules %s, switched off %s, marks %s",
+        g_run = r->run;
+        g_lost = r->lost;
+        log_info("challenge: the loaded save (%016llX) is a challenge run: rules %s, switched off %s%s, marks %s",
                  static_cast<unsigned long long>(hash), text(g_rules, g_fighter).c_str(), text(g_broken).c_str(),
-                 mark_text(g_marks).c_str());
+                 g_lost ? " (Ironman lost)" : "", mark_text(g_marks).c_str());
     } else if (test_override()) {
         log_info("challenge: the loaded save (%016llX) has no record (test rules %s)",
                  static_cast<unsigned long long>(hash), text(test_rules()).c_str());
@@ -395,9 +440,9 @@ void loaded(const u8* master) {
 
 void boss_rush_started() {
     if (g_rules || g_broken) log_info("challenge: boss rush: no rules (the saved game's run keeps its record)");
-    g_rules = g_broken = g_marks = 0;
+    g_rules = g_broken = g_marks = g_run = 0;
     g_fighter = -1;
-    g_ratePending = false;
+    g_ratePending = g_lost = g_retryBlocked = false;
 }
 
 void card_written(const std::string& file, s32 offset, const void* data, s32 length) {
