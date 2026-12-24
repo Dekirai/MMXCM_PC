@@ -1117,9 +1117,6 @@ void make_itembox(u8* info, task_st* parent) {
     }
 }
 
-// port: what a task is, by its function (the chest markers, the Checklist's --checklist-log). Its work
-// data alone does not tell: make_task and kill_task clear none of it, and tasks of the same priority
-// that write little of theirs (eventeye, time_count) can get a slot an item box had.
 s32 gift_weapon(s32 item, u64 mes, s16 index) {
     const s32 found = solo_finds::find(item);
     u8* const info = get_mes_info(mes, index);
@@ -1142,6 +1139,9 @@ s32 gift_weapon(s32 item, u64 mes, s16 index) {
     return found;
 }
 
+// port: what a task is, by its function (the chest markers, the Checklist's --checklist-log). Its work
+// data alone does not tell: make_task and kill_task clear none of it, and tasks of the same priority
+// that write little of theirs (eventeye, time_count) can get a slot an item box had.
 bool itembox_task(const task_st* t) { return t->func == itembox; }
 bool itembox_closed(const task_st* t) { return itembox_task(t) && t->at<s32>(216) == 1; }
 bool gba_itembox_task(const task_st* t) { return t->func == gba_itembox; }

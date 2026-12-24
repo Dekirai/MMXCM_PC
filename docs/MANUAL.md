@@ -613,15 +613,19 @@ game. To share the rules and the difficulty as well, use a
 is also a text file in `save\randomizer`. The field menu's page Randomizer shows
 on request only what you have already found.
 
+In a run with a chosen fighter in [Solo battles](#challenge-runs) the weapons he
+cannot use are replaced after the shuffling. Seed and flags stay as they are, and
+the spoiler log lists what you really find.
+
 The randomizer is no cheat; achievements count as always. A boss rush always
 fights with the original tables.
 
 ## Run codes
 
 A run code holds everything a playthrough started with: the randomizer (or none),
-the [challenge rules](#challenge-runs) and the fighter of Solo battles, New Game
-or New Game+ with its enemies, the difficulty and the encounter rate. Every game
-that is randomized or began with a rule has one. It looks like
+the [challenge rules](#challenge-runs), the fighter of Solo battles and whose
+weapons are found, New Game or New Game+ with its enemies, the difficulty and the
+encounter rate. Every game that is randomized or began with a rule has one. It looks like
 `MMXCMRUN1-080M0-GCCG`.
 
 - **Sharing**: F1, Extras, Randomizer, "Copy its run code". The code is also on
@@ -691,6 +695,23 @@ character is in the party from the first minute and fights the whole game alone.
 - The weapon shops sell something for the character from chapter 2 on, and Spider
   finds new cards in chapters 6 to 10.
 - Each of the seven has a badge.
+
+**Whose weapons are found**: many boxes, bosses and enemies hold a weapon that only
+one character can use. In a run with a chosen fighter you decide what becomes of
+those of the others:
+
+- **Own weapons** (what a new run starts with): you find a weapon of your fighter
+  in their place, about as good as what the shops of the next chapter sell.
+  Nobody has enough weapons for every place, so some give a sub weapon instead,
+  and three places late in the game a Force Metal.
+- **All weapons**: everything as in the original game.
+
+Y on the line Solo battles of the Challenges window changes it. During the run the
+line "Weapons found" on the field menu's page Challenges does, as often as you like
+and without costing a badge; it counts for boxes that are still closed and for the
+next battles. The colours of the boxes stay true, and items, Force Metals,
+collectibles and the shops are not touched. Runs begun with version 0.5.0 or older
+go on finding everyone's weapons until you change it there.
 
 **Ironman**: after the lost battle your saves go on without this rule, and
 loading an older one does not bring it back. Running away does not count, and

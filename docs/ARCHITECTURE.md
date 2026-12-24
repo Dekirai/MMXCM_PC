@@ -2768,7 +2768,8 @@ in groups of 5, the first bit of a field the highest:
 | 1 | the encounter rate follows (else 100) |
 | 16 | the rules at the start (`challenge::Rule`, ten so far) |
 | 3 | Solo battles' fighter + 1, 0 the first of the party |
-| 3 | 0 |
+| 1 | only this fighter's weapons are found (`challenge::own_finds`); 0 without a fighter |
+| 2 | 0 |
 | 23 + 32 | randomizer: its option bits (as in its own code) and the seed, never 0 |
 | 4 x 9 | enemy life energy, damage, EXP, zenny in percent |
 | 8 | the encounter rate |
@@ -2783,12 +2784,14 @@ and L are read as 0, 1 and 1, the last two also as the digit of `MMXCMRUN1`
 (and of `MMXCMR1`): that font draws a 1 as a bare stroke.
 `decode` writes what it read again and refuses the code if that differs
 ("newer"), so every unused value or bit is free for a later version: rules from
-bit 10 on, option bits 19..22, the three 0 bits (more blocks at the end),
+bit 10 on, option bits 19..22, the two 0 bits (more blocks at the end),
 kinds of game 6 and 7, difficulties 5 to 7. A later version must give its
 additions a value this one never writes; a new layout is `MMXCMRUN2`. A code
 without randomizer and without a rule is refused as well. Up to 0.4.0
 `randomizer::decode` answers a run code with "made by another version of the
-randomizer".
+randomizer". 0.5.0 has 0 in the bit of the finds: it refuses a code that sets it as
+"made by a newer version", and every code without it is the same in both versions
+(checked with the published build).
 
 `run_code::new_game` (game.cpp, last in `start_new_game` and in the debug
 stage select's start) makes the code from the state itself: the active tables' options,
@@ -2831,6 +2834,12 @@ counts stay; the cheat lock, `achievements::cheat_blocks`, is unchanged). Item n
 from `game_text` (`namitem`, `nambuki`, `namforce`, `namsubw`, `namspitm`,
 `namkey`, `namomake`); category 5 is Force Metal Energy and 6 zenny
 (`item_add` adds 0x50000 to `0x804A2C98` and 0x60000 to `0x804A2C94`).
+
+On top of these tables, and out of them again before the randomizer reads or writes
+one, lie the additions of a Solo battles run with a chosen fighter
+(`solo_shop.cpp`, `solo_finds.cpp`, see Party options below): `g_tables`, the codes
+and the self-tests do not know of them; the spoiler log, `boxes_opened` and the
+lexicon ask `solo_finds::find` what an item of theirs has become.
 
 Not covered: the boxes scripts place with their own contents (`script02`,
 `script04` tables), the items events hand over and the enemies' own values but
@@ -2963,7 +2972,11 @@ rule (sound 1, on the press only: holding does not flip it back and
 forth). On Solo battles Left/Right go through OFF, the first of the party
 and the seven characters instead (`next_fighter`), A switches between OFF
 and the first of the party; its help line and the buttons line have texts of
-their own (`draw_solo_help`, `kSoloButtons`). A on Start or START
+their own (`draw_solo_help`, `kSoloButtons`). With a chosen character a small
+tag left of the name says whose weapons are found ("own weapons", each time the
+window opens, or "all weapons"); Y on the row changes it (`kFighterButtons`), and
+a code brings its own choice. A row of its own would not fit into the window of a
+New Game+ with a code. A on Start or START
 calls `challenge::choose` and then `start_new_game` (which plays the
 game's start sound and takes the choice in `challenge::new_game`), then
 `ngplus::apply` for a New Game+, `challenge_party_start`, mode 5 as before;
@@ -2995,7 +3008,9 @@ line without the fifth field, from an older version, reads as no marks; a
 sixth field, hex, is the character id + 1 of a chosen fighter of Solo
 battles, written only when one was chosen, also after the rule was switched
 off; a run started with Ironman has the sixth always, 0 for none, then the
-run's id, eight hex digits, and 0 or 1, Ironman lost) for the places
+run's id, eight hex digits, and 0 or 1, Ironman lost; a ninth, 1, means that only
+the fighter's weapons are found, with the two before it 0 in a run without
+Ironman) for the places
 `quick`, `auto`, `slot<N>` (the Extras page's save slots), `card<N>`, kept
 as `save/equipsets/saves.txt` (the same hooks: `card_written` in
 `CARDWriteAsync`, `quick_saved` in the quick save writer with the slot's
@@ -3024,10 +3039,14 @@ reads six fields (checked with the published build): a run loaded there goes
 on with the rules it knows, and the first save it records rewrites every line
 without bits 8 and 9, the id and the flag; back in this version such a run
 has no Ironman and no No EXP. Its `badges.json` reader ignores the nine ids
-it does not know, its next earned badge writes the file without them. At the
-defaults nothing is written. `--test-challenge HEX[:ID]` gives every game of a
-run those rules (the debug boots too), and Solo battles the fighter ID,
-without recording them.
+it does not know, its next earned badge writes the file without them. v0.5.0
+reads eight fields and v0.4.0 six (both checked with the published builds): a run
+with the ninth goes on there with everyone's weapons, and the first save they
+record rewrites every line without it; back in this version such a run finds
+everyone's until the player changes it on the page. At the
+defaults nothing is written. `--test-challenge HEX[:ID[:own]]` gives every game of
+a run those rules (the debug boots too), Solo battles the fighter ID and the run
+only his weapons, without recording them.
 
 Badges (`challenge::game_cleared`, called by `s_result` in `gamemain.cpp`
 right before its chapter-10 branch counts the clear in `g_word21BC`: the
@@ -3087,7 +3106,8 @@ ahead of Zero, Spider or Massimo (`story_takes_out`: chapter, flags 384 and
 `challenge::switch_off` (the bit moves to the switched-off mask, which the
 next save records); a rule that is off gives the buzzer: a rule is never
 switched on during a run. Bars 0..7 are the rules, which scroll with the
-cursor; an Ironman rule ended by a defeat says Lost. The ninth bar says what the run can still earn
+cursor; with a chosen fighter in play the row "Weapons found" comes below Solo
+battles, whose A, Left and Right change `challenge::set_own_finds` at once; an Ironman rule ended by a defeat says Lost. The ninth bar says what the run can still earn
 (or, orange, the mark that keeps it from badges, or that Encounters has to
 go up or EXP to come down first; grey: every rule off). The badges view lists
 the rules' badges and `three-rules`
@@ -3857,7 +3877,8 @@ it is shown (category << 16 | index: 0 `namitem`, 1 `nambuki`, 2
 `namforce`, 3 `namsubw`, 4 `namspitm`, 5 Force Metal Energy and 6 zenny
 with the amount as index, `item_add` adds them to `0x804A2C98` /
 `0x804A2C94`, 7 `namkey`, 8 `namomake`), so a randomized game shows what
-its boxes held; names come from `game_text` in the game language, the
+its boxes held (after a change of a Solo battles run's finds, what they would hold
+under the present choice); names come from `game_text` in the game language, the
 amount of energy as the generator's FME / EMF / KME.
 
 Visited: an area whose minimap marked a part (`0x804A21D0`, u16 per
@@ -4428,7 +4449,9 @@ memory.
     chapters 5 to 7 drops the Ace of Clubs (chance 10, about one of these
     enemies in five battles of chapter 5), the Aces of Spades and Hearts lie
     in boxes of chapter 6, Silver Mettaur (109, chapter 6) can be robbed of
-    the Ace of Diamonds, and the Joker is nowhere. So the card that comes
+    the Ace of Diamonds, and the Joker lies in the Rare Item Storage Room of
+    chapter 4, at the end of one way through the doors (`set_houmotu` in
+    `script04.cpp`, `g_areaTimer` 4). So the card that comes
     early for many is the weakest: the Ace of Clubs has only 33, as its
     critical bonus of 30 (`b_critical_check`: about that many percent; a
     critical hit adds a third of the power, past armor and shield) and its
@@ -4468,6 +4491,43 @@ memory.
     The cards found early, in chapter 6 against Mega Mantor: Ace of Spades
     212 and 228, of Hearts 232 and 250, of Diamonds 262 and 282, so between
     X's Thunder and his Ice Buster MKII.
+  - Weapons found (`platform/solo_finds.cpp`; `challenge::finds_fighter()`: the
+    fighter while the rule is on and the run finds only his). The game gives 49
+    things that a single character can equip: 47 main weapons, Heat Haze and
+    Energy Field. `find()` is a fixed table with a row for each and a column per
+    fighter. The randomizer only deals out what the game has, so the table fits
+    every randomized game, needs no seed and has no state: the choice can change
+    at any time, and a second application changes nothing. Whether a fighter can
+    use a thing is `b_wep_equip_check` / `b_sub_wep_equip_check` for his id.
+    `refresh()` writes the items of the boxes (`pickups()`, +12) and of the boxes
+    the area on screen has built, `undo()` takes them back at the places of
+    `solo_shop::undo`; `battle_data_loaded()` changes the drops and steals of
+    `b_enc.arc` behind the randomizer's, so the story bosses' (`get_enemy_dat`)
+    and the Analyzer's too; `make_itembox` asks `find()`, which covers the
+    Joker of the Rare Item Storage Room (`0x802FA540`), and `gift_weapon` does for
+    the Doubletooth of the broken Mechaniloid in chapter 7 (script 486) and puts
+    the weapon's name into its message. Nothing else gives one of the 49: looked
+    through were the dispatches, the Force Metal Generator, the figure and vending
+    machines, every other `item_add` of the scripts, the equipment of the joins
+    and New Game+. Force Metals stay: of those with an owner (34, 37, 72, 73, 74,
+    90) only X Heart (74) is found, and it is not for sale.
+
+    What is given: a find of chapter n is, for Mega Man X, what the shops of
+    chapter n + 1 sell, so the others get their weapon of that row, later the ones
+    no shop has. Where none is left, a sub weapon of about the same price that
+    everybody can use; for the two bosses after the story and a steal of 3 % a
+    Force Metal. Green boxes hold these three kinds in the original too. Never
+    given: the seven starting weapons and Z Saber+ (51), which comes with Zero's
+    return. The 30 finds there are once in a playthrough:
+
+    | | X | Zero | Spider | Massimo | Marino | Cinnamon | Axl |
+    | --- | --- | --- | --- | --- | --- | --- | --- |
+    | replaced by a weapon / by something else | 14 / 5 | 11 / 9 | 8 / 10 | 11 / 13 | 11 / 9 | 10 / 15 | 12 / 12 |
+    | price of all, chapters 1 to 10, everyone's | 127,800 | 127,800 | 139,600 | 127,800 | 127,800 | 127,800 | 127,800 |
+    | ... only the fighter's | 130,100 | 125,200 | 122,400 | 133,400 | 123,900 | 148,300 | 114,100 |
+
+    (Spider's cards at the prices of `solo_shop`.) The 19 others come from the
+    enemies of random battles and always give a weapon.
 - `spider_stays`: `s_result` still takes Spider out after chapter 6
   (`pl_del(2)`). `frame()` (between two game frames) compares the option with
   the list: in a story game (`game_state::story_game`: `gamemain` started by

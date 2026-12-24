@@ -188,7 +188,7 @@ void refresh() {
         put_boxes(fighter);
         log_info("solo finds: only %s's: %zu boxes hold something else", kNames[fighter], g_cells.size());
     } else if (before) {
-        log_info("solo finds: everyone's, as in the original game");
+        log_info("solo finds: everyone's again");
     }
     if (fighter >= 0 || before) fit_area();
 }
