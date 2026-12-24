@@ -9,10 +9,10 @@
 // move the cursor (the Options page's choice box) over the rules; A on a rule that is on asks "Switch
 // it off for this run?" ({A} yes, {X} or any other button of the page no); a rule can never be
 // switched on again, so OFF and "Switched off" rows give the buzzer. Solo battles shows who fights instead
-// of ON (challenge::solo_fighter); with a chosen character its small line says that the field and the
-// story stay as they are, and the question whether this character stays in the party or may still leave
-// it with the story (story_takes_out). Then a row below it says whose weapons are found (challenge::own_finds,
-// platform/solo_finds.h); A or Left/Right changes it at once, without a question: it is no rule and costs no badge.
+// of ON (challenge::solo_fighter); with a chosen character its small line says that nobody else is in the
+// party, and the question that the others come back (platform/party_options.h) and whether this character may
+// still leave with the story (story_takes_out). Then a row below it says whose weapons are found
+// (challenge::own_finds, platform/solo_finds.h); A or Left/Right changes it at once, without a question: it is no rule and costs no badge.
 // The bar below says what the run can still earn: a badge per rule
 // on at the ending, or why nothing (a cheat, easier settings, every rule off), or, while the settings would
 // cost the badges but have not been played with yet (challenge::outlook), what has to change: the encounter
@@ -140,14 +140,14 @@ const PortText kCondition{{"Badges only without cheats, on Normal or harder.",
                            "Abzeichen nur ohne Cheats und ab Normal."},
                           kSmallNoteW};
 // (Solo battles with a chosen character: in place of the condition)
-const PortText kOnlyBattles{{"In battles only: field and story stay the same.", "En combat seulement : le reste ne change pas.",
-                             "Nur in Kämpfen: Feld und Story bleiben gleich."},
-                            kSmallNoteW};
-const PortText kStaysInParty{{"The fighter stays in the party.", "Le combattant reste dans l'équipe.",
-                              "Der Kämpfer bleibt im Team."},
-                             kSmallNoteW};
-const PortText kMayLeave{{"The fighter may leave the party later.", "Le combattant pourra quitter l'équipe plus tard.",
-                          "Der Kämpfer kann später das Team verlassen."},
+const PortText kNobodyElse{{"Nobody else is in the party.", "Personne d'autre dans l'équipe.",
+                            "Sonst ist niemand im Team."},
+                           kSmallNoteW};
+const PortText kOthersBack{{"The others come back to the party.", "Les autres reviennent dans l'équipe.",
+                            "Die anderen kommen ins Team zurück."},
+                           kSmallNoteW};
+const PortText kMayLeave{{"The others come back, the fighter may leave.", "Les autres reviennent, il pourra partir.",
+                          "Die anderen kommen wieder, er kann später gehen."},
                          kSmallNoteW};
 // (Solo battles with a chosen character: the row whose weapons are found; "%s" the character)
 const PortText kFinds{{"Weapons found", "Armes trouvées", "Gefundene Waffen"}, 330};
@@ -315,7 +315,7 @@ void draw_run(u8* w, s16 dx) {
     draw_outlook(static_cast<s16>(kNameX + dx), text_y(kOutlookBar));
     disp_port_text(24, kNoteY, g_asking ? kAsk : finds_row(g_cur) ? kFindsNote : kNote, g_asking ? 1 : 0);
     const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;
-    const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kStaysInParty;
+    const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kOthersBack;
     // the code the run is shared with (run_code.h; F1 copies it), at 24 pixels if it ends before the page indicator:
     // in the small font 5 and S, 8 and B are hard to tell apart
     bool large = false;
@@ -325,7 +325,7 @@ void draw_run(u8* w, s16 dx) {
         disp_port_line(24, large ? kCodeY : kSmallCodeY, g_code, 1, 4, large ? 24 : 16);
     }
     disp_port_text(24, large ? kBelowCodeY : kSmallNoteY,
-                   finds_row(g_cur) ? kFindsFrom : fighter <= 0 ? kCondition : g_asking ? afterwards : kOnlyBattles, 7, 4, 16);
+                   finds_row(g_cur) ? kFindsFrom : fighter < 0 ? kCondition : g_asking ? afterwards : kNobodyElse, 7, 4, 16);
     disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
 }
 

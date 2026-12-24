@@ -3939,6 +3939,7 @@ s32 item_sub(s32 a1) {
 
 // 800D7D7C pl_del__Fi
 s32 pl_del(s32 a1) {
+    const WholeParty wholeParty;  // port: Solo battles, the fighter alone
     s32 v1 = 0;
     s32* v2 = nullptr;
     s32 v3 = 0;
@@ -4255,6 +4256,7 @@ s32 pl_del(s32 a1) {
 
 // 800D81F8 pl_add__Fi
 s32 pl_add(s32 a1) {
+    const WholeParty wholeParty;  // port: Solo battles, the fighter alone
     s32 result = 0;
     s32 v3 = 0;
     s32 v4 = 0;

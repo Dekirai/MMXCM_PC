@@ -25,8 +25,8 @@
 // and 73, Spider in battle 10) keep the game's lineup, and the boss rush ignores the option. A
 // challenge run with the rule Solo battles (challenge.h) fights as at 1, whatever the option says.
 //
-// Solo battles with a chosen fighter (challenge::solo_fighter). The character is in the party from the
-// start of the new game: fighter_joins calls the game's pl_add, which gives them their own starting
+// Solo battles with a chosen fighter (challenge::solo_fighter): that character is the whole party, in the menus, the
+// shops, the battles and on the save screen, from the start of the new game: fighter_joins calls the game's pl_add, which gives them their own starting
 // values and equipment, but with an EXP that fits the beginning (the story brings Axl at level 17, Marino
 // at 15, Spider at 9): the first level, by the game's own growth, at which their normal attack does at
 // least what that of Mega Man X does at level 1 to the first story enemy (143 of its 600 life energy). That
@@ -34,22 +34,36 @@
 // joins with in that same chapter; at level 1 a hit of Zero or Cinnamon would do 1 damage. What a New
 // Game+ carried over stays as it is.
 //
-// They stay in the list for the whole run: pl_add does nothing for a member who is there already, so the
-// story's own joining neither doubles nor resets them, and pl_del leaves them in (keeps_member). Zero's
-// return in chapter 5 brings equipment that is found nowhere else (weapon 51): it goes into the stock
-// (rejoins). In a battle the list is that one character, wherever the formation has them. In the three
-// event battles with a lineup of their own the story's partner (Zero, Spider) fights beside them, and they
-// take the place of Mega Man X (nothing in those battles asks who fights). After the battle the whole list
-// is back. Rule switched off: the character stays in the party as an ordinary member, and the story can
-// take them out again.
+// The others, whom the story brings and takes away as always, are kept aside. The list in memory then has a
+// count of 1, the fighter, the others in the story's order and the fighter's id up to the end: the game reads
+// a party of one, and what copies the list with the work area (the battle's Retry) copies the others too.
+// follow_rule brings the list into this form in the first frame in the game and back when the rule is switched
+// off. Whoever goes aside puts sub weapons and Force Metals into the stock, where the fighter can use them; the
+// weapon, which nobody else can wield, stays with them. The game's code that works on the story's party gets
+// the whole list for the length of the call (WholeParty in btl_alone_manual.cpp: pl_add, pl_del, the lineup of
+// an event battle, Cinnamon's recipes). Saves hold the whole list (whole_image), so another version, and the
+// original game, load the full party.
+//
+// In the whole list pl_add does nothing for a member who is there already, so the story's own joining neither
+// doubles nor resets the fighter, and pl_del leaves them in (keeps_member). Zero's return in chapter 5 brings
+// equipment that is found nowhere else (weapon 51): it goes into the stock (rejoins).
+//
+// Three event battles have a lineup of their own; nothing in them asks who fights. 10 (Spider, X) and 73 (Zero)
+// are fought alone: at the level of the chapter, with the weapons on sale and a few recoveries, each of the seven
+// wins them with plain attacks. The boss of chapter 1 (2: Zero, X) is too much for one character at that point
+// (docs/ARCHITECTURE.md has the measurements), so Zero stays beside the fighter there, unless he is the fighter: a
+// guest who is in the list for that battle only and gets no EXP, also when he is the only one standing at its end.
+//
+// Rule switched off: the whole list is back at once, the fighter is an ordinary member, and the story can take
+// them out again.
 #pragma once
 
 #include "common/types.h"
 
 namespace party_options {
 
-// Every frame (host_frame), between two game frames: Spider joins or leaves, a cut list left behind
-// by a reset comes back.
+// Every frame (host_frame), between two game frames: the list follows the rule Solo battles, Spider joins or
+// leaves, a cut list left behind by a reset comes back.
 void frame();
 
 // The player changed spider_stays in the running game (the option's row): switched off, he leaves.
@@ -72,6 +86,27 @@ void joining(s32 id);
 s32 fighter_start_exp(s32 id);
 // A new game (game.cpp begin_new_game): the chosen fighter of a Solo battles run joins.
 void fighter_joins();
+
+// ---- the chosen fighter's run (btl_alone_manual.cpp; each does nothing in every other game)
+
+// The chosen fighter while the others are aside, else -1.
+s32 alone();
+// The character is one of the story's party, in the list or aside.
+bool belongs(s32 id);
+// The whole list for the length of a call; false: it is there already, and whole_end is not to be called.
+bool whole_begin();
+void whole_end();
+// A copy of the master work area that goes into a save: the whole list.
+void whole_image(u8* master);
+// set_load_data replaced the master work area.
+void loaded();
+// b_make_exp_haibun, who gets how much of a battle's EXP: the list without a guest, for the length of the call; at
+// its end nobody but the fighter has a share.
+bool only_fighter_begin();
+void only_fighter_end();
+
+// ---- how many of the party fight
+
 // make_battle_core, battle_event_die: after b_player_layout built the party of `battle`.
 void battle_party(s32 battle);
 // battle_in_fin: the battle hands over to the field, a cut scene or the title.

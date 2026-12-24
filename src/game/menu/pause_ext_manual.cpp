@@ -680,7 +680,7 @@ const PortText* fixed_by_challenge(const Option& o) {
     const int fighter = challenge::solo_fighter();
     if (o.step == fighters_step && challenge::blocks(challenge::kSoloBattles))
         return fighter >= 0 ? &kHelpFighterFixed : &kHelpFightersFixed;
-    if (o.step == spider_step && fighter == kSpider) return &kHelpSpiderFixed;
+    if (o.step == spider_step && fighter >= 0) return fighter == kSpider ? &kHelpSpiderFixed : &kHelpFighterFixed;
     if (o.step == rate_step && challenge::blocks(challenge::kNoRandomBattles)) return &kHelpRateFixed;
     return nullptr;
 }
@@ -1210,12 +1210,7 @@ void fm_game_label(int row, s16 index, s16 dx) {
     disp_mes(static_cast<s16>(kFmLabelX + dx), static_cast<s16>(bar_y(row) + kTextDy), name2id("subgamen"), index, 0, 255, 4);
 }
 
-bool cinnamon_in_party() {
-    const int count = mem<u8>(0x804A3294u);
-    for (int i = 0; i < count && i < 7; ++i)
-        if (mem<s8>(0x804A3295u + static_cast<u32>(i)) == 5) return true;
-    return false;
-}
+bool cinnamon_in_party() { return party_options::belongs(5); }  // (or aside: sw_recipe_cheak)
 
 void fm_draw(u8* w, s16 dx) {
     fm_update(w);

@@ -84,6 +84,7 @@ void put32(u8* p, u32 v) { std::memcpy(p, &v, 4); }
 // counter and the records set_save_data also updates stay as they are.
 void build_slot(u8* out, s32 mode2) {
     std::memcpy(out, &G<u8>(kMasterWork), kMasterSize);
+    party_options::whole_image(out);
     put32(out + 0, 0);       // g_frameCount
     put32(out + 4, 0);       // g_gameFrames
     put32(out + 12, 0);      // g_errorCount

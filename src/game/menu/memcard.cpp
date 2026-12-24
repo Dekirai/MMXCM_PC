@@ -415,7 +415,8 @@ LABEL_37:
         }
         disp_sprite(564, 158, 109, 0xFFFFFFFF, 18, 4, nullptr);
         disp_sprite(pl_level_x(mem<u32>(v8 + 40 * t->at<u32>(188) + 9836), 538, 525), 188, 549, 0xFFFFFFFF, 18, 4, nullptr);  // port: level limit (digits)
-        disp_mes(374, 180, mem<u64>(&t->at<u8>(176)), 306, 0, 255, 4);
+        if ( !party_card_name(374, 180, (u32)(v8 + 40 * t->at<u32>(188) + 9840)) )  // port: Solo battles, the fighter alone
+          disp_mes(374, 180, mem<u64>(&t->at<u8>(176)), 306, 0, 255, 4);
         sprintf(P(v84), P((const char *)mem<u32>(gc<u8>(0x803124FC))), P(mem<u32>(v8 + 40 * t->at<u32>(188) + 9836)));
         v66 = strlen(P(v84));
         v67 = P(v84);
@@ -761,7 +762,7 @@ s32 set_save_data(u8* a1, u8* a2) {
   mem<u32>(&a1[40 * at<u32>(a2, 164) + 9824]) = g_skipFrames;
   mem<u32>(&a1[40 * at<u32>(a2, 164) + 9828]) = g_stage;
   mem<u32>(&a1[40 * at<u32>(a2, 164) + 9832]) = g_scenario;
-  mem<u32>(&a1[40 * at<u32>(a2, 164) + 9836]) = mem<s32>(gc<u8>(0x804A2CA8));
+  mem<u32>(&a1[40 * at<u32>(a2, 164) + 9836]) = party_card_level(mem<s32>(gc<u8>(0x804A2CA8)));  // port: Solo battles, the fighter alone
   a1[40 * at<u32>(a2, 164) + 9840] = mem<u8>(gc<u8>(0x804A3294));
   a1[40 * at<u32>(a2, 164) + 9841] = mem<u8>(gc<u8>(0x804A3295) + 1 * (0));
   a1[40 * at<u32>(a2, 164) + 9842] = mem<u8>(gc<u8>(0x804A3296));
@@ -806,6 +807,7 @@ s32 set_save_data(u8* a1, u8* a2) {
   }
   at<u32>(a1, 10132) = P(~v8);
   std::memcpy(P(v4), P(&g_frameCount), 0x1898);
+  party_save_image(v4);  // port: Solo battles, the fighter alone
   mem<u32>(v4) = 0;
   v25 = -1;
   v26 = P(v4);

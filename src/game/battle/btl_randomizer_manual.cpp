@@ -18,11 +18,13 @@
 #include "platform/achievements.h"
 #include "platform/challenge.h"
 #include "platform/equip_sets.h"
+#include "platform/party_options.h"
 #include "platform/randomizer.h"
 #include "platform/run_code.h"
 #include "platform/story_bosses.h"
 
 void randomizer_loaded(const u8* master) {
+    party_options::loaded();  // (the party of a save is whole)
     randomizer::loaded(master);
     achievements::save_loaded(master, "the loaded save");
     equip_sets::loaded(master);  // the field menu's equipment sets of this save (pause_ext_equip_manual.cpp)

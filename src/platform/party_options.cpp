@@ -21,35 +21,41 @@
 #include <algorithm>
 #include <cstring>
 #include <string>
-#include <vector>
 
 namespace party_options {
 namespace {
 
+constexpr u32 kMasterWork = 0x804A2060u;    // what a save holds
 constexpr u32 kPartyList = 0x804A3294u;     // u8 count, then up to 7 character ids
 constexpr int kPartyMax = 7;
 constexpr u32 kStatusBlocks = 0x804A2CA8u;  // per character id: +0 level, +4 id, +8 EXP, +12 / +20 life energy and its maximum,
-constexpr u32 kStatusSize = 212;            // +184 weapon, +208 / +210 weapon energy and its maximum
+constexpr u32 kStatusSize = 212;            // +184 weapon, +186 / +188 sub weapons, +192 ... +198 Force Metals (-1 none), +208 / +210 weapon energy and its maximum
 constexpr u32 kZeroReturn = 0x80328204u;    // what pl_add(17) and pl_add(33) give Zero: a status block's layout
 constexpr u32 kWeaponList = 0x804A34B8u;    // {u16 id, u8 in stock, u8 equipped}
 constexpr int kWeaponSlots = 120;
+constexpr u32 kForceMetalList = 0x804A3328u, kSubWeaponList = 0x804A3698u;  // (the same)
+constexpr int kForceMetalSlots = 100, kSubWeaponSlots = 50;
 constexpr u32 kEventBattles = 0x803242E8u;  // pointers to the event battles; +48..+50 the members put in front (-1 none)
 constexpr s32 kEventBattle = 0x10000000;    // a battle number of that table
 constexpr s32 kSpider = 2;
 constexpr s32 kChapterAfter = 7;            // the first chapter without him
+constexpr s32 kGuestBattle = kEventBattle | 2, kGuest = 1;  // Zero beside a chosen fighter against the boss of chapter 1
+constexpr u32 kExpShares = kMasterWork + 6116u;  // per character id an s32: the per cent of a battle's EXP (b_make_exp_haibun)
+constexpr u32 kBattleWork = 0x805ABDF8u;    // -> the battle's units (43896 bytes each): +2 the id, +336 the life energy
 
 const char* const kNames[kPartyMax] = {"X", "Zero", "Spider", "Massimo", "Marino", "Cinnamon", "Axl"};
 
 int count() { return std::min<int>(mem<u8>(kPartyList), kPartyMax); }
 int member(int i) { return mem<s8>(kPartyList + 1u + static_cast<u32>(i)); }
+u32 block(s32 id) { return kStatusBlocks + kStatusSize * static_cast<u32>(id); }
 
+void add_name(std::string& s, int id) {
+    if (!s.empty()) s += ", ";
+    s += id >= 0 && id < kPartyMax ? kNames[id] : "?";
+}
 std::string names() {
     std::string s;
-    for (int i = 0; i < count(); ++i) {
-        const int id = member(i);
-        if (i) s += ", ";
-        s += id >= 0 && id < kPartyMax ? kNames[id] : "?";
-    }
+    for (int i = 0; i < count(); ++i) add_name(s, member(i));
     return s;
 }
 
@@ -108,39 +114,172 @@ void spider_leaves() {
     overlay::notify("%s", kText[port_language()]);
 }
 
-// ---------------------------------------------------------------- fighters
+// ---------------------------------------------------------------- the list of a battle
 
 enum class Cut {
     kNone,
-    kBattle,   // the list is cut
+    kBattle,   // the list is the battle's: cut, or the chosen fighter with a guest
     kResults,  // the list is whole again; the results screen shows the fighters only
 };
 Cut g_cut = Cut::kNone;
-u8 g_fighters[1 + kPartyMax] = {};  // the cut list
-u8 g_list[1 + kPartyMax] = {};      // the whole list
+u8 g_fighters[1 + kPartyMax] = {};  // the list of the battle
+u8 g_list[1 + kPartyMax] = {};      // the one before it
+
+// ---------------------------------------------------------------- the chosen fighter's run
+
+s32 g_alone = -1;     // the fighter while the list in memory is the one with the others aside (party_options.h)
+s32 g_opened = -1;    // whole_begin has the whole list there: the fighter, and who was aside (bit per id)
+u32 g_before = 0;
+u32 g_joined = 0;     // who came to the others since Mega Man X last walked freely (bit per id)
+
+// The list in memory is the one with the others aside (else a save or a new game has replaced it).
+bool alone_now() { return g_alone >= 0 && mem<u8>(kPartyList) == 1 && member(0) == g_alone; }
+
+// The others: the ids behind the fighter's, up to the fighter's id again or the end.
+int others(u8* ids) {
+    int n = 0;
+    for (int i = 1; i < kPartyMax; ++i) {
+        const int id = member(i);
+        if (id < 0 || id >= kPartyMax || id == g_alone) break;
+        ids[n++] = static_cast<u8>(id);
+    }
+    return n;
+}
+
+// The whole list as the game keeps it: the fighter, then the others in the story's order.
+void whole_list(u8 (&list)[1 + kPartyMax]) {
+    std::memset(list, 0, sizeof(list));
+    list[1] = static_cast<u8>(g_alone);
+    list[0] = static_cast<u8>(1 + others(list + 2));
+}
+
+u32 bits_of(const u8* ids, int n) {
+    u32 bits = 0;
+    for (int i = 0; i < n; ++i) bits |= 1u << ids[i];
+    return bits;
+}
+u32 others_bits() {
+    u8 ids[kPartyMax];
+    return bits_of(ids, others(ids));
+}
+
+// One of an item goes from "equipped" to "in stock" (as pl_del does it).
+void to_stock(u32 list, int entries, s16 id) {
+    for (int i = 0; i < entries; ++i) {
+        const u32 e = list + 4u * static_cast<u32>(i);
+        if (mem<u16>(e) != static_cast<u16>(id) || !mem<u8>(e + 3)) continue;
+        --mem<u8>(e + 3);
+        ++mem<u8>(e + 2);
+        return;
+    }
+    log_warn("party: item %d of the list at %08X is worn, but not marked so", id, list);
+}
+
+// Someone goes aside: sub weapons and Force Metals into the stock for the fighter (the weapon is of no use to
+// anybody else and stays). Does nothing when that was done before, so a save can be loaded any number of times.
+int take_off(s32 id) {
+    const u32 st = block(id);
+    if (mem<s32>(st) < 1 || mem<s32>(st + 4) != id) return 0;  // (not set up)
+    int subs = 0, metals = 0;
+    for (u32 k = 0; k < 2; ++k)
+        if (const s16 sub = mem<s16>(st + 186 + 2 * k); sub >= 0) {
+            to_stock(kSubWeaponList, kSubWeaponSlots, sub);
+            mem<s16>(st + 186 + 2 * k) = -1;
+            ++subs;
+        }
+    for (u32 k = 0; k < 4; ++k)
+        if (const s16 fm = mem<s16>(st + 192 + 2 * k); fm >= 0) {
+            to_stock(kForceMetalList, kForceMetalSlots, fm);
+            mem<s16>(st + 192 + 2 * k) = -1;
+            ++metals;
+        }
+    if (metals) {  // (their life energy bonus)
+        mem<s32>(st + 20) = get_pl_max_le(id, -1, -1, -1, -1);
+        mem<s32>(st + 12) = std::min<s32>(mem<s32>(st + 12), mem<s32>(st + 20));
+    }
+    return subs + metals;
+}
+
+// The whole list in memory -> the fighter alone, the others behind the count.
+int step_aside(s32 fighter) {
+    u8 list[1 + kPartyMax];
+    std::memset(list, static_cast<int>(fighter), sizeof(list));
+    int n = 1, items = 0;
+    for (int i = 0; i < count(); ++i)
+        if (const int id = member(i); id != fighter && id >= 0 && id < kPartyMax && n < kPartyMax) {
+            list[1 + n++] = static_cast<u8>(id);
+            items += take_off(id);
+        }
+    list[0] = 1;
+    std::memcpy(&G<u8>(kPartyList), list, sizeof(list));
+    g_alone = fighter;
+    return items;
+}
+
+void come_back() {
+    u8 list[1 + kPartyMax];
+    whole_list(list);
+    std::memcpy(&G<u8>(kPartyList), list, sizeof(list));
+    g_alone = -1;
+}
+
+// The list follows the rule: alone in a game with a chosen fighter, whole in every other one and once the rule
+// is switched off. Never in the middle of a battle, except where its party is built.
+void follow_rule(bool layout) {
+    if (g_cut == Cut::kBattle) return;  // (the list is the battle's)
+    if (g_alone >= 0 && !alone_now()) g_alone = -1;
+    s32 fighter = challenge::solo_fighter();
+    if (fighter == g_alone && fighter < 0) return;
+    if (bossrush::active() || !game_state::in_game()) fighter = -1;
+    if (fighter == g_alone || (!layout && game_state::battle() != game_state::Battle::None)) return;
+    if (g_alone >= 0) {
+        come_back();
+        g_joined = 0;
+        log_info("party: nobody fights alone any more (frame %u); the party is %s", host_frame_count(), names().c_str());
+    }
+    if (fighter < 0 || !in_party(fighter)) return;
+    const std::string all = names();
+    const int items = step_aside(fighter);
+    static u32 last = 0;  // (an Action Replay code can write the list again in every frame: told once)
+    const u32 now = host_frame_count();
+    if (now != last + 1)
+        log_info("party: %s alone, the others aside (frame %u): %s; %d of their sub weapons and Force Metals into the stock",
+                 kNames[fighter], now, all.c_str(), items);
+    last = now;
+}
+
+// The story's own messages say who joined; the menus do not show them.
+void tell_joined() {
+    std::string who;
+    int n = 0;
+    for (int id = 0; id < kPartyMax; ++id)
+        if ((g_joined >> id) & 1u) add_name(who, id), ++n;
+    g_joined = 0;
+    static const char* const kOne[3] = {"%s has joined the story. %s still fights alone.",
+                                        "%s a rejoint l'histoire. %s combat toujours en solo.",
+                                        "%s ist nun in der Story dabei. %s kämpft weiter allein."};
+    static const char* const kMany[3] = {"%s have joined the story. %s still fights alone.",
+                                         "%s ont rejoint l'histoire. %s combat toujours en solo.",
+                                         "%s sind nun in der Story dabei. %s kämpft weiter allein."};
+    overlay::notify((n > 1 ? kMany : kOne)[port_language()], who.c_str(), kNames[g_alone]);
+    log_info("party: told that %s joined the story (frame %u)", who.c_str(), host_frame_count());
+}
+
+// ---------------------------------------------------------------- fighters
+
 u8 g_results[1 + kPartyMax] = {};   // the list results_begin replaced (count 0: none)
 
 // The list starts with the members of the cut one (they fight; the others follow).
 bool begins_with_fighters() { return std::memcmp(&G<u8>(kPartyList + 1), g_fighters + 1, g_fighters[0]) == 0; }
 void show_fighters() { std::memcpy(&G<u8>(kPartyList), g_fighters, 1u + g_fighters[0]); }
 
-// The members an event battle puts in front by itself (b_player_layout), none for the others.
-std::vector<s32> forced_lineup(s32 battle) {
-    std::vector<s32> ids;
-    if (!(battle & kEventBattle)) return ids;
+// An event battle that puts members in front by itself (b_player_layout).
+bool forced_lineup(s32 battle) {
+    if (!(battle & kEventBattle)) return false;
     const u32 record = mem<u32>(kEventBattles + 4u * static_cast<u32>(battle & ~kEventBattle));
     for (u32 i = 0; i < 3; ++i)
-        if (const s32 id = mem<s8>(record + 48 + i); id != -1) ids.push_back(id);
-    return ids;
-}
-
-// Who fights in a Solo battles run with the chosen fighter `id`: nobody else, but the story's partners in
-// an event battle with a lineup, where the fighter takes the place of Mega Man X.
-std::vector<s32> solo_lineup(s32 id, std::vector<s32> forced) {
-    if (std::find(forced.begin(), forced.end(), id) != forced.end()) return forced;
-    if (const auto x = std::find(forced.begin(), forced.end(), 0); x != forced.end()) *x = id;
-    else forced.push_back(id);
-    return forced;
+        if (mem<s8>(record + 48 + i) != -1) return true;
+    return false;
 }
 
 // The whole list again. `battle`: the battle ended; else the game was reset, and a list that is no
@@ -156,10 +295,10 @@ void restore(bool battle) {
     }
 }
 
-// A story game where he is the option's business (not as the fighter of a Solo battles run: he stays).
+// A story game where he is the option's business (not in a run with a chosen fighter: that one stays, whoever it
+// is, and nobody else is in the party).
 bool spider_time() {
-    return g_scenario >= kChapterAfter && !bossrush::active() && game_state::story_game() &&
-           challenge::solo_fighter() != kSpider;
+    return g_scenario >= kChapterAfter && !bossrush::active() && game_state::story_game() && challenge::solo_fighter() < 0;
 }
 
 // The chosen fighter's first level (party_options.h).
@@ -222,7 +361,38 @@ void joining(s32 id) {
     if (g_fresh) mem<s32>(kStatusBlocks + kStatusSize * static_cast<u32>(id) + 8) = fighter_start_exp(id);
 }
 
+bool whole_begin() {
+    if (!alone_now()) return false;
+    g_opened = g_alone;
+    g_before = others_bits();
+    come_back();
+    return true;
+}
+
+void whole_end() {
+    step_aside(g_opened);
+    const u32 now = others_bits();
+    g_joined = (g_joined | (now & ~g_before)) & now;
+}
+
+void whole_image(u8* master) {
+    if (!alone_now()) return;
+    u8 list[1 + kPartyMax];
+    whole_list(list);
+    std::memcpy(master + (kPartyList - kMasterWork), list, sizeof(list));
+}
+
+void loaded() {
+    g_alone = -1;
+    g_joined = 0;
+}
+
+s32 alone() { return alone_now() ? g_alone : -1; }
+
+bool belongs(s32 id) { return in_party(id) || (alone_now() && ((others_bits() >> id) & 1u)); }
+
 void fighter_joins() {
+    loaded();
     const s32 id = challenge::solo_fighter();
     if (id < 0) return;
     if (!in_party(id)) {
@@ -240,24 +410,31 @@ void fighter_joins() {
 
 void battle_party(s32 battle) {
     g_cut = Cut::kNone;
+    follow_rule(true);
+    if (alone_now()) {
+        const bool guest = battle == kGuestBattle && g_alone != kGuest && belongs(kGuest);
+        log_info("party: battle %X: %s%s (frame %u)", static_cast<unsigned>(battle), kNames[g_alone],
+                 guest ? " and the guest Zero" : " alone", host_frame_count());
+        if (!guest) return;
+        std::memcpy(g_list, &G<u8>(kPartyList), sizeof(g_list));
+        g_fighters[0] = 2;
+        g_fighters[1] = kGuest;  // (in front, as the story has him)
+        g_fighters[2] = static_cast<u8>(g_alone);
+        show_fighters();
+        g_cut = Cut::kBattle;
+        return;
+    }
     const int fighters = challenge::battle_fighters();  // (battle_fighters, or 1: the rule Solo battles)
     if (fighters < 1 || fighters >= 3 || count() <= fighters) return;
     if (bossrush::active() || !game_state::in_game()) return;  // (nor the debug battle menu)
     std::memcpy(g_list, &G<u8>(kPartyList), sizeof(g_list));
     g_list[0] = static_cast<u8>(count());
     std::memcpy(g_fighters, g_list, sizeof(g_fighters));
-    const std::vector<s32> forced = forced_lineup(battle);
-    if (const s32 chosen = challenge::solo_fighter(); chosen >= 0 && in_party(chosen)) {
-        const std::vector<s32> lineup = solo_lineup(chosen, forced);
-        g_fighters[0] = static_cast<u8>(lineup.size());
-        std::copy(lineup.begin(), lineup.end(), g_fighters + 1);
-        if (std::memcmp(g_fighters, g_list, 1u + lineup.size()) == 0) return;  // (the party is the lineup)
-    } else if (!forced.empty()) {
+    if (forced_lineup(battle)) {
         log_info("party: event battle %d keeps the game's lineup: %s", battle & ~kEventBattle, names().c_str());
         return;
-    } else {
-        g_fighters[0] = static_cast<u8>(fighters);
     }
+    g_fighters[0] = static_cast<u8>(fighters);
     const std::string all = names();
     show_fighters();
     g_cut = Cut::kBattle;
@@ -274,6 +451,23 @@ void battle_over() {
     restore(true);
     g_cut = g_word2090 ? Cut::kResults : Cut::kNone;
     log_info("party: the battle is over (frame %u), the party is %s", host_frame_count(), names().c_str());
+}
+
+bool only_fighter_begin() {
+    if (g_cut != Cut::kBattle || g_alone < 0) return false;
+    // (a fallen fighter gets nothing, as in the original; the list stays as it is then, since the game divides by
+    // the sum of the shares, and only_fighter_end takes away what the guest got)
+    for (u32 i = 0; i < 3; ++i) {
+        const u32 unit = static_cast<u32>(G<s32>(kBattleWork)) + 43896u * i;
+        if (mem<s16>(unit + 2) == g_alone && mem<s32>(unit + 336)) std::memcpy(&G<u8>(kPartyList), g_list, sizeof(g_list));
+    }
+    return true;
+}
+
+void only_fighter_end() {
+    show_fighters();
+    for (int id = 0; id < kPartyMax; ++id)
+        if (id != g_alone) mem<s32>(kExpShares + 4u * static_cast<u32>(id)) = 0;
 }
 
 void results_begin() {
@@ -298,6 +492,8 @@ void frame() {
     } else if (g_cut == Cut::kResults && !g_word2090) {
         g_cut = Cut::kNone;
     }
+    follow_rule(false);
+    if (g_joined && alone_now() && quicksave::save_blocker().empty()) tell_joined();  // (only while X walks freely)
     if (g_leaving && !game_state::story_game()) g_leaving = false;  // (another game: its party stays)
     if (spider_pending() && quicksave::save_blocker().empty()) {  // (only while X walks freely)
         if (host_config().spiderStays) spider_joins();
