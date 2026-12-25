@@ -757,13 +757,19 @@ const Entry kEntries[] = {
          return std::string(names[std::clamp(c.randomizerWeaknesses, 0, 2)]);
      }},
     {{"randomizer_bosses", "off",
-      "Randomizer, experimental: off or shuffled (15 of the 18 story boss fights change places; a boss fights with about "
-      "the strength and gives the EXP and zenny of the one he replaces). The scenes before and after a fight still show "
-      "the original boss. Botos' second fight, the last two fights, the rematches, the secret boss and the boss rush "
-      "stay as they are. Part of no preset.",
+      "Randomizer, experimental: off, shuffled (15 of the 18 story boss fights change places) or similar (the same, but "
+      "only bosses whose fight at that place was measured to be about as hard as the original one, or easier; some "
+      "have less life energy there, Epsilon and Redips stay at their places). Either way a boss takes over the level, "
+      "life energy and strength of the one he replaces and gives that one's EXP and zenny (at the two places where the "
+      "original fight gives none, he does). The scenes before and after a fight still show the original boss. Botos' "
+      "second fight, the last two fights, the rematches, the secret boss and the boss rush stay as they are. Part of no "
+      "preset.",
       Apply::Live, true},
-     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "shuffled"}, c.randomizerBosses); },
-     [](const HostConfig& c) { return std::string(c.randomizerBosses ? "shuffled" : "off"); }},
+     [](HostConfig& c, const std::string& v) { return parse_choice(v, {"off", "shuffled", "similar"}, c.randomizerBosses); },
+     [](const HostConfig& c) {
+         static const char* const names[] = {"off", "shuffled", "similar"};
+         return std::string(names[std::clamp(c.randomizerBosses, 0, 2)]);
+     }},
     // ---- gameplay and comfort (presentation only: the game itself is not changed)
     {{"ff_mode", "hold", "Fast-forward key: hold (fast while held) or toggle (press to switch on and off).",
       Apply::Live, true},

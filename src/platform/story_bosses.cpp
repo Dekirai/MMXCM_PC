@@ -22,6 +22,7 @@
 #include "platform/discord_presence.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <iterator>
@@ -38,7 +39,7 @@ constexpr size_t kRecordSize = 120;
 constexpr size_t kSong = 0, kVoice = 6, kCount = 16, kFlags = 18, kEnemies = 20, kEnemiesEnd = 44, kLineup = 48, kLooked = 52,
                  kArena = 60, kDefeat = 64, kVictory = 92, kEventSize = 28;
 constexpr size_t kAction = 19;              // an event's action (the low byte of its word +16)
-constexpr u8 kLeaveAtOnce = 1;              // actions: no results screen (the places 3 and 74) ...
+constexpr u8 kLeaveAtOnce = 1;              // actions: no results screen (the original bosses of the places 3 and 74) ...
 constexpr u8 kLeaveSecond = 5;              // ... the boss leaves by the second of his exits, then the results
 
 constexpr u32 kBattleWork = 0x805ABDF8u;    // the battle work: units of 43896 bytes, 3..6 the enemies
@@ -57,7 +58,7 @@ struct Boss {
     int battle;
     int second;        // the battle it turns into within the same fight (0: none)
     int forms[2];      // the enemies he is, one after the other (0: none)
-    int life;          // the life energy Mega Man X usually has there (Zero, who is alone, at 73)
+    int life;          // the life energy Mega Man X usually has there (Zero, the first of the lineup, at 73)
     int chapter;
     const char* note;  // two fights against the same character
 };
@@ -81,10 +82,19 @@ constexpr Boss kBosses[kPlaces] = {
 constexpr int kSpider = 60, kEpsilon = 34;
 constexpr int kSecondRecord = kPlaces;      // (of the copies below: battle 21)
 
+// What a boss from elsewhere pays at the places whose original fight ends without results and pays nothing: between the
+// fights before and after it in the story (2 and 10: 200 and 1,000 EXP, 250 and 500 zenny, 60 and 200 Force Metal Energy;
+// 68 and 73: 10,000 and 9,000, 12,000 and 8,000, 800 and 600). No drops. Not part of a code: a game keeps its bosses.
+struct Pay {
+    int battle;
+    s32 exp, zenny, metal;
+};
+constexpr Pay kPays[] = {{3, 500, 400, 120}, {74, 10000, 10000, 700}};
+
 // ---- the rule, by event battles. Four places have a list: 3, 2 and 10 are the first fights of a game, against one or
 // two fighters of a low level, and only take bosses whose fight there was measured to cost about what the original one
-// does; at 73 Zero is alone with one weapon, so nobody who absorbs an element, and nobody whose fight takes several times as
-// long. The first number is the place; they are drawn in this order.
+// does; 73 was measured with Zero alone (he comes first there, the party fills the other two places), so nobody who absorbs
+// an element, and nobody whose fight takes several times as long. The first number is the place; they are drawn in this order.
 constexpr int kLists[4][7] = {{3, 10, 16, 74, 87, 0, 0}, {2, 3, 10, 16, 20, 74, 88}, {10, 3, 16, 20, 74, 0, 0}, {73, 2, 3, 87, 0, 0, 0}};
 // {place, boss} that never happen: the other fight of the same character (it would look like no change), and pairs that
 // were measured to cost far more than the fight they replace.
@@ -92,7 +102,7 @@ constexpr int kNever[][2] = {{74, 73}, {88, 95}, {95, 88}, {20, 87}, {74, 87}};
 // Epsilon only fights at the places of the chapters 8 and 9, and with two fifths of their life energy: his Metacrush leaves
 // 1 life energy whatever his values are, and his second form heals itself by up to half of its own every few turns.
 constexpr int kEpsilonFrom = 8, kEpsilonTo = 9;
-constexpr double kEpsilonLife = 0.4;
+constexpr int kEpsilonLife = 40;  // (percent)
 
 int index_of(int battle) {
     for (int i = 0; i < kPlaces; ++i)
@@ -110,11 +120,60 @@ bool may(int place, int boss) {
     return std::none_of(std::begin(kNever), std::end(kNever), [&](const auto& n) { return n[0] == p && n[1] == b; });
 }
 
+// ---- the gentler rule (kSimilar): per place the bosses whose fight there was measured to be about as hard as the
+// original one or easier, and with how much of the place's life energy in percent (docs/ARCHITECTURE.md has the limits
+// and the numbers). A place whose own boss is in its row may keep him. Nothing here may change: the codes are shared.
+struct Fit {
+    int boss, life;
+};
+constexpr Fit kFits[kPlaces][11] = {
+    {{3, 100}, {10, 100}, {16, 65}, {74, 80}, {88, 70}},  // 2
+    {{10, 100}, {16, 40}, {74, 45}},  // 3
+    {{3, 100}, {20, 40}},  // 10
+    {{2, 50}, {3, 100}, {10, 100}, {20, 85}, {74, 100}, {73, 100}, {78, 100}},  // 16
+    {{2, 100}, {3, 100}, {10, 100}, {78, 100}},  // 20
+    {{2, 100}, {10, 100}, {16, 100}, {20, 100}, {74, 100}, {73, 100}, {78, 100}, {81, 50},  // 68
+     {87, 100}, {88, 45}, {95, 45}},
+    {{2, 40}, {3, 100}, {10, 100}, {68, 40}, {78, 60}},  // 74
+    {{2, 80}, {3, 100}},  // 73
+    {{2, 60}, {3, 100}, {20, 55}, {74, 100}, {87, 70}},  // 78
+    {{2, 100}, {3, 100}, {10, 100}, {20, 85}, {68, 55}, {74, 75}, {73, 75}, {87, 100}},  // 81
+    {{2, 55}, {3, 100}, {10, 100}, {16, 45}, {20, 60}, {74, 60}, {78, 70}},  // 87
+    {{88, 100}, {3, 100}, {16, 100}, {68, 60}, {74, 100}, {73, 100}, {78, 100}, {81, 50}, {87, 100}},  // 88
+    {{95, 100}, {2, 100}, {16, 100}, {20, 100}, {68, 60}, {74, 100}, {73, 100}, {81, 55}, {87, 100}},  // 95
+    {{96, 100}},  // 96
+    {{97, 100}},  // 97
+};
+
+const Fit* fit(int place, int boss) {
+    const int b = kBosses[boss].battle;
+    for (const Fit& f : kFits[place])
+        if (f.boss == b) return &f;
+    return nullptr;
+}
+
+// ways[bosses]: in how many ways the places after the first ones, which have the bosses of the bit mask `bosses`, can
+// get the rest of them.
+const std::vector<u64>& ways() {
+    static const std::vector<u64> table = [] {
+        std::vector<u64> w(size_t{1} << kPlaces);
+        w.back() = 1;
+        for (size_t mask = w.size() - 1; mask-- > 0;) {
+            const int place = std::popcount(mask);
+            for (int b = 0; b < kPlaces; ++b)
+                if (!(mask >> b & 1) && fit(place, b)) w[mask] += w[mask | size_t{1} << b];
+        }
+        return w;
+    }();
+    return table;
+}
+
 // ---- the records
 using Record = std::array<u8, kRecordSize>;
 using Records = std::array<Record, kPlaces + 1>;
 Records g_disc;
 Order g_order = kOriginal;
+Rule g_rule = Rule::kShuffled;
 bool g_shuffled = false;                    // (the records in memory are not the disc's)
 double g_amounts[kUnits];                   // per unit: the factor of its sub weapon attacks
 
@@ -134,11 +193,12 @@ Records records_of(const Order& order) {
         copy(kEnemies, kEnemiesEnd - kEnemies);
         copy(kLooked, 1);
         // The victory after the last form. The boss's own exit: Wild Jango, Silver Horn and Mad Nautilus have none for the
-        // action of most other places, and the game would crash.
+        // action of most other places, and the game would crash. With the results, also where the original fight has none (3
+        // and 74): the story goes on after them just as well (kPays).
         std::array<u8, kEventSize> victory;
         std::memcpy(victory.data(), &last[kVictory], kEventSize);
         const u8 own = g_disc[boss.second ? kSecondRecord : b][kVictory + kAction];
-        if (victory[kAction] != kLeaveAtOnce) victory[kAction] = own == kLeaveAtOnce ? kLeaveSecond : own;
+        victory[kAction] = own == kLeaveAtOnce ? kLeaveSecond : own;
         if (!boss.second) {
             std::memcpy(&r[p][kVictory], victory.data(), kEventSize);
             continue;
@@ -218,11 +278,15 @@ Values at_place(const Boss& place, const Boss& boss, int enemy) {
     Values v = values_of(place.forms[0]);
     const Values last = place.forms[1] ? values_of(place.forms[1]) : v;
     const bool pays = enemy == (boss.forms[1] ? boss.forms[1] : boss.forms[0]);
-    const double share = static_cast<double>(values_of(enemy).life) / life_of(boss) * (boss.forms[0] == kEpsilon ? kEpsilonLife : 1.0);
+    const int percent = life_percent(g_rule, static_cast<int>(&place - kBosses), static_cast<int>(&boss - kBosses));
+    const double share = static_cast<double>(values_of(enemy).life) / life_of(boss) * (percent / 100.0);
     v.life = std::max(1, static_cast<s32>(std::lround(life_of(place) * share)));
-    v.exp = pays ? last.exp : 0;
-    v.zenny = pays ? last.zenny : 0;
-    v.metal = pays ? last.metal : 0;
+    Pay pay{place.battle, last.exp, last.zenny, last.metal};
+    for (const Pay& p : kPays)
+        if (p.battle == place.battle) pay = p;
+    v.exp = pays ? pay.exp : 0;
+    v.zenny = pays ? pay.zenny : 0;
+    v.metal = pays ? pay.metal : 0;
     for (int i = 0; i < 8; ++i) v.loot[i] = pays || i % 4 >= 2 ? last.loot[i] : 0;  // (steals from every form)
     return v;
 }
@@ -240,7 +304,25 @@ std::string name(int place) {
     return s + b.note;
 }
 
-Order draw(const std::function<u32(u32)>& below) {
+Order draw(Rule rule, const std::function<u32(u32)>& below) {
+    if (rule == Rule::kSimilar) {  // every order the lists allow is as likely as any other
+        Order order;
+        size_t mask = 0;
+        for (int p = 0; p < kPlaces; ++p) {
+            u64 n = below(static_cast<u32>(ways()[mask]));
+            for (int b = 0; b < kPlaces; ++b) {
+                if (mask >> b & 1 || !fit(p, b)) continue;
+                const size_t next = mask | size_t{1} << b;
+                if (n < ways()[next]) {
+                    order[static_cast<size_t>(p)] = static_cast<u8>(b);
+                    mask = next;
+                    break;
+                }
+                n -= ways()[next];
+            }
+        }
+        return order;
+    }
     for (;;) {
         Order order;
         std::vector<u8> left(kOriginal.begin(), kOriginal.end());
@@ -258,17 +340,27 @@ Order draw(const std::function<u32(u32)>& below) {
         }
         for (size_t i = left.size(); i > 1; --i) std::swap(left[i - 1], left[below(static_cast<u32>(i))]);
         for (size_t i = 0; i < places.size(); ++i) order[static_cast<size_t>(places[i])] = left[i];
-        if (broken_rule(order).empty()) return order;
+        if (broken_rule(rule, order).empty()) return order;
     }
 }
 
-std::string broken_rule(const Order& order) {
+u64 orders() { return ways()[0]; }
+
+int life_percent(Rule rule, int place, int boss) {
+    if (place == boss) return 100;
+    if (rule != Rule::kSimilar) return kBosses[boss].forms[0] == kEpsilon ? kEpsilonLife : 100;
+    const Fit* f = fit(place, boss);
+    return f ? f->life : 100;
+}
+
+std::string broken_rule(Rule rule, const Order& order) {
     std::array<bool, kPlaces> seen{};
     for (int p = 0; p < kPlaces; ++p) {
         const int b = order[static_cast<size_t>(p)];
         if (b >= kPlaces || seen[static_cast<size_t>(b)]) return "a boss is missing";
         seen[static_cast<size_t>(b)] = true;
-        if (!may(p, b)) return "battle " + std::to_string(battle(p)) + " has the boss of battle " + std::to_string(battle(b));
+        if (rule == Rule::kSimilar ? !fit(p, b) || (p != b && !may(p, b)) : !may(p, b))
+            return "battle " + std::to_string(battle(p)) + " has the boss of battle " + std::to_string(battle(b));
     }
     return {};
 }
@@ -277,11 +369,12 @@ void read() {
     for (int i = 0; i <= kSecondRecord; ++i) std::memcpy(g_disc[static_cast<size_t>(i)].data(), &G<u8>(record(i)), kRecordSize);
 }
 
-void write(const Order& order) {
+void write(Rule rule, const Order& order) {
     if (!g_shuffled && order == kOriginal) return;
     const Records r = records_of(order);
     for (int i = 0; i <= kSecondRecord; ++i) std::memcpy(&G<u8>(record(i)), r[static_cast<size_t>(i)].data(), kRecordSize);
     g_order = order;
+    g_rule = rule;
     g_shuffled = order != kOriginal;
     std::fill(std::begin(g_amounts), std::end(g_amounts), 1.0);
 }
@@ -306,7 +399,7 @@ std::string check_records(const Order& order) {
         if (!same(end, was, kVictory + 20, 8) || !same(end, was, kDefeat, kEventSize) || !same(end, g_disc[p], kArena, 4))
             return "the story goes on elsewhere" + at;
         const u8 leaves = end[kVictory + kAction], own = g_disc[boss.second ? kSecondRecord : b][kVictory + kAction];
-        if (leaves != kLeaveAtOnce && leaves != (own == kLeaveAtOnce ? kLeaveSecond : own)) return "no exit" + at;
+        if (b != p && leaves != (own == kLeaveAtOnce ? kLeaveSecond : own)) return "no exit" + at;
         if (boss.second && !same(now[p], g_disc[b], kVictory, kEventSize)) return "no second form" + at;
     }
     return {};
@@ -353,9 +446,9 @@ void enemy_setup(u32 unit) {
     // bar it takes at the boss's own place, the amount follows the life energy a party has here.
     g_amounts[index] = static_cast<double>(place.life) / boss.life * (1.0 + own.power / 100.0) / (1.0 + v.power / 100.0);
     log_info("story bosses: battle %d: enemy %d (unit %u) level %d -> %d, life energy %d -> %d, power %d -> %d, armor %d -> %d, "
-             "shield %d -> %d, speed %d -> %d, base damage %d -> %d, EXP %d -> %d, sub weapon attacks x %.2f",
+             "shield %d -> %d, speed %d -> %d, base damage %d -> %d, EXP %d -> %d, zenny %d, sub weapon attacks x %.2f",
              place.battle, enemy, index, own.level, v.level, own.life, v.life, own.power, v.power, own.armor, v.armor, own.shield,
-             v.shield, own.speed, v.speed, own.base, v.base, own.exp, v.exp, g_amounts[index]);
+             v.shield, own.speed, v.speed, own.base, v.base, own.exp, v.exp, v.zenny, g_amounts[index]);
 }
 
 int level(int enemy, int own) {

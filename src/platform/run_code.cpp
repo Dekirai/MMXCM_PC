@@ -736,6 +736,12 @@ void test_codes() {
             if (known) expect(decode(text_of(w.out), back) == Problem::kNone && back.options == o, "randomizer option");
             else refused(w.out, "randomizer option");
         }
+        for (const int at : {10, 12, 15, 17, 19}) {  // (options of two bits with three values)
+            w = raw(1, 0, 1, 0, 0, 0, 0);
+            w.put(3u << at, 23);
+            w.put(7, 32);
+            refused(w.out, "randomizer option's value");
+        }
         w = raw(1, 0, 1, 0, 0, 0, 0);
         w.put(1, 23);
         w.put(0, 32);
