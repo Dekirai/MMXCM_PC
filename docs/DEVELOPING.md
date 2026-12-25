@@ -58,6 +58,13 @@ archive in `third_party_source/` (LGPL), the commented `settings.ini` and the
 short `README.txt` from `scripts/package/`, and the licence texts. No game data
 is packed.
 
+## Icon
+
+`res/mmxcm.ico` goes into the executable through `res/mmxcm.rc`; SDL takes it from
+there for the windows and the taskbar. `py -3 scripts/make_icon.py` draws it
+(numpy and Pillow; `--png FILE SIZE` writes one picture). It is our own drawing:
+nothing in it may come from the game.
+
 ## Game data
 
 A played game asks for the disc image on its first start

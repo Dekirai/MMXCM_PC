@@ -1,0 +1,3 @@
+// The icon of MMXCM_PC.exe. SDL takes the first icon of the program for its windows and the taskbar.
+// Drawn by scripts/make_icon.py.
+1 ICON "mmxcm.ico"

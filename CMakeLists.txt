@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(MMXCM_PC VERSION 0.6.0 LANGUAGES C CXX)
+project(MMXCM_PC VERSION 0.6.0 LANGUAGES C CXX RC)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -157,7 +157,9 @@ file(GLOB MMXCM_PLATFORM_SOURCES CONFIGURE_DEPENDS
   ${CMAKE_SOURCE_DIR}/src/platform/sdk/*.cpp
   ${CMAKE_SOURCE_DIR}/src/platform/sound/*.cpp)
 
-add_executable(mmxcm WIN32 ${MMXCM_GAME_SOURCES} ${MMXCM_PLATFORM_SOURCES})
+# res/mmxcm.rc: the icon
+add_executable(mmxcm WIN32 ${MMXCM_GAME_SOURCES} ${MMXCM_PLATFORM_SOURCES} ${CMAKE_SOURCE_DIR}/res/mmxcm.rc)
+set_source_files_properties(${CMAKE_SOURCE_DIR}/res/mmxcm.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/res/mmxcm.ico)
 target_include_directories(mmxcm PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_definitions(mmxcm PRIVATE MMXCM_VERSION="${PROJECT_VERSION}" _CRT_SECURE_NO_WARNINGS NOMINMAX)
 option(MMXCM_WIDTH_CHECK "Report mixed-size accesses to native game memory (debug aid)" OFF)
