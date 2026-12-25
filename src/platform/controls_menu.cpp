@@ -280,12 +280,13 @@ bool begin_slots(const char* id, int count) {
 // What the last input became, under the slot just drawn while it is news.
 void draw_said(Kind kind, int index, int slot) {
     if (g_said.kind != kind || g_said.index != index || g_said.slot != slot) return;
-    // (within the page: to the right from the slot's left edge, in the right half the other way round)
+    // (within the window: to the right from the slot's left edge, in the right half the other way round)
     const ImVec2 min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
     const bool right = min.x > ImGui::GetWindowPos().x + ImGui::GetWindowSize().x * 0.5f;
     ImGui::SetNextWindowPos(ImVec2(right ? max.x : min.x, max.y + 4.0f * dpi), ImGuiCond_Always, ImVec2(right ? 1.0f : 0.0f, 0.0f));
     ImGui::BeginTooltip();
-    ImGui::PushTextWrapPos(420.0f * dpi);
+    const float room = right ? max.x : ImGui::GetMainViewport()->Size.x - min.x;
+    ImGui::PushTextWrapPos(std::min(420.0f * dpi, room - ImGui::GetStyle().WindowPadding.x));
     ImGui::TextColored(kWarnColor, "%s", g_said.text.c_str());
     ImGui::PopTextWrapPos();
     ImGui::EndTooltip();
@@ -317,20 +318,23 @@ void slot_cells(Kind kind, int index, int column) {
             }
         }
         const bool waiting = g_capture.kind == kind && g_capture.index == index && g_capture.slot == i;
+        const float avail = ImGui::GetContentRegionAvail().x;
         if (waiting) {
             const u64 now = SDL_GetTicks();
             const int left = now >= g_capture.until ? 0 : static_cast<int>((g_capture.until - now + 999) / 1000);
             char wait[64];
             const bool either = kind == Kind::Hotkey && input::kHotkeyPadSettings[0][index];
-            std::snprintf(wait, sizeof(wait), "%s (%d)",
-                          is_pad(kind) ? "Press a button" : either ? "Key or button" : "Press a key", left);
+            // (a narrow slot shows fewer words, never fewer seconds)
+            for (const char* words : {is_pad(kind) ? "Press a button " : either ? "Key or button " : "Press a key ", "Press... ", ""}) {
+                std::snprintf(wait, sizeof(wait), "%s(%d)", words, left);
+                if (ImGui::CalcTextSize(wait).x <= avail - 2.0f * style.FramePadding.x) break;
+            }
             text = wait;
         } else if (empty) {
             text = "-";
         }
         // (the wait uses the clear button's place as well)
         const float clearWidth = ImGui::GetFrameHeight();
-        const float avail = ImGui::GetContentRegionAvail().x;
         const float width = waiting ? avail : std::max(40.0f * dpi, avail - clearWidth - style.ItemInnerSpacing.x);
         int colors = 0;
         if (waiting) {
