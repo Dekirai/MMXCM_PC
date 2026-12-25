@@ -166,7 +166,7 @@ std::string Source::text() const {
     else
         std::snprintf(buf, sizeof(buf), "%s \xC2\xB7 %s Lv %d \xC2\xB7 %s (not cleared)", chapterText.c_str(), kNames[leader], leaderLevel,
                       play_time(playFrames).c_str());
-    return std::string(buf) + (locked ? " Â· run over (True Ironman)" : "");
+    return std::string(buf) + (locked ? " \xC2\xB7 run over (True Ironman)" : "");
 }
 
 fs::path card_file() { return host_save_dir() / "cardA" / "RockmanX_CM.dat"; }
