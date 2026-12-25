@@ -4,7 +4,8 @@
 // (overlay::capture_event), and the menu's controller navigation stays off until no controller
 // button is held any more, so the captured press does not also act in the menu. A mouse click, the
 // timeout, or an input of the other kind (a key while a controller input is wanted and the other
-// way round) cancels the wait. Every change applies at once; the keys are saved when the menu closes.
+// way round) cancels the wait, but a controller button goes from a hotkey's key slot into its controller
+// slot; a line under the slot says so. Every change applies at once; the keys are saved when the menu closes.
 #include "common/log.h"
 #include "platform/host.h"
 #include "platform/input.h"
@@ -30,32 +31,42 @@ namespace {
 using namespace menu_ui;
 using input::PadSource;
 
-constexpr u64 kCaptureMs = 5000;
+constexpr u64 kCaptureMs = 5000, kSayMs = 6000;
 
-// What a row of binding slots belongs to (GbaPad: the GBA radar's controller layer).
-enum class Kind { None, Key, Pad, Hotkey, GbaPad };
+// What a row of binding slots belongs to (GbaPad: the GBA radar's controller layer; HotkeyPad: the controller slot
+// at the end of a hotkey's row).
+enum class Kind { None, Key, Pad, Hotkey, GbaPad, HotkeyPad };
 
 struct Capture {
     Kind kind = Kind::None;
     int index = 0;     // Control or Hotkey
     int slot = 0;
-    u64 until = 0;     // SDL_GetTicks
-    u32 heldAxes = 0;  // axes already pushed when the wait began: they bind only after coming back
+    u64 began = 0, until = 0;  // SDL_GetTicks
+    u32 heldButtons = 0, heldAxes = 0;  // held since the wait began (bits): they bind only after a release
 };
 Capture g_capture;
+// What became of the last input, under the slot it was meant for.
+struct Said {
+    std::string text;
+    Kind kind = Kind::None;
+    int index = 0, slot = 0;
+    u64 until = 0;
+};
+Said g_said;
 bool g_navOff = false;  // the menu's controller navigation is off (during a wait and until released)
 int g_selectPage = -1;
 int g_page = 0;  // the page shown: 0 Keyboard, 1 Gamepad, 2 Hotkeys
-// The controller bindings shown and rebound on the Gamepad page (standard or GameCube); when the
-// menu opens, the profile of the device used last.
+// The controller bindings shown and rebound on the Gamepad and Hotkeys pages (standard or GameCube);
+// when the menu opens, the profile of the device used last.
 input::Profile g_profile = input::kProfileStandard;
 
 int slot_count(Kind kind) {
     if (kind == Kind::Key) return input::kKeySlots;
+    if (kind == Kind::HotkeyPad) return 1;
     return kind == Kind::Pad || kind == Kind::GbaPad ? input::kPadSlots : input::kHotkeySlots;
 }
 
-bool is_pad(Kind kind) { return kind == Kind::Pad || kind == Kind::GbaPad; }
+bool is_pad(Kind kind) { return kind == Kind::Pad || kind == Kind::GbaPad || kind == Kind::HotkeyPad; }
 
 const char* setting_of(Kind kind, int index) {
     switch (kind) {
@@ -63,6 +74,7 @@ const char* setting_of(Kind kind, int index) {
     case Kind::Pad: return input::kPadSettings[g_profile][index];
     case Kind::Hotkey: return input::kHotkeySettings[index];
     case Kind::GbaPad: return input::kGbaPadSettings[g_profile][index];
+    case Kind::HotkeyPad: return input::kHotkeyPadSettings[g_profile][index];
     default: return "";
     }
 }
@@ -76,29 +88,53 @@ input::PadBindings& profile_bindings() { return host_config().controls.profiles[
 
 PadSource* sources_of(int index) { return profile_bindings().pad[index].data(); }
 PadSource* sources_of(Kind kind, int index) {
+    if (kind == Kind::HotkeyPad) return &profile_bindings().hotkeys[index];
     return kind == Kind::GbaPad ? profile_bindings().gba[index].data() : sources_of(index);
 }
 
-u32 pushed_axes() {
-    u32 bits = 0;
+// The inputs held since the wait began (one of them chose the slot): those that no controller holds any more bind
+// again. With more than one controller every input counts as held for the first kEchoMs, because one that SDL sees
+// twice reports the press that chose the slot a second time.
+void update_held() {
+    u32 buttons = 0, axes = 0;
+    int pads = 0;
     for (int i = 0; i < 4; ++i)
-        if (SDL_Gamepad* p = input::pad(i))
+        if (SDL_Gamepad* p = input::pad(i)) {
+            ++pads;
+            for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b)
+                if (SDL_GetGamepadButton(p, static_cast<SDL_GamepadButton>(b))) buttons |= 1u << b;
             for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a)
                 if (std::abs(SDL_GetGamepadAxis(p, static_cast<SDL_GamepadAxis>(a))) >= input::kCaptureThreshold)
-                    bits |= 1u << a;
-    return bits;
+                    axes |= 1u << a;
+        }
+    if (pads > 1 && SDL_GetTicks() - g_capture.began < input::kEchoMs) return;
+    g_capture.heldButtons &= buttons;
+    g_capture.heldAxes &= axes;
+}
+
+// The menu's controller navigation stops until before_frame finds nothing held.
+void navigation_off() {
+    if (g_navOff) return;
+    ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0);
+    g_navOff = true;
 }
 
 void begin_capture(Kind kind, int index, int slot) {
-    g_capture = {kind, index, slot, SDL_GetTicks() + kCaptureMs, pushed_axes()};
-    if (!g_navOff) {
-        // no controller navigation while waiting: the pressed button must not also act in the menu
-        ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0);
-        g_navOff = true;
-    }
+    const u64 now = SDL_GetTicks();
+    g_capture = {kind, index, slot, now, now + kCaptureMs, ~0u, ~0u};
+    update_held();
+    g_said.kind = Kind::None;
+    navigation_off();  // (the pressed button must not also act in the menu)
 }
 
 void end_capture() { g_capture.kind = Kind::None; }
+
+// The wait ends, and a line under the slot that waited says why.
+void end_capture(const std::string& text) {
+    g_said = {text, g_capture.kind, g_capture.index, g_capture.slot, SDL_GetTicks() + kSayMs};
+    log_info("settings menu: %s", text.c_str());
+    end_capture();
+}
 
 // Filled slots first, empty ones after them.
 template <typename T>
@@ -134,15 +170,38 @@ void bind_key(u16 scancode) {
 }
 
 void bind_pad(PadSource source) {
-    put(sources_of(g_capture.kind, g_capture.index), input::kPadSlots, g_capture.slot, source);
+    put(sources_of(g_capture.kind, g_capture.index), slot_count(g_capture.kind), g_capture.slot, source);
     changed(g_capture.kind, g_capture.index);
     end_capture();
+}
+
+// A controller input while a key is wanted. A hotkey has a slot for it: there it goes, for the kind of the
+// controller it came from.
+void bind_pad_instead(PadSource source, SDL_JoystickID id) {
+    if (g_capture.kind != Kind::Hotkey) {
+        end_capture("That was a controller button: this page takes keys. Buttons are set on the Gamepad page.");
+        return;
+    }
+    if (!input::kHotkeyPadSettings[0][g_capture.index]) {
+        end_capture(std::string(input::hotkey_name(g_capture.index)) +
+                    " takes keys only. With a controller: Display mode on the Graphics tab.");
+        return;
+    }
+    const input::Family family = input::family_of_id(id);
+    g_profile = input::profile_of(family);
+    if (g_profile == input::kProfileStandard) source = input::physical_source(source, family);
+    g_capture.kind = Kind::HotkeyPad;
+    g_capture.slot = 0;
+    const int index = g_capture.index;
+    bind_pad(source);
+    g_said = {input::source_label(source, g_profile) + " is now the controller button. The keys stay.", Kind::HotkeyPad,
+              index, 0, SDL_GetTicks() + kSayMs};
 }
 
 void clear_slot(Kind kind, int index, int slot) {
     if (is_pad(kind)) {
         sources_of(kind, index)[slot] = {};
-        compact(sources_of(kind, index), input::kPadSlots);
+        compact(sources_of(kind, index), slot_count(kind));
     } else {
         keys_of(kind, index)[slot] = 0;
         compact(keys_of(kind, index), slot_count(kind));
@@ -181,15 +240,19 @@ bool stick_uses(int stick, PadSource s) {
     }
 }
 
-// What else a controller input is bound to (in the profile shown): GameCube inputs and the sticks.
-std::string pad_users(PadSource s, int index) {
+// What else a controller input is bound to (in the profile shown): GameCube inputs, the sticks and hotkeys;
+// a hotkey's input also as the GBA radar's layer button (the layer's own row says it there).
+std::string pad_users(PadSource s, Kind kind, int index) {
     const input::PadBindings& b = profile_bindings();
     std::string users;
     for (int c = 0; c < input::kPadControlCount; ++c)
-        if (c != index && std::find(b.pad[c].begin(), b.pad[c].end(), s) != b.pad[c].end())
+        if (!(kind == Kind::Pad && c == index) && std::find(b.pad[c].begin(), b.pad[c].end(), s) != b.pad[c].end())
             add_name(users, input::control_name(c));
     if (stick_uses(b.stick, s)) add_name(users, "Control stick");
     if (stick_uses(b.cstick, s)) add_name(users, "C stick");
+    for (int h = 0; h < input::kHotkeyCount; ++h)
+        if (!(kind == Kind::HotkeyPad && h == index) && b.hotkeys[h] == s) add_name(users, input::hotkey_name(h));
+    if (kind == Kind::HotkeyPad && b.gba[input::kGbaLayer][0] == s) add_name(users, "GBA layer");
     return users;
 }
 
@@ -214,18 +277,27 @@ bool begin_slots(const char* id, int count) {
     return true;
 }
 
-// One row: the label, then a button per slot (click: wait for the input) with a clear button beside
-// a filled slot. An input that is bound to something else as well is shown in the warning color.
-void slot_row(const char* label, const char* tooltip, Kind kind, int index) {
-    ImGui::TableNextRow();
-    ImGui::TableSetColumnIndex(0);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    tip(tooltip);
+// What the last input became, under the slot just drawn while it is news.
+void draw_said(Kind kind, int index, int slot) {
+    if (g_said.kind != kind || g_said.index != index || g_said.slot != slot) return;
+    // (within the page: to the right from the slot's left edge, in the right half the other way round)
+    const ImVec2 min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
+    const bool right = min.x > ImGui::GetWindowPos().x + ImGui::GetWindowSize().x * 0.5f;
+    ImGui::SetNextWindowPos(ImVec2(right ? max.x : min.x, max.y + 4.0f * dpi), ImGuiCond_Always, ImVec2(right ? 1.0f : 0.0f, 0.0f));
+    ImGui::BeginTooltip();
+    ImGui::PushTextWrapPos(420.0f * dpi);
+    ImGui::TextColored(kWarnColor, "%s", g_said.text.c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+}
+
+// The slots of a row from the table's column `column` on: a button per slot (click: wait for the input) with a
+// clear button beside a filled slot. An input that is bound to something else as well is shown in the warning color.
+void slot_cells(Kind kind, int index, int column) {
     ImGui::PushID(setting_of(kind, index));
     const ImGuiStyle& style = ImGui::GetStyle();
     for (int i = 0; i < slot_count(kind); ++i) {
-        ImGui::TableSetColumnIndex(1 + i);
+        ImGui::TableSetColumnIndex(column + i);
         ImGui::PushID(i);
         std::string text, users;
         bool empty = true;
@@ -234,7 +306,7 @@ void slot_row(const char* label, const char* tooltip, Kind kind, int index) {
             empty = s.kind == PadSource::kNone;
             if (!empty) {
                 text = input::source_label(s, g_profile);
-                users = kind == Kind::GbaPad ? gba_pad_users(s, index) : pad_users(s, index);
+                users = kind == Kind::GbaPad ? gba_pad_users(s, index) : pad_users(s, kind, index);
             }
         } else {
             const u16 sc = keys_of(kind, index)[i];
@@ -249,7 +321,9 @@ void slot_row(const char* label, const char* tooltip, Kind kind, int index) {
             const u64 now = SDL_GetTicks();
             const int left = now >= g_capture.until ? 0 : static_cast<int>((g_capture.until - now + 999) / 1000);
             char wait[64];
-            std::snprintf(wait, sizeof(wait), "%s (%d)", is_pad(kind) ? "Press a button" : "Press a key", left);
+            const bool either = kind == Kind::Hotkey && input::kHotkeyPadSettings[0][index];
+            std::snprintf(wait, sizeof(wait), "%s (%d)",
+                          is_pad(kind) ? "Press a button" : either ? "Key or button" : "Press a key", left);
             text = wait;
         } else if (empty) {
             text = "-";
@@ -271,7 +345,10 @@ void slot_row(const char* label, const char* tooltip, Kind kind, int index) {
         }
         if (ImGui::Button((text + "###slot").c_str(), ImVec2(width, 0.0f)) && !waiting) begin_capture(kind, index, i);
         ImGui::PopStyleColor(colors);
-        if (waiting)
+        draw_said(kind, index, i);
+        if (g_said.kind != Kind::None)
+            ;  // (that line instead of the tooltips)
+        else if (waiting)
             ImGui::SetItemTooltip("A click cancels.");
         else if (!users.empty())
             ImGui::SetItemTooltip("Also bound to: %s", users.c_str());
@@ -282,11 +359,25 @@ void slot_row(const char* label, const char* tooltip, Kind kind, int index) {
         if (!empty && !waiting) {
             ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
             if (ImGui::Button("x", ImVec2(clearWidth, 0.0f))) clear_slot(kind, index, i);
-            ImGui::SetItemTooltip("Clear");
+            if (g_said.kind == Kind::None) ImGui::SetItemTooltip("Clear");
         }
         ImGui::PopID();
     }
     ImGui::PopID();
+}
+
+void row_label(const char* label, const char* tooltip) {
+    ImGui::TableNextRow();
+    ImGui::TableSetColumnIndex(0);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(label);
+    tip(tooltip);
+}
+
+// One row: the label and its slots.
+void slot_row(const char* label, const char* tooltip, Kind kind, int index) {
+    row_label(label, tooltip);
+    slot_cells(kind, index, 1);
 }
 
 void note(const char* text) {
@@ -327,6 +418,9 @@ void reset_gamepad() {
 
 void reset_hotkeys() {
     reset_keys(input::kHotkeySettings, input::kHotkeyCount);
+    for (const auto& keys : input::kHotkeyPadSettings)
+        for (const char* key : keys)
+            if (key) settings::reset(key);
     settings::reset("photo_move_speed");
     settings::reset("photo_look_speed");
 }
@@ -421,7 +515,8 @@ void draw_gba_layer() {
             ImGui::EndCombo();
         }
         tip(layerTip);
-        const std::string users = layer.kind == PadSource::kNone ? std::string() : pad_users(layer, -1);
+        const std::string users =
+            layer.kind == PadSource::kNone ? std::string() : pad_users(layer, Kind::GbaPad, kGbaLayer);
         if (!users.empty()) warning_row(("The layer button is also bound to: " + users + ".").c_str());
         ImGui::EndTable();
     }
@@ -555,6 +650,23 @@ void draw_detected() {
     ImGui::PopTextWrapPos();
 }
 
+// Which kind of controllers the page shows and changes the bindings of (rows of an options table).
+void profile_rows(const char* label, const char* tooltip) {
+    using namespace input;
+    row(label, tooltip);
+    static const char* const profiles[] = {"Standard controllers", "GameCube controllers"};
+    int profile = g_profile;
+    if (combo("##profile", profile, profiles, kProfileCount, tooltip)) {
+        end_capture();
+        g_profile = static_cast<Profile>(profile);
+    }
+    if (active_profile() == g_profile && active_family() != Family::kKeyboard) {
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(1);
+        ImGui::TextDisabled("In use: %s", family_name(active_family()));
+    }
+}
+
 void draw_gamepad() {
     using namespace input;
     Bindings& b = host_config().controls;
@@ -642,23 +754,11 @@ void draw_gamepad() {
     ImGui::SeparatorText("Bindings");
     PadBindings& pb = profile_bindings();
     if (begin_options("##pad_profile")) {
-        const char* profileTip = "GameCube controllers (adapter, Mayflash, Switch 2 GameCube controller) have "
-                                 "bindings of their own, 1:1 as labelled; every other controller (Xbox, PlayStation, "
-                                 "Switch Pro, Switch 2 Pro, Wii U Pro and others) uses the standard ones. This page "
-                                 "shows and changes the bindings chosen here.";
-        row("Bindings for", profileTip);
-        static const char* const profiles[] = {"Standard controllers",
-                                               "GameCube controllers"};
-        int profile = g_profile;
-        if (combo("##profile", profile, profiles, kProfileCount, profileTip)) {
-            end_capture();
-            g_profile = static_cast<Profile>(profile);
-        }
-        if (active_profile() == g_profile && active_family() != Family::kKeyboard) {
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(1);
-            ImGui::TextDisabled("In use: %s", family_name(active_family()));
-        }
+        profile_rows("Bindings for",
+                     "GameCube controllers (adapter, Mayflash, Switch 2 GameCube controller) have "
+                     "bindings of their own, 1:1 as labelled; every other controller (Xbox, PlayStation, "
+                     "Switch Pro, Switch 2 Pro, Wii U Pro and others) uses the standard ones. This page "
+                     "shows and changes the bindings chosen here.");
 
         const char* layoutTip = g_profile == kProfileGameCube
                                     ? "Which face buttons are A, B, X and Y on a GameCube controller. As labelled: "
@@ -711,14 +811,38 @@ void draw_gamepad() {
 
 // ---- Hotkeys
 
+// What the two stick clicks together do: photo mode, or nothing while one of them has a use of its own.
+std::string stick_clicks_text() {
+    for (const u8 button : {SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK}) {
+        const PadSource s{PadSource::kButton, button};
+        std::string users = pad_users(s, Kind::None, -1);
+        if (const std::string gba = gba_pad_users(s, -1); !gba.empty()) add_name(users, gba.c_str());
+        if (users.empty()) continue;
+        const bool photo = profile_bindings().hotkeys[input::kHotkeyPhoto].kind != PadSource::kNone;
+        return "Both stick clicks together do not open photo mode now, because " + input::source_label(s, g_profile) +
+               " is used for: " + users + "." + (photo ? "" : " Photo mode can have a button of its own above.");
+    }
+    return "Both stick clicks together open photo mode too, as long as neither is used for anything else.";
+}
+
 void draw_hotkeys() {
     using namespace input;
-    note("Click a slot, then press the key. Up to two keys per hotkey.");
+    note("Click a slot, then press the key or the controller button (within 5 seconds; a click cancels). An orange one "
+         "does something else as well.");
+    if (begin_options("##hotkey_profile")) {
+        profile_rows("Controller buttons for",
+                     "GameCube controllers have buttons of their own here, as on the Gamepad page; every other controller "
+                     "uses the standard ones. The last column shows and changes those of the kind chosen here.");
+        ImGui::EndTable();
+    }
     static const RowDef hotkeys[] = {
         {kHotkeyFastForward, "Fast-forward",
-         "The game runs faster while the key is held, or until it is pressed again (mode and speed: Gameplay tab)."},
+         "The game runs faster while the key or button is held, or until it is pressed again (mode and speed: Gameplay "
+         "tab)."},
         {kHotkeyScreenshot, "Screenshot", "Saves the game picture as a PNG file in the screenshot folder (Gameplay tab)."},
-        {kHotkeyFullscreen, "Fullscreen", "Switches between the window and fullscreen (for this session)."},
+        {kHotkeyFullscreen, "Fullscreen",
+         "Switches between the window and fullscreen (for this session). Keys only: with a controller, use Display mode "
+         "on the Graphics tab."},
         {kHotkeyPause, "Pause", "Pauses the game; pressing it again continues."},
         {kHotkeyQuickSave, "Quick save",
          "Saves the game into the quick save slot while Mega Man X walks in the field (not in the memory card's "
@@ -727,9 +851,36 @@ void draw_hotkeys() {
          "Loads the quick save: on the title screen at once, in the field after a confirmation."},
         {kHotkeyPhoto, "Photo mode",
          "Pauses the game and shows it from a free camera, without the HUD; pressing it again (or Esc) continues. "
-         "On a controller: both stick clicks together, while neither is bound."},
+         "On a controller also both stick clicks together, while neither is bound to anything; B continues. A button "
+         "that photo mode uses itself, such as the left shoulder, only opens it."},
     };
-    slot_section("Hotkeys", "##hotkeys", Kind::Hotkey, hotkeys, static_cast<int>(std::size(hotkeys)));
+    ImGui::SeparatorText("Hotkeys");
+    if (ImGui::BeginTable("##hotkeys", 2 + kHotkeySlots, ImGuiTableFlags_SizingStretchSame)) {
+        ImGui::TableSetupColumn(nullptr, ImGuiTableColumnFlags_WidthFixed, 118.0f * dpi);
+        for (int i = 0; i < kHotkeySlots; ++i) ImGui::TableSetupColumn(nullptr, ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        ImGui::TableSetupColumn(nullptr, ImGuiTableColumnFlags_WidthStretch, 1.75f);
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(1);
+        ImGui::TextDisabled("Key");
+        ImGui::TableSetColumnIndex(2);
+        ImGui::TextDisabled("Second key");
+        ImGui::TableSetColumnIndex(1 + kHotkeySlots);
+        ImGui::TextDisabled("Controller");
+        for (const RowDef& r : hotkeys) {
+            row_label(r.label, r.tooltip);
+            slot_cells(Kind::Hotkey, r.control, 1);
+            if (kHotkeyPadSettings[g_profile][r.control]) slot_cells(Kind::HotkeyPad, r.control, 1 + kHotkeySlots);
+        }
+        ImGui::EndTable();
+    }
+    if (g_profile == kProfileGameCube)
+        note("The game uses every button of a GameCube controller, and there are no stick clicks. But the control stick "
+             "does everything the D-pad does: a D-pad direction that you clear on the Gamepad page is free for a "
+             "hotkey. The Switch 2 GameCube controller has ZL, C and Capture as well.");
+    else
+        note(("The game does not use the stick clicks (L3 and R3) or the left shoulder button unless you bind them. " +
+              stick_clicks_text())
+                 .c_str());
     ImGui::SeparatorText("Photo mode");
     if (menu_ui::begin_options("##photo_mode")) {
         HostConfig& c = host_config();
@@ -754,7 +905,7 @@ void draw_hotkeys() {
     menu_scroll::buttons_line();
     ImGui::Spacing();
     if (ImGui::Button("Reset hotkeys")) reset_hotkeys();
-    ImGui::SetItemTooltip("Tab, F12, F11, Pause, F5, F9 and F10; photo mode speeds 100 %%.");
+    ImGui::SetItemTooltip("Tab, F12, F11, Pause, F5, F9 and F10, no controller buttons; photo mode speeds 100 %%.");
 }
 
 }  // namespace
@@ -791,12 +942,13 @@ void reset_page() {
 
 void opened() {
     g_profile = input::active_profile();
-    // the button or chord that opened the menu (Back, Z + Start) is still held: no controller
-    // navigation until it is released (Z would switch the tab)
-    if (!g_navOff && input::any_pad_input()) {
-        ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0);
-        g_navOff = true;
-    }
+    g_said.kind = Kind::None;
+    // (the button or chord that opened the menu, Back or Z + Start, is still held: Z would switch the tab)
+    wait_for_release();
+}
+
+void wait_for_release() {
+    if (input::any_pad_input()) navigation_off();
 }
 
 void closed() {
@@ -809,6 +961,8 @@ void closed() {
 
 void before_frame() {
     if (g_capture.kind != Kind::None && SDL_GetTicks() >= g_capture.until) end_capture();
+    if (g_capture.kind != Kind::None) update_held();
+    if (SDL_GetTicks() >= g_said.until) g_said.kind = Kind::None;
     // controller navigation comes back once nothing is held (else the binding's press would act)
     if (g_navOff && g_capture.kind == Kind::None && !input::any_pad_input()) {
         ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_AutoAll, nullptr, 0);
@@ -822,7 +976,8 @@ bool capture_event(const SDL_Event& ev) {
     case SDL_EVENT_KEY_DOWN: {
         if (ev.key.repeat) return true;  // held since before the wait (the key that started it)
         if (is_pad(g_capture.kind)) {
-            end_capture();
+            if (ev.key.scancode == SDL_SCANCODE_ESCAPE) end_capture();
+            else end_capture("That was a key: this slot takes a controller button.");
             return true;
         }
         const u16 sc = static_cast<u16>(ev.key.scancode);
@@ -830,9 +985,14 @@ bool capture_event(const SDL_Event& ev) {
         return true;
     }
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
+        if (g_capture.heldButtons & (1u << ev.gbutton.button)) return true;
         if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE) return true;  // Steam and the Game Bar use it
+        if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK) {
+            end_capture("The Back button opens and closes this menu: it cannot be bound.");
+            return true;
+        }
         if (!is_pad(g_capture.kind)) {
-            end_capture();
+            bind_pad_instead({PadSource::kButton, ev.gbutton.button}, ev.gbutton.which);
             return true;
         }
         // (nintendo_buttons=label: the button labelled A of a Nintendo controller binds as "a")
@@ -843,16 +1003,15 @@ bool capture_event(const SDL_Event& ev) {
         return true;
     }
     case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
-        if (!is_pad(g_capture.kind)) return true;
         const int axis = ev.gaxis.axis, value = ev.gaxis.value;
-        const u32 bit = 1u << axis;
-        if (g_capture.heldAxes & bit) {
-            if (std::abs(value) < input::kCaptureThreshold) g_capture.heldAxes &= ~bit;
-            return true;
-        }
+        if (g_capture.heldAxes & (1u << axis)) return true;
         const bool trigger = axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
-        if (value >= input::kCaptureThreshold) bind_pad({PadSource::kAxisPlus, static_cast<u8>(axis)});
-        else if (!trigger && value <= -input::kCaptureThreshold) bind_pad({PadSource::kAxisMinus, static_cast<u8>(axis)});
+        PadSource source;
+        if (value >= input::kCaptureThreshold) source = {PadSource::kAxisPlus, static_cast<u8>(axis)};
+        else if (!trigger && value <= -input::kCaptureThreshold) source = {PadSource::kAxisMinus, static_cast<u8>(axis)};
+        else return true;
+        if (is_pad(g_capture.kind)) bind_pad(source);
+        else bind_pad_instead(source, ev.gaxis.which);
         return true;
     }
     case SDL_EVENT_MOUSE_BUTTON_DOWN: end_capture(); return true;

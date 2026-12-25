@@ -116,7 +116,8 @@ std::string format_position(int v) { return v == kNoWindowPos ? std::string() : 
     }, \
     [](const HostConfig& c) { return std::to_string(c.field); }
 
-// Controls (input.h): key_* (keys of a GameCube input), pad_* (controller inputs), hotkey_*.
+// Controls (input.h): key_* (keys of a GameCube input), pad_* (controller inputs), hotkey_* (keys) and
+// pad_hotkey_*, pad_gc_hotkey_* (one controller input).
 template <int C>
 bool parse_key_list(HostConfig& c, const std::string& v) {
     return input::parse_keys(v, c.controls.keys[C].data(), input::kKeySlots);
@@ -140,6 +141,14 @@ bool parse_hotkey_list(HostConfig& c, const std::string& v) {
 template <int H>
 std::string format_hotkey_list(const HostConfig& c) {
     return input::format_keys(c.controls.hotkeys[H].data(), input::kHotkeySlots);
+}
+template <int P, int H>
+bool parse_hotkey_pad(HostConfig& c, const std::string& v) {
+    return input::parse_pad(v, &c.controls.profiles[P].hotkeys[H], 1);
+}
+template <int P, int H>
+std::string format_hotkey_pad(const HostConfig& c) {
+    return input::format_pad(&c.controls.profiles[P].hotkeys[H], 1);
 }
 // The GBA radar's controller layer (input.h GbaPadControl): the layer button (also Back) and the
 // inputs that press the GBA's buttons while it is held.
@@ -193,6 +202,9 @@ const char* const kPromptNames[] = {"automatic", "gamecube", "xbox", "playstatio
 #define HOTKEY(hotkey, keys, comment) \
     {{input::kHotkeySettings[input::hotkey], keys, comment, Apply::Live, true}, parse_hotkey_list<input::hotkey>, \
      format_hotkey_list<input::hotkey>}
+#define PADHOTKEY(profile, hotkey, comment) \
+    {{input::kHotkeyPadSettings[input::profile][input::hotkey], "", comment, Apply::Live, true}, \
+     parse_hotkey_pad<input::profile, input::hotkey>, format_hotkey_pad<input::profile, input::hotkey>}
 
 const Entry kEntries[] = {
     {{"path", "", "", Apply::Restart, false},
@@ -575,6 +587,23 @@ const Entry kEntries[] = {
     HOTKEY(kHotkeyQuickSave, "F5", "Hotkey: quick save (while walking in the field)."),
     HOTKEY(kHotkeyQuickLoad, "F9", "Hotkey: quick load (on the title screen, or in the field after a confirmation)."),
     HOTKEY(kHotkeyPhoto, "F10", "Hotkey: photo mode on and off (the game pauses; a free camera, the HUD hidden)."),
+    PADHOTKEY(kProfileStandard, kHotkeyFastForward,
+              "Controller, hotkey: fast-forward (one input, e.g. leftstick or rightstick, the stick clicks; empty: "
+              "none; an input that a pad_ line above has too does both)."),
+    PADHOTKEY(kProfileStandard, kHotkeyScreenshot, "Controller, hotkey: screenshot."),
+    PADHOTKEY(kProfileStandard, kHotkeyPause, "Controller, hotkey: pause and continue the game."),
+    PADHOTKEY(kProfileStandard, kHotkeyQuickSave, "Controller, hotkey: quick save."),
+    PADHOTKEY(kProfileStandard, kHotkeyQuickLoad, "Controller, hotkey: quick load (asks first in the field)."),
+    PADHOTKEY(kProfileStandard, kHotkeyPhoto,
+              "Controller, hotkey: photo mode (both stick clicks together open it too while neither is bound)."),
+    PADHOTKEY(kProfileGameCube, kHotkeyFastForward,
+              "GameCube controllers, hotkey: fast-forward (no stick clicks there; e.g. dpup, with pad_gc_dpad_up "
+              "empty)."),
+    PADHOTKEY(kProfileGameCube, kHotkeyScreenshot, "GameCube controllers, hotkey: screenshot."),
+    PADHOTKEY(kProfileGameCube, kHotkeyPause, "GameCube controllers, hotkey: pause and continue the game."),
+    PADHOTKEY(kProfileGameCube, kHotkeyQuickSave, "GameCube controllers, hotkey: quick save."),
+    PADHOTKEY(kProfileGameCube, kHotkeyQuickLoad, "GameCube controllers, hotkey: quick load."),
+    PADHOTKEY(kProfileGameCube, kHotkeyPhoto, "GameCube controllers, hotkey: photo mode."),
     {{"photo_move_speed", "100", "Photo mode: how fast the camera moves, percent (25 to 400).", Apply::Live, true},
      RANGE_KEY(photoMoveSpeed, 25, 400)},
     {{"photo_look_speed", "100", "Photo mode: how fast the camera turns, percent (25 to 400).", Apply::Live, true},

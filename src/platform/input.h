@@ -1,8 +1,9 @@
 // Controls: the keyboard and controller bindings of the GameCube controller (settings.ini key_*,
-// pad_*, pad_gc_*, hotkey_*), the controller slots and families, the device used last (it drives
-// player 1 and names the button prompts), the scripted input of automated runs, the inputs masked
-// after the settings menu closed, and host_read_pad / host_rumble (host.h). The default bindings
-// are the original fixed mapping, so host_read_pad returns the same PADStatus with them.
+// pad_*, pad_gc_*) and of the hotkeys (hotkey_*, pad_hotkey_*, pad_gc_hotkey_*), the controller
+// slots and families, the device used last (it drives player 1 and names the button prompts), the
+// scripted input of automated runs, the inputs masked after the settings menu closed, and
+// host_read_pad / host_rumble (host.h). The default bindings are the original fixed mapping, so
+// host_read_pad returns the same PADStatus with them.
 #pragma once
 
 #include "common/types.h"
@@ -94,6 +95,7 @@ struct PadBindings {
     int stick = kLeftStick;
     int cstick = kRightStick;
     std::array<std::array<PadSource, kPadSlots>, kGbaPadCount> gba{};  // the GBA layer (only slot 0 of the layer)
+    std::array<PadSource, kHotkeyCount> hotkeys{};  // one input per hotkey (none by default)
 };
 
 // button_prompts: which button images the game shows (the glyph code).
@@ -148,6 +150,13 @@ inline constexpr const char* kHotkeySettings[kHotkeyCount] = {"hotkey_fast_forwa
                                                               "hotkey_fullscreen", "hotkey_pause",
                                                               "hotkey_quick_save", "hotkey_quick_load",
                                                               "hotkey_photo_mode"};
+// The hotkeys' controller inputs. None for fullscreen (nullptr): a controller reaches it in the menu
+// (Graphics), and an accidental press would switch the display in the middle of the game.
+inline constexpr const char* kHotkeyPadSettings[kProfileCount][kHotkeyCount] = {
+    {"pad_hotkey_fast_forward", "pad_hotkey_screenshot", nullptr, "pad_hotkey_pause", "pad_hotkey_quick_save",
+     "pad_hotkey_quick_load", "pad_hotkey_photo_mode"},
+    {"pad_gc_hotkey_fast_forward", "pad_gc_hotkey_screenshot", nullptr, "pad_gc_hotkey_pause",
+     "pad_gc_hotkey_quick_save", "pad_gc_hotkey_quick_load", "pad_gc_hotkey_photo_mode"}};
 // The other keys of the Gamepad page (shared by both profiles).
 inline constexpr const char* kPadOtherSettings[] = {"pad_deadzone",       "rumble",           "rumble_strength",
                                                     "pad_device",         "nintendo_buttons", "button_prompts",
@@ -205,6 +214,8 @@ void use_device();
 // A controller button is held, or a stick or trigger is past the capture threshold.
 bool any_pad_input();
 constexpr int kCaptureThreshold = 19661;  // 60 % of the axis range: a stick or trigger binds past it
+// A controller that SDL sees twice (DS4Windows, BetterJoy...) reports an input a second time within this time.
+constexpr u64 kEchoMs = 150;
 
 // ---- the device used last
 // Every event goes here first (host.cpp): a key press (not a repeat), a controller button, a
@@ -265,6 +276,18 @@ bool gba_layer_used();
 bool is_hotkey(int hotkey, u16 scancode);
 // Another key of `hotkey` than `except` is held.
 bool hotkey_held(int hotkey, u16 except);
+// The hotkeys (bits, 1 << Hotkey) that a controller button going down or a trigger or stick pushed past
+// kCaptureThreshold presses. Every event of these goes through here once, after note_event, also those that no
+// hotkey may act on (the settings menu is open): the triggers and sticks are followed here. Only player 1's
+// controller presses hotkeys; one controller that SDL sees twice presses each once. Nothing for the GBA
+// layer's inputs while its button is held, nor for Z and Start of a GameCube controller together (the menu chord).
+u32 pad_hotkeys(const SDL_Event& ev);
+// `hotkey`, one of those pad_hotkeys just returned, is held from now on, until its input is released, its
+// controller is gone or it is bound to something else (read from the controller's state: no release is missed).
+void hold_pad_hotkey(int hotkey);
+bool pad_hotkey_held(int hotkey);
+// The last hold of `hotkey` ended since the last call.
+bool pad_hotkey_let_go(int hotkey);
 
 // ---- rumble
 // While the game is paused (settings menu) the motors stop; they come back as the game left them.
@@ -280,7 +303,8 @@ void load_script(const std::string& path);
 // --test-pad-input FILE presses its inputs: "<frame> <input>[+...]
 // <duration>" with SDL names (a, b, x, y = south, east, west, north; start, rightshoulder, misc3,
 // dpup...; lefttrigger / righttrigger fully pulled; leftx=-32768 style axis values; the frame P12 is
-// the run's 12th paused one). Called once per frame before the events, like the --input script.
+// the run's 12th paused one), and besides key:NAME (a key of the keyboard held), unplug (the controllers are
+// gone) and unfocus (the window is not in front). Called once per frame before the events, like the --input script.
 void test_pad_frame(u32 frame);
 
 }  // namespace input

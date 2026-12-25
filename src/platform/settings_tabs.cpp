@@ -18,6 +18,7 @@
 #include "platform/menu_ui.h"
 #include "platform/music_pack.h"
 #include "platform/overlay.h"
+#include "platform/photo_mode.h"
 #include "platform/quicksave.h"
 #include "platform/settings.h"
 #include "platform/texture_pack.h"
@@ -56,7 +57,8 @@ void checkbox(const char* label, const char* id, bool& value, const char* key, c
     tip(tooltip);
 }
 
-// The keys of a hotkey as the player's keyboard names them ("F12", "Tab / Q"), or "not set".
+// The keys of a hotkey as the player's keyboard names them, and its button on the controller in use ("F12",
+// "Tab / Q / R3 (right stick click)"), or "not set".
 std::string hotkey_text(int hotkey) {
     std::string text;
     for (u16 k : host_config().controls.hotkeys[hotkey]) {
@@ -64,6 +66,9 @@ std::string hotkey_text(int hotkey) {
         if (!text.empty()) text += " / ";
         text += input::key_label(k);
     }
+    const input::Profile profile = input::active_profile();
+    const input::PadSource button = host_config().controls.profiles[profile].hotkeys[hotkey];
+    if (button.kind != input::PadSource::kNone) text += (text.empty() ? "" : " / ") + input::source_label(button, profile);
     return text.empty() ? "not set" : text;
 }
 
@@ -242,7 +247,7 @@ void draw_controls_overview() {
 
     if (!ImGui::BeginTable("hotkeys", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) return;
     ImGui::TableSetupColumn("Hotkey", ImGuiTableColumnFlags_WidthFixed, 150.0f * dpi);
-    ImGui::TableSetupColumn("Keys", ImGuiTableColumnFlags_WidthStretch);
+    ImGui::TableSetupColumn("Keys / controller", ImGuiTableColumnFlags_WidthStretch);
     ImGui::TableHeadersRow();
     auto hotkey_row = [](const char* name, const std::string& keys) {
         ImGui::TableNextRow();
@@ -259,7 +264,8 @@ void draw_controls_overview() {
     hotkey_row("Pause", hotkey_text(kHotkeyPause));
     hotkey_row("Quick save", hotkey_text(kHotkeyQuickSave));
     hotkey_row("Quick load", hotkey_text(kHotkeyQuickLoad));
-    hotkey_row("Photo mode", hotkey_text(kHotkeyPhoto) + " (controller: both stick clicks)");
+    const bool clicks = active_profile() == kProfileStandard && photo_mode::stick_clicks_free(kProfileStandard);
+    hotkey_row("Photo mode", hotkey_text(kHotkeyPhoto) + (clicks ? " (controller: both stick clicks)" : ""));
     ImGui::EndTable();
 }
 
@@ -549,7 +555,7 @@ void draw_quicksave(HostConfig& c) {
     if (begin_options("quicksave")) {
         const char* saveTip = "Saves the game into the quick save slot, separate from the memory card, while Mega Man "
                               "X walks in the field (not during events, conversations, menus, battles or "
-                              "transitions). The key is set in Controls, Hotkeys.";
+                              "transitions). Keys and a controller button: Controls, Hotkeys.";
         row("Quick save key", saveTip);
         ImGui::TextUnformatted(hotkey_text(input::kHotkeyQuickSave).c_str());
         tip(saveTip);
@@ -561,7 +567,7 @@ void draw_quicksave(HostConfig& c) {
         else ImGui::SetItemTooltip("Saves into the quick save slot now.");
         const char* loadTip = "Loads the quick save: on the title screen at once, in the field after a "
                               "confirmation (the game goes back through the title, as after a game over's "
-                              "Continue). The key is set in Controls, Hotkeys.";
+                              "Continue). Keys and a controller button: Controls, Hotkeys.";
         row("Quick load key", loadTip);
         ImGui::TextUnformatted(hotkey_text(input::kHotkeyQuickLoad).c_str());
         tip(loadTip);
@@ -903,12 +909,14 @@ void draw_gameplay() {
     ImGui::SeparatorText("Fast-forward");
     if (begin_options("fastforward")) {
         const char* modeTip = "Hold: the game runs faster while the key is held. Toggle: one press switches "
-                              "fast-forward on, the next one off. The key is set in Controls, Hotkeys.";
+                              "fast-forward on, the next one off. Keys and a controller button: Controls, Hotkeys.";
         row("Fast-forward key", modeTip);
         static const char* const modes[] = {"Hold", "Toggle"};
         if (combo("##ffmode", c.ffMode, modes, 2, modeTip)) settings::changed("ff_mode");
+        const std::string keys = hotkey_text(input::kHotkeyFastForward);
         ImGui::SameLine();
-        ImGui::TextDisabled("%s", hotkey_text(input::kHotkeyFastForward).c_str());
+        if (ImGui::CalcTextSize(keys.c_str()).x > ImGui::GetContentRegionAvail().x) ImGui::NewLine();  // (with a button: below)
+        ImGui::TextDisabled("%s", keys.c_str());
         const char* speedTip = "Unlimited runs as fast as the computer can (the sound skips). 2x to 4x keep a "
                                "steady speed and play the sound faster.";
         row("Fast-forward speed", speedTip);
@@ -923,7 +931,7 @@ void draw_gameplay() {
 
     ImGui::SeparatorText("Pause");
     if (begin_options("pause")) {
-        const char* keyTip = "Pauses the game and continues it. The key is set in Controls, Hotkeys.";
+        const char* keyTip = "Pauses the game and continues it. Keys and a controller button: Controls, Hotkeys.";
         row("Pause key", keyTip);
         ImGui::TextUnformatted(hotkey_text(input::kHotkeyPause).c_str());
         tip(keyTip);
@@ -949,7 +957,7 @@ void draw_gameplay() {
     ImGui::SeparatorText("Screenshots");
     if (begin_options("screenshots")) {
         const char* keyTip = "Saves the game picture (without the brightness and gamma of the window) as a PNG "
-                             "file. The key is set in Controls, Hotkeys.";
+                             "file. Keys and a controller button: Controls, Hotkeys.";
         row("Screenshot key", keyTip);
         ImGui::TextUnformatted(hotkey_text(input::kHotkeyScreenshot).c_str());
         tip(keyTip);

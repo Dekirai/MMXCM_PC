@@ -144,8 +144,13 @@ void draw_status() {
         if (ImGui::Begin("##paused", nullptr, kOsdFlags)) {
             ImGui::TextUnformatted("Paused");
             if (pause == kPausedByKey) {
-                const u16 key = host_config().controls.hotkeys[input::kHotkeyPause][0];
-                if (key) ImGui::TextDisabled("Press %s to continue", input::key_label(key).c_str());
+                const input::Bindings& b = host_config().controls;
+                const u16 key = b.hotkeys[input::kHotkeyPause][0];
+                const input::Profile profile = input::active_profile();
+                const std::string button = input::source_label(b.profiles[profile].hotkeys[input::kHotkeyPause], profile);
+                std::string keys = key ? input::key_label(key) : std::string();
+                if (!button.empty()) keys += (keys.empty() ? "" : " or ") + button;
+                if (!keys.empty()) ImGui::TextDisabled("Press %s to continue", keys.c_str());
             } else {
                 ImGui::TextDisabled("The game continues when its window is in front");
             }
@@ -279,6 +284,7 @@ void open_menu() {
     SDL_GetMouseState(&x, &y);
     io.AddMousePosEvent(x, y);
     if (g_dialogDraw) {
+        controls_menu::wait_for_release();
         log_info("dialog opened");
         return;
     }
@@ -302,6 +308,7 @@ void close_menu() {
     g_dialogDraw = nullptr;
     g_dialogClosed = nullptr;
     if (!dialog) settings_menu::closed();
+    else controls_menu::closed();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange;
     io.ConfigFlags &= ~(ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad);
@@ -382,7 +389,7 @@ void frame() {
     if (!g_menuOpen && !photo_mode::panel_visible() &&
         (!osd || (!host_config().showFps && g_toasts.empty() && !status && !extra)))
         return;
-    if (g_menuOpen && !g_dialogDraw) controls_menu::before_frame();
+    if (g_menuOpen) controls_menu::before_frame();
     if (g_rescale) {  // (between two ImGui frames)
         g_rescale = false;
         g_dpi = g_display * std::clamp(host_config().menuScale, 100, 200) / 100.0f;
