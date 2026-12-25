@@ -760,7 +760,9 @@ void draw_extras() {
         tip(bossTip);
         std::string blocker;
         if (active()) blocker = "A boss rush is running.";
-        else if (!info.valid) blocker = "It needs a saved game in the chosen slot.";
+        else if (!info.valid)  // (the line under "Party from" says what is wrong with a save that is there)
+            blocker = info.error.empty() ? "It needs a saved game in the chosen slot."
+                                         : "The saved game in the chosen slot cannot be used.";
         else if (steps.empty()) blocker = "The saved game has not cleared a chapter yet.";
         else if (const char* why = quicksave::title_start_blocker()) blocker = why;
         row("", nullptr);
