@@ -21,10 +21,25 @@ inline bool begin_options(const char* id) {
 }
 
 // The last item's tooltip, in lines of about 70 characters (ImGui's own tooltips never wrap: a long one
-// would leave the window).
+// would leave the window), shorter ones in a small window or with a large menu size.
 inline void tip(const char* tooltip) {
-    if (!tooltip || !ImGui::BeginItemTooltip()) return;
-    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 36.0f);
+    if (!tooltip || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) return;
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const ImVec2 pad = style.WindowPadding, edge = style.DisplaySafeAreaPadding, view = ImGui::GetMainViewport()->Size;
+    const float wrap = std::min(ImGui::GetFontSize() * 36.0f, view.x - 2.0f * edge.x - pad.x);
+    // Where a tooltip fits on no side of its item, ImGui keeps the pointer free and lets the text run out of the
+    // window. Then it goes over the item, within the window.
+    const ImVec2 text = ImGui::CalcTextSize(tooltip, nullptr, false, wrap - pad.x);
+    const ImVec2 size(text.x + 2.0f * pad.x, text.y + 2.0f * pad.y);
+    const ImVec2 min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
+    const float gap = 24.0f * style.MouseCursorScale;  // (at most what ImGui keeps free around the pointer)
+    const float beside = std::max(min.x, view.x - max.x) - gap - edge.x;
+    const float above = std::max(min.y, view.y - max.y) - gap - edge.y;  // (or below)
+    if (size.x > beside && size.y > above)
+        ImGui::SetNextWindowPos(ImVec2(std::max(edge.x, std::min(min.x, view.x - edge.x - size.x)),
+                                       std::max(edge.y, std::min(max.y, view.y - edge.y - size.y))));
+    if (!ImGui::BeginTooltip()) return;
+    ImGui::PushTextWrapPos(wrap);
     ImGui::TextUnformatted(tooltip);
     ImGui::PopTextWrapPos();
     ImGui::EndTooltip();
