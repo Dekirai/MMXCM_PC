@@ -7,7 +7,8 @@
 //      not known, 5 not known which
 //   3  the difficulty: 0 not known, 1 normal, 2 easy, 3 hard, 4 percents of its own, which follow
 //   1  the encounter rate follows (else it is 100, or not known with the difficulty)
-//   16 the rules (challenge::Rule)
+//   16 the rules (challenge::Rule, the highest bit free for True Ironman: the harder kind of the rule Ironman, never
+//      without it; a new rule takes the lowest free bit. v0.5.0 and older refuse a rule they do not know)
 //   3  Solo battles' fighter: 0 the first of the party, else the character id + 1
 //   1  only the fighter's weapons are found (never without a chosen fighter; v0.5.0, which wrote a zero here, refuses
 //      such a code as a newer version's)
@@ -54,6 +55,8 @@ constexpr size_t kLayoutAt = 8;  // (the digit's place)
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPURSTVWXYZ";
 constexpr size_t kHead = 6, kCheck = 3;  // characters
 constexpr int kValues = 4;               // difficulty::Value
+constexpr u32 kTrueIronman = 1u << 15;   // (in the field of the rules)
+static_assert(challenge::kAllRules < kTrueIronman);
 
 constexpr u32 kMasterSize = 0x1898;  // the master work area set_load_data copies
 constexpr s32 kCardSlots = 0x4000;   // the first slot's offset in "RockmanX CM"
@@ -150,6 +153,7 @@ u32 level_code(const Run& r) {
 }
 
 bool solo(const Run& r) { return (r.rules >> challenge::kSoloBattles & 1) != 0; }
+bool true_ironman(const Run& r) { return r.trueIronman && (r.rules >> challenge::kIronman & 1) != 0; }
 
 std::vector<u8> pack(const Run& r) {
     Writer w;
@@ -159,7 +163,7 @@ std::vector<u8> pack(const Run& r) {
     w.put(r.game == kAnyGame ? 5u : r.game != kNgPlus ? 0u : r.enemies < 0 ? 4u : static_cast<u32>(1 + r.enemies), 3);
     w.put(level, 3);
     w.put(rate, 1);
-    w.put(r.rules, 16);
+    w.put(r.rules | (true_ironman(r) ? kTrueIronman : 0u), 16);
     w.put(solo(r) ? static_cast<u32>(r.fighter + 1) : 0u, 3);
     w.put(solo(r) && r.fighter >= 0 && r.ownFinds, 1);
     w.put(solo(r) && r.fighter == challenge::kAxl && r.bossForms, 1);
@@ -182,6 +186,8 @@ bool unpack(const std::vector<u8>& data, Run& r) {
     const u32 game = in.get(3), level = in.get(3);
     const bool rate = in.get(1) != 0;
     r.rules = in.get(16);
+    r.trueIronman = (r.rules & kTrueIronman) != 0;
+    r.rules &= ~kTrueIronman;
     r.fighter = static_cast<int>(in.get(3)) - 1;
     r.ownFinds = in.get(1) != 0;
     r.bossForms = in.get(1) != 0;
@@ -316,6 +322,7 @@ void set_content(Run& r) {
     r.fighter = solo(r) ? challenge::chosen_fighter() : -1;
     r.ownFinds = r.fighter >= 0 && challenge::own_finds();
     r.bossForms = r.fighter == challenge::kAxl && challenge::boss_forms();
+    r.trueIronman = challenge::true_ironman();
 }
 
 }  // namespace
@@ -383,7 +390,7 @@ std::string describe(const Run& r) {
         else if (rules[i] == '=') rules.replace(i++, 1, ": ");
     }
     add("rules: " + rules + (r.ownFinds ? ", only this fighter's weapons are found" : "") +
-        (r.bossForms ? ", his forms boss by boss" : ""));
+        (r.bossForms ? ", his forms boss by boss" : "") + (true_ironman(r) ? ", True Ironman (a lost battle ends the run)" : ""));
     if (r.strength) {
         char b[128];
         const int level = level_of(r);
@@ -503,7 +510,7 @@ void debug_start() {
     if (!chosen()) return;
     const Choice c = choice(false);
     if (c.problem != Problem::kNone) return log_warn("run code: %s: %s", c.code.c_str(), problem_text(c.problem));
-    challenge::choose(c.run.rules, c.run.fighter, c.run.ownFinds, c.run.bossForms);
+    challenge::choose(c.run.rules, c.run.fighter, c.run.ownFinds, c.run.bossForms, c.run.trueIronman);
     accept(c.run);
 }
 
@@ -597,6 +604,7 @@ void test_codes() {
         if (solo(r)) r.fighter = static_cast<int>(below(challenge::kFighters + 1)) - 1;
         r.ownFinds = r.fighter >= 0 && below(2);
         r.bossForms = r.fighter == challenge::kAxl && below(2);
+        r.trueIronman = (r.rules >> challenge::kIronman & 1) && below(2);
         r.game = static_cast<int>(below(3));
         if (r.game == kNgPlus) r.enemies = static_cast<int>(below(ngplus_enemies::kModes + 1)) - 1;
         r.strength = below(4) != 0;
@@ -612,7 +620,7 @@ void test_codes() {
     };
     const auto same = [](const Run& a, const Run& b) {
         return a.randomized == b.randomized && a.options == b.options && a.rules == b.rules && a.fighter == b.fighter &&
-               a.ownFinds == b.ownFinds && a.bossForms == b.bossForms && a.game == b.game && a.enemies == b.enemies && a.strength == b.strength &&
+               a.ownFinds == b.ownFinds && a.bossForms == b.bossForms && a.trueIronman == b.trueIronman && a.game == b.game && a.enemies == b.enemies && a.strength == b.strength &&
                std::equal(a.percent, a.percent + kValues, b.percent) && a.encounterRate == b.encounterRate;
     };
     const size_t first = std::strlen(kPrefix);
@@ -678,6 +686,10 @@ void test_codes() {
         changed.bossForms = !r.bossForms;
         if (r.fighter == challenge::kAxl) expect(encode(changed) != code && plain(encode(changed)).size() == bare.size(), "Axl's forms, another code");
         else expect(encode(changed) == code, "no choice of the forms without Axl");
+        changed = r;
+        changed.trueIronman = !r.trueIronman;
+        if (r.rules >> challenge::kIronman & 1) expect(encode(changed) != code && plain(encode(changed)).size() == bare.size(), "True Ironman, another code");
+        else expect(encode(changed) == code, "no True Ironman without Ironman");
     }
     expect(passed == 0, "typing mistakes (" + std::to_string(passed) + " pass)");
     // what a later version may add: the next rules, options, values, layout bits, blocks and the next layout
@@ -707,6 +719,11 @@ void test_codes() {
     refused(raw(0, 0, 5, 0, 1, 0, 0).out, "difficulty");
     refused(raw(0, 0, 1, 0, 1, 3, 0).out, "fighter without Solo battles");
     refused(raw(0, 0, 1, 0, 0, 0, 0).out, "code of no run");
+    refused(raw(0, 0, 1, 0, kTrueIronman, 0, 0).out, "True Ironman alone");
+    refused(raw(0, 0, 1, 0, kTrueIronman | (challenge::kAllRules & ~(1u << challenge::kIronman)), 0, 0).out, "True Ironman without Ironman");
+    expect(decode(text_of(raw(0, 0, 1, 0, kTrueIronman | 1u << challenge::kIronman, 0, 0).out), back) == Problem::kNone && back.trueIronman &&
+               back.rules == 1u << challenge::kIronman,
+           "the bit of True Ironman");
     for (u32 b = 1; b < 8; b <<= 1) refused(raw(0, 0, 1, 0, 1, 0, b).out, "layout bit");
     // (the highest of the three is known with a fighter: only his weapons are found; the next one with Axl: his forms)
     constexpr u32 kSolo = 1u << challenge::kSoloBattles;
@@ -781,10 +798,13 @@ void test_codes() {
     fixed.fighter = challenge::kAxl;
     fixed.bossForms = true;
     const std::string formsCode = encode(fixed);
+    fixed.trueIronman = true;
+    const std::string trueCode = encode(fixed);
     expect(soloCode == "MMXCMRUN1-080M0-GCCG", "the code of a Solo battles run: " + soloCode);
     expect(fullCode == "MMXCMRUN1-MW0M0-G000D-W000C-1S682-AJ", "the code of a full run: " + fullCode);
     expect(ownCode == "MMXCMRUN1-MW0M0-M000D-W000C-1S68N-T2", "the code of a full run with the fighter's finds: " + ownCode);
     expect(formsCode == "MMXCMRUN1-MW0M1-Y000D-W000C-1S686-7X", "the code of a full run with Axl's forms: " + formsCode);
+    expect(trueCode == "MMXCMRUN1-MY0M1-Y000D-W000C-1S68S-Y1", "the code of a full run with True Ironman: " + trueCode);
     expect(is_run_code("MMXCMRUNI -080M0-GCCG") && decode("MMXCMRUNI -080M0-GCCG", back) == Problem::kNone &&
                encode(back) == soloCode,
            "a code as the game's font shows it");

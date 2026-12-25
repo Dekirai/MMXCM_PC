@@ -38,6 +38,7 @@ struct Run {
     int fighter = -1;             // Solo battles: the chosen character, -1 the first of the party
     bool ownFinds = false;        // ... and only his weapons are found (solo_finds.h)
     bool bossForms = false;       // ... and Axl learns his forms boss by boss (axl_forms.h)
+    bool trueIronman = false;     // Ironman: a lost battle ends the run (challenge::true_ironman)
     int game = kNewGame;          // Game
     int enemies = -1;             // kNgPlus: its ngplus_enemies::Mode, -1: not known
     bool strength = false;        // the four percents and the encounter rate are known

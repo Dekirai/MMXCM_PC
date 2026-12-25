@@ -2941,7 +2941,7 @@ in groups of 5, the first bit of a field the highest:
 | 3 | 0 New Game; 1, 2, 3 New Game+ with the enemies off, by cycle, by level; 4 New Game+, its enemies not known; 5 not known which of the two |
 | 3 | difficulty: 0 not known (nor the encounter rate), 1 Normal, 2 Easy, 3 Hard, 4 the four percents follow |
 | 1 | the encounter rate follows (else 100) |
-| 16 | the rules at the start (`challenge::Rule`, ten so far) |
+| 16 | the rules at the start (`challenge::Rule`, ten so far); the highest, bit 15, is True Ironman, only together with bit 8 |
 | 3 | Solo battles' fighter + 1, 0 the first of the party |
 | 1 | only this fighter's weapons are found (`challenge::own_finds`); 0 without a fighter |
 | 1 | Axl learns his forms boss by boss (`challenge::boss_forms`); 0 unless he is the fighter |
@@ -2960,14 +2960,15 @@ and L are read as 0, 1 and 1, the last two also as the digit of `MMXCMRUN1`
 (and of `MMXCMR1`): that font draws a 1 as a bare stroke.
 `decode` writes what it read again and refuses the code if that differs
 ("newer"), so every unused value or bit is free for a later version: rules from
-bit 10 on, option bits 21..22, the 0 bit (more blocks at the end),
+bit 10 to 14, option bits 21..22, the 0 bit (more blocks at the end),
 kinds of game 6 and 7, difficulties 5 to 7. A later version must give its
-additions a value this one never writes; a new layout is `MMXCMRUN2`. A code
+additions a value this one never writes; a new layout is `MMXCMRUN2`. (Bit 15 of the
+rules, True Ironman, is no rule of its own: new rules go on from bit 10.) A code
 without randomizer and without a rule is refused as well. Up to 0.4.0
 `randomizer::decode` answers a run code with "made by another version of the
 randomizer". 0.5.0 has 0 in the bits of the finds and of Axl's forms: it refuses a
-code that sets one of them as "made by a newer version", and every code without them
-is the same in both versions (checked with the published build).
+code that sets one of them, or True Ironman's bit, as "made by a newer version", and
+every code without them is the same in both versions (checked with the published build).
 
 `run_code::new_game` (game.cpp, last in `start_new_game` and in the debug
 stage select's start) makes the code from the state itself: the active tables' options,
@@ -3111,6 +3112,33 @@ and carried in the records (below). `retry_blocked()` holds from the defeat
 until the next title, load or new game. What does not count: running away,
 loading a save, leaving the game before the defeat's message.
 
+**True Ironman** (`challenge::true_ironman`) is no rule of its own but a flag beside
+Ironman, so the badges, their number and `three-rules` stay as they are. At the
+defeat `battle_lost` does the same as above and sets the flag in the same records:
+lost and the flag together (`SaveRecord::locked`) mean that the run is over. The file
+is written in that step, the first frame of the defeat's message. `run_over()` holds as
+long as `retry_blocked()`: `b_die_task` starts on Game Over (`challenge_die_choice`),
+draws Load grey as well, refuses it and shows two lines of its own
+(`battle/btl_ironman_manual.cpp`). `switch_off` clears the flag for the game in
+play, so saves made from then on are never locked, those made before are. `game_cleared`
+clears it for the game and for every record of the run that is not locked
+(`finish_true_ironman`). `new_game` gives every New Game and New Game+ its own id, so
+neither can lock the other's saves.
+
+`save_locked(place, hash)` answers for one save: the place's own record when its bytes
+match, else any record of the same bytes, unless one of them is not locked. Every way
+that ends in `set_load_data` or reads a save's master work area asks it:
+
+| Way to a save | Where it is refused |
+| --- | --- |
+| Load on the title and after a game over | `mc_selection` (`memcard.cpp`): A on a slot (`challenge_card_refused`: `card_locked`, the text box says why); the list marks the slot (`challenge_card_mark`), in the save screen too |
+| Quick load key, F1's Load buttons, A on the page Save slots, `--test-quickload` | `quicksave::request_load`; F1 disables its button, the page says it before |
+| Boss rush | `quicksave::read_master` |
+| New Game+ | `new_game_plus.cpp` (`Source::locked`), which reads the card file itself |
+
+`loaded` logs a warning if a locked save should come through another way. Saving over
+a locked place writes a new record as always.
+
 **No EXP** leaves the EXP the story gives at a join alone (levels X, Massimo
 and Cinnamon 1, Zero 5 and 18 at his return, Spider 9, Marino 15, Axl 17; a
 chosen fighter's first level). Worked out from the tables with these levels
@@ -3147,7 +3175,8 @@ between them, so the port text width check warns before the two could
 touch; the widest, French "Aucun objet en combat" and "DÉSACTIVÉ", fit).
 Up/Down move (sound 0, with the pad's repeat), A or Left/Right switch a
 rule (sound 1, on the press only: holding does not flip it back and
-forth). On Solo battles Left/Right go through OFF, the first of the party
+forth). Ironman goes through OFF, Standard and True (`next_ironman`: A and Right on,
+Left back). On Solo battles Left/Right go through OFF, the first of the party
 and the seven characters instead (`next_fighter`), A switches between OFF
 and the first of the party; its help line and the buttons line have texts of
 their own (`draw_solo_help`, `kSoloButtons`). With a chosen character a small
@@ -3237,7 +3266,8 @@ off; a run started with Ironman has the sixth always, 0 for none, then the
 run's id, eight hex digits, and 0 or 1, Ironman lost; a ninth, 1, means that only
 the fighter's weapons are found, with the two before it 0 in a run without
 Ironman; a tenth, 1, that Axl learns his forms boss by boss, the ninth then 0 in a
-run that finds everyone's weapons) for the places
+run that finds everyone's weapons; an eleventh, 1, True Ironman, with all before it
+written, and with the eighth at 1 the save is locked) for the places
 `quick`, `auto`, `slot<N>` (the Extras page's save slots), `card<N>`, kept
 as `save/equipsets/saves.txt` (the same hooks: `card_written` in
 `CARDWriteAsync`, `quick_saved` in the quick save writer with the slot's
@@ -3272,9 +3302,16 @@ with the ninth goes on there with everyone's weapons, and the first save they
 record rewrites every line without it; back in this version such a run finds
 everyone's until the player changes it on the page. The tenth is lost the same way:
 Axl has the original's forms there and afterwards (Axl's forms, under Party options).
-At the defaults nothing is written. `--test-challenge HEX[:ID[:own][:forms]]` gives
-every game of a run those rules (the debug boots too), Solo battles the fighter ID, the
-run only his weapons and Axl his forms boss by boss, without recording them.
+The eleventh as well (checked with the published v0.5.0): a run with True Ironman goes
+on there with Ironman, a locked save loads as one whose Ironman was lost, and the first
+change of the file there takes the flag, and with it the lock, from every line: a save of
+a run with rules, but also one without any over a recorded place (its line goes), a
+deleted save or a lost Ironman. Without the file no save is locked, and none has rules.
+At the defaults nothing is written. `--test-challenge HEX[:ID[:own][:forms][:true]]`
+gives every game of a run those rules (the debug boots too), Solo battles the fighter ID,
+the run only his weapons, Axl his forms boss by boss and Ironman its True kind (ID -1:
+no fighter), without recording them: a defeat or the ending changes no line of the loaded
+save's run either.
 
 Badges (`challenge::game_cleared`, called by `s_result` in `gamemain.cpp`
 right before its chapter-10 branch counts the clear in `g_word21BC`: the
@@ -3369,7 +3406,9 @@ battles, whose A, Left and Right change `challenge::set_own_finds` at once, and 
 Axl below it "Axl's forms", "Boss by boss" with how many he has, which A gives up after a
 question (`challenge::all_forms`; the buzzer when no form is locked any more, for it
 would give him nothing), or "From the start" (the buzzer); an
-Ironman rule ended by a defeat says Lost. The ninth bar says what the run can still earn
+Ironman rule ended by a defeat says Lost, and True Ironman says True instead of ON, with
+what a defeat costs in the small line and, while the page asks, what giving it up means.
+The ninth bar says what the run can still earn
 (or, orange, the mark that keeps it from badges, or what has to be set first
 (`outlook`): the enemies to 100 % or more, EXP or zenny to the limit at most,
 Encounters to 100 %; grey: every rule off). The badges view lists
@@ -3482,6 +3521,17 @@ not unlock, switched off there it still does. No EXP switched off at EXP
 200 %: the page asks for 100 % in the three languages, the run is marked when
 the menu closes, and not with Difficulty set to Normal before. A save with a
 level 150 unlocks `level_150`. Not played: a whole run with any of these.
+
+True Ironman, checked 2026-12 (hidden runs): new games through the window, saves on
+the card, as quick save, autosave (a copied file) and in two slots; a lost random
+battle locks those of the run, two frames later the records are on disk; each way of
+the table above refuses them, in the three languages where the text is the game's;
+another run and a save without a record load, saving over a locked slot (card and
+page) frees it; the rule given up before the defeat, event battle 88 and a defeat in
+another game lock nothing; the ending earns the `ironman` badge and takes the flag
+off the run; a New Game+ from that save, lost, leaves the finished save alone; the
+same with Zero alone, the randomizer and the run's code. Standard Ironman writes the
+records it wrote before.
 
 ## Game tab: Mettaur dispatch timers
 

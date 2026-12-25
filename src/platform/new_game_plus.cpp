@@ -141,10 +141,11 @@ struct Source {
     s32 chapter = 0, clears = 0, leaderLevel = 0, zenny = 0, members = 0, forceMetals = 0;
     u32 playFrames = 0;
     bool finished = false;  // flag 1926: this game reached the ending
+    bool locked = false;    // its run is over (True Ironman, challenge::save_locked)
     // A cleared game: the count above 0 and flag 1926 set. s_result sets the flag at every clear (a
     // New Game+ cycle starts with it off), so a save made in a cycle before its ending (count above
     // 0, flag off) is no cleared game; in the original game the two always go together.
-    bool qualifies() const { return valid && clears > 0 && finished; }
+    bool qualifies() const { return valid && clears > 0 && finished && !locked; }
     std::string text() const;
 };
 
@@ -165,7 +166,7 @@ std::string Source::text() const {
     else
         std::snprintf(buf, sizeof(buf), "%s \xC2\xB7 %s Lv %d \xC2\xB7 %s (not cleared)", chapterText.c_str(), kNames[leader], leaderLevel,
                       play_time(playFrames).c_str());
-    return buf;
+    return std::string(buf) + (locked ? " \xC2\xB7 run over (True Ironman)" : "");
 }
 
 fs::path card_file() { return host_save_dir() / "cardA" / "RockmanX_CM.dat"; }
@@ -207,6 +208,7 @@ std::array<Source, kCardSlots> read_card() {
             if (e[2] + e[3]) ++src.forceMetals;
         }
         src.valid = src.clears >= 0 && src.clears < 1000 && src.chapter >= 0 && src.chapter <= 10;
+        src.locked = challenge::save_locked("card" + std::to_string(s + 1), challenge::fingerprint(p));
         src.master = std::move(m);
     }
     return out;
@@ -436,6 +438,11 @@ bool title_start() {
     g_state = State::kIdle;
     const auto card = read_card();
     const Source& src = card[static_cast<size_t>(g_slot)];
+    if (src.locked) {
+        overlay::notify("New Game+: %s", challenge::kRunOverText);
+        log_info("new game+: slot %d: %s", g_slot + 1, challenge::kRunOverText);
+        return false;
+    }
     if (!src.qualifies()) {
         overlay::notify("New Game+: memory card slot %d holds no cleared game", g_slot + 1);
         log_info("new game+: slot %d holds no cleared game", g_slot + 1);

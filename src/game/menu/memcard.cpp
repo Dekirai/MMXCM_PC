@@ -290,7 +290,7 @@ LABEL_37:
             v37 += 13;
             ++v36;
           }
-          if ( mem<u32>(v9 + 9820) )
+          if ( !challenge_card_mark(v10, v12) && mem<u32>(v9 + 9820) )  // port: challenge runs (True Ironman)
             disp_sprite(325, v12, 977, 0xFFFFFFFF, 18, 4, nullptr);
         }
         else
@@ -4060,7 +4060,7 @@ LABEL_13:
         }
         else if ( (v13 & 0x40000000) != 0 )
         {
-          if ( mem<u32>(v4 + 40 * t->at<u32>(188) + 9816) )
+          if ( mem<u32>(v4 + 40 * t->at<u32>(188) + 9816) && !challenge_card_refused(t->at<u32>(188)) )  // port: challenge runs (True Ironman)
           {
             if ( v13 != 0x10000000 )
               Se_On(0, 1, 0);
@@ -4131,7 +4131,8 @@ LABEL_13:
       }
       else if ( (v15 & 0x40000000) != 0 )
       {
-        disp_mc(P(t), 224);
+        if ( !challenge_card_note(t->at<u32>(188)) )  // port: challenge runs (True Ironman)
+          disp_mc(P(t), 224);
       }
     }
   }

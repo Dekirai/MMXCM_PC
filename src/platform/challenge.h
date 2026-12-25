@@ -53,6 +53,19 @@
 // then without a chosen character). v0.4.0 and older read the first six fields: they load such a save
 // with the rules they know, and forget the rest when they write the file again.
 //
+// True Ironman is the harder kind of that rule, chosen in the Challenges window as its third value (true_ironman):
+// the first battle lost ends the whole run. The defeat offers neither Retry nor Load, and the saves of the run that
+// still have the rule are locked (save_locked): they stay where they are, untouched, but nothing loads them any more,
+// and the place is free to be saved over or deleted. Every way to a saved game asks: the memory card screen
+// (memcard.cpp mc_selection), quicksave::request_load (keys, buttons, F1, the Extras page Save slots) and
+// read_master (the boss rush), and New Game+ (new_game_plus.cpp). It is no rule of its own: the same bit, the same
+// badge. The records have it as an eleventh field, 1 (the ninth and tenth are 0 then if they are not used); locked
+// is a record with that field and the eighth. It is written at the first frame of the defeat, so closing the game
+// there changes nothing. The rule switched off by the player ends it for the saves made from then on; the ending
+// ends it for all of them (game_cleared), so a finished run is never locked, and a New Game+ is a run with an
+// id of its own. v0.5.0 and older do not know the field: there such a save loads as one whose Ironman is lost, and
+// they forget the lock when they write the file again.
+//
 // No EXP: a battle's EXP is 0 on the results screen (btl_difficulty_manual.cpp), the game's own case of a
 // battle without EXP. Characters still join with the EXP the story gives them.
 //
@@ -96,7 +109,7 @@ enum Rule : int {
     kNoForceMetals,  // the field menu's Force Metal page puts none on; joining characters bring none
     kSoloBattles,    // one fighter, the first of the formation (party_options.cpp battle_party)
     kNoRandomBattles,  // no random encounter in the field (field.cpp check_encount)
-    kIronman,        // a lost battle ends the rule: no Retry (btl_ironman_manual.cpp)
+    kIronman,        // a lost battle ends the rule: no Retry (btl_ironman_manual.cpp); or the run (true_ironman)
     kNoExp,          // battles give no EXP (btl_difficulty_manual.cpp)
     kRules           // (the records hold the bits: a new rule goes at the end)
 };
@@ -136,11 +149,23 @@ void all_forms();
 bool ironman_lost();
 // The defeat on screen is the one that ended Ironman: it offers no Retry.
 bool retry_blocked();
+// Ironman is on in the game in play, and it is the kind whose defeat ends the run (True Ironman).
+bool true_ironman();
+// The defeat on screen ended the run (True Ironman): there is only the way back to the title.
+bool run_over();
+// The run of a save is over (True Ironman), so it must not be loaded: the save at `place` ("quick", "card1" ...)
+// with the master work area whose fingerprint is `hash`; a slot (0..7) of the memory card file as it is on the disk.
+u64 fingerprint(const u8* master);  // (0x1898 bytes, as set_load_data takes them)
+bool save_locked(const std::string& place, u64 hash);
+bool card_locked(int slot);
+// "This run is over (True Ironman)." in the game's language and in English (F1, the log).
+const char* run_over_text();
+constexpr const char* kRunOverText = "This run is over (True Ironman).";
 
 // The Challenges window's choice, taken by the next new game (new_game), then cleared. `fighter`:
 // solo_fighter() of the run (-1 the first of the formation). `ownFinds`: only his weapons are found. `bossForms`:
-// boss_forms(), only with Axl (kAxl).
-void choose(u32 rules, int fighter = -1, bool ownFinds = false, bool bossForms = false);
+// boss_forms(), only with Axl (kAxl). `trueIronman`: true_ironman(), only with that rule.
+void choose(u32 rules, int fighter = -1, bool ownFinds = false, bool bossForms = false, bool trueIronman = false);
 
 // What keeps the game in play from earning badges (bits, kept for the rest of the run).
 enum Mark : u32 { kMarkCheat = 1, kMarkEasier = 2 };

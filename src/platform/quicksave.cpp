@@ -488,6 +488,7 @@ struct InfoCache {
     bool read = false;
     fs::file_time_type time{};
     Info info;
+    u64 hash = 0;  // (of the save itself, for challenge::save_locked: a run can end without a change of the file)
 };
 InfoCache g_info[kSlotCount];
 
@@ -504,6 +505,7 @@ u32 g_slotGeneration = 1;
 struct SlotCache {
     u32 generation = 0;
     SlotInfo info;
+    u64 hash = 0;
 };
 SlotCache g_slotInfo[kSlotCount];
 
@@ -511,6 +513,11 @@ SlotCache g_slotInfo[kSlotCount];
 bool autosave_on() { return g_testAutosave >= 0 || host_config().autosave == 1; }
 int autosave_minutes() { return g_testAutosave >= 0 ? g_testAutosave : host_config().autosaveInterval; }
 bool exact_position() { return host_config().quickLoadPosition == 0; }
+
+// The save's run is over (True Ironman).
+bool run_over(Slot slot, const std::vector<u8>& master) {
+    return challenge::save_locked(base_name(slot), challenge::fingerprint(master.data()));
+}
 
 void set_load(Load s) {
     g_load = s;
@@ -758,6 +765,11 @@ void request_load(Slot slot, bool confirmed) {
         else tell("Cannot load the %s: %s", slot_name(slot).c_str(), error.c_str());
         return;
     }
+    if (std::vector<u8> master; open_slot(img.slot.data(), master) && run_over(slot, master)) {
+        log_info("quick save: the %s is not loaded: %s", slot_name(slot).c_str(), challenge::kRunOverText);
+        tell("%s", challenge::run_over_text());
+        return;
+    }
     const Tasks k = scan_tasks();
     if (title_idle(k)) {
         g_loadImage = img;
@@ -793,20 +805,25 @@ Info info(Slot slot) {
     const fs::path path = slot_path(slot);
     const bool exists = fs::exists(path, ec);
     const fs::file_time_type time = exists ? fs::last_write_time(path, ec) : fs::file_time_type{};
-    if (c.read && time == c.time) return c.info;
-    c.read = true;
-    c.time = time;
-    c.info = Info{};
-    Image img;
-    std::string error;
-    if (read_file(slot, img, error)) {
-        c.info.valid = true;
-        c.info.text = summary(img.h);
-        c.info.when = saved_at(img.h.savedAt);
-    } else {
-        c.info.text = error.empty() ? "none yet" : "damaged";
+    if (!c.read || time != c.time) {
+        c.read = true;
+        c.time = time;
+        c.info = Info{};
+        Image img;
+        std::string error;
+        if (std::vector<u8> master; read_file(slot, img, error) && open_slot(img.slot.data(), master)) {
+            c.info.valid = true;
+            c.info.text = summary(img.h);
+            c.info.when = saved_at(img.h.savedAt);
+            c.hash = challenge::fingerprint(master.data());
+        } else {
+            c.info.text = error.empty() ? "none yet" : "damaged";
+        }
     }
-    return c.info;
+    Info i = c.info;
+    i.locked = i.valid && challenge::save_locked(base_name(slot), c.hash);
+    if (i.locked) i.text += " \xC2\xB7 run over (True Ironman)";
+    return i;
 }
 
 std::string save_blocker() {
@@ -834,9 +851,7 @@ std::string place(Slot slot) { return base_name(slot); }
 void refresh_slots() { ++g_slotGeneration; }
 u32 slot_generation() { return g_slotGeneration; }
 
-SlotInfo slot_info(Slot slot) {
-    SlotCache& c = g_slotInfo[slot];
-    if (c.generation == g_slotGeneration) return c.info;
+static void read_slot_info(Slot slot, SlotCache& c) {
     c.generation = g_slotGeneration;
     std::error_code ec;
     const bool exists = fs::exists(slot_path(slot), ec);
@@ -856,7 +871,10 @@ SlotInfo slot_info(Slot slot) {
         i.leaderLevel = img.h.leaderLevel;
         // event flag 747 in the saved master work area (g_flags at +0x34, native words)
         std::vector<u8> master;
-        if (open_slot(img.slot.data(), master)) i.sharedMap = (get32(master.data() + 0x34 + 4 * (747 / 32)) >> (747 % 32)) & 1u;
+        if (open_slot(img.slot.data(), master)) {
+            i.sharedMap = (get32(master.data() + 0x34 + 4 * (747 / 32)) >> (747 % 32)) & 1u;
+            c.hash = challenge::fingerprint(master.data());
+        }
     } else if (exists) {
         // (once per file and size: the page reads the list again after each save and delete)
         static std::set<std::string> logged;
@@ -864,7 +882,14 @@ SlotInfo slot_info(Slot slot) {
         if (logged.insert(what + "#" + std::to_string(fs::file_size(slot_path(slot), ec))).second)
             log_warn("quick save: %s", what.c_str());
     }
-    return c.info;
+}
+
+SlotInfo slot_info(Slot slot) {
+    SlotCache& c = g_slotInfo[slot];
+    if (c.generation != g_slotGeneration) read_slot_info(slot, c);
+    SlotInfo i = c.info;
+    i.locked = i.valid && challenge::save_locked(base_name(slot), c.hash);
+    return i;
 }
 
 bool preview(Slot slot, std::vector<u8>& rgba) {
@@ -970,6 +995,10 @@ bool read_master(Slot slot, std::vector<u8>& master, s32& chapter, std::string& 
     if (!read_file(slot, img, error)) return false;
     if (!open_slot(img.slot.data(), master)) {
         error = "damaged";
+        return false;
+    }
+    if (run_over(slot, master)) {
+        error = challenge::kRunOverText;
         return false;
     }
     chapter = img.h.scenario;

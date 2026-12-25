@@ -143,9 +143,14 @@ void randomizer_on_join(s32 who);  // pl_add: before the equipment is taken from
 bool challenge_battle_row(s32 row, bool enabled);  // b_menu_main: a battle menu entry can be chosen
 bool challenge_battle_help(u8* menu);              // b_menu_task: true when it drew the help band's line
 void challenge_battle_lost();                     // battle_event_die: a defeat ends the rule Ironman
-bool challenge_retry_refused(s32 choice);         // b_die_task: true: Retry is not offered (the buzzer)
+s32 challenge_die_choice();                       // b_die_task: where its cursor starts
+bool challenge_retry_refused(s32 choice);         // ... true: Retry (True Ironman: or Load) is not offered (the buzzer)
 u32 challenge_retry_color(s32 choice);            // ... and grey
 bool challenge_retry_note(s32 choice);            // ... true: it drew why, in place of the choice's help
+// the memory card's slots 0..7, true: the run of its save is over (True Ironman)
+bool challenge_card_refused(s32 slot);            // mc_selection: A to load it, as on an empty slot
+bool challenge_card_note(s32 slot);               // ... and its text, in place of the game's line
+bool challenge_card_mark(s32 slot, s16 y);        // disp_mc: its mark, in place of a cleared game's sign
 bool challenge_z_blocked(s32 kind);                // the Z shortcut: 0 Sub Tank, 1 Item, 3 Hyper Mode
 s32 challenge_z_refuse(u8* work);                  // the buzzer, back to the command input
 bool challenge_blocks_escape();                    // b_pl_z_esc: as a battle that cannot be run from
