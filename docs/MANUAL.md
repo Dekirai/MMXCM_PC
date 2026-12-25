@@ -161,7 +161,9 @@ controller, use "Display mode" in F1, Graphics.
   press it once for on and once more for off. With both the key and the button
   held, it ends when both are released.
 - **Photo mode**: as soon as L3 or R3 is a hotkey, both stick clicks together no
-  longer open photo mode. Give it a button of its own, or use F10.
+  longer open photo mode. Give it a button of its own, or use F10. B always goes
+  back to the game. The button itself does too, unless the camera uses it: the
+  left shoulder, for example, opens photo mode and then rolls the camera.
 - **GameCube controllers** have buttons of their own ("Controller buttons for"
   switches the column). They have no stick clicks, and the game uses every button.
   But the control stick does everything the D-pad does: clear a D-pad direction on

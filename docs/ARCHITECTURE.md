@@ -1196,7 +1196,13 @@ controller state as before. When the Controls tab waits for a binding, every
 key, controller button and stick motion goes to it first
 (`overlay::capture_event`) and the menu's controller navigation stays off
 until no button is held, so the captured press does not also act in the
-menu.
+menu. The other way round the press that chose the slot must not be captured:
+an input that any controller holds when the wait begins binds only after a
+release, and with more than one controller nothing binds for the first 150 ms
+(`input::kEchoMs`), because a controller that SDL sees twice (DS4Windows without
+hiding the original) can report that press again a frame later. For the same
+reason a second Back within that time from another controller is dropped
+(`back_echo` in `host.cpp`): it would close the menu that the first one opened.
 
 Hotkeys on a controller (`PadBindings::hotkeys`, one input each, empty by
 default; `pad_hotkey_*` and, for GameCube controllers, `pad_gc_hotkey_*`) are
@@ -1206,7 +1212,9 @@ triggers that are pushed and names the hotkeys a new press belongs to: only for
 slot 0, once for a controller that SDL sees twice, not for the GBA layer's
 inputs while its button is held and not for Z and Start together. `pad_input` in
 `host.cpp` then does what the key does (`hotkey_pressed`), unless the settings
-menu or a dialog is open. Fast-forward by holding keeps the press
+menu or a dialog is open. In photo mode only the photo mode and the screenshot
+hotkey act, and only on a button that photo mode does not read itself
+(`photo_mode::pad_hotkey`). Fast-forward by holding keeps the press
 (`input::hold_pad_hotkey`) with the controller's id and its input, and every
 pump asks the controller whether it is still down there: a release, an unplugged
 controller or a changed binding ends it, also while the game waits. Until then

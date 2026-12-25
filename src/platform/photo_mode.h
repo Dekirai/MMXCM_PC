@@ -46,9 +46,10 @@ bool mouse_event(const SDL_Event& ev);
 // bound to a GameCube input, the GBA layer or a hotkey in that controller's profile. True when taken.
 bool pad_button(const SDL_Event& ev);
 bool stick_clicks_free(input::Profile profile);  // neither is bound there
-// The screenshot hotkey pressed on a controller while photo mode is on: a picture, unless photo mode has a use
-// of its own for that input (A already takes one, the sticks move the camera...).
-void pad_screenshot(const SDL_Event& ev);
+// A hotkey pressed on a controller while photo mode is on: the photo mode hotkey leaves it, the screenshot hotkey
+// saves a picture (photo mode has no other hotkey, as on the keyboard). An input that photo mode uses itself (A, the
+// shoulders, the sticks...) does only that: B always leaves, A always saves a picture.
+void pad_hotkey(int hotkey, const SDL_Event& ev);
 // The HUD shows in photo mode: the game's 2D, the GBA radar's corner picture, the frame rate and
 // notifications (all hidden by default).
 bool hud_shown();

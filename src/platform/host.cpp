@@ -651,15 +651,27 @@ void pad_input(const SDL_Event& ev) {
     if (ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && photo_mode::pad_button(ev)) return;
     for (int h = 0; h < input::kHotkeyCount; ++h) {
         if (!(hotkeys & (1u << h))) continue;
-        if (h == input::kHotkeyPhoto) {
+        if (photo_mode::active()) {
+            photo_mode::pad_hotkey(h, ev);
+        } else if (h == input::kHotkeyPhoto) {
             photo_mode::toggle();
-        } else if (!photo_mode::active()) {
+        } else {
             if (h == input::kHotkeyFastForward && g_config.ffMode == 0) input::hold_pad_hotkey(h);
             hotkey_pressed(h);
-        } else if (h == input::kHotkeyScreenshot) {
-            photo_mode::pad_screenshot(ev);  // (photo mode has no other hotkey, as on the keyboard)
         }
     }
+}
+
+// Back was pressed on a controller a moment ago and now on another one: one controller that SDL sees twice. (The
+// second press would close the menu that the first one opened, or follow a binding's note that names Back.)
+bool back_echo(SDL_JoystickID id) {
+    static SDL_JoystickID last = 0;
+    static u64 at = 0;
+    const u64 now = SDL_GetTicks();
+    if (last && last != id && now - at < input::kEchoMs) return true;
+    last = id;
+    at = now;
+    return false;
 }
 
 // The game's window (`focused`) or the GBA radar's window got or lost the keyboard focus:
@@ -1217,6 +1229,7 @@ void pump_events() {
             // As the GBA radar's layer button it opens the menu when released alone: no other
             // button, trigger or stick pushed meanwhile and no input of the layer held.
             if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK) {
+                if (back_echo(ev.gbutton.which)) break;
                 if (overlay::capture_event(ev)) break;  // (a binding waits: it says why this one is not taken)
                 if (!overlay::menu_open() && gba::state() != gba::State::kUnplugged &&
                     input::gba_layer_is_back(ev.gbutton.which)) {

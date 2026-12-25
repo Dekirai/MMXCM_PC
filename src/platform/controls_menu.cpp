@@ -41,8 +41,8 @@ struct Capture {
     Kind kind = Kind::None;
     int index = 0;     // Control or Hotkey
     int slot = 0;
-    u64 until = 0;     // SDL_GetTicks
-    u32 heldAxes = 0;  // axes already pushed when the wait began: they bind only after coming back
+    u64 began = 0, until = 0;  // SDL_GetTicks
+    u32 heldButtons = 0, heldAxes = 0;  // held since the wait began (bits): they bind only after a release
 };
 Capture g_capture;
 // What became of the last input, under the slot it was meant for.
@@ -92,14 +92,24 @@ PadSource* sources_of(Kind kind, int index) {
     return kind == Kind::GbaPad ? profile_bindings().gba[index].data() : sources_of(index);
 }
 
-u32 pushed_axes() {
-    u32 bits = 0;
+// The inputs held since the wait began (one of them chose the slot): those that no controller holds any more bind
+// again. With more than one controller every input counts as held for the first kEchoMs, because one that SDL sees
+// twice reports the press that chose the slot a second time.
+void update_held() {
+    u32 buttons = 0, axes = 0;
+    int pads = 0;
     for (int i = 0; i < 4; ++i)
-        if (SDL_Gamepad* p = input::pad(i))
+        if (SDL_Gamepad* p = input::pad(i)) {
+            ++pads;
+            for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b)
+                if (SDL_GetGamepadButton(p, static_cast<SDL_GamepadButton>(b))) buttons |= 1u << b;
             for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a)
                 if (std::abs(SDL_GetGamepadAxis(p, static_cast<SDL_GamepadAxis>(a))) >= input::kCaptureThreshold)
-                    bits |= 1u << a;
-    return bits;
+                    axes |= 1u << a;
+        }
+    if (pads > 1 && SDL_GetTicks() - g_capture.began < input::kEchoMs) return;
+    g_capture.heldButtons &= buttons;
+    g_capture.heldAxes &= axes;
 }
 
 // The menu's controller navigation stops until before_frame finds nothing held.
@@ -110,7 +120,9 @@ void navigation_off() {
 }
 
 void begin_capture(Kind kind, int index, int slot) {
-    g_capture = {kind, index, slot, SDL_GetTicks() + kCaptureMs, pushed_axes()};
+    const u64 now = SDL_GetTicks();
+    g_capture = {kind, index, slot, now, now + kCaptureMs, ~0u, ~0u};
+    update_held();
     g_said.kind = Kind::None;
     navigation_off();  // (the pressed button must not also act in the menu)
 }
@@ -839,7 +851,8 @@ void draw_hotkeys() {
          "Loads the quick save: on the title screen at once, in the field after a confirmation."},
         {kHotkeyPhoto, "Photo mode",
          "Pauses the game and shows it from a free camera, without the HUD; pressing it again (or Esc) continues. "
-         "On a controller also both stick clicks together, while neither is bound to anything."},
+         "On a controller also both stick clicks together, while neither is bound to anything; B continues. A button "
+         "that photo mode uses itself, such as the left shoulder, only opens it."},
     };
     ImGui::SeparatorText("Hotkeys");
     if (ImGui::BeginTable("##hotkeys", 2 + kHotkeySlots, ImGuiTableFlags_SizingStretchSame)) {
@@ -948,6 +961,7 @@ void closed() {
 
 void before_frame() {
     if (g_capture.kind != Kind::None && SDL_GetTicks() >= g_capture.until) end_capture();
+    if (g_capture.kind != Kind::None) update_held();
     if (SDL_GetTicks() >= g_said.until) g_said.kind = Kind::None;
     // controller navigation comes back once nothing is held (else the binding's press would act)
     if (g_navOff && g_capture.kind == Kind::None && !input::any_pad_input()) {
@@ -971,6 +985,7 @@ bool capture_event(const SDL_Event& ev) {
         return true;
     }
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
+        if (g_capture.heldButtons & (1u << ev.gbutton.button)) return true;
         if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_GUIDE) return true;  // Steam and the Game Bar use it
         if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK) {
             end_capture("The Back button opens and closes this menu: it cannot be bound.");
@@ -989,11 +1004,7 @@ bool capture_event(const SDL_Event& ev) {
     }
     case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
         const int axis = ev.gaxis.axis, value = ev.gaxis.value;
-        const u32 bit = 1u << axis;
-        if (g_capture.heldAxes & bit) {
-            if (std::abs(value) < input::kCaptureThreshold) g_capture.heldAxes &= ~bit;
-            return true;
-        }
+        if (g_capture.heldAxes & (1u << axis)) return true;
         const bool trigger = axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
         PadSource source;
         if (value >= input::kCaptureThreshold) source = {PadSource::kAxisPlus, static_cast<u8>(axis)};

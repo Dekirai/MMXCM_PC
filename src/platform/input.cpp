@@ -36,11 +36,10 @@ constexpr int kUseThreshold = 16000;  // a stick or trigger past this makes its 
 constexpr u64 kChordMs = 1000;        // GameCube controllers: Z + Start held this long open the menu
 // Another controller takes over player 1 only when player 1's has been idle this long: tools that
 // mirror a controller as a virtual Xbox one (DS4Windows, BetterJoy...) make SDL see both, and the
-// two report every input at the same moment, a real hand-over does not.
+// two report every input at the same moment, a real hand-over does not. And when the controller it
+// replaced reports an input within kEchoMs (input.h), that was the same controller seen twice (its
+// report came a little later): the change is undone.
 constexpr u64 kHandOverMs = 400;
-// ... and when the controller it replaced reports an input within this time, that was the same
-// controller seen twice (its report came a little later): the change is undone.
-constexpr u64 kEchoMs = 150;
 
 SDL_Gamepad* g_pads[4] = {};
 // What the port knows about the controller in each slot (found once when it connects).

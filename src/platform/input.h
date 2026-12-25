@@ -214,6 +214,8 @@ void use_device();
 // A controller button is held, or a stick or trigger is past the capture threshold.
 bool any_pad_input();
 constexpr int kCaptureThreshold = 19661;  // 60 % of the axis range: a stick or trigger binds past it
+// A controller that SDL sees twice (DS4Windows, BetterJoy...) reports an input a second time within this time.
+constexpr u64 kEchoMs = 150;
 
 // ---- the device used last
 // Every event goes here first (host.cpp): a key press (not a repeat), a controller button, a
