@@ -32,7 +32,7 @@ std::string name(int place);               // "Dr. Psyche / Mad Nautilus", "Shad
 
 // Who may fight where: any boss who suits a place well enough (nobody at his own, some fights two to three times as
 // hard), or only those whose fight there was measured to be about as hard as the original one, or easier (there
-// Epsilon and Redips always stay at their own place, Scarface may).
+// Epsilon and Redips always stay at their own place).
 enum class Rule { kShuffled = 1, kSimilar = 2 };  // (randomizer::StoryBosses)
 // The order of a seed; `below(n)` gives a random number 0..n-1. Codes are shared: the same numbers must give the
 // same order for ever, with either rule.

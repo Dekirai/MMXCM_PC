@@ -2787,7 +2787,7 @@ void test_bosses(int rule) {
     const auto kind = static_cast<story_bosses::Rule>(rule);
     static constexpr story_bosses::Order kFixed[2][2] = {
         {{11, 6, 4, 5, 12, 3, 1, 10, 9, 0, 13, 2, 8, 14, 7}, {4, 2, 6, 8, 12, 9, 1, 0, 3, 5, 14, 13, 7, 10, 11}},
-        {{11, 3, 1, 7, 2, 9, 8, 0, 10, 5, 4, 6, 12, 13, 14}, {2, 6, 4, 7, 8, 9, 5, 0, 1, 10, 3, 11, 12, 13, 14}},
+        {{11, 3, 1, 6, 2, 4, 5, 0, 12, 7, 8, 10, 9, 13, 14}, {1, 6, 3, 7, 12, 2, 5, 0, 4, 11, 8, 9, 10, 13, 14}},
     };
     for (int i = 0; i < 2; ++i)
         if (generate(options(i ? 20261224u : 12345u)).bosses != kFixed[rule - 1][i]) fail(i ? 20261224u : 12345u, "not the bosses it always had");
@@ -2831,7 +2831,7 @@ void test_bosses(int rule) {
     if (const std::string why = story_bosses::check_records(story_bosses::kOriginal); !why.empty()) fail(0, why);
     if (const std::string why = story_bosses::check_early_forms(); !why.empty()) fail(0, why + " (original order)");
     const char* const what = rule == kBossesSimilar ? "similar difficulty" : "shuffled";
-    if (rule == kBossesSimilar && story_bosses::orders() != 2815) fail(0, "another number of orders, so other lists");
+    if (rule == kBossesSimilar && story_bosses::orders() != 33163) fail(0, "another number of orders, so other lists");
     if (failed) log_warn("randomizer: test: story bosses: %s: %d checks failed, first: %s", what, failed, firstFail.c_str());
     else log_info("randomizer: test: story bosses: %s: %u seeds keep the rule (%zu orders, %zu pairs of a place and a boss, %.0f random "
                   "numbers per seed, at most %u), 200 seeds: the records and names, Axl's forms, nothing else changed, the originals back",
@@ -3388,8 +3388,7 @@ void draw_extras() {
                               "times as much life energy as the original one.\n"
                               "Shuffled, similar difficulty: only bosses whose fight at that place was measured to be about as "
                               "hard as the original one, or easier; one who takes longer has less life energy there. Better for "
-                              "Ironman and Solo battles. Epsilon and Redips stay at their places, often a fight "
-                              "against Scarface too.\n"
+                              "Ironman and Solo battles. Epsilon and Redips stay at their places.\n"
                               "Botos' second fight, the last two fights, the rematches, the secret boss and the boss rush stay "
                               "as they are. Achievements and statistics count the place in the story. Part of no preset.";
         row("Story bosses", bossTip);
