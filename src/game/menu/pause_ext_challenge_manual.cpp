@@ -20,7 +20,9 @@
 // on at the ending, or why nothing (a cheat, easier settings, every rule off), or, while the settings would
 // cost the badges but have not been played with yet (challenge::outlook), what has to change: the encounter
 // rate before the menu closes, the enemies, the EXP or the zenny before the next battle. An
-// Ironman rule that a lost battle ended says "Lost" (challenge::ironman_lost). The bottom band has the
+// Ironman rule that a lost battle ended says "Lost" (challenge::ironman_lost). True Ironman says "True" instead of ON;
+// its small line says what a lost battle costs, and with the question that the run then goes on after one
+// (switched off like every rule: the badge is lost, and nothing locks the saves made from then on). The bottom band has the
 // button, below it the code the run is shared with (run_code.h; small if it is a long one) and, beside the page
 // indicator, small, the rule for every badge (no cheats, Normal or harder).
 //
@@ -86,6 +88,7 @@ const PortText kNames[challenge::kBadgeFighters] = {
 const PortText kOn{{"ON", "ACTIVÉ", "AN"}, 220}, kOff{{"OFF", "DÉSACTIVÉ", "AUS"}, 220};
 const PortText kBroken{{"Switched off", "Retiré", "Abgeschaltet"}, 220};
 const PortText kLost{{"Lost", "Perdu", "Verloren"}, 220};  // (Ironman)
+const PortText kTrue{{"True", "Véritable", "Echt"}, 220};  // (Ironman, challenge::true_ironman)
 const PortText kSoloMarks{{"Solo:", "Solo :", "Solo:"}, 80};  // (the bar of the characters' marks)
 // Solo battles: who fights (the names are the same in every language; the width is the Challenges window's)
 const PortText kFirstFights{{"First in party", "Le premier", "Erster im Team"}, 200};
@@ -152,6 +155,13 @@ const PortText kOthersBack{{"The others come back to the party.", "Les autres re
                            kSmallNoteW};
 const PortText kMayLeave{{"The others come back, the fighter may leave.", "Les autres reviennent, il pourra partir.",
                           "Die anderen kommen wieder, er kann später gehen."},
+                         kSmallNoteW};
+// (True Ironman; the second one with the question)
+const PortText kTrueCost{{"One lost battle ends the run and locks its saves.", "Une défaite : partie finie, sauvegardes bloquées.",
+                          "Niederlage: Durchgang vorbei, Spielstände gesperrt."},
+                         kSmallNoteW};
+const PortText kTrueEnds{{"No badge then. A defeat no longer ends the run.", "Plus de badge. Une défaite n'est plus la fin.",
+                          "Kein Abzeichen. Niederlagen beenden nichts mehr."},
                          kSmallNoteW};
 // (Solo battles with a chosen character: the row whose weapons are found; "%s" the character)
 const PortText kFinds{{"Weapons found", "Armes trouvées", "Gefundene Waffen"}, 330};
@@ -338,7 +348,9 @@ void draw_run(u8* w, s16 dx) {
         disp_port_text(static_cast<s16>(kNameX + dx), ty, kNames[r]);
         const bool on = challenge::blocks(r);
         const bool broken = (challenge::broken() >> r) & 1u;
-        const PortText& onText = r == challenge::kSoloBattles ? challenge_fighter_text(challenge::solo_fighter()) : kOn;
+        const PortText& onText = r == challenge::kSoloBattles ? challenge_fighter_text(challenge::solo_fighter())
+                                 : r == challenge::kIronman && challenge::true_ironman() ? kTrue
+                                                                                         : kOn;
         const PortText& brokenText = r == challenge::kIronman && challenge::ironman_lost() ? kLost : kBroken;
         disp_port_text(static_cast<s16>(kRight + dx), ty, on ? onText : broken ? brokenText : kOff, on ? 5 : broken ? 2 : 7,
                        4, 24, TextAlign::kRight);
@@ -353,6 +365,7 @@ void draw_run(u8* w, s16 dx) {
     disp_port_text(24, kNoteY, !g_asking ? note : forms ? kFormsAsk : kAsk, g_asking ? 1 : 0);
     const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;
     const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kOthersBack;
+    const bool trueIronman = !finds_row(g_cur) && !forms && rule_of(g_cur) == challenge::kIronman && challenge::true_ironman();
     // the code the run is shared with (run_code.h; F1 copies it), at 24 pixels if it ends before the page indicator:
     // in the small font 5 and S, 8 and B are hard to tell apart
     bool large = false;
@@ -362,7 +375,13 @@ void draw_run(u8* w, s16 dx) {
         disp_port_line(24, large ? kCodeY : kSmallCodeY, g_code, 1, 4, large ? 24 : 16);
     }
     disp_port_text(24, large ? kBelowCodeY : kSmallNoteY,
-                   finds_row(g_cur) ? kFindsFrom : forms ? kFormsWhat : fighter < 0 ? kCondition : g_asking ? afterwards : kNobodyElse, 7, 4, 16);
+                   finds_row(g_cur) ? kFindsFrom
+                   : forms          ? kFormsWhat
+                   : trueIronman    ? (g_asking ? kTrueEnds : kTrueCost)
+                   : fighter < 0    ? kCondition
+                   : g_asking       ? afterwards
+                                    : kNobodyElse,
+                   7, 4, 16);
     disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
 }
 

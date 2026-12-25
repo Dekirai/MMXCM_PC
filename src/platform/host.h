@@ -356,10 +356,11 @@ struct HostConfig {
     bool testRandomizerCodes = false;  // --test-randomizer-codes: the flags strings' self-test (log)
     int testRandomizerShop = -1;       // --test-randomizer-shop F[:KIND]: a shop of KIND (0..3) opens after frame F
     int testRandomizerShopKind = 0;
-    int testChallengeRules = -1;       // --test-challenge HEX[:ID[:own][:forms]]: the challenge rules of every game in play (challenge.h)
+    int testChallengeRules = -1;       // --test-challenge HEX[:ID[:own][:forms][:true]]: the challenge rules of every game in play (challenge.h)
     int testChallengeFighter = -1;     // ... and Solo battles' chosen fighter (0 X .. 6 Axl)
     bool testChallengeOwnFinds = false;  // ... whose weapons alone are found
     bool testChallengeBossForms = false;  // ... who, if he is Axl, learns his forms boss by boss (axl_forms.h)
+    bool testChallengeTrue = false;       // ... and with Ironman a lost battle ends the run (True Ironman)
     std::vector<int> testRandomizerBox;  // --test-randomizer-box F[,F...]: the area's boxes logged, X next to a closed one
     int testEncounterGroup = -1;         // --test-encounter-group REC: the group of record REC in every random encounter
     int testHang = 0;                    // --test-hang SECONDS: no frame for that long after frame 60 (crash.h)

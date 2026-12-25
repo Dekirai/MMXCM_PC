@@ -91,7 +91,7 @@ void b_die_task(task_st* t) {
   }
   else
   {
-    t->at<u32>(40) = 0;
+    t->at<u32>(40) = challenge_die_choice();  // port: challenge runs (True Ironman)
     t->at<u32>(32) = 0;
     ++t->at<u8>(24);
   }

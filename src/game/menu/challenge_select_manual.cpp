@@ -21,6 +21,9 @@
 // rows moving closer together for it: the forms of his Action Trigger, from the start or boss by boss
 // (challenge::boss_forms, platform/axl_forms.h).
 //
+// Ironman has three values: OFF, Standard (what the rule is: a lost battle ends it) and True (a lost battle ends the
+// whole run, challenge::true_ironman). A and Right go on through them, Left back; the help line says what each costs.
+//
 // A New Game+ has one more line above the rules: what comes along from the cleared game (new_game_plus.h).
 // Left/Right go through Everything, Levels only and Custom; A opens a second page with the choice and
 // its five groups, each ON or OFF (switching one makes the choice Custom; Custom remembers its groups).
@@ -81,6 +84,7 @@ static_assert(kNameX + kCarryNameW + 16 <= kValueX - kCarryValueW);
 // ... and of Solo battles, whose value can be a character's name or "First in party" (kFighterW)
 constexpr int kSoloNameW = 184, kFighterW = 200;
 static_assert(kNameX + kSoloNameW + 16 <= kValueX - kFighterW);
+constexpr s16 kInside = 416;  // (the window's inside: a long help line)
 
 const PortText kTitle{{"Challenges", "Défis", "Challenges"}, 380};
 const PortText kSubtitle{{"Rules for this playthrough, all optional", "Règles de cette partie, toutes facultatives",
@@ -125,6 +129,11 @@ const PortText kHelp[challenge::kRules] = {
      380},
 };
 const PortText kOn{{"ON", "ACTIVÉ", "AN"}, kValueW}, kOff{{"OFF", "DÉSACTIVÉ", "AUS"}, kValueW};
+// ... and of Ironman, by its value
+const PortText kIronman[2] = {{{"Standard", "Standard", "Standard"}, kValueW}, {{"True", "Véritable", "Echt"}, kValueW}};
+const PortText kTrueHelp{{"One lost battle ends the run and locks its saves.", "Une défaite : partie finie, sauvegardes bloquées.",
+                          "Niederlage: Durchgang vorbei, Spielstände gesperrt."},
+                         kInside};
 const PortText kStart{{"Start", "Commencer", "Starten"}, 300};
 const PortText kStartHelp{{"Starts the new game with these rules.", "Lance la partie avec ces règles.",
                            "Startet das Spiel mit diesen Regeln."},
@@ -296,6 +305,7 @@ int g_fighter = -1;  // Solo battles: the character who fights, -1 the first of 
 bool g_ownFinds = true;    // ... whose weapons alone are found
 bool g_findsHelp = false;  // (Y was the last button: the help line says so)
 bool g_bossForms = false;  // ... and, if he is Axl, who learns his forms boss by boss
+bool g_true = false;       // Ironman: True (with the rule on)
 int g_cursor = 0;
 int g_tick = 0;
 bool g_ngPlus = false;    // the window of a New Game+
@@ -415,6 +425,16 @@ void draw_switch(s16 y, const PortText& name, bool on) {
 }
 
 bool solo_on() { return (g_rules >> challenge::kSoloBattles) & 1u; }
+bool ironman_on() { return (g_rules >> challenge::kIronman) & 1u; }
+
+// Ironman: OFF, Standard, True, and around.
+void next_ironman(bool back) {
+    int s = ironman_on() ? 1 + g_true : 0;
+    s = (s + (back ? 2 : 1)) % 3;
+    g_rules = (g_rules & ~(1u << challenge::kIronman)) | (s ? 1u << challenge::kIronman : 0u);
+    g_true = s == 2;
+    Se_On(0, 1, nullptr);
+}
 
 void draw_solo(s16 y) {
     const PortText& value = solo_on() ? challenge_fighter_text(g_fighter) : kOff;
@@ -457,7 +477,7 @@ void draw_choice(s16 y, const PortText& name, const PortText& value, s16 color =
 bool code_changed() {
     const run_code::Run& r = g_code.run;
     return g_rules != r.rules || g_fighter != r.fighter || (g_fighter >= 0 && g_ownFinds != r.ownFinds) ||
-           (g_fighter == challenge::kAxl && g_bossForms != r.bossForms) || (g_ngPlus && r.enemies >= 0 && g_enemies != r.enemies);
+           (g_fighter == challenge::kAxl && g_bossForms != r.bossForms) || g_true != r.trueIronman || (g_ngPlus && r.enemies >= 0 && g_enemies != r.enemies);
 }
 
 // The line "Enemies" stands on the code's choice, which is not the player's setting: Start makes it that.
@@ -523,6 +543,7 @@ void draw_rules() {
     }
     for (int r = 0; r < challenge::kRules; ++r) {
         if (r == challenge::kSoloBattles) draw_solo(row_y(rule_row(r)));
+        else if (r == challenge::kIronman && ironman_on()) draw_choice(row_y(rule_row(r)), kNames[r], kIronman[g_true]);
         else draw_switch(row_y(rule_row(r)), kNames[r], (g_rules >> r) & 1u);
     }
     if (forms_rows()) draw_choice(row_y(rule_row(challenge::kSoloBattles) + 1), kForms, kFormsChoice[g_bossForms], g_bossForms ? 5 : 7);
@@ -536,10 +557,11 @@ void draw_rules() {
     if (rule == challenge::kSoloBattles) draw_solo_help(helpY);
     else if (rule == challenge::kRules) draw_start_help(helpY);
     else if (rule == kFormsLine) draw_help(helpY, !g_bossForms && carries_levels() ? kFormsCarried : kFormsHelp[g_bossForms]);
+    else if (rule == challenge::kIronman && g_true) draw_help(helpY, kTrueHelp);
     else draw_help(helpY, carry ? kCarryChoiceHelp[g_choice] : rule < 0 ? kEnemiesHelp[g_enemies] : kHelp[rule]);
     disp_port_text(320, static_cast<s16>(start_y() + 46),
                    carry                             ? kCarryButtons
-                   : rule < 0 || rule == kFormsLine  ? kEnemiesButtons
+                   : rule < 0 || rule == kFormsLine || rule == challenge::kIronman ? kEnemiesButtons
                    : rule == challenge::kSoloBattles ? (g_fighter >= 0 ? kFighterButtons : kSoloButtons)
                    : rule == challenge::kRules && code_fits() ? kCodeButtons
                                                               : kButtons,
@@ -648,7 +670,7 @@ void challenge_select_open(bool ngPlus) {
     g_rules = 0;
     g_fighter = -1;
     g_ownFinds = true;
-    g_findsHelp = g_bossForms = false;
+    g_findsHelp = g_bossForms = g_true = false;
     g_cursor = g_mainCursor = 0;
     g_tick = 0;
     g_ngPlus = ngPlus;
@@ -668,6 +690,7 @@ void challenge_select_open(bool ngPlus) {
     g_fighter = g_code.run.fighter;
     if (g_fighter >= 0) g_ownFinds = g_code.run.ownFinds;
     g_bossForms = g_code.run.bossForms;
+    g_true = g_code.run.trueIronman;
     if (ngPlus && g_code.run.enemies >= 0) g_enemies = g_code.run.enemies;
     g_cursor = option_rows();  // (Start: the player confirms)
     log_info("challenge: with the code %s: %s", g_code.code.c_str(), run_code::describe(g_code.run).c_str());
@@ -696,9 +719,9 @@ s32 challenge_select_frame() {
     }
     if ((trig & BTN_START) || ((trig & BTN_A) && g_cursor == option_rows())) {
         if (g_ngPlus) keep_choice();
-        challenge::choose(g_rules, g_fighter, g_ownFinds, g_bossForms);
+        challenge::choose(g_rules, g_fighter, g_ownFinds, g_bossForms, g_true);
         if (code_fits()) run_code::accept(g_code.run);
-        log_info("challenge: Start with the rules %s%s%s", challenge::text(g_rules, g_fighter).c_str(),
+        log_info("challenge: Start with the rules %s%s%s%s", challenge::text(g_rules, g_fighter).c_str(), g_true ? ", True Ironman" : "",
                  g_fighter < 0 ? "" : g_ownFinds ? ", only the fighter's weapons are found" : ", everyone's weapons are found",
                  !forms_rows() ? "" : g_bossForms ? ", Axl's forms boss by boss" : ", Axl's forms from the start");
         return 1;  // (start_new_game plays the game's start sound)
@@ -734,6 +757,8 @@ s32 challenge_select_frame() {
             g_bossForms = !g_bossForms;
             Se_On(0, 1, nullptr);
         }
+    } else if (line_at(g_cursor) == challenge::kIronman) {
+        if (trig & (BTN_A | BTN_LEFT | BTN_RIGHT)) next_ironman(trig & BTN_LEFT);
     } else if (g_cursor < option_rows() && (trig & (BTN_A | BTN_LEFT | BTN_RIGHT))) {
         g_rules ^= 1u << line_at(g_cursor);
         if (!solo_on()) g_fighter = -1;  // (Solo battles comes back on with the first of the formation)
