@@ -3377,18 +3377,17 @@ void draw_extras() {
         static const char* const weakItems[] = {"Unchanged", "Other elements", "Swapped between enemies"};
         if (combo("##rweak", c.randomizerWeaknesses, weakItems, kWeaknessesCount, weakTip))
             settings::changed("randomizer_weaknesses");
-        const char* bossTip = "Experimental: 15 of the 18 story boss fights change places. The scenes before and after a fight "
-                              "still show and name the original boss.\n"
-                              "A boss always takes over the strength of the place he comes to: he brings his attacks, "
-                              "helpers, music and weaknesses, but fights with the level, life energy, power, armor, shield and "
-                              "speed of the boss he replaces and gives that one's EXP, zenny and drops. (The two fights "
-                              "that give nothing in the original game, against Spider and the first against Shadow, do so "
-                              "with another boss.)\n"
-                              "Shuffled: what differs is how he fights, so some fights are twice as long or cost two to three "
-                              "times as much life energy as the original one.\n"
-                              "Shuffled, similar difficulty: only bosses whose fight at that place was measured to be about as "
-                              "hard as the original one, or easier; one who takes longer has less life energy there. Better for "
-                              "Ironman and Solo battles. Epsilon and Redips stay at their places.\n"
+        const char* bossTip = "Experimental: 15 of the 18 story boss fights change places. The scenes still show and name the "
+                              "original boss.\n"
+                              "A boss brings his attacks, helpers, music and weaknesses, but fights with the level, life energy "
+                              "and values of the boss he replaces and gives that one's EXP, zenny and drops. In the two fights "
+                              "that give nothing in the original game (Spider, the first against Shadow) another boss gives EXP "
+                              "and zenny.\n"
+                              "Shuffled: some fights are twice as long or cost two to three times as much life energy as the "
+                              "original one.\n"
+                              "Shuffled, similar difficulty: only bosses whose fight there was measured to be about as hard as "
+                              "the original one, or easier. Better for Ironman and Solo battles. Epsilon and Redips stay at "
+                              "their places.\n"
                               "Botos' second fight, the last two fights, the rematches, the secret boss and the boss rush stay "
                               "as they are. Achievements and statistics count the place in the story. Part of no preset.";
         row("Story bosses", bossTip);
