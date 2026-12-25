@@ -4979,8 +4979,9 @@ memory.
     locked form in `0x804A328E` like the game's own five; `battle_result` adds the note
     with the game's message, and `learned()` takes the lock away. After a battle without a
     results screen (the victory's action 1) the note waits for the next one and is in the save. A
-    lost battle notes nothing, but for 88, which the story goes on after: a form learned
-    from a boss shuffled there comes either way, for he is met only once.
+    lost battle notes nothing, but for 88, which the story goes on after
+    (`battle_event_fin` does not ask who won): the form of a boss shuffled there comes
+    either way, for he is met only once and Axl could not learn it any more.
 
     With no form at all every row of the list would be "????" and every end of the
     Action Trigger the miss, so it is not available: the navigator has it grey

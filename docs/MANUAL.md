@@ -838,6 +838,10 @@ energy. With randomized story bosses the boss counts, not the place. If a battle
 no results, the message comes after the next one. In a New Game+ he learns all eight
 again.
 
+One story battle goes on after a defeat: the first one against Scarface in chapter 9.
+If another boss stands there and beats you, Axl still learns his form, because you
+meet each of these bosses only once.
+
 The line "Axl's forms" on the field menu's page Challenges counts them. Until he has
 the first forms, A there gives him those for good (in a New Game+ also the ones he
 brought along), and so does switching Solo battles off. The choice earns and costs
@@ -1050,8 +1054,9 @@ care:
 - Older versions refuse randomizer codes with options they do not know, and
   versions up to 0.4.0 know no run codes. The codes of older versions still give
   the same game here.
-- A randomized game with an option the older version does not know goes on there as
-  the original game, and a save made there stays that way.
+- A randomized game with an option the older version does not know (for example
+  "Shuffled, similar difficulty" in version 0.5.0) goes on there as the original
+  game, and a save made there stays that way.
 - Runs that began in version 0.4.0 or earlier get a run code too, but it cannot
   tell the difficulty.
 

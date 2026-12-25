@@ -64,7 +64,7 @@ bool beaten(s32 enemy) {
     for (const Boss& b : kBosses) {
         if (b.enemy != enemy || !(locked() & b.form)) continue;
         mem<u16>(kNoted) |= b.form;
-        if (!g_test) log_info("axl's forms: %s is beaten, the next results give his form (frame %u)", b.name, host_frame_count());
+        if (!g_test) log_info("axl's forms: the battle against %s is over, the next results give his form (frame %u)", b.name, host_frame_count());
         return true;
     }
     return false;

@@ -10,7 +10,9 @@
 // without its record, an older version of the port, the original game.
 //
 // A locked form is learned as the game's own five: its boss is beaten, the form is noted, the next results screen (a
-// battle may have none of its own) unlocks it with the game's own message. Without any form the Action Trigger is not
+// battle may have none of its own) unlocks it with the game's own message. Event battle 88 goes on with the story when it
+// is lost, and then too the form of a boss shuffled there is noted, as the original does: no other battle of the story has
+// that boss, so the form would be lost for the rest of the run. Without any form the Action Trigger is not
 // available: the navigator shows it grey and R gives the buzzer, as with too little Weapon Energy
 // (battle/btl_axl_forms_manual.cpp).
 #pragma once
