@@ -15,6 +15,9 @@
 // saved in (192x144, drawn as a texture of its own in a window of the same bars) and below it the
 // chapter's title, the party, the leader's level and the date. The bottom band: the buttons, a
 // question (its answers on the page line) or what just happened.
+//
+// A slot whose run is over (True Ironman, platform/challenge.h) says so in place of the play time; A on it gives the
+// buzzer and the reason. It can be saved over and deleted as any other.
 #include "game/menu/pause_ext_slots_manual.h"
 
 #include "common/log.h"
@@ -23,6 +26,7 @@
 #include "game/memory.h"
 #include "game/menu/menu.h"
 #include "game/menu/menu_manual.h"
+#include "platform/challenge.h"
 #include "platform/quicksave.h"
 
 #include <algorithm>
@@ -60,6 +64,7 @@ const PortText kQuickLabel{{"Quick", "Rapide", "Schnell"}, 72};
 const PortText kAutoLabel{{"Auto", "Auto", "Auto"}, 72};
 const PortText kEmpty{{"Empty", "Vide", "Leer"}};
 const PortText kDamaged{{"Damaged", "Endommagée", "Beschädigt"}};
+const PortText kRunOver{{"Run over", "Partie finie", "Durchgang vorbei"}, 160};
 const PortText kNoPicture{{"No picture", "Pas d'image", "Kein Bild"}, 180};
 const PortText kHelpSlot{{"{Y}: Save  {A}: Load  {X}: Delete", "{Y} : Sauver  {A} : Charger  {X} : Effacer",
                           "{Y}: Speichern  {A}: Laden  {X}: Löschen"},
@@ -319,7 +324,8 @@ void draw_row(int row, int entry, s16 dx, u32 pulse) {
     g_rowLine[row][1].set(chapter_short(s.scenario));
     g_rowLine[row][2].set(time);
     disp_port_line(tx, static_cast<s16>(y + 2), g_rowLine[row][1], 0, 4, 16);
-    disp_port_line(right, static_cast<s16>(y + 2), g_rowLine[row][2], 0, 4, 16, TextAlign::kRight);
+    if (s.locked) disp_port_text(right, static_cast<s16>(y + 2), kRunOver, 2, 4, 16, TextAlign::kRight);
+    else disp_port_line(right, static_cast<s16>(y + 2), g_rowLine[row][2], 0, 4, 16, TextAlign::kRight);
     // line 2: the place (cut where it would meet the date), when it was saved
     const std::string when = saved_at(s.savedAt, false);
     const s32 whenW = text_width(when, 16);
@@ -507,6 +513,9 @@ void save_slots_input(u8* w) {
         if (!s.valid) {
             say(s.exists ? pick("This save is damaged.", "Cette sauvegarde est endommagée.", "Dieser Spielstand ist beschädigt.")
                          : pick("There is no save here.", "Aucune sauvegarde ici.", "Hier ist kein Spielstand."));
+            at<u16>(w, 40) = kSoundError;
+        } else if (s.locked) {
+            say(challenge::run_over_text());
             at<u16>(w, 40) = kSoundError;
         } else if (const Refusal r = quicksave::menu_load_refusal(); r != Refusal::kNone) {
             say(refusal_text(r));

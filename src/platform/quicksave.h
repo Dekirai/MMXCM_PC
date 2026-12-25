@@ -49,7 +49,8 @@ void frame();
 // says why not.
 void request_save();
 // The quick load key and the menu's Load buttons: on the title screen the slot loads at once; in the
-// field a confirmation comes first (unless `confirmed`), then the game returns through the title.
+// field a confirmation comes first (unless `confirmed`), then the game returns through the title. Every load of a
+// slot goes through it (the field menu's too): a save whose run is over (True Ironman) is refused here.
 void request_load(Slot slot, bool confirmed);
 
 // For the settings menu.
@@ -57,6 +58,7 @@ struct Info {
     bool valid = false;
     std::string text;   // "Chapter 2 · Central Tower - Command Room · 1:23:45"
     std::string when;   // "saved 27 Nov 14:03"
+    bool locked = false;  // its run is over (True Ironman, challenge::save_locked; `text` says so): not to be loaded
 };
 Info info(Slot slot);
 std::string save_blocker();  // why saving is not possible right now (empty: it is)
@@ -76,6 +78,7 @@ struct SlotInfo {
     u8 party[8] = {};        // count, ids
     s32 leaderLevel = 0;
     bool sharedMap = false;  // event flag 747 of the save (every area of a stage named as the stage)
+    bool locked = false;     // its run is over (True Ironman, challenge::save_locked): it cannot be loaded
 };
 SlotInfo slot_info(Slot slot);
 // The files are read again at the next slot_info (the page is entered); the generation counts every
@@ -118,7 +121,7 @@ bool title_ready();
 const char* title_start_blocker();
 // A slot's game state for other modes that start from it (the boss rush): the master work area as
 // set_load_data takes it (XOR undone, CRC checked), the slot's chapter and its summary line. False
-// when there is no valid slot (`error` says why; empty: there is none).
+// when there is no valid slot, or its run is over (`error` says why; empty: there is none).
 bool read_master(Slot slot, std::vector<u8>& master, s32& chapter, std::string& summary, std::string& error);
 
 // Hooks in the game code (port additions, inert unless a quick load runs).

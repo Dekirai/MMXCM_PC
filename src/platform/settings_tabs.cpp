@@ -441,10 +441,11 @@ void press_load(quicksave::Slot slot) {
 
 void load_button(quicksave::Slot slot, const quicksave::Info& info, const std::string& loadBlocker) {
     ImGui::PushID(static_cast<int>(slot));
-    ImGui::BeginDisabled(!info.valid || !loadBlocker.empty());
+    ImGui::BeginDisabled(!info.valid || info.locked || !loadBlocker.empty());
     if (ImGui::SmallButton("Load")) press_load(slot);
     ImGui::EndDisabled();
     if (!info.valid) ImGui::SetItemTooltip("Nothing to load yet.");
+    else if (info.locked) ImGui::SetItemTooltip("%s", challenge::kRunOverText);
     else if (!loadBlocker.empty()) ImGui::SetItemTooltip("Loading is %s.", loadBlocker.c_str());
     else ImGui::SetItemTooltip("Loads it (in the field after a confirmation).");
     ImGui::PopID();
