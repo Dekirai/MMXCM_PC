@@ -975,9 +975,10 @@ leaves the game's state alone (its own copy textures and display copy, the
 EFB and the widescreen counters given back). A second recorder would
 duplicate all of that.
 
-Entering: the photo mode key (`hotkey_photo_mode`, or both stick clicks of a
-controller while neither is bound in its profile, `photo_mode::pad_button`)
-switches recording on (`gx_interp_enable`; `interp_update` keeps it on while
+Entering: the photo mode hotkey (`hotkey_photo_mode`, `pad_hotkey_photo_mode`, or
+both stick clicks of a controller while neither is bound to anything in its
+profile, a hotkey included, `photo_mode::pad_button`) switches recording on
+(`gx_interp_enable`; `interp_update` keeps it on while
 `photo_mode::recording()`, fast-forward or not). Photo mode starts at the
 frame boundary (`photo_mode::frame_end` in `host_frame`) once the last frame
 and the one before it are complete (`gx_photo_info().ready`: the replay
@@ -1186,8 +1187,8 @@ when a page is complete. The difficulty options are the others (below). The volu
 per AX voice (see Sound), the movie volume on the movie queue.
 
 `input.cpp` turns the keyboard, the controllers and the input script into
-`PADStatus` through binding tables (`key_*`, `pad_*`, `hotkey_*` in
-`settings.ini`, `input::Bindings` in `HostConfig`). The defaults are the
+`PADStatus` through binding tables (`key_*`, `pad_*`, `hotkey_*`, `pad_hotkey_*`
+in `settings.ini`, `input::Bindings` in `HostConfig`). The defaults are the
 original fixed mapping and `compose()` keeps its arithmetic (keys tilt the
 stick by 100, controller sticks by 110 and win when tilted further, triggers
 are analog with the digital bit above 200), so the game reads the same
@@ -1196,6 +1197,22 @@ key, controller button and stick motion goes to it first
 (`overlay::capture_event`) and the menu's controller navigation stays off
 until no button is held, so the captured press does not also act in the
 menu.
+
+Hotkeys on a controller (`PadBindings::hotkeys`, one input each, empty by
+default; `pad_hotkey_*` and, for GameCube controllers, `pad_gc_hotkey_*`) are
+pressed by events and released by state. `pump_events` gives every button press
+and axis motion to `input::pad_hotkeys`, which knows the stick directions and
+triggers that are pushed and names the hotkeys a new press belongs to: only for
+slot 0, once for a controller that SDL sees twice, not for the GBA layer's
+inputs while its button is held and not for Z and Start together. `pad_input` in
+`host.cpp` then does what the key does (`hotkey_pressed`), unless the settings
+menu or a dialog is open. Fast-forward by holding keeps the press
+(`input::hold_pad_hotkey`) with the controller's id and its input, and every
+pump asks the controller whether it is still down there: a release, an unplugged
+controller or a changed binding ends it, also while the game waits. Until then
+`ff_held` is the one place that decides, from the keys, these presses and the
+focus. Nothing is masked for the game: a button that is only a hotkey is bound
+to no GameCube input, and one bound to both does both.
 
 Each controller gets a family when it connects (`input::Family`: Xbox,
 DualShock 4, DualSense, Switch Pro, Switch 2 Pro, Wii U Pro, GameCube,
@@ -1671,8 +1688,9 @@ routes that window's events to it, treats a focus on either window as the
 game's focus (pause and mute in the background; the hidden cursor follows the
 game's window only; a held fast-forward key survives the focus event, but SDL
 releases every held key when a window loses the focus, so it resumes with the
-key's repeat), quits on the game window's close request (SDL sends no quit
-while another window is open), and makes Back the GBA layer: with the radar
+key's repeat; a controller's button resumes at once), quits on the game
+window's close request (SDL sends no quit while another window is open), and
+makes Back the GBA layer: with the radar
 on it opens the settings menu on release unless another button, a trigger or
 a stick was pushed meanwhile or an input of the layer was held
 (`input::gba_layer_used`). `input::gba_buttons` reads the GBA keys,

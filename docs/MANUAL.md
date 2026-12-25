@@ -100,7 +100,9 @@ path=D:\Games\MMXCM - Extracted
 | Pause | Pause |
 
 Everything can be changed in F1, Controls, except F1, Back, Z + Start and
-Alt+Enter.
+Alt+Enter. All of these but fullscreen can also have a controller button, for
+example fast-forward on a stick click: see
+[Hotkeys on a controller](#hotkeys-on-a-controller).
 
 ### Leaving the game
 
@@ -142,8 +144,32 @@ things is shown in orange.
   works too), which stick or the D-pad moves the control stick and the C stick,
   Xbox or GameCube button positions, a stick deadzone, and rumble with its
   strength. "Bindings for" switches between standard and GameCube controllers.
-- Hotkeys: the keys of the second table above, and the camera speeds of
-  [photo mode](#photo-mode).
+- Hotkeys: the keys of the second table above, a controller button for them, and
+  the camera speeds of [photo mode](#photo-mode).
+
+### Hotkeys on a controller
+
+The last column of F1, Controls, Hotkeys takes one controller button (or trigger,
+or stick direction) each for fast-forward, screenshot, pause, quick save, quick
+load and photo mode. All are empty at first. Fullscreen has none: with a
+controller, use "Display mode" in F1, Graphics.
+
+- **Free buttons**: the game does not use the stick clicks (L3 and R3) or the left
+  shoulder button. A button that the game uses as well does both and is shown in
+  orange.
+- **Fast-forward** follows "Fast-forward key" in F1, Gameplay: hold the button, or
+  press it once for on and once more for off. With both the key and the button
+  held, it ends when both are released.
+- **Photo mode**: as soon as L3 or R3 is a hotkey, both stick clicks together no
+  longer open photo mode. Give it a button of its own, or use F10.
+- **GameCube controllers** have buttons of their own ("Controller buttons for"
+  switches the column). They have no stick clicks, and the game uses every button.
+  But the control stick does everything the D-pad does: clear a D-pad direction on
+  the Gamepad page, and it is free for a hotkey. ZL, C and Capture of the Switch 2
+  GameCube controller are free as well.
+- Back (and Z + Start on a GameCube controller) stays with the settings menu.
+  While that menu is open, the buttons only work the menu. While you hold the GBA
+  radar's layer button, the radar's buttons are no hotkeys.
 
 ### Button prompts
 
@@ -315,7 +341,8 @@ options.
   beat a countdown, a guard or an alarm, the original speed holds. This is on
   purpose: a short notice says so once per visit, and the row in F1 "1x here".
 - **Fast-forward**: held or toggled, unlimited or at 2x to 4x. It speeds up
-  everything. Unlimited skips parts of the sound.
+  everything. Unlimited skips parts of the sound. It can have a
+  [controller button](#hotkeys-on-a-controller).
 
 None of them counts as a cheat.
 
@@ -925,7 +952,8 @@ images, keep the names and put them into `textures\GXRP08`.
 
 F10, or both stick clicks on a controller, stops the game and gives you a free
 camera without the HUD. The same key or Esc goes back, and the game continues
-where it stopped.
+where it stopped. The stick clicks work as long as neither has a use of its own;
+photo mode can also have a [controller button](#hotkeys-on-a-controller).
 
 | | Keyboard and mouse | Controller |
 | --- | --- | --- |
