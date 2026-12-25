@@ -308,6 +308,8 @@ bool is_free_stick_click(input::Profile profile, u8 button) {
     for (const auto& slots : b.gba)
         for (const input::PadSource& s : slots)
             if (s.kind == input::PadSource::kButton && s.index == button) return false;
+    for (const input::PadSource& s : b.hotkeys)
+        if (s.kind == input::PadSource::kButton && s.index == button) return false;
     return true;
 }
 
@@ -423,22 +425,41 @@ bool mouse_event(const SDL_Event& ev) {
     }
 }
 
+bool stick_clicks_free(input::Profile profile) {
+    return is_free_stick_click(profile, SDL_GAMEPAD_BUTTON_LEFT_STICK) &&
+           is_free_stick_click(profile, SDL_GAMEPAD_BUTTON_RIGHT_STICK);
+}
+
 bool pad_button(const SDL_Event& ev) {
     const u8 b = ev.gbutton.button;
     if (b != SDL_GAMEPAD_BUTTON_LEFT_STICK && b != SDL_GAMEPAD_BUTTON_RIGHT_STICK) return false;
     SDL_Gamepad* pad = SDL_GetGamepadFromID(ev.gbutton.which);
     const SDL_GamepadButton other = b == SDL_GAMEPAD_BUTTON_LEFT_STICK ? SDL_GAMEPAD_BUTTON_RIGHT_STICK : SDL_GAMEPAD_BUTTON_LEFT_STICK;
     if (!pad || !SDL_GetGamepadButton(pad, other)) return false;
-    const input::Profile profile = input::profile_of(input::family_of_id(ev.gbutton.which));
-    if (!is_free_stick_click(profile, SDL_GAMEPAD_BUTTON_LEFT_STICK) ||
-        !is_free_stick_click(profile, SDL_GAMEPAD_BUTTON_RIGHT_STICK))
-        return false;
+    if (!stick_clicks_free(input::profile_of(input::family_of_id(ev.gbutton.which)))) return false;
     // (both clicks in one event pump: SDL's button state already has both when the first event is read)
     const u64 now = SDL_GetTicks();
     if (g_comboAt && now - g_comboAt < 400) return true;
     g_comboAt = now;
     toggle();
     return true;
+}
+
+void pad_screenshot(const SDL_Event& ev) {
+    if (ev.type != SDL_EVENT_GAMEPAD_BUTTON_DOWN) return;  // (sticks and triggers move the camera)
+    switch (ev.gbutton.button) {
+    case SDL_GAMEPAD_BUTTON_SOUTH:
+    case SDL_GAMEPAD_BUTTON_EAST:
+    case SDL_GAMEPAD_BUTTON_WEST:
+    case SDL_GAMEPAD_BUTTON_NORTH:
+    case SDL_GAMEPAD_BUTTON_START:
+    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:
+    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER:
+    case SDL_GAMEPAD_BUTTON_LEFT_STICK:
+    case SDL_GAMEPAD_BUTTON_DPAD_UP:
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return;
+    default: save_screenshot();
+    }
 }
 
 void draw_panel(float dpi) {
@@ -487,9 +508,12 @@ void draw_panel(float dpi) {
             else
                 ImGui::Text("%s / %s roll \xC2\xB7 D-pad zoom \xC2\xB7 %s held faster", lb.c_str(), rb.c_str(),
                             button_label(f, SDL_GAMEPAD_BUTTON_LEFT_STICK).c_str());
+            const input::Profile profile = input::profile_of(f);
+            const std::string key = input::source_label(host_config().controls.profiles[profile].hotkeys[input::kHotkeyPhoto], profile);
+            const std::string back = face(kFaceB) + (key.empty() ? "" : " or " + key);
             ImGui::Text("%s screenshot \xC2\xB7 %s HUD \xC2\xB7 %s reset \xC2\xB7 %s panel \xC2\xB7 %s back", face(kFaceA).c_str(),
                         face(kFaceX).c_str(), face(kFaceY).c_str(), button_label(f, SDL_GAMEPAD_BUTTON_START).c_str(),
-                        face(kFaceB).c_str());
+                        back.c_str());
         }
         if (!g_saved.empty() && SDL_GetTicks() < g_savedUntil) {
             ImGui::Separator();

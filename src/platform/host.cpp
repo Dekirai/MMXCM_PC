@@ -76,7 +76,8 @@ SDL_GLContext g_context = nullptr;
 bool g_quit = false;
 u32 g_frames = 0;
 u64 g_nextFrame = 0;
-bool g_ffActive = false;   // the fast-forward key is held or switched on (separate from --turbo)
+bool g_ffActive = false;   // the fast-forward hotkey is held or switched on (separate from --turbo)
+bool g_ffHeld = false;     // ... held (ff_mode=hold): it ends with its key and controller button
 bool g_inBattle = false;   // battle_speed is not 1 and a battle is on screen (update_battle)
 bool g_timedInput = false; // ... and an Action Trigger or a Final Strike reads timed presses: the speed is 1
 u32 g_battleFrom = 0;      // ... since this frame
@@ -582,6 +583,33 @@ std::string take_screenshot(bool photo = false) {
     return {};
 }
 
+// The game's window or the GBA radar's window has the keyboard focus.
+bool app_focused() { return g_focused || gba::window_focused(); }
+
+// The fast-forward hotkey is held on the keyboard (a key other than `except`) or on a controller.
+bool ff_held(u16 except = 0) {
+    return app_focused() && (input::hotkey_held(input::kHotkeyFastForward, except) ||
+                             input::pad_hotkey_held(input::kHotkeyFastForward));
+}
+
+// A hotkey was pressed on the keyboard or a controller (fullscreen and photo mode: key_down, pad_input).
+void hotkey_pressed(int hotkey) {
+    switch (hotkey) {
+    case input::kHotkeyScreenshot: take_screenshot(); break;
+    case input::kHotkeyFastForward:
+        g_ffHeld = g_config.ffMode == 0;
+        g_ffActive = g_ffHeld || !g_ffActive;
+        break;
+    case input::kHotkeyPause:
+        g_pauseKey = !g_pauseKey;
+        log_info(g_pauseKey ? "paused" : "continued");
+        break;
+    case input::kHotkeyQuickSave: quicksave::request_save(); break;  // (between two frames: the game waits)
+    case input::kHotkeyQuickLoad: quicksave::request_load(quicksave::kQuick, false); break;
+    default: break;
+    }
+}
+
 // Keys come first to a binding the settings menu waits for (any key but F1), then to the hotkeys
 // that also work with the menu open (F1, fullscreen), then to the open menu, then to the others.
 void key_down(const SDL_Event& ev) {
@@ -605,25 +633,34 @@ void key_down(const SDL_Event& ev) {
     }
     if (overlay::handle_event(ev)) return;  // the open menu takes every other key
     if (photo_mode::key_down(ev)) return;   // the photo mode key; every key while photo mode is on
-    if (input::is_hotkey(input::kHotkeyScreenshot, sc)) {
-        if (!ev.key.repeat) take_screenshot();
-    } else if (input::is_hotkey(input::kHotkeyFastForward, sc)) {
-        if (g_config.ffMode == 0) g_ffActive = true;  // hold
-        else if (!ev.key.repeat) g_ffActive = !g_ffActive;
-    } else if (input::is_hotkey(input::kHotkeyPause, sc)) {
-        if (!ev.key.repeat) {
-            g_pauseKey = !g_pauseKey;
-            log_info(g_pauseKey ? "paused" : "continued");
+    for (const int h : {input::kHotkeyScreenshot, input::kHotkeyFastForward, input::kHotkeyPause, input::kHotkeyQuickSave,
+                        input::kHotkeyQuickLoad})
+        if (input::is_hotkey(h, sc)) {
+            // (the repeats of a held fast-forward key count: it goes on after another window had the focus)
+            if (!ev.key.repeat || (h == input::kHotkeyFastForward && g_config.ffMode == 0)) hotkey_pressed(h);
+            return;
         }
-    } else if (input::is_hotkey(input::kHotkeyQuickSave, sc)) {
-        if (!ev.key.repeat) quicksave::request_save();  // (between two frames: the game waits)
-    } else if (input::is_hotkey(input::kHotkeyQuickLoad, sc)) {
-        if (!ev.key.repeat) quicksave::request_load(quicksave::kQuick, false);
-    }
 }
 
-// The game's window or the GBA radar's window has the keyboard focus.
-bool app_focused() { return g_focused || gba::window_focused(); }
+// A controller button went down, or a stick or trigger moved: it belongs to a binding the settings menu waits for
+// or to the open menu, else to photo mode's two stick clicks and to the hotkeys bound to it. (host_read_pad reads
+// the controller for the game: a button that is only a hotkey is none of its inputs.)
+void pad_input(const SDL_Event& ev) {
+    const u32 hotkeys = input::pad_hotkeys(ev);  // (always: it follows the sticks and triggers)
+    if (overlay::capture_event(ev) || overlay::menu_open()) return;
+    if (ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && photo_mode::pad_button(ev)) return;
+    for (int h = 0; h < input::kHotkeyCount; ++h) {
+        if (!(hotkeys & (1u << h))) continue;
+        if (h == input::kHotkeyPhoto) {
+            photo_mode::toggle();
+        } else if (!photo_mode::active()) {
+            if (h == input::kHotkeyFastForward && g_config.ffMode == 0) input::hold_pad_hotkey(h);
+            hotkey_pressed(h);
+        } else if (h == input::kHotkeyScreenshot) {
+            photo_mode::pad_screenshot(ev);  // (photo mode has no other hotkey, as on the keyboard)
+        }
+    }
+}
 
 // The game's window (`focused`) or the GBA radar's window got or lost the keyboard focus:
 // pause_on_focus_loss and mute_in_background follow either window, hide_cursor the game's window
@@ -634,8 +671,9 @@ void focus_changed(bool focused) {
     g_mouseMoved = SDL_GetTicks();
     // (a held fast-forward key can miss its release while another program has the focus; a focus
     // moving between the game's and the radar's window does not end it here, but SDL releases every
-    // held key when a window loses the focus, so there it resumes with the key's repeat)
-    if (g_config.ffMode == 0 && g_ffActive) g_ffActive = app_focused() && input::hotkey_held(input::kHotkeyFastForward, 0);
+    // held key when a window loses the focus, so there it resumes with the key's repeat; a controller's
+    // button is still held when the focus comes back, or was let go meanwhile)
+    if (g_config.ffMode == 0 && (g_ffActive || input::pad_hotkey_held(input::kHotkeyFastForward))) g_ffActive = ff_held();
 }
 
 // The last size and position of the window while it was neither fullscreen, maximized nor
@@ -1133,6 +1171,20 @@ bool game_paused() {
            (g_config.pauseOnFocusLoss && !app_focused());
 }
 
+// --test-pad: when fast-forward began and ended, with the frames and the time between.
+void log_test_fast_forward() {
+    static bool last = false;
+    static u32 frames = 0;
+    static u64 since = 0;
+    if (g_config.testPad.empty() || g_ffActive == last) return;
+    last = g_ffActive;
+    const u64 now = SDL_GetTicks();
+    if (last) log_info("test: fast-forward on at frame %u (%s)", g_frames, g_ffHeld ? "held" : "switched");
+    else log_info("test: fast-forward off at frame %u: %u frames in %llu ms", g_frames, g_frames - frames, now - since);
+    frames = g_frames;
+    since = now;
+}
+
 void pump_events() {
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
@@ -1165,6 +1217,7 @@ void pump_events() {
             // As the GBA radar's layer button it opens the menu when released alone: no other
             // button, trigger or stick pushed meanwhile and no input of the layer held.
             if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK) {
+                if (overlay::capture_event(ev)) break;  // (a binding waits: it says why this one is not taken)
                 if (!overlay::menu_open() && gba::state() != gba::State::kUnplugged &&
                     input::gba_layer_is_back(ev.gbutton.which)) {
                     g_backHeld = true;
@@ -1175,8 +1228,7 @@ void pump_events() {
                 }
             } else {
                 if (g_backHeld) g_backUsed = true;
-                // (both stick clicks: photo mode, while neither is bound)
-                if (!overlay::capture_event(ev) && !overlay::menu_open()) photo_mode::pad_button(ev);
+                pad_input(ev);
             }
             break;
         case SDL_EVENT_GAMEPAD_BUTTON_UP:
@@ -1191,14 +1243,13 @@ void pump_events() {
         case SDL_EVENT_GAMEPAD_AXIS_MOTION:
             // (the triggers are axes: the GBA layer's L and R by default)
             if (g_backHeld && std::abs(static_cast<int>(ev.gaxis.value)) >= input::kCaptureThreshold) g_backUsed = true;
-            if (!overlay::capture_event(ev)) overlay::handle_event(ev);
+            pad_input(ev);
             break;
         case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED: overlay::display_scale_changed(); break;
         case SDL_EVENT_KEY_DOWN: key_down(ev); break;
         case SDL_EVENT_KEY_UP: {
             const u16 sc = static_cast<u16>(ev.key.scancode);
-            if (g_config.ffMode == 0 && input::is_hotkey(input::kHotkeyFastForward, sc))
-                g_ffActive = input::hotkey_held(input::kHotkeyFastForward, sc);
+            if (g_config.ffMode == 0 && input::is_hotkey(input::kHotkeyFastForward, sc)) g_ffActive = ff_held(sc);
             overlay::handle_event(ev);
             break;
         }
@@ -1220,6 +1271,10 @@ void pump_events() {
     }
     // GameCube controllers have no Back button: Z + Start held for a second open the menu
     if (input::frame_update()) overlay::toggle_menu();
+    // the fast-forward button of a controller was released, the controller unplugged or the button bound to
+    // something else (also while the game waits)
+    if (g_config.ffMode == 0 && input::pad_hotkey_let_go(input::kHotkeyFastForward)) g_ffActive = ff_held();
+    log_test_fast_forward();
     glyphs::frame();  // the text patch follows the button prompts
 }
 
@@ -1675,8 +1730,8 @@ void pause_loop() {
     // (the settings menu closed by its Exit game: an internal resolution or MSAA level chosen there is carried out and
     // saved as after Close, which leaves it to the next frame; here there may be none)
     if (g_quit) apply_pending_actions();
-    // (the fast-forward key may have been released, or switched to "hold", meanwhile)
-    if (g_config.ffMode == 0 && g_ffActive) g_ffActive = input::hotkey_held(input::kHotkeyFastForward, 0);
+    // (the fast-forward key may have been released, or "hold" and "toggle" exchanged, meanwhile)
+    if (g_ffActive && (g_ffHeld || g_config.ffMode == 0)) g_ffActive = g_ffHeld = g_config.ffMode == 0 && ff_held();
     input::pause_rumble(false);
     pad_feedback::pause(false);
     update_audio();

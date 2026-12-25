@@ -1,5 +1,5 @@
-// Photo mode: the photo mode hotkey (hotkey_photo_mode, F10; on a controller the two stick clicks
-// together while neither is bound) pauses the game and shows its last frame from a free camera:
+// Photo mode: the photo mode hotkey (hotkey_photo_mode, F10; on a controller pad_hotkey_photo_mode, or the two
+// stick clicks together while neither is bound) pauses the game and shows its last frame from a free camera:
 // mouse and keyboard (WASD, mouse look while a button is held, Q / E up and down, Z / C roll, the
 // wheel zooms, Shift faster, Ctrl slower) or a controller (sticks, triggers, shoulders), the HUD
 // hidden or shown, and the screenshot key saves the photo camera's picture. The hotkey again (or
@@ -12,6 +12,7 @@
 #pragma once
 
 #include "common/types.h"
+#include "platform/input.h"
 
 #include <string>
 
@@ -42,8 +43,12 @@ bool key_down(const SDL_Event& ev);
 // Mouse events while photo mode is on and the settings menu is closed (look, zoom). True when taken.
 bool mouse_event(const SDL_Event& ev);
 // A controller button went down: the two stick clicks together toggle photo mode while neither is
-// bound to a GameCube input or the GBA layer of that controller's profile. True when taken.
+// bound to a GameCube input, the GBA layer or a hotkey in that controller's profile. True when taken.
 bool pad_button(const SDL_Event& ev);
+bool stick_clicks_free(input::Profile profile);  // neither is bound there
+// The screenshot hotkey pressed on a controller while photo mode is on: a picture, unless photo mode has a use
+// of its own for that input (A already takes one, the sticks move the camera...).
+void pad_screenshot(const SDL_Event& ev);
 // The HUD shows in photo mode: the game's 2D, the GBA radar's corner picture, the frame rate and
 // notifications (all hidden by default).
 bool hud_shown();

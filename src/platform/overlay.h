@@ -18,8 +18,8 @@ bool enabled();
 // Passes an event to the overlay; true when the open menu took it (the game must not see it).
 bool handle_event(const SDL_Event& ev);
 // While the menu waits for a key or controller input to bind, every key (but F1), controller
-// button (but Back), stick or trigger motion and mouse click goes here before anything else; true
-// when it was taken.
+// button, stick or trigger motion and mouse click goes here before anything else; true when it was
+// taken.
 bool capture_event(const SDL_Event& ev);
 void display_scale_changed();
 // menu_scale changed (settings menu): the overlay's size and font follow from its next frame on.
@@ -107,6 +107,9 @@ void reset();         // every binding and controller option (Reset all)
 void reset_page();    // the bindings of the page shown: Keyboard, Gamepad or Hotkeys (Reset tab)
 void opened();        // the Gamepad page shows the bindings of the device used last
 void closed();        // stops waiting for a binding
+// The menu or a dialog opens: a controller works it once every button held right now was let go (the hotkey that
+// opened the quick load's question must not answer it).
+void wait_for_release();
 void before_frame();  // before ImGui starts a menu frame: the binding wait's timeout and navigation
 bool capture_event(const SDL_Event& ev);
 void test_action(const char* action);

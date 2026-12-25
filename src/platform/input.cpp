@@ -21,6 +21,7 @@
 #include <map>
 #include <optional>
 #include <sstream>
+#include <utility>
 #include <vector>
 
 namespace input {
@@ -77,6 +78,26 @@ u32 g_maskedButtons[4] = {};  // per pad slot: SDL_GamepadButton bits
 u8 g_maskedAxes[4] = {};      // per pad slot: SDL_GamepadAxis bits
 constexpr int kAxisReleased = 8000;  // a masked stick or trigger counts as released below this
 
+// Hotkeys on a controller (pad_hotkeys). Per slot: the stick directions and triggers that are pushed (bits
+// 2 * axis, + 1 for the negative direction): from kCaptureThreshold on, until they are back below this.
+constexpr int kPushReleased = 14000;
+u16 g_pushed[4] = {};
+// The input that pressed hotkeys last (a controller SDL sees twice presses the same ones within kEchoMs).
+struct {
+    SDL_JoystickID id = 0;
+    PadSource source;
+    u32 hotkeys = 0;
+    u64 at = 0;
+} g_padHotkey;
+// The hotkeys held (hold_pad_hotkey), with the controller's physical input.
+struct PadHold {
+    int hotkey;
+    SDL_JoystickID id;
+    PadSource source;
+};
+std::vector<PadHold> g_padHolds;
+bool g_padLetGo[kHotkeyCount] = {};
+
 struct ScriptEvent {
     u32 frame;
     u16 buttons;
@@ -102,13 +123,23 @@ struct TestPadEvent {
 // Each virtual controller presses the script `delay` frames late (--test-pad F@D,...: one
 // controller seen twice, or a hand-over).
 struct TestPad {
-    SDL_Joystick* joystick;
+    SDL_Joystick* joystick;  // (nullptr while unplugged)
+    Family family;
     u32 delay;
     bool buttons[SDL_GAMEPAD_BUTTON_COUNT];
     int axes[SDL_GAMEPAD_AXIS_COUNT];
 };
 std::vector<TestPad> g_testPads;
 std::vector<TestPadEvent> g_testScript;
+// What the script does besides: a key of the keyboard held (key:NAME), every controller unplugged, the window
+// not in front.
+struct TestEvent {
+    enum What { kKey, kUnplug, kUnfocus } what;
+    u32 frame, duration;
+    SDL_Scancode key;
+    bool on;
+};
+std::vector<TestEvent> g_testEvents;
 
 const char* const kControlNames[kControlCount] = {
     "A", "B", "X", "Y", "Start", "Z", "L", "R",
@@ -222,7 +253,7 @@ const Names& names_of(Family f) {
     static const Names ps4{{"Cross", "Circle", "Square", "Triangle"}, "Share", "Options", "L1", "R1", "L2", "R2", ""};
     static const Names ps5{{"Cross", "Circle", "Square", "Triangle"}, "Create", "Options", "L1", "R1", "L2", "R2", "Mute"};
     static const Names nintendo{{"B", "A", "Y", "X"}, "-", "+", "L", "R", "ZL", "ZR", "Capture"};
-    static const Names gamecube{{"A", "X", "B", "Y"}, "", "Start", "ZL", "Z", "L", "R", ""};
+    static const Names gamecube{{"A", "X", "B", "Y"}, "", "Start", "ZL", "Z", "L", "R", "Capture"};
     static const Names generic{{"A", "B", "X", "Y"}, "Back", "Start", "LB", "RB", "LT", "RT", ""};
     switch (f) {
     case Family::kXbox: return xbox;
@@ -258,8 +289,8 @@ std::string label_for(PadSource s, Family family) {
         case SDL_GAMEPAD_BUTTON_BACK: return with_label("Back", n.back);
         case SDL_GAMEPAD_BUTTON_GUIDE: return "Guide";
         case SDL_GAMEPAD_BUTTON_START: return with_label("Start", n.start);
-        case SDL_GAMEPAD_BUTTON_LEFT_STICK: return "Left stick press";
-        case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return "Right stick press";
+        case SDL_GAMEPAD_BUTTON_LEFT_STICK: return "Left stick press (L3)";
+        case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return "Right stick press (R3)";
         case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return with_label("Left shoulder", n.lb);
         case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return gc ? "Z" : with_label("Right shoulder", n.rb);
         case SDL_GAMEPAD_BUTTON_DPAD_UP: return "D-pad up";
@@ -272,6 +303,9 @@ std::string label_for(PadSource s, Family family) {
         case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2: return "Right paddle 2";
         case SDL_GAMEPAD_BUTTON_LEFT_PADDLE2: return "Left paddle 2";
         case SDL_GAMEPAD_BUTTON_TOUCHPAD: return "Touchpad";
+        case SDL_GAMEPAD_BUTTON_MISC2:  // (the Switch 2 controllers' C button)
+            if (gc || family == Family::kSwitch2Pro) return "Misc 2 (C)";
+            break;
         case SDL_GAMEPAD_BUTTON_MISC3:
             if (gc) return "L (click)";
             break;
@@ -402,6 +436,7 @@ void swap_slots(int a, int b) {
     std::swap(g_chordSince[a], g_chordSince[b]);
     std::swap(g_chordDone[a], g_chordDone[b]);
     std::swap(g_lastUse[a], g_lastUse[b]);
+    std::swap(g_pushed[a], g_pushed[b]);
 }
 
 u16 rumble_level() {
@@ -802,6 +837,15 @@ void load_test_script(const std::string& path) {
         std::istringstream parts(what);
         std::string part;
         while (std::getline(parts, part, '+')) {
+            if (part.rfind("key:", 0) == 0) {
+                g_testEvents.push_back({TestEvent::kKey, e.frame, e.duration, SDL_GetScancodeFromName(part.c_str() + 4), false});
+                continue;
+            }
+            if (part == "unplug" || part == "unfocus") {
+                g_testEvents.push_back({part == "unplug" ? TestEvent::kUnplug : TestEvent::kUnfocus, e.frame, e.duration,
+                                        SDL_SCANCODE_UNKNOWN, false});
+                continue;
+            }
             TestPadInput input{};
             if (parse_test_input(part, input)) e.inputs.push_back(input);
             else log_warn("test controller script: unknown input %s", part.c_str());
@@ -841,7 +885,8 @@ bool SDLCALL test_pad_trigger_rumble(void* userdata, Uint16 left, Uint16 right) 
     return true;
 }
 
-void attach_test_pad(Family family, u32 delay) {
+// The virtual controller of `family`, plugged in as the `index`th of --test-pad.
+SDL_Joystick* plug_test_pad(Family family, u32 delay, size_t index) {
     const FamilyDef& d = def_of(family == Family::kKeyboard ? Family::kGeneric : family);
     SDL_VirtualJoystickDesc desc;
     SDL_INIT_INTERFACE(&desc);
@@ -859,7 +904,7 @@ void attach_test_pad(Family family, u32 delay) {
     if (host_config().testPadFeedback) {
         // (the light bar, the trigger effects and the trigger motors only then: SDL reports the
         // capabilities from these callbacks)
-        desc.userdata = reinterpret_cast<void*>(static_cast<std::uintptr_t>(g_testPads.size()));
+        desc.userdata = reinterpret_cast<void*>(static_cast<std::uintptr_t>(index));
         desc.SetLED = test_pad_led;
         desc.SendEffect = test_pad_effect;
         desc.RumbleTriggers = test_pad_trigger_rumble;
@@ -867,14 +912,62 @@ void attach_test_pad(Family family, u32 delay) {
     const SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
     if (!id) {
         log_warn("test controller: %s", SDL_GetError());
-        return;
+        return nullptr;
     }
-    TestPad pad{SDL_OpenJoystick(id), delay, {}, {}};
-    for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a)
-        pad.axes[a] = a == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || a == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER ? -32768 : 0;
-    g_testPads.push_back(pad);
     log_info("test controller: %s (%04x:%04x)%s", d.deviceName, d.vendor, d.product,
              delay ? (" " + std::to_string(delay) + " frames late").c_str() : "");
+    return SDL_OpenJoystick(id);
+}
+
+// Nothing pressed, as a controller comes.
+void release_test_pad(TestPad& pad) {
+    std::memset(pad.buttons, 0, sizeof(pad.buttons));
+    for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a)
+        pad.axes[a] = a == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || a == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER ? -32768 : 0;
+}
+
+void attach_test_pad(Family family, u32 delay) {
+    TestPad pad{plug_test_pad(family, delay, g_testPads.size()), family, delay, {}, {}};
+    if (!pad.joystick) return;
+    release_test_pad(pad);
+    g_testPads.push_back(pad);
+}
+
+// A key, unplug or unfocus line of the script begins or ends.
+void test_event(const TestEvent& e, u32 frame) {
+    SDL_Event ev{};
+    switch (e.what) {
+    case TestEvent::kKey:
+        ev.type = e.on ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        ev.key.windowID = SDL_GetWindowID(host_window());
+        ev.key.scancode = e.key;
+        ev.key.key = SDL_GetKeyFromScancode(e.key, SDL_KMOD_NONE, false);
+        ev.key.down = e.on;
+        SDL_PushEvent(&ev);
+        log_info("test: frame %u: key %s %s", frame, SDL_GetScancodeName(e.key), e.on ? "down" : "up");
+        break;
+    case TestEvent::kUnplug:
+        for (TestPad& pad : g_testPads) {
+            if (e.on == !pad.joystick) continue;
+            if (e.on) {
+                const SDL_JoystickID id = SDL_GetJoystickID(pad.joystick);
+                SDL_CloseJoystick(pad.joystick);
+                SDL_DetachVirtualJoystick(id);
+                pad.joystick = nullptr;
+            } else {
+                pad.joystick = plug_test_pad(pad.family, pad.delay, static_cast<size_t>(&pad - g_testPads.data()));
+                release_test_pad(pad);
+            }
+        }
+        log_info("test: frame %u: controllers %s", frame, e.on ? "unplugged" : "plugged in");
+        break;
+    case TestEvent::kUnfocus:
+        ev.type = e.on ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
+        ev.window.windowID = SDL_GetWindowID(host_window());
+        SDL_PushEvent(&ev);
+        log_info("test: frame %u: the window %s", frame, e.on ? "lost the focus" : "has the focus again");
+        break;
+    }
 }
 
 }  // namespace
@@ -1020,6 +1113,7 @@ SDL_Gamepad* pad_added(u32 joystickId) {
     g_chordSince[slot] = 0;
     g_chordDone[slot] = false;
     g_lastUse[slot] = 0;
+    g_pushed[slot] = 0;
     log_info("controller: %s (%04x:%04x, %s%s), slot %d", pad_name(pad), SDL_GetGamepadVendor(pad),
              SDL_GetGamepadProduct(pad), family_name(info.family), info.clicks ? ", trigger clicks" : "", slot);
     // pad_device: player 1's controller takes slot 0 whenever it connects
@@ -1047,6 +1141,7 @@ std::string pad_removed(u32 joystickId) {
             g_chordSince[i] = 0;
             g_chordDone[i] = false;
             g_lastUse[i] = 0;
+            g_pushed[i] = 0;
         }
     if (joystickId == g_takenFrom) g_takenFrom = 0;
     return name;
@@ -1089,6 +1184,55 @@ bool any_pad_input() {
     }
     return false;
 }
+
+// ---- hotkeys on a controller: what the functions of the end of this file need
+
+namespace {
+// An input of a controller is pressed, a stick direction or trigger past `threshold`.
+bool source_held(SDL_Gamepad* pad, PadSource s, int threshold) {
+    if (s.kind == PadSource::kButton) return SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(s.index));
+    if (s.kind == PadSource::kNone) return false;
+    const Sint16 v = SDL_GetGamepadAxis(pad, static_cast<SDL_GamepadAxis>(s.index));
+    return (s.kind == PadSource::kAxisMinus ? -v : v) > threshold;
+}
+
+// The physical input that a hotkey has on controllers of `family`.
+PadSource hotkey_source(int hotkey, Family family) {
+    const Profile profile = profile_of(family);
+    const PadSource s = host_config().controls.profiles[profile].hotkeys[hotkey];
+    return profile == kProfileStandard ? physical_source(s, family) : s;
+}
+
+// The direction of a stick or trigger that this motion pushes past the threshold (kNone: none, or it was before).
+PadSource newly_pushed(int slot, int axis, int value) {
+    PadSource pushed;
+    for (const u8 kind : {PadSource::kAxisPlus, PadSource::kAxisMinus}) {
+        const u16 bit = static_cast<u16>(1u << (2 * axis + (kind == PadSource::kAxisMinus ? 1 : 0)));
+        const int part = kind == PadSource::kAxisMinus ? -value : value;
+        if (part >= kCaptureThreshold && !(g_pushed[slot] & bit)) {
+            g_pushed[slot] |= bit;
+            pushed = {kind, static_cast<u8>(axis)};
+        } else if (part < kPushReleased) {
+            g_pushed[slot] = static_cast<u16>(g_pushed[slot] & ~bit);
+        }
+    }
+    return pushed;
+}
+
+template <typename Ended>
+void end_holds(Ended ended) {
+    std::erase_if(g_padHolds, [&](const PadHold& h) {
+        const bool over = ended(h);
+        if (over) g_padLetGo[h.hotkey] = true;
+        return over;
+    });
+}
+
+// Z or Start of a GameCube controller: held together they open the settings menu.
+bool in_menu_chord(PadSource s) {
+    return s.kind == PadSource::kButton && (s.index == SDL_GAMEPAD_BUTTON_START || s.index == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+}
+}  // namespace
 
 // ---- the device used last
 
@@ -1133,6 +1277,8 @@ bool frame_update() {
             // the chord is no game input: Z and Start count as released until each is let go
             g_chordSince[i] = now;
             g_maskedButtons[i] |= (1u << SDL_GAMEPAD_BUTTON_START) | (1u << SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+            // (a hotkey held with one of them ends)
+            end_holds([id = SDL_GetGamepadID(g_pads[i])](const PadHold& h) { return h.id == id && in_menu_chord(h.source); });
         }
         if (!g_chordDone[i] && now - g_chordSince[i] >= kChordMs) {
             g_chordDone[i] = true;
@@ -1182,25 +1328,30 @@ u16 gba_layer() {
     const Profile profile = profile_of(g_info[0].family);
     const PadBindings& pb = host_config().controls.profiles[profile];
     const bool swap = profile == kProfileStandard && swaps_faces(g_info[0].family);
-    auto pressed = [&](PadSource s) {
-        if (s.kind == PadSource::kButton) return SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(s.index));
-        if (s.kind == PadSource::kNone) return false;
-        const Sint16 v = SDL_GetGamepadAxis(pad, static_cast<SDL_GamepadAxis>(s.index));
-        return (s.kind == PadSource::kAxisMinus ? -v : v) > kCaptureThreshold;
-    };
-    if (!pressed(pb.gba[kGbaLayer][0])) return 0;
+    if (!source_held(pad, pb.gba[kGbaLayer][0], kCaptureThreshold)) return 0;
     static const u16 kPadBits[kGbaPadCount] = {0, 0x001, 0x002, 0x200, 0x100};
     u16 keys = 0;
     for (int c = kGbaPadA; c < kGbaPadCount; ++c)
         for (const PadSource& bound : pb.gba[c]) {
             const PadSource src = swap ? physical_source(bound, g_info[0].family) : bound;
-            if (src.kind == PadSource::kNone || !pressed(src)) continue;
+            if (src.kind == PadSource::kNone || !source_held(pad, src, kCaptureThreshold)) continue;
             keys |= kPadBits[c];
             if (src.kind == PadSource::kButton) g_maskedButtons[0] |= 1u << src.index;
             else g_maskedAxes[0] = static_cast<u8>(g_maskedAxes[0] | (1u << src.index));
         }
     if (keys) g_gbaLayerUsed = true;
     return keys;
+}
+
+// Player 1's controller holds the layer button, and this input presses a GBA button meanwhile (no hotkey).
+bool gba_layer_takes(PadSource s) {
+    const Profile profile = profile_of(g_info[0].family);
+    const PadBindings& pb = host_config().controls.profiles[profile];
+    if (!source_held(g_pads[0], pb.gba[kGbaLayer][0], kCaptureThreshold)) return false;
+    for (int c = kGbaPadA; c < kGbaPadCount; ++c)
+        for (const PadSource& bound : pb.gba[c])
+            if ((profile == kProfileStandard ? physical_source(bound, g_info[0].family) : bound) == s) return true;
+    return false;
 }
 }  // namespace
 
@@ -1308,10 +1459,50 @@ bool is_hotkey(int hotkey, u16 scancode) {
 bool hotkey_held(int hotkey, u16 except) {
     int count = 0;
     const bool* state = SDL_GetKeyboardState(&count);
-    for (u16 k : host_config().controls.hotkeys[hotkey])
-        if (k && k != except && k < count && state[k]) return true;
+    for (u16 k : host_config().controls.hotkeys[hotkey]) {
+        if (!k || k == except) continue;
+        if (k < count && state[k]) return true;
+        for (const TestEvent& e : g_testEvents)  // (SDL's state does not know the script's keys)
+            if (e.on && e.what == TestEvent::kKey && e.key == static_cast<SDL_Scancode>(k)) return true;
+    }
     return false;
 }
+
+u32 pad_hotkeys(const SDL_Event& ev) {
+    const bool button = ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+    const SDL_JoystickID id = button ? ev.gbutton.which : ev.gaxis.which;
+    const int slot = slot_of(id);
+    if (slot < 0) return 0;
+    const PadSource source = button ? PadSource{PadSource::kButton, ev.gbutton.button}
+                                    : newly_pushed(slot, ev.gaxis.axis, ev.gaxis.value);
+    if (slot != 0 || source.kind == PadSource::kNone) return 0;
+    u32 hotkeys = 0;
+    for (int h = 0; h < kHotkeyCount; ++h)
+        if (hotkey_source(h, g_info[0].family) == source) hotkeys |= 1u << h;
+    if (!hotkeys) return 0;
+    if (g_info[0].family == Family::kGameCube && in_menu_chord(source) &&
+        SDL_GetGamepadButton(g_pads[0], SDL_GAMEPAD_BUTTON_START) &&
+        SDL_GetGamepadButton(g_pads[0], SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER))
+        return 0;
+    if (gba::state() != gba::State::kUnplugged && gba_layer_takes(source)) return 0;
+    const u64 now = SDL_GetTicks();
+    if (g_padHotkey.id != id && now - g_padHotkey.at < kEchoMs) hotkeys &= ~g_padHotkey.hotkeys;
+    if (hotkeys) g_padHotkey = {id, source, hotkeys, now};
+    return hotkeys;
+}
+
+void hold_pad_hotkey(int hotkey) { g_padHolds.push_back({hotkey, g_padHotkey.id, g_padHotkey.source}); }
+
+bool pad_hotkey_held(int hotkey) {
+    end_holds([](const PadHold& h) {
+        const int slot = slot_of(h.id);
+        return slot < 0 || !(hotkey_source(h.hotkey, g_info[slot].family) == h.source) ||
+               !source_held(g_pads[slot], h.source, kPushReleased);
+    });
+    return std::any_of(g_padHolds.begin(), g_padHolds.end(), [&](const PadHold& h) { return h.hotkey == hotkey; });
+}
+
+bool pad_hotkey_let_go(int hotkey) { return !pad_hotkey_held(hotkey) && std::exchange(g_padLetGo[hotkey], false); }
 
 void pause_rumble(bool paused) {
     if (paused == g_rumblePaused) return;
@@ -1445,7 +1636,13 @@ void test_pad_frame(u32 frame) {
             g_testFamily = family;
             log_info("test: frame %u: the device used last is now %s", frame, family_name(family));
         }
+    for (TestEvent& e : g_testEvents)
+        if (const bool on = frame >= e.frame && frame < e.frame + e.duration; on != e.on) {
+            e.on = on;
+            test_event(e, frame);
+        }
     for (TestPad& pad : g_testPads) {
+        if (!pad.joystick) continue;
         bool buttons[SDL_GAMEPAD_BUTTON_COUNT] = {};
         int axes[SDL_GAMEPAD_AXIS_COUNT] = {};
         axes[SDL_GAMEPAD_AXIS_LEFT_TRIGGER] = axes[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER] = -32768;
