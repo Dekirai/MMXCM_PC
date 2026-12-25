@@ -836,8 +836,8 @@ run. A cleared run earns the Ironman badge, whichever kind it was.
 
 True Ironman relies on your word. Quitting before a battle is lost, copying files
 or deleting `save/challenges/saves.txt` gets around it, and versions up to 0.5.0 do
-not know it: they load a locked save, and once they save anything in a challenge run
-the lock is gone for good.
+not know it: they load a locked save, and playing on there can remove the locks of
+all runs for good.
 
 **No EXP**: strong equipment has to do what levels normally do. We worked out
 from the game's numbers that no story boss is out of reach, but have not played

@@ -3304,12 +3304,14 @@ everyone's until the player changes it on the page. The tenth is lost the same w
 Axl has the original's forms there and afterwards (Axl's forms, under Party options).
 The eleventh as well (checked with the published v0.5.0): a run with True Ironman goes
 on there with Ironman, a locked save loads as one whose Ironman was lost, and the first
-save recorded there takes the flag, and with it the lock, from every line. Without the
-file no save is locked, and none has rules.
+change of the file there takes the flag, and with it the lock, from every line: a save of
+a run with rules, but also one without any over a recorded place (its line goes), a
+deleted save or a lost Ironman. Without the file no save is locked, and none has rules.
 At the defaults nothing is written. `--test-challenge HEX[:ID[:own][:forms][:true]]`
 gives every game of a run those rules (the debug boots too), Solo battles the fighter ID,
 the run only his weapons, Axl his forms boss by boss and Ironman its True kind (ID -1:
-no fighter), without recording them.
+no fighter), without recording them: a defeat or the ending changes no line of the loaded
+save's run either.
 
 Badges (`challenge::game_cleared`, called by `s_result` in `gamemain.cpp`
 right before its chapter-10 branch counts the clear in `g_word21BC`: the
