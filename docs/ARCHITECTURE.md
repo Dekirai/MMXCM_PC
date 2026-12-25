@@ -2712,10 +2712,14 @@ result, as in any battle. Two things do not follow the values:
   Incentas and Silver Horn are shares already. Metacrush leaves its target 1 life
   energy everywhere.
 
-Measured with one or two fights per pair: plain attacks with the strongest weapon of the
-shops, no healing, no sub weapons, a usual party of the place. The first number is
-the life energy the party lost in the whole fight, the second the length in turns, both
-against the original boss there; below a factor of 1.5 it is no finding.
+Measured for 0.5.0 with one or two fights per pair: plain attacks with the strongest weapon
+of the shops, no sub weapons, a usual party of the place (at 2 with Zero at level 16, though
+he has level 5 there) that never loses life energy, and the same random number every frame
+(`--force-seed`). The first number is the life energy the attacks would have cost in the whole
+fight, the second the length in turns, both against the original boss there. A fight repeats the
+same rolls that way and Scarface's drains find a full life bar every time, so the numbers only
+tell the big differences; below a factor of 1.5 it is no finding. The rule of "shuffled" goes by them
+and stays as it is, as codes need it. The numbers for the gentler rule below are better ones.
 
 | Place (its fight: life bars lost, turns) | Bosses there |
 | --- | --- |
@@ -2762,70 +2766,92 @@ and of Scarface, which would look like no change, and Ferham at 20 and 74.
 The gentler rule (`randomizer_bosses=similar`, `Rule::kSimilar`, `kFits`) only has pairs
 whose fight was measured to be about as hard as the original one there, or easier. All of
 them are pairs of the first rule. Where a boss took too long or cost too much he gets a
-share of the place's life energy (`life_percent`, 40 to 85 %), chosen from the first fight
-and measured again with it. The limits, against the mean of the original fights there:
+share of the place's life energy (`life_percent`, 35 to 85 %) and was measured again with it.
+The limits, against the mean of the original fights there:
 
-- at most 1.4 times the life energy lost, at most 1.5 times the turns;
-- the party's biggest single hit at most half a life bar, or 1.5 times the original boss's;
-- for a fighter alone (Solo battles) no fight far longer or costlier than the original one.
+- at most 1.4 times the life energy lost, at most 1.5 times the turns and the time;
+- the party's biggest single hit at most 0.7 of a life bar, or 1.5 times the original boss's;
+- for a fighter alone (Solo battles) at most 1.6 times the life energy, 2.3 times the turns and
+  2.1 times the time.
 
-The same party and the same way as above, two or three fights per pair with different random
-numbers (every hit logged by a measuring build), except that 73 was fought by Zero, X and
-Axl. Per boss: life bars lost and turns against the original boss there, then the biggest
-hit in life bars; in brackets his share of the place's life energy.
+How it was measured: a measuring build that logs every hit and draws nothing (four fights compared
+with drawing: the same hits); the battle started from the debug stage select with a usual party of the place
+(2: X at level 6 and Zero at 5; 3: X at 8; 10: X and Spider at 12; 16 and 20: X, Spider and
+Massimo at 16 and 20; then X, Zero and Axl at 25, 28, 29, 30, 33, 36, 38 and 40) and the strongest
+weapons of the shops; plain attacks by auto battle. The random state is set once before the fight,
+a different one per fight, and runs on as in a played game. The party really loses its life energy; a member a hit
+would leave with less than a tenth is healed to full first, which costs no turn, so nobody falls by a hit and
+drains take their share of what is there. Six fights per pair and eight per original.
 
-| Place (its fight: life bars lost, turns, biggest hit) | Bosses there |
+Per boss: life bars lost, turns and time against the original boss there, then the biggest hit in life
+bars; in brackets his share of the place's life energy. For the place's own fight the numbers themselves,
+the time in minutes.
+
+| Place (its fight: life bars lost, turns, minutes, biggest hit) | Bosses there |
 | --- | --- |
-| 2 (1.1, 16, 0.58) | 3: 0.5, 0.8, 0.14; 10: 0.8, 0.7, 0.53; 16 (65 %): 0.4, 0.6, 0.25; 74 (80 %): 0.6, 0.8, 0.50; 88 (70 %): 0.7, 0.7, 0.20 |
-| 3 (0.7, 15, 0.15) | 10: 1.3, 0.7, 0.42; 16 (40 %): 0.6, 0.6, 0.25; 74 (45 %): 0.6, 0.5, 0.50 |
-| 10 (1.9, 32, 0.35) | 3: 0.4, 1.1, 0.04; 20 (40 %): 0.9, 1.0, 0.13 |
-| 16 (10.3, 77, 0.50) | 2 (50 %): 0.3, 0.7, 0.28; 3: 0.3, 0.6, 0.14; 10: 0.5, 0.6, 0.51; 20 (85 %): 0.7, 1.0, 0.16; 74: 0.5, 0.5, 0.75; 73: 0.6, 0.6, 0.75; 78: 0.4, 0.6, 0.40 |
-| 20 (5.0, 74, 0.20) | 2: 0.6, 1.0, 0.25; 3: 0.4, 0.6, 0.11; 10: 0.7, 0.5, 0.46; 78: 1.3, 0.6, 0.41 |
-| 68 (4.5, 73, 0.43) | 2: 0.4, 0.6, 0.25; 10: 0.4, 0.5, 0.39; 16: 0.8, 0.7, 0.50; 20: 1.2, 1.2, 0.15; 74: 0.5, 0.5, 0.50; 73: 0.6, 0.5, 0.50; 78: 0.8, 0.5, 0.32; 81 (50 %): 0.4, 0.4, 0.25; 87: 0.5, 0.7, 0.32; 88 (45 %): 0.6, 0.3, 0.20; 95 (45 %): 0.6, 0.3, 0.20 |
-| 74 (2.5, 29, 0.75) | 2 (40 %): 0.5, 0.8, 0.25; 3: 0.4, 1.1, 0.09; 10: 0.9, 1.1, 0.38; 68 (40 %): 0.7, 0.8, 0.34; 78 (60 %): 1.4, 0.9, 0.36 |
-| 73 (9.2, 55, 0.75) | 2 (80 %): 0.5, 1.3, 0.25; 3: 0.4, 1.0, 0.19 |
-| 78 (7.2, 82, 0.35) | 2 (60 %): 0.6, 0.8, 0.25; 3: 0.5, 0.7, 0.18; 20 (55 %): 1.3, 0.9, 0.20; 74: 0.7, 0.6, 0.50; 87 (70 %): 0.7, 0.9, 0.29 |
-| 81 (3.4, 64, 0.25) | 2: 0.8, 1.2, 0.25; 3: 0.3, 0.8, 0.06; 10: 0.8, 0.8, 0.29; 20 (85 %): 1.0, 1.4, 0.11; 68 (55 %): 1.3, 0.8, 0.39; 74 (75 %): 0.6, 0.5, 0.50; 73 (75 %): 0.8, 0.6, 0.50; 87: 0.7, 0.9, 0.29 |
-| 87 (6.0, 92, 0.29) | 2 (55 %): 0.7, 0.7, 0.25; 3: 0.3, 0.7, 0.05; 10: 1.1, 1.0, 0.33; 16 (45 %): 0.7, 0.5, 0.50; 20 (60 %): 0.6, 0.9, 0.14; 74 (60 %): 0.5, 0.4, 0.50; 78 (70 %): 0.7, 0.5, 0.27 |
-| 88 (3.9, 53, 0.20) | his own boss; 3: 0.2, 0.7, 0.05; 16: 1.3, 1.3, 0.50; 68 (60 %): 0.7, 0.8, 0.31; 74: 0.6, 0.7, 0.50; 73: 0.6, 0.8, 0.50; 78: 0.7, 0.7, 0.27; 81 (50 %): 0.7, 1.2, 0.25; 87: 0.4, 0.9, 0.28 |
-| 95 (5.2, 65, 0.20) | his own boss; 2: 0.5, 1.1, 0.25; 16: 0.7, 1.0, 0.50; 20: 0.7, 1.4, 0.12; 68 (60 %): 0.5, 0.7, 0.30; 74: 0.4, 0.6, 0.50; 73: 0.5, 0.7, 0.50; 81 (55 %): 0.6, 1.2, 0.25; 87: 0.3, 0.8, 0.28 |
-| 96 (22.8, 112, 1.00) | his own boss |
-| 97 (4.3, 92, 0.15) | his own boss |
+| 2 (3.6, 40, 2.7, 0.58) | 3: 0.7, 0.8, 0.8, 0.24; 10: 0.9, 0.7, 0.7, 0.51; 16 (65 %): 0.5, 0.5, 0.5, 0.44; 74 (80 %): 0.7, 0.6, 0.6, 0.75; 88 (70 %): 0.5, 0.5, 0.5, 0.38 |
+| 3 (0.5, 12, 0.8, 0.20) | 10 (55 %): 1.0, 0.5, 0.5, 0.40; 16 (40 %): 1.3, 0.8, 0.8, 0.37; 74 (45 %): 0.5, 0.6, 0.6, 0.50 |
+| 10 (2.0, 31, 2.4, 0.36) | 3: 0.4, 1.1, 1.0, 0.13; 16 (60 %): 0.9, 1.0, 0.8, 0.50; 20 (35 %): 0.6, 0.9, 1.2, 0.21 |
+| 16 (5.5, 55, 4.5, 0.50) | 2 (50 %): 0.5, 1.0, 0.9, 0.29; 3: 0.7, 1.1, 1.1, 0.23; 10 (85 %): 0.7, 0.7, 0.8, 0.55; 20 (50 %): 0.8, 0.9, 1.4, 0.26; 74: 0.9, 0.8, 0.7, 0.75; 73: 0.9, 0.9, 0.8, 0.75; 78 (85 %): 1.0, 0.7, 0.9, 0.46 |
+| 20 (6.2, 73, 8.3, 0.30) | 2: 0.4, 1.0, 0.7, 0.25; 3: 0.2, 0.5, 0.4, 0.26; 10: 0.6, 0.5, 0.4, 0.54; 78: 0.8, 0.6, 0.5, 0.48; 88 (70 %): 0.6, 0.6, 0.5, 0.37; 95 (60 %): 0.6, 0.5, 0.4, 0.37 |
+| 68 (3.8, 56, 3.9, 0.59) | 2: 0.4, 0.8, 0.7, 0.25; 10: 0.6, 0.6, 0.5, 0.52; 16: 0.6, 0.7, 0.6, 0.50; 20 (60 %): 0.9, 0.9, 1.4, 0.48; 74: 0.4, 0.6, 0.5, 0.50; 73: 0.4, 0.7, 0.6, 0.50; 78: 1.0, 0.6, 0.6, 0.42; 81 (50 %): 0.7, 0.8, 0.8, 0.25; 87: 0.5, 0.9, 0.7, 0.39; 88 (45 %): 0.4, 0.4, 0.4, 0.33; 95 (45 %): 0.5, 0.4, 0.4, 0.31 |
+| 74 (2.3, 30, 1.7, 0.75) | 2 (40 %): 0.5, 0.8, 0.8, 0.25; 3: 0.7, 1.1, 1.2, 0.13; 10: 0.8, 1.0, 1.1, 0.49; 68 (40 %): 0.8, 0.7, 0.9, 0.35; 78 (60 %): 1.2, 0.7, 0.9, 0.39 |
+| 73 (4.5, 45, 2.7, 0.68) | 2 (50 %): 0.3, 0.8, 0.7, 0.25; 3: 0.6, 1.0, 1.0, 0.20 |
+| 78 (9.5, 81, 6.4, 0.41) | 2 (60 %): 0.3, 0.8, 0.6, 0.25; 3: 0.5, 0.7, 0.5, 0.38; 20 (55 %): 0.8, 0.8, 1.1, 0.61; 74: 0.4, 0.7, 0.5, 0.65; 87 (70 %): 0.8, 0.9, 0.6, 0.41; 88 (45 %): 0.6, 0.5, 0.5, 0.41; 95 (45 %): 0.6, 0.5, 0.4, 0.43 |
+| 81 (9.6, 167, 12.6, 0.25) | 2: 0.2, 0.5, 0.4, 0.25; 3: 0.1, 0.3, 0.2, 0.15; 10: 0.4, 0.3, 0.3, 0.34; 20 (85 %): 0.4, 0.5, 0.7, 0.24; 68 (55 %): 0.3, 0.4, 0.3, 0.36; 74 (75 %): 0.2, 0.2, 0.2, 0.50; 73 (75 %): 0.2, 0.2, 0.2, 0.50; 87: 0.3, 0.4, 0.3, 0.33; 88 (75 %): 0.4, 0.3, 0.3, 0.33; 95 (75 %): 0.4, 0.4, 0.4, 0.29 |
+| 87 (5.1, 83, 4.7, 0.34) | 2 (40 %): 0.4, 0.6, 0.6, 0.25; 3 (55 %): 0.3, 0.5, 0.5, 0.18; 10 (55 %): 0.7, 0.4, 0.5, 0.40; 16 (45 %): 0.6, 0.4, 0.5, 0.50; 74 (60 %): 0.7, 0.5, 0.5, 0.66; 78 (70 %): 1.1, 0.5, 0.8, 0.36 |
+| 88 (3.9, 56, 4.3, 0.30) | 3: 0.2, 0.7, 0.5, 0.17; 16: 0.6, 0.8, 0.6, 0.50; 68 (60 %): 0.7, 0.8, 0.7, 0.43; 74: 0.4, 0.7, 0.5, 0.50; 73: 0.5, 0.7, 0.6, 0.50; 78: 1.0, 0.7, 0.6, 0.35; 81 (50 %): 0.9, 1.1, 0.9, 0.25; 87: 0.5, 0.9, 0.6, 0.32 |
+| 95 (4.0, 60, 4.6, 0.29) | 2: 0.5, 1.2, 0.8, 0.25; 16: 0.7, 0.8, 0.6, 0.50; 20 (70 %): 0.7, 1.0, 1.3, 0.20; 68 (60 %): 0.9, 0.7, 0.7, 0.46; 74: 0.4, 0.6, 0.5, 0.50; 73: 0.5, 0.7, 0.5, 0.70; 81 (55 %): 0.6, 0.7, 0.6, 0.25; 87: 0.4, 0.8, 0.6, 0.32 |
+| 96 | his own boss |
+| 97 | his own boss |
 
-Left out: Redips (97) takes about twice as long anywhere else, even with half the life
-energy; Scarface (88, 95) drains life energy and costs about 4 to 8 times as much at 16, 20,
-74, 78, 81, 87 and 97, with 40 to 50 % too; one hit of Shadow takes 0.75 of a life bar at 10
-and 20 (both of them) and at 78 and 87 (73); Botos (81) takes 7 to 14 times as long at 78
-and 87; Ferham (87) at 73 costs up to twice as much. She is not at 2, 3, 10 and 16 although
-her fights there were short: while her trace image is broken every turn she does nothing but
-make a new one, and a player who does anything else meets all her attacks (one found her at
-3 far harder than Spider). Everybody's fight at 96 is far easier than Epsilon's, but he has
-no other place, so he stays; so does Redips.
+The six fights of a pair scatter around their mean, in the life energy lost typically by a fifth, so a mean is good
+to about 10 %. Botos' own fight (81) differs most, from 65 to 400 turns, as plain attacks go for his
+helpers first and he heals himself.
 
-The numbers err on the safe side for two bosses: the test party is always at full life
-energy, so Scarface's drain (a share of it) heals him more than against a player, and plain
-attacks go for Botos' helpers first (with attacks on Botos himself the fights were about as
-long). For 88 and 95 the numbers of the first table are the original's: with a party at full
-life energy his own fights had no end.
+One fighter alone: X with the level all the EXP gives him (7 at 2 up to 50 at 95), two or three
+fights per pair and three per original, cut after 12 minutes (a group's after 16) and projected from the damage done.
+The highest: life energy 1.6 times at 78 with 88; turns 2.3 times at 73 with 2 and 2.0 at 74 with 2. (At 3
+X is always alone.) Botos is the exception: plain attacks of one fighter hardly get him down anywhere, at his
+own place neither (0 of 3 fights ended), so everybody else is easier at 81, and he himself takes 2.3 to 8
+times as long at 88 and 95 and 1.5 times at 68. A run meets him once either way. One attack of Shadow (skill 29) can
+defeat whoever it hits at once, whatever the values are: that also ends the fight for a fighter alone, as at his
+own places.
 
-One fighter alone: X with the level all the EXP gives him, against his own fights with the
-original bosses, one or two per pair (a longer fight than the run is projected from the
-damage done). The pairs measured cost at most 1.6 times the life energy and take at most 2.3
-times the turns; the largest: 2 at 87 1.0, 2.3; 2 at 74 0.5, 1.9; 2 at 20 1.4, 1.7; 20 at 10
-1.2, 1.5; 88 at 2 1.4, 0.9; 68 at 88 1.6, 0.8. Two bosses are the exception: plain attacks
-of one fighter often do not get Mach Jentra and Botos down, as they heal themselves, at
-their own places neither (0 of 3 fights each). So Jentra is not at 16 and 20 and Botos not
-at 16, where the original fights are short; Jentra has 40 to 60 % of the life energy at 74,
-81, 88 and 95, Botos 50 or 55 % at 68, 88 and 95. A run meets each of them once either way.
+Left out, measured with two fights per pair at full life energy:
+
+- Scarface (88, 95) at 16, 74 and 87: for a group he would do with 60 to 75 % of the life energy, but a
+  fighter alone does not get him down there (he drains life energy and heals himself): even with 40 to 45 %
+  the fight takes 2 to 3 times the turns.
+- Mach Jentra (68) at 16 and 87 (2.2 and 3.2 times the life energy).
+- Shadow (74) at 10 and both his fights (74, 73) at 20: single hits of 0.75 of a life bar where the original boss
+  does 0.3 to 0.4; Wild Jango (10) at 78: one of 0.78.
+- Botos (81) at 16, 74, 78 and 87: 1.6 to 7 times the turns.
+- Silver Horn (16) at 74 and 78: no end, he absorbs water, the element of the weapons used; at 81 1.6 times the
+  life energy.
+- Mad Nautilus (20) at 2 and 74 (1.9 to 2.3 times the turns), at 88 (twice the time) and at 87 for a fighter alone
+  (4 times the turns with 40 % of the life energy).
+- Ferham (87) at 73 (2.9 times the life energy). She is not at 2, 3, 10 and 16 either, although her fights
+  there were short: while her trace image is broken every turn she does nothing but make a new one, and a player
+  who does anything else meets all her attacks (one found her at 3 far harder than Spider).
+- Redips (97) takes 1.6 to 5 times the turns at 16, 68, 74, 78 and 87 and costs 1.5 times the life energy at 20. He
+  would do at 81, 88 and 95, but he and Epsilon keep their places: everybody's fight at 96 is far easier than Epsilon's,
+  who has no other place.
+
+A few more pairs kept the limits in their two fights (3 at 68 and 95, 2 at 88, 10 at 88 and 95, 16, 68 and 81 at 20,
+68 and 73 at 78, 73 at 87, 78 at 81 and 95). They were not measured further and are not in the list. The pairs of the
+first rule named neither here nor in the table were not measured this way.
+
+The same fights with a party that can fall and is never healed, at the first three places (12 fights per boss at 3, six
+at 2 and 10): at 3 all four bosses were beaten every time; at 2 Hippopressor and Wild Jango never, Silver Horn and
+Scarface two times of six; at 10 Wild Jango three times, Silver Horn four, Mad Nautilus six.
 
 `draw` counts for every set of bosses already placed in how many ways the other places can
 get the rest (`ways`, 2^15 numbers, made once), takes for each place one random number below
-the count and so gives every one of the 2,815 orders the same chance. Epsilon and Redips
-always stay. The rows 88 and 95 have their own boss too, because Scarface suits only two
-other places (2 and 68); at least one of the two stays in 60 % of the orders. The orders of
-two seeds have on average 7 of the 15 places in common (Epsilon's and Redips' included), so
-there is less variety than with the first rule: Scarface is the first boss in 78 % of the
-orders, Ferham is at 78 in 67 %.
+the count and so gives every one of the 33,163 orders the same chance. Epsilon and Redips
+always stay, nobody else does. The orders of two seeds have on average 5.6 of the 15 places in common
+(Epsilon's and Redips' included). The most common pairs: 20 at 10 in 62 % of the orders, 2 at 73 in 60 %,
+68 at 74 in 58 %; the first boss is Scarface in 43 %.
 
 Axl's forms (DNA change) go by the enemies of a battle won, not by its place:
 `b_pl06_act_trg_lv_check` notes Mach Jentra (26, 0x8) and Incentas (28, 0x10) in

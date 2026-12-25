@@ -122,25 +122,26 @@ bool may(int place, int boss) {
 
 // ---- the gentler rule (kSimilar): per place the bosses whose fight there was measured to be about as hard as the
 // original one or easier, and with how much of the place's life energy in percent (docs/ARCHITECTURE.md has the limits
-// and the numbers). A place whose own boss is in its row may keep him. Nothing here may change: the codes are shared.
+// and the numbers). Nobody is at his own place, but Epsilon and Redips always are. Nothing here may change: the codes are
+// shared.
 struct Fit {
     int boss, life;
 };
 constexpr Fit kFits[kPlaces][11] = {
     {{3, 100}, {10, 100}, {16, 65}, {74, 80}, {88, 70}},  // 2
-    {{10, 100}, {16, 40}, {74, 45}},  // 3
-    {{3, 100}, {20, 40}},  // 10
-    {{2, 50}, {3, 100}, {10, 100}, {20, 85}, {74, 100}, {73, 100}, {78, 100}},  // 16
-    {{2, 100}, {3, 100}, {10, 100}, {78, 100}},  // 20
-    {{2, 100}, {10, 100}, {16, 100}, {20, 100}, {74, 100}, {73, 100}, {78, 100}, {81, 50},  // 68
+    {{10, 55}, {16, 40}, {74, 45}},  // 3
+    {{3, 100}, {16, 60}, {20, 35}},  // 10
+    {{2, 50}, {3, 100}, {10, 85}, {20, 50}, {74, 100}, {73, 100}, {78, 85}},  // 16
+    {{2, 100}, {3, 100}, {10, 100}, {78, 100}, {88, 70}, {95, 60}},  // 20
+    {{2, 100}, {10, 100}, {16, 100}, {20, 60}, {74, 100}, {73, 100}, {78, 100}, {81, 50},  // 68
      {87, 100}, {88, 45}, {95, 45}},
     {{2, 40}, {3, 100}, {10, 100}, {68, 40}, {78, 60}},  // 74
-    {{2, 80}, {3, 100}},  // 73
-    {{2, 60}, {3, 100}, {20, 55}, {74, 100}, {87, 70}},  // 78
-    {{2, 100}, {3, 100}, {10, 100}, {20, 85}, {68, 55}, {74, 75}, {73, 75}, {87, 100}},  // 81
-    {{2, 55}, {3, 100}, {10, 100}, {16, 45}, {20, 60}, {74, 60}, {78, 70}},  // 87
-    {{88, 100}, {3, 100}, {16, 100}, {68, 60}, {74, 100}, {73, 100}, {78, 100}, {81, 50}, {87, 100}},  // 88
-    {{95, 100}, {2, 100}, {16, 100}, {20, 100}, {68, 60}, {74, 100}, {73, 100}, {81, 55}, {87, 100}},  // 95
+    {{2, 50}, {3, 100}},  // 73
+    {{2, 60}, {3, 100}, {20, 55}, {74, 100}, {87, 70}, {88, 45}, {95, 45}},  // 78
+    {{2, 100}, {3, 100}, {10, 100}, {20, 85}, {68, 55}, {74, 75}, {73, 75}, {87, 100}, {88, 75}, {95, 75}},  // 81
+    {{2, 40}, {3, 55}, {10, 55}, {16, 45}, {74, 60}, {78, 70}},  // 87
+    {{3, 100}, {16, 100}, {68, 60}, {74, 100}, {73, 100}, {78, 100}, {81, 50}, {87, 100}},  // 88
+    {{2, 100}, {16, 100}, {20, 70}, {68, 60}, {74, 100}, {73, 100}, {81, 55}, {87, 100}},  // 95
     {{96, 100}},  // 96
     {{97, 100}},  // 97
 };
@@ -217,18 +218,19 @@ Records records_of(const Order& order) {
 u32 battle_work() { return static_cast<u32>(G<s32>(kBattleWork)); }
 u32 unit_of(int i) { return battle_work() + kUnitSize * static_cast<u32>(i); }
 
-// The place of the running battle when another boss than the original one fights there, else -1.
-int place_now() {
-    if (!g_shuffled || !battle_work()) return -1;
-    const u32 id = mem<u32>(battle_work() + kBattleId);
-    if (!(id & kEventBattle)) return -1;
-    const int battle = static_cast<int>(id & ~kEventBattle);
-    for (int p = 0; p < kPlaces; ++p) {
+// The place of event battle `battle` when another boss than the original one fights there, else -1.
+int place_of_another(int battle) {
+    for (int p = 0; g_shuffled && p < kPlaces; ++p) {
         const int second = kBosses[g_order[static_cast<size_t>(p)]].second;
         if (kBosses[p].battle == battle || (second && second == battle))
             return g_order[static_cast<size_t>(p)] == p ? -1 : p;
     }
     return -1;
+}
+
+int place_now() {  // (of the running battle)
+    const u32 id = battle_work() ? mem<u32>(battle_work() + kBattleId) : 0;
+    return id & kEventBattle ? place_of_another(static_cast<int>(id & ~kEventBattle)) : -1;
 }
 
 struct Values {
@@ -408,6 +410,11 @@ std::string check_records(const Order& order) {
 int original_boss(int battle) {
     const int i = index_of(battle);
     return i < 0 ? -1 : kBosses[i].forms[0];
+}
+
+bool weakened(int battle) {
+    const int p = place_of_another(battle);
+    return p >= 0 && life_percent(g_rule, p, g_order[static_cast<size_t>(p)]) < 100;
 }
 
 int place_of(int enemy) {

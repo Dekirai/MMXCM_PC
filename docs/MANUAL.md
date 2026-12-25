@@ -495,7 +495,8 @@ boss's name shows once you have beaten it. Everything stays on your PC.
 - Every difficulty counts, except for the feats: a story boss without damage or
   in under 90 seconds, the boss rush achievements, and the last enemy of a New
   Game+ with stronger enemies. They need enemy life energy and damage at 100 % or
-  more.
+  more, and a shuffled story boss who has less life energy than the original one
+  does not count for them.
 - With a [cheat](#cheats) nothing unlocks.
 
 ## Enemy lexicon
@@ -640,9 +641,9 @@ Story bosses (experimental):
   Bosses who are far too hard for a place do not come up there.
 - **Shuffled, similar difficulty**: only bosses whose fight at that place was
   measured to be about as hard as the original one, or easier. One who takes much
-  longer than the original boss has less life energy there. This is the better
-  choice for Ironman and Solo battles, but there are fewer different orders. Epsilon
-  and Redips stay at their places, and often a fight against Scarface does too.
+  longer or costs much more than the original boss has less life energy there. This
+  is the better choice for Ironman and Solo battles. Epsilon and Redips stay at
+  their places.
 - The original fights against Spider in chapter 2 and the first one against
   Shadow in chapter 6 give no EXP and no zenny. Another boss in their place does:
   500 EXP and 400 zenny in chapter 2, 10,000 of each in chapter 6. This also goes
