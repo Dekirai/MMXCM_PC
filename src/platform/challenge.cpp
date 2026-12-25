@@ -333,7 +333,8 @@ bool test_override() { return host_config().testChallengeRules >= 0; }
 bool true_flag() { return test_override() ? host_config().testChallengeTrue : g_true; }
 
 // The ending was seen: a run with True Ironman is finished, from now on a defeat costs it what Ironman does. (Also
-// the saves in which the rule is still on when it was switched off since; not those locked before.)
+// the saves in which the rule is still on when it was switched off since; not those locked before, and none for
+// the rules of --test-challenge, which are not the loaded save's own.)
 void finish_true_ironman() {
     const bool on = true_ironman();
     if (test_override()) host_config().testChallengeTrue = false;
@@ -341,7 +342,7 @@ void finish_true_ironman() {
     read_saves();
     int saves = 0;
     for (auto& [place, r] : g_saves) {
-        if (!g_run || r.run != g_run || !r.trueIronman || r.locked()) continue;
+        if (test_override() || !g_run || r.run != g_run || !r.trueIronman || r.locked()) continue;
         r.trueIronman = false;
         ++saves;
     }
@@ -537,15 +538,16 @@ void battle_lost() {
     g_rules &= ~bit;
     g_broken |= bit;
     g_lost = true;
-    // the run's saves keep everything else (an id of 0: --test-challenge, or a record without one)
+    // the run's saves keep everything else (an id of 0: a record without one; the rules of --test-challenge are
+    // not the loaded save's own: its run loses nothing)
     read_saves();
     int saves = 0;
     for (auto& [place, r] : g_saves) {
-        if (!g_run || r.run != g_run || !(r.rules & bit)) continue;
+        if (test_override() || !g_run || r.run != g_run || !(r.rules & bit)) continue;
         r.rules &= ~bit;
         r.broken |= bit;
         r.lost = true;
-        r.trueIronman = ended;
+        r.trueIronman = r.trueIronman && ended;
         ++saves;
     }
     if (saves) write_saves();
