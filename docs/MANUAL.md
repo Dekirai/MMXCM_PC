@@ -708,7 +708,8 @@ markers.
 | No Force Metals | Force Metals cannot be equipped |
 | Solo battles | Only the first of the party fights, or one character of your choice (see below) |
 | No random battles | Only the battles of the story |
-| Ironman | The first lost battle ends this rule for the whole run, in every save of it |
+| Ironman, Standard | The first lost battle ends this rule for the whole run, in every save of it |
+| Ironman, True | The first lost battle ends the whole run, and its saves can no longer be loaded |
 | No EXP | Nobody gains EXP. For experts |
 
 The field menu's page Challenges shows the rules of the run. A rule can be
@@ -813,10 +814,30 @@ the first forms, A there gives him those for good (in a New Game+ also the ones 
 brought along), and so does switching Solo battles off. The choice earns and costs
 no badge. In versions up to 0.5.0 such a run has the first forms from the start.
 
-**Ironman**: after the lost battle your saves go on without this rule, and
-loading an older one does not bring it back. Running away does not count, and
-neither does the one battle of the story that goes on after a defeat (Scarface in
-chapter 9).
+**Ironman** has two kinds, chosen in the row Ironman of the Challenges window (A, or
+Left and Right).
+
+- *Standard*: after the lost battle your saves go on without this rule, and
+  loading an older one does not bring it back.
+- *True*: the lost battle ends the run. Only the way back to the title is left, and
+  every save of this run is locked: memory card, quick save, autosave and save
+  slots. A locked save is marked in the lists and does not load, nor does it work for
+  New Game+ or a boss rush. Nothing is deleted, and you can save over it as usual.
+  The defeat counts at once, so closing the game on that screen changes nothing.
+
+Running away does not count, and neither does the one battle of the story that goes on
+after a defeat (Scarface in chapter 9). Your other games are never touched; a New
+Game+ is a run of its own.
+
+True Ironman can be given up on the field menu's page Challenges, as every rule: the
+badge is gone, and a defeat no longer ends the run. Saves made before that still have
+the rule. Once you have seen the ending, a defeat no longer locks anything of that
+run. A cleared run earns the Ironman badge, whichever kind it was.
+
+True Ironman relies on your word. Quitting before a battle is lost, copying files
+or deleting `save/challenges/saves.txt` gets around it, and versions up to 0.5.0 do
+not know it: they load a locked save, and once they save anything in a challenge run
+the lock is gone for good.
 
 **No EXP**: strong equipment has to do what levels normally do. We worked out
 from the game's numbers that no story boss is out of reach, but have not played
