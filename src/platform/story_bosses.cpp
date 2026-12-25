@@ -217,18 +217,19 @@ Records records_of(const Order& order) {
 u32 battle_work() { return static_cast<u32>(G<s32>(kBattleWork)); }
 u32 unit_of(int i) { return battle_work() + kUnitSize * static_cast<u32>(i); }
 
-// The place of the running battle when another boss than the original one fights there, else -1.
-int place_now() {
-    if (!g_shuffled || !battle_work()) return -1;
-    const u32 id = mem<u32>(battle_work() + kBattleId);
-    if (!(id & kEventBattle)) return -1;
-    const int battle = static_cast<int>(id & ~kEventBattle);
-    for (int p = 0; p < kPlaces; ++p) {
+// The place of event battle `battle` when another boss than the original one fights there, else -1.
+int place_of_another(int battle) {
+    for (int p = 0; g_shuffled && p < kPlaces; ++p) {
         const int second = kBosses[g_order[static_cast<size_t>(p)]].second;
         if (kBosses[p].battle == battle || (second && second == battle))
             return g_order[static_cast<size_t>(p)] == p ? -1 : p;
     }
     return -1;
+}
+
+int place_now() {  // (of the running battle)
+    const u32 id = battle_work() ? mem<u32>(battle_work() + kBattleId) : 0;
+    return id & kEventBattle ? place_of_another(static_cast<int>(id & ~kEventBattle)) : -1;
 }
 
 struct Values {
@@ -408,6 +409,11 @@ std::string check_records(const Order& order) {
 int original_boss(int battle) {
     const int i = index_of(battle);
     return i < 0 ? -1 : kBosses[i].forms[0];
+}
+
+bool weakened(int battle) {
+    const int p = place_of_another(battle);
+    return p >= 0 && life_percent(g_rule, p, g_order[static_cast<size_t>(p)]) < 100;
 }
 
 int place_of(int enemy) {

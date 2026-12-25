@@ -434,7 +434,8 @@ boss's name shows once you have beaten it. Everything stays on your PC.
 - Every difficulty counts, except for the feats: a story boss without damage or
   in under 90 seconds, the boss rush achievements, and the last enemy of a New
   Game+ with stronger enemies. They need enemy life energy and damage at 100 % or
-  more.
+  more, and a shuffled story boss who has less life energy than the original one
+  does not count for them.
 - With a [cheat](#cheats) nothing unlocks.
 
 ## Enemy lexicon

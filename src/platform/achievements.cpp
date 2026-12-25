@@ -43,6 +43,7 @@
 #include "platform/ngplus_enemies.h"
 #include "platform/overlay.h"
 #include "platform/settings.h"
+#include "platform/story_bosses.h"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -802,7 +803,7 @@ void battle_decide(u32 work, bool partyFell) {
     if (r.first.empty()) r.first = now_text();
     if (r.bestFrames <= 0 || b.frames < r.bestFrames) r.bestFrames = b.frames;
     g_stats.bosses += 1;
-    if (kBosses[boss].chapter && !b.easier) {
+    if (kBosses[boss].chapter && !b.easier && !story_bosses::weakened(b.battleId)) {
         if (!b.damaged) g_flawlessSeen = true;
         if (b.frames < 90.0 * kFrameRate) g_fastSeen = true;
         if (boss == kLastBoss && b.stronger) g_stats.strongerFinal = true;
