@@ -58,7 +58,10 @@ std::vector<Pickup> tank_boxes() {
     return out;
 }
 
-// Whether a run that started with these rules can do something with it.
+// The rules that make things useless.
+constexpr u32 kUselessBy = 1u << challenge::kNoShopping | 1u << challenge::kNoForceMetals | 1u << challenge::kNoBattleItems;
+
+// Whether a run with these rules can do something with it.
 bool of_use(s32 item, u32 rules) {
     const auto rule = [rules](challenge::Rule r) { return (rules >> r & 1u) != 0; };
     switch (item & 0xF0000) {
@@ -99,11 +102,12 @@ struct Rng {  // (splitmix64, as the randomizer's: the same numbers in every bui
 };
 
 // What each of the boxes holds instead, whether it is open or not: a chapter's things shuffled and dealt out in the
-// boxes' order, and again when there are more boxes than things.
+// boxes' order, and again when there are more boxes than things. Chapter 1 has only what is of use under every rule:
+// its boxes may be open when a rule is added.
 std::vector<s32> deal(const std::vector<Pickup>& boxes, u32 seed, u32 rules) {
     std::vector<s32> out(boxes.size(), 0);
     for (int c = 1; c <= kChapters; ++c) {
-        std::vector<s32> pool = pool_of(c, rules);
+        std::vector<s32> pool = pool_of(c, c == 1 ? rules | kUselessBy : rules);
         Rng r{(static_cast<u64>(seed) << 32 | static_cast<u32>(c)) ^ 0x54414E4B53ull};
         size_t next = pool.size();
         for (size_t i = 0; i < boxes.size() && !pool.empty(); ++i) {

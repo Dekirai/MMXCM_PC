@@ -941,7 +941,8 @@ const Entry kEntries[] = {
       "After the title's New Game (also New Game+) a window in the game's look lets you choose challenge "
       "rules for the new playthrough (no items in battle, no Sub Tanks, no Hyper Mode, no running, no shop "
       "purchases, no Force Metals, solo battles, no random battles, Ironman, no EXP; all off by default): on or off "
-      "(New Game starts at once, as in the original). The rules stay with that playthrough's saves; clearing the game earns "
+      "(New Game starts at once, as in the original). Until the first boss the field menu's Extras page Challenges switches "
+      "rules on as well. They stay with that playthrough's saves; clearing the game earns "
       "a badge per rule kept on, and one for the fighter of solo battles (no cheats, Normal or harder). Also on the field menu's Extras page Hints and "
       "markers.",
       Apply::Live, true},

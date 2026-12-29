@@ -758,10 +758,10 @@ game. To share the rules and the difficulty as well, use a
 [run code](#run-codes).
 
 **Spoiler log**: "Show spoiler log" lists everything the running game changed. It
-is also a text file in `save\randomizer`. With a controller, up / down or a stick
-scrolls it and left / right jumps to the next chapter or section; with the mouse
-you can mark and copy text. The field menu's page Randomizer shows on request
-only what you have already found.
+is also a text file in `save\randomizer`, which always fits the save you loaded last.
+With a controller, up / down or a stick scrolls it and left / right jumps to the next
+chapter or section; with the mouse you can mark and copy text. The field menu's page
+Randomizer shows on request only what you have already found.
 
 In a run with a chosen fighter in [Solo battles](#challenge-runs) the weapons he
 cannot use are replaced after the shuffling, and with the rule No Sub Tanks the
@@ -776,12 +776,13 @@ fights with the original tables.
 A run code holds everything a playthrough started with: the randomizer (or none),
 the [challenge rules](#challenge-runs), the fighter of Solo battles, whose weapons are
 found and Axl's forms, New Game or New Game+ with its enemies, the difficulty and the
-encounter rate. Every game that is randomized or began with a rule has one. It looks like
+encounter rate. Every game that is randomized or began with a rule has one; a game that
+began with neither has none, also after you add a rule. It looks like
 `MMXCMRUN1-080M0-GCCG`.
 
 - **Sharing**: F1, Extras, Randomizer, "Copy its run code". The code is also on
   the field menu's pages Challenges and Randomizer. It tells how the run began;
-  what you change later does not alter it.
+  what you change later, such as adding or giving up a rule, does not alter it.
 - **Using one**: paste it into "Flags or run code" (F1, Extras, Randomizer) and
   start New Game or New Game+. The Challenges window opens with everything the
   code brings. Nothing changes before you press Start there.
@@ -800,7 +801,7 @@ game, so the same code is not equally hard for everybody.
 After New Game a window offers rules for the playthrough. All are off; press Start
 to play the original game. A switches a rule on or off, Start begins the game. To
 get no window at all, switch Challenges off on the field menu's page Hints and
-markers.
+markers. You can then still add rules before the first boss (see below).
 
 | Rule | What it means |
 | --- | --- |
@@ -816,17 +817,43 @@ markers.
 | Ironman, True | The first lost battle ends the whole run, and its saves can no longer be loaded |
 | No EXP | Nobody gains EXP. For experts |
 
-The field menu's page Challenges shows the rules of the run. A rule can be
-switched off there for the rest of the run, but never on again. Blocked menu
-entries are grey, and no story battle needs one of them.
+The field menu's page Challenges shows the rules of the run. A there switches a rule
+off for the rest of the run, or on until the first boss (see the next part). Blocked
+menu entries are grey, and no story battle needs one of them.
+
+**Adding rules later**: until the boss of chapter 1 you can still switch rules on,
+also in a game that began without any and in chapter 1 of a New Game+. A on a rule that
+is off asks first. From then on it counts like one chosen at New Game, badge included.
+After that boss, rules can only be switched off.
+
+| Rule | Can it be added? |
+| --- | --- |
+| No running | Yes, unless you have run from a battle |
+| No shop purchases | Yes, unless you have bought something |
+| No random battles | Yes, unless there was a random battle |
+| No EXP | Yes, unless a battle has given EXP |
+| No items in battle, No Sub Tanks, No Hyper Mode | Yes. The game keeps no record of these, so it takes your word for the start of chapter 1 |
+| No Force Metals | Yes. The ones you wear go into your stock |
+| Solo battles | Yes, with the first of the party |
+| Ironman | Yes, the kind Standard |
+| A fighter of your choice, Axl's forms, True Ironman | No, only in the window after New Game |
+
+- If a rule cannot be added any more, the page says why.
+- A rule you gave up or lost does not come back in the same run.
+- A save made before you added a rule is without it. Load it, and the page offers the
+  rule again.
+- What keeps a run from earning badges (below) counts here too: the difficulty from
+  the moment the rule is on, a cheat also if it was on in this game before. The page
+  says so in orange.
 
 **No Sub Tanks** and the treasure boxes: while the rule is on, the 54 boxes of
 Tank Energy and Tank Parts are blue boxes with items, zenny or Force Metal Energy
-of the kind you find in the other blue boxes of the chapter. They stay the same
-after loading, and saves from older versions get them too, in the boxes that are
-still closed. Switch the rule off and the closed boxes hold Tank Energy and Tank
-Parts again; the Tank Parts of the ones you have opened are gone, and the question
-says how many. The story, the achievements and the checklist do not need them. Only
+of the kind you find in the other blue boxes of the chapter (in chapter 1 only items).
+They stay the same after loading, and saves from older versions get them too, in the boxes that are
+still closed. If you add a rule before the first boss, the boxes from chapter 2 on may
+hold other things than before. Switch No Sub Tanks off and the closed boxes hold Tank
+Energy and Tank Parts again; the Tank Parts of the ones you have opened are gone, and
+the question says how many. The story, the achievements and the checklist do not need them. Only
 two recipes of the Force Metal Generator do, Auto Recover and Auto Sub Tank: they
 ask for a lot of stored Tank Energy. In a randomized game whose box colours tell
 nothing, the shuffled boxes keep the colour of their place.

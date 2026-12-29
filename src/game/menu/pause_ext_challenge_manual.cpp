@@ -2,13 +2,17 @@
 //
 // Always listed. Two views, X switches between them while the game in play is a challenge run
 // (platform/challenge.h: a new game started with rules from the Challenges window, or a save of one
-// loaded); outside one the page shows the badges only.
+// loaded) or can still become one (challenge::open_for_rules: the first boss is not beaten); in every other game
+// the page shows the badges only.
 //
-// This run (the first view in a challenge run): one bar per rule, its name and its state, ON (green),
-// OFF (grey: not chosen at the start) or "Switched off" (orange: switched off during this run). Up/Down
+// This run (the first view then): one bar per rule, its name and its state, ON (green),
+// OFF (grey) or "Switched off" (orange: switched off during this run). Up/Down
 // move the cursor (the Options page's choice box) over the rules; A on a rule that is on asks "Switch
-// it off for this run?" ({A} yes, {X} or any other button of the page no); a rule can never be
-// switched on again, so OFF and "Switched off" rows give the buzzer. Solo battles shows who fights instead
+// it off for this run?" ({A} yes, {X} or any other button of the page no); it never comes back then. A on a rule that is
+// OFF asks "On for the rest of the run?" until the first boss is beaten; the small line says what the rule
+// blocks, and with the question what happens to Force Metals that are worn. A rule that cannot be switched on
+// (challenge::not_added: given up, lost, broken already as the save proves, or the first boss is beaten) says why in
+// the bottom band, and A gives the buzzer. Solo battles shows who fights instead
 // of ON (challenge::solo_fighter); with a chosen character its small line says that nobody else is in the
 // party, and the question that the others come back (platform/party_options.h) and whether this character may
 // still leave with the story (story_takes_out). Then a row below it says whose weapons are found
@@ -16,8 +20,8 @@
 // With Axl one more row says how he gets the forms of his Action Trigger (challenge::boss_forms, platform/axl_forms.h):
 // boss by boss with how many he has, which A gives up after a question while one is still locked (the buzzer once he has
 // the original's first ones), or from the start (the buzzer: it cannot be changed to boss by boss).
-// The bar below says what the run can still earn: a badge per rule
-// on at the ending, or why nothing (a cheat, easier settings, every rule off), or, while the settings would
+// The bar below says what the run can still earn (while the page asks about switching a rule on: with it): a badge per rule
+// on at the ending, or why nothing (a cheat, easier settings, every rule off, no rule yet), or, while the settings would
 // cost the badges but have not been played with yet (challenge::outlook), what has to change: the encounter
 // rate before the menu closes, the enemies, the EXP or the zenny before the next battle. An
 // Ironman rule that a lost battle ended says "Lost" (challenge::ironman_lost). True Ironman says "True" instead of ON;
@@ -45,6 +49,7 @@
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "game/port_text.h"
+#include "platform/achievements.h"
 #include "platform/axl_forms.h"
 #include "platform/challenge.h"
 #include "platform/difficulty.h"
@@ -105,9 +110,39 @@ const PortText kFighterNames[challenge::kFighters] = {
     {{"Axl", "Axl", "Axl"}, 200},
 };
 const PortText kNotEarned{{"Not earned", "Non obtenu", "Nicht erhalten"}, 170};
-const PortText kNote{{"{A}: Switch off. A rule never comes back on.", "{A} : Retirer. Une règle ne revient jamais.",
-                      "{A}: Abschalten. Eine Regel kommt nie zurück."},
+const PortText kNote{{"{A}: Switch off, for the rest of the run.", "{A} : Retirer, pour le reste de la partie.",
+                      "{A}: Abschalten, für den Rest des Durchgangs."},
                      592};
+// (a rule that is off: it can still be switched on, or why it cannot, challenge::NotAdded's order)
+const PortText kAdd{{"{A}: Switch on. Possible until the first boss.", "{A} : Activer. Possible jusqu'au premier boss.",
+                     "{A}: Einschalten. Geht nur bis zum ersten Boss."},
+                    592};
+const PortText kNotAdded[] = {
+    kAdd,
+    {{"This rule was given up: it stays off.", "Règle abandonnée : elle reste inactive.",
+      "Diese Regel wurde aufgegeben: Sie bleibt aus."},
+     592},
+    {{"This rule was lost: it stays off.", "Règle perdue : elle reste inactive.", "Diese Regel ist verloren: Sie bleibt aus."},
+     592},
+    {{"Rules can only be added until the first boss.", "Règles à ajouter avant le premier boss.",
+      "Neue Regeln gibt es nur bis zum ersten Boss."},
+     592},
+    {{"Too late: you have run from a battle.", "Trop tard : vous avez déjà fui un combat.",
+      "Zu spät: Du bist schon einmal geflohen."},
+     592},
+    {{"Too late: you have bought something.", "Trop tard : vous avez déjà fait un achat.",
+      "Zu spät: Du hast schon etwas gekauft."},
+     592},
+    {{"Too late: there was a random battle.", "Trop tard : il y a eu un combat aléatoire.",
+      "Zu spät: Es gab schon einen Zufallskampf."},
+     592},
+    {{"Too late: a battle has given EXP.", "Trop tard : un combat a donné de l'EXP.",
+      "Zu spät: Ein Kampf hat schon EXP gebracht."},
+     592},
+};
+const PortText kAskAdd{{"On for the rest of the run? {A}: Yes  {X}: No", "L'activer jusqu'à la fin ? {A} : Oui  {X} : Non",
+                        "Bis zum Ende einschalten? {A}: Ja  {X}: Nein"},
+                       592};
 const PortText kAsk{{"Switch it off for this run? {A}: Yes  {X}: No", "La retirer pour cette partie ? {A} : Oui  {X} : Non",
                      "Für diesen Durchgang abschalten? {A}: Ja  {X}: Nein"},
                     592};
@@ -122,6 +157,10 @@ const PortText kOutlook{{"At the ending: a badge for each rule still on.", "À l
 const PortText kAllOff{{"Every rule is off: this run earns no badges.", "Toutes les règles retirées : aucun badge.",
                         "Alle Regeln aus: keine Abzeichen mehr."},
                        560};
+// (before the first boss: rules can still be added, whether one was given up or not)
+const PortText kNoneNow{{"No rule is on: no badges so far.", "Aucune règle active : pas encore de badge.",
+                         "Keine Regel ist an: bisher keine Abzeichen."},
+                        560};
 const PortText kMarkCheat{{"A cheat was on in this run: it earns no badges.",
                            "Triche utilisée dans cette partie : aucun badge.",
                            "Cheat in diesem Durchgang: keine Abzeichen."},
@@ -148,6 +187,10 @@ constexpr s32 kOutlookW = 560;
 const PortText kCondition{{"Badges only without cheats, on Normal or harder.",
                            "Badges : sans triche, en Normal ou plus difficile.",
                            "Abzeichen nur ohne Cheats und ab Normal."},
+                          kSmallNoteW};
+// (with the question about switching No Force Metals on, while somebody has one on)
+const PortText kMetalsOff{{"Force Metals you wear now go into the stock.", "Les Métaux de force portés vont au stock.",
+                           "Angelegtes Kraftmetall kommt in den Bestand."},
                           kSmallNoteW};
 // (Solo battles with a chosen character: in place of the condition)
 const PortText kNobodyElse{{"Nobody else is in the party.", "Personne d'autre dans l'équipe.",
@@ -212,12 +255,14 @@ const PortText kExplain{{"A badge for each rule kept on until the ending.", "Un 
 const PortText kExplainMarks{{"Solo: one more for each character you chose.", "Solo : un de plus par personnage choisi.",
                               "Solo: eines mehr für jede gewählte Figur."},
                              592};
-const PortText kHowTo{{"New Game: choose rules, keep them to the end.",
-                       "Nouvelle partie : prenez des règles, gardez-les.",
-                       "Neues Spiel: Regeln wählen und durchhalten."},
+const PortText kHowTo{{"Choose rules at New Game or before the first boss.",
+                       "Règles : à la nouvelle partie ou avant le 1er boss.",
+                       "Regeln: bei Neues Spiel oder vor dem ersten Boss."},
                       592};
-const PortText kHowToOff{{"Turn on Challenges in Hints and markers first.", "Activez d'abord Défis dans Aides et repères.",
-                          "Unter Hinweise und Markierungen einschalten."},
+// (without the window after New Game: the option Challenges of the page Hints and markers)
+const PortText kHowToOff{{"New game: add rules here before the first boss.",
+                          "Nouvelle partie : règles ici, avant le 1er boss.",
+                          "Regeln im neuen Spiel: hier, vor dem ersten Boss."},
                          592};
 
 int g_cur = 0;                      // the run view's row
@@ -261,16 +306,19 @@ void draw_box(s16 x, s16 y, int middles, u32 color) {  // a choice box of the Op
     disp_sprite(static_cast<s16>(x + 2 + 24 * middles), y, 633, color, 18, 4, nullptr);
 }
 
+// The page has the run's view: a challenge run, or a game that can still become one.
+bool run_view() { return challenge::active() || challenge::open_for_rules(); }
+
 // A visit starts with a frame without the page before it: the question is gone, and the view is the
-// run's in a challenge run, the badges' outside one.
+// run's if the page has it, else the badges'.
 void continuity() {
     const u32 now = host_frame_count();
     if (now != g_lastFrame && now != g_lastFrame + 1) {
         g_asking = false;
-        g_badgesView = !challenge::active();
+        g_badgesView = !run_view();
     }
     g_lastFrame = now;
-    if (!challenge::active()) g_badgesView = true;
+    if (!run_view()) g_badgesView = true;
     g_cur = std::min(g_cur, rows() - 1);
     g_ruleTop = std::min(g_ruleTop, rows() - kRuleBars);
 }
@@ -299,19 +347,43 @@ bool story_takes_out(int id) {
     }
 }
 
-// The reason a run earns no badges (orange), null: it can earn them.
+// The rule under the cursor of the run view, kRules on a row that is none; it can be switched on.
+int rule_at_cursor() { return finds_row(g_cur) || forms_row(g_cur) ? challenge::kRules : rule_of(g_cur); }
+bool can_add(int r) {
+    return r < challenge::kRules && !challenge::blocks(static_cast<challenge::Rule>(r)) &&
+           challenge::not_added(static_cast<challenge::Rule>(r)) == challenge::NotAdded::kNo;
+}
+
+bool any_to_add() {
+    for (int r = 0; r < challenge::kRules; ++r)
+        if (can_add(r)) return true;
+    return false;
+}
+
+// Somebody in the party has a Force Metal on.
+bool metals_worn() {
+    const u8 count = mem<u8>(0x804A3294);  // (the party: {u8 count, u8 id[7]}; a status block has four at +192)
+    for (u8 i = 0; i < count && i < 7; ++i)
+        for (u32 k = 0; k < 4; ++k)
+            if (const u8 id = mem<u8>(0x804A3295u + i); id < 7 && mem<s16>(0x804A2CA8u + 212u * id + 192u + 2u * k) > 0) return true;
+    return false;
+}
+
+// The reason a run earns no badges (orange), null: it can earn them. (Without a rule nothing marks a game: an earlier
+// cheat does with the first one that is switched on.)
 const PortText* mark_note() {
     const u32 m = challenge::marks();
-    if (m & challenge::kMarkCheat) return &kMarkCheat;
+    if ((m & challenge::kMarkCheat) || (!challenge::rules() && challenge::open_for_rules() && achievements::game_cheated()))
+        return &kMarkCheat;
     if (m & challenge::kMarkEasier) return &kMarkEasier;
     return nullptr;
 }
 
-// The ninth bar of the run view.
-void draw_outlook(s16 x, s16 y) {
+// The ninth bar of the run view, with the rules `added` (the question about switching one on).
+void draw_outlook(s16 x, s16 y, u32 added) {
     if (const PortText* mark = mark_note()) return disp_port_text(x, y, *mark, 2);
-    if (!challenge::rules()) return disp_port_text(x, y, kAllOff, 7);
-    const challenge::Easier easier = challenge::outlook();
+    if (!challenge::rules() && !added) return disp_port_text(x, y, any_to_add() ? kNoneNow : kAllOff, 7);
+    const challenge::Easier easier = challenge::outlook(added);
     if (easier == challenge::Easier::kNo) return disp_port_text(x, y, kOutlook);
     if (easier == challenge::Easier::kFights) return disp_port_text(x, y, kRaiseEnemies, 2);
     if (easier == challenge::Easier::kEncounters) return disp_port_text(x, y, kRaiseRate, 2);
@@ -382,12 +454,18 @@ void draw_run(u8* w, s16 dx) {
     }
     draw_rail(kRuleBars, g_ruleTop, rows(), dx);
     // what the run can still earn; below the button and the rule for every badge
+    const int rule = rule_at_cursor();
+    const bool add = can_add(rule);
     draw_bar(kOutlookBar, dx);
-    draw_outlook(static_cast<s16>(kNameX + dx), text_y(kOutlookBar));
+    draw_outlook(static_cast<s16>(kNameX + dx), text_y(kOutlookBar), g_asking && add ? 1u << rule : 0);
     const bool forms = forms_row(g_cur);
     const PortText& formsNote = !challenge::boss_forms() ? kFormsFixed : forms_to_get() ? kFormsNote : kFormsDone;
-    const PortText& note = finds_row(g_cur) ? kFindsNote : forms ? formsNote : kNote;
-    disp_port_text(24, kNoteY, !g_asking ? note : forms ? kFormsAsk : kAsk, g_asking ? 1 : 0);
+    const bool off = rule < challenge::kRules && !challenge::blocks(static_cast<challenge::Rule>(rule));
+    const PortText& note = finds_row(g_cur) ? kFindsNote
+                           : forms          ? formsNote
+                           : off ? kNotAdded[static_cast<int>(challenge::not_added(static_cast<challenge::Rule>(rule)))]
+                                 : kNote;
+    disp_port_text(24, kNoteY, !g_asking ? note : forms ? kFormsAsk : add ? kAskAdd : kAsk, g_asking ? 1 : 0);
     const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;
     const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kOthersBack;
     const bool ruleRow = !finds_row(g_cur) && !forms;
@@ -410,6 +488,8 @@ void draw_run(u8* w, s16 dx) {
                        : forms          ? kFormsWhat
                        : trueIronman    ? (g_asking ? kTrueEnds : kTrueCost)
                        : tanks          ? (g_asking ? kTanksBack : kTanksWhat)
+                       : add && !g_asking ? challenge_rule_help(rule)
+                       : add && rule == challenge::kNoForceMetals && metals_worn() ? kMetalsOff
                        : fighter < 0    ? kCondition
                        : g_asking       ? afterwards
                                         : kNobodyElse,
@@ -452,8 +532,8 @@ void draw_badges(s16 dx) {
         }
     }
     draw_rail(kBars, g_badgeTop, kBadgeRows, dx);
-    const bool run = challenge::active();
-    const PortText* mark = run ? mark_note() : nullptr;
+    const bool run = run_view();
+    const PortText* mark = challenge::active() ? mark_note() : nullptr;
     if (mark) disp_port_text(24, kNoteY, *mark, 2);
     else if (g_badgeTop == kBadgeRows - kBars) disp_port_text(24, kNoteY, kExplainMarks);
     else disp_port_text(24, kNoteY, run ? kExplain : host_config().challengeSelect ? kHowTo : kHowToOff);
@@ -491,6 +571,7 @@ void challenge_page_input(u8* w) {
         if (trig & BTN_A) {
             g_asking = false;
             if (forms_row(g_cur)) challenge::all_forms();
+            else if (can_add(rule_at_cursor())) challenge::switch_on(rule_of(g_cur));
             else challenge::switch_off(rule_of(g_cur));
             at<u16>(w, 40) = kSoundDecide;
         } else if (trig & (BTN_X | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT)) {
@@ -499,7 +580,7 @@ void challenge_page_input(u8* w) {
         }
         return;
     }
-    if ((trig & BTN_X) && challenge::active()) {  // (outside a run there are only the badges)
+    if ((trig & BTN_X) && run_view()) {  // (else there are only the badges)
         g_badgesView = !g_badgesView;
         at<u16>(w, 40) = kSoundCursor;
         return;
@@ -518,11 +599,11 @@ void challenge_page_input(u8* w) {
         challenge::set_own_finds(!challenge::own_finds());
         at<u16>(w, 40) = kSoundDecide;
     } else if (trig & BTN_A) {
-        if (forms_row(g_cur) ? forms_to_get() : challenge::blocks(rule_of(g_cur))) {
+        if (forms_row(g_cur) ? forms_to_get() : challenge::blocks(rule_of(g_cur)) || can_add(rule_of(g_cur))) {
             g_asking = true;
             at<u16>(w, 40) = kSoundDecide;
         } else {
-            at<u16>(w, 40) = kSoundBuzzer;  // (a rule that is off never comes back on; no form left to get)
+            at<u16>(w, 40) = kSoundBuzzer;  // (a rule that stays off; no form left to get)
         }
     }
 }

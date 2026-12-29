@@ -10,10 +10,12 @@
 // Force Metal Energy without Force Metals, items for battles only without items in battle.
 //
 // The contents of a chapter are shuffled and dealt out to its boxes, by the randomizer's seed (0 in a game that is not
-// randomized) and by the rules the run started with. So they are the same after every load, for everybody who plays
-// the same run code, and whatever was opened already. In a randomized game it goes by where the shuffle put the Tank
-// Energy and Tank Parts. There the new color depends on the randomizer's option: blue where the color tells what is
-// inside, but the place's own when it tells nothing (the storage room's box is blue there too: it is not shuffled).
+// randomized) and by the rules of the run, given up or not. So they are the same after every load, for everybody who
+// plays the same run code, and whatever was opened already. Rules can be added until the boss of chapter 1 is beaten
+// (challenge::switch_on), so the boxes of chapter 1 hold only what no rule makes useless: what is opened there stays what
+// it was, and the other chapters' boxes are dealt anew for the rules with the new one. In a randomized game it goes by
+// where the shuffle put the Tank Energy and Tank Parts. There the new color depends on the randomizer's option: blue
+// where the color tells what is inside, but the place's own when it tells nothing (the storage room's box is blue there too: it is not shuffled).
 //
 // Only closed boxes change. A box opened before (a save of v0.6.0 or older) stays what it was; one opened while the
 // rule was on stays what the player got, also after the rule was switched off, which turns the closed ones back into
@@ -40,7 +42,8 @@ void start(u64 opened);
 // A box with this record (its address) is about to be built (gimmick.cpp make_itembox): the storage room's, which
 // script04 has just written, gets its find.
 void room_box(u32 box);
-// The rule was switched off (challenge.cpp): the closed boxes hold Tank Energy and Tank Parts again.
+// The rule was switched off (challenge.cpp): the closed boxes hold Tank Energy and Tank Parts again. Or it was switched
+// on, or beside it one that makes things useless: the closed boxes hold what the rules give now.
 void refresh();
 // Takes the finds out of the tables again and forgets the game's boxes: the tables as they were.
 void undo();
