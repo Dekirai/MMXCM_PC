@@ -1127,22 +1127,22 @@ void frame() {
         g_cheatGame = true;
         log_info("achievements: a cheat is on: nothing unlocks in this game (frame %u)", host_frame_count());
     }
-    if (!tracking()) return;
     const Scan k = scan_tasks();
-    const bool debugBoot = g_bootTarget != 0;
-    const bool story = k.gamemain && !debugBoot && !g_rushActive;
     // a new game, a loaded save or a quick load starts the zenny baseline over
     if (!k.gamemain || !g_hadGamemain) g_zennyValid = false;
     // (the game of a save made with a cheat has started: g_cheatGame carries its mark from here)
     if (k.gamemain && !g_hadGamemain) g_loadMark = false;
     // ... and, with every cheat off, a game without a cheat (not during a boss rush: its battles
-    // are the chosen save's game)
+    // are the chosen save's game); also while nothing is tracked: the challenge rules ask for the mark
     if (!k.gamemain && g_cheatGame && !cheats::active() && !g_loadMark && !g_rushActive) {
         g_cheatGame = false;
         log_info("achievements: every cheat off and the game left: achievements count again (frame %u)",
                  host_frame_count());
     }
     g_hadGamemain = k.gamemain != nullptr;
+    if (!tracking()) return;
+    const bool debugBoot = g_bootTarget != 0;
+    const bool story = k.gamemain && !debugBoot && !g_rushActive;
     if (story) {  // (a game runs, not the logos, the movie or the title; a boss rush keeps its own times)
         g_stats.playFrames += 1;
         g_dirty = true;

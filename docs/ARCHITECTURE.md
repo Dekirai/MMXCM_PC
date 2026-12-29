@@ -5345,7 +5345,8 @@ down in `cheats::run()`), so `achievements::frame()` sets `g_cheatGame` and
 a running boss rush sets `Run::cheated` even when the action ran while the
 menu paused the game. `achievements.cpp` keeps `g_cheatGame` until a frame
 without gamemain (the title: a save loaded, a new game, a quick load) with
-every cheat off (not while a boss rush runs). While `cheat_blocks()` (`g_cheatGame` or a cheat on)
+every cheat off (not while a boss rush runs), also with `achievements=0`: the challenge
+rules ask for it (`game_cheated`, `challenge::switch_on`). While `cheat_blocks()` (`g_cheatGame` or a cheat on)
 holds, `check_unlocks` and `boss_rush_progress` return at once,
 `story_sample` counts only play time and distance (the zenny baseline still
 follows, so cheated zenny never counts later; the Force Metal sample is
