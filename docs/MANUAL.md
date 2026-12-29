@@ -41,6 +41,7 @@ after loading, the Challenges window after New Game) can be switched off: see
 - [Achievements and statistics](#achievements-and-statistics)
 - [Enemy lexicon](#enemy-lexicon)
 - [Dispatch timers](#dispatch-timers)
+- [The EXP bonus of boss battles](#the-exp-bonus-of-boss-battles)
 - [Boss rush](#boss-rush)
 - [New Game+](#new-game)
 - [Randomizer](#randomizer)
@@ -532,6 +533,41 @@ Dispatched units show the eight destinations with the time left.
   they left, so it is no cheat.
 - What they bring is not shown. A longer time than usual for the same team and
   place is a hint that a unit will fail.
+- These units also bring the films and most of the music for the Sky Room, as in
+  the original: reaching a chapter adds none by itself, and skipped scenes cost
+  none. The stars after "Disk" show where there is something to find. Films 48 to
+  55 and 57 lie in the Special Sealed Area, film 56 comes with the ending. A New
+  Game+ starts with film 1 again.
+
+## The EXP bonus of boss battles
+
+The results of a boss battle show the turns and an EXP bonus. The rule is the
+original's and the same in every chapter, at every level and for a fighter alone.
+The battle earns points:
+
+| Turns, up to | 8 | 16 | 24 | 32 | 40 | 48 | 64 | more |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Points | 100 | 50 | 40 | 30 | 20 | 10 | 5 | 0 |
+
+- 10 more if nobody was defeated, 10 for hitting a weak point at least once (an
+  attack the enemy takes more damage from, for a boss a fire, water or thunder
+  attack; the Analyzer shows which), and 10 if nobody used a Hyper Mode. Critical
+  hits do not count.
+- 5 if an Action Trigger ends the battle. A Final Strike that ends it gives one for
+  each of its hits.
+
+| Points, up to | 10 | 20 | 40 | 60 | 80 | 100 | more |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| EXP bonus | 0 % | 10 % | 20 % | 30 % | 50 % | 75 % | 100 % |
+
+So 20 turns give 50 % if all three of the first group are met, else 30 % at most
+(without an Action Trigger or Final Strike at the end). Everybody's turn counts, the
+enemies' as well. Against Dr. Psyche the count starts again when Mad Nautilus
+appears.
+
+Some bosses have no weak point, for example Hippopressor and Mad Nautilus, so
+those 10 points are out of reach there. If the [randomizer](#randomizer) has moved
+such a boss to the place of one who has a weak point, you get them all the same.
 
 ## Boss rush
 
@@ -604,6 +640,23 @@ options as "NG+ enemies"):
 No enemy is ever weaker than in the original. Stronger ones give more EXP and
 zenny, and the [Difficulty](#difficulty) options count on top.
 
+Which one suits you: **By cycle** is made for a party that starts low or climbs
+from cycle to cycle. If you brought levels more than about 20 above the cycle's
+number, choose **By party level**. Otherwise the early chapters are easy, and
+levels come slowly, because every level from 50 on needs 65,535 EXP. Random
+battles for one level in cycle 2, for a chosen Solo fighter at level 85 (level
+limit 150, EXP 100 %; at 400 % a quarter of it):
+
+| | Chapter 1 | Chapter 5 | Chapter 10 |
+| --- | --- | --- | --- |
+| Original | 4600 | 110 | 28 |
+| By cycle | 135 | 50 | 27 |
+| By party level | 32 | 17 | 12 |
+
+In a full party of seven everybody gets a share: with the raised enemies each of
+them needs up to twice as many. With the level limit at 150, one fighter alone
+meets enemies that are raised only half as far.
+
 **Level limit**: 99 as in the original, or 150 (F1, Extras, New Game+, or More
 options). It counts in a New Game+ only; a first game always ends at 99. The
 limit of 150 is meant for stronger enemies: they then grow up to level 150 as
@@ -653,7 +706,9 @@ Story bosses (experimental):
   his attacks, helpers, music, weaknesses and second form, but he fights with the
   level, life energy, power, armour, shield and speed of the boss he replaces,
   and gives that one's EXP, zenny and drops. So a boss of chapter 8 in chapter 2
-  is as strong as the one of chapter 2.
+  is as strong as the one of chapter 2. The
+  [EXP bonus](#the-exp-bonus-of-boss-battles) has the same limits everywhere, and a
+  boss without a weak point does not cost you the points for one.
 - **Shuffled**: any boss who suits the place. What differs is how he fights, so
   some fights take twice as long or cost two to three times as much life energy.
   Bosses who are far too hard for a place do not come up there.

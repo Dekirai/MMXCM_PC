@@ -70,6 +70,10 @@ int level(int enemy, int own);
 // b_sub_damage_calc: the amount of a sub weapon attack of unit `attacker` on unit `target` (`effect`: the attack's
 // flags), fitted to the place.
 s32 sub_weapon_amount(s32 attacker, s32 target, u32 effect, s32 amount);
+// get_bonus_exp (the results of a boss battle): 10 of the points for the EXP bonus are for a hit on a weak point (150 % or
+// more by element or kind of attack). True: another boss fights here who has none, but the place's own one has one. The
+// points belong to the place like the EXP, so they count as reached.
+bool weak_point_given();
 // b_pl06_act_trg_lv_check, for every enemy of a battle that is won: Axl learns the forms of Mach Jentra and Incentas.
 // True: one of them fell before Axl joined, and the form is his already (the game forgets it when he joins).
 bool early_form(int enemy);

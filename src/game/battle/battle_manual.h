@@ -132,6 +132,8 @@ s32 story_boss_sub_amount(s32 attacker, s32 target, u32 effect, s32 amount);
 // ... and into b_pl06_act_trg_lv_check (btl_players.cpp): enemy `enemy` is defeated; true: Axl's form is dealt with
 // (also a form he learns boss by boss, platform/axl_forms.h)
 bool story_boss_early_form(s32 enemy);
+// ... and into get_bonus_exp (btl_boss_out.cpp): true: a moved boss has no weak point to hit, the place's own one has
+bool story_boss_weak_point();
 
 // btl_axl_forms_manual.cpp: a Solo battles run whose Axl learns his forms boss by boss (platform/axl_forms.h);
 // fixups.py inserts the calls into the translated functions

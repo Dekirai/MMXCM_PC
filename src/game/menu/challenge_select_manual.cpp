@@ -245,11 +245,11 @@ const PortText kEnemiesChoice[ngplus_enemies::kModes] = {
 };
 const PortText kEnemiesHelp[ngplus_enemies::kModes] = {
     {{"The enemies are as strong as ever.", "Les ennemis restent ceux d'origine.", "Die Gegner bleiben, wie sie sind."}, 380},
-    {{"Stronger with every New Game+, more EXP.", "Plus forts à chaque partie+, plus d'EXP.",
-      "Mit jedem Spiel+ stärker, mehr EXP."},
+    {{"From level 40, more with every New Game+.", "Dès le niveau 40, plus à chaque partie+.",
+      "Ab Level 40, mit jedem Spiel+ mehr."},
      380},
-    {{"They keep up with your party, more EXP.", "Ils suivent votre équipe, plus d'EXP.",
-      "Sie halten mit dem Team mit, mehr EXP."},
+    {{"They grow with you. Best for high levels.", "Ils vous suivent. Idéal à haut niveau.",
+      "Sie wachsen mit. Gut bei hohem Level."},
      380},
 };
 const PortText kEnemiesButtons{{"{A}: Change  {START}: Start  {B}: Back", "{A} : Choisir  {START} : Commencer  {B} : Retour",
