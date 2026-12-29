@@ -58,7 +58,7 @@ bool g_ownFinds = false;        // ... and only his weapons are found
 bool g_bossForms = false;       // ... Axl learns the forms of his Action Trigger boss by boss
 u32 g_run = 0;                  // the run's id (0: a run started without Ironman)
 bool g_lost = false;            // Ironman ended in a lost battle
-bool g_retryBlocked = false;    // ... whose defeat is still on screen
+bool g_lostNow = false;         // ... whose defeat is still on screen, or whose Retry is played
 bool g_true = false;            // True Ironman: that battle ends the run
 u32 g_chosen = 0;               // the Challenges window's choice for the next new game
 int g_chosenFighter = -1;
@@ -387,9 +387,9 @@ int finds_fighter() { return own_finds() ? solo_fighter() : -1; }
 bool boss_forms() { return test_override() ? host_config().testChallengeBossForms : g_bossForms; }
 int encounter_rate() { return blocks(kNoRandomBattles) ? 0 : host_config().encounterRate; }
 bool ironman_lost() { return g_lost; }
-bool retry_blocked() { return g_retryBlocked; }
+bool ironman_lost_now() { return g_lostNow; }
 bool true_ironman() { return blocks(kIronman) && true_flag(); }
-bool run_over() { return g_retryBlocked && true_flag(); }
+bool run_over() { return g_lostNow && true_flag(); }
 
 u64 fingerprint(const u8* master) { return fnv64(master, kMasterSize); }
 
@@ -531,8 +531,8 @@ void game_cleared() {
 
 void battle_lost() {
     g_fight.lost = true;
-    g_retryBlocked = blocks(kIronman);
-    if (!g_retryBlocked) return;
+    g_lostNow = blocks(kIronman);
+    if (!g_lostNow) return;
     constexpr u32 bit = 1u << kIronman;
     const bool ended = run_over();  // (True Ironman: these saves are locked with it)
     g_rules &= ~bit;
@@ -626,7 +626,7 @@ void new_game() {
     g_chosenOwnFinds = g_chosenBossForms = g_chosenTrue = false;
     g_fight = {};
     g_run = 0;
-    g_lost = g_retryBlocked = false;
+    g_lost = g_lostNow = false;
     if ((g_rules >> kIronman) & 1u) {
         const u64 t = static_cast<u64>(std::chrono::system_clock::now().time_since_epoch().count());
         g_run = std::max<u32>(1, std::random_device{}() ^ static_cast<u32>(t ^ (t >> 32)));
@@ -642,14 +642,14 @@ void title() {
     g_rules = g_broken = g_marks = g_chosen = g_run = 0;
     g_fighter = g_chosenFighter = -1;
     g_ownFinds = g_chosenOwnFinds = g_bossForms = g_chosenBossForms = false;
-    g_lost = g_retryBlocked = g_true = g_chosenTrue = false;
+    g_lost = g_lostNow = g_true = g_chosenTrue = false;
     g_fight = {};
 }
 
 void loaded(const u8* master) {
     g_rules = g_broken = g_marks = g_run = 0;
     g_fighter = -1;
-    g_lost = g_retryBlocked = g_ownFinds = g_bossForms = g_true = false;
+    g_lost = g_lostNow = g_ownFinds = g_bossForms = g_true = false;
     g_fight = {};
     if (bossrush::active()) return;  // (the rush's way back to the title: no game is loaded)
     read_saves();
@@ -682,7 +682,7 @@ void boss_rush_started() {
     if (g_rules || g_broken) log_info("challenge: boss rush: no rules (the saved game's run keeps its record)");
     g_rules = g_broken = g_marks = g_run = 0;
     g_fighter = -1;
-    g_lost = g_retryBlocked = g_ownFinds = g_bossForms = g_true = false;
+    g_lost = g_lostNow = g_ownFinds = g_bossForms = g_true = false;
     g_fight = {};
 }
 

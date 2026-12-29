@@ -88,7 +88,8 @@ void party_rejoins(s32 code);     // pl_add: the character is in the party alrea
 
 // btl_alone_manual.cpp: in that run the party is the chosen fighter alone (platform/party_options.h);
 // fixups.py inserts the calls into pl_add, pl_del, b_player_layout, b_make_exp_haibun, set_save_data (memcard.cpp)
-// and the field menu's recipe_open, sw_recipe_cheak, subwin_fmg_menu, sw_sort_control and sw_sortwin_move
+// and the field menu's recipe_open, sw_recipe_cheak, subwin_fmg_menu, sw_sort_control and sw_sortwin_move; and into the
+// pages that list the stock: subwin_item_menu, subwin_weapon_menu, subwin_fm_menu, sw_disp_caption, shop_sell_menu
 struct WholeParty {  // while it lives the party list is the story's, with the others
     WholeParty();
     ~WholeParty();
@@ -106,6 +107,15 @@ struct OnlyFighter {  // while it lives the party list is without a battle's gue
 
 private:
     bool changed_;
+};
+struct FighterLists {  // while it lives the weapon, sub weapon and Force Metal lists are without what he has no use for
+    FighterLists();
+    ~FighterLists();
+    FighterLists(const FighterLists&) = delete;
+    FighterLists& operator=(const FighterLists&) = delete;
+
+private:
+    bool open_;
 };
 void party_save_image(u8* master);           // the copy of the master work area that is saved
 s32 party_card_level(s32 level);             // the level on the save screen: `level` is Mega Man X's
@@ -144,9 +154,9 @@ bool challenge_battle_row(s32 row, bool enabled);  // b_menu_main: a battle menu
 bool challenge_battle_help(u8* menu);              // b_menu_task: true when it drew the help band's line
 void challenge_battle_lost();                     // battle_event_die: a defeat ends the rule Ironman
 s32 challenge_die_choice();                       // b_die_task: where its cursor starts
-bool challenge_retry_refused(s32 choice);         // ... true: Retry (True Ironman: or Load) is not offered (the buzzer)
+bool challenge_retry_refused(s32 choice);         // ... true: Retry or Load is not offered (True Ironman; the buzzer)
 u32 challenge_retry_color(s32 choice);            // ... and grey
-bool challenge_retry_note(s32 choice);            // ... true: it drew why, in place of the choice's help
+bool challenge_retry_note(s32 choice);            // ... true: it drew what is lost, in place of the choice's help
 // the memory card's slots 0..7, true: the run of its save is over (True Ironman)
 bool challenge_card_refused(s32 slot);            // mc_selection: A to load it, as on an empty slot
 bool challenge_card_note(s32 slot);               // ... and its text, in place of the game's line

@@ -2219,6 +2219,7 @@ s32 sw_set_config(u8* a1, s32 a2) {
 
 // 8009FA78 sw_disp_caption__FP12COCKPIT_WORK
 s32 sw_disp_caption(u8* a1) {
+    const FighterLists fighterLists;  // port: Solo battles, the fighter alone
     alignas(8) u8 frame_[640] = {};  // original stack layout
     u32 (&v96)[11] = *reinterpret_cast<u32 (*)[11]>(frame_ + 68);
     u8 (&v97)[480] = *reinterpret_cast<u8 (*)[480]>(frame_ + 112);
@@ -6919,6 +6920,7 @@ LABEL_139:
 
 // 800A9318 subwin_fm_menu__FP12COCKPIT_WORK
 s32 subwin_fm_menu(u8* a1) {
+    const FighterLists fighterLists;  // port: Solo battles, the fighter alone
     alignas(8) u8 frame_[272] = {};  // original stack layout
     u32 (&v58)[9] = *reinterpret_cast<u32 (*)[9]>(frame_ + 16);
     s32& v59 = *reinterpret_cast<s32*>(frame_ + 52);
@@ -7478,6 +7480,7 @@ LABEL_116:
 
 // 800AA520 subwin_weapon_menu__FP12COCKPIT_WORK
 s32 subwin_weapon_menu(u8* a1) {
+    const FighterLists fighterLists;  // port: Solo battles, the fighter alone
     alignas(8) u8 frame_[608] = {};  // original stack layout
     u32 (&v65)[120] = *reinterpret_cast<u32 (*)[120]>(frame_ + 8);
     f64& v66 = *reinterpret_cast<f64*>(frame_ + 488);
@@ -8331,6 +8334,7 @@ s32 subwin_subtank_menu(u8* a1) {
 
 // 800ABDD0 subwin_item_menu__FP12COCKPIT_WORK
 s32 subwin_item_menu(u8* a1) {
+    const FighterLists fighterLists;  // port: Solo battles, the fighter alone
     s32 v1 = 0;
     s16 v2 = 0;
     s16 v3 = 0;

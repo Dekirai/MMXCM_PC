@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <string>
 
 namespace party_options {
@@ -31,6 +32,7 @@ constexpr int kPartyMax = 7;
 constexpr u32 kStatusBlocks = 0x804A2CA8u;  // per character id: +0 level, +4 id, +8 EXP, +12 / +20 life energy and its maximum,
 constexpr u32 kStatusSize = 212;            // +184 weapon, +186 / +188 sub weapons, +192 ... +198 Force Metals (-1 none), +208 / +210 weapon energy and its maximum
 constexpr u32 kZeroReturn = 0x80328204u;    // what pl_add(17) and pl_add(33) give Zero: a status block's layout
+constexpr u32 kStartBlocks = 0x80327C38u;   // per character id what the first pl_add gives (the randomizer's starting equipment, too)
 constexpr u32 kWeaponList = 0x804A34B8u;    // {u16 id, u8 in stock, u8 equipped}
 constexpr int kWeaponSlots = 120;
 constexpr u32 kForceMetalList = 0x804A3328u, kSubWeaponList = 0x804A3698u;  // (the same)
@@ -40,6 +42,7 @@ constexpr s32 kEventBattle = 0x10000000;    // a battle number of that table
 constexpr s32 kSpider = 2;
 constexpr s32 kChapterAfter = 7;            // the first chapter without him
 constexpr s32 kGuestBattle = kEventBattle | 2, kGuest = 1;  // Zero beside a chosen fighter against the boss of chapter 1
+constexpr s32 kGuestGone = 11;              // the story's flag: he has left the party again (script01, pl_del(1))
 constexpr u32 kExpShares = kMasterWork + 6116u;  // per character id an s32: the per cent of a battle's EXP (b_make_exp_haibun)
 constexpr u32 kBattleWork = 0x805ABDF8u;    // -> the battle's units (43896 bytes each): +2 the id, +336 the life energy
 
@@ -175,11 +178,16 @@ void to_stock(u32 list, int entries, s16 id) {
     log_warn("party: item %d of the list at %08X is worn, but not marked so", id, list);
 }
 
+// Zero from his joining in chapter 1 until the story takes him out again: the fighter's guest against the boss, with
+// all he brings. What he wears goes into the stock when he leaves (pl_del), as in the original.
+bool guest_time(s32 id) { return id == kGuest && g_scenario == 1 && !check_flag(kGuestGone); }
+
 // Someone goes aside: sub weapons and Force Metals into the stock for the fighter (the weapon is of no use to
 // anybody else and stays). Does nothing when that was done before, so a save can be loaded any number of times.
 int take_off(s32 id) {
     const u32 st = block(id);
     if (mem<s32>(st) < 1 || mem<s32>(st + 4) != id) return 0;  // (not set up)
+    if (guest_time(id)) return 0;
     int subs = 0, metals = 0;
     for (u32 k = 0; k < 2; ++k)
         if (const s16 sub = mem<s16>(st + 186 + 2 * k); sub >= 0) {
@@ -216,11 +224,82 @@ int step_aside(s32 fighter) {
     return items;
 }
 
+// A guest without a single sub weapon and Force Metal gets those he starts the story with, for the battle only. In
+// chapter 1 he has them; in the New Game+ of such a run he brings what he wore as he went aside: nothing.
+struct Loan {
+    bool on = false;
+    s32 maximum = 0;  // of his life energy, without the loan
+};
+Loan g_loan;
+
+void lend(s32 id) {
+    const u32 st = block(id), start = kStartBlocks + kStatusSize * static_cast<u32>(id);
+    g_loan.on = false;
+    for (u32 k = 0; k < 7; ++k)  // (+190 is no slot)
+        if (k != 2 && mem<s16>(st + 186 + 2 * k) >= 0) return;
+    g_loan.maximum = mem<s32>(st + 20);
+    const bool full = mem<s32>(st + 12) >= g_loan.maximum;
+    int items = 0;
+    for (u32 k = 0; k < 7; ++k)
+        if (const s16 item = mem<s16>(start + 186 + 2 * k); k != 2 && item >= 0 && (k < 2 || !challenge::blocks(challenge::kNoForceMetals))) {
+            mem<s16>(st + 186 + 2 * k) = item;
+            ++items;
+        }
+    if (!items) return;
+    // (with the life energy a lent Force Metal adds: the randomizer's starting equipment can have one)
+    mem<s32>(st + 20) = get_pl_max_le(id, mem<s16>(st + 192), mem<s16>(st + 194), mem<s16>(st + 196), mem<s16>(st + 198));
+    if (full) mem<s32>(st + 12) = mem<s32>(st + 20);
+    g_loan.on = true;
+    log_info("party: the guest %s has no sub weapon and no Force Metal: %d of what he starts with are lent to him (sub weapons %d, %d; "
+             "life energy %d/%d)", kNames[id], items, static_cast<int>(mem<s16>(st + 186)), static_cast<int>(mem<s16>(st + 188)),
+             static_cast<s32>(mem<s32>(st + 12)), static_cast<s32>(mem<s32>(st + 20)));
+}
+
+void take_back(s32 id) {
+    if (!g_loan.on) return;
+    g_loan.on = false;
+    const u32 st = block(id);
+    for (u32 k = 0; k < 7; ++k)
+        if (k != 2) mem<s16>(st + 186 + 2 * k) = -1;
+    mem<s32>(st + 20) = g_loan.maximum;
+    mem<s32>(st + 12) = std::min<s32>(mem<s32>(st + 12), g_loan.maximum);
+}
+
 void come_back() {
     u8 list[1 + kPartyMax];
     whole_list(list);
     std::memcpy(&G<u8>(kPartyList), list, sizeof(list));
     g_alone = -1;
+}
+
+// ---------------------------------------------------------------- the weapon, sub weapon and Force Metal lists of that run
+
+struct StockEntry {
+    u8 id[2], stock, worn;
+    bool used() const { return stock || worn; }
+};
+struct StockList {
+    u32 list;
+    int slots;
+    s32 (*usable)(s32 item, s32 id);
+    s32 (*price)(s32 item);  // -1: no shop takes it
+    StockEntry* entries() const { return &G<StockEntry>(list); }
+};
+constexpr StockList kStockLists[] = {
+    {kWeaponList, kWeaponSlots, b_wep_equip_check, b_get_wep_nedan},
+    {kSubWeaponList, kSubWeaponSlots, b_sub_wep_equip_check, b_get_sub_wep_nedan},
+    {kForceMetalList, kForceMetalSlots, b_fm_equip_check, b_get_fm_nedan},
+};
+constexpr std::size_t kStockKinds = std::size(kStockLists);
+StockEntry g_stock[kStockKinds][kWeaponSlots];  // the lists as they are, while the menu has the fighter's there
+bool g_left_out[kStockKinds][kWeaponSlots];     // ... and which of their entries are not in it
+bool g_his_lists = false;
+
+// Of no use to the fighter and nothing to clear away either: what the others aside wear, and what no shop takes.
+bool left_out(const StockList& l, const StockEntry& e) {
+    if (!e.used()) return false;
+    const s32 item = e.id[0] << 8 | e.id[1];
+    return !l.usable(item, g_alone) && (!e.stock || l.price(item) < 0);
 }
 
 // The list follows the rule: alone in a game with a chosen fighter, whole in every other one and once the rule
@@ -385,6 +464,7 @@ void whole_image(u8* master) {
 void loaded() {
     g_alone = -1;
     g_joined = 0;
+    g_loan.on = false;
 }
 
 s32 alone() { return alone_now() ? g_alone : -1; }
@@ -422,6 +502,7 @@ void battle_party(s32 battle) {
         g_fighters[2] = static_cast<u8>(g_alone);
         show_fighters();
         g_cut = Cut::kBattle;
+        lend(kGuest);
         return;
     }
     const int fighters = challenge::battle_fighters();  // (battle_fighters, or 1: the rule Solo battles)
@@ -448,6 +529,7 @@ void battle_party(s32 battle) {
 
 void battle_over() {
     if (g_cut != Cut::kBattle) return;
+    take_back(kGuest);
     restore(true);
     g_cut = g_word2090 ? Cut::kResults : Cut::kNone;
     log_info("party: the battle is over (frame %u), the party is %s", host_frame_count(), names().c_str());
@@ -470,6 +552,43 @@ void only_fighter_end() {
         if (id != g_alone) mem<s32>(kExpShares + 4u * static_cast<u32>(id)) = 0;
 }
 
+bool his_lists_begin() {
+    if (g_his_lists || !alone_now()) return false;
+    for (std::size_t n = 0; n < kStockKinds; ++n) {
+        const StockList& l = kStockLists[n];
+        for (int i = 0; i < l.slots; ++i) {
+            g_stock[n][i] = l.entries()[i];
+            g_left_out[n][i] = left_out(l, g_stock[n][i]);
+            g_his_lists |= g_left_out[n][i];
+        }
+    }
+    if (!g_his_lists) return false;
+    for (std::size_t n = 0; n < kStockKinds; ++n) {
+        const StockList& l = kStockLists[n];
+        int row = 0;
+        for (int i = 0; i < l.slots; ++i)
+            if (!g_left_out[n][i]) l.entries()[row++] = g_stock[n][i];
+        while (row < l.slots) l.entries()[row++] = {};
+    }
+    return true;
+}
+
+void his_lists_end() {
+    for (std::size_t n = 0; n < kStockKinds; ++n) {
+        const StockList& l = kStockLists[n];
+        StockEntry* const list = l.entries();
+        StockEntry rows[kWeaponSlots];
+        std::copy(list, list + l.slots, rows);
+        int row = 0;
+        for (int i = 0; i < l.slots; ++i) list[i] = g_left_out[n][i] ? g_stock[n][i] : rows[row++];
+        // (what the player moved into one of the empty rows at the end that the list has no place for: the last free one)
+        for (; row < l.slots; ++row)
+            for (int i = l.slots; rows[row].used() && i-- > 0;)
+                if (!g_left_out[n][i] && !list[i].used()) std::swap(list[i], rows[row]);
+    }
+    g_his_lists = false;
+}
+
 void results_begin() {
     g_results[0] = 0;
     if (g_cut != Cut::kResults || mem<u8>(kPartyList) <= g_fighters[0]) return;
@@ -486,6 +605,7 @@ bool list_cut() { return g_cut == Cut::kBattle; }
 
 void frame() {
     if (g_cut == Cut::kBattle && game_state::battle() == game_state::Battle::None) {
+        take_back(kGuest);
         restore(false);
         g_cut = Cut::kNone;
         log_info("party: the battle was left (frame %u), the party is %s", host_frame_count(), names().c_str());

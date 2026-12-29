@@ -44,6 +44,13 @@
 // an event battle, Cinnamon's recipes). Saves hold the whole list (whole_image), so another version, and the
 // original game, load the full party.
 //
+// The pages that list the stock (the field menu's, and the shop's for selling) leave out what the fighter has no use
+// for at all (his_lists_begin): what the others aside wear, and what only they can equip and no shop takes: their
+// starting weapons, Heat Haze (Zero), X Heart (Mega Man X), Bluff (Spider), Massimo Plus and Fat Slicer (Marino).
+// Nothing is taken away: the lists themselves, a save and every count keep them, and they are on the pages again once
+// the rule is off. No shop takes a starting weapon in any game, since a character who comes back must always find one;
+// that stays. What a shop does take stays in view.
+//
 // In the whole list pl_add does nothing for a member who is there already, so the story's own joining neither
 // doubles nor resets the fighter, and pl_del leaves them in (keeps_member). Zero's return in chapter 5 brings
 // equipment that is found nowhere else (weapon 51): it goes into the stock (rejoins).
@@ -53,6 +60,9 @@
 // wins them with plain attacks. The boss of chapter 1 (2: Zero, X) is too much for one character at that point
 // (docs/ARCHITECTURE.md has the measurements), so Zero stays beside the fighter there, unless he is the fighter: a
 // guest who is in the list for that battle only and gets no EXP, also when he is the only one standing at its end.
+// From his joining until the story takes him out again he keeps his sub weapons and Force Metals, as in the original;
+// they go into the stock when he leaves (pl_del). If he has none at all (the New Game+ of a run in which he was aside)
+// he is lent those he starts the story with, for the battle: they are in his status block only, never in the stock.
 //
 // Rule switched off: the whole list is back at once, the fighter is an ordinary member, and the story can take
 // them out again.
@@ -104,6 +114,12 @@ void loaded();
 // its end nobody but the fighter has a share.
 bool only_fighter_begin();
 void only_fighter_end();
+// The pages that list weapons, sub weapons and Force Metals, for the length of the call: the lists without what the
+// fighter has no use for, the rest in its order without gaps. What the page does to it (sorting, moving, equipping,
+// selling) is taken over into the whole lists at the end. false: nothing to leave out (or the call is inside another
+// one), and his_lists_end is not to be called.
+bool his_lists_begin();
+void his_lists_end();
 
 // ---- how many of the party fight
 

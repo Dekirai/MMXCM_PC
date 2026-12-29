@@ -4,11 +4,11 @@
 // - battle_event_die is where the game ends a battle it counts as lost (the party down; every random
 //   battle and 116 of the 117 event battles: event battle 88 goes on with the story instead). Its first
 //   frame ends the rule (challenge::battle_lost).
-// - b_die_task draws the choice that follows: 0 Retry, 1 Load, 2 the title. For the battle that ended
-//   Ironman Retry is grey and A on it plays the buzzer (the game's own refusal); the help line of Retry,
-//   where the cursor starts, says what happened instead. Load and the title work as ever: the saves of the run load without the rule.
-//   With True Ironman that battle ended the run (challenge::run_over): Load is refused the same way, the cursor starts
-//   on the title, and the lines are there whatever it is on.
+// - b_die_task draws the choice that follows: 0 Retry, 1 Load, 2 the title. All three work as ever after the battle
+//   that ended Ironman: the rule is lost with its badge, in the saves too, so a Retry gains nothing back. Only the
+//   help line of Retry, where the cursor starts, says what happened instead of the game's own text.
+//   With True Ironman that battle ended the run (challenge::run_over): Retry and Load are grey and A on them plays the
+//   buzzer (the game's own refusal), the cursor starts on the title, and the lines are there whatever it is on.
 // - The saves of such a run are locked. On the memory card screen (mc_selection, opened by the title's Load and by the
 //   Load after a defeat) A on one is refused as on an empty slot, and the text box says why; disp_mc marks it in the
 //   list, where a cleared game's sign is, also when saving: its place can be saved over as any other.
@@ -24,11 +24,11 @@ namespace {
 constexpr s32 kRetry = 0, kLoad = 1, kTitle = 2;  // b_die_task's choices
 
 const PortText kLost[2] = {
-    {{"Ironman is lost: no Retry after this defeat.", "Ironman est perdu : pas de nouvel essai.",
-      "Ironman ist verloren: kein neuer Versuch."},
+    {{"Ironman is lost, also in the saves of this run.", "Ironman est perdu, aussi dans vos sauvegardes.",
+      "Ironman ist verloren, auch in deinen Spielständen."},
      592},
-    {{"Your saves go on without this rule.", "Vos sauvegardes continuent sans cette règle.",
-      "Deine Spielstände laufen ohne die Regel weiter."},
+    {{"You can retry this battle without the rule.", "Vous pouvez recommencer ce combat sans la règle.",
+      "Du kannst diesen Kampf ohne die Regel wiederholen."},
      592},
 };
 const PortText kOver[2] = {
@@ -47,7 +47,7 @@ const PortText kLocked[2] = {
 const PortText kMark{{"Over", "Finie", "Ende"}, 40};
 
 // The choice is not offered after this defeat.
-bool blocked(s32 choice) { return choice == kRetry ? challenge::retry_blocked() : choice == kLoad && challenge::run_over(); }
+bool blocked(s32 choice) { return choice != kTitle && challenge::run_over(); }
 
 }  // namespace
 
@@ -60,13 +60,13 @@ u32 challenge_retry_color(s32 choice) { return blocked(choice) ? 0x808080FFu : 0
 bool challenge_retry_refused(s32 choice) {
     if (!blocked(choice)) return false;
     Se_On(0, 3, 0);  // the buzzer, as the game's own refusals
-    log_info("challenge: %s refused (%s)", choice == kLoad ? "Load" : "Retry", challenge::run_over() ? "True Ironman" : "ironman");
+    log_info("challenge: %s refused (True Ironman)", choice == kLoad ? "Load" : "Retry");
     return true;
 }
 
 bool challenge_retry_note(s32 choice) {
     const bool over = challenge::run_over();
-    if (!over && !blocked(choice)) return false;
+    if (!over && (choice != kRetry || !challenge::ironman_lost_now())) return false;
     for (int i = 0; i < 2; ++i) disp_port_text(24, static_cast<s16>(24 + 28 * i), (over ? kOver : kLost)[i], i ? 0 : 2, 2);
     return true;
 }

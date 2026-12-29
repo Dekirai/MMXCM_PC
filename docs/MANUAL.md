@@ -794,8 +794,16 @@ character is in the party from the first minute and plays the whole game alone.
 - Whoever the story brings waits outside the party. Their sub weapons and Force
   Metals go into your stock, so your fighter can use them.
 - Only the boss of chapter 1 is too much for one character: Zero helps there,
-  unless you chose him. He gets no EXP for it, and if your fighter is down at the
-  end of that battle, nobody does.
+  unless you chose him, with his own weapon and sub weapons. When he leaves, his sub
+  weapons go into your stock (you will not see Heat Haze there, see the next point).
+  He gets no EXP for that battle, and if your fighter is down at its end, nobody does.
+- The menus and the shops' selling page do not list what your fighter can neither
+  use nor sell. That is what the others wear, their starting weapons, such as the
+  X Buster, and five things that only one character can use and no shop buys: the
+  sub weapon Heat Haze (Zero) and the Force Metals X Heart (X), Bluff (Spider),
+  Massimo Plus (Massimo) and Fat Slicer (Marino). They are not listed either if you
+  find one during the run. All of it is kept, and it is listed again when the rule is
+  off. What a shop buys stays listed.
 - Switch the rule off and everybody the story has brought so far is in the party
   at once. Give them sub weapons and Force Metals from your stock again.
 - The Force Metal Generator goes by your fighter's level instead of Cinnamon's,
@@ -851,8 +859,10 @@ no badge. In versions up to 0.5.0 such a run has the first forms from the start.
 **Ironman** has two kinds, chosen in the row Ironman of the Challenges window (A, or
 Left and Right).
 
-- *Standard*: after the lost battle your saves go on without this rule, and
-  loading an older one does not bring it back.
+- *Standard*: the lost battle costs this rule and its badge, nothing more. You can
+  retry the battle, load or go back to the title as usual (up to version 0.6.0
+  Retry was refused). Your saves go on without the rule, and loading an older one
+  does not bring it back.
 - *True*: the lost battle ends the run. Only the way back to the title is left, and
   every save of this run is locked: memory card, quick save, autosave and save
   slots. A locked save is marked in the lists and does not load, nor does it work for

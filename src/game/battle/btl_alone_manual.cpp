@@ -14,6 +14,9 @@
 // - The weapon page's sort window offers one name for every character the story has brought (make_cockpit counts
 //   them as the field menu opens): in such a run only the fighter's. The count itself stays as it is, since the
 //   rule can be switched off while the menu is open.
+// - The pages that list the stock (subwin_item_menu, subwin_weapon_menu, subwin_fm_menu, the caption line below them
+//   and shop_sell_menu; everything they call works on the same rows) leave out what the others wear and what only
+//   they can equip and no shop takes. cockpit, which notes in the Data library what is there, sees the whole lists.
 //
 // In every other game each of them returns what the original does.
 #include "game/battle/battle.h"
@@ -31,6 +34,11 @@ WholeParty::~WholeParty() {
 OnlyFighter::OnlyFighter() : changed_(party_options::only_fighter_begin()) {}
 OnlyFighter::~OnlyFighter() {
     if (changed_) party_options::only_fighter_end();
+}
+
+FighterLists::FighterLists() : open_(party_options::his_lists_begin()) {}
+FighterLists::~FighterLists() {
+    if (open_) party_options::his_lists_end();
 }
 
 void party_save_image(u8* master) { party_options::whole_image(master); }

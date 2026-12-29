@@ -46,8 +46,10 @@
 //
 // Ironman: the first battle lost ends the rule (battle_lost, from the game's own defeat,
 // battle_event_die; the one story battle that goes on after a defeat, event battle 88, never gets there).
-// It is then broken like a rule switched off, marked as lost, and that defeat offers no Retry
-// (battle/btl_ironman_manual.cpp). The saves themselves stay as they are, but every record of the same run
+// It is then broken like a rule switched off and marked as lost; that is the whole price: Retry, Load and the title
+// work as after any defeat, and the text under Retry says what happened (battle/btl_ironman_manual.cpp; versions up
+// to 0.6.0 refused Retry). The rules are no part of the work area that Retry puts back, so it cannot bring the rule
+// back. The saves themselves stay as they are, but every record of the same run
 // loses the rule with it, so an older save of the run does not bring it back: a run with Ironman gets an id
 // at its start, the seventh field (hex) of its records, and an eighth, 1 once it is lost (the sixth is 0
 // then without a chosen character). v0.4.0 and older read the first six fields: they load such a save
@@ -109,7 +111,7 @@ enum Rule : int {
     kNoForceMetals,  // the field menu's Force Metal page puts none on; joining characters bring none
     kSoloBattles,    // one fighter, the first of the formation (party_options.cpp battle_party)
     kNoRandomBattles,  // no random encounter in the field (field.cpp check_encount)
-    kIronman,        // a lost battle ends the rule: no Retry (btl_ironman_manual.cpp); or the run (true_ironman)
+    kIronman,        // a lost battle ends the rule (btl_ironman_manual.cpp), or the run (true_ironman)
     kNoExp,          // battles give no EXP (btl_difficulty_manual.cpp)
     kRules           // (the records hold the bits: a new rule goes at the end)
 };
@@ -147,8 +149,8 @@ bool boss_forms();
 void all_forms();
 // Ironman was lost in a battle of this run (not switched off by the player).
 bool ironman_lost();
-// The defeat on screen is the one that ended Ironman: it offers no Retry.
-bool retry_blocked();
+// The defeat on screen is the one that ended Ironman (until the next one, the title, a load or a new game).
+bool ironman_lost_now();
 // Ironman is on in the game in play, and it is the kind whose defeat ends the run (True Ironman).
 bool true_ironman();
 // The defeat on screen ended the run (True Ironman): there is only the way back to the title.
