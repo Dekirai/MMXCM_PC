@@ -1412,9 +1412,12 @@ keyboard are untouched.
 
 A row must not move while the player works on it. So a text that comes and goes
 with an option stands in the option's row, not on a line of its own above others
-(the HD font's combo says when a pack's font is shown), and the text to the right
-of a row's buttons goes below them in a narrow window (`menu_ui::text_beside`):
-wrapped to a few letters a line a path made its row higher than the page.
+(the HD font's combo says when a pack's font is shown, its tooltip in full), a
+status is short enough for one line (the path stands in the row "Folder"), a line
+that names the device used last is as high as the longest name makes it
+(`device_line` in `controls_menu.cpp`), and the text to the right of a row's
+buttons goes below them in a narrow window (`menu_ui::text_beside`): wrapped to
+a few letters a line a path made its row higher than the page.
 
 The difficulty's and photo mode's sliders move in steps of 5 % and the gamma's in
 steps of 0.05 (`menu_ui::step_slider`): ImGui moves a slider with the D-pad or

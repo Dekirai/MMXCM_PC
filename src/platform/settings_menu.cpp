@@ -547,17 +547,19 @@ void draw_picture() {
         }
     }
 
-    const char* fontTip = "The game's own font redrawn at the internal resolution: text stays sharp at 2x and "
+    std::string fontTip = "The game's own font redrawn at the internal resolution: text stays sharp at 2x and "
                           "above instead of showing the font's large pixels. The letters, their colours, outline, "
                           "sizes and spacing stay the same. Off is the console's font. A texture pack with a font of "
-                          "its own wins, unless the third choice puts the HD font over it.";
-    row("HD font", fontTip);
+                          "its own wins, unless the third choice puts the HD font over it (from 2x).";
     static const char* const fonts[] = {"Off", "On", "On, over a pack's font"};
-    // (a line of its own under the row would move the texture pack's rows under the pointer when the pack is
-    // switched on or off)
+    // The pack's font is the one shown: the closed list says so (a line of its own under the row would move the
+    // texture pack's rows under the pointer when the pack is switched on or off), and the tooltip in full.
+    static const char* const packFonts[] = {"Off (the pack's is shown)", "On (the pack's is shown)",
+                                            "On, over a pack's font (2x+)"};
     const bool packFont = hdfont::pack_has_font() && !hdfont::over_pack();
-    if (combo("##hdfont", c.hdFont, fonts, 3, fontTip,
-              !packFont ? nullptr : c.hdFont ? "On (the pack's is shown)" : "Off (the pack's is shown)")) {
+    if (packFont) fontTip += "\n\nThe texture pack in use has a font of its own, and that one is shown now.";
+    row("HD font", fontTip.c_str());
+    if (combo("##hdfont", c.hdFont, fonts, 3, fontTip.c_str(), packFont ? packFonts[std::clamp(c.hdFont, 0, 2)] : nullptr)) {
         gx_set_hd_font(c.hdFont);
         settings::changed("hd_font");
     }

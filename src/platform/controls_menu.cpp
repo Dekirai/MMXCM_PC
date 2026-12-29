@@ -627,6 +627,23 @@ void draw_device_combo(const char* tooltip) {
     tip(tooltip);
 }
 
+// A grey line of its own under a row's control that names a device: "Used last: DualSense" (`none`: said instead when
+// there is none to name). It wraps in a narrow window and is always as high as the longest name makes it, so that the
+// rows below stay where they are when the player takes another device.
+void device_line(const char* what, const input::Family* family, const char* after = "", const char* none = "") {
+    const float width = ImGui::GetContentRegionAvail().x;  // (the row above ends in the same column)
+    const auto height = [&](const std::string& s) { return ImGui::CalcTextSize(s.c_str(), nullptr, false, width).y; };
+    const auto line = [&](input::Family f) { return std::string(what) + input::family_name(f) + after; };
+    float tallest = height(none);
+    for (int f = 0; f < static_cast<int>(input::Family::kCount); ++f)
+        tallest = std::max(tallest, height(line(static_cast<input::Family>(f))));
+    ImGui::TableNextRow(ImGuiTableRowFlags_None, tallest + 2.0f * ImGui::GetStyle().CellPadding.y);
+    ImGui::TableSetColumnIndex(1);
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", family ? line(*family).c_str() : none);
+    ImGui::PopTextWrapPos();
+}
+
 // Player 1's controller as detected, and the device used last.
 void draw_detected() {
     const char* detectedTip = "The controller playing as player 1 and the kind it was recognised as. The button "
@@ -642,12 +659,9 @@ void draw_detected() {
         ImGui::TextDisabled("No controller connected");
     }
     tip(detectedTip);
-    ImGui::TableNextRow();
-    ImGui::TableSetColumnIndex(1);
-    const bool test = !host_config().testPadFamily.empty();
-    // (two lines: one that wraps or not with the names would move the rows below)
-    if (p) ImGui::TextDisabled("Kind: %s", input::family_name(input::pad_family(0)));
-    ImGui::TextDisabled("Used last: %s%s", input::family_name(input::active_family()), test ? " (test)" : "");
+    const input::Family kind = input::pad_family(0), last = input::active_family();
+    if (p) device_line("Kind: ", &kind);
+    device_line("Used last: ", &last, host_config().testPadFamily.empty() ? "" : " (test)");
 }
 
 // Which kind of controllers the page shows and changes the bindings of (rows of an options table).
@@ -660,12 +674,9 @@ void profile_rows(const char* label, const char* tooltip) {
         end_capture();
         g_profile = static_cast<Profile>(profile);
     }
-    // (always a line: the slots below must not move when the player takes the keyboard or another controller)
-    ImGui::TableNextRow();
-    ImGui::TableSetColumnIndex(1);
-    const bool inUse = active_profile() == g_profile && active_family() != Family::kKeyboard;
-    if (inUse) ImGui::TextDisabled("In use: %s", family_name(active_family()));
-    else ImGui::TextDisabled("Not in use now");
+    const Family family = active_family();
+    device_line("In use: ", active_profile() == g_profile && family != Family::kKeyboard ? &family : nullptr, "",
+                "Not in use now");
 }
 
 void draw_gamepad() {

@@ -221,7 +221,7 @@ void scan() {
         }
     }
     if (g_dirs.empty()) {
-        g_status = "No folder " + utf8(root / g_gameId);
+        g_status = "No folder " + g_gameId + " in it";  // (short: the settings menu shows the path above)
         log_info("texture pack: no folder %s", utf8(root / g_gameId).c_str());
         return;
     }
