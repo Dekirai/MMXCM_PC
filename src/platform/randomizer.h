@@ -106,7 +106,7 @@ void init();                    // after settings and the command line: the orig
 void frame();                   // host_frame: the test switches
 void new_game();                // start_new_game (the title's New Game, New Game+), the debug stage select
 // run_code::new_game and run_code::loaded, once the run's code is known: the spoiler log of the game in play
-// (`replace` false: only if the file is missing or of another run).
+// (`replace` false: only if the file does not say the same already).
 void write_spoiler(bool replace);
 void title();                   // the title task starts: back to the original tables
 void loaded(const u8* master);  // set_load_data: the master work area being loaded (0x1898 bytes)
@@ -147,8 +147,8 @@ void joined(s32 who);
 // That part of it alone: for the fighter of a Solo battles run, who is in the party already as the story brings
 // them (party_options::rejoins).
 void originals_to_stock(s32 who);
-// The spoiler log of the active playthrough (save/randomizer/<flags>.txt), written when it starts
-// (and when a randomized save is loaded and the file is missing).
+// The spoiler log of the active playthrough (save/randomizer/<flags>.txt), written when it starts, when its
+// finds change, and when a randomized save is loaded for which the file does not hold.
 std::string spoiler_path();
 // Drop `slot` (0, 1) of enemy `id` in the game in play (the enemy lexicon): false when that game's
 // drops are not randomized; otherwise true with its item code.

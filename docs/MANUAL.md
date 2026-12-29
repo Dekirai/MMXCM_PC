@@ -699,10 +699,10 @@ game. To share the rules and the difficulty as well, use a
 [run code](#run-codes).
 
 **Spoiler log**: "Show spoiler log" lists everything the running game changed. It
-is also a text file in `save\randomizer`. With a controller, up / down or a stick
-scrolls it and left / right jumps to the next chapter or section; with the mouse
-you can mark and copy text. The field menu's page Randomizer shows on request
-only what you have already found.
+is also a text file in `save\randomizer`, which always fits the save you loaded last.
+With a controller, up / down or a stick scrolls it and left / right jumps to the next
+chapter or section; with the mouse you can mark and copy text. The field menu's page
+Randomizer shows on request only what you have already found.
 
 In a run with a chosen fighter in [Solo battles](#challenge-runs) the weapons he
 cannot use are replaced after the shuffling, and with the rule No Sub Tanks the

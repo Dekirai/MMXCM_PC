@@ -2938,10 +2938,12 @@ defaults nothing is ever written, so the reference runs stay bit-identical):
 - `loaded` from `set_load_data` (`work/tools/fixups.py` hook,
   `btl_randomizer_manual.cpp`): the FNV-1a 64 of the 0x1898 bytes of the
   master work area being loaded is looked up in `save/randomizer/saves.txt`;
-  a record gives its code, whose tables are generated and written (and its
-  spoiler log, when that file is missing or its line "Run code:" is not the
-  run in play's: runs with the same randomizer code share the file); no record
-  gives the originals.
+  a record gives its code, whose tables are generated and written; no record
+  gives the originals. The spoiler log follows once the run's code is known
+  (`run_code::loaded`, `write_spoiler(false)`), when the file does not hold the
+  very same text. Its name and head do not tell: runs with the same randomizer
+  code share the file, and so do the saves of one run, which may differ in the
+  rules and so in what the Tank boxes hold.
   Every load goes through `set_load_data` (`mc_load`, the quick load's
   title hook, the boss rush's start and return). Two saves with byte for
   byte the same master work area (the play time in frames is part of it)

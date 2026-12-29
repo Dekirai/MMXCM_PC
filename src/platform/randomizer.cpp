@@ -3047,30 +3047,25 @@ void new_game() {
 }
 
 namespace {
-// The spoiler log on disk is of the run in play: several runs can share its name (one randomizer code with other
-// rules), versions before the run codes wrote none into it, and two saves of a run may differ in the choice whose
-// weapons are found (solo_finds.h) and in the boxes that hold something else than Tank Energy (tank_finds.h).
-bool spoiler_names_run(const fs::path& path) {
+// The file holds this text. A save just loaded may need another one than the spoiler log on disk has, although both have
+// one name: several runs can share it (one randomizer code with other rules), and so do the saves of a run, which may
+// differ in whose weapons are found (solo_finds.h) and in what the Tank boxes hold (tank_finds.h: by the rules, which can
+// be given up and, until the first boss, added). The head does not tell them all apart, so the whole text is compared.
+bool holds(const fs::path& path, const std::string& text) {
     std::ifstream f(path, std::ios::binary);
-    std::string line, finds, tanks;
-    bool code = false;
-    while (std::getline(f, line) && line.rfind("== ", 0) != 0) {  // (the first list: the head is over)
-        code |= line == "Run code: " + run_code::active();
-        if (line.rfind("Weapons found: ", 0) == 0) finds = line;
-        if (line.rfind("Tank boxes: ", 0) == 0) tanks = line;
-    }
-    return code && finds == solo_finds::head_line() && tanks == tank_finds::head_line();
+    return f && std::string(std::istreambuf_iterator<char>(f), {}) == text;
 }
 }  // namespace
 
 void write_spoiler(bool replace) {
     if (!g_active) return;
-    if (g_showSpoiler) g_spoilerView = spoiler_text(g_options, g_tables);  // (another game, or other finds)
+    const std::string text = spoiler_text(g_options, g_tables);
+    if (g_showSpoiler) g_spoilerView = text;  // (another game, or other finds)
     const fs::path spoiler = spoiler_file(g_options);
     std::string error;
     g_spoiler = utf8(spoiler);
-    if (!replace && spoiler_names_run(spoiler)) return;
-    if (write_text(spoiler, spoiler_text(g_options, g_tables), error)) log_info("randomizer: spoiler log %s", g_spoiler.c_str());
+    if (!replace && holds(spoiler, text)) return;
+    if (write_text(spoiler, text, error)) log_info("randomizer: spoiler log %s", g_spoiler.c_str());
     else log_warn("randomizer: %s", error.c_str());
 }
 
