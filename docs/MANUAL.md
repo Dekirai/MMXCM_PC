@@ -580,7 +580,9 @@ were sent for. The Deployment Center opens in chapter 4 as before, and its areas
 start over. The six boxes that hold parts for Mechaniloids stay open if you
 opened them in the cleared game. The Checklist and the achievements count them
 as opened, so you can still find everything in the new game. (The one in chapter
-4's Rare Item Storage Room is not on their list, as in a first game.)
+4's Rare Item Storage Room is not on their list, as in a first game.) The same
+goes for the two parts that are in no box, both in chapter 7: the hammer on the
+ground and the Mini Battery a broken Mechaniloid gives you.
 
 If you made your own choice in an older version, the Mechaniloids are off in it
 until you switch them on. "Everything" always includes them.

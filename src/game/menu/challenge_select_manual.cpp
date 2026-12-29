@@ -283,14 +283,18 @@ const PortText kGroupHelp[ngplus::kCarryGroups][2] = {
      {{"and vending machine tokens.", "et jetons de distributeur.", "und Automaten-Marken."}, 400}},
     {{{"The records of weapons", "Les fiches des armes", "Die Einträge der Waffen"}, 400},
      {{"and Force Metals.", "et des Métaux de force.", "und Kraftmetalle."}, 400}},
-    {{{"Your units, their levels and parts. The", "Vos unités, leur niveau, leurs pièces. Les", "Deine Einheiten, ihre Level und Teile. Die"}, 400},
-     {{"boxes that held these parts are open.", "coffres de ces pièces sont déjà ouverts.", "Kisten dieser Teile sind schon offen."}, 400}},
+    {{{"Your units, their levels and parts. The", "Vos unités, leur niveau, leurs pièces. Les", "Deine Einheiten, ihre Level und Teile. Schon"}, 400},
+     {{"boxes of these parts you opened stay open.", "coffres de ces pièces déjà ouverts le restent.", "geöffnete Kisten dieser Teile bleiben offen."}, 400}},
 };
 const PortText kNoGear[2] = {
     {{"OFF: equipment and Force Metal slots", "DÉSACTIVÉ : équipement et emplacements",
       "AUS: Ausrüstung und Kraftmetall-Plätze"},
      400},
     {{"of a new game for everyone.", "de Métal de force d'une nouvelle partie.", "wie in einem neuen Spiel für alle."}, 400},
+};
+const PortText kNoMechaniloids[2] = {
+    {{"OFF: the three units of a new game. The", "DÉSACTIVÉ : trois unités au départ. Les", "AUS: drei Einheiten zu Beginn. Die anderen"}, 400},
+    {{"others and the parts are to be found again.", "autres et les pièces sont à retrouver.", "und die Teile sind neu zu finden."}, 400},
 };
 // (Equipment without Levels and stats: ngplus::apply puts those into the stock)
 const PortText kHeavy[2] = {
@@ -588,6 +592,8 @@ void draw_carry() {
         if (group == ngplus::kCarryEquipment) {
             if (!(groups >> group & 1u)) help = kNoGear;
             else if (!(groups >> ngplus::kCarryLevels & 1u)) help = kHeavy;
+        } else if (group == ngplus::kCarryMechaniloids && !(groups >> group & 1u)) {
+            help = kNoMechaniloids;
         }
         draw_help(y, help[0]);
         draw_help(static_cast<s16>(y + 18), help[1]);
