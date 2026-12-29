@@ -141,7 +141,7 @@ struct HostConfig {
     // New Game+ (new_game_plus.h): what comes along from the cleared game, chosen in that window: 0
     // everything, 1 the levels only, 2 the groups of ngplusCustom (a bit per ngplus::CarryGroup).
     int ngplusCarry = 0;
-    u32 ngplusCustom = 0x1F;
+    u32 ngplusCustom = 0x3F;
     // ... and how strong its enemies are (ngplus_enemies.h: 0 the original ones, 1 by the cycle, 2 by the
     // party's level); automated runs keep 0 unless --ngplus-enemies.
     int ngplusEnemies = 0;

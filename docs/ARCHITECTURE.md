@@ -43,7 +43,7 @@ src/platform   native platform layer
   achievements.cpp achievements and play statistics, read only (Extras)
   bossrush.cpp   boss rush: story bosses back to back from a saved party (Extras)
   new_game_plus.cpp New Game+: a new game with a cleared game's progress (Extras)
-  mechaniloids.cpp the Deployment Center's 24 units, their parts and where both are found (Cheats)
+  mechaniloids.cpp the Deployment Center's 24 units, their parts and where both are found (Cheats, New Game+)
   level_limit.cpp New Game+'s level limit: the level table's steps above level 99
   ngplus_enemies.cpp Stronger enemies in New Game+: the level an enemy is raised to, its values there
   run_code.cpp   run codes: one code for the randomizer, the challenge rules, New Game+ and the difficulty
@@ -2045,12 +2045,14 @@ copy, from the source's master work area (all addresses in it):
 | `0x804A329C..0x804A329F` | sub tanks (u8 count, u8 pieces, s16 energy; `sp_item_add` 11/12) |
 | `0x804A32A8..0x804A375F` | the {u16 id, u8 stock, u8 equipped} lists: items (32), Force Metals (100), weapons (120), sub weapons (50) |
 | Data library bits 500..599, 800..1099 | Force Metals obtained (500 + id), weapons obtained (800 + id), Force Metals made (`subwin_fmg_menu`, base 1000) |
+| `0x804A24E8 + 14 * id` | the 24 units of the Deployment Center, with the flags of the units, their parts and the places of these (below) |
 | `g_word21BC` | the games-cleared count |
 
 Not carried: the header (location, chapter, modes, event flags: the story
 and also the abilities kind 0x70000 items set as flags 1914..1935, which
-share the array with story flags; records, options, X's room and dispatch,
-the item box and vending machine flags, the other Data library bits, which
+share the array with story flags; records, options, X's room, the Deployment
+Center's destinations and what is on its way, the item box and vending machine
+flags but for the parts of the units, the other Data library bits, which
 scripts and X's room set as story marks, e.g. 300 + n), the party list
 (`0x804A3294`), `0x804A32A0..0x804A32A7` (`battle_status_init`'s other
 values; `0x804A32A4` opens the cockpit in the field) and the rest of the
@@ -2063,8 +2065,9 @@ and refills X's life and weapon energy as `pl_add`'s end does.
 
 The player can leave groups of this behind (`ngplus::CarryGroup`, the choice
 in `HostConfig::ngplusCarry` / `ngplusCustom`; `apply` reads it after the
-Challenges window stored it). With all five the copy is the table above,
-byte for byte what 0.1.0 copied (levels above 99 too: a copy asks for no limit):
+Challenges window stored it). With all six the copy is the table above; without
+the Mechaniloids it is byte for byte what 0.1.0 copied (levels above 99 too: a
+copy asks for no limit):
 
 | Group | Bytes |
 | --- | --- |
@@ -2073,6 +2076,21 @@ byte for byte what 0.1.0 copied (levels above 99 too: a copy asks for no limit):
 | items | the item list `0x804A32A8..0x804A3327`, the sub tanks `0x804A329C..0x804A329F` |
 | money | `0x804A2C94..0x804A2CA3` |
 | library | the Data library bits 500..599 and 800..1099 |
+| mechaniloids | the unit records and flags (`mechaniloids::carry`) |
+
+The units (table and flags: Cheats, Mechaniloids): the records of status 1 to 3
+are copied and the unit's flag set, so it does not stand in the field; one that
+is away (2) is at home, as `haken_result_add_metto` takes it back: Hall of Fame
+from level 10 on. A unit the source does not own keeps the new game's record and
+stands in the field as ever. The flags of the parts and of their places are
+copied one by one, never as a range: 1936..1943 between them are the story's
+(1943 the Booster Parts). The destinations (`0x804A2490`) and their run records
+(`0x804A2638`) stay those of the new game, and so do the story's flags, so
+chapter 4 opens the center with its introduction. With all 24 units `carry`
+records X's Room's reward for them, which `set_metto` would never do again. An
+`ngplus_custom` line of an older version (its packaged settings.ini has one too)
+names five groups and stays at them: Custom leaves the units behind there until
+the player switches the group on. Everything, the default choice, has all six.
 
 The stats are no function of the level: `pl_status_set` and `pl_lvup` add
 the level's row of `0x803282D8` to what is there, and items raise them for
@@ -3244,7 +3262,7 @@ calls `challenge::choose` and then `start_new_game` (which plays the
 game's start sound and takes the choice in `challenge::new_game`), then
 `ngplus::apply` for a New Game+, `challenge_party_start`, mode 5 as before;
 B (sound 2) goes back to mode 3. `challenge_select_open(true)` (New Game+)
-adds the row "Carry over" above the rules and its second page with the five
+adds the row "Carry over" above the rules and its second page with the six
 groups, and below it the row "Enemies" (`ngplus_enemies`: Left/Right or A,
 see Stronger enemies); Start stores the choices (`ngplus_carry`,
 `ngplus_custom`, `ngplus_enemies`, written to settings.ini) before `apply`

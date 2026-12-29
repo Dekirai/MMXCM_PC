@@ -26,7 +26,7 @@
 //
 // A New Game+ has one more line above the rules: what comes along from the cleared game (new_game_plus.h).
 // Left/Right go through Everything, Levels only and Custom; A opens a second page with the choice and
-// its five groups, each ON or OFF (switching one makes the choice Custom; Custom remembers its groups).
+// its six groups, each ON or OFF (switching one makes the choice Custom; Custom remembers its groups).
 // The window opens with the last choice; Start keeps it in settings.ini (ngplus_carry, ngplus_custom),
 // where ngplus::apply reads it. Below it the line "Enemies": how strong they are in the New Game+
 // (platform/ngplus_enemies.h; Left/Right and A go through its three choices; ngplus_enemies, kept the
@@ -230,7 +230,7 @@ const PortText kCarryChoiceHelp[ngplus::kCarryChoices] = {
     {{"Levels and stats only, the rest starts over.", "Niveaux et stats, le reste repart à zéro.",
       "Nur Level und Werte, der Rest beginnt neu."},
      380},
-    {{"Your own choice of five groups.", "À vous de choisir parmi cinq groupes.", "Deine eigene Wahl aus fünf Gruppen."},
+    {{"Your own choice of six groups.", "À vous de choisir parmi six groupes.", "Deine eigene Wahl aus sechs Gruppen."},
      380},
 };
 const PortText kCarryButtons{{"{A}: Details  {START}: Start  {B}: Back", "{A} : Détails  {START} : Commencer  {B} : Retour",
@@ -269,6 +269,7 @@ const PortText kGroups[ngplus::kCarryGroups] = {
     {{"Items and Sub Tanks", "Objets et Tanks 2", "Objekte und Sub-Tanks"}, kNameW},
     {{"Money", "Argent", "Geld"}, kNameW},
     {{"Data library", "Base de données", "Datenbank"}, kNameW},
+    {{"Mechaniloids", "Mécaniloïdes", "Mechaniloiden"}, kNameW},
 };
 // (two lines each: what the group holds; for ON and OFF)
 const PortText kGroupHelp[ngplus::kCarryGroups][2] = {
@@ -282,6 +283,8 @@ const PortText kGroupHelp[ngplus::kCarryGroups][2] = {
      {{"and vending machine tokens.", "et jetons de distributeur.", "und Automaten-Marken."}, 400}},
     {{{"The records of weapons", "Les fiches des armes", "Die Einträge der Waffen"}, 400},
      {{"and Force Metals.", "et des Métaux de force.", "und Kraftmetalle."}, 400}},
+    {{{"Your units, their levels and parts. The", "Vos unités, leur niveau, leurs pièces. Les", "Deine Einheiten, ihre Level und Teile. Die"}, 400},
+     {{"boxes that held these parts are open.", "coffres de ces pièces sont déjà ouverts.", "Kisten dieser Teile sind schon offen."}, 400}},
 };
 const PortText kNoGear[2] = {
     {{"OFF: equipment and Force Metal slots", "DÉSACTIVÉ : équipement et emplacements",

@@ -30,6 +30,7 @@
 //               from the starting table), so it is the same with and without this group.
 //   items       0x804A32A8..0x804A3327, 0x804A329C..0x804A329F
 //   money       0x804A2C94..0x804A2CA3
+//   mechaniloids  the unit records 0x804A24E8 and the flags of units, parts and places (mechaniloids.cpp carry)
 //   library     the Data library bits. Without them the bits of the carried weapons and Force Metals are
 //               still set, as the field menu's own pages set them for whatever is in the lists.
 // Levels without equipment: a block keeps the equipment fields of the new game (X) or of the starting
@@ -46,8 +47,9 @@
 // story state), the party list (0x804A3294), 0x804A32A0..0x804A32A7 (battle_status_init's other
 // values; 0x804A32A4 opens the cockpit in the field), the rest of the status area from 0x804A3760
 // (battle results, the battle counter), the other Data library bits (data entries from treasure and
-// story, 300 + n set by scripts, X's room), the treasure and vending machine flags, X's room and
-// dispatch state, the records and options, the save count.
+// story, 300 + n set by scripts, X's room), the treasure and vending machine flags (but for the six boxes that
+// hold parts of Mechaniloids), X's room, the destinations of the Deployment Center and what is on its way, the
+// records and options, the save count.
 //
 // Equipment: a character in the party has its equipment counted as equipped in the lists; one out
 // of it (pl_del) has it back in stock. The new game's party is X alone, so the equipment of every
@@ -64,6 +66,7 @@
 #include "platform/challenge.h"
 #include "platform/host.h"
 #include "platform/level_limit.h"
+#include "platform/mechaniloids.h"
 #include "platform/menu_ui.h"
 #include "platform/ngplus_enemies.h"
 #include "platform/overlay.h"
@@ -371,7 +374,7 @@ bool in_stock(u32 list, u32 entries, s32 id) {
 
 // ---------------------------------------------------------------- interface
 
-const char* const kCarryNames[kCarryGroups] = {"levels", "equipment", "items", "money", "library"};
+const char* const kCarryNames[kCarryGroups] = {"levels", "equipment", "items", "money", "library", "mechaniloids"};
 
 u32 carry_groups(int choice, u32 custom) {
     if (choice == kCarryLevelsOnly) return 1u << kCarryLevels;
@@ -491,6 +494,7 @@ bool apply() {
     } else if (withEquipment) {
         record_owned();
     }
+    if (has(kCarryMechaniloids)) mechaniloids::carry(m);
     g_word21BC = static_cast<s32>(le32(m, 0x804A21BCu));
     // equipment of the characters who change sides: out of the party now (back to stock, as pl_del),
     // in it now (taken from the stock, as pl_add's end)
@@ -597,8 +601,9 @@ void draw_extras() {
     }
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("Start a new game with the levels, equipment, Action Trigger levels, items, Force Metals, "
-                        "sub tanks and zenny of a cleared game. The story, the party and the treasure start over; "
-                        "characters who join later bring their own levels and equipment along.");
+                        "sub tanks, zenny and Mechaniloids of a cleared game. The story, the party and the treasure "
+                        "start over (only the boxes a carried Mechaniloid part came from stay open); characters who "
+                        "join later bring their own levels and equipment along.");
     const HostConfig& c = host_config();
     ImGui::TextDisabled("What comes along is chosen in the Challenges window that opens before it starts "
                         "(everything, the levels only, or your own choice). %s: %s.",

@@ -567,11 +567,22 @@ over": everything, the levels only, or your own choice of these groups:
 | Items and Sub Tanks | All items, the sub tanks and their energy |
 | Money | Zenny, Force Metal Energy, vending machine tokens |
 | Data library | The records of weapons and Force Metals |
+| Mechaniloids | The units of the Deployment Center, their levels, and the parts some of them need |
 
 The story, the party, the treasure chests and hidden items start over.
 Characters who join later bring their old level and equipment along. Force
 Metals too heavy for someone who starts at a low level wait in the stock. The
 vending machines have the extra lines of a cleared game from the start.
+
+Mechaniloids you have do not stand in the field again; the ones you never found
+are still there. Units that were on a deployment are back home, without what they
+were sent for. The Deployment Center opens in chapter 4 as before, and its areas
+start over. The six boxes that hold parts for Mechaniloids stay open if you
+opened them in the cleared game. The Checklist and the achievements count them
+as opened, so you can still find everything in the new game.
+
+If you made your own choice in an older version, the Mechaniloids are off in it
+until you switch them on. "Everything" always includes them.
 
 **Enemies** (the second line of the window, later on the field menu's page More
 options as "NG+ enemies"):
@@ -1063,6 +1074,8 @@ care:
 - Older versions refuse randomizer codes with options they do not know, and
   versions up to 0.4.0 know no run codes. The codes of older versions still give
   the same game here.
+- A New Game+ of version 0.6.0 or earlier leaves the Mechaniloids behind. A game
+  that has them already can be played there.
 - A randomized game with an option the older version does not know (for example
   "Shuffled, similar difficulty" in version 0.5.0) goes on there as the original
   game, and a save made there stays that way.

@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
+#include <string>
 
 namespace mechaniloids {
 namespace {
@@ -17,7 +19,9 @@ namespace {
 // A unit's record (haken.cpp), native byte order, in the saved work area: s16 status, then six s16 values, the level
 // first. haken_status_init clears all of them and gives units 0, 8 and 16.
 constexpr u32 kRecords = 0x804A24E8u, kRecordSize = 14;
-constexpr s16 kNotOwned = 0;  // (1 at home, 2 on a deployment, 3 in the Hall of Fame)
+enum Status : s16 { kNotOwned = 0, kAtHome = 1, kAway = 2, kHallOfFame = 3 };
+constexpr s16 kTopLevel = 10;    // from here on a unit that comes back is in the Hall of Fame (haken_result_add_metto)
+constexpr s32 kAllUnits = 20;    // X's Room, check_target_data: the reward for all 24 units
 
 // The unit's event flag: on, it does not stand in the field any more (npc.cpp make_npc0, npc0). The flags of the three
 // units of the start stay unused.
@@ -110,6 +114,45 @@ int give_all() {
     }
     empty_boxes();
     return given;
+}
+
+int carry(const u8* master) {
+    const auto at = [master](u32 addr) { return master + (addr - kMasterWork); };
+    const auto source_flag = [&](s16 flag) {
+        u32 word;
+        std::memcpy(&word, at(0x804A2094u + 4u * static_cast<u32>(flag / 32)), 4);
+        return (word >> (flag % 32) & 1u) != 0;
+    };
+    int carried = 0, home = 0;
+    for (int id = 0; id < kUnits; ++id) {
+        s16 unit[kRecordSize / 2];
+        std::memcpy(unit, at(record(id)), sizeof unit);
+        if (unit[0] < kAtHome || unit[0] > kHallOfFame) continue;
+        if (unit[0] == kAway) {  // (as the game takes a unit back, without what it was sent for)
+            unit[0] = unit[1] < kTopLevel ? kAtHome : kHallOfFame;
+            ++home;
+        }
+        std::memcpy(&G<u8>(record(id)), unit, sizeof unit);
+        if (kUnitFlag[id] < 0) continue;
+        flag_on(kUnitFlag[id]);
+        ++carried;
+    }
+    std::string parts;
+    for (const Part& p : kParts) {
+        if (source_flag(p.item)) flag_on(p.item), parts += " " + std::to_string(p.item);
+        if (source_flag(p.place)) flag_on(p.place);
+    }
+    // X's Room starts over, and its reward for all units comes with the last one found: here they are all found. The
+    // record is the play time, and 0, the time of a new game, means "not yet".
+    if (owned() == kUnits) {
+        const s32 now = g_skipFrames;
+        g_skipFrames = std::max<s32>(now, 1);
+        check_target_data(kAllUnits);
+        g_skipFrames = now;
+    }
+    log_info("new game+: %d Mechaniloids come along (%d back from a deployment), parts in the bag:%s", carried, home,
+             parts.empty() ? " none" : parts.c_str());
+    return carried;
 }
 
 }  // namespace mechaniloids
