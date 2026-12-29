@@ -177,7 +177,7 @@ struct HostConfig {
     int randomizerWeapons = 0;     // weapon stats: 0 off, 1 shuffled per character, 2 +-25 %, 3 +-50 %
     int randomizerSubWeapons = 0;  // sub weapon values: 0 off, 1 +-25 %, 2 +-50 %
     int randomizerForceMetals = 0;  // Force Metal values: 0 off, 1 +-25 %, 2 +-50 %
-    bool randomizerChestColors = false;  // the treasure boxes of each color shuffled by themselves
+    int randomizerChestColors = 0;  // the treasure boxes' colors: 0 of the places, 1 each shuffled by itself, 2 of the contents
     int randomizerStartEquipment = 0;  // starting equipment: 0 off, 1 about as strong, 2 anything
     int randomizerWeaknesses = 0;  // the enemies' weaknesses: 0 off, 1 on other elements, 2 swapped between similar enemies too
     int randomizerBosses = 0;      // the story bosses: 0 off, 1 shuffled, 2 only where about as hard as the original

@@ -11,8 +11,9 @@
 //   also the color of the box's crystal (its texture, ef0.cpp eparts299_move: the kinds 0..2 and 4 show the
 //   textures 0..3): 0 blue (218 boxes: items, Figure Tokens, zenny, Force Metal Energy), 1 green (37:
 //   weapons, sub weapons, Force Metals), 2 pink (12, all Tank Parts; the 7 pink ones with key items, two
-//   Hyper Modes among them, stay), 4 yellow (41: Tank Energy). With the colors kept (chestColors) the boxes
-//   of each kind are shuffled by themselves.
+//   Hyper Modes among them, stay), 4 yellow (41: Tank Energy). With chestColors 1 the boxes of each kind are
+//   shuffled by themselves; with 2 all together as without it, and each box gets the kind of its new contents
+//   (+0: every reader of the kind, the crystal, the minimap, takes it from the box's record or its task).
 // - shops: four tables (items 0x80317080, weapons 0x80317300, sub weapons 0x80317580, Force Metals
 //   0x80317800), 10 rows of 16 s32 ids ended by -1: rows 0..8 are chapters 2..10 (g_scenario - 2),
 //   row 9 the special stock of the shops make_shop opens with its third argument set (script01:
@@ -142,6 +143,7 @@
 #include "platform/solo_finds.h"
 #include "platform/solo_shop.h"
 #include "platform/story_bosses.h"
+#include "platform/tank_finds.h"
 
 #include <imgui.h>
 
@@ -195,8 +197,9 @@ constexpr const char* kPrefix = "MMXCMR1";
 constexpr const char* kAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // Crockford's base 32
 constexpr int kCodeChars = 13;              // 60 bits of seed and options, 5 bits of check
 constexpr int kSecondCheckShift = 55;       // the first character: 0, or a second check (sealed)
-constexpr u32 kOptionBits = 0x1FFFFFu;      // the option bits this version knows (the rest up to bit 22 are 0)
-constexpr u32 kChestColorsBit = 0x4000u;
+constexpr u32 kOptionBits = 0x3FFFFFu;      // the option bits this version knows (the rest up to bit 22 are 0)
+constexpr u32 kChestColorsBit = 0x4000u;    // the lower bit of ChestColors: up to 0.6.0 the only one,
+constexpr u32 kChestColorsHigh = 21;        // ... and where the higher one is
 constexpr u32 kBossesShift = 19;            // two bits (0.5.0 knew the first one: kBossesShuffled)
 constexpr u32 kWeaponIds = 0x802699F0u;     // s16[118]: the characters' weapons
 constexpr int kWeaponCount = 118;
@@ -665,6 +668,8 @@ void read_originals() {
     g_read = true;
     const bool solo = solo_shop::undo();  // (the game in play may have its additions in the tables)
     const bool finds = solo_finds::undo();
+    tank_finds::undo();
+    tank_finds::read_originals();
     read_encounters();
     read_weaknesses();
     for (u32 stage = 0; stage < 12; ++stage)
@@ -731,6 +736,7 @@ void read_originals() {
 
 struct Tables {
     std::vector<s32> boxes;  // per g_boxes
+    std::vector<s32> kinds;  // per g_boxes: the color, the original one but with kColorsContents
     s32 shops[kShopKinds][kShopRows][kShopSlots];
     std::vector<u32> prices;  // per g_prices
     std::vector<std::array<s32, 2>> drops, dropsOrig;  // per enemy id: the two drop item codes
@@ -1000,7 +1006,7 @@ Tables generate(const Options& o) {
     if (o.chests) {
         Rng r = stream(o.seed, 1);
         std::map<s32, std::vector<u32>> sets;  // the boxes that share their items
-        for (u32 i = 0; i < g_boxes.size(); ++i) sets[o.chestColors ? g_boxes[i].kind : 0].push_back(i);
+        for (u32 i = 0; i < g_boxes.size(); ++i) sets[o.chestColors == kColorsOwn ? g_boxes[i].kind : 0].push_back(i);
         std::vector<int> from;  // the chapter of the box the item came from
         for (const Box& b : g_boxes) from.push_back(b.chapter);
         for (const auto& [kind, set] : sets) {
@@ -1022,6 +1028,10 @@ Tables generate(const Options& o) {
             }
         }
     }
+    // (the colors draw nothing: with kColorsContents every box holds what it does with kColorsPlaces)
+    t.kinds.reserve(g_boxes.size());
+    for (size_t i = 0; i < g_boxes.size(); ++i)
+        t.kinds.push_back(o.chests && o.chestColors == kColorsContents ? color_of(t.boxes[i]) : g_boxes[i].kind);
     // shops (every id of a kind of shop is sold again, near the chapters that sold it)
     std::memcpy(t.shops, g_shopOrig, sizeof(t.shops));
     if (o.shops) {
@@ -1185,7 +1195,10 @@ void write_names(const Tables& t) {
 }
 
 void write_tables(const Tables& t) {
-    for (size_t i = 0; i < g_boxes.size() && i < t.boxes.size(); ++i) mem<s32>(g_boxes[i].addr + 12) = t.boxes[i];
+    for (size_t i = 0; i < g_boxes.size() && i < t.boxes.size(); ++i) {
+        mem<s32>(g_boxes[i].addr) = t.kinds[i];
+        mem<s32>(g_boxes[i].addr + 12) = t.boxes[i];
+    }
     for (int k = 0; k < kShopKinds; ++k)
         for (int r = 0; r < kShopRows; ++r)
             for (int s = 0; s < g_shopCount[k][r]; ++s) mem<s32>(kShopTables[k] + 64u * r + 4u * s) = t.shops[k][r][s];
@@ -1277,7 +1290,8 @@ u32 price_of(const Tables& t, int cat, int id) {
 std::string options_text(const Options& o) {
     std::string s = "Treasure boxes: ";
     s += !o.chests ? "unchanged" : o.chestsByChapter ? "shuffled with the same or a neighbouring chapter" : "shuffled";
-    if (o.chests && o.chestColors) s += ", each colour by itself";
+    if (o.chests && o.chestColors == kColorsOwn) s += ", each colour by itself";
+    if (o.chests && o.chestColors == kColorsContents) s += ", each box in the colour of what it holds";
     s += "\nShops: ";
     s += o.shops ? "drawn anew" : "unchanged";
     s += "\nPrices: ";
@@ -1409,6 +1423,9 @@ std::string elements_text(const Elements& e) {
     return s;
 }
 
+// What the player finds in a box the tables give `item`: the rules of the run may change it (solo_finds.h, tank_finds.h).
+s32 found_in(const Box& b, s32 item) { return solo_finds::find(tank_finds::item_in(b.addr, item)); }
+
 std::string spoiler_text(const Options& o, const Tables& t) {
     std::ostringstream s;
     s << "Mega Man X Command Mission - randomizer spoiler log\n\nFlags: " << encode(o) << "\nSeed: " << o.seed << "\n"
@@ -1417,18 +1434,22 @@ std::string spoiler_text(const Options& o, const Tables& t) {
         s << "Run code: " << run_code::active() << "\nThe run started with: " << run_code::active_text() << "\n";
     // (a Solo battles run with a chosen fighter: the boxes and drops below say what he finds)
     if (const std::string finds = solo_finds::head_line(); !finds.empty()) s << finds << "\n";
+    if (const std::string tanks = tank_finds::head_line(); !tanks.empty()) s << tanks << "\n";
     if (o.chests) {
         s << "\n== Treasure boxes (chapter, place: item, originally)\n";
         for (size_t i = 0; i < g_boxes.size(); ++i) {
             const Box& b = g_boxes[i];
             std::string where = discord_presence::location(b.stage, b.area);
             if (where.empty()) where = "stage " + std::to_string(b.stage) + " area " + std::to_string(b.area);
-            s << "ch " << b.chapter << "  " << where << " (" << (o.chestColors ? std::string(color_name(b.kind)) + " " : "")
-              << "box " << b.flag << "): " << item_name(solo_finds::find(t.boxes[i]));
-            if (solo_finds::find(t.boxes[i]) != b.item) s << "  (was " << item_name(b.item) << ")";
+            s << "ch " << b.chapter << "  " << where << " (" << (o.chestColors ? std::string(color_name(tank_finds::kind_of(b.addr, t.kinds[i]))) + " " : "")
+              << "box " << b.flag << "): " << item_name(found_in(b, t.boxes[i]));
+            if (found_in(b, t.boxes[i]) != b.item) s << "  (was " << item_name(b.item) << ")";
             s << "\n";
         }
     }
+    if (const std::string tanks = tank_finds::spoiler(item_name, o.chests); !tanks.empty())
+        s << (o.chests ? "\n== The box of Tank Parts that is never shuffled" : "\n== Boxes of Tank Energy and Tank Parts")
+          << ", without Sub Tanks (chapter, place: item, originally)\n" << tanks;
     if (o.shops || o.prices > 0) {
         s << "\n== Shops (price in zenny)\n";
         for (int k = 0; k < kShopKinds; ++k)
@@ -1560,9 +1581,11 @@ std::string tables_text(const Options& o, const Tables& t) {
     char b[96];
     s << "flags " << encode(o) << "\n";
     for (size_t i = 0; i < g_boxes.size(); ++i) {
-        std::snprintf(b, sizeof(b), "box %08X %05X %05X\n", g_boxes[i].addr, static_cast<unsigned>(g_boxes[i].item),
+        std::snprintf(b, sizeof(b), "box %08X %05X %05X", g_boxes[i].addr, static_cast<unsigned>(g_boxes[i].item),
                       static_cast<unsigned>(t.boxes[i]));
         s << b;
+        if (o.chestColors == kColorsContents) s << " " << color_name(t.kinds[i]);
+        s << "\n";
     }
     for (int k = 0; k < kShopKinds; ++k)
         for (int r = 0; r < kShopRows; ++r) {
@@ -1735,9 +1758,9 @@ void test_box() {
             const Box& b = g_boxes[i];
             if (b.stage != g_stage || b.area != g_area || b.flag != flag) continue;
             const s32 item = t->at<s32>(220);
-            log_info("randomizer: test: box %d of %s holds %s (originally %s), %s", flag,
+            log_info("randomizer: test: box %d of %s holds %s (originally %s), %s, %s", flag,
                      discord_presence::location(g_stage, g_area).c_str(), item_name(item).c_str(),
-                     item_name(b.item).c_str(), t->mode == 0 ? "closed" : "open");
+                     item_name(b.item).c_str(), color_name(t->at<s32>(40)), t->mode == 0 ? "closed" : "open");
             if (t->mode != 0 || placed) continue;
             const f32 x = t->at<f32>(60) + 700.0f, z = t->at<f32>(68);
             f32 y = 0.0f;
@@ -1822,6 +1845,14 @@ Options preset(Preset p, u32 seed) {
     return o;
 }
 
+s32 color_of(s32 item) {
+    const int cat = category(item);
+    if (cat == 1 || cat == 2 || cat == 3) return 1;  // weapons, Force Metals, sub weapons
+    if (cat == 4 && (item & 0xFFFF) == 11) return 2;  // Tank Parts
+    if (cat == 4 && (item & 0xFFFF) <= 5) return 4;   // Tank Energy
+    return 0;                                         // items, Figure Tokens, Force Metal Energy, zenny
+}
+
 int preset_of(const Options& o) {
     for (int p = 0; p < kPresetCount; ++p)
         if (preset(static_cast<Preset>(p), o.seed) == o) return p;
@@ -1835,7 +1866,7 @@ u32 option_bits(const Options& o) {
            static_cast<u32>(std::clamp(o.weaponStats, 0, kWeaponStatsCount - 1)) << 8 |
            static_cast<u32>(std::clamp(o.subWeapons, 0, kValueRangeCount - 1)) << 10 |
            static_cast<u32>(std::clamp(o.forceMetals, 0, kValueRangeCount - 1)) << 12 |
-           (o.chestColors ? kChestColorsBit : 0u) |
+           (o.chestColors == kColorsOwn ? kChestColorsBit : o.chestColors == kColorsContents ? 1u << kChestColorsHigh : 0u) |
            static_cast<u32>(std::clamp(o.startEquipment, 0, kStartEquipmentCount - 1)) << 15 |
            static_cast<u32>(std::clamp(o.weaknesses, 0, kWeaknessesCount - 1)) << 17 | static_cast<u32>(std::clamp(o.bosses, 0, kBossesCount - 1)) << kBossesShift;
 }
@@ -1843,7 +1874,7 @@ u32 option_bits(const Options& o) {
 bool options_of(u32 bits, u32 seed, Options& out) {
     if ((bits & ~kOptionBits) || (bits >> 10 & 3) >= kValueRangeCount || (bits >> 12 & 3) >= kValueRangeCount ||
         (bits >> 15 & 3) >= kStartEquipmentCount || (bits >> 17 & 3) >= kWeaknessesCount ||
-        (bits >> kBossesShift & 3) >= kBossesCount)
+        (bits >> kBossesShift & 3) >= kBossesCount || ((bits & kChestColorsBit) && (bits >> kChestColorsHigh & 1)))
         return false;
     Options o;
     o.seed = seed;
@@ -1856,7 +1887,7 @@ bool options_of(u32 bits, u32 seed, Options& out) {
     o.weaponStats = static_cast<int>(bits >> 8 & 3);
     o.subWeapons = static_cast<int>(bits >> 10 & 3);
     o.forceMetals = static_cast<int>(bits >> 12 & 3);
-    o.chestColors = (bits & kChestColorsBit) != 0;
+    o.chestColors = (bits & kChestColorsBit) ? kColorsOwn : (bits >> kChestColorsHigh & 1) ? kColorsContents : kColorsPlaces;
     o.startEquipment = static_cast<int>(bits >> 15 & 3);
     o.weaknesses = static_cast<int>(bits >> 17 & 3);
     o.bosses = static_cast<int>(bits >> kBossesShift & 3);
@@ -1976,7 +2007,7 @@ Options options_from_settings() {
     o.weaponStats = std::clamp(c.randomizerWeapons, 0, kWeaponStatsCount - 1);
     o.subWeapons = std::clamp(c.randomizerSubWeapons, 0, kValueRangeCount - 1);
     o.forceMetals = std::clamp(c.randomizerForceMetals, 0, kValueRangeCount - 1);
-    o.chestColors = c.randomizerChestColors;
+    o.chestColors = std::clamp(c.randomizerChestColors, 0, kChestColorsCount - 1);
     o.startEquipment = std::clamp(c.randomizerStartEquipment, 0, kStartEquipmentCount - 1);
     o.weaknesses = std::clamp(c.randomizerWeaknesses, 0, kWeaknessesCount - 1);
     o.bosses = std::clamp(c.randomizerBosses, 0, kBossesCount - 1);
@@ -2000,7 +2031,7 @@ void options_to_settings(const Options& o, bool testOnly) {
     static const char* const ranges[kValueRangeCount] = {"off", "25", "50"};
     put("randomizer_sub_weapons", ranges[std::clamp(o.subWeapons, 0, kValueRangeCount - 1)]);
     put("randomizer_force_metals", ranges[std::clamp(o.forceMetals, 0, kValueRangeCount - 1)]);
-    put("randomizer_chest_colors", o.chestColors ? "1" : "0");
+    put("randomizer_chest_colors", std::to_string(std::clamp(o.chestColors, 0, kChestColorsCount - 1)));
     static const char* const starts[kStartEquipmentCount] = {"off", "similar", "any"};
     put("randomizer_start_equipment", starts[std::clamp(o.startEquipment, 0, kStartEquipmentCount - 1)]);
     static const char* const weak[kWeaknessesCount] = {"off", "elements", "similar"};
@@ -2038,7 +2069,7 @@ void test_codes() {
         o.weaponStats = static_cast<int>(r.below(kWeaponStatsCount));
         o.subWeapons = static_cast<int>(r.below(kValueRangeCount));
         o.forceMetals = static_cast<int>(r.below(kValueRangeCount));
-        o.chestColors = r.below(2);
+        o.chestColors = static_cast<int>(r.below(kChestColorsCount));
         o.startEquipment = static_cast<int>(r.below(kStartEquipmentCount));
         o.weaknesses = static_cast<int>(r.below(kWeaknessesCount));
         o.bosses = static_cast<int>(r.below(kBossesCount));
@@ -2095,9 +2126,13 @@ void test_codes() {
         expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "sub weapon and Force Metal values");
         expect(encode(old) == "MMXCMR1-000RD-W000C-1SB", "a code with sub weapon and Force Metal values");
         old = preset(Preset::Standard, 12345);
-        old.chestColors = true;
+        old.chestColors = kColorsOwn;
         expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "the colors of the boxes");
         expect(encode(old) == "MMXCMR1-C020D-W000C-1S5", "a code with a second check");
+        old.chestColors = kColorsContents;
+        expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "the colors of the contents");
+        expect(option_bits(old) == (option_bits(preset(Preset::Standard, 0)) | 0x200000u), "the bit of the colors of the contents");
+        old.chestColors = kColorsOwn;
         old.encounters = kEncountersLevel;
         expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "encounters of the same strength");
         old = preset(Preset::Standard, 12345);
@@ -2114,7 +2149,8 @@ void test_codes() {
         expect(decode(encode(old), o, error) && o == old && preset_of(o) < 0, "story bosses of similar difficulty");
     }
     {  // an option bit or value this version does not know
-        for (const u32 bits : {kOptionBits + 1, 0xC00u, 0x3000u, 0x18000u, 0x60000u, 3u << kBossesShift}) {  // (the next bit; the fourth value of an option)
+        for (const u32 bits : {kOptionBits + 1, 0xC00u, 0x3000u, 0x18000u, 0x60000u, 3u << kBossesShift,
+                               kChestColorsBit | 1u << kChestColorsHigh}) {  // (the next bit; the fourth value of an option)
             const std::string code = code_of(static_cast<u64>(bits) << 32 | 7u);
             expect(!decode(code, o, error) && error.find("newer") != std::string::npos, "newer options");
         }
@@ -2327,14 +2363,19 @@ void test_values() {
 // chapter every item can be matched to a box of its color at most one chapter away that held it; the colors
 // change no other table, and a seed's boxes are not the ones it has without them.
 void test_colors() {
-    int checks = 0, failed = 0, same = 0;
+    int checks = 0, failed = 0, same = 0, recolored = 0;
     std::string firstFail;
+    std::map<s32, s32> kindOf;  // item -> the color of the boxes that hold it originally (never two)
+    for (const Box& b : g_boxes)
+        if (kindOf.emplace(b.item, b.kind).first->second != b.kind) ++failed, firstFail += " a thing in boxes of two colors";
     for (const bool byChapter : {true, false})
         for (u32 seed = 1; seed <= 200; ++seed) {
             Options o = preset(Preset::Standard, seed);
             o.chestsByChapter = byChapter;
             const Tables before = generate(o);
-            o.chestColors = true;
+            o.chestColors = kColorsContents;
+            const Tables colored = generate(o);
+            o.chestColors = kColorsOwn;
             const Tables t = generate(o);
             std::string why;
             if (std::memcmp(t.shops, before.shops, sizeof(t.shops)) != 0 || t.prices != before.prices ||
@@ -2347,6 +2388,23 @@ void test_colors() {
                 now[g_boxes[i].kind].insert(t.boxes[i]);
             }
             if (was != now) why = "a color with other contents";
+            // the color of the contents: the same boxes as without the option, each in the color its contents have in
+            // the original game, written into the box's record and out of it again
+            if (colored.boxes != before.boxes || std::memcmp(colored.shops, before.shops, sizeof(t.shops)) != 0 ||
+                colored.prices != before.prices || colored.drops != before.drops || colored.enc != before.enc)
+                why = "the color of the contents changes a table";
+            o.chestColors = kColorsContents;
+            activate(o);
+            for (size_t i = 0; i < g_boxes.size(); ++i) {
+                const s32 kind = mem<s32>(g_boxes[i].addr);
+                if (mem<s32>(g_boxes[i].addr + 12) != before.boxes[i] || kind != kindOf[before.boxes[i]]) why = "a box in the wrong color";
+                recolored += kind != g_boxes[i].kind;
+                if (before.kinds[i] != g_boxes[i].kind || t.kinds[i] != g_boxes[i].kind) why = "a color changed without the option";
+            }
+            if (seed % 2) deactivate();  // (or the other options right away)
+            else activate(preset(Preset::Standard, seed));
+            for (const Box& b : g_boxes)
+                if (mem<s32>(b.addr) != b.kind || (seed % 2 && mem<s32>(b.addr + 12) != b.item)) why = "an original color is not back";
             // per color and item: the chapters that held it and those that hold it now, in order, in pairs (the
             // pairing in order is one within a chapter whenever there is one)
             std::map<std::pair<s32, s32>, std::array<std::vector<int>, 2>> places;
@@ -2367,10 +2425,12 @@ void test_colors() {
                     firstFail = std::string(byChapter ? "chapter" : "anywhere") + ", seed " + std::to_string(seed) + ": " + why;
             }
         }
-    if (same) ++failed, firstFail += " the option changes nothing";
+    deactivate();
+    if (same || !recolored) ++failed, firstFail += " the option changes nothing";
     if (failed) log_warn("randomizer: test: box colors: %d of %d failed, first: %s", failed, checks, firstFail.c_str());
     else log_info("randomizer: test: box colors: %d of %d checks passed (200 seeds x within the chapter, anywhere: every "
-                  "color holds what it held)", checks, checks);
+                  "color holds what it held; in the colour of the contents: the boxes as without it, %d of %zu in another "
+                  "colour on average, the originals back)", checks, checks, recolored / 400, g_boxes.size());
 }
 
 // --test-randomizer-codes, part 6: the encounter groups of 200 seeds per option. Every group is in the game once,
@@ -2867,7 +2927,7 @@ void test_finds() {
     for (; seed <= 200 && why.empty(); ++seed) {
         if (seed) {
             Options o = preset(static_cast<Preset>(seed % 3), seed);
-            o.chestColors = seed % 2;
+            o.chestColors = static_cast<int>(seed % kChestColorsCount);
             o.drops = seed % 5 != 0;
             o.bosses = seed % 4 == 0 ? kBossesShuffled : seed % 4 == 2 ? kBossesSimilar : kBossesOff;
             o.startEquipment = static_cast<int>(seed % 3);
@@ -2885,6 +2945,24 @@ void test_finds() {
     deactivate();
     if (!why.empty()) log_warn("randomizer: test: finds: seed %u failed: %s", seed - 1, why.c_str());
     solo_finds::check_table(item_name);
+}
+
+// --test-randomizer-codes, part 10: the boxes of Tank Energy and Tank Parts in a run without Sub Tanks (tank_finds.h), in
+// the original game and in 200 randomized ones with every choice of the boxes' options.
+void test_tanks() {
+    std::string why = tank_finds::check();
+    u32 seed = 0;
+    while (why.empty() && seed < 200) {
+        Options o = preset(static_cast<Preset>(++seed % 3), seed);
+        o.chests = seed % 7 != 0;
+        o.chestsByChapter = seed % 2;
+        o.chestColors = static_cast<int>(seed % kChestColorsCount);
+        activate(o);
+        why = tank_finds::check();
+    }
+    deactivate();
+    if (!why.empty()) return log_warn("randomizer: test: Tank boxes: seed %u failed: %s", seed, why.c_str());
+    tank_finds::check_result();
 }
 }  // namespace
 
@@ -2905,6 +2983,7 @@ void init() {
         test_bosses(kBossesShuffled);
         test_bosses(kBossesSimilar);
         test_finds();
+        test_tanks();
         crash_watch_frames(true);
     }
     if (run_code::is_run_code(c.testRandomizerFlags)) {
@@ -2946,6 +3025,7 @@ void frame() {
 void new_game() {
     solo_shop::undo();  // (challenge.cpp puts the new game's in, on top of these tables)
     solo_finds::undo();
+    tank_finds::undo();
     bool randomized = host_config().randomizer;
     Options o = options_from_settings();
     run_code::next_randomizer(randomized, o);  // (a run code confirmed in the Challenges window says it instead)
@@ -2969,16 +3049,17 @@ void new_game() {
 namespace {
 // The spoiler log on disk is of the run in play: several runs can share its name (one randomizer code with other
 // rules), versions before the run codes wrote none into it, and two saves of a run may differ in the choice whose
-// weapons are found (solo_finds.h).
+// weapons are found (solo_finds.h) and in the boxes that hold something else than Tank Energy (tank_finds.h).
 bool spoiler_names_run(const fs::path& path) {
     std::ifstream f(path, std::ios::binary);
-    std::string line, finds;
+    std::string line, finds, tanks;
     bool code = false;
     while (std::getline(f, line) && line.rfind("== ", 0) != 0) {  // (the first list: the head is over)
         code |= line == "Run code: " + run_code::active();
         if (line.rfind("Weapons found: ", 0) == 0) finds = line;
+        if (line.rfind("Tank boxes: ", 0) == 0) tanks = line;
     }
-    return code && finds == solo_finds::head_line();
+    return code && finds == solo_finds::head_line() && tanks == tank_finds::head_line();
 }
 }  // namespace
 
@@ -2996,6 +3077,7 @@ void write_spoiler(bool replace) {
 void title() {
     solo_shop::undo();
     solo_finds::undo();
+    tank_finds::undo();
     if (g_active || g_applied) log_info("randomizer: title: original tables");
     deactivate();
 }
@@ -3003,6 +3085,7 @@ void title() {
 void loaded(const u8* master) {
     solo_shop::undo();
     solo_finds::undo();
+    tank_finds::undo();
     if (!g_read) read_originals();
     if (bossrush::active()) {  // (the rush's way back to the title: the originals)
         if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
@@ -3094,6 +3177,7 @@ void names_loaded() {
 bool boss_rush_started() {
     solo_shop::undo();
     solo_finds::undo();
+    tank_finds::undo();
     if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
     const bool metals = g_active && g_options.forceMetals != kValuesOff;
     deactivate();
@@ -3196,7 +3280,7 @@ std::vector<OpenedBox> boxes_opened() {
     for (size_t i = 0; i < g_boxes.size() && i < g_tables.boxes.size(); ++i) {
         const Box& b = g_boxes[i];
         if (b.flag <= 0 || b.flag >= 2048 || !seen.insert(b.flag).second || check_flag(b.flag) != 1) continue;
-        r.push_back({b.stage, b.area, b.chapter, solo_finds::find(g_tables.boxes[i]), b.item});
+        r.push_back({b.stage, b.area, b.chapter, found_in(b, g_tables.boxes[i]), b.item});
     }
     return r;
 }
@@ -3335,16 +3419,19 @@ void draw_extras() {
         row("Treasure boxes", boxTip);
         static const char* const boxItems[] = {"Unchanged", "Shuffled, nearby chapters", "Shuffled anywhere"};
         if (combo("##rchests", c.randomizerChests, boxItems, 3, boxTip)) settings::changed("randomizer_chests");
-        const char* colorTip = "The boxes of each colour are shuffled by themselves, so the colour still tells what is "
-                               "inside. Blue: items, Figure Tokens, zenny, Force Metal Energy. Green: weapons, sub "
-                               "weapons, Force Metals. Yellow: Tank Energy. Pink: Tank Parts and key items (nothing "
-                               "changes there). Works with both ways to shuffle above. Part of no preset.";
+        const char* colorTip = "Whether a shuffled box's colour still tells what is inside. Blue: items, Figure Tokens, "
+                               "zenny, Force Metal Energy. Green: weapons, sub weapons, Force Metals. Yellow: Tank Energy. "
+                               "Pink: Tank Parts and key items. \"Each colour by itself\" shuffles the boxes of a colour "
+                               "among themselves, so every box keeps its colour. \"The colour of the contents\" shuffles all "
+                               "boxes together and gives each the colour of what it holds now. Boxes with key items stay as "
+                               "they are. Works with both ways to shuffle above. Part of no preset.";
         row("Box colours", colorTip);
         ImGui::BeginDisabled(c.randomizerChests == 0);
-        if (ImGui::Checkbox("Each colour keeps its kind of contents##rcolors", &c.randomizerChestColors))
+        static const char* const colorItems[kChestColorsCount] = {"Colours tell nothing", "Each colour by itself",
+                                                                  "The colour of the contents"};
+        if (combo("##rcolors", c.randomizerChestColors, colorItems, kChestColorsCount, colorTip))
             settings::changed("randomizer_chest_colors");
         ImGui::EndDisabled();
-        tip(colorTip);
         const char* shopTip = "Every shop sells as many things as before, drawn from what its kind of shop sells "
                               "within one chapter of the chapters that sold it; everything that was for sale is "
                               "still sold in some shop, and every item shop keeps Cure One or Cure All.";
@@ -3547,7 +3634,7 @@ void test_ui(int step) {
     const Options standard = preset(Preset::Standard, 12345);
     Options custom = standard;
     custom.drops = false;
-    custom.chestColors = true;
+    custom.chestColors = kColorsContents;
     custom.encounters = kEncountersLevel;
     custom.weaponStats = kWeapons25;
     custom.subWeapons = kValues50;

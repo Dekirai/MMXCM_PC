@@ -19,16 +19,19 @@
 #include "platform/randomizer.h"
 #include "platform/solo_finds.h"
 #include "platform/solo_shop.h"
+#include "platform/tank_finds.h"
 
 #include <algorithm>
 #include <bit>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <random>
+#include <string_view>
 #include <vector>
 
 namespace challenge {
@@ -50,6 +53,7 @@ constexpr const char* kThreeRulesId = "three-rules";  // (the badge of kBadgeThr
 constexpr const char* kFighterBadgeIds[kFighters] = {"solo-x",      "solo-zero",     "solo-spider", "solo-massimo",
                                                      "solo-marino", "solo-cinnamon", "solo-axl"};
 constexpr u32 kAllMarks = kMarkCheat | kMarkEasier;
+constexpr std::string_view kTanksField = " tank=";  // (in saves.txt: SaveRecord::tanks, hex)
 
 u32 g_rules = 0, g_broken = 0;  // the game in play
 u32 g_marks = 0;                // what keeps the game in play from earning badges (Mark)
@@ -84,6 +88,7 @@ struct SaveRecord {
     bool ownFinds = false;
     bool bossForms = false;
     bool trueIronman = false;
+    u64 tanks = 0;  // the Tank boxes opened with something else in them (tank_finds.h)
     bool locked() const { return trueIronman && lost; }  // (the run is over: not to be loaded)
     bool operator==(const SaveRecord&) const = default;
 };
@@ -164,7 +169,10 @@ void read_saves() {
         g_saves[place] = {hash, rules & kAllRules, broken & kAllRules, marks & kAllMarks,
                           fighter <= kFighters ? static_cast<int>(fighter) - 1 : -1, run, lost != 0,
                           ownFinds != 0 && fighter >= 1 && fighter <= kFighters, bossForms != 0 && fighter == kAxl + 1,
-                          trueIronman != 0 && run != 0};
+                          trueIronman != 0 && run != 0, 0};
+        // (after the fields, by its name: versions that do not know it read as many as there are before it)
+        if (const size_t at = line.find(kTanksField); at != std::string::npos)
+            g_saves[place].tanks = std::strtoull(line.c_str() + at + kTanksField.size(), nullptr, 16);
     }
 }
 
@@ -222,6 +230,10 @@ bool write_saves() {
         if (finds) out += r.ownFinds ? " 1" : " 0";
         if (forms) out += r.bossForms ? " 1" : " 0";
         if (r.trueIronman) out += " 1";
+        if (r.tanks) {
+            std::snprintf(b, sizeof(b), "%llX", static_cast<unsigned long long>(r.tanks));
+            out.append(kTanksField) += b;
+        }
         out += "\n";
     }
     std::string error;
@@ -235,7 +247,8 @@ bool write_saves() {
 void remember(const std::string& place, const u8* master, const char* what) {
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
-    SaveRecord rec{hash, g_rules, g_broken, g_marks, g_fighter, g_run, g_lost, g_ownFinds, g_bossForms, g_true};
+    SaveRecord rec{hash, g_rules, g_broken, g_marks, g_fighter, g_run, g_lost, g_ownFinds, g_bossForms, g_true, 0};
+    if (rec.rules || rec.broken) rec.tanks = tank_finds::opened();
     if (!rec.rules && !rec.broken)
         if (const SaveRecord* copy = find_save(hash)) rec = *copy;
     const auto it = g_saves.find(place);
@@ -579,6 +592,10 @@ void switch_off(Rule r) {
         }
         all_forms();           // (and Axl's forms)
     }
+    if (r == kNoSubTanks) {
+        tank_finds::refresh();  // (Tank Energy and Tank Parts again, in the boxes still closed)
+        randomizer::write_spoiler(true);
+    }
     if (r == kIronman) {
         if (test_override()) host_config().testChallengeTrue = false;
         if (g_true) log_info("challenge: a lost battle no longer ends this run (True Ironman); its older saves keep the rule");
@@ -636,6 +653,7 @@ void new_game() {
                  forms_text(g_bossForms), true_text(g_true));
     solo_shop::refresh();  // (randomizer::new_game wrote its tables before)
     solo_finds::refresh();
+    tank_finds::start(0);
 }
 
 void title() {
@@ -654,7 +672,9 @@ void loaded(const u8* master) {
     if (bossrush::active()) return;  // (the rush's way back to the title: no game is loaded)
     read_saves();
     const u64 hash = fnv64(master, kMasterSize);
+    u64 tanks = 0;
     if (const SaveRecord* r = find_save(hash)) {
+        tanks = r->tanks;
         g_rules = r->rules;
         g_broken = r->broken;
         g_marks = r->marks;
@@ -676,6 +696,7 @@ void loaded(const u8* master) {
     }
     solo_shop::refresh();  // (randomizer::loaded wrote its tables before)
     solo_finds::refresh();
+    tank_finds::start(tanks);
 }
 
 void boss_rush_started() {

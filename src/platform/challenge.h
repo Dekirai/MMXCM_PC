@@ -16,6 +16,10 @@
 // page "Challenges"), never on: it is then marked broken for this run. Nothing is written while there
 // is nothing to change, so a game without rules creates no file.
 //
+// No Sub Tanks also puts something else into the boxes of Tank Energy and Tank Parts that are still closed
+// (platform/tank_finds.h). The save records name the ones opened that way: " tank=" and a mask in hex at the end of the
+// line, which v0.6.0 and older pass over, and forget when they write the file again (there the boxes are Tank boxes).
+//
 // Two rules fix a setting instead of blocking an action: Solo battles fights every battle as
 // battle_fighters=1 does (its exceptions stay: party_options.h), No random battles walks as
 // encounter_rate=0 does. The settings keep the player's values (battle_fighters() and
@@ -104,7 +108,7 @@ namespace challenge {
 
 enum Rule : int {
     kNoBattleItems,  // the battle menu's Item, the Z shortcut's Item
-    kNoSubTanks,     // the battle menu's Sub Tank, the Z shortcut's Sub Tank, the field menu's Sub Tank page
+    kNoSubTanks,     // the battle menu's Sub Tank, the Z shortcut's Sub Tank, the field menu's Sub Tank page; the boxes
     kNoHyperMode,    // the battle menu's Hyper Mode, the Z shortcut's Hyper Mode
     kNoEscape,       // the battle menu's Run, the Z shortcut's Run (the game's own "Cannot run")
     kNoShopping,     // a shop's Buy and the weapon trade-in

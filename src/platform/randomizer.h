@@ -53,6 +53,13 @@ enum Weaknesses : int { kWeaknessesOff, kWeaknessesElements, kWeaknessesSimilar,
 // measured to be about as hard as the original one.
 enum StoryBosses : int { kBossesOff, kBossesShuffled, kBossesSimilar, kBossesCount };
 
+// The colors of the treasure boxes: they belong to the places, so a shuffled box holds anything; the boxes of
+// each color are shuffled by themselves; or every box takes the color of what the shuffle put into it.
+enum ChestColors : int { kColorsPlaces, kColorsOwn, kColorsContents, kChestColorsCount };
+// The kind (a box's +0: its model's texture, its mark on the minimap) that things like `item` have in the original
+// game: 0 blue, 1 green, 2 pink, 4 yellow.
+s32 color_of(s32 item);
+
 struct Options {
     u32 seed = 0;                 // 0 (only in settings.ini): a new seed for every new game
     bool chests = true;           // treasure box contents shuffled
@@ -64,7 +71,7 @@ struct Options {
     int weaponStats = kWeaponsOff;  // WeaponStats (off in every preset)
     int subWeapons = kValuesOff;    // ValueRange (off in every preset)
     int forceMetals = kValuesOff;   // ValueRange (off in every preset)
-    bool chestColors = false;       // a box's item comes from a box of the same color (off in every preset)
+    int chestColors = kColorsPlaces;  // ChestColors (kColorsPlaces in every preset)
     int startEquipment = kStartOff;  // StartEquipment (off in every preset)
     int weaknesses = kWeaknessesOff;  // Weaknesses (off in every preset)
     int bosses = kBossesOff;        // StoryBosses: experimental (off in every preset)

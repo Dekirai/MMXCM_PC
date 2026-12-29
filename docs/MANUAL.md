@@ -606,7 +606,7 @@ by side.
 | Option | What it does |
 | --- | --- |
 | Treasure boxes | Shuffles what the boxes hold, within nearby chapters or anywhere |
-| Box colours | Shuffles each colour by itself, so the colour still tells what kind of thing is inside: blue items and zenny, green weapons and Force Metals, yellow Tank Energy, pink Tank Parts |
+| Box colours | Whether the colour of a box still tells what kind of thing is inside: blue items and zenny, green weapons and Force Metals, yellow Tank Energy, pink Tank Parts. Either each colour is shuffled by itself, or all boxes are shuffled together and each takes the colour of what it holds now |
 | Shop inventories | The shops sell other things of the same kind. Everything is still sold somewhere, and healing items stay in the item shops |
 | Prices | Up to 10, 25 or 50 % up or down |
 | Enemy drops | Shuffled among the enemies |
@@ -691,8 +691,9 @@ you can mark and copy text. The field menu's page Randomizer shows on request
 only what you have already found.
 
 In a run with a chosen fighter in [Solo battles](#challenge-runs) the weapons he
-cannot use are replaced after the shuffling. Seed and flags stay as they are, and
-the spoiler log lists what you really find.
+cannot use are replaced after the shuffling, and with the rule No Sub Tanks the
+Tank Energy and the Tank Parts. Seed and flags stay as they are, and the spoiler log
+lists what you really find.
 
 The randomizer is no cheat; achievements count as always. A boss rush always
 fights with the original tables.
@@ -731,7 +732,7 @@ markers.
 | Rule | What it means |
 | --- | --- |
 | No items in battle | Item cannot be chosen |
-| No Sub Tanks | Sub tanks are blocked, also in the field menu |
+| No Sub Tanks | Sub tanks are blocked, also in the field menu. The boxes of Tank Energy and Tank Parts hold something else (see below) |
 | No Hyper Mode | Hyper Mode cannot be started |
 | No running | You cannot run from battles |
 | No shop purchases | Shops sell nothing; selling works |
@@ -745,6 +746,17 @@ markers.
 The field menu's page Challenges shows the rules of the run. A rule can be
 switched off there for the rest of the run, but never on again. Blocked menu
 entries are grey, and no story battle needs one of them.
+
+**No Sub Tanks** and the treasure boxes: while the rule is on, the 54 boxes of
+Tank Energy and Tank Parts are blue boxes with items, zenny or Force Metal Energy
+of the kind you find in the other blue boxes of the chapter. They stay the same
+after loading, and saves from older versions get them too, in the boxes that are
+still closed. Switch the rule off and the closed boxes hold Tank Energy and Tank
+Parts again; the Tank Parts of the ones you have opened are gone, and the question
+says how many. The story, the achievements and the checklist do not need them. Only
+two recipes of the Force Metal Generator do, Auto Recover and Auto Sub Tank: they
+ask for a lot of stored Tank Energy. In a randomized game whose box colours tell
+nothing, the shuffled boxes keep the colour of their place.
 
 **Badges**: clearing the game earns a badge for every rule that is still on, and
 one more for three or more rules at once. They are kept for good and shown on

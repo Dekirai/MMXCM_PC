@@ -13,6 +13,7 @@
 #include "game/sound.h"
 #include "game/subsystems.h"
 #include "platform/solo_finds.h"
+#include "platform/tank_finds.h"
 
 namespace {
 // Door models per door type: kind, model, second model, glow model, glow
@@ -1059,6 +1060,7 @@ void make_stopper(u8* info, task_st* parent) {
 
 void make_itembox(u8* info, task_st* parent) {
     if (g_gameMode == 4) return;
+    tank_finds::room_box(P(info));  // (port: a run without Sub Tanks)
     s32 kind = rds32(info);
     s16 flag = rds16(info + 16);
     if (kind == 3) {
