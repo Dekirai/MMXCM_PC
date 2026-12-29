@@ -3114,7 +3114,7 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 | No Force Metals (5) | `subwin_fm_menu`: A on a Force Metal of the list (one in stock or equipped) gives sound 3 instead of `sw_equip(w, 2)`; the empty row (`sw_equip_remove`) stays. `pl_add`: right before `pl_status_set`, after its end took the equipment from the stock, `challenge_on_join` puts the joining character's Force Metals (+192.., the starting values of Spider, Massimo, Marino and Zero's return have some) back into the stock list (`0x804A3328`: equipped -1, in stock +1, the slot -1), as `pl_del` does, and works the maximum life energy (+20) out again without them (`get_pl_max_le`: a block carried by New Game+ holds it with their bonus, and `pl_add`'s end fills the life energy up to it); at the start of a new game (`challenge_party_start`, after `ngplus::apply`) the same for the party, with life energy and its maximum from `b_get_status` as `subwin_fm_menu` sets them. The equipment sets page (`pause_ext_equip_manual.cpp`) leaves Force Metals off (shown grey, counted as missing) |
 | Solo battles (6) | `battle_party` (`party_options.cpp`) cuts the party to `challenge::battle_fighters()`: 1 with the rule, else the setting. What stays uncut there (battles 2, 10, 73, the boss rush, the debug battle menu) stays uncut. With a chosen fighter (`challenge::solo_fighter()`) the party is that character everywhere, not only in battles: "Chosen fighter" under Party options |
 | No random battles (7) | `check_encount` (`field.cpp`) reads `challenge::encounter_rate()`: 0 with the rule, else the setting. The scripts start their battles themselves (`g_gameMode` 8), also the ones that take the battle from the area's encounter table (`script03`, `script04`, `script05`, `script07` case 5, `script09` command 0x232) |
-| Ironman (8) | `battle_event_die` (`btl_core.cpp`) calls `challenge_battle_lost` in the step that shows the defeat's message; `b_die_task` (`btl_die.cpp`, the choice Retry / Load / Game Over) draws Retry grey, gives sound 3 for A on it and draws two port lines in place of its help (Ironman, below) |
+| Ironman (8) | `battle_event_die` (`btl_core.cpp`) calls `challenge_battle_lost` in the step that shows the defeat's message; `b_die_task` (`btl_die.cpp`, the choice Retry / Load / Game Over) draws two port lines in place of Retry's help; only True Ironman refuses Retry and Load (Ironman, below) |
 | No EXP (9) | `difficulty_results` (called first in `make_result`) sets the battle's EXP `0x804A3838` to 0, before the results screen shows and credits it; the screen's own line for 0 EXP ("Unable to obtain EXP") comes by itself |
 
 Rules 6 and 7 never write `HostConfig` (so nothing gets into
@@ -3160,8 +3160,13 @@ switched-off mask and the flag `ironman_lost` (the page says Lost), and does
 the same in every record of `saves.txt` with the run's id: the saves
 themselves are not touched, and whichever is loaded next has no Ironman. The
 id is a random number other than 0, made by `new_game` when the rule is on
-and carried in the records (below). `retry_blocked()` holds from the defeat
-until the next title, load or new game. What does not count: running away,
+and carried in the records (below). That is all the defeat costs: Retry, Load and
+Game Over work as after any other (up to v0.6.0 Retry was refused), and the
+help of Retry says that the rule is lost. Retry puts the copy of the master work area
+back that `make_battle_core` made (`0x80561880`); the rules are no part of it, so they stay as the defeat left
+them. `ironman_lost_now()` holds from the defeat until the next one, the next title,
+load or new game: a second defeat of the same battle has the game's own help
+again. What does not count: running away,
 loading a save, leaving the game before the defeat's message.
 
 **True Ironman** (`challenge::true_ironman`) is no rule of its own but a flag beside
@@ -3169,8 +3174,8 @@ Ironman, so the badges, their number and `three-rules` stay as they are. At the
 defeat `battle_lost` does the same as above and sets the flag in the same records:
 lost and the flag together (`SaveRecord::locked`) mean that the run is over. The file
 is written in that step, the first frame of the defeat's message. `run_over()` holds as
-long as `retry_blocked()`: `b_die_task` starts on Game Over (`challenge_die_choice`),
-draws Load grey as well, refuses it and shows two lines of its own
+long as `ironman_lost_now()`: `b_die_task` starts on Game Over (`challenge_die_choice`),
+draws Retry and Load grey, gives sound 3 for A on them and shows two lines of its own
 (`battle/btl_ironman_manual.cpp`). `switch_off` clears the flag for the game in
 play, so saves made from then on are never locked, those made before are. `game_cleared`
 clears it for the game and for every record of the run that is not locked
@@ -3547,8 +3552,9 @@ with and without rules in turn.
 
 Checked 2026-12 (hidden runs, new games and saves made for the test):
 Ironman in a new game with No Sub Tanks: three saves of the run, the party
-falls in a random battle, the log names the records that lose the rule, Retry
-is grey, refuses A and shows the two lines (English, French, German); the
+falls in a random battle, the log names the records that lose the rule, Retry shows
+the two lines (English, French, German) and starts the battle again without the rule (since
+v0.7.0; before, it was grey and refused A), a second defeat has the game's own help; the
 older save loads without Ironman and with No Sub Tanks; a save made after the
 loss keeps the flag; the published v0.4.0 loads the lost run with its other
 rule and its next save writes five-field records. Event battle 88 lost: the

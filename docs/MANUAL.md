@@ -851,8 +851,10 @@ no badge. In versions up to 0.5.0 such a run has the first forms from the start.
 **Ironman** has two kinds, chosen in the row Ironman of the Challenges window (A, or
 Left and Right).
 
-- *Standard*: after the lost battle your saves go on without this rule, and
-  loading an older one does not bring it back.
+- *Standard*: the lost battle costs this rule and its badge, nothing more. You can
+  retry the battle, load or go back to the title as usual (up to version 0.6.0
+  Retry was refused). Your saves go on without the rule, and loading an older one
+  does not bring it back.
 - *True*: the lost battle ends the run. Only the way back to the title is left, and
   every save of this run is locked: memory card, quick save, autosave and save
   slots. A locked save is marked in the lists and does not load, nor does it work for

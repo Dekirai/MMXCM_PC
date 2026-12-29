@@ -144,9 +144,9 @@ bool challenge_battle_row(s32 row, bool enabled);  // b_menu_main: a battle menu
 bool challenge_battle_help(u8* menu);              // b_menu_task: true when it drew the help band's line
 void challenge_battle_lost();                     // battle_event_die: a defeat ends the rule Ironman
 s32 challenge_die_choice();                       // b_die_task: where its cursor starts
-bool challenge_retry_refused(s32 choice);         // ... true: Retry (True Ironman: or Load) is not offered (the buzzer)
+bool challenge_retry_refused(s32 choice);         // ... true: Retry or Load is not offered (True Ironman; the buzzer)
 u32 challenge_retry_color(s32 choice);            // ... and grey
-bool challenge_retry_note(s32 choice);            // ... true: it drew why, in place of the choice's help
+bool challenge_retry_note(s32 choice);            // ... true: it drew what is lost, in place of the choice's help
 // the memory card's slots 0..7, true: the run of its save is over (True Ironman)
 bool challenge_card_refused(s32 slot);            // mc_selection: A to load it, as on an empty slot
 bool challenge_card_note(s32 slot);               // ... and its text, in place of the game's line
