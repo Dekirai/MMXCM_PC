@@ -5,6 +5,8 @@
 
 #include "common/types.h"
 
+#include <vector>
+
 namespace audio {
 
 void init();
@@ -46,6 +48,10 @@ void queue_stop();
 // movie_volume in percent: the queue's sound on top of the movie's own volume (squared, like the
 // master volume; 100 leaves it as it is). --dump-movie-audio writes the queue as it is mixed.
 void set_movie_volume(int percent);
+
+// Plays a mono sound once at `rate`, on top of the game's sound or over the paused game (the settings
+// menu's list of the last sounds); a second one replaces it.
+void preview(const std::vector<s16>& pcm, u32 rate, float gain);
 
 // The virtual GBA's sounds (gba_radar.cpp): voice 0 the radar's beep, 1 its zoom click. A sample
 // is mono signed 8-bit PCM at `rate`, copied once; play starts it from the beginning (a voice that

@@ -31,7 +31,7 @@ after loading, the Challenges window after New Game) can be switched off: see
 - [Graphics](#graphics): [widescreen](#widescreen),
   [frame interpolation](#frame-interpolation), [shaders](#shaders),
   [HD font](#hd-font), [accessibility](#accessibility)
-- [Sound](#sound)
+- [Sound](#sound): [music shuffle](#music-shuffle)
 - [Gameplay options](#gameplay-options): [speed](#speed),
   [enemy info](#enemy-info), [difficulty](#difficulty),
   [party options](#party-options), [other options](#other-options)
@@ -50,6 +50,7 @@ after loading, the Challenges window after New Game) can be switched off: see
 - [Cheats](#cheats)
 - [Treasure radar](#treasure-radar)
 - [Music packs](#music-packs)
+- [Replacement sounds](#replacement-sounds)
 - [Texture packs](#texture-packs)
 - [Photo mode](#photo-mode)
 - [Screenshots](#screenshots)
@@ -210,7 +211,7 @@ list. The line at the bottom names the buttons of your controller.
 | Tab | What is in it |
 | --- | --- |
 | Graphics | [Display, picture, texture packs, accessibility](#graphics) |
-| Audio | [Volumes and replacement music](#sound) |
+| Audio | [Volumes, music shuffle, replacement music and sounds](#sound) |
 | Controls | [Keys, buttons, hotkeys, controller options](#changing-the-controls) |
 | Gameplay | [Difficulty, speed, enemy info, fast-forward](#gameplay-options), [quick save](#quick-save-autosave-and-save-slots), [radar](#treasure-radar), pause, [screenshots](#screenshots), on-screen display, language, [Discord](#discord) |
 | Extras | [Achievements, statistics](#achievements-and-statistics), [enemy lexicon](#enemy-lexicon), [boss rush](#boss-rush), [New Game+](#new-game), [randomizer](#randomizer) |
@@ -323,8 +324,32 @@ The last section of the Graphics tab:
 
 The Audio tab has the master volume and one volume each for music, sound
 effects, voices and movies. The sound can be muted while the window is in the
-background and during fast-forward. For your own music see
-[Music packs](#music-packs).
+background and during fast-forward. For your own files see
+[Music packs](#music-packs) and [Replacement sounds](#replacement-sounds).
+
+### Music shuffle
+
+F1, Audio, Shuffle music (off by default): the areas, the normal battles and the
+boss battles play another song of the game than their own. Areas get the songs of
+other areas or one of two songs from cut scenes, normal battles and bosses those
+of other battles or a character's theme. No song is used twice.
+
+- A place keeps its song, also after a restart of the game, until you press
+  Shuffle again. Then every place gets another song.
+- A song belongs to the original one: areas that share a song in the game share
+  the new one too, and a boss brings his song along, also in the boss rush and
+  where the randomizer has moved him.
+- Cut scenes, the title screen, the chapter titles, results, the escape in
+  chapter 2, saving, game over, the staff roll and the Sky Room's music list keep
+  the original music. So does the menu of the dispatches.
+- You can switch it on and off at any time: the song that plays fades out and the
+  other one starts.
+- With a [music pack](#music-packs) you hear your file for the song that was
+  drawn.
+
+It only changes what you hear. It is not part of the randomizer, of a save or of
+a code. The number behind "Drawing" is `music_shuffle_seed` in `settings.ini`:
+with the same number another PC draws the same songs.
 
 ## Gameplay options
 
@@ -1126,6 +1151,41 @@ loop = off               ; play once
 volume = 80              ; percent
 ```
 
+## Replacement sounds
+
+Your own files can play instead of the game's sound effects: shots, hits, steps,
+doors, menu sounds. The port comes with none.
+
+1. **Find the number of a sound**: play until you have heard it, then open F1,
+   Audio. The list "Last sounds" at the end of the page shows the numbers of the
+   last twelve different sounds, the newest first. Play lets you hear one again.
+   A hit or an attack can be several sounds at once, each with its own number.
+2. **Name your file by the number** and put it into the folder `sounds` next to
+   `MMXCM_PC.exe`: `180.wav`, or with a note behind it, `180 menu cursor.wav`.
+   WAV, Ogg Vorbis, FLAC and MP3 work. The numbers go from 2 to 516.
+3. **Press Rescan** if the game is running. The status line says how many sounds
+   are replaced, and the list names the file in use.
+
+What to expect:
+
+- Your sound starts and stops with the game's, at its volume and position. The
+  volume of the sound effects applies too.
+- Sounds that the list calls "repeats" go on until the game stops them. Your file
+  repeats from start to end for as long.
+- A file that is longer than the game's sound plays to its end, unless the game
+  stops it: a new sound in the same place, for instance the next step, or a
+  change of the area.
+- Your file always plays at its own pitch, also where the game plays the same
+  sound higher or lower.
+- Stereo files are mixed to mono, as the game places each sound itself.
+- A file can be up to 30 seconds and 32 MB long; all files together up to about
+  17 minutes. `mmxcm.log` names every file that is not used, with the reason.
+- The spoken lines cannot be replaced, and the port does not export the game's
+  sounds.
+
+Switch "Replacement sounds" off to hear the game's own again. `sound_folder` in
+`settings.ini` names another folder.
+
 ## Texture packs
 
 HD texture packs made for Dolphin work as they are. The port comes with none.
@@ -1205,7 +1265,7 @@ Everything is next to `MMXCM_PC.exe`:
 | `save\quick` | Quick save, autosave and the ten save slots |
 | `save\randomizer` | The spoiler logs |
 | `screenshots` | Screenshots and photo mode pictures |
-| `music`, `textures` | Your music and texture packs |
+| `music`, `sounds`, `textures` | Your music, sound effects and texture packs |
 | `mmxcm.log` | The log of the last start; `mmxcm.previous.log` is the one before |
 
 The other files in `save` hold the achievements, the lexicon, the boss rush

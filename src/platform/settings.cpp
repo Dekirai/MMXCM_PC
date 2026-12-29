@@ -477,6 +477,28 @@ const Entry kEntries[] = {
          return true;
      },
      [](const HostConfig& c) { return c.musicFolder; }},
+    {{"sound_pack", "1",
+      "Replacement sounds: a sound effect whose file is in sound_folder (named by the sound's number, for example "
+      "180.wav; the settings menu's Audio tab shows the numbers of the last sounds) plays instead of the game's own.",
+      Apply::Live, true},
+     BOOL_KEY(soundPack)},
+    {{"sound_folder", "", "Folder of the replacement sounds (empty: the folder sounds next to MMXCM_PC.exe).",
+      Apply::Live, true},
+     [](HostConfig& c, const std::string& v) {
+         c.soundFolder = v;
+         return true;
+     },
+     [](const HostConfig& c) { return c.soundFolder; }},
+    {{"music_shuffle", "0",
+      "Shuffle music: the areas, the normal battles and the boss battles play another song of the game. Cut scenes, "
+      "the title screen, results and the Sky Room's music list keep theirs.",
+      Apply::Live, true},
+     BOOL_KEY(musicShuffle)},
+    {{"music_shuffle_seed", "0",
+      "The number the songs of music_shuffle are drawn with (1 to 999999): the same number gives the same songs. 0: "
+      "one is drawn when music_shuffle is switched on.",
+      Apply::Live, true},
+     RANGE_KEY(musicShuffleSeed, 0, 999999)},
     // ---- controls: the defaults are the original fixed mapping
     KEYS(kStickUp, "Up,W", "Keyboard, control stick up (up to 3 keys, comma-separated; US layout key names)."),
     KEYS(kStickDown, "Down,S", "Keyboard, control stick down."),

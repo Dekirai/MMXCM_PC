@@ -321,6 +321,8 @@ double milliseconds_since(std::chrono::steady_clock::time_point t) {
 // cannot be played.
 std::unique_ptr<Source> open_source(const File& f, int song) {
     const auto started = std::chrono::steady_clock::now();
+    // (the last line of the log if a decoder crashes)
+    log_info("music pack: song %03d opens %s", song, utf8(f.audio.filename()).c_str());
     auto src = std::make_unique<Source>();
     // (one read of the whole file)
     std::ifstream in(f.audio, std::ios::binary | std::ios::ate);

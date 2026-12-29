@@ -17,10 +17,12 @@
 #include "platform/input.h"
 #include "platform/menu_ui.h"
 #include "platform/music_pack.h"
+#include "platform/music_shuffle.h"
 #include "platform/overlay.h"
 #include "platform/photo_mode.h"
 #include "platform/quicksave.h"
 #include "platform/settings.h"
+#include "platform/sound_pack.h"
 #include "platform/texture_pack.h"
 
 #include <SDL3/SDL.h>
@@ -285,6 +287,43 @@ void path_row(const char* label, const std::filesystem::path& path, bool folder,
 
 // ---- Audio
 
+namespace {
+// The numbers of the sound effects heard last, for the names of replacement files.
+void draw_last_sounds() {
+    ImGui::Spacing();
+    ImGui::TextUnformatted("Last sounds");
+    tip("The sound effects the game played last, the newest first, with the numbers for your files. Play them in the "
+        "game, then open this menu.");
+    const std::vector<sound_pack::Heard> sounds = sound_pack::last_sounds();
+    if (sounds.empty()) {
+        note("No sound effect has played yet.");
+        return;
+    }
+    if (!ImGui::BeginTable("lastsounds", 4, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) return;
+    ImGui::TableSetupColumn("Number", ImGuiTableColumnFlags_WidthFixed, 70.0f * menu_ui::dpi);
+    ImGui::TableSetupColumn("Length", ImGuiTableColumnFlags_WidthFixed, 90.0f * menu_ui::dpi);
+    ImGui::TableSetupColumn("##play", ImGuiTableColumnFlags_WidthFixed, 60.0f * menu_ui::dpi);
+    ImGui::TableSetupColumn("File in use", ImGuiTableColumnFlags_WidthStretch);
+    ImGui::TableHeadersRow();
+    for (const sound_pack::Heard& s : sounds) {
+        ImGui::PushID(s.number);
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        ImGui::Text("%d", s.number);
+        ImGui::TableSetColumnIndex(1);
+        if (s.loops) ImGui::TextUnformatted("repeats");
+        else ImGui::Text("%.2f s", s.seconds);
+        ImGui::TableSetColumnIndex(2);
+        if (ImGui::SmallButton("Play")) sound_pack::play_again(s.number);
+        ImGui::TableSetColumnIndex(3);
+        if (s.file.empty()) ImGui::TextDisabled("none");
+        else ImGui::TextWrapped("%s", s.file.c_str());
+        ImGui::PopID();
+    }
+    ImGui::EndTable();
+}
+}  // namespace
+
 void draw_audio() {
     HostConfig& c = host_config();
     ImGui::SeparatorText("Sound");
@@ -321,6 +360,33 @@ void draw_audio() {
     ImGui::Spacing();
     note("Fast-forward at 2x to 4x and the battle speed play the sound faster and higher; unlimited fast-forward "
          "skips parts of it. The sound pauses with the game.");
+
+    ImGui::SeparatorText("Music shuffle");
+    if (begin_options("musicshuffle")) {
+        const char* shuffleTip = "Every area, the normal battles and the boss battles play another song of the game: "
+                                 "areas the songs of other areas, battles those of other battles. A place keeps its "
+                                 "song until you shuffle again. Cut scenes, the title screen, results and the Sky "
+                                 "Room's music list keep the original music.";
+        row("Shuffle music", shuffleTip);
+        if (ImGui::Checkbox("##musicshuffle", &c.musicShuffle)) {
+            settings::changed("music_shuffle");
+            music_shuffle::init();
+        }
+        tip(shuffleTip);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!c.musicShuffle);
+        if (ImGui::SmallButton("Shuffle again")) music_shuffle::shuffle_again();
+        ImGui::EndDisabled();
+        tip("Draws the songs again: every place gets another one than now.");
+        if (c.musicShuffle) {
+            row("Status", nullptr);
+            const std::string playing = music_shuffle::now_playing();
+            ImGui::TextWrapped("Drawing %d. %s", c.musicShuffleSeed,
+                               playing.empty() ? "The song that plays now is the original one."
+                                               : ("Now playing: " + playing + ".").c_str());
+        }
+        ImGui::EndTable();
+    }
 
     ImGui::SeparatorText("Replacement music");
     if (begin_options("musicpack")) {
@@ -366,12 +432,45 @@ void draw_audio() {
         ImGui::EndTable();
     }
     note("A replacement starts, fades and stops where the game's song does; the game plays as with its own music.");
+
+    ImGui::SeparatorText("Replacement sounds");
+    if (begin_options("soundpack")) {
+        const char* packTip = "Your own files play instead of the game's sound effects: put them into the folder below, "
+                              "named by the number of the sound (180.wav); Ogg Vorbis, FLAC, WAV or MP3, up to 30 "
+                              "seconds. The list of the last sounds shows the numbers. Voices are not replaced.";
+        row("Replacement sounds", packTip);
+        if (ImGui::Checkbox("##soundpack", &c.soundPack)) {
+            settings::changed("sound_pack");
+            sound_pack::rescan();
+        }
+        tip(packTip);
+        const char* folderTip = "The folder of the replacement sounds (sound_folder in settings.ini; empty: the folder "
+                                "sounds next to MMXCM_PC.exe).";
+        row("Folder", folderTip);
+        ImGui::PushID("soundfolder");
+        if (ImGui::SmallButton("Open")) {
+            open_folder(sound_pack::folder());
+            sound_pack::rescan();  // (a folder it created changes the status)
+        }
+        tip("Opens the folder (and creates it if it is not there yet).");
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Rescan")) sound_pack::rescan();
+        tip("Reads the folder again after you added, changed or renamed files.");
+        ImGui::PopID();
+        text_beside(utf8(sound_pack::folder()).c_str());
+        row("Status", nullptr);
+        ImGui::TextWrapped("%s", sound_pack::status().c_str());
+        ImGui::EndTable();
+    }
+    draw_last_sounds();
 }
 
 void reset_audio() {
     reset_keys({"volume", "music_volume", "sfx_volume", "voice_volume", "movie_volume", "mute_in_background",
-                "mute_fast_forward", "music_pack", "music_folder"});
+                "mute_fast_forward", "music_shuffle", "music_shuffle_seed", "music_pack", "music_folder", "sound_pack",
+                "sound_folder"});
     music_pack::rescan();
+    sound_pack::rescan();
 }
 
 // ---- Graphics: texture packs (the rest of the tab is in settings_menu.cpp)

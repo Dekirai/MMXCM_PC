@@ -896,7 +896,10 @@ void mc_end(task_st* t) {
         if ( v5 == -1 )
           Stream_Stop_All();
         else
+        {
+          music_start_again();  // port: music shuffle
           Stream_Start(v5);
+        }
       }
       ++t->at<u8>(24);
     }

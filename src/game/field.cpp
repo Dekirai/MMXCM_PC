@@ -505,6 +505,7 @@ void time_count(task_st* t) {
         }
         switch (mode) {
         case 0:
+            music_start_original();  // port: music shuffle
             Stream_Start(31);
             ++mode;
             break;

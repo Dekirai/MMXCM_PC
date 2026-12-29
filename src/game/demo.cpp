@@ -3326,6 +3326,7 @@ void demo(task_st* t) {
         }
         else
         {
+          music_start_original();  // port: music shuffle (scenes keep their songs)
           Stream_Start(G<s16>(0x805ABD00));
         }
       }

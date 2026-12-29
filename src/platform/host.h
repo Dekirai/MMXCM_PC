@@ -104,6 +104,10 @@ struct HostConfig {
     int movieVolume = 100;
     bool musicPack = true;       // replacement music from musicFolder (music_pack.h; not in automated runs)
     std::string musicFolder;     // empty: "music" beside the exe
+    bool soundPack = true;       // replacement sound effects from soundFolder (sound_pack.h; not in automated runs)
+    std::string soundFolder;     // empty: "sounds" beside the exe
+    bool musicShuffle = false;   // areas and battles play another song of the game (music_shuffle.h) ...
+    int musicShuffleSeed = 0;    // ... as this number draws them (1..999999; 0: none drawn yet)
     bool muteInBackground = false;   // no sound while the window does not have the focus
     bool muteFastForward = false;    // no sound while fast-forwarding
     int ffMode = 0;              // the fast-forward key: 0 hold, 1 toggle
@@ -328,6 +332,16 @@ struct HostConfig {
     // runs open them at once); --test-music-rescan F: the folder is read again at frame F (Rescan)
     bool musicThread = false;
     int testMusicRescanFrame = -1;
+    // --sound-pack DIR: replacement sounds in an automated run as well; --test-sound-pack
+    // F:off|on|rescan|again[,...]: at frame F the option off or on, the folder read again, the last
+    // sound played again; --log-sounds: the number of every sound effect that starts in the log
+    bool soundPackTest = false;
+    std::vector<std::pair<int, std::string>> testSoundPack;
+    bool logSounds = false;
+    // --list-music-shuffle SEED: prints every place that starts a song with the song drawn for it and
+    // quits; --test-music-shuffle F:SEED[,...]: music_shuffle on with that seed at frame F (0: off)
+    int listMusicShuffle = 0;
+    std::vector<std::pair<int, int>> testMusicShuffle;
     // Quick save test switches (quicksave.cpp)
     std::vector<std::string> testQuickSave;  // --test-quicksave F[,F...]: the quick save key after frame F
     std::vector<std::string> testQuickLoad;  // --test-quickload F[:auto][,...]: a confirmed quick load after F

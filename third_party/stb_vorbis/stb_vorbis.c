@@ -947,8 +947,12 @@ static void *make_block_array(void *mem, int count, int size)
    return p;
 }
 
+// MMXCM_PC: no more than this for the headers of one file (a damaged one asks for any size)
+#define SETUP_LIMIT  (64 << 20)
+
 static void *setup_malloc(vorb *f, int sz)
 {
+   if (sz < 0 || sz > SETUP_LIMIT - (int) f->setup_memory_required) return NULL; // MMXCM_PC
    sz = (sz+7) & ~7; // round up to nearest 8 for alignment of future allocs.
    f->setup_memory_required += sz;
    if (f->alloc.alloc_buffer) {
@@ -968,6 +972,7 @@ static void setup_free(vorb *f, void *p)
 
 static void *setup_temp_malloc(vorb *f, int sz)
 {
+   if (sz < 0 || sz > SETUP_LIMIT) return NULL; // MMXCM_PC
    sz = (sz+7) & ~7; // round up to nearest 8 for alignment of future allocs.
    if (f->alloc.alloc_buffer) {
       if (f->temp_offset - sz < f->setup_offset) return NULL;
@@ -3657,12 +3662,17 @@ static int start_decoder(vorb *f)
    }
    f->vendor[len] = (char)'\0';
    //user comments
-   f->comment_list_length = get32_packet(f);
+   // MMXCM_PC: the list is empty until it is allocated and cleared, because vorbis_deinit frees its entries
+   f->comment_list_length = 0;
    f->comment_list = NULL;
-   if (f->comment_list_length > 0)
+   len = get32_packet(f);
+   if (len > 0)
    {
-      f->comment_list = (char**) setup_malloc(f, sizeof(char*) * (f->comment_list_length));
+      if (len > SETUP_LIMIT / (int) sizeof(char*))  return error(f, VORBIS_outofmem);
+      f->comment_list = (char**) setup_malloc(f, sizeof(char*) * len);
       if (f->comment_list == NULL)                  return error(f, VORBIS_outofmem);
+      memset(f->comment_list, 0, sizeof(char*) * len);
+      f->comment_list_length = len;
    }
 
    for(i=0; i < f->comment_list_length; ++i) {
@@ -3735,6 +3745,8 @@ static int start_decoder(vorb *f)
       c->sparse = ordered ? 0 : get_bits(f,1);
 
       if (c->dimensions == 0 && c->entries != 0)    return error(f, VORBIS_invalid_setup);
+      // MMXCM_PC: the sizes of the tables below must not overflow
+      if (c->entries != 0 && c->dimensions > SETUP_LIMIT / (int) sizeof(codetype) / c->entries) return error(f, VORBIS_outofmem);
 
       if (c->sparse)
          lengths = (uint8 *) setup_temp_malloc(f, c->entries);

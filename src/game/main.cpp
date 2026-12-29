@@ -3,6 +3,7 @@
 #include "game/game.h"
 #include "platform/cheats.h"
 #include "platform/host.h"
+#include "platform/music_shuffle.h"
 #include "platform/perf.h"
 
 #include "game/mdlware.h"
@@ -237,6 +238,7 @@ int game_main() {
             if (g_discError <= 1) {
                 game_rand();
                 task_loop();
+                music_shuffle::change_song();  // port: the song that plays follows the options
                 fade_proc();
                 flash_proc();
                 gbaradar();

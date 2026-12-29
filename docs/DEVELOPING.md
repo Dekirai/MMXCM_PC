@@ -150,6 +150,7 @@ an automated one.
 | `--extract-to DIR` | target folder for `--extract-disc` instead of `GameData` |
 | `--fullscreen`, `--scale N`, `--language N` | as in `settings.ini` |
 | `--list-music [FILE]` | print the song ids for music packs with their names and where they play, or write them to FILE, and quit |
+| `--list-music-shuffle SEED` | print every place that starts a song (areas, random and event battles, title, menus, scenes) with its own song and the one the music shuffle draws for it with SEED, check the rules of 20000 drawings, and quit (exit code 1 when one is broken) |
 | `--dvd-timing` | as `dvd_timing` in `settings.ini` |
 
 ### Scripted runs and recordings
@@ -236,6 +237,10 @@ an automated one.
 | `--music-volume N`, `--sfx-volume N`, `--voice-volume N`, `--movie-volume N` | test switches: the volume of that part of the sound for this run, also in automated runs |
 | `--music-pack DIR` | test switch: replacement music from DIR, also in automated runs (which otherwise never load one; the log gives the time each file took to open and, in automated runs, each loop jump) |
 | `--music-thread`, `--test-music-rescan F` | test switches: music pack files open on their loader thread as in a played game; the music folder is read again at frame F (Rescan) |
+| `--sound-pack DIR` | test switch: replacement sound effects from DIR, also in automated runs (which otherwise never load any; they read the folder at once, or on the loader thread with `--music-thread`) |
+| `--test-sound-pack F:WHAT[,...]` | test switch: at frame F the option `off` or `on`, the folder read again (`rescan`), or the last sound played again (`again`, as the menu's Play) |
+| `--log-sounds` | test switch: `mmxcm.log` names every sound effect that starts with its number, frame, length and the file that replaces it |
+| `--music-shuffle SEED`, `--test-music-shuffle F:SEED[,...]` | test switches: music shuffle with that seed, also in automated runs (the log names each song that plays from another song's files); on with SEED, or off with 0, after frame F |
 
 ### Controllers and button images
 
