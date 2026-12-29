@@ -633,7 +633,9 @@ options as "NG+ enemies"):
 - **Original**: as in a first game.
 - **By cycle**: stronger with every New Game+. The weakest enemies are raised to
   level 40 in cycle 2, then to 55, 70, 85 and, from cycle 6 on, 99. If you did
-  not carry the levels over, they are raised less.
+  not carry the levels over, they are raised less. If your party is far above
+  these levels, the enemies follow it at a distance: they are raised at least to
+  25 levels below your party, bosses to 10 below it.
 - **By party level**: regular enemies stay a little below your party's level,
   bosses a good deal above it.
 
@@ -641,21 +643,23 @@ No enemy is ever weaker than in the original. Stronger ones give more EXP and
 zenny, and the [Difficulty](#difficulty) options count on top.
 
 Which one suits you: **By cycle** is made for a party that starts low or climbs
-from cycle to cycle. If you brought levels more than about 20 above the cycle's
-number, choose **By party level**. Otherwise the early chapters are easy, and
-levels come slowly, because every level from 50 on needs 65,535 EXP. Random
-battles for one level in cycle 2, for a chosen Solo fighter at level 85 (level
-limit 150, EXP 100 %; at 400 % a quarter of it):
+from cycle to cycle. If you brought levels more than 25 above the cycle's number,
+the enemies grow with you there, too, but the fights stay easier and levels come
+more slowly than with **By party level**: every level from 50 on needs 65,535
+EXP. Random battles for one level in cycle 2, for a chosen Solo fighter at level
+85 (level limit 150, EXP 100 %; at 400 % a quarter of it):
 
 | | Chapter 1 | Chapter 5 | Chapter 10 |
 | --- | --- | --- | --- |
 | Original | 4600 | 110 | 28 |
-| By cycle | 135 | 50 | 27 |
+| By cycle | 57 | 27 | 22 |
 | By party level | 32 | 17 | 12 |
 
 In a full party of seven everybody gets a share: with the raised enemies each of
 them needs up to twice as many. With the level limit at 150, one fighter alone
-meets enemies that are raised only half as far.
+meets enemies that are raised only half as far. At 99 there is no such relief: a
+strong fighter alone has a hard time there, above all against early bosses such as
+Spider.
 
 **Level limit**: 99 as in the original, or 150 (F1, Extras, New Game+, or More
 options). It counts in a New Game+ only; a first game always ends at 99. The

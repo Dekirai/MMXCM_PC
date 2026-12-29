@@ -1007,7 +1007,8 @@ const Entry kEntries[] = {
     {{"ngplus_enemies", "off",
       "New Game+: how strong the enemies are: off (the original ones), cycle (every New Game+ makes them "
       "stronger: from level 40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on, with ngplus_level_limit=150 "
-      "115, 130 and 150 in cycles 7 to 9) or level (they keep up with the level of the party that fights). "
+      "115, 130 and 150 in cycles 7 to 9; at least 25 levels below the party that fights, bosses 10) or level "
+      "(they keep up with the level of that party). "
       "Stronger enemies give more EXP and zenny. Only a running New Game+ "
       "game has it, from the next battle on; a first game, a cleared one and the boss rush keep the original "
       "enemies. Asked for in the window that opens before a New Game+ starts, and on the field menu's Extras page "
