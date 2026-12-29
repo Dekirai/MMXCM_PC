@@ -44,7 +44,11 @@ void mix(int song, u32 instance, const AxTap& left, const AxTap& right, float ga
 // No replaced song plays: the file in use closes.
 void idle();
 
-// --list-music: prints the song ids with their stream names and where the game plays them.
-int list_command();
+// The song ids with their stream names and where the game plays them, as a text file (settings menu: kListFile in
+// the folder; the folder scan reads a .txt only beside a music file of the same name). False: not written.
+inline constexpr const char* kListFile = "music_list.txt";
+bool write_list(const std::filesystem::path& file);
+// --list-music [FILE]: prints that list, or writes it to FILE.
+int list_command(const std::string& file);
 
 }  // namespace music_pack

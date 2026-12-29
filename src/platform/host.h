@@ -314,9 +314,11 @@ struct HostConfig {
     // Test switches for the speed and sound options: --battle-speed X, --text-speed NAME,
     // --music-volume / --sfx-volume / --voice-volume / --movie-volume N and --music-pack DIR set
     // the option of that name in an automated run; --dump-movie-audio FILE writes the movies' sound
-    // as the output mixes it (with the movie volume); --list-music prints the song ids and quits.
+    // as the output mixes it (with the movie volume); --list-music [FILE] prints the song ids, or
+    // writes them to FILE, and quits.
     std::string dumpMovieAudio;
     bool listMusic = false;
+    std::string listMusicFile;
     bool musicPackTest = false;  // --music-pack: replacement music in an automated run as well
     // --null-audio: a hidden run gets a sound output after all, SDL's silent "dummy" device that
     // takes the sound at the real rate; the log then shows the output's speed and its gaps of

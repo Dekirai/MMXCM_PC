@@ -494,12 +494,9 @@ void idle() {
     close_player();
 }
 
-int list_command() {
+std::string list_text() {
     const std::vector<Song> songs = table_songs();
-    if (songs.empty()) {
-        std::fprintf(stderr, "--list-music: the BGM table was not found in main.dol\n");
-        return 1;
-    }
+    if (songs.empty()) return "";
     // where each song plays: field areas grouped by stage, event battles, fixed uses
     std::map<int, std::vector<std::string>> where;
     // (the stage of an area is the one its banner names: "Stage - Area"; areas of stage 0 belong to
@@ -552,17 +549,53 @@ int list_command() {
     }
     for (const Note& n : kNotes) where[n.song].push_back(n.where);
 
-    std::printf("Song ids of the music (music packs: a file <id>.ogg, .flac, .wav or .mp3, or <name>.ogg ..., in the "
-                "folder music next to MMXCM_PC.exe)\n\n");
-    std::printf("id   name              plays\n");
+    std::string out = "Song ids of the music (music packs: a file <id>.ogg, .flac, .wav or .mp3, or <name>.ogg ..., in the "
+                      "folder music next to MMXCM_PC.exe)\n\n"
+                      "id   name              plays\n";
     for (const Song& s : songs) {
         std::string text;
         for (const std::string& w : where[s.id]) text += (text.empty() ? "" : "; ") + w;
         if (text.empty()) text = "cut scenes and events (the game's scripts start it)";
-        std::printf("%03d  %-16s  %s\n", s.id, s.name.c_str(), text.c_str());
+        char head[64];
+        std::snprintf(head, sizeof(head), "%03d  %-16s  ", s.id, s.name.c_str());
+        out += head + text + "\n";
+    }
+    return out;
+}
+
+bool write_list(const std::filesystem::path& file) {
+    const std::string text = list_text();
+    std::error_code ec;
+    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
+    std::ofstream out;
+    if (!text.empty()) out.open(file);  // (text mode: the line ends of the system)
+    out << text;
+    out.close();
+    if (!out) {
+        log_warn("music list: cannot write %s", utf8(file).c_str());
+        return false;
+    }
+    log_info("music list: written to %s", utf8(file).c_str());
+    return true;
+}
+
+int list_command(const std::string& file) {
+    const std::string text = list_text();
+    if (text.empty()) {
+        std::fprintf(stderr, "--list-music: the BGM table was not found in main.dol\n");
+        return 1;
+    }
+    if (!file.empty()) {
+        const std::filesystem::path path(std::u8string(file.begin(), file.end()));
+        if (!write_list(path)) {
+            std::fprintf(stderr, "--list-music: cannot write %s\n", file.c_str());
+            return 1;
+        }
+        std::printf("Song list written to %s\n", file.c_str());
+    } else {
+        std::fwrite(text.data(), 1, text.size(), stdout);
     }
     std::fflush(stdout);
-    log_info("--list-music: %zu songs", songs.size());
     return 0;
 }
 

@@ -326,8 +326,8 @@ void draw_audio() {
     if (begin_options("musicpack")) {
         const char* packTip = "Your own music files play instead of the game's songs: put them into the folder below, "
                               "named by the song id (013.ogg) or the song's name (zako_battle.ogg); Ogg Vorbis, FLAC, "
-                              "WAV or MP3. A song without a file plays as in the game. MMXCM_PC.exe --list-music "
-                              "prints the song ids and where they play; the manual explains the loop files.";
+                              "WAV or MP3. A song without a file plays as in the game. The song list below has the "
+                              "song ids and where they play; the manual explains the loop files.";
         row("Replacement music", packTip);
         if (ImGui::Checkbox("##musicpack", &c.musicPack)) {
             settings::changed("music_pack");
@@ -351,6 +351,18 @@ void draw_audio() {
         text_beside(utf8(music_pack::folder()).c_str());
         row("Status", nullptr);
         ImGui::TextWrapped("%s", music_pack::status().c_str());
+        const char* listTip = "Writes a text file with every song of the game into the folder above: its number, its "
+                              "name and where it plays. MMXCM_PC.exe --list-music shows the same list in a command prompt.";
+        row("Song list", listTip);
+        static std::string said = music_pack::kListFile;
+        if (ImGui::SmallButton("Write")) {
+            const std::filesystem::path file = music_pack::folder() / music_pack::kListFile;
+            said = music_pack::write_list(file) ? std::string(music_pack::kListFile) + " written"
+                                                : "Could not write " + utf8(file);
+            music_pack::rescan();  // (a folder it created changes the status)
+        }
+        tip(listTip);
+        text_beside(said.c_str(), "music_list.txt written");
         ImGui::EndTable();
     }
     note("A replacement starts, fades and stops where the game's song does; the game plays as with its own music.");

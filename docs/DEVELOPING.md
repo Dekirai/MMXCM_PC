@@ -149,7 +149,7 @@ an automated one.
 | `--extract-disc IMAGE` | extract a GameCube disc image (`.iso`, `.gcm`, `.rvz`, `.wia`, `.gcz`, `.ciso`, NKit) into `GameData` next to the executable, save `path=` in `settings.ini` and quit (exit code 0, or 1 with the error in the log) |
 | `--extract-to DIR` | target folder for `--extract-disc` instead of `GameData` |
 | `--fullscreen`, `--scale N`, `--language N` | as in `settings.ini` |
-| `--list-music` | print the song ids for music packs with their names and where they play, and quit |
+| `--list-music [FILE]` | print the song ids for music packs with their names and where they play, or write them to FILE, and quit |
 | `--dvd-timing` | as `dvd_timing` in `settings.ini` |
 
 ### Scripted runs and recordings
