@@ -616,6 +616,9 @@ void test_picture() {
         const SDL_Scancode sc = SDL_GetScancodeFromName(arg.c_str());
         if (sc == SDL_SCANCODE_UNKNOWN) log_warn("--test-photo: unknown key %s", arg.c_str());
         else press_key(sc);
+    } else if (cmd == "where") {
+        log_info("--test-photo: camera at %.1f %.1f %.1f after %llu ms", g_pos[0], g_pos[1], g_pos[2],
+                 static_cast<unsigned long long>(SDL_GetTicks()));
     } else if (cmd == "wait") {
         s >> g_scriptWait;
     } else if (cmd == "exit") {

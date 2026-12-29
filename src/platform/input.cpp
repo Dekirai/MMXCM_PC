@@ -131,12 +131,15 @@ struct TestPad {
 std::vector<TestPad> g_testPads;
 std::vector<TestPadEvent> g_testScript;
 // What the script does besides: a key of the keyboard held (key:NAME), every controller unplugged, the window
-// not in front.
+// not in front, the mouse (mouse:X,Y the pointer there, click:X,Y with its left button held, wheel:N turned by N),
+// a text typed (text:ABC).
 struct TestEvent {
-    enum What { kKey, kUnplug, kUnfocus } what;
+    enum What { kKey, kUnplug, kUnfocus, kMouse, kClick, kWheel, kText } what;
     u32 frame, duration;
     SDL_Scancode key;
     bool on;
+    float x = 0.0f, y = 0.0f;  // the mouse: window pixels (kWheel: y)
+    std::string text;
 };
 std::vector<TestEvent> g_testEvents;
 
@@ -837,7 +840,20 @@ void load_test_script(const std::string& path) {
         std::string part;
         while (std::getline(parts, part, '+')) {
             if (part.rfind("key:", 0) == 0) {
+                std::replace(part.begin(), part.end(), '_', ' ');  // (Left_Ctrl)
                 g_testEvents.push_back({TestEvent::kKey, e.frame, e.duration, SDL_GetScancodeFromName(part.c_str() + 4), false});
+                continue;
+            }
+            if (float x = 0.0f, y = 0.0f; std::sscanf(part.c_str(), "mouse:%f,%f", &x, &y) == 2 ||
+                                          std::sscanf(part.c_str(), "click:%f,%f", &x, &y) == 2 ||
+                                          std::sscanf(part.c_str(), "wheel:%f", &y) == 1) {
+                g_testEvents.push_back({part[0] == 'm' ? TestEvent::kMouse : part[0] == 'c' ? TestEvent::kClick : TestEvent::kWheel,
+                                        e.frame, e.duration, SDL_SCANCODE_UNKNOWN, false, x, y, {}});
+                continue;
+            }
+            if (part.rfind("text:", 0) == 0) {
+                g_testEvents.push_back({TestEvent::kText, e.frame, e.duration, SDL_SCANCODE_UNKNOWN, false, 0.0f, 0.0f,
+                                        part.substr(5)});
                 continue;
             }
             if (part == "unplug" || part == "unfocus") {
@@ -932,7 +948,7 @@ void attach_test_pad(Family family, u32 delay) {
     g_testPads.push_back(pad);
 }
 
-// A key, unplug or unfocus line of the script begins or ends.
+// A line of the script that is no controller input begins or ends.
 void test_event(const TestEvent& e, u32 frame) {
     SDL_Event ev{};
     switch (e.what) {
@@ -942,6 +958,8 @@ void test_event(const TestEvent& e, u32 frame) {
         ev.key.scancode = e.key;
         ev.key.key = SDL_GetKeyFromScancode(e.key, SDL_KMOD_NONE, false);
         ev.key.down = e.on;
+        if (e.on && e.key == SDL_SCANCODE_LCTRL) ev.key.mod = SDL_KMOD_LCTRL;    // (the settings menu reads them)
+        if (e.on && e.key == SDL_SCANCODE_LSHIFT) ev.key.mod = SDL_KMOD_LSHIFT;
         SDL_PushEvent(&ev);
         log_info("test: frame %u: key %s %s", frame, SDL_GetScancodeName(e.key), e.on ? "down" : "up");
         break;
@@ -965,6 +983,40 @@ void test_event(const TestEvent& e, u32 frame) {
         ev.window.windowID = SDL_GetWindowID(host_window());
         SDL_PushEvent(&ev);
         log_info("test: frame %u: the window %s", frame, e.on ? "lost the focus" : "has the focus again");
+        break;
+    case TestEvent::kMouse:
+    case TestEvent::kClick:
+        if (e.on) {
+            ev.type = SDL_EVENT_MOUSE_MOTION;
+            ev.motion.windowID = SDL_GetWindowID(host_window());
+            ev.motion.x = e.x;
+            ev.motion.y = e.y;
+            SDL_PushEvent(&ev);
+        }
+        if (e.what == TestEvent::kMouse) break;
+        ev = {};
+        ev.type = e.on ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        ev.button.windowID = SDL_GetWindowID(host_window());
+        ev.button.button = SDL_BUTTON_LEFT;
+        ev.button.down = e.on;
+        ev.button.clicks = 1;
+        ev.button.x = e.x;
+        ev.button.y = e.y;
+        SDL_PushEvent(&ev);
+        break;
+    case TestEvent::kWheel:
+        if (!e.on) break;
+        ev.type = SDL_EVENT_MOUSE_WHEEL;
+        ev.wheel.windowID = SDL_GetWindowID(host_window());
+        ev.wheel.y = e.y;
+        SDL_PushEvent(&ev);
+        break;
+    case TestEvent::kText:
+        if (!e.on) break;
+        ev.type = SDL_EVENT_TEXT_INPUT;
+        ev.text.windowID = SDL_GetWindowID(host_window());
+        ev.text.text = e.text.c_str();  // (g_testEvents keeps it)
+        SDL_PushEvent(&ev);
         break;
     }
 }
