@@ -34,7 +34,7 @@ constexpr u32 kStatusBlocks = 0x804A2CA8u;  // 212 bytes a character, +0 the lev
 constexpr u32 kBlockSize = 212;
 
 constexpr s32 kStatMax = 999;           // b_get_power & co. cap the stat itself there
-constexpr u32 kLimit99Sum = 0xAFE53288u;  // --test-ngplus-enemies: every value at the limit of 99
+constexpr u32 kLimit99Sum = 0xAFE53288u;  // --test-ngplus-enemies: every value at the limit of 99, without the floor
 constexpr s32 kLifeMax = 999999;        // as the difficulty (btl_difficulty_manual.cpp)
 constexpr s32 kScriptedLife = 500000;   // Great Redips' first form: the battle ends by itself
 constexpr s32 kCountedLife = 10;        // Botos' decoys: 3 points, each hit takes 1
@@ -43,6 +43,8 @@ constexpr int kMeltdown = 119;          // explodes after a few turns: a race ag
 constexpr int kRegularBelowParty = 5, kBossAboveParty = 15;
 constexpr int kStoryLevel = 20;         // by cycle, a party up to this level meets what "by party level" gives
 constexpr int kCycleStep[] = {40, 55, 70, 85, 99, 115, 130, 150};  // cycles 2 to 9, at most the limit
+// ... and no enemy is raised to less than so many levels below the party's, however high that is (the floor)
+constexpr int kRegularFloor = 25, kBossFloor = 10;
 constexpr double kSlowFrom = 40.0;                   // regular enemies: half the pace above this level
 constexpr double kMostLife = 53.4;                   // regular enemies: 1.5 times the life energy's curve
 // With the level limit at 150:
@@ -88,6 +90,30 @@ s32 plus(s32 v, const double (&c)[2], double from, double to) {
     return static_cast<s32>(std::clamp(std::floor(v + add + 0.5), static_cast<double>(v), static_cast<double>(std::max(v, kStatMax))));
 }
 
+int floor_level(bool boss, int party) { return party - (boss ? kBossFloor : kRegularFloor); }
+
+// target_level; without `floor`, "by cycle" is the rule of the first version (the self-test compares both).
+int raised_level(int mode, int level, bool boss, const Game& g, bool floor) {
+    int to = level;
+    // (the original's bosses are 3 levels above X at level 5 and about 15 above a party of the later chapters)
+    const int near_party = boss ? g.party + std::min(g.party / 3, kBossAboveParty) : g.party - kRegularBelowParty;
+    if (mode == kLevel) {
+        to = near_party;
+    } else if (mode == kCycle && g.cycle >= 2) {
+        const double step = kCycleStep[std::min<size_t>(g.cycle - 2, std::size(kCycleStep) - 1)];
+        to = static_cast<int>(std::floor(std::sqrt(level * level + step * step) + 0.5));
+        to = std::max(to, static_cast<int>(step) + (boss ? kBossAboveParty : 0));      // (an early boss stays a boss)
+        int above = std::max(0, g.party - kStoryLevel) / 2;                            // (only a weak party meets this)
+        if (!boss && g.limit > level_limit::kOriginal) above = std::min(above, kCycleAboveNear);
+        to = std::min(to, near_party + above);
+        if (floor) to = std::max(to, floor_level(boss, g.party));                      // (only a strong party meets this)
+    }
+    to = std::max(level, std::min(to, g.limit));
+    // (the groups are made for three: fewer meet them raised by two thirds or by half of the levels)
+    if (g.limit > level_limit::kOriginal && g.fighters < 3) to = level + (to - level) * (g.fighters == 2 ? 4 : 3) / 6;
+    return to;
+}
+
 }  // namespace
 
 const char* mode_name(int mode) {
@@ -122,25 +148,7 @@ Game game() {
     return g;
 }
 
-int target_level(int mode, int level, bool boss, const Game& g) {
-    int to = level;
-    // (the original's bosses are 3 levels above X at level 5 and about 15 above a party of the later chapters)
-    const int near_party = boss ? g.party + std::min(g.party / 3, kBossAboveParty) : g.party - kRegularBelowParty;
-    if (mode == kLevel) {
-        to = near_party;
-    } else if (mode == kCycle && g.cycle >= 2) {
-        const double step = kCycleStep[std::min<size_t>(g.cycle - 2, std::size(kCycleStep) - 1)];
-        to = static_cast<int>(std::floor(std::sqrt(level * level + step * step) + 0.5));
-        to = std::max(to, static_cast<int>(step) + (boss ? kBossAboveParty : 0));      // (an early boss stays a boss)
-        int above = std::max(0, g.party - kStoryLevel) / 2;                            // (only a weak party meets this)
-        if (!boss && g.limit > level_limit::kOriginal) above = std::min(above, kCycleAboveNear);
-        to = std::min(to, near_party + above);
-    }
-    to = std::max(level, std::min(to, g.limit));
-    // (the groups are made for three: fewer meet them raised by two thirds or by half of the levels)
-    if (g.limit > level_limit::kOriginal && g.fighters < 3) to = level + (to - level) * (g.fighters == 2 ? 4 : 3) / 6;
-    return to;
-}
+int target_level(int mode, int level, bool boss, const Game& g) { return raised_level(mode, level, boss, g, true); }
 
 Stats grow(int id, const Stats& own, bool boss, int from, int to, const Game& g) {
     Stats s = own;
@@ -192,7 +200,7 @@ void write_table(const char* path) {
                b.shield < a.shield || b.base < a.base || b.guard < a.guard || b.zenny < a.zenny;
     };
     constexpr int kCycles = 10;  // (one past the last step)
-    u32 sum = 0x811C9DC5u;       // FNV-1a of every value at the limit of 99
+    u32 sum = 0x811C9DC5u;       // FNV-1a of every value at the limit of 99, without the floor of "by cycle"
     for (const int limit : {level_limit::kOriginal, level_limit::kRaised}) {
         std::fprintf(f, "Level limit %d\n", limit);
         for (int id = 0; id < lexicon::enemy_count(); ++id) {
@@ -231,11 +239,15 @@ void write_table(const char* path) {
                     std::snprintf(name, sizeof(name), fighters < 3 ? "p%d f%d" : "party %d", party, fighters);
                     line(name, s);
                 }
+                Stats weaker[kCycles + 1];  // (by cycle: the same with one party level less)
+                std::fill(std::begin(weaker), std::end(weaker), own);
                 for (int party = 1; party <= limit; ++party) {
                     last = own;
                     for (int cycle = 2; cycle <= kCycles; ++cycle) {
                         const Stats s = check(kCycle, {cycle, party, fighters, limit}, last);
-                        if (fighters < 3 || cycle == kCycles || (party != limit && party != 60)) continue;
+                        if (below(s, weaker[cycle])) fault(id, "not monotone in the party's level", kCycle, {cycle, party, fighters, limit});
+                        weaker[cycle] = s;
+                        if (fighters < 3 || cycle == kCycles || (party != limit && party != 60 && party != 85)) continue;
                         char name[24];
                         std::snprintf(name, sizeof(name), party == limit ? "cycle %d" : "c%d p%d", cycle, party);
                         line(name, s);
@@ -247,9 +259,12 @@ void write_table(const char* path) {
                 for (const s32 v : {s.level, s.exp, s.life, s.power, s.armor, s.shield, s.base, s.guard, s.zenny})
                     for (int b = 0; b < 32; b += 8) sum = (sum ^ ((static_cast<u32>(v) >> b) & 0xFF)) * 0x01000193u;
             };
+            const auto first = [&](int mode, const Game& g) {
+                return grow(id, own, boss, own.level, raised_level(mode, own.level, boss, g, false), g);
+            };
             for (int party = 1; party <= limit; ++party) {
-                add(value(kLevel, {2, party, 3, limit}));
-                for (int cycle = 2; cycle <= 8; ++cycle) add(value(kCycle, {cycle, party, 3, limit}));
+                add(first(kLevel, {2, party, 3, limit}));
+                for (int cycle = 2; cycle <= 8; ++cycle) add(first(kCycle, {cycle, party, 3, limit}));
                 for (int m = kCycle; m <= kLevel; ++m)
                     for (int cycle = 2; cycle <= 8; ++cycle)
                         if (const Stats few = value(m, {cycle, party, 1, limit}), all = value(m, {cycle, party, 3, limit}); below(few, all))
@@ -262,6 +277,28 @@ void write_table(const char* path) {
         std::fprintf(f, "FAULT the values at the limit of 99 are not those of the first version: %08X\n", sum);
         log_error("test: ngplus_enemies: the values at the limit of 99 are not those of the first version: %08X", sum);
     }
+    // the floor of "by cycle": where it does not reach (always by the party's level, and up to party level 60) every
+    // level is the one without it, whose values the sum above holds. Where it does, it is the level aimed at, one more
+    // for each level of the party, and never above "by party level"
+    for (const int limit : {level_limit::kOriginal, level_limit::kRaised})
+        for (int boss = 0; boss < 2; ++boss)
+            for (int fighters = 1; fighters <= 3; ++fighters)
+                for (int party = 1; party <= limit; ++party)
+                    for (int cycle = 2; cycle <= kCycles; ++cycle)
+                        for (int level = 1; level <= level_limit::kOriginal; ++level) {
+                            const Game g{cycle, party, fighters, limit}, all{cycle, party, 3, limit}, less{cycle, party - 1, fighters, limit};
+                            const int by_level = target_level(kLevel, level, boss != 0, g), to = target_level(kCycle, level, boss != 0, g);
+                            if (by_level != raised_level(kLevel, level, boss != 0, g, false)) fault(-level, "the floor counts by party level", kLevel, g);
+                            const int without = raised_level(kCycle, level, boss != 0, all, false), floor = floor_level(boss != 0, party);
+                            if (party <= 60 || floor <= without) {
+                                if (to != raised_level(kCycle, level, boss != 0, g, false)) fault(-level, "the floor counts where it does not reach", kCycle, g);
+                                continue;
+                            }
+                            if (target_level(kCycle, level, boss != 0, all) != floor) fault(-level, "not at the floor", kCycle, g);
+                            if (to > by_level) fault(-level, "the floor is above \"by party level\"", kCycle, g);
+                            if (const int step = to - target_level(kCycle, level, boss != 0, less); step < 0 || step > 1)
+                                fault(-level, "the floor jumps with the party's level", kCycle, g);
+                        }
     // the order of the enemies of a class stays: a higher level is never raised to a lower one
     for (const int limit : {level_limit::kOriginal, level_limit::kRaised})
         for (int boss = 0; boss < 2; ++boss)

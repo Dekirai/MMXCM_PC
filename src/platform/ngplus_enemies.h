@@ -14,7 +14,9 @@
 //   cycles 7 to 9. A stronger enemy is raised less (level = the root of own level squared + step
 //   squared), so the order of the enemies stays; a boss is raised to at least 15 above the step. A party far
 //   below the step (levels left behind at the start) limits it: up to level 20 to what "level" gives, then
-//   to half a level more for each of its levels.
+//   to half a level more for each of its levels. A party far above the step (levels brought along) meets a
+//   floor: a regular enemy is raised at least to 25 levels below the party, a boss to 10 below it. It counts
+//   from a party 26 levels above the step on, so never up to party level 60.
 // The curves are fits of the game's enemy table (docs/ARCHITECTURE.md): life energy, attack base damage
 // and the damage that interrupts an enemy grow by a factor, power, armor and shield by an amount. Speed
 // stays. A regular enemy's life energy is raised to at most 1.5 times the curve (what the toughest one of
@@ -23,8 +25,8 @@
 //
 // Above level 99 the life energy grows at a quarter of the pace (ngplus_enemies.cpp).
 //
-// The level limit of 150 changes three more things; at 99 every value is that of the first version
-// (--test-ngplus-enemies checks it):
+// The level limit of 150 changes three more things; at 99 every value is that of the first version but for the
+// floor above (--test-ngplus-enemies checks it):
 // - by cycle, a regular enemy is raised at most to the party's own level (5 above what "level" gives): its
 //   last chapters' groups are deadly for a party a few levels below them;
 // - EXP grows as that of the game's own enemies does (level^2.10, above level 75 at a quarter of that
@@ -77,7 +79,8 @@ const char* mode_name(int mode);
 
 // --test-ngplus-enemies FILE: the table of the raised values of every enemy at both level limits (party
 // levels 10 to 99 and to 150, cycles 2 to 10) as text, with the checks (never below the original, monotone,
-// never stronger against fewer fighters, within the limits, the values at the limit of 99 unchanged).
+// never stronger against fewer fighters, within the limits, the values at the limit of 99 and those the floor
+// of "cycle" does not reach unchanged, the floor itself).
 void write_table(const char* path);
 
 }  // namespace ngplus_enemies
