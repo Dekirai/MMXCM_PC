@@ -1793,10 +1793,11 @@ kept as a "tail" and mixed on after it, until the file ends or
 `CpSetSWVoiceKeyOff` stops or reuses its slot (`ax_end_tails`, a 5 ms fade). The
 files are decoded into memory on a thread of their own (at once in automated
 runs), at most 30 s each and 64 MB in all; the format chunk of a WAV file is
-checked first (`plausible`), since miniaudio crashes on 255 channels. "Last
-sounds" keeps the parameter block each sound started with, so Play can decode the
-game's own sample again (`ax_decode`) and play it over the paused game
-(`audio::preview`).
+checked first (`plausible`). The decoders' faults with damaged files are
+corrected in the vendored sources (`third_party/README.md`), which music packs
+use too. "Last sounds" keeps the parameter block each sound started with, so Play
+can decode the game's own sample again (`ax_decode`) and play it over the paused
+game (`audio::preview`).
 
 ## Saves
 

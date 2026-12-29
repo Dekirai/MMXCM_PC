@@ -64,8 +64,8 @@ int number_of(const std::string& stem) {
     return std::atoi(stem.substr(0, n).c_str());
 }
 
-// A WAV file's format chunk holds plausible values: miniaudio crashes on some that a damaged file can
-// hold (255 channels). Files of the other formats: true.
+// A WAV file's format chunk holds plausible values (a damaged file can hold any number of channels or
+// samples). Files of the other formats: true.
 bool plausible(const std::vector<u8>& d) {
     const auto tag = [&d](size_t at, const char* name) { return std::equal(name, name + 4, d.begin() + static_cast<std::ptrdiff_t>(at)); };
     const auto number = [&d](size_t at, int bytes) {
@@ -92,6 +92,7 @@ bool plausible(const std::vector<u8>& d) {
 
 // Decodes a file; null with the reason in `why`.
 Pcm decode(const std::filesystem::path& path, size_t room, std::string& why) {
+    log_info("sound pack: reading %s", utf8(path.filename()).c_str());  // (the last one if a decoder crashes)
     std::error_code ec;
     const std::uintmax_t size = std::filesystem::file_size(path, ec);
     if (ec || size == 0) {

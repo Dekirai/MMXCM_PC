@@ -66478,11 +66478,8 @@ MA_API ma_result ma_decoder_init_memory(const void* pData, size_t dataSize, cons
             /*
             The backend was initialized successfully, but for some reason post-initialization failed. This is most likely
             due to an out of memory error. We're going to abort with an error here and not try to recover.
+            MMXCM_PC: the backend is not released here, ma_decoder__postinit has done so.
             */
-            if (pDecoder->pBackendVTable != NULL && pDecoder->pBackendVTable->onUninit != NULL) {
-                pDecoder->pBackendVTable->onUninit(pDecoder->pBackendUserData, &pDecoder->pBackend, &pDecoder->allocationCallbacks);
-            }
-
             return result;
         }
     } else {
@@ -67105,11 +67102,8 @@ MA_API ma_result ma_decoder_init_file(const char* pFilePath, const ma_decoder_co
             /*
             The backend was initialized successfully, but for some reason post-initialization failed. This is most likely
             due to an out of memory error. We're going to abort with an error here and not try to recover.
+            MMXCM_PC: the backend is not released here, ma_decoder__postinit has done so.
             */
-            if (pDecoder->pBackendVTable != NULL && pDecoder->pBackendVTable->onUninit != NULL) {
-                pDecoder->pBackendVTable->onUninit(pDecoder->pBackendUserData, &pDecoder->pBackend, &pDecoder->allocationCallbacks);
-            }
-
             return result;
         }
     } else {
@@ -67255,11 +67249,8 @@ MA_API ma_result ma_decoder_init_file_w(const wchar_t* pFilePath, const ma_decod
             /*
             The backend was initialized successfully, but for some reason post-initialization failed. This is most likely
             due to an out of memory error. We're going to abort with an error here and not try to recover.
+            MMXCM_PC: the backend is not released here, ma_decoder__postinit has done so.
             */
-            if (pDecoder->pBackendVTable != NULL && pDecoder->pBackendVTable->onUninit != NULL) {
-                pDecoder->pBackendVTable->onUninit(pDecoder->pBackendUserData, &pDecoder->pBackend, &pDecoder->allocationCallbacks);
-            }
-
             return result;
         }
     } else {
@@ -81279,7 +81270,7 @@ MA_PRIVATE ma_bool32 ma_dr_wav_init__internal(ma_dr_wav* pWav, ma_dr_wav_chunk_p
                 if (ma_dr_wav__on_read(pWav->onRead, pWav->pUserData, &sampleCount, 4, &cursor) != 4) {
                     return MA_FALSE;
                 }
-                chunkSize -= 4;
+                chunkSize -= chunkSize < 4 ? chunkSize : 4;  /* MMXCM_PC: a damaged size, not below 0 */
                 if (pWav->translatedFormatTag == MA_DR_WAVE_FORMAT_ADPCM) {
                     sampleCountFromFactChunk = ma_dr_wav_bytes_to_u32_ex(sampleCount, pWav->container);
                 } else {
@@ -81289,7 +81280,7 @@ MA_PRIVATE ma_bool32 ma_dr_wav_init__internal(ma_dr_wav* pWav, ma_dr_wav_chunk_p
                 if (ma_dr_wav__on_read(pWav->onRead, pWav->pUserData, &sampleCountFromFactChunk, 8, &cursor) != 8) {
                     return MA_FALSE;
                 }
-                chunkSize -= 8;
+                chunkSize -= chunkSize < 8 ? chunkSize : 8;  /* MMXCM_PC: as above */
             } else if (pWav->container == ma_dr_wav_container_rf64) {
             }
             chunkSize += header.paddingSize;
@@ -82951,6 +82942,7 @@ MA_PRIVATE ma_uint64 ma_dr_wav_read_pcm_frames_s16__msadpcm(ma_dr_wav* pWav, ma_
                 pWav->msadpcm.cachedFrames[3]  = pWav->msadpcm.prevFrames[0][1];
                 pWav->msadpcm.cachedFrameCount = 2;
                 if (pWav->msadpcm.predictor[0] >= ma_dr_wav_countof(coeff1Table)) {
+                    pWav->msadpcm.predictor[0] = 0;  /* MMXCM_PC: the next read goes on with it */
                     return totalFramesRead;
                 }
             } else {
@@ -82973,6 +82965,7 @@ MA_PRIVATE ma_uint64 ma_dr_wav_read_pcm_frames_s16__msadpcm(ma_dr_wav* pWav, ma_
                 pWav->msadpcm.cachedFrames[3] = pWav->msadpcm.prevFrames[1][1];
                 pWav->msadpcm.cachedFrameCount = 2;
                 if (pWav->msadpcm.predictor[0] >= ma_dr_wav_countof(coeff1Table) || pWav->msadpcm.predictor[1] >= ma_dr_wav_countof(coeff2Table)) {
+                    pWav->msadpcm.predictor[0] = pWav->msadpcm.predictor[1] = 0;  /* MMXCM_PC: the next read goes on with them */
                     return totalFramesRead;
                 }
             }
@@ -87683,6 +87676,16 @@ static ma_bool32 ma_dr_flac__read_next_flac_frame_header(ma_dr_flac_bs* bs, ma_u
         return MA_TRUE;
     }
 }
+/* MMXCM_PC: with the next header the frame before is gone; without a good one there is no frame (length 0) to go on or back in. */
+static ma_bool32 ma_dr_flac__next_frame_header(ma_dr_flac* pFlac)
+{
+    pFlac->currentFLACFrame.pcmFramesRemaining = 0;
+    if (ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+        return MA_TRUE;
+    }
+    pFlac->currentFLACFrame.header.blockSizeInPCMFrames = 0;
+    return MA_FALSE;
+}
 static ma_bool32 ma_dr_flac__read_subframe_header(ma_dr_flac_bs* bs, ma_dr_flac_subframe* pSubframe)
 {
     ma_uint8 header;
@@ -87854,7 +87857,7 @@ static MA_INLINE ma_uint8 ma_dr_flac__get_channel_count_from_channel_assignment(
     MA_DR_FLAC_ASSERT(channelAssignment <= 10);
     return lookup[channelAssignment];
 }
-static ma_result ma_dr_flac__decode_flac_frame(ma_dr_flac* pFlac)
+static ma_result ma_dr_flac__decode_flac_frame_samples(ma_dr_flac* pFlac)  /* MMXCM_PC: called below */
 {
     int channelCount;
     int i;
@@ -87897,6 +87900,15 @@ static ma_result ma_dr_flac__decode_flac_frame(ma_dr_flac* pFlac)
     pFlac->currentFLACFrame.pcmFramesRemaining = pFlac->currentFLACFrame.header.blockSizeInPCMFrames;
     return MA_SUCCESS;
 }
+/* MMXCM_PC: a damaged frame counts as none, see ma_dr_flac__next_frame_header. */
+static ma_result ma_dr_flac__decode_flac_frame(ma_dr_flac* pFlac)
+{
+    const ma_result result = ma_dr_flac__decode_flac_frame_samples(pFlac);
+    if (result != MA_SUCCESS) {
+        pFlac->currentFLACFrame.header.blockSizeInPCMFrames = 0;
+    }
+    return result;
+}
 static ma_result ma_dr_flac__seek_flac_frame(ma_dr_flac* pFlac)
 {
     int channelCount;
@@ -87932,7 +87944,7 @@ static ma_bool32 ma_dr_flac__read_and_decode_next_flac_frame(ma_dr_flac* pFlac)
     MA_DR_FLAC_ASSERT(pFlac != NULL);
     for (;;) {
         ma_result result;
-        if (!ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+        if (!ma_dr_flac__next_frame_header(pFlac)) {
             return MA_FALSE;
         }
         result = ma_dr_flac__decode_flac_frame(pFlac);
@@ -88011,7 +88023,7 @@ static ma_bool32 ma_dr_flac__seek_to_pcm_frame__brute_force(ma_dr_flac* pFlac, m
     if (pcmFrameIndex >= pFlac->currentPCMFrame) {
         runningPCMFrameCount = pFlac->currentPCMFrame;
         if (pFlac->currentPCMFrame == 0 && pFlac->currentFLACFrame.pcmFramesRemaining == 0) {
-            if (!ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+            if (!ma_dr_flac__next_frame_header(pFlac)) {
                 return MA_FALSE;
             }
         } else {
@@ -88022,7 +88034,7 @@ static ma_bool32 ma_dr_flac__seek_to_pcm_frame__brute_force(ma_dr_flac* pFlac, m
         if (!ma_dr_flac__seek_to_first_frame(pFlac)) {
             return MA_FALSE;
         }
-        if (!ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+        if (!ma_dr_flac__next_frame_header(pFlac)) {
             return MA_FALSE;
         }
     }
@@ -88070,7 +88082,7 @@ static ma_bool32 ma_dr_flac__seek_to_pcm_frame__brute_force(ma_dr_flac* pFlac, m
             }
         }
     next_iteration:
-        if (!ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+        if (!ma_dr_flac__next_frame_header(pFlac)) {
             return MA_FALSE;
         }
     }
@@ -88103,7 +88115,7 @@ static ma_bool32 ma_dr_flac__seek_to_approximate_flac_frame_to_byte(ma_dr_flac* 
                 break;
             }
 #else
-            if (!ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+            if (!ma_dr_flac__next_frame_header(pFlac)) {
                 targetByte = rangeLo + ((rangeHi - rangeLo)/2);
                 rangeHi = targetByte;
             } else {
@@ -88263,7 +88275,7 @@ static ma_bool32 ma_dr_flac__seek_to_pcm_frame__seek_table(ma_dr_flac* pFlac, ma
             }
         }
         if (ma_dr_flac__seek_to_byte(&pFlac->bs, pFlac->firstFLACFramePosInBytes + pFlac->pSeekpoints[iClosestSeekpoint].flacFrameOffset)) {
-            if (ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+            if (ma_dr_flac__next_frame_header(pFlac)) {
                 ma_dr_flac__get_pcm_frame_range_of_current_flac_frame(pFlac, &pFlac->currentPCMFrame, NULL);
                 if (ma_dr_flac__seek_to_pcm_frame__binary_search_internal(pFlac, pcmFrameIndex, byteRangeLo, byteRangeHi)) {
                     return MA_TRUE;
@@ -88275,7 +88287,7 @@ static ma_bool32 ma_dr_flac__seek_to_pcm_frame__seek_table(ma_dr_flac* pFlac, ma
     if (pcmFrameIndex >= pFlac->currentPCMFrame && pFlac->pSeekpoints[iClosestSeekpoint].firstPCMFrame <= pFlac->currentPCMFrame) {
         runningPCMFrameCount = pFlac->currentPCMFrame;
         if (pFlac->currentPCMFrame == 0 && pFlac->currentFLACFrame.pcmFramesRemaining == 0) {
-            if (!ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+            if (!ma_dr_flac__next_frame_header(pFlac)) {
                 return MA_FALSE;
             }
         } else {
@@ -88286,7 +88298,7 @@ static ma_bool32 ma_dr_flac__seek_to_pcm_frame__seek_table(ma_dr_flac* pFlac, ma
         if (!ma_dr_flac__seek_to_byte(&pFlac->bs, pFlac->firstFLACFramePosInBytes + pFlac->pSeekpoints[iClosestSeekpoint].flacFrameOffset)) {
             return MA_FALSE;
         }
-        if (!ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+        if (!ma_dr_flac__next_frame_header(pFlac)) {
             return MA_FALSE;
         }
     }
@@ -88334,7 +88346,7 @@ static ma_bool32 ma_dr_flac__seek_to_pcm_frame__seek_table(ma_dr_flac* pFlac, ma
             }
         }
     next_iteration:
-        if (!ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+        if (!ma_dr_flac__next_frame_header(pFlac)) {
             return MA_FALSE;
         }
     }
@@ -89313,7 +89325,7 @@ static ma_bool32 ma_dr_flac_ogg__seek_to_pcm_frame(ma_dr_flac* pFlac, ma_uint64 
         ma_uint64 firstPCMFrameInFLACFrame = 0;
         ma_uint64 lastPCMFrameInFLACFrame = 0;
         ma_uint64 pcmFrameCountInThisFrame;
-        if (!ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+        if (!ma_dr_flac__next_frame_header(pFlac)) {
             return MA_FALSE;
         }
         ma_dr_flac__get_pcm_frame_range_of_current_flac_frame(pFlac, &firstPCMFrameInFLACFrame, &lastPCMFrameInFLACFrame);
@@ -89699,7 +89711,7 @@ static ma_dr_flac* ma_dr_flac_open_with_metadata_private(ma_dr_flac_read_proc on
                 break;
             } else {
                 if (result == MA_CRC_MISMATCH) {
-                    if (!ma_dr_flac__read_next_flac_frame_header(&pFlac->bs, pFlac->bitsPerSample, &pFlac->currentFLACFrame.header)) {
+                    if (!ma_dr_flac__next_frame_header(pFlac)) {
                         ma_dr_flac__free_from_callbacks(pFlac, &allocationCallbacks);
                         return NULL;
                     }
