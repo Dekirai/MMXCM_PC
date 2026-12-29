@@ -53,6 +53,9 @@
 // wins them with plain attacks. The boss of chapter 1 (2: Zero, X) is too much for one character at that point
 // (docs/ARCHITECTURE.md has the measurements), so Zero stays beside the fighter there, unless he is the fighter: a
 // guest who is in the list for that battle only and gets no EXP, also when he is the only one standing at its end.
+// From his joining until the story takes him out again he keeps his sub weapons and Force Metals, as in the original;
+// they go into the stock when he leaves (pl_del). If he has none at all (the New Game+ of a run in which he was aside)
+// he is lent those he starts the story with, for the battle: they are in his status block only, never in the stock.
 //
 // Rule switched off: the whole list is back at once, the fighter is an ordinary member, and the story can take
 // them out again.

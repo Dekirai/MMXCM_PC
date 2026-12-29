@@ -4781,7 +4781,9 @@ memory.
     to in stock, as `pl_del` moves them, and the slots become -1; the main
     weapon, which nobody else can use, stays. Done a second time it finds
     nothing, so a save can be loaded any number of times, and one made by
-    v0.5.0 or older changes with its first frame.
+    v0.5.0 or older changes with its first frame. Zero keeps his from his
+    joining in chapter 1 until the story takes him out again (`guest_time`: in
+    chapter 1, flag 11 not set yet), as he is the guest of a battle (below).
   - Saves hold the whole list, the fighter first: `set_save_data` and the
     quick saves copy the master work area and `whole_image()` writes the list
     into that copy, before the checksum and the key of the challenge record
@@ -4828,7 +4830,16 @@ memory.
     level 14. So Zero, whom the story has just brought, is the fighter's guest
     there (`kGuestBattle`): `battle_party` puts [Zero, fighter] into the list
     and `battle_over()`, or `frame()` for a battle that was left, takes it
-    back. `b_make_exp_haibun` runs with the fighter alone (`OnlyFighter`), so
+    back. He fights with what he wears, as in the original: Heat Haze and a
+    Micro Missile, or the randomizer's starting equipment (v0.6.0 took it off him
+    the moment he joined, so he had no sub weapon in his only battle). The story's
+    own `pl_del(1)` behind the battle puts it into the stock, once. A Zero
+    without a single sub weapon and Force Metal, the one of a New Game+ from a run in
+    which he was aside, gets those of his starting block (`0x80327C38 + 212`; no
+    Force Metals with the rule against them) for the length of the battle (`lend`,
+    `take_back`): in the status block only, the lists do not change, so nothing
+    comes out of it. Retry puts the copy of the work area back that
+    `make_battle_core` makes before the loan, and the loan is made anew. `b_make_exp_haibun` runs with the fighter alone (`OnlyFighter`), so
     the EXP is not shared. With the fighter down and Zero standing nobody
     gets any: the game works out the shares as ever (a fallen member has none),
     then everybody's but the fighter's is set to 0. With Zero as the fighter
