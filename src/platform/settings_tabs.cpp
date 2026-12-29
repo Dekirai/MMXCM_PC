@@ -349,8 +349,6 @@ void draw_audio() {
             "the same).");
         ImGui::PopID();
         text_beside(utf8(music_pack::folder()).c_str());
-        row("Status", nullptr);
-        ImGui::TextWrapped("%s", music_pack::status().c_str());
         const char* listTip = "Writes a text file with every song of the game into the folder above: its number, its "
                               "name and where it plays. MMXCM_PC.exe --list-music shows the same list in a command prompt.";
         row("Song list", listTip);
@@ -363,6 +361,8 @@ void draw_audio() {
         }
         tip(listTip);
         text_beside(said.c_str(), "music_list.txt written");
+        row("Status", nullptr);
+        ImGui::TextWrapped("%s", music_pack::status().c_str());
         ImGui::EndTable();
     }
     note("A replacement starts, fades and stops where the game's song does; the game plays as with its own music.");

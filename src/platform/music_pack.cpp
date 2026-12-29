@@ -9,6 +9,7 @@
 #include "platform/discord_presence.h"
 #include "platform/dsp_ax.h"
 #include "platform/host.h"
+#include "platform/story_bosses.h"
 
 #include <algorithm>
 #include <atomic>
@@ -34,8 +35,8 @@ namespace {
 constexpr u32 kBgmTable = 0x803D48F0u;
 constexpr int kMaxEntries = 4096;
 // Where the game starts songs (for --list-music): the stage/area table of the field (field.h
-// area_info; +0 s16 the area's song), the event battles (btl_core battle_tbl_set: 117 entries, +0
-// s16 the battle's song) and the songs the code names itself.
+// area_info; +0 s16 the area's song), the event battles (btl_core battle_tbl_set: 117 entries, their
+// songs from story_bosses::original_song) and the songs the code names itself.
 constexpr u32 kAreaTable = 0x802BDD08u;
 constexpr u32 kEventBattles = 0x803242E8u;
 constexpr int kEventBattleCount = 117;
@@ -165,7 +166,7 @@ void scan_folder() {
     const std::filesystem::path dir = folder();
     std::error_code ec;
     if (!std::filesystem::is_directory(dir, ec)) {
-        g_status = "No folder " + utf8(dir);
+        g_status = "No such folder";  // (short: the settings menu shows the path, and a longer line would move its rows)
         return;
     }
     const std::vector<Song> songs = table_songs();
@@ -525,13 +526,14 @@ std::string list_text() {
             for (size_t i = 0; i < names.size(); ++i) s += (i ? ", " : "") + names[i];
             where[song].push_back(s + ")");
         }
-    // event battles: the bosses by name, the others counted
+    // event battles: the bosses by name, the others counted (boss and song of the original game, also
+    // while a game with shuffled story bosses is in play)
     std::map<int, std::pair<std::vector<std::string>, int>> battles;  // song -> bosses, other battles
     for (int b = 0; b < kEventBattleCount; ++b) {
         const u32 info = mem<u32>(kEventBattles + 4u * static_cast<u32>(b));
         if (!dol::contains(info)) continue;
         const std::string boss = discord_presence::event_boss(b);
-        auto& e = battles[mem<s16>(info)];
+        auto& e = battles[story_bosses::original_song(b)];
         if (boss.empty()) ++e.second;
         else if (std::find(e.first.begin(), e.first.end(), boss) == e.first.end()) e.first.push_back(boss);
     }

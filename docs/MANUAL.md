@@ -939,12 +939,12 @@ Your own music can play instead of the game's songs. The port comes with none.
 
 1. In F1, Audio, Replacement music, press Write beside "Song list". It writes
    `music_list.txt` into the folder `music` next to `MMXCM_PC.exe`: every song with
-   its number, its name and where it plays. In a command prompt
-   `MMXCM_PC.exe --list-music music_list.txt` writes the same file, and without a
-   file name it shows the list.
-2. Put your files into the same folder, named by the
-   number (`013.ogg`) or by the name (`zako_battle.ogg`). Ogg Vorbis, FLAC, WAV
-   and MP3 work.
+   its number, its name and where it plays in the original game. Without the menu:
+   open a command prompt in the folder of `MMXCM_PC.exe` and run
+   `MMXCM_PC.exe --list-music music\music_list.txt`, which writes the same file;
+   without a file name it shows the list.
+2. Put your files into the folder `music`, named by the number (`013.ogg`) or by the
+   name (`zako_battle.ogg`). Ogg Vorbis, FLAC, WAV and MP3 work.
 3. If the game is running, press Rescan (F1, Audio, Replacement music). The same
    section shows how many songs are replaced, and can name another folder.
 

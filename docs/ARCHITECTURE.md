@@ -2878,8 +2878,9 @@ Rafflesian (40), whom a party can meet without him. `pl_add(6)` leaves `0x804A32
 A run in which he learns them boss by boss has its own way (Axl's forms, under Party options).
 
 Names: `event_boss` (achievements, the boss rush's list, `--list-music`) gives the
-boss of the original story (`original_boss`), Discord Rich Presence reads the running record,
-so the one who fights. Achievements, statistics, the lineup and Ironman go by the battle's
+boss of the original story (`original_boss`), and the song list beside him the song of the
+original battle (`original_song`: the record holds the other boss's, and F1 can write the list
+during such a game). Discord Rich Presence reads the running record, so the one who fights. Achievements, statistics, the lineup and Ironman go by the battle's
 id, which is the place. `write` runs with the other tables
 (`write_tables`), so the title, a boss rush and every other game have the disc's
 records back. The spoiler log's enemy drops name, for a story boss, who pays them now and in

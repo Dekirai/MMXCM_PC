@@ -53,6 +53,8 @@ std::string check_records(const Order& order);
 // The boss of event battle `battle` in the original game (an enemy), -1 for a battle that never changes: for
 // names that mean the place in the story, whoever fights there in the game in play.
 int original_boss(int battle);
+// The song of event battle `battle` in the original game, whoever fights there in the game in play.
+int original_song(int battle);
 // Whoever fights event battle `battle` in the game in play has less life energy than the original boss there
 // (life_percent): such a fight does not count for the achievements' feats.
 bool weakened(int battle);
