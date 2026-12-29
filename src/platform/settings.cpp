@@ -870,9 +870,9 @@ const Entry kEntries[] = {
     {{"battle_fighters", "3",
       "How many of the party fight: 3 (original), 2 or 1, from the next battle on: the first ones of the field "
       "menu's formation. The others stay in the party but sit the battle out (no EXP, no Rotation; no Final Strike "
-      "below 3). Three story battles keep their own lineup, and the boss rush always fights with 3. No effect on "
-      "badges and achievements (a challenge run with the rule Solo battles fights with 1 whatever is set here). Also "
-      "on the field menu's Extras page More options.",
+      "below 3, and seven Force Metal recipes that need one ask for something else). Three story battles keep their "
+      "own lineup, and the boss rush always fights with 3. No effect on badges and achievements (a challenge run with "
+      "the rule Solo battles fights with 1 whatever is set here). Also on the field menu's Extras page More options.",
       Apply::Live, true},
      RANGE_KEY(battleFighters, 1, 3)},
     {{"spider_stays", "off",

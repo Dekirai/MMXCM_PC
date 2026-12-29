@@ -5416,6 +5416,7 @@ s32 b_act_trg(u8* a1, u8* a2, task_st* t) {
     }
     ++mem<s32>(gc<u8>(0x804A3810));
     mem<s32>(gc<u8>(0x804A3810)) = P(b_max_counter_check(mem<s32>(gc<u8>(0x804A3810))));
+    recipe_trigger_used();  // port: recipes with fewer than three fighters
     if ( mem<s32>(gc<u8>(0x804A3810)) == 100 )
       check_target_data(14);
     at<u16>(v5, 146) = 0;
@@ -7711,6 +7712,7 @@ LABEL_109:
         flag_on(1261);
       if ( v80 >= 10000 )
         flag_on(1262);
+      recipe_turn_damage(v80);  // port: recipes with fewer than three fighters
       b_atk_post(P(a1), P(a2), P(t));
       return b_set_navi_cockpit(P(a1), P(a2));
     case 0x1Fu:

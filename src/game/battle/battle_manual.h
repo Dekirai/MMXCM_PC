@@ -172,6 +172,14 @@ bool challenge_blocks_purchase();                  // shop_buy_menu, shop_trade_
 void challenge_on_join(s32 id);                    // pl_add: before pl_status_set
 void challenge_party_start();                      // the party's Force Metals off: New Game+ carries them; the rule added later
 
+// btl_recipes_manual.cpp: Force Metal recipes that need a Final Strike or Cinnamon, while neither can be in a battle
+// (Solo battles, battle_fighters); fixups.py inserts the calls into the translated functions
+bool recipe_victim(s32 id);                 // b_hit_effect_entry: a hit on character `id` can open Fire/Water/Thunder Resist
+void recipe_trigger_used();                 // b_act_trg: the game has counted an Action Trigger
+void recipe_turn_damage(s32 damage);        // b_player_turn: what a fighter did to the enemies in their turn
+void recipe_check_triggers();               // recipe_open (the field menu opens), subwin_fmg_menu and the page's list
+bool recipe_condition(s16 x, s16 y, s32 id);  // subwin_fmg_menu: true when it drew the changed condition
+
 // btl_trigger_time_manual.cpp: more time for the timed presses (action_trigger_time); fixups.py inserts
 // the calls into disp_at_ready_go, the characters' plNN_act_trg, b_final_strike and b_fs_check. Off, the
 // clocks get nothing added and every value is the original one.

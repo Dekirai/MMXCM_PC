@@ -1073,7 +1073,9 @@ void dispatch_draw(u8*, s16 dx) {
 // stock) and whether it was made before (the Data library's flag 999 + id). The checks are the
 // game's: sw_recipe_cheak (open, Cinnamon in the party with the level (in a run with a chosen fighter: the
 // fighter's level, party_recipe_level), ingredients, energy, fewer
-// than 9 carried), shop_search_num for the counts, b_get_fm_recipe for the recipe. Nothing is
+// than 9 carried), shop_search_num for the counts, b_get_fm_recipe for the recipe. With fewer than three
+// fighters some hints say something else (recipe_condition, battle/btl_recipes_manual.cpp), and three recipes
+// open here when enough Action Triggers were used (recipe_check_triggers, as in the generator). Nothing else is
 // written but the message string slots 51..54 and 60..68 that b_set_fm_caption_string fills
 // before a caption, as the generator does (their only writer; it sets them again before each caption);
 // the whole page is closed while the generator is not in the field menu (flag 1352).
@@ -1148,6 +1150,7 @@ bool fm_known(const FmState& s) { return s.obtained || s.unmet == 0; }
 
 // The states of all recipes and the list the filter keeps (every frame: the page shows live state).
 void fm_update(u8* w) {
+    recipe_check_triggers();
     g_fmCount = 0;
     for (int id = 1; id <= kFmCount; ++id) {
         FmState& s = g_fm[id];
@@ -1254,7 +1257,7 @@ void fm_draw(u8* w, s16 dx) {
     }
     if (!g_fmCount) disp_port_text(static_cast<s16>(kNameX + dx), static_cast<s16>(bar_y(0) + kTextDy), kFmEmpty[g_fmFilter], 7);
     // the cursor's recipe
-    s32 caption = 0;
+    s32 caption = 0, closedId = 0;
     if (g_fmCount) {
         const int id = g_fmList[cur];
         const FmState& s = g_fm[id];
@@ -1305,6 +1308,7 @@ void fm_draw(u8* w, s16 dx) {
             fm_game_label(0, hint > 0 ? 90 : 91, dx);
             if (hint > 0) {
                 caption = hint;
+                closedId = id;
             } else if (s.owned > 0) {
                 caption = b_get_fm_caption(id);
                 if (caption > 0) b_set_fm_caption_string(id);
@@ -1313,7 +1317,7 @@ void fm_draw(u8* w, s16 dx) {
     }
     // (8 pixels above the page's line of the other pages: a caption can take two lines, the second
     // one ends above the page indicator)
-    if (caption > 0 && caption_loaded())
+    if (caption > 0 && caption_loaded() && !(closedId && recipe_condition(24, kCaptionY, closedId)))
         print_mes2(24, kCaptionY, 24, -1, -1, name2id("caption"), static_cast<s16>(caption), 4);
     char line[96];
     // the filter in the top band, between the title and the game's "{B}: Back" (a caption can take
