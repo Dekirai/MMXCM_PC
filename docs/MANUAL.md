@@ -891,12 +891,20 @@ X walks freely in the field, and those that change your game ask first.
 - **Party**: Full heal, Party level (+1, +10, to the limit), Max sub tanks, Sub
   tanks always full
 - **Items & money**: Max zenny, Max Force Metal Energy, All items, All Force
-  Metals, All weapons, All sub weapons. Key items are never touched.
+  Metals, All weapons, All sub weapons, All Mechaniloids. Key items are never
+  touched, except the parts some Mechaniloids need.
 - **Original debug inputs**: Controller 2 debug gives a second controller the
   developers' test functions. They can break a save.
 
 Story battles still cannot be escaped, and bosses end their fights the way the
 story wants.
+
+"All Mechaniloids" gives you every unit of the Deployment Center you do not have
+yet, as if you had just found it. Units you have keep their level and stay on
+their deployment. The others are gone from the field, and the parts some of them
+need (Mini Battery, Bone Key and so on) count as used, so their boxes are open.
+You can press it early in the game, but the Deployment Center itself still opens
+in chapter 4.
 
 **What a cheat costs**: while one is on, and in a game where one was used,
 achievements do not unlock and their statistics do not count, the boss rush keeps

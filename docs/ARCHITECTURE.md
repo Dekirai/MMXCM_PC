@@ -43,6 +43,7 @@ src/platform   native platform layer
   achievements.cpp achievements and play statistics, read only (Extras)
   bossrush.cpp   boss rush: story bosses back to back from a saved party (Extras)
   new_game_plus.cpp New Game+: a new game with a cleared game's progress (Extras)
+  mechaniloids.cpp the Deployment Center's 24 units, their parts and where both are found (Cheats)
   level_limit.cpp New Game+'s level limit: the level table's steps above level 99
   ngplus_enemies.cpp Stronger enemies in New Game+: the level an enemy is raised to, its values there
   run_code.cpp   run codes: one code for the randomizer, the challenge rules, New Game+ and the difficulty
@@ -4651,7 +4652,26 @@ action). Kinds:
   and 8 are never used: special items, key items/abilities, figures);
   direct writes for the zenny / Force Metal Energy (`0x804A2C94` /
   `0x804A2C98` = 9,999,999, the `item_add` cap) and the sub tanks (10, 0
-  parts, 1000).
+  parts, 1000); the Mechaniloids, below.
+
+**Mechaniloids** (`platform/mechaniloids.cpp`; the game's "metto"): one table
+of the 24 units and the eight parts. A unit's record is `0x804A24E8 + 14 * id`:
+s16 status (0 not owned, 1 at home, 2 away, 3 Hall of Fame), then six s16
+values, the level first. Units 0, 8 and 16 are there from the start
+(`haken_status_init`); each of the others stands in the field as an `npc0`
+until its flag 1223 + id is on. Eight of them want a part first, a key item
+(flags 1934, 1935, 1944..1949); six parts come from boxes, one from a person
+(flag 1461), and the hammer lies on the ground as an `npc0` (flag 1930). The key
+items 1936..1943 between them belong to the story.
+
+The cheat (`give_all`) calls `set_metto` for units of status 0 only (it would
+start an owned one again), sets every unit's and every place's flag and clears
+the parts'. With the last unit `set_metto` records X's Room's reward for all of
+them. In the area on screen the units and the hammer look at their flag every
+frame and fade out as after a talk; a box looks at it only when it is built, so
+`gimmick.cpp` `itembox_empty` turns a closed one into the opened one it builds
+for a set flag. The checklist and the achievements read the same flags, so these
+boxes count as opened.
 
 The table's last group, `Group::NoCheat`, holds what was a cheat in v0.1.0
 and is none any more: the walking speed (`walk_speed`, below) and the
