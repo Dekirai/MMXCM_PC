@@ -66,6 +66,7 @@ void objective_field_frame();   // field mode 4, every frame: the recap window, 
 // platform/challenge.h); title_task (game.cpp) opens it and runs it once a frame
 void challenge_select_open(bool ngPlus);  // ngPlus: with the line of what comes along (new_game_plus.h)
 s32 challenge_select_frame();  // 0 open, 1 Start (the rules chosen), -1 back to the title's menu
+const PortText& challenge_rule_help(int rule);  // what a rule (challenge::Rule) blocks: 380 pixels, small
 
 // leave_game_manual.cpp: the question before the game is left (platform/leave_game.h), on the title and on the
 // Extras book's start page, and the title menu's entry "Exit game"

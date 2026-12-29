@@ -159,6 +159,6 @@ void challenge_party_start() {
         mem<s32>(st + 12) = at<s32>(out, 4);
         mem<s32>(st + 20) = at<s32>(out, 8);
         if (mem<s32>(st + 12) > mem<s32>(st + 20)) mem<s32>(st + 12) = mem<s32>(st + 20);
-        log_info("challenge: character %d starts without its Force Metals (no Force Metals)", id);
+        log_info("challenge: character %d has no Force Metals on from now on (no Force Metals)", id);
     }
 }

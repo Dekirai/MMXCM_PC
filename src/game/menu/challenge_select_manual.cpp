@@ -6,10 +6,10 @@
 // and Start. Up/Down move (wrapping, the cursor sound), A or Left/Right switch the cursor's rule (the
 // decide sound; once per press), A on Start or START starts the new game with the rules chosen
 // (challenge::choose, taken by start_new_game), B goes back to the title's menu (the cancel sound).
-// Under the subtitle: rules can later only be switched off. Above Start: what the randomizer does with
-// the next new game (its settings are the F1 Extras tab's: off, or the preset with the code or "new
-// seed"). Under Start: what the cursor's rule blocks (on Start that the settings are too easy for the badges,
-// if they are), then the buttons. Each name has room up to the widest ON/OFF value (the width check of
+// Under the subtitle: until when rules can be switched on and off later (the field menu's page
+// Challenges). Above Start: what the randomizer does with the next new game (its settings are the F1
+// Extras tab's: off, or the preset with the code or "new seed"). Under Start: what the cursor's rule
+// blocks (on Start that the settings are too easy for the badges, if they are), then the buttons. Each name has room up to the widest ON/OFF value (the width check of
 // port_text warns before the two could touch). Nothing of the game's memory is used.
 //
 // Solo battles has more than ON and OFF: Left/Right go through OFF, the first of the formation and the
@@ -183,9 +183,9 @@ const PortText kFormsHelp[2] = {{{"Action Trigger with three forms, as in the or
 const PortText kFormsCarried{{"Action Trigger with the forms he brings along.", "Gâchette Action : les formes qu'il a déjà.",
                               "Action Trigger mit den Formen, die er mitbringt."},
                              380};
-const PortText kNoChange{{"Rules can be switched off later, never on.", "Une règle peut être retirée, jamais ajoutée.",
-                          "Regeln lassen sich später nur abschalten."},
-                         380};
+const PortText kLater{{"Later: on until the first boss, off at any time.", "Puis : ajout avant le 1er boss, retrait toujours.",
+                       "Später: an bis zum ersten Boss, aus jederzeit."},
+                      380};
 
 // ---- a code chosen for this new game (platform/run_code.h): two small lines in place of those under the title
 const PortText kCodeChanged{{"Changed: this run gets a code of its own.", "Modifié : la partie aura son propre code.",
@@ -540,7 +540,7 @@ void draw_rules() {
     } else {
         // (a New Game+ has room for one of the two small lines: the one that matters later)
         if (!g_ngPlus) disp_port_text(320, static_cast<s16>(window_top() + 34), kSubtitle, 7, 4, 16, TextAlign::kCenter);
-        disp_port_text(320, static_cast<s16>(window_top() + (g_ngPlus ? 34 : 52)), kNoChange, 7, 4, 16, TextAlign::kCenter);
+        disp_port_text(320, static_cast<s16>(window_top() + (g_ngPlus ? 34 : 52)), kLater, 7, 4, 16, TextAlign::kCenter);
     }
     const int extra = extra_rows();
     if (extra) {
@@ -674,6 +674,8 @@ void carry_page_input(u16 trig, u16 rep) {
 }
 
 }  // namespace
+
+const PortText& challenge_rule_help(int rule) { return kHelp[rule]; }
 
 void challenge_select_open(bool ngPlus) {
     g_rules = 0;

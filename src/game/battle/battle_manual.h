@@ -168,7 +168,7 @@ bool challenge_blocks_sub_tank();                  // subwin_subtank_menu: as to
 bool challenge_blocks_force_metals();              // subwin_fm_menu: putting one on
 bool challenge_blocks_purchase();                  // shop_buy_menu, shop_trade_menu
 void challenge_on_join(s32 id);                    // pl_add: before pl_status_set
-void challenge_party_start();                      // a new game's party (New Game+ carries Force Metals)
+void challenge_party_start();                      // the party's Force Metals off: New Game+ carries them; the rule added later
 
 // btl_trigger_time_manual.cpp: more time for the timed presses (action_trigger_time); fixups.py inserts
 // the calls into disp_at_ready_go, the characters' plNN_act_trg, b_final_strike and b_fs_check. Off, the

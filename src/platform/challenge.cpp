@@ -5,7 +5,10 @@
 #include "platform/challenge.h"
 
 #include "common/log.h"
+#include "game/battle/battle_manual.h"
+#include "game/field.h"
 #include "game/game.h"
+#include "game/memory.h"
 #include "game/port_text.h"
 #include "platform/achievements.h"
 #include "platform/axl_forms.h"
@@ -55,12 +58,21 @@ constexpr const char* kFighterBadgeIds[kFighters] = {"solo-x",      "solo-zero",
 constexpr u32 kAllMarks = kMarkCheat | kMarkEasier;
 constexpr std::string_view kTanksField = " tank=";  // (in saves.txt: SaveRecord::tanks, hex)
 
+// The game's own counts in the master work area (all from 0 in a new game, also in a New Game+: new_game_plus.cpp).
+constexpr u32 kBattles = 0x804A3760u;    // battles begun (battle_core_init)
+constexpr u32 kEscapes = 0x804A38D4u;    // ... and run from (b_pl_esc)
+constexpr u32 kBattleExp = 0x804A380Cu;  // EXP gained in battles (make_result)
+constexpr u32 kPurchases[4] = {0x804A2A88u, 0x804A2A90u, 0x804A2A98u, 0x804A2AA0u};  // (shop.cpp; each followed by its zenny)
+// Chapter 1 (script01.cpp): set right before its first event battle, the only one ahead of its boss, and right before
+// the boss (event battle 2, whoever the randomizer put there)
+constexpr s16 kFirstEventFlag = 39, kFirstBossFlag = 7;
+
 u32 g_rules = 0, g_broken = 0;  // the game in play
 u32 g_marks = 0;                // what keeps the game in play from earning badges (Mark)
 int g_fighter = -1;             // Solo battles: the run's chosen fighter (-1 the first of the formation)
 bool g_ownFinds = false;        // ... and only his weapons are found
 bool g_bossForms = false;       // ... Axl learns the forms of his Action Trigger boss by boss
-u32 g_run = 0;                  // the run's id (0: a run started without Ironman)
+u32 g_run = 0;                  // the run's id (0: a run that never had Ironman)
 bool g_lost = false;            // Ironman ended in a lost battle
 bool g_lostNow = false;         // ... whose defeat is still on screen, or whose Retry is played
 bool g_true = false;            // True Ironman: that battle ends the run
@@ -116,6 +128,12 @@ const char* finds_text(u32 rules, bool own) {
 }
 const char* forms_text(bool bossForms) { return bossForms ? " (Axl's forms boss by boss)" : ""; }
 const char* true_text(bool trueIronman) { return trueIronman ? " (True Ironman)" : ""; }
+
+// An id for a run with Ironman, which its saves share.
+u32 new_run_id() {
+    const u64 t = static_cast<u64>(std::chrono::system_clock::now().time_since_epoch().count());
+    return std::max<u32>(1, std::random_device{}() ^ static_cast<u32>(t ^ (t >> 32)));
+}
 
 // The game in play has badges to lose for easier settings.
 bool can_earn() { return rules() && !(g_marks & kMarkEasier); }
@@ -455,11 +473,12 @@ Easier easier(const int (&percent)[4], int encounterRate, u32 r) {
     return Easier::kNo;
 }
 
-Easier outlook() {
-    if (!rules() || g_marks) return Easier::kNo;
+Easier outlook(u32 added) {
+    const u32 r = rules() | added;
+    if (!r || g_marks) return Easier::kNo;
     using namespace difficulty;
     const int now[4] = {percent(kEnemyHp), percent(kEnemyDamage), percent(kExp), percent(kZenny)};
-    return easier(now, host_config().encounterRate, rules());
+    return easier(now, host_config().encounterRate, r);
 }
 
 int battle_limit() { return rules() && !g_marks && g_fight.on ? difficulty::reward_limit(g_fight.life, g_fight.damage) : -1; }
@@ -605,6 +624,48 @@ void switch_off(Rule r) {
     if (r == kNoExp) log_info("challenge: EXP %d %% counts again", difficulty::percent(difficulty::kExp));
 }
 
+bool open_for_rules() { return !bossrush::active() && g_scenario == 1 && !check_flag(kFirstBossFlag); }
+
+NotAdded not_added(Rule r) {
+    if ((g_broken >> r) & 1u) return r == kIronman && g_lost ? NotAdded::kLost : NotAdded::kGivenUp;
+    if (!open_for_rules()) return NotAdded::kTooLate;
+    switch (r) {
+    case kNoEscape: return mem<s32>(kEscapes) > 0 ? NotAdded::kRan : NotAdded::kNo;
+    case kNoShopping:
+        return std::any_of(std::begin(kPurchases), std::end(kPurchases), [](u32 a) { return mem<s32>(a) > 0; })
+                   ? NotAdded::kBought
+                   : NotAdded::kNo;
+    case kNoRandomBattles:
+        return mem<s32>(kBattles) > (check_flag(kFirstEventFlag) ? 1 : 0) ? NotAdded::kRandomBattle : NotAdded::kNo;
+    case kNoExp: return mem<s32>(kBattleExp) > 0 ? NotAdded::kGainedExp : NotAdded::kNo;
+    default: return NotAdded::kNo;  // (nothing in the save tells)
+    }
+}
+
+void switch_on(Rule r) {
+    if (r < 0 || r >= kRules || blocks(r) || not_added(r) != NotAdded::kNo) return;
+    if (test_override()) host_config().testChallengeRules |= 1 << r;
+    else g_rules |= 1u << r;
+    log_info("challenge: %s switched on for the rest of this run, before the first boss (rules now %s; frame %u)", kNames[r],
+             text(rules()).c_str(), host_frame_count());
+    if (r == kSoloBattles) {
+        log_info("challenge: from the next battle on the first of the formation fights alone");
+        solo_shop::refresh();
+    }
+    if (r == kNoForceMetals) challenge_party_start();  // (the ones that are worn go into the stock)
+    if (r == kIronman && !g_run) {
+        g_run = new_run_id();
+        log_info("challenge: the run has the id %08X from now on; its older saves have no Ironman", g_run);
+    }
+    // the Tank boxes get other contents, and what another rule makes useless leaves them
+    if (blocks(kNoSubTanks) && (r == kNoSubTanks || r == kNoBattleItems || r == kNoShopping || r == kNoForceMetals)) {
+        tank_finds::refresh();
+        randomizer::write_spoiler(true);
+    }
+    // (as New Game+ marks a run whose source save was made in a game with a cheat)
+    if (achievements::game_cheated()) mark(kMarkCheat, "a cheat was on in this game before");
+}
+
 void set_own_finds(bool own) {
     if (own == own_finds() || solo_fighter() < 0) return;
     if (test_override()) host_config().testChallengeOwnFinds = own;
@@ -644,10 +705,7 @@ void new_game() {
     g_fight = {};
     g_run = 0;
     g_lost = g_lostNow = false;
-    if ((g_rules >> kIronman) & 1u) {
-        const u64 t = static_cast<u64>(std::chrono::system_clock::now().time_since_epoch().count());
-        g_run = std::max<u32>(1, std::random_device{}() ^ static_cast<u32>(t ^ (t >> 32)));
-    }
+    if ((g_rules >> kIronman) & 1u) g_run = new_run_id();
     if (g_rules)
         log_info("challenge: a new game with the rules %s%s%s%s", text(g_rules, g_fighter).c_str(), finds_text(g_rules, g_ownFinds),
                  forms_text(g_bossForms), true_text(g_true));

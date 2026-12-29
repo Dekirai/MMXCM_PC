@@ -1,8 +1,8 @@
 // Challenge runs: rules a playthrough is started with (the Challenges window after the title's New
-// Game, game.cpp), each enforced by blocking an action the way the game itself blocks one (a greyed
-// battle menu entry, the buzzer, the game's own "Cannot run from this battle"), never by a penalty
-// afterwards (battle/btl_challenge_manual.cpp holds the game side; docs/ARCHITECTURE.md lists every
-// enforcement point).
+// Game, game.cpp) or gets before its first boss (switch_on, below), each enforced by blocking an
+// action the way the game itself blocks one (a greyed battle menu entry, the buzzer, the game's own
+// "Cannot run from this battle"), never by a penalty afterwards (battle/btl_challenge_manual.cpp holds
+// the game side; docs/ARCHITECTURE.md lists every enforcement point).
 //
 // The rules belong to the playthrough, never to the memory card data: save/challenges/saves.txt holds
 // "<place> <FNV-1a 64 of the saved master work area> <rules> <broken> <marks>" (hex masks; more fields
@@ -13,8 +13,20 @@
 // game without rules removes it, unless its bytes are those of a recorded save (a copy). Loading a
 // save looks its bytes up: a record brings its rules back, no record gives none. The title and a new
 // game without a choice start without rules. A rule can be switched off during the run (the Extras
-// page "Challenges"), never on: it is then marked broken for this run. Nothing is written while there
-// is nothing to change, so a game without rules creates no file.
+// page "Challenges"): it is then marked broken for this run and never comes back. Nothing is written
+// while there is nothing to change, so a game without rules creates no file.
+//
+// A rule that is off can be switched on on that page until the boss of chapter 1 is beaten (open_for_rules), also in a
+// game that has no rule yet and in chapter 1 of a New Game+. From then on it is a rule like any other: the same bit in the
+// same records (v0.6.0 and older read it as one), the same price, the same badge. That badge says that the whole game was
+// played by the rule, so what the save itself proves to be broken already is refused (not_added): the game counts the
+// battles, the EXP gained in battles, the successful escapes and the purchases, all from 0 in every new game, New Game+
+// included. It does not count items used in battle, Sub Tanks, Hyper Mode or battles with a Force Metal on: there the
+// player's word counts, for the one chapter. A rule given up or lost in this run is refused as well.
+// No Force Metals takes the ones that are worn off into the stock, as at the start of a New Game+; Ironman gets the run's id
+// at that moment. What shapes a run from its first minute can only be chosen in the window: the chosen fighter of Solo
+// battles with his finds and Axl's forms (added later it is the first of the formation) and True Ironman (the saves made
+// before could not be locked). A save made before a rule was added has it off, and the page offers it there again.
 //
 // No Sub Tanks also puts something else into the boxes of Tank Energy and Tank Parts that are still closed
 // (platform/tank_finds.h). The save records name the ones opened that way: " tank=" and a mask in hex at the end of the
@@ -76,8 +88,8 @@
 // battle without EXP. Characters still join with the EXP the story gives them.
 //
 // Badges: one per rule, earned when the game is cleared (s_result counts the clear after the ending
-// and the staff roll) by a run that still has that rule on (a rule can only ever be switched off, so
-// it was on from the start), one for a clear with three or more rules on and one per chosen character of
+// and the staff roll) by a run that still has that rule on (after the first boss a rule can only be switched off, so
+// it was on since then at least), one for a clear with three or more rules on and one per chosen character of
 // Solo battles. A run in which a cheat was on or used, or that was played with easier settings, earns none:
 // it is marked (its records keep the mark, a fifth hex field). Easier (easier() below): enemy life energy or
 // damage below 100, EXP or zenny above what such enemies are worth (difficulty::reward_limit: the higher of
@@ -124,10 +136,28 @@ constexpr u32 kAllRules = (1u << kRules) - 1;
 u32 rules();   // the rules of the game in play (bit per Rule)
 u32 broken();  // the rules switched off during this run
 bool blocks(Rule r);
-// The game in play is a challenge run (rules, or rules switched off): the Extras page is listed.
+// The game in play is a challenge run (rules, or rules switched off): the Extras page shows them.
 bool active();
 // Switches a rule of the game in play off for the rest of the run (it is marked broken).
 void switch_off(Rule r);
+
+// Rules can still be switched on in the game in play: the boss of chapter 1 is not beaten.
+bool open_for_rules();
+// Why a rule that is off cannot be switched on.
+enum class NotAdded {
+    kNo,            // it can be
+    kGivenUp,       // it was switched off in this run
+    kLost,          // ... or lost (Ironman)
+    kTooLate,       // the first boss is beaten
+    kRan,           // broken already, as the game's own counts say: an escape from a battle,
+    kBought,        // ... a purchase,
+    kRandomBattle,  // ... a random battle,
+    kGainedExp,     // ... EXP from a battle
+};
+NotAdded not_added(Rule r);
+// Switches it on for the rest of the run, if not_added allows it: Solo battles with the first of the formation, Ironman
+// as Standard. The field menu is open (No Force Metals changes the party's equipment).
+void switch_on(Rule r);
 
 // The settings the rules fix, as they count in the game in play: battle_fighters (1 with Solo
 // battles) and encounter_rate (0 with No random battles).
@@ -184,8 +214,8 @@ void mark(Mark m, const char* why);
 enum class Easier { kNo, kFights, kExp, kZenny, kEncounters };
 Easier easier(const int (&percent)[4], int encounterRate, u32 rules);  // (percent: by difficulty::Value)
 // The current settings in the game in play: what they cost it once they count (above), kNo also when it has
-// no badges to lose (no rules, or marked already).
-Easier outlook();
+// no badges to lose (no rules, or marked already). `added`: with these rules too (a question about switching one on).
+Easier outlook(u32 added = 0);
 // A battle of a run that can still earn badges is under way: the most EXP and zenny in percent that keep them
 // when it is won; -1: no such battle.
 int battle_limit();
