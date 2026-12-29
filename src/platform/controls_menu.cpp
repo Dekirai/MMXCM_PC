@@ -886,7 +886,8 @@ void draw_hotkeys() {
     if (menu_ui::begin_options("##photo_mode")) {
         HostConfig& c = host_config();
         const char* moveTip = "How fast the photo mode camera moves (W A S D, Q / E, the left stick and the "
-                              "triggers). Shift moves four times as fast, Ctrl a quarter as fast.";
+                              "triggers). With Shift or the left stick's click held it moves six times as fast, and "
+                              "up to ten times on a long way; with Ctrl a quarter as fast.";
         menu_ui::row("Camera move speed", moveTip);
         if (menu_ui::step_slider("##photo_move", c.photoMoveSpeed, 25, 400, 5))
             changed_other("photo_move_speed");

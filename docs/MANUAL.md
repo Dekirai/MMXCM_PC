@@ -1001,7 +1001,8 @@ photo mode can also have a [controller button](#hotkeys-on-a-controller).
 | Back to the game | F10 or Esc | B |
 
 The pictures are saved in the screenshot folder, at the internal resolution. The
-camera speeds are in F1, Controls, Hotkeys.
+faster movement is six times the normal one and grows to ten times on a long way.
+The camera speeds are in F1, Controls, Hotkeys.
 
 The game only draws what its own camera needs, so things behind it or in other
 rooms may be missing, and flat effects keep facing the original camera. During
