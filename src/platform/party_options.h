@@ -44,6 +44,12 @@
 // an event battle, Cinnamon's recipes). Saves hold the whole list (whole_image), so another version, and the
 // original game, load the full party.
 //
+// The pages that list the stock (the field menu's, and the shop's for selling) leave out what the fighter has no use
+// for at all (his_lists_begin): what the others aside wear, and what only they can equip and no shop takes, their
+// starting weapons. Nothing is taken away: the lists themselves, a save and every count keep them, and they are on the
+// pages again once the rule is off. No shop takes a starting weapon in any game, since a character who comes back must
+// always find one; that stays. What a shop does take stays in view.
+//
 // In the whole list pl_add does nothing for a member who is there already, so the story's own joining neither
 // doubles nor resets the fighter, and pl_del leaves them in (keeps_member). Zero's return in chapter 5 brings
 // equipment that is found nowhere else (weapon 51): it goes into the stock (rejoins).
@@ -107,6 +113,12 @@ void loaded();
 // its end nobody but the fighter has a share.
 bool only_fighter_begin();
 void only_fighter_end();
+// The pages that list weapons, sub weapons and Force Metals, for the length of the call: the lists without what the
+// fighter has no use for, the rest in its order without gaps. What the page does to it (sorting, moving, equipping,
+// selling) is taken over into the whole lists at the end. false: nothing to leave out (or the call is inside another
+// one), and his_lists_end is not to be called.
+bool his_lists_begin();
+void his_lists_end();
 
 // ---- how many of the party fight
 

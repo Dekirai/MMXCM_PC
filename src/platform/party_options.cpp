@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <string>
 
 namespace party_options {
@@ -267,6 +268,36 @@ void come_back() {
     whole_list(list);
     std::memcpy(&G<u8>(kPartyList), list, sizeof(list));
     g_alone = -1;
+}
+
+// ---------------------------------------------------------------- the weapon, sub weapon and Force Metal lists of that run
+
+struct StockEntry {
+    u8 id[2], stock, worn;
+    bool used() const { return stock || worn; }
+};
+struct StockList {
+    u32 list;
+    int slots;
+    s32 (*usable)(s32 item, s32 id);
+    s32 (*price)(s32 item);  // -1: no shop takes it
+    StockEntry* entries() const { return &G<StockEntry>(list); }
+};
+constexpr StockList kStockLists[] = {
+    {kWeaponList, kWeaponSlots, b_wep_equip_check, b_get_wep_nedan},
+    {kSubWeaponList, kSubWeaponSlots, b_sub_wep_equip_check, b_get_sub_wep_nedan},
+    {kForceMetalList, kForceMetalSlots, b_fm_equip_check, b_get_fm_nedan},
+};
+constexpr std::size_t kStockKinds = std::size(kStockLists);
+StockEntry g_stock[kStockKinds][kWeaponSlots];  // the lists as they are, while the menu has the fighter's there
+bool g_left_out[kStockKinds][kWeaponSlots];     // ... and which of their entries are not in it
+bool g_his_lists = false;
+
+// Of no use to the fighter and nothing to clear away either: what the others aside wear, and what no shop takes.
+bool left_out(const StockList& l, const StockEntry& e) {
+    if (!e.used()) return false;
+    const s32 item = e.id[0] << 8 | e.id[1];
+    return !l.usable(item, g_alone) && (!e.stock || l.price(item) < 0);
 }
 
 // The list follows the rule: alone in a game with a chosen fighter, whole in every other one and once the rule
@@ -517,6 +548,43 @@ void only_fighter_end() {
     show_fighters();
     for (int id = 0; id < kPartyMax; ++id)
         if (id != g_alone) mem<s32>(kExpShares + 4u * static_cast<u32>(id)) = 0;
+}
+
+bool his_lists_begin() {
+    if (g_his_lists || !alone_now()) return false;
+    for (std::size_t n = 0; n < kStockKinds; ++n) {
+        const StockList& l = kStockLists[n];
+        for (int i = 0; i < l.slots; ++i) {
+            g_stock[n][i] = l.entries()[i];
+            g_left_out[n][i] = left_out(l, g_stock[n][i]);
+            g_his_lists |= g_left_out[n][i];
+        }
+    }
+    if (!g_his_lists) return false;
+    for (std::size_t n = 0; n < kStockKinds; ++n) {
+        const StockList& l = kStockLists[n];
+        int row = 0;
+        for (int i = 0; i < l.slots; ++i)
+            if (!g_left_out[n][i]) l.entries()[row++] = g_stock[n][i];
+        while (row < l.slots) l.entries()[row++] = {};
+    }
+    return true;
+}
+
+void his_lists_end() {
+    for (std::size_t n = 0; n < kStockKinds; ++n) {
+        const StockList& l = kStockLists[n];
+        StockEntry* const list = l.entries();
+        StockEntry rows[kWeaponSlots];
+        std::copy(list, list + l.slots, rows);
+        int row = 0;
+        for (int i = 0; i < l.slots; ++i) list[i] = g_left_out[n][i] ? g_stock[n][i] : rows[row++];
+        // (what the player moved into one of the empty rows at the end that the list has no place for: the last free one)
+        for (; row < l.slots; ++row)
+            for (int i = l.slots; rows[row].used() && i-- > 0;)
+                if (!g_left_out[n][i] && !list[i].used()) std::swap(list[i], rows[row]);
+    }
+    g_his_lists = false;
 }
 
 void results_begin() {

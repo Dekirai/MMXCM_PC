@@ -797,6 +797,9 @@ character is in the party from the first minute and plays the whole game alone.
   unless you chose him, with his own weapon and sub weapons. When he leaves, his sub
   weapons go into your stock. He gets no EXP for that battle, and if your fighter is
   down at its end, nobody does.
+- The menus and the shops' selling page do not list what your fighter can neither
+  use nor sell: what the others wear, and their starting weapons, such as the
+  X Buster. All of it is kept for them. What a shop buys stays listed.
 - Switch the rule off and everybody the story has brought so far is in the party
   at once. Give them sub weapons and Force Metals from your stock again.
 - The Force Metal Generator goes by your fighter's level instead of Cinnamon's,

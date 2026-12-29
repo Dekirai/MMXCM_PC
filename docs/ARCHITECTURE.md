@@ -3160,14 +3160,15 @@ switched-off mask and the flag `ironman_lost` (the page says Lost), and does
 the same in every record of `saves.txt` with the run's id: the saves
 themselves are not touched, and whichever is loaded next has no Ironman. The
 id is a random number other than 0, made by `new_game` when the rule is on
-and carried in the records (below). That is all the defeat costs: Retry, Load and
-Game Over work as after any other (up to v0.6.0 Retry was refused), and the
-help of Retry says that the rule is lost. Retry puts the copy of the master work area
-back that `make_battle_core` made (`0x80561880`); the rules are no part of it, so they stay as the defeat left
-them. `ironman_lost_now()` holds from the defeat until the next one, the next title,
-load or new game: a second defeat of the same battle has the game's own help
-again. What does not count: running away,
-loading a save, leaving the game before the defeat's message.
+and carried in the records (below). That is all the defeat costs: Retry, Load
+and Game Over work as after any other (up to v0.6.0 Retry was refused), and
+the help of Retry says that the rule is lost. Retry puts the copy of the
+master work area back that `make_battle_core` made (`0x80561880`); the rules
+are no part of it, so they stay as the defeat left them. `ironman_lost_now()`
+holds from the defeat until the next one, the next title, load or new game: a
+second defeat of the same battle has the game's own help again. What does not
+count: running away, loading a save, leaving the game before the defeat's
+message.
 
 **True Ironman** (`challenge::true_ironman`) is no rule of its own but a flag beside
 Ironman, so the badges, their number and `three-rules` stay as they are. At the
@@ -4831,20 +4832,21 @@ memory.
     there (`kGuestBattle`): `battle_party` puts [Zero, fighter] into the list
     and `battle_over()`, or `frame()` for a battle that was left, takes it
     back. He fights with what he wears, as in the original: Heat Haze and a
-    Micro Missile, or the randomizer's starting equipment (v0.6.0 took it off him
-    the moment he joined, so he had no sub weapon in his only battle). The story's
-    own `pl_del(1)` behind the battle puts it into the stock, once. A Zero
-    without a single sub weapon and Force Metal, the one of a New Game+ from a run in
-    which he was aside, gets those of his starting block (`0x80327C38 + 212`; no
-    Force Metals with the rule against them) for the length of the battle (`lend`,
-    `take_back`): in the status block only, the lists do not change, so nothing
-    comes out of it. Retry puts the copy of the work area back that
-    `make_battle_core` makes before the loan, and the loan is made anew. `b_make_exp_haibun` runs with the fighter alone (`OnlyFighter`), so
-    the EXP is not shared. With the fighter down and Zero standing nobody
-    gets any: the game works out the shares as ever (a fallen member has none),
-    then everybody's but the fighter's is set to 0. With Zero as the fighter
-    nobody is beside him: at levels 7 and 8 three recoveries were enough in
-    four of six tries.
+    Micro Missile, or the randomizer's starting equipment (v0.6.0 took it off
+    him the moment he joined, so he had no sub weapon in his only battle). The
+    story's own `pl_del(1)` behind the battle puts it into the stock, once. A
+    Zero without a single sub weapon and Force Metal, the one of a New Game+
+    from a run in which he was aside, gets those of his starting block
+    (`0x80327C38 + 212`; no Force Metals with the rule against them) for the
+    length of the battle (`lend`, `take_back`): in the status block only, the
+    lists do not change, so nothing comes out of it. Retry puts the copy of
+    the work area back that `make_battle_core` makes before the loan, and the
+    loan is made anew. `b_make_exp_haibun` runs with the fighter alone
+    (`OnlyFighter`), so the EXP is not shared. With the fighter down and Zero
+    standing nobody gets any: the game works out the shares as ever (a fallen
+    member has none), then everybody's but the fighter's is set to 0. With
+    Zero as the fighter nobody is beside him: at levels 7 and 8 three
+    recoveries were enough in four of six tries.
   - Readers of the list and of the members' status blocks outside battles:
 
     | reader | in such a run |
@@ -4854,6 +4856,7 @@ memory.
     | Force Metal Generator (`recipe_open`, `sw_recipe_cheak`): Cinnamon there, the members' EXP for a recipe | the whole party (`WholeParty`) |
     | the level a recipe asks for (`sw_recipe_cheak`, its colour in `subwin_fmg_menu`, the recipes page) | the fighter's (`party_recipe_level`); Cinnamon, aside, stays at level 1, and 73 of the 77 recipes ask for more |
     | shops: who can use it, the change of the values, trade-in (`shop.cpp`) | the fighter; for another one's weapon no portrait |
+    | the stock on the item, weapon and Force Metal pages and their caption line, a shop's Sell (`subwin_item_menu`, `subwin_weapon_menu`, `subwin_fm_menu`, `sw_disp_caption`, `shop_sell_menu`) | without what he can neither use nor sell (`FighterLists`, below) |
     | `check_encount` -> `b_get_range`: Force Metals 81 and 82, `subwin_config_menu`: 79 | the fighter's (the others wear none) |
     | `b_pl_recover_bed` (rest, chapter end) | the fighter |
     | scripts 1 to 5, `s_result`, `battle_in_fin`: `pl_add`, `pl_del` | the whole party (`WholeParty`) |
@@ -4864,6 +4867,26 @@ memory.
     No script reads the list or asks for a member; the port's own objective
     hint asks flag 788 for Massimo's return (set with `pl_add(19)`). The
     field, the scenes and the hub show Mega Man X without a look at the list.
+  - What the pages list. The original shows the whole stock, what the others
+    wear with it, and no shop takes a character's starting weapon: flag 4 of
+    its record (+16; 25, 50, 77, 100, 125, 150 and 175, also 51, 74 and 199,
+    the sub weapons 34, 49 and 50 and the Force Metals 34, 37, 72 and 74)
+    makes `b_get_wep_nedan` and its two sisters return -1. Most of them have
+    the price 0, and there is a reason for the rule: they are what a character
+    is sure to have, so a returning one falls back on it (`pl_add`'s end,
+    `spider_joins`, the randomizer's joins). So nothing about the rule is
+    changed, in no kind of game; in the run of a chosen fighter those things
+    are only left out of the pages. `his_lists_begin` hides an entry of the
+    three lists that he cannot equip if none of it is in stock (somebody aside
+    wears it) or no shop takes it. For the length of a page's call
+    (`FighterLists`, a hook at the start of the five functions; a call inside
+    another one does nothing) the lists hold the other entries without gaps,
+    so the pages' own indices, sorting, moving, equipping and selling work on
+    what is seen; `his_lists_end` puts the result back between the hidden
+    entries, which keep their places. The lists themselves, saves, counts,
+    recipes, the Data library and scripts always have everything, no zenny can
+    come out of switching the rule off, and the pages have all of it in the
+    next frame.
   - Switched off: the next frame has the whole list again, with the field
     menu open too, the fighter in front. Nobody lost a level or an item; the
     others' sub weapons and Force Metals are in the stock. The character

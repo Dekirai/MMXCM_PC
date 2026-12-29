@@ -88,7 +88,8 @@ void party_rejoins(s32 code);     // pl_add: the character is in the party alrea
 
 // btl_alone_manual.cpp: in that run the party is the chosen fighter alone (platform/party_options.h);
 // fixups.py inserts the calls into pl_add, pl_del, b_player_layout, b_make_exp_haibun, set_save_data (memcard.cpp)
-// and the field menu's recipe_open, sw_recipe_cheak, subwin_fmg_menu, sw_sort_control and sw_sortwin_move
+// and the field menu's recipe_open, sw_recipe_cheak, subwin_fmg_menu, sw_sort_control and sw_sortwin_move; and into the
+// pages that list the stock: subwin_item_menu, subwin_weapon_menu, subwin_fm_menu, sw_disp_caption, shop_sell_menu
 struct WholeParty {  // while it lives the party list is the story's, with the others
     WholeParty();
     ~WholeParty();
@@ -106,6 +107,15 @@ struct OnlyFighter {  // while it lives the party list is without a battle's gue
 
 private:
     bool changed_;
+};
+struct FighterLists {  // while it lives the weapon, sub weapon and Force Metal lists are without what he has no use for
+    FighterLists();
+    ~FighterLists();
+    FighterLists(const FighterLists&) = delete;
+    FighterLists& operator=(const FighterLists&) = delete;
+
+private:
+    bool open_;
 };
 void party_save_image(u8* master);           // the copy of the master work area that is saved
 s32 party_card_level(s32 level);             // the level on the save screen: `level` is Mega Man X's
