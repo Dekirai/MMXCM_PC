@@ -45,10 +45,11 @@
 // original game, load the full party.
 //
 // The pages that list the stock (the field menu's, and the shop's for selling) leave out what the fighter has no use
-// for at all (his_lists_begin): what the others aside wear, and what only they can equip and no shop takes, their
-// starting weapons. Nothing is taken away: the lists themselves, a save and every count keep them, and they are on the
-// pages again once the rule is off. No shop takes a starting weapon in any game, since a character who comes back must
-// always find one; that stays. What a shop does take stays in view.
+// for at all (his_lists_begin): what the others aside wear, and what only they can equip and no shop takes: their
+// starting weapons, Heat Haze (Zero), X Heart (Mega Man X), Bluff (Spider), Massimo Plus and Fat Slicer (Marino).
+// Nothing is taken away: the lists themselves, a save and every count keep them, and they are on the pages again once
+// the rule is off. No shop takes a starting weapon in any game, since a character who comes back must always find one;
+// that stays. What a shop does take stays in view.
 //
 // In the whole list pl_add does nothing for a member who is there already, so the story's own joining neither
 // doubles nor resets the fighter, and pl_del leaves them in (keeps_member). Zero's return in chapter 5 brings

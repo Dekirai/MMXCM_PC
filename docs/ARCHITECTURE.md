@@ -4838,10 +4838,12 @@ memory.
     Zero without a single sub weapon and Force Metal, the one of a New Game+
     from a run in which he was aside, gets those of his starting block
     (`0x80327C38 + 212`; no Force Metals with the rule against them) for the
-    length of the battle (`lend`, `take_back`): in the status block only, the
-    lists do not change, so nothing comes out of it. Retry puts the copy of
-    the work area back that `make_battle_core` makes before the loan, and the
-    loan is made anew. `b_make_exp_haibun` runs with the fighter alone
+    length of the battle (`lend`, `take_back`), with the life energy a lent
+    Force Metal adds (`get_pl_max_le`; only the randomizer's starting equipment
+    has one): in the status block only, the lists do not change, so nothing
+    comes out of it. Retry puts the copy of the work area back that
+    `make_battle_core` makes before the loan, and the loan is made anew.
+    `b_make_exp_haibun` runs with the fighter alone
     (`OnlyFighter`), so the EXP is not shared. With the fighter down and Zero
     standing nobody gets any: the game works out the shares as ever (a fallen
     member has none), then everybody's but the fighter's is set to 0. With
@@ -4878,9 +4880,12 @@ memory.
     changed, in no kind of game; in the run of a chosen fighter those things
     are only left out of the pages. `his_lists_begin` hides an entry of the
     three lists that he cannot equip if none of it is in stock (somebody aside
-    wears it) or no shop takes it. For the length of a page's call
-    (`FighterLists`, a hook at the start of the five functions; a call inside
-    another one does nothing) the lists hold the other entries without gaps,
+    wears it) or no shop takes it. So Heat Haze (34), Massimo Plus (34), Fat
+    Slicer (37), Bluff (72) and X Heart (74) are not listed for anybody but their
+    owner, although Zero, Massimo, Marino and Spider put theirs into the stock
+    and Heat Haze and X Heart can be found; the manual says so. For the length
+    of a page's call (`FighterLists`, a hook at the start of the five functions;
+    a call inside another one does nothing) the lists hold the other entries without gaps,
     so the pages' own indices, sorting, moving, equipping and selling work on
     what is seen; `his_lists_end` puts the result back between the hidden
     entries, which keep their places. The lists themselves, saves, counts,

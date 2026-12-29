@@ -246,11 +246,13 @@ void lend(s32 id) {
             ++items;
         }
     if (!items) return;
-    mem<s32>(st + 20) = get_pl_max_le(id, -1, -1, -1, -1);
+    // (with the life energy a lent Force Metal adds: the randomizer's starting equipment can have one)
+    mem<s32>(st + 20) = get_pl_max_le(id, mem<s16>(st + 192), mem<s16>(st + 194), mem<s16>(st + 196), mem<s16>(st + 198));
     if (full) mem<s32>(st + 12) = mem<s32>(st + 20);
     g_loan.on = true;
-    log_info("party: the guest %s has no sub weapon and no Force Metal: %d of what he starts with are lent to him (sub weapons %d, %d)",
-             kNames[id], items, static_cast<int>(mem<s16>(st + 186)), static_cast<int>(mem<s16>(st + 188)));
+    log_info("party: the guest %s has no sub weapon and no Force Metal: %d of what he starts with are lent to him (sub weapons %d, %d; "
+             "life energy %d/%d)", kNames[id], items, static_cast<int>(mem<s16>(st + 186)), static_cast<int>(mem<s16>(st + 188)),
+             static_cast<s32>(mem<s32>(st + 12)), static_cast<s32>(mem<s32>(st + 20)));
 }
 
 void take_back(s32 id) {
