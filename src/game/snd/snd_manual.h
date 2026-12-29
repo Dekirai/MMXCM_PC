@@ -37,3 +37,10 @@ void music_start_again();         // ... the song it played before (back from th
 void music_start(s16 song);       // Stream_Start(song)
 bool music_other_file(s16 song);  // the song that plays has to be loaded again from another file
 s32 music_file(s16 song);         // the BGM table entry whose stream files the song plays
+
+// Replacement sound effects (sound_pack_manual.cpp, platform/sound_pack.h)
+struct AxSound;
+void sound_voices_starting();         // before the command list is built: the voices that start
+bool sound_voices_started();          // after it: their files; true while a file plays anywhere
+AxSound* sound_of_voice(int voice);   // the file that voice plays, null: none
+void sound_key_off(s32 slots);        // CpSetSWVoiceKeyOff: the game stops these sound slots

@@ -41,6 +41,7 @@
 #include "platform/refresh_pacing.h"
 #include "platform/sdk/dolphin.h"
 #include "platform/settings.h"
+#include "platform/sound_pack.h"
 #include "platform/story_bosses.h"
 #include "platform/test_display.h"
 #include "platform/texture_pack.h"
@@ -2028,6 +2029,7 @@ void host_frame() {
     dispatch::frame();      // (the same: the notice when a dispatch's time is over; its test switch)
     bossrush::frame();      // (between two frames: a boss rush's next boss)
     ngplus::frame();        // (between two frames: a New Game+ start on its way)
+    sound_pack::frame();    // (its test switch)
     music_shuffle::frame(); // (between two frames: the song that plays changes with the options)
     randomizer::frame();    // (its test switch)
     story_bosses::frame();  // (between two frames: a boss at another place leaves the battle)
@@ -2805,6 +2807,23 @@ int main(int argc, char** argv) {
         }
         else if (a == "--dump-movie-audio") g_config.dumpMovieAudio = next();
         else if (a == "--list-music") g_config.listMusic = true;
+        // replacement sounds (sound_pack.h): a folder, changes at a frame, the sounds in the log
+        else if (a == "--sound-pack") {
+            optionSwitches.emplace_back("sound_folder", next());
+            optionSwitches.emplace_back("sound_pack", "1");
+            g_config.soundPackTest = true;
+        }
+        else if (a == "--test-sound-pack") {
+            const std::string list = next();
+            for (size_t at = 0; at < list.size();) {
+                const size_t comma = std::min(list.find(',', at), list.size()), colon = list.find(':', at);
+                g_config.testSoundPack.emplace_back(
+                    std::atoi(list.c_str() + at),
+                    colon < comma ? list.substr(colon + 1, comma - colon - 1) : std::string("rescan"));
+                at = comma + 1;
+            }
+        }
+        else if (a == "--log-sounds") g_config.logSounds = true;
         // music shuffle (music_shuffle.h): on with a seed, on or off (0) at a frame, the list of places
         else if (a == "--music-shuffle") {
             optionSwitches.emplace_back("music_shuffle", "1");
@@ -3096,6 +3115,7 @@ int main(int argc, char** argv) {
     }
     music_pack::init();
     music_shuffle::init();
+    sound_pack::init();
     texture_pack::init();
     if (!g_config.inputScript.empty()) input::load_script(g_config.inputScript);
 

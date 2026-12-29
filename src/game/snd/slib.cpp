@@ -5314,6 +5314,7 @@ s32 CpSetSWVoiceKeyOff(s32 a1) {
     u32 v3 = 0;
     s32 v4 = 0;
 
+  sound_key_off(a1);  // port: replacement sounds
   v1 = 0;
   v2 = 0;
   v3 = a1;

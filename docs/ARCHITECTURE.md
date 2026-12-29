@@ -28,6 +28,7 @@ src/platform   native platform layer
   music_pack.cpp music packs: the player's files instead of the game's songs
                  (audio_decoders.c: miniaudio and stb_vorbis from third_party/)
   music_shuffle.cpp areas and battles play another song (Shuffle music)
+  sound_pack.cpp the player's files instead of the game's sound effects
   game_state.cpp what the game shows (battle_speed's battle state), read only
   party_options.cpp Spider after chapter 6, fighters in battle (Party options)
   picture_times.cpp what pictures and game frames cost (battle_speed's pacing)
@@ -1766,6 +1767,30 @@ as before). When the song that plays comes from another file than it should, the
 game's test for "plays already" fails and the song loads again; after a change
 of the settings `music_shuffle::frame` fades the song out and queues the game's
 own start task. `--list-music-shuffle` lists every place.
+
+Replacement sound effects (`sound_pack.cpp`, the game side in
+`game/snd/sound_pack_manual.cpp`): the sound library plays an effect in the slot
+its data names (32 slots of 36 bytes at `*0x805A2A60`: +4 the MusyX voice id, +8
+bit 0 in use, +26 the bank), and MusyX starts one sample on one DSP voice for it (`*0x805AC3D0`, 248 bytes each: +112 the sample id, +132 its
+length, +140 the loop's length, +240 1 while it is about to start). `salCtrlDsp`
+looks for such voices before the command list is built and asks
+`sound_pack::start` for the sample's file. The number of a sound is the sample id
+plus 1000 times the bank: the bank that is always loaded (a_core, bank 0, the
+same in `commonE/F/G.arc`) has the ids 2 to 516 without a gap; the small second
+one (`battle/b_s_s01.arc`, ids 51 to 55), which the game's code never loads,
+would start at 1051. `dsp_ax.cpp` puts the file's samples (`AxSound`, mono PCM16
+at the DSP's rate) in the place of the converted ones, before the envelope, the
+volumes, the low pass and the sends, while the voice's own samples go on unheard;
+so nothing the game sees changes, and without files the mix is bit-identical.
+Where the game's sample plays once and ends before the file, the voice's block is
+kept as a "tail" and mixed on after it, until the file ends or
+`CpSetSWVoiceKeyOff` stops or reuses its slot (`ax_end_tails`, a 5 ms fade). The
+files are decoded into memory on a thread of their own (at once in automated
+runs), at most 30 s each and 64 MB in all; the format chunk of a WAV file is
+checked first (`plausible`), since miniaudio crashes on 255 channels. "Last
+sounds" keeps the parameter block each sound started with, so Play can decode the
+game's own sample again (`ax_decode`) and play it over the paused game
+(`audio::preview`).
 
 ## Saves
 

@@ -27,7 +27,7 @@ struct Queue {
     std::deque<s16> pcm;  // interleaved stereo
 };
 
-// A GBA sound (audio::gba_*).
+// A GBA sound (audio::gba_*), or the preview.
 struct GbaVoice {
     std::vector<float> pcm;
     double step = 0.0;  // source samples per output frame
@@ -38,6 +38,8 @@ struct GbaVoice {
 std::mutex g_lock;
 Queue g_queue;
 GbaVoice g_gba[2];
+GbaVoice g_preview;
+bool g_paused = false;  // set_paused (under g_lock): only the preview is heard
 std::deque<s16> g_output;  // DSP output, interleaved stereo at kRate
 SDL_AudioStream* g_out = nullptr;
 std::vector<float> g_mix;
@@ -86,9 +88,31 @@ void open_movie_dump(u32 rate) {
     });
 }
 
+// (mono on both channels, linearly interpolated)
+void mix_voice(GbaVoice& v, float* out, int frames) {
+    const size_t n = v.pcm.size();
+    for (int i = 0; i < frames && v.pos >= 0.0; ++i) {
+        const size_t k = static_cast<size_t>(v.pos);
+        if (k + 1 >= n) {
+            v.pos = -1.0;
+            break;
+        }
+        const float f = static_cast<float>(v.pos - static_cast<double>(k));
+        const float s = (v.pcm[k] + (v.pcm[k + 1] - v.pcm[k]) * f) * v.gain;
+        out[2 * i] += s;
+        out[2 * i + 1] += s;
+        v.pos += v.step;
+    }
+}
+
 void mix(float* out, int frames) {
     std::fill(out, out + frames * 2, 0.0f);
     std::lock_guard<std::mutex> guard(g_lock);
+    mix_voice(g_preview, out, frames);
+    if (g_paused) {  // (the device runs for the preview only: the game's sound waits)
+        for (int i = 0; i < frames * 2; ++i) out[i] = std::clamp(out[i], -1.0f, 1.0f);
+        return;
+    }
     {
         const size_t n = std::min<size_t>(static_cast<size_t>(frames) * 2, g_output.size() & ~size_t(1));
         for (size_t i = 0; i < n; ++i) out[i] += g_output[i] / 32768.0f;
@@ -114,22 +138,7 @@ void mix(float* out, int frames) {
             }
         }
     }
-    for (GbaVoice& v : g_gba) {
-        // (the GBA's mono speaker on both channels, linearly interpolated)
-        const size_t n = v.pcm.size();
-        for (int i = 0; i < frames && v.pos >= 0.0; ++i) {
-            const size_t k = static_cast<size_t>(v.pos);
-            if (k + 1 >= n) {
-                v.pos = -1.0;
-                break;
-            }
-            const float f = static_cast<float>(v.pos - static_cast<double>(k));
-            const float s = (v.pcm[k] + (v.pcm[k + 1] - v.pcm[k]) * f) * v.gain;
-            out[2 * i] += s;
-            out[2 * i + 1] += s;
-            v.pos += v.step;
-        }
-    }
+    for (GbaVoice& v : g_gba) mix_voice(v, out, frames);
     for (int i = 0; i < frames * 2; ++i) out[i] = std::clamp(out[i], -1.0f, 1.0f);
 }
 
@@ -241,7 +250,24 @@ void set_paused(bool paused) {
     // the device stops pulling: the buffered game sound and the movie queue resume where they were
     if (!g_out) return;
     if (paused) SDL_PauseAudioStreamDevice(g_out);
-    else SDL_ResumeAudioStreamDevice(g_out);
+    {
+        std::lock_guard<std::mutex> guard(g_lock);
+        g_paused = paused;
+    }
+    if (!paused) SDL_ResumeAudioStreamDevice(g_out);
+}
+
+void preview(const std::vector<s16>& pcm, u32 rate, float gain) {
+    if (!g_out) return;
+    {
+        std::lock_guard<std::mutex> guard(g_lock);
+        g_preview.pcm.resize(pcm.size());
+        for (size_t i = 0; i < pcm.size(); ++i) g_preview.pcm[i] = pcm[i] / 32768.0f;
+        g_preview.step = static_cast<double>(rate) / kRate;
+        g_preview.gain = gain;
+        g_preview.pos = 0.0;
+    }
+    SDL_ResumeAudioStreamDevice(g_out);  // (paused: until set_paused(false) it plays this and silence)
 }
 
 void output_push(const s16* stereo, u32 frames) {

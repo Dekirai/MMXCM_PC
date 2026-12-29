@@ -61,7 +61,7 @@ enum PbWord {
     PB_LPF_A0 = 95,
     PB_LPF_B0 = 96,
     PB_LOOP_COUNT = 97,
-    PB_WORDS = 98
+    PB_WORDS = kAxPbWords
 };
 
 // Mixer: (volume word, delta word) per destination, the enable bit and the
@@ -155,8 +155,9 @@ float main_volume(const u16* pb, int bus) {
 }
 
 // One millisecond of a voice into the mix buffers at `offset`; `gain` (Q15) scales its samples
-// before the mixer (the port's volume options; 0x8000 leaves them as they are).
-void process_ms(u16* pb, int offset, u16 gain) {
+// before the mixer (the port's volume options; 0x8000 leaves them as they are), `sound` plays
+// instead of them (null: none).
+void process_ms(u16* pb, int offset, u16 gain, AxSound* sound = nullptr) {
     s32 out[kPerMs];
     // sample rate conversion over the last four input samples
     const u32 ratio = hilo(pb, PB_RATIO_HI);
@@ -180,6 +181,15 @@ void process_ms(u16* pb, int offset, u16 gain) {
     }
     pb[PB_FRAC] = static_cast<u16>(frac);
     for (int i = 0; i < 4; ++i) pb[PB_LAST + i] = static_cast<u16>(h[i]);
+
+    // a sound pack's file (the voice's own samples went on above)
+    if (sound) {
+        const std::vector<s16>& file = *sound->pcm;
+        for (int i = 0; i < kPerMs; ++i) {
+            if (sound->loop && sound->pos >= file.size()) sound->pos = 0;
+            out[i] = sound->pos < file.size() ? file[sound->pos++] : 0;
+        }
+    }
 
     // volume envelope
     s32 vol = static_cast<s16>(pb[PB_VOL]) & 0xFFFF;
@@ -222,6 +232,61 @@ void process_ms(u16* pb, int offset, u16 gain) {
     }
 }
 
+// A sound pack's file that plays on after the game's sample (ax_end_tails).
+struct Tail {
+    u16 pb[PB_WORDS];  // the voice's block at its end, its volumes held
+    AxSound sound;
+    int studio = 0;    // the studio whose buffers it goes to (its number in the command list)
+    int fade = 0;      // milliseconds until it is gone (0: it plays on)
+};
+std::vector<Tail> g_tails;
+u16 g_tailGain = 0x8000;
+int g_studio = 0;            // the studio of the command list being run ...
+bool g_tailsMixed = false;   // ... and whether its tails are in
+
+void fade_tail(Tail& t) {
+    if (t.fade) return;
+    t.fade = kSamples / kPerMs;
+    t.pb[PB_VOL_DELTA] = static_cast<u16>(-(t.pb[PB_VOL] / kSamples));
+}
+
+// One millisecond of a tail; false once it is over.
+bool tail_ms(Tail& t, int offset) {
+    process_ms(t.pb, offset, g_tailGain, &t.sound);
+    return !(t.fade && --t.fade == 0) && t.sound.pos < t.sound.pcm->size();
+}
+
+// The voice's own sample is over in millisecond `ms` and the file is not: it plays on.
+void start_tail(u16* pb, AxSound& sound, int ms) {
+    Tail t;
+    std::copy(pb, pb + PB_WORDS, t.pb);
+    t.pb[PB_VOL_DELTA] = 0;
+    for (const MixTarget& m : kMix) t.pb[PB_MIXER_CONTROL] &= static_cast<u16>(~m.ramp);
+    t.sound = std::move(sound);
+    t.studio = g_studio;
+    sound = AxSound{};
+    // (the game fades a voice's last sample out where its samples end; here they go on)
+    for (int i = 0; i < 9; ++i) pb[PB_DPOP + i] = 0;
+    if (t.sound.released) fade_tail(t);
+    for (++ms; ms < kSamples / kPerMs; ++ms)
+        if (!tail_ms(t, ms * kPerMs)) return;
+    g_tails.push_back(std::move(t));
+}
+
+// The tails of the current studio, 5 ms, before its first command that uses its buffers.
+void mix_tails() {
+    if (g_tailsMixed) return;
+    g_tailsMixed = true;
+    for (size_t i = 0; i < g_tails.size();) {
+        Tail& t = g_tails[i];
+        bool on = true;
+        if (t.studio == g_studio)
+            for (int ms = 0; on && ms < kSamples / kPerMs; ++ms) on = tail_ms(t, ms * kPerMs);
+        if (on) ++i;
+        else g_tails.erase(g_tails.begin() + static_cast<std::ptrdiff_t>(i));
+    }
+}
+
 void process_pb_list(u32 pbAddr) {
     u16 pb[PB_WORDS];
     for (int guard = 0; pbAddr && guard < 256; ++guard) {
@@ -229,6 +294,7 @@ void process_pb_list(u32 pbAddr) {
         const AxVoiceOption* option = g_optionCount ? find_option(pbAddr) : nullptr;
         const u16 gain = option ? option->gain : 0x8000;
         AxTap* tap = option && option->tap >= 0 && option->tap < 2 ? &g_taps[option->tap] : nullptr;
+        AxSound* sound = option && option->sound && option->sound->pcm ? option->sound : nullptr;
         u32 upd = hilo(pb, PB_UPDATE_HI);
         for (int ms = 0; ms < 5; ++ms) {
             for (u32 n = pb[PB_UPDATES + ms]; n; --n, upd += 4) {
@@ -238,8 +304,12 @@ void process_pb_list(u32 pbAddr) {
             if (tap && ms == 0)
                 for (int bus = 0; bus < 2; ++bus) tap->start[bus] = pb[PB_RUNNING] ? main_volume(pb, bus) : 0.0f;
             if (pb[PB_RUNNING]) {
-                process_ms(pb, ms * kPerMs, gain);
+                process_ms(pb, ms * kPerMs, gain, sound);
                 if (tap) tap->running = true;
+                if (sound && !pb[PB_RUNNING]) {
+                    if (sound->pos < sound->pcm->size()) start_tail(pb, *sound, ms);
+                    sound = nullptr;
+                }
             }
         }
         if (tap)
@@ -308,7 +378,10 @@ void output(u32 surroundAddr, u32 lrAddr) {
 
 }  // namespace
 
-void ax_reset() { std::memset(g_buf, 0, sizeof(g_buf)); }
+void ax_reset() {
+    std::memset(g_buf, 0, sizeof(g_buf));
+    g_tails.clear();
+}
 
 void ax_set_voice_options(const AxVoiceOption* options, int count) {
     g_optionCount = std::clamp(count, 0, kMaxOptions);
@@ -317,11 +390,43 @@ void ax_set_voice_options(const AxVoiceOption* options, int count) {
 
 const AxTap& ax_tap(int tap) { return g_taps[tap & 1]; }
 
+void ax_end_tails(u32 slots) {
+    for (Tail& t : g_tails)
+        if (t.sound.slot >= 0 && t.sound.slot < 32 && (slots >> t.sound.slot & 1)) fade_tail(t);
+}
+
+int ax_tails() { return static_cast<int>(g_tails.size()); }
+
+void ax_set_tail_gain(u16 gain) { g_tailGain = gain; }
+
+std::vector<s16> ax_decode(const u16* pb, u32 limit, u32& rate) {
+    u16 copy[PB_WORDS];
+    std::copy(pb, pb + PB_WORDS, copy);
+    rate = static_cast<u32>((static_cast<u64>(hilo(copy, PB_RATIO_HI)) * 32028) >> 16);
+    copy[PB_RUNNING] = 1;
+    const u16 loops = copy[PB_LOOP_COUNT];
+    std::vector<s16> out;
+    while (copy[PB_RUNNING] && copy[PB_LOOP_COUNT] == loops && out.size() < limit) out.push_back(next_sample(copy));
+    return out;
+}
+
+float ax_mix_volume(const u16* pb) {
+    float v = 0.0f;
+    for (int bus = 0; bus < 2; ++bus)
+        if (pb[PB_MIXER_CONTROL] & kMix[bus].enable) v = std::max(v, static_cast<float>(pb[kMix[bus].volWord]) / 32768.0f);
+    return v;
+}
+
 void ax_run_command_list(u32 addr) {
     // (the options apply to this command list only; the taps describe it)
     struct Consume {
-        ~Consume() { g_optionCount = 0; }
+        ~Consume() {
+            g_optionCount = 0;
+            g_tailGain = 0x8000;
+        }
     } consume;
+    g_studio = 0;
+    g_tailsMixed = false;
     g_taps[0] = AxTap{};
     g_taps[1] = AxTap{};
     u32 pbAddr = 0;
@@ -336,6 +441,12 @@ void ax_run_command_list(u32 addr) {
     };
     for (int guard = 0; addr && guard < 4096; ++guard) {
         const u16 cmd = word();
+        if (cmd == 0x00) {
+            ++g_studio;
+            g_tailsMixed = false;
+        } else if (!g_tails.empty() && ((cmd >= 0x03 && cmd <= 0x07) || cmd == 0x09 || cmd == 0x0E || cmd == 0x10)) {
+            mix_tails();
+        }
         switch (cmd) {
         case 0x00: setup(dword()); break;
         case 0x01: {

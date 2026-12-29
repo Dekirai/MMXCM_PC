@@ -23,8 +23,8 @@ path=D:\Games\MMXCM - Extracted
 Requirements: Windows 10 or 11, a graphics card with OpenGL 3.3.
 
 To update from an older version, make a copy of the folder save. Then move save,
-GameData and settings.ini into the new folder, and music and textures if you use
-them.
+GameData and settings.ini into the new folder, and music, sounds and textures if
+you use them.
 
 Controls
 --------
@@ -62,7 +62,7 @@ close it.
 
   Graphics   display mode, resolution, anti-aliasing, widescreen, frame
              interpolation, HD font, texture packs, accessibility
-  Audio      volumes, your own music
+  Audio      volumes, music shuffle, your own music and sounds
   Controls   keys, buttons, hotkeys, button images, rumble
   Gameplay   difficulty, battle and text speed, enemy info, fast-forward,
              quick save, treasure radar, screenshots, language, Discord
@@ -87,7 +87,8 @@ Saves and other files
 ---------------------
   save              all saves; copy this folder to back them up
   screenshots       pictures taken with F12 and in photo mode
-  music, textures   your own music and texture packs (see the manual)
+  music, sounds,    your own music, sound effects and texture packs (see the
+  textures          manual)
   settings.ini      all settings, each with an explanation
 
 Do not open your saves with an older version of MMXCM_PC. It does not know

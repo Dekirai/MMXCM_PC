@@ -174,12 +174,13 @@ bool pointer(u32 a) { return a != 0 && a != 0xFFFFFFFFu; }
 
 // The options of this command list (ax_set_voice_options). True when a music pack plays the BGM
 // stream's song instead (its voices are then muted and tapped, `instance` names the stream).
-bool set_voice_options(s16& song, u32& instance) {
+// `sounds`: files of the sound pack play (sound_pack_manual.cpp).
+bool set_voice_options(s16& song, u32& instance, bool sounds) {
     const HostConfig& c = host_config();
     song = static_cast<s16>(music_shuffle::heard(mem<s16>(kBgmSong)));  // (the file of the song that is heard)
     instance = 0;
     const bool replace = music_pack::replaces(song);
-    if (!replace && c.musicVolume == 100 && c.sfxVolume == 100 && c.voiceVolume == 100) return false;
+    if (!replace && !sounds && c.musicVolume == 100 && c.sfxVolume == 100 && c.voiceVolume == 100) return false;
     const u32 voices = mem<u32>(kDspVoices);
     const int count = mem<u8>(kVoiceCount);
     if (!pointer(voices) || !count) return false;
@@ -205,20 +206,23 @@ bool set_voice_options(s16& song, u32& instance) {
     int n = 0;
     for (int v = 0; v < count; ++v) {
         const s8 t = replace && kind[v] == kMusic ? tap[v] : static_cast<s8>(-1);
-        if (gains[kind[v]] == 0x8000 && t < 0) continue;
-        options[n++] = {mem<u32>(voices + kDspVoiceSize * static_cast<u32>(v)), gains[kind[v]], t};
+        AxSound* sound = kind[v] == kEffect ? sound_of_voice(v) : nullptr;
+        if (gains[kind[v]] == 0x8000 && t < 0 && !sound) continue;
+        options[n++] = {mem<u32>(voices + kDspVoiceSize * static_cast<u32>(v)), gains[kind[v]], t, sound};
     }
     ax_set_voice_options(options, n);
+    ax_set_tail_gain(gains[kEffect]);
     return replace;
 }
 }  // namespace
 
 // 80228D3C salCtrlDsp: build this frame's command list and run it
 s32 salCtrlDsp(u32 dest) {
+    sound_voices_starting();
     salBuildCommandList(dest, salGetStartDelay());
     s16 song = -1;
     u32 instance = 0;
-    const bool replace = set_voice_options(song, instance);
+    const bool replace = set_voice_options(song, instance, sound_voices_started());
     ax_run_command_list(mem<u32>(0x805AC3B8u));
     if (replace) {
         // the music pack's file into the output block (interleaved stereo PCM16, as the AI plays it)
