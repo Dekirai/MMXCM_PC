@@ -2700,7 +2700,23 @@ the finishing blow's doubling, No EXP, the difficulty's percentages, the cheats 
 Game+ work on them. Every other place pays what its original boss does, whoever fights. Helpers go along the curves of `ngplus_enemies.cpp` from the boss's level to the
 place's. A New Game+ with stronger enemies then raises these values (`level` gives
 it the level of the unit that calls a helper) and the difficulty applies to the
-result, as in any battle. Two things do not follow the values:
+result, as in any battle.
+
+The EXP bonus in the results (`get_bonus_exp`) is one rule for every event battle: points for the
+turns (work +1921640: up to 8, 16, 24, 32, 40, 48 and 64 give 100, 50, 40, 30, 20, 10 and 5), 10 each if
+nobody fell (+1940952 is 0), if a fighter hit a weak point (+1940948) and if nobody used a Hyper Mode
+(+1940956 is 0), 5 for an Action Trigger as the last blow and the number of hits of a Final Strike (+1940960).
+More than 10, 20, 40, 60, 80 and 100 points are 10, 20, 30, 50, 75 and 100 %. `b_jakuten_check` sets the weak
+point: a fighter's hit whose element or kind the enemy takes 150 or 200 % from (factor 1 or 0 at +92..+116 of
+its data); a critical hit (`b_critical_check`) has nothing to do with it. Six of the fifteen have no such factor
+in any form (2, 20, 74, 73, 96, 97), nor have the helpers they bring, so at another place they would cost the
+player points its own boss gives: with 17 to 24 turns 30 % instead of 50 %. `story_boss_weak_point` (`weak_point_given`)
+counts the points as reached when the boss who fights has no weak point and the place's own one has; both are
+looked up in the battle's enemy table, so randomized weaknesses count. Nothing is taken away where it is
+the other way round. The turns start again at 0 when Psyche changes into Mad Nautilus (`battle_event_s04_02_hensin`,
+the only place that resets them), at 20 as elsewhere; Epsilon's change does not touch them.
+
+Two things do not follow the values:
 
 - A sub weapon attack (flag 2 at +28 of its effect without 1 and 0x100) does
   amount * (1 + power / 100) * (1 - defence / 500) with an amount of 150 to 600

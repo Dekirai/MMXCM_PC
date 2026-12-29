@@ -537,17 +537,18 @@ Dispatched units show the eight destinations with the time left.
 
 ## The EXP bonus of boss battles
 
-The results of a boss battle show the turns and an EXP bonus. This is the
-original's rule. It is the same for every boss, chapter and level, also for a boss
-the [randomizer](#randomizer) has moved and for a fighter alone. The battle earns
-points:
+The results of a boss battle show the turns and an EXP bonus. The rule is the
+original's and the same in every chapter, at every level and for a fighter alone.
+The battle earns points:
 
 | Turns, up to | 8 | 16 | 24 | 32 | 40 | 48 | 64 | more |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Points | 100 | 50 | 40 | 30 | 20 | 10 | 5 | 0 |
 
-- 10 more if nobody was defeated, 10 for at least one critical hit, and 10 if
-  nobody used a Hyper Mode.
+- 10 more if nobody was defeated, 10 for hitting a weak point at least once (an
+  attack the enemy takes more damage from, for a boss a fire, water or thunder
+  attack; the Analyzer shows which), and 10 if nobody used a Hyper Mode. Critical
+  hits do not count.
 - 5 if an Action Trigger ends the battle. A Final Strike that ends it gives one for
   each of its hits.
 
@@ -557,7 +558,12 @@ points:
 
 So 20 turns give 50 % if all three of the first group are met, else 30 % at most
 (without an Action Trigger or Final Strike at the end). Everybody's turn counts, the
-enemies' as well.
+enemies' as well. Against Dr. Psyche the count starts again when Mad Nautilus
+appears.
+
+Some bosses have no weak point, for example Hippopressor and Mad Nautilus, so
+those 10 points are out of reach there. If the [randomizer](#randomizer) has moved
+such a boss to the place of one who has a weak point, you get them all the same.
 
 ## Boss rush
 
@@ -683,8 +689,8 @@ Story bosses (experimental):
   level, life energy, power, armour, shield and speed of the boss he replaces,
   and gives that one's EXP, zenny and drops. So a boss of chapter 8 in chapter 2
   is as strong as the one of chapter 2. The
-  [EXP bonus](#the-exp-bonus-of-boss-battles) for few turns has the same limits
-  everywhere.
+  [EXP bonus](#the-exp-bonus-of-boss-battles) has the same limits everywhere, and a
+  boss without a weak point does not cost you the points for one.
 - **Shuffled**: any boss who suits the place. What differs is how he fights, so
   some fights take twice as long or cost two to three times as much life energy.
   Bosses who are far too hard for a place do not come up there.

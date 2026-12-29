@@ -251,6 +251,18 @@ Values values_of(int enemy) {
 
 bool is_form(const Boss& b, int enemy) { return enemy == b.forms[0] || (b.forms[1] && enemy == b.forms[1]); }
 
+// What an enemy takes from four kinds of attack (+92) and from fire, water and thunder (+108), as b_jakuten_check asks for it:
+// 0 and 1 are 200 and 150 %. Randomized weaknesses are in the table as well.
+bool has_weak_point(const Boss& b) {
+    for (const int enemy : b.forms) {
+        if (!enemy) continue;
+        const u32 e = static_cast<u32>(reinterpret_cast<std::uintptr_t>(get_enemy_dat(enemy)));
+        for (u32 i = 0; i < 7; ++i)
+            if (mem<s32>(e + 92 + 4 * i) <= 1) return true;
+    }
+    return false;
+}
+
 s32 life_of(const Boss& b) { return values_of(b.forms[0]).life + (b.forms[1] ? values_of(b.forms[1]).life : 0); }
 
 // A boss's helper: its values go up or down from the boss's level `from` to `to` as the game's own enemies grow (the
@@ -456,6 +468,13 @@ void enemy_setup(u32 unit) {
              "shield %d -> %d, speed %d -> %d, base damage %d -> %d, EXP %d -> %d, zenny %d, sub weapon attacks x %.2f",
              place.battle, enemy, index, own.level, v.level, own.life, v.life, own.power, v.power, own.armor, v.armor, own.shield,
              v.shield, own.speed, v.speed, own.base, v.base, own.exp, v.exp, v.zenny, g_amounts[index]);
+}
+
+bool weak_point_given() {
+    const int p = place_now();
+    if (p < 0 || has_weak_point(kBosses[g_order[static_cast<size_t>(p)]]) || !has_weak_point(kBosses[p])) return false;
+    log_info("story bosses: battle %d: this boss has no weak point, the original one there has: its points count (EXP bonus)", battle(p));
+    return true;
 }
 
 int level(int enemy, int own) {

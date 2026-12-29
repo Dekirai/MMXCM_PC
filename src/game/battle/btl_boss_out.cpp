@@ -45,7 +45,7 @@ s32 get_bonus_exp(u8* a1) {
   }
   if ( !mem<u32>(G<s32>(0x805ABDF8) + 1940952) )
     at<u32>(a1, 16) += 10;
-  if ( mem<u32>(G<s32>(0x805ABDF8) + 1940948) )
+  if ( mem<u32>(G<s32>(0x805ABDF8) + 1940948) || story_boss_weak_point() )  // port: randomized story bosses
     at<u32>(a1, 16) += 10;
   if ( !mem<u32>(G<s32>(0x805ABDF8) + 1940956) )
     at<u32>(a1, 16) += 10;
