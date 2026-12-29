@@ -2413,11 +2413,24 @@ the life bars the party loses in all (enemy level in brackets).
 | Spider, X alone at 99, limit 150 | 0.09 (31) | 0.34 (48) | 0.69 (61) |
 | the same, limit 99 | 0.52 (55) | 4.5 (89) | 7.2 (99) |
 | the same at 85 | 0.80 (55) | 3.6 (75) | |
+| Shadow (battle 73), Zero as Solo fighter at 99, limit 150 | 1.9 (51) | 2.9 (66) | |
+| the same, limit 99 | 2.4 (59) | 7.2 (89) | 12.7 (99) |
+| the same at 85 | 3.1 (59) | 4.6 (75) | |
+| the same, Zero, X and Axl at 99 (as in the story) | 1.1 (59) | 4.7 (89), lost | 7.7 (99), lost |
 | three wild dogs, X alone at 99, limit 99 | 0.43 (40) | 2.1 (74) | 4.5 (94) |
+| two wild dogs, X alone at 99, limit 99 | 0.19 (40) | 0.66 (74) | |
+| the same at 85 | 0.19 (40) | 1.0 (60) | |
+| two Preon Soldiers, X alone at 99, limit 99 | 0.41 (46) | 0.99 (74) | |
+| the same at 85 | 0.49 (46) | lost (60) | |
 
 (Above 1 for one fighter: he was defeated, worked out from the damage he had dealt
-by then.) At the limit of 99 nobody is relieved, so one fighter with a high level
-meets early fights by cycle that he won with ease without the floor. Groups of
+by then; "lost" is worked out the same way.) At the limit of 99 nobody is relieved,
+so the floor counts in full against one fighter: where the story leaves X alone, as
+against Spider (battle 3), and in everything a chosen Solo fighter meets, random
+battles as well. More levels do not help him there: in cycle 2 Spider takes 1.4 bars
+at 70, 2.1 at 75, 3.6 at 85 and 4.5 at 99, without the floor 1.05 at most; Shadow
+against Zero alone 4.5, 5.1, 4.6 and 7.2, without it 4.4 down to 2.4 (in the original
+4.5 at level 29, and 2.9 for the story's three). Groups of
 chapter 10 whose Redips Guards call others in are long at every setting: three
 fighters at 99 won five of five without the floor, three of five with it.
 

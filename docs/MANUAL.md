@@ -658,8 +658,8 @@ EXP. Random battles for one level in cycle 2, for a chosen Solo fighter at level
 In a full party of seven everybody gets a share: with the raised enemies each of
 them needs up to twice as many. With the level limit at 150, one fighter alone
 meets enemies that are raised only half as far. At 99 there is no such relief: a
-strong fighter alone has a hard time there, above all against early bosses such as
-Spider.
+strong fighter alone has a hard time there, in random battles, too. The story also
+leaves X alone at times, for example against Spider in chapter 2.
 
 **Level limit**: 99 as in the original, or 150 (F1, Extras, New Game+, or More
 options). It counts in a New Game+ only; a first game always ends at 99. The
