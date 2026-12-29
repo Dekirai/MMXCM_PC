@@ -22,7 +22,9 @@
 // rate before the menu closes, the enemies, the EXP or the zenny before the next battle. An
 // Ironman rule that a lost battle ended says "Lost" (challenge::ironman_lost). True Ironman says "True" instead of ON;
 // its small line says what a lost battle costs, and with the question that the run then goes on after one
-// (switched off like every rule: the badge is lost, and nothing locks the saves made from then on). The bottom band has the
+// (switched off like every rule: the badge is lost, and nothing locks the saves made from then on). The small line of No
+// Sub Tanks says what the boxes of Tank Energy and Tank Parts hold (platform/tank_finds.h), and with the question that
+// the closed ones are Tank boxes again and how many Tank Parts are lost with the ones opened before. The bottom band has the
 // button, below it the code the run is shared with (run_code.h; small if it is a long one) and, beside the page
 // indicator, small, the rule for every badge (no cheats, Normal or harder).
 //
@@ -48,6 +50,7 @@
 #include "platform/difficulty.h"
 #include "platform/host.h"
 #include "platform/run_code.h"
+#include "platform/tank_finds.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -163,6 +166,15 @@ const PortText kTrueCost{{"One lost battle ends the run and locks its saves.", "
 const PortText kTrueEnds{{"No badge then. A defeat no longer ends the run.", "Plus de badge. Une défaite n'est plus la fin.",
                           "Kein Abzeichen. Niederlagen beenden nichts mehr."},
                          kSmallNoteW};
+// (No Sub Tanks; the others with the question, "%d" the Tank Parts of boxes opened with something else in them)
+const PortText kTanksWhat{{"Boxes of Tank Energy and Parts hold other things.", "Coffres Énergie et Pièces Tank : autre contenu.",
+                           "Kisten für Tankenergie und -Teile: anderer Inhalt."},
+                          kSmallNoteW};
+const PortText kTanksBack{{"Closed boxes hold Tank Energy and Parts again.", "Coffres fermés : Énergie et Pièces Tank reviennent.",
+                           "Geschlossene Kisten: wieder Tankenergie und -Teile."},
+                          kSmallNoteW};
+const char* const kTanksGone[3] = {"Tank boxes return. Tank Parts lost for good: %d", "Coffres Tank rétablis. Pièces Tank perdues : %d",
+                                   "Tank-Kisten sind zurück. Tank-Teile verloren: %d"};
 // (Solo battles with a chosen character: the row whose weapons are found; "%s" the character)
 const PortText kFinds{{"Weapons found", "Armes trouvées", "Gefundene Waffen"}, 330};
 const PortText kFindsAll{{"Everyone's", "De tous", "Von allen"}, 220};
@@ -213,7 +225,7 @@ int g_ruleTop = 0, g_badgeTop = 0;  // the first row shown
 bool g_asking = false;
 bool g_badgesView = false;
 u32 g_lastFrame = 0;
-PortLine g_dates[challenge::kBadgeFighters], g_count, g_code, g_finds, g_forms, g_lower;
+PortLine g_dates[challenge::kBadgeFighters], g_count, g_code, g_finds, g_forms, g_lower, g_tanks;
 
 const char* pick(const char* e, const char* f, const char* g) {
     const int l = port_language();
@@ -316,6 +328,19 @@ void draw_outlook(s16 x, s16 y) {
     disp_port_line(x, y, g_lower, 2);
 }
 
+// The question about No Sub Tanks: the Tank Parts of the boxes opened with something else in them do not come back.
+void draw_tanks_gone(s16 y) {
+    char line[96];
+    std::snprintf(line, sizeof(line), kTanksGone[port_language()], tank_finds::parts_gone());
+    g_tanks.set(line);
+    static bool logged = false;
+    if (const s32 w = codes_width(g_tanks.codes, g_tanks.count, 16); w > kSmallNoteW && !logged) {
+        logged = true;
+        log_warn("challenge: \"%s\" is %d pixels wide, its place has %d", line, static_cast<int>(w), static_cast<int>(kSmallNoteW));
+    }
+    disp_port_line(24, y, g_tanks, 2, 4, 16);
+}
+
 void draw_run(u8* w, s16 dx) {
     const u32 pulse = static_cast<u32>(static_cast<s32>(at<s16>(w, 36))) | 0xFF000000u;  // (the game's cursor box)
     if (g_cur < g_ruleTop) g_ruleTop = g_cur;
@@ -365,7 +390,9 @@ void draw_run(u8* w, s16 dx) {
     disp_port_text(24, kNoteY, !g_asking ? note : forms ? kFormsAsk : kAsk, g_asking ? 1 : 0);
     const int fighter = g_cur == challenge::kSoloBattles ? challenge::solo_fighter() : -1;
     const PortText& afterwards = story_takes_out(fighter) ? kMayLeave : kOthersBack;
-    const bool trueIronman = !finds_row(g_cur) && !forms && rule_of(g_cur) == challenge::kIronman && challenge::true_ironman();
+    const bool ruleRow = !finds_row(g_cur) && !forms;
+    const bool trueIronman = ruleRow && rule_of(g_cur) == challenge::kIronman && challenge::true_ironman();
+    const bool tanks = ruleRow && rule_of(g_cur) == challenge::kNoSubTanks && challenge::blocks(challenge::kNoSubTanks);
     // the code the run is shared with (run_code.h; F1 copies it), at 24 pixels if it ends before the page indicator:
     // in the small font 5 and S, 8 and B are hard to tell apart
     bool large = false;
@@ -374,14 +401,19 @@ void draw_run(u8* w, s16 dx) {
         large = codes_width(g_code.codes, g_code.count, 24) <= kCodeW;
         disp_port_line(24, large ? kCodeY : kSmallCodeY, g_code, 1, 4, large ? 24 : 16);
     }
-    disp_port_text(24, large ? kBelowCodeY : kSmallNoteY,
-                   finds_row(g_cur) ? kFindsFrom
-                   : forms          ? kFormsWhat
-                   : trueIronman    ? (g_asking ? kTrueEnds : kTrueCost)
-                   : fighter < 0    ? kCondition
-                   : g_asking       ? afterwards
-                                    : kNobodyElse,
-                   7, 4, 16);
+    const s16 smallY = large ? kBelowCodeY : kSmallNoteY;
+    if (tanks && g_asking && tank_finds::parts_gone())
+        draw_tanks_gone(smallY);
+    else
+        disp_port_text(24, smallY,
+                       finds_row(g_cur) ? kFindsFrom
+                       : forms          ? kFormsWhat
+                       : trueIronman    ? (g_asking ? kTrueEnds : kTrueCost)
+                       : tanks          ? (g_asking ? kTanksBack : kTanksWhat)
+                       : fighter < 0    ? kCondition
+                       : g_asking       ? afterwards
+                                        : kNobodyElse,
+                       7, 4, 16);
     disp_port_text(kTopRight, 20, kToBadges, 0, 4, 24, TextAlign::kRight);
 }
 

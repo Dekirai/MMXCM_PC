@@ -3077,7 +3077,10 @@ On top of these tables, and out of them again before the randomizer reads or wri
 one, lie the additions of a Solo battles run with a chosen fighter
 (`solo_shop.cpp`, `solo_finds.cpp`, see Party options below): `g_tables`, the codes
 and the self-tests do not know of them; the spoiler log, `boxes_opened` and the
-lexicon ask `solo_finds::find` what an item of theirs has become.
+lexicon ask `solo_finds::find` what an item of theirs has become. The same goes for
+the Tank boxes of a run without Sub Tanks (`tank_finds.cpp`, see Challenge runs
+below; `tank_finds::item_in` and `kind_of`). `solo_finds` changes weapons only and
+`tank_finds` gives none, so the two never meet in a box.
 
 Not covered: the boxes scripts place with their own contents (`script02`,
 `script04` tables), the items events hand over and the enemies' own values but
@@ -3116,7 +3119,7 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 | Rule (bit) | Enforcement points |
 | --- | --- |
 | No items in battle (0) | `b_menu_main` row 1 cleared (`challenge_battle_row`); `b_z_item` step 0 refuses (`challenge_z_refuse`: sound 3, the action's state +1 = 1 and +2 = 0, where `b_z_hyper_mode`'s own refusal ends, the command input) |
-| No Sub Tanks (1) | `b_menu_main` row 0; `b_z_sub_tank` step 0; the field menu's Sub Tank page (`subwin_subtank_menu`): A on a recovery takes the branch of too little energy (cockpit sound +40 = 3) |
+| No Sub Tanks (1) | `b_menu_main` row 0; `b_z_sub_tank` step 0; the field menu's Sub Tank page (`subwin_subtank_menu`): A on a recovery takes the branch of too little energy (cockpit sound +40 = 3). The Tank boxes hold something else (below) |
 | No Hyper Mode (2) | `b_menu_main` row 3 unless the fighter's +584 (Hyper Mode on: the Cooldown stays); `b_z_hyper_mode` step 0, after its own refusals (+152, +584) and before it opens the armour list |
 | No running (3) | `b_menu_main` row 4 (its help line is then the game's message 16); `b_pl_z_esc` takes the branch of `614552 & 1` (sound 3, `b_mess_entry` message 16) |
 | No shop purchases (4) | `shop_buy_menu`: A on an article clears the "can buy" flag the stock count and zenny set (sound +36 = 3, as without the zenny); `shop_trade_menu` (the weapon trade-in, which costs the price difference): A takes the branch of its refusals (+36 = 3). `shop_sell_menu` stays |
@@ -3125,6 +3128,43 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 | No random battles (7) | `check_encount` (`field.cpp`) reads `challenge::encounter_rate()`: 0 with the rule, else the setting. The scripts start their battles themselves (`g_gameMode` 8), also the ones that take the battle from the area's encounter table (`script03`, `script04`, `script05`, `script07` case 5, `script09` command 0x232) |
 | Ironman (8) | `battle_event_die` (`btl_core.cpp`) calls `challenge_battle_lost` in the step that shows the defeat's message; `b_die_task` (`btl_die.cpp`, the choice Retry / Load / Game Over) draws Retry grey, gives sound 3 for A on it and draws two port lines in place of its help (Ironman, below) |
 | No EXP (9) | `difficulty_results` (called first in `make_result`) sets the battle's EXP `0x804A3838` to 0, before the results screen shows and credits it; the screen's own line for 0 EXP ("Unable to obtain EXP") comes by itself |
+
+The Tank boxes of No Sub Tanks (`platform/tank_finds.cpp`). 53 boxes hold Tank
+Energy (41, yellow) or Tank Parts (12, pink), all in the chapters 1 to 10. While the
+rule is on, each of them that is closed holds something else: `put()` writes the item
+(+12) and the kind (+0, blue) into its 20 bytes of the area tables, on top of the
+randomizer's; `undo()` takes them out at the places of `solo_finds::undo`.
+
+- A chapter's contents: what the blue boxes of the original chapter hold
+  (`read_originals`), each as often as there, without items of 5000 zenny or more
+  (Backup, Gain Hyper, Build Hyper) and without Figure Tokens (record 27 wants
+  exactly 120 of them). Left out as well is what another rule of the run makes
+  useless: zenny without shops, Force Metal Energy without Force Metals, without
+  items in battle the ones the field menu cannot use (item table `0x803263E8`, 36
+  bytes, +16 bit 0). Below four different things the chapters before it join in, then
+  the ones after it.
+- They are shuffled with splitmix64 (the randomizer's seed, 0 without; the chapter)
+  and dealt to the chapter's Tank boxes in the order of `pickups()`, whether a box is
+  open or not. The rules counted are the ones the run started with (`rules()` and
+  `broken()`). So the contents are the same after every load, on every PC with the
+  same run code, and do not depend on what was opened when.
+- The kind stays the place's own in a randomized game with shuffled boxes and
+  `kColorsPlaces`, where a color says nothing.
+- An open box keeps what the player got. The records' mask (`tank=`, below) names the
+  ones opened with something else in them, a bit per Tank box in the order of
+  `pickups()`; the other open ones (a save of 0.6.0) stay Tank boxes. The spoiler log
+  and the checklist list them so.
+- `switch_off` calls `refresh()`: the closed boxes are Tank boxes again, also on
+  screen (`fit_area`: the box task's +40 and +220 and the +200 of the crystal's
+  effects, prio `0x24291000` and `0x24298000`, whose +196 is the address of the box's
+  +216), and the spoiler log is written anew. `parts_gone()` is the number in the
+  question.
+
+Nothing counts boxes by their kind: the game's records, the achievements and the
+checklist go by the flags, which stay. Tank Parts and Tank Energy are asked for by
+the Sub Tank page and two recipes only (`subwindow.cpp`: 600 and 800 stored energy
+set the flags 1318 and 1319, Auto Recover and Auto Sub Tank). Enemies still drop and
+yield Tank Energy.
 
 Rules 6 and 7 never write `HostConfig` (so nothing gets into
 `settings.ini`): the two functions above give the value in force, and
@@ -3328,7 +3368,10 @@ run's id, eight hex digits, and 0 or 1, Ironman lost; a ninth, 1, means that onl
 the fighter's weapons are found, with the two before it 0 in a run without
 Ironman; a tenth, 1, that Axl learns his forms boss by boss, the ninth then 0 in a
 run that finds everyone's weapons; an eleventh, 1, True Ironman, with all before it
-written, and with the eighth at 1 the save is locked) for the places
+written, and with the eighth at 1 the save is locked; at the end of the line, by its
+name, " tank=<hex>", the Tank boxes opened without Sub Tanks, only when there are
+any: 0.6.0 and older read the fields before it and drop it when they write the file)
+for the places
 `quick`, `auto`, `slot<N>` (the Extras page's save slots), `card<N>`, kept
 as `save/equipsets/saves.txt` (the same hooks: `card_written` in
 `CARDWriteAsync`, `quick_saved` in the quick save writer with the slot's

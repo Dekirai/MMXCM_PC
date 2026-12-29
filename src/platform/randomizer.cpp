@@ -143,6 +143,7 @@
 #include "platform/solo_finds.h"
 #include "platform/solo_shop.h"
 #include "platform/story_bosses.h"
+#include "platform/tank_finds.h"
 
 #include <imgui.h>
 
@@ -667,6 +668,8 @@ void read_originals() {
     g_read = true;
     const bool solo = solo_shop::undo();  // (the game in play may have its additions in the tables)
     const bool finds = solo_finds::undo();
+    tank_finds::undo();
+    tank_finds::read_originals();
     read_encounters();
     read_weaknesses();
     for (u32 stage = 0; stage < 12; ++stage)
@@ -1420,6 +1423,9 @@ std::string elements_text(const Elements& e) {
     return s;
 }
 
+// What the player finds in a box the tables give `item`: the rules of the run may change it (solo_finds.h, tank_finds.h).
+s32 found_in(const Box& b, s32 item) { return solo_finds::find(tank_finds::item_in(b.addr, item)); }
+
 std::string spoiler_text(const Options& o, const Tables& t) {
     std::ostringstream s;
     s << "Mega Man X Command Mission - randomizer spoiler log\n\nFlags: " << encode(o) << "\nSeed: " << o.seed << "\n"
@@ -1428,18 +1434,21 @@ std::string spoiler_text(const Options& o, const Tables& t) {
         s << "Run code: " << run_code::active() << "\nThe run started with: " << run_code::active_text() << "\n";
     // (a Solo battles run with a chosen fighter: the boxes and drops below say what he finds)
     if (const std::string finds = solo_finds::head_line(); !finds.empty()) s << finds << "\n";
+    if (const std::string tanks = tank_finds::head_line(); !tanks.empty()) s << tanks << "\n";
     if (o.chests) {
         s << "\n== Treasure boxes (chapter, place: item, originally)\n";
         for (size_t i = 0; i < g_boxes.size(); ++i) {
             const Box& b = g_boxes[i];
             std::string where = discord_presence::location(b.stage, b.area);
             if (where.empty()) where = "stage " + std::to_string(b.stage) + " area " + std::to_string(b.area);
-            s << "ch " << b.chapter << "  " << where << " (" << (o.chestColors ? std::string(color_name(t.kinds[i])) + " " : "")
-              << "box " << b.flag << "): " << item_name(solo_finds::find(t.boxes[i]));
-            if (solo_finds::find(t.boxes[i]) != b.item) s << "  (was " << item_name(b.item) << ")";
+            s << "ch " << b.chapter << "  " << where << " (" << (o.chestColors ? std::string(color_name(tank_finds::kind_of(b.addr, t.kinds[i]))) + " " : "")
+              << "box " << b.flag << "): " << item_name(found_in(b, t.boxes[i]));
+            if (found_in(b, t.boxes[i]) != b.item) s << "  (was " << item_name(b.item) << ")";
             s << "\n";
         }
     }
+    if (const std::string tanks = o.chests ? std::string() : tank_finds::spoiler(item_name); !tanks.empty())
+        s << "\n== Boxes of Tank Energy and Tank Parts, without Sub Tanks (chapter, place: item, originally)\n" << tanks;
     if (o.shops || o.prices > 0) {
         s << "\n== Shops (price in zenny)\n";
         for (int k = 0; k < kShopKinds; ++k)
@@ -2936,6 +2945,24 @@ void test_finds() {
     if (!why.empty()) log_warn("randomizer: test: finds: seed %u failed: %s", seed - 1, why.c_str());
     solo_finds::check_table(item_name);
 }
+
+// --test-randomizer-codes, part 10: the boxes of Tank Energy and Tank Parts in a run without Sub Tanks (tank_finds.h), in
+// the original game and in 200 randomized ones with every choice of the boxes' options.
+void test_tanks() {
+    std::string why = tank_finds::check();
+    u32 seed = 0;
+    while (why.empty() && seed < 200) {
+        Options o = preset(static_cast<Preset>(++seed % 3), seed);
+        o.chests = seed % 7 != 0;
+        o.chestsByChapter = seed % 2;
+        o.chestColors = static_cast<int>(seed % kChestColorsCount);
+        activate(o);
+        why = tank_finds::check();
+    }
+    deactivate();
+    if (!why.empty()) return log_warn("randomizer: test: Tank boxes: seed %u failed: %s", seed, why.c_str());
+    tank_finds::check_result();
+}
 }  // namespace
 
 void init() {
@@ -2955,6 +2982,7 @@ void init() {
         test_bosses(kBossesShuffled);
         test_bosses(kBossesSimilar);
         test_finds();
+        test_tanks();
         crash_watch_frames(true);
     }
     if (run_code::is_run_code(c.testRandomizerFlags)) {
@@ -2996,6 +3024,7 @@ void frame() {
 void new_game() {
     solo_shop::undo();  // (challenge.cpp puts the new game's in, on top of these tables)
     solo_finds::undo();
+    tank_finds::undo();
     bool randomized = host_config().randomizer;
     Options o = options_from_settings();
     run_code::next_randomizer(randomized, o);  // (a run code confirmed in the Challenges window says it instead)
@@ -3019,16 +3048,17 @@ void new_game() {
 namespace {
 // The spoiler log on disk is of the run in play: several runs can share its name (one randomizer code with other
 // rules), versions before the run codes wrote none into it, and two saves of a run may differ in the choice whose
-// weapons are found (solo_finds.h).
+// weapons are found (solo_finds.h) and in the boxes that hold something else than Tank Energy (tank_finds.h).
 bool spoiler_names_run(const fs::path& path) {
     std::ifstream f(path, std::ios::binary);
-    std::string line, finds;
+    std::string line, finds, tanks;
     bool code = false;
     while (std::getline(f, line) && line.rfind("== ", 0) != 0) {  // (the first list: the head is over)
         code |= line == "Run code: " + run_code::active();
         if (line.rfind("Weapons found: ", 0) == 0) finds = line;
+        if (line.rfind("Tank boxes: ", 0) == 0) tanks = line;
     }
-    return code && finds == solo_finds::head_line();
+    return code && finds == solo_finds::head_line() && tanks == tank_finds::head_line();
 }
 }  // namespace
 
@@ -3046,6 +3076,7 @@ void write_spoiler(bool replace) {
 void title() {
     solo_shop::undo();
     solo_finds::undo();
+    tank_finds::undo();
     if (g_active || g_applied) log_info("randomizer: title: original tables");
     deactivate();
 }
@@ -3053,6 +3084,7 @@ void title() {
 void loaded(const u8* master) {
     solo_shop::undo();
     solo_finds::undo();
+    tank_finds::undo();
     if (!g_read) read_originals();
     if (bossrush::active()) {  // (the rush's way back to the title: the originals)
         if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
@@ -3144,6 +3176,7 @@ void names_loaded() {
 bool boss_rush_started() {
     solo_shop::undo();
     solo_finds::undo();
+    tank_finds::undo();
     if (g_active || g_applied) log_info("randomizer: boss rush: original tables");
     const bool metals = g_active && g_options.forceMetals != kValuesOff;
     deactivate();
@@ -3246,7 +3279,7 @@ std::vector<OpenedBox> boxes_opened() {
     for (size_t i = 0; i < g_boxes.size() && i < g_tables.boxes.size(); ++i) {
         const Box& b = g_boxes[i];
         if (b.flag <= 0 || b.flag >= 2048 || !seen.insert(b.flag).second || check_flag(b.flag) != 1) continue;
-        r.push_back({b.stage, b.area, b.chapter, solo_finds::find(g_tables.boxes[i]), b.item});
+        r.push_back({b.stage, b.area, b.chapter, found_in(b, g_tables.boxes[i]), b.item});
     }
     return r;
 }

@@ -104,8 +104,8 @@ const PortText kNames[challenge::kRules] = {
 };
 const PortText kHelp[challenge::kRules] = {
     {{"Item cannot be chosen in battle.", "Objet est bloqué en combat.", "Objekt ist im Kampf gesperrt."}, 380},
-    {{"Sub Tanks are blocked, also in the menu.", "Tank 2 bloqué, aussi dans le menu.",
-      "Sub-Tanks gesperrt, auch im Menü."},
+    {{"Sub Tanks blocked. Their boxes hold other things.", "Tank 2 bloqué. Ses coffres : autre contenu.",
+      "Sub-Tanks gesperrt. Ihre Kisten: anderer Inhalt."},
      380},
     {{"Hyper Mode cannot be activated.", "Le Mode Hyper ne s'active pas.", "Hypermodus lässt sich nicht starten."},
      380},
