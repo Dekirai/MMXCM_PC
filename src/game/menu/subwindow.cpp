@@ -919,7 +919,7 @@ s32 recipe_open() {
     flag_on(1281);
   if ( mem<s32>(gc<u8>(0x804A3828)) >= 200000 )
     flag_on(1282);
-  recipe_generator_opened();  // port: recipes with fewer than three fighters
+  recipe_check_triggers();  // port: recipes with fewer than three fighters
   v35 = 0;
   v36 = P(gc<u8>(0x802699D8));
   v37 = 0;
@@ -6616,6 +6616,7 @@ void subwin_fmg_menu(task_st* t) {
   if ( v21 > 0 )
     at<u32>(v3, 8) = P(v21 - 1);
   v89 = 0;
+  recipe_check_triggers();  // port: recipes with fewer than three fighters
   sw_recipe_cheak(P(v3), (s8)v3[376] + (s8)v3[379] + 1, P(&v89), 0);
   if ( v3[7] == 2 )
     sw_disp_cursor(P(v3), 27, 28, 4, 630);

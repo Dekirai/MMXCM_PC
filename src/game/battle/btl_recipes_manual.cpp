@@ -48,8 +48,9 @@ struct Mark {
 // the game's own mark for a figure). A tenth of the original's damage for Full specs +1 and +3; for +5 and +10 a
 // twentieth, which is what the game asks of one fighter for Power +5 and +10. Measured (docs/ARCHITECTURE.md, "Recipes
 // with fewer than three fighters"): with the chapter's shop weapons all seven pass 750 at level 16 and 1,500 between
-// 24 and 38, where three fighters reach 7,500 and 15,000; 5,000 and 10,000 take Hyper Mode, Power metals and a weak
-// point, as 100,000 and 200,000 do.
+// 24 and 38, where three fighters reach 7,500 and 15,000. 5,000 and 10,000 take preparation, as 100,000 and 200,000
+// do: at level 60, with what the last shops sell, Hyper Mode and a weak point all seven pass 5,000, and 10,000 with
+// raised power (Boost Power).
 constexpr Mark kByTriggers[] = {{27, 60}, {28, 100}, {29, 180}};
 constexpr Mark kByTurn[] = {{30, 750}, {31, 1500}, {32, 5000}, {33, 10000}};
 enum Element : int { kFire, kWater, kThunder };
@@ -62,7 +63,8 @@ const char* pick(const char* e, const char* f, const char* g) {
 
 // Too few may fight for a Final Strike (the boss rush always has the whole party).
 bool too_few() { return challenge::battle_fighters() < kStrikers && !bossrush::active(); }
-// ... and in the battle that runs too few do (the option counts from the next battle on).
+// ... and in the battle that runs too few do (the option counts from the next battle on, and event battle 73 has its
+// own lineup of three).
 bool too_few_here() { return too_few() && mem<u8>(kPartyCount) < kStrikers; }
 
 // The chosen fighter in Cinnamon's place; -1: she can be there herself.
@@ -180,7 +182,9 @@ void recipe_turn_damage(s32 damage) {
         if (damage >= m.mark) open_recipe(m.id, "damage in one turn:", damage);
 }
 
-void recipe_generator_opened() {
+// Outside a battle: as the field menu opens, and wherever the recipes are listed, since the option can be lowered in
+// that same menu, and then the conditions shown are the new ones.
+void recipe_check_triggers() {
     if (too_few()) check_triggers();
 }
 

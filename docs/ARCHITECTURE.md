@@ -4251,7 +4251,9 @@ with no hint, 91 and the Force Metal's caption only while one is carried
 (the generator's rule). Nothing is written but the message string slots
 51..54 and 60..68 that `b_set_fm_caption_string` fills before a caption,
 as the generator does (their only writer; it sets them again before each
-caption). Measured (640x448): the
+caption), and, with fewer than three fighters, the flags of Protect +3, +5
+and +10 once enough Action Triggers were used (`recipe_check_triggers`, as
+in the generator). Measured (640x448): the
 widest name in the list (Force Metal 66, German) is 206 pixels and ends
 at 246, before the star; "★ Schon veredelt" ends at 522 and "Bereit"
 starts at 532. Test fixture without new code: the game's own controller-2
@@ -5179,28 +5181,38 @@ memory.
   | 42, 45, 48 Fire, Water, Thunder Resist | Cinnamon is hit by the element (`b_hit_effect_entry`) | with a chosen fighter other than her: he is hit |
 
   - When. The first two rows: `challenge::battle_fighters()` below 3 (the
-    rule Solo battles or the option) and no boss rush; in a battle the list
-    has to be cut as well, so the three story battles with the game's own
-    lineup and the battle in which the option changes keep the original's
-    way. The third row: `challenge::solo_fighter()` 0..6 but 5. With "the
-    first of the party", or the option at 1 or 2, the player can put Cinnamon
-    in front, so nothing changes there. A party that is still small in the
-    story, with the option at 3, changes nothing either.
+    rule Solo battles or the option) and no boss rush; in a battle there
+    also have to be fewer than three in the party's list, whoever made it
+    so. The battle in which the option is lowered therefore keeps the
+    original's way, and so does event battle 73, whose own lineup the
+    party fills up to three. The other two lineups of the game, event
+    battles 2 (Zero, X) and 10 (Spider, X), are pairs without a Final
+    Strike, and the new way counts there. The third row:
+    `challenge::solo_fighter()` 0..6 but 5. With "the first of the party",
+    or the option at 1 or 2, the player can put Cinnamon in front, so
+    nothing changes there. A party that is still small in the story, with
+    the option at 3, changes nothing either.
   - Where. `b_act_trg` behind the game's own count, `b_player_turn` (state
     0x1E) with the sum the game compares with 3,000, 5,000 and 10,000 for
     Power +3, +5 and +10, `b_hit_effect_entry`, and `recipe_open`, which runs
-    when the field menu opens (`make_cockpit`) and when the generator does:
-    the original opens 27 to 33 only there, and the port looks at the Action
-    Triggers there too.
-  - What a save holds. The game's own counters and flags, nothing else: the
-    count of Action Triggers is the one for a figure in X's Room and goes on
-    as ever, the damage of a turn is not kept, and the records of the Final
-    Strike are only read, by the original's lines, which stay beside the new
-    ones. So a save with such a recipe is an ordinary one for the original
-    and for v0.6.0 (checked: it loads there, the recipe is known, and the
-    rest shows the original's conditions). An opened recipe stays open with
-    the rule off. An older save of a Solo run, or any save once Fighters is
-    at 2 or 1, opens 27 to 29 with the next field menu if its count is high
+    when the field menu opens (`make_cockpit`) and when a Force Metal is
+    refined: the original opens 27 to 33 only there, and the port looks at
+    the Action Triggers there too (`recipe_check_triggers`). It does so as
+    well on every frame in which the generator (`subwin_fmg_menu`) or the
+    recipes page (`fm_update`) shows its list, because Fighters can be
+    lowered in the same field menu: the list would ask for 60 Action Triggers
+    a save already has. Lowering it and raising it again without a look at
+    either opens nothing.
+  - What a save holds. The game's own counters and flags, nothing else:
+    the count of Action Triggers is the one for a figure in X's Room and
+    goes on as ever, the damage of a turn is not kept, and the records of
+    the Final Strike are only read, by the original's lines, which stay
+    beside the new ones. So a save with such a recipe is an ordinary one
+    for the original and for v0.6.0 (checked: it loads there, the recipe
+    is known, and the rest shows the original's conditions). An opened
+    recipe stays open with the rule off. An older save of a Solo run, or
+    any save once Fighters is at 2 or 1, opens 27 to 29 with the next
+    field menu, or with the next look at the list, if its count is high
     enough, by the player's own Action Triggers. New Game+ begins with no
     recipe and all counters at 0, as in v0.6.0.
   - The text. `recipe_condition` draws the first line of the game's own
@@ -5222,18 +5234,23 @@ memory.
     | 16 (3, 4) | 975 | 1,064 | 1,373 | 1,075 | 1,432 | 1,276 | 864 | 5,939 to 9,195 |
     | 24 (5) | 1,624 | 2,611 | 1,923 | 1,648 | 2,305 | 1,315 | 1,421 | 8,935 to 16,911 |
     | 38 (9) | 2,648 | 2,600 | 3,270 | 2,739 | 4,001 | 1,871 | 2,922 | 14,336 to 25,870 |
-    | 60 (10) | 4,250 | 5,491 | 6,145 | 3,405 | 3,536 | 2,750 | 3,709 | 20,228 to 103,195 (groups) |
-    | 60, prepared | 8,377 | 13,538 | 11,636 | 7,104 | 8,814 | 7,669 | 8,277 | |
-    | 60, prepared, power at 150 % | | | | 10,803 | | 11,424 | 12,721 | |
+    | 60 (10) | 4,250 | 5,491 | 6,145 | 3,405 | 3,536 | 2,247 | 3,709 | 20,228 to 103,195 (groups) |
+    | 60, prepared | 7,549 | 14,152 | 9,619 | 9,762 | 8,584 | 7,154 | 11,130 | |
+    | 60, prepared, power at 150 % | 11,498 | 21,152 | 14,676 | 14,554 | 12,168 | 10,623 | 16,716 | |
 
-    "Prepared" is Hyper Mode, three Power +10 and a sub weapon the enemies
-    are weak to; the last row has the power that Boost Power gives set to its
-    limit by the test. +1 and +3 are a tenth of the original's number and
-    come in the same chapters. A tenth of 100,000 and 200,000 would be out of
-    reach for most, so +5 and +10 are a twentieth, which is what the game
-    asks of one fighter for Power +5 and Power +10. Those two are ingredients
-    of Full specs +5 and +10 anyway, and Power +10 has no other source, so
-    the mark is no new hurdle.
+    "Prepared" is what chapter 10 offers: a weapon from its shops (Spider:
+    the Joker of the Rare Item Storage Room), three Power +5 from the
+    shops of chapters 9 and 10, Hyper Mode, and a sub weapon the enemies
+    are weak to, against random group 62 (three enemies with 1,000 life
+    energy each; damage beyond it counts). The last row has the power set
+    by the test to 150 %, the limit of what Boost Power gives. So all
+    seven pass 5,000 that way, and 10,000 with raised power, Zero and Axl
+    without it too. +1 and +3 are a tenth of the original's number and
+    come in the same chapters. A tenth of 100,000 and 200,000 would be out
+    of reach for most, so +5 and +10 are a twentieth, which is what the
+    game asks of one fighter for Power +5 and Power +10. Those two are
+    ingredients of Full specs +5 and +10 anyway, and Power +10 has no
+    other source, so the mark is no new hurdle.
   - Left as it is: 77 End to All and 78 FS Canceller (100 and 50 Final
     Strikes), which do nothing without a Final Strike. 78 is an ingredient of
     77 and of nothing else. X's Room keeps its figure for 100 Final Strikes,

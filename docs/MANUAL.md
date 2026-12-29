@@ -864,7 +864,8 @@ a run with another chosen fighter, he or she has to be hit instead.
   counts at the moment.
 - The Action Triggers are counted by the game itself, over the whole save and for
   everybody. Those you used before count too, so an older save can know some of the
-  Protect recipes as soon as you open the field menu. Damage has to be dealt anew.
+  Protect recipes as soon as you open the field menu, or, when you lower Fighters there,
+  as soon as you look at the recipes. Damage has to be dealt anew.
 - What you have learned stays learned when you switch the rule off or fight with three
   again. Then the original conditions are back for the rest.
 - End to All and FS Canceller keep their conditions, 100 and 50 Final Strikes. Both only

@@ -175,7 +175,7 @@ void challenge_party_start();                      // a new game's party (New Ga
 bool recipe_victim(s32 id);                 // b_hit_effect_entry: a hit on character `id` can open Fire/Water/Thunder Resist
 void recipe_trigger_used();                 // b_act_trg: the game has counted an Action Trigger
 void recipe_turn_damage(s32 damage);        // b_player_turn: what a fighter did to the enemies in their turn
-void recipe_generator_opened();             // recipe_open
+void recipe_check_triggers();               // recipe_open (the field menu opens), subwin_fmg_menu and the page's list
 bool recipe_condition(s16 x, s16 y, s32 id);  // subwin_fmg_menu: true when it drew the changed condition
 
 // btl_trigger_time_manual.cpp: more time for the timed presses (action_trigger_time); fixups.py inserts
