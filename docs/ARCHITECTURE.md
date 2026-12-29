@@ -2295,6 +2295,16 @@ fight: the life bars X alone loses with plain attacks until Spider falls are
 party's level at 8, 20 and 50. Never below the own level, and the order of
 the levels stays in each class.
 
+A party far above the step (levels brought along) meets the floor of "by cycle"
+(`floor_level`): no regular enemy aims lower than 25 levels below the party, no
+boss lower than 10 below it, at both level limits. For the weakest enemies it
+reaches from 26 levels above the step on (66 in cycle 2, 81 in cycle 3, 96 in
+cycle 4), so a party up to level 65 never meets it. It stays below "by party level"
+(20 levels, bosses 25 less where that is not capped), rises by at most one level
+with each level of the party, and the relief for one or two fighters at the limit of
+150 (below) is taken from it as well. Without it a character who came back at 85
+met chapter 1 at levels 21 (alone) to 40 however long the cycle took.
+
 Special cases: an enemy that another one calls (told by
 `ngplus_enemy_called`: `b_enemy_add2`, and `em15_skill143`, which calls
 `b_enemy_add` itself for each of Hippopressor's missiles after the first) is
@@ -2313,7 +2323,8 @@ more (Great Redips' first form, whose battle ends by itself) and for enemy
 | chapter 10 | 2328 | 3358 | 3963 | 4672 | 5465 | 5844 |
 | all ten, factor | 1 | 2.3 | 2.8 | 3.4 | 4.0 | 4.5 |
 
-(Zenny: 2.7, 3.3, 4.0, 4.8 and 5.4 times. This is the limit of 99.)
+(Zenny: 2.7, 3.3, 4.0, 4.8 and 5.4 times. This is the limit of 99, for a party the
+floor does not reach.)
 
 With the level limit at 150 the steps above level 99 are 115, 130 and 150: the
 levels the calculation below has a party at when cycles 7, 8 and 9 start.
@@ -2323,8 +2334,8 @@ more life energy. Bosses go on along their curve. The life energy of both (with
 the damage that interrupts them) has a quarter of the pace above level 99
 (`tough_pace`): along the full curve Redips at level 150 stood 138 plain attacks
 of a level 150 party, now 87 (94 in the original, for a party of level 44). Three
-rules apply at this limit only, so that at 99 every value is that of the first
-version (`kLimit99Sum` of the self-test):
+rules apply at this limit only, so that at 99 every value the floor does not touch
+is that of the first version (`kLimit99Sum` of the self-test):
 
 - By cycle, a regular enemy is raised at most to the party's level
   (`kCycleAboveNear`: 5 above what "level" gives). Three fighters of level 95 in
@@ -2368,6 +2379,60 @@ story has them (the members of chapter 10 at the end):
 | by party level | 31-32 | 39-42 | 47-51 | 53-60 | 61-73 | 71-91 | 85-112 | 100-135 | 117-150 | 136-150 |
 | by cycle, from 50 | 50 | 55-57 | 64-68 | 77-85 | 92-104 | 108-125 | 126-145 | 144-150 | 150 | 150 |
 | by party level, from 50 | 50 | 56-58 | 64-70 | 76-87 | 90-107 | 106-130 | 124-149 | 143-150 | 150 | 150 |
+| by cycle, from 85 | 85 | 96-100 | 110-118 | 126-140 | 143-150 | 150 | | | | |
+| ... without the floor | 85 | 90-92 | 100-103 | 113-120 | 128-139 | 144-150 | | | | |
+| by party level, from 85 | 85 | 100-105 | 117-127 | 135-148 | 149-150 | 150 | | | | |
+
+(The floor changes only the row from 85.)
+
+What the floor does in cycle 2, limit 150: the average level of a random battle's
+enemies and its EXP, without it and with it.
+
+| | without | party level 75 | 85 | 99 | by party level, 99 |
+| --- | --- | --- | --- | --- | --- |
+| chapter 1, one fighter | 21, 484 | 26, 791 | 31, 1140 | 38, 1742 | 48, 2836 |
+| chapter 5, one fighter | 32, 1289 | 35, 1655 | 40, 2423 | 47, 3464 | 57, 5229 |
+| chapter 10, one fighter | 45, 2450 | 45, 2450 | 48, 2950 | 55, 4656 | 65, 6857 |
+| chapter 1, three | 40, 3819 | 50, 6101 | 60, 8947 | 74, 13899 | 94, 16096 |
+| chapter 5, three | 45, 6363 | 50, 8206 | 60, 12033 | 74, 18692 | 94, 21647 |
+| chapter 10, three | 54, 8950 | 54, 8950 | 60, 11712 | 74, 18194 | 94, 21070 |
+
+Battles in cycle 2 with plain attacks, shop weapons, no items and no Force Metals:
+the life bars the party loses in all (enemy level in brackets).
+
+| | without | with the floor | by party level |
+| --- | --- | --- | --- |
+| two wild dogs, one fighter at 85, limit 150 | 0.03 (21) | 0.07 (31) | |
+| the same at 99 | 0.02 (21) | 0.15 (38) | 0.20 (48) |
+| three wild dogs, two fighters at 99, limit 150 | | 0.29 (50) | 0.40 (63) |
+| the same, one / two / three at 150 | | 0.37 / 0.28 / 0.40 | 0.49 / 0.41 / 1.20 |
+| two Preon Soldiers, three fighters at 99 | 0.04 (46) | 0.20 (74) | |
+| two Red Stingers, three at 99 | | 0.43 (74) | 1.38 (94) |
+| Hippopressor, X and Zero at 99, limit 150 | 0.17 (42) | 0.49 (64) | |
+| the same, limit 99 | 0.48 (55) | 1.04 (89) | 1.66 (99) |
+| Spider, X alone at 99, limit 150 | 0.09 (31) | 0.34 (48) | 0.69 (61) |
+| the same, limit 99 | 0.52 (55) | 4.5 (89) | 7.2 (99) |
+| the same at 85 | 0.80 (55) | 3.6 (75) | |
+| Shadow (battle 73), Zero as Solo fighter at 99, limit 150 | 1.9 (51) | 2.9 (66) | |
+| the same, limit 99 | 2.4 (59) | 7.2 (89) | 12.7 (99) |
+| the same at 85 | 3.1 (59) | 4.6 (75) | |
+| the same, Zero, X and Axl at 99 (as in the story) | 1.1 (59) | 4.7 (89), lost | 7.7 (99), lost |
+| three wild dogs, X alone at 99, limit 99 | 0.43 (40) | 2.1 (74) | 4.5 (94) |
+| two wild dogs, X alone at 99, limit 99 | 0.19 (40) | 0.66 (74) | |
+| the same at 85 | 0.19 (40) | 1.0 (60) | |
+| two Preon Soldiers, X alone at 99, limit 99 | 0.41 (46) | 0.99 (74) | |
+| the same at 85 | 0.49 (46) | lost (60) | |
+
+(Above 1 for one fighter: he was defeated, worked out from the damage he had dealt
+by then; "lost" is worked out the same way.) At the limit of 99 nobody is relieved,
+so the floor counts in full against one fighter: where the story leaves X alone, as
+against Spider (battle 3), and in everything a chosen Solo fighter meets, random
+battles as well. More levels do not help him there: in cycle 2 Spider takes 1.4 bars
+at 70, 2.1 at 75, 3.6 at 85 and 4.5 at 99, without the floor 1.05 at most; Shadow
+against Zero alone 4.5, 5.1, 4.6 and 7.2, without it 4.4 down to 2.4 (in the original
+4.5 at level 29, and 2.9 for the story's three). Groups of
+chapter 10 whose Redips Guards call others in are long at every setting: three
+fighters at 99 won five of five without the floor, three of five with it.
 
 `lexicon::entry` and the F1 details read `raised()` as well, so the lexicon
 shows the running game's values. `difficulty::fights_original` and
@@ -2378,7 +2443,11 @@ limits, party levels up to the limit and cycles 2..10, and checks that no value
 is below the original, that all grow with the party's level and the cycle, that
 none is higher against fewer fighters, the limits, the order of the levels, and
 by a checksum that the values at the limit of 99 are those of the first version
-(`0 faults`).
+(`0 faults`). The checksum is taken without the floor of "by cycle"; further
+checks hold every level at both limits against the one without it: the same where
+the floor does not reach, always up to party level 60 and by the party's level;
+elsewhere exactly the floor, not above "by party level", and at most one level more
+for each level of the party.
 
 ### Randomizer
 
