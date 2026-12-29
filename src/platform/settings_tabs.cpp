@@ -448,7 +448,11 @@ void draw_audio() {
         tip("Reads the folder again after you added, changed or renamed files.");
         ImGui::PopID();
         ImGui::SameLine();
-        ImGui::TextWrapped("%s", utf8(sound_pack::folder()).c_str());
+        const std::string folder = utf8(sound_pack::folder());
+        // (below the buttons where they leave it only a few letters a line)
+        const float room = ImGui::GetContentRegionAvail().x;
+        if (room < 16.0f * ImGui::GetFontSize() && room < ImGui::CalcTextSize(folder.c_str()).x) ImGui::NewLine();
+        ImGui::TextWrapped("%s", folder.c_str());
         row("Status", nullptr);
         ImGui::TextWrapped("%s", sound_pack::status().c_str());
         ImGui::EndTable();
