@@ -1389,11 +1389,13 @@ whose D-pad jumps to the next item however much text lies between.
 `before_new_frame` takes the stick events out of ImGui's queue; both sticks
 then scroll by 40 lines of text a second when fully tilted (720 pixels at
 100 %), in proportion to the tilt and to the frame's time; their dead zone is
-40 % (`kRestTilt`) or the player's `pad_deadzone`, the larger one. The backend's
-24 % let a worn stick that rests a little off its middle creep the page up all the
-time: rows moved away under the D-pad and the mouse, and the focus was let go. The area that
-scrolls is the focused one: a popup, the lexicon's list, the spoiler log; at
-its end the page goes on. ImGui looks for the D-pad's next item while it
+40 % (`kRestTilt`) or the player's `pad_deadzone`, the larger one. With the
+backend's 24 % a stick that rested about 30 % off its middle or more crept the page
+up all the time: rows moved away under the D-pad and the mouse, and the focus was
+let go. The log says how every controller's sticks stand when the menu opens and
+when a stick first scrolls it (`log_sticks`), for reports of a page that moves by
+itself. The area that scrolls is the focused one: a popup, the lexicon's list,
+the spoiler log; at its end the page goes on. ImGui looks for the D-pad's next item while it
 builds a frame and moves the focus at the start of the next one, so in
 between `check_move` can take the move back: when the item is more than a
 third of the page outside the view, or when the focus would leave a page
