@@ -477,6 +477,16 @@ const Entry kEntries[] = {
          return true;
      },
      [](const HostConfig& c) { return c.musicFolder; }},
+    {{"music_shuffle", "0",
+      "Shuffle music: the areas, the normal battles and the boss battles play another song of the game. Cut scenes, "
+      "the title screen, results and the Sky Room's music list keep theirs.",
+      Apply::Live, true},
+     BOOL_KEY(musicShuffle)},
+    {{"music_shuffle_seed", "0",
+      "The number the songs of music_shuffle are drawn with (1 to 999999): the same number gives the same songs. 0: "
+      "one is drawn when music_shuffle is switched on.",
+      Apply::Live, true},
+     RANGE_KEY(musicShuffleSeed, 0, 999999)},
     // ---- controls: the defaults are the original fixed mapping
     KEYS(kStickUp, "Up,W", "Keyboard, control stick up (up to 3 keys, comma-separated; US layout key names)."),
     KEYS(kStickDown, "Down,S", "Keyboard, control stick down."),

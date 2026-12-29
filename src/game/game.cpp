@@ -309,6 +309,7 @@ void title_task(task_st* t) {
                 g_gameMode2 = 0;
                 sel = 0;
                 ++t->mode;
+                music_start_original();  // port: music shuffle (the title keeps its song)
                 Stream_Start(16);
                 set_fade_in();
             } else if (g_gameMode2 == -2) {
@@ -320,6 +321,7 @@ void title_task(task_st* t) {
             } else {
                 sel = 0;
                 ++t->mode;
+                music_start_original();  // port: music shuffle (the title keeps its song)
                 Stream_Start(16);
                 set_fade_in();
             }
@@ -457,6 +459,7 @@ void title_task(task_st* t) {
             timer = 0;
             t->at<s32>(36) = 0;
             t->mode = 3;
+            music_start_original();  // port: music shuffle (the title keeps its song)
             Stream_Start(16);
             set_fade_in();
         }

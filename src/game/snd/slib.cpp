@@ -5956,7 +5956,7 @@ s32 Stream_Load_Task_Stereo(s16 a1) {
     s32 v3 = 0;
     s32 v4 = 0;
 
-  if ( mem<s16>(gc<u8>(0x805AC4FA)) == a1 )
+  if ( mem<s16>(gc<u8>(0x805AC4FA)) == a1 && !music_other_file(a1) )  // port: music shuffle
     return -1;
   if ( mem<s16>(gc<u8>(0x805AC4FA)) == -1 )
   {
@@ -5970,7 +5970,7 @@ s32 Stream_Load_Task_Stereo(s16 a1) {
     }
     else
     {
-      v2 = P(P(gc<u8>(0x803D48F0) + 4 * (8 * a1)));
+      v2 = P(P(gc<u8>(0x803D48F0) + 4 * (8 * music_file(a1))));  // port: music shuffle
       mem<s32>(gc<u8>(0x805A2B9C)) = 0;
       v3 = mem<u32>(v2 + (2));
       mem<s32>(gc<u8>(0x805A2BA0)) = 0;

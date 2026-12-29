@@ -27,6 +27,7 @@ src/platform   native platform layer
   dsp_ax.cpp     AX DSP microcode, high-level emulation
   music_pack.cpp music packs: the player's files instead of the game's songs
                  (audio_decoders.c: miniaudio and stb_vorbis from third_party/)
+  music_shuffle.cpp areas and battles play another song (Shuffle music)
   game_state.cpp what the game shows (battle_speed's battle state), read only
   party_options.cpp Spider after chapter 6, fighters in battle (Party options)
   picture_times.cpp what pictures and game frames cost (battle_speed's pacing)
@@ -1749,6 +1750,22 @@ every run), and MP3s get a seek table (`seekPointCount`), so a loop jump does
 not decode the file from its start; only the 5 ms blocks and the loop jumps
 run on the game thread. Rescan keeps a player whose song keeps its file. The
 game keeps playing and reading its own stream; nothing it sees changes.
+
+Music shuffle (`music_shuffle.cpp`, hooks in `game/snd/music_shuffle_manual.cpp`)
+only changes which files a song's stream opens: `Stream_Load_Task_Stereo` takes
+the two file names from the drawn song's entry of the BGM table, while the song
+number the game keeps (`0x805AC4FA`), the volume and all starts, stops and
+fades stay the game's own. The drawing maps the 29 songs of the areas (from the
+area table), the normal battles and the boss battles (from the event battle
+table) to other songs of three pools with a fixed random generator
+(`music_shuffle_seed`), so a place that shares a song in the game shares the
+drawn one and "the same song goes on" holds. Every start is a place's, unless
+the caller marks it before `Stream_Start` (scenes, the title, the escape
+countdown, the Sky Room's list: the original; the return from the save screen:
+as before). When the song that plays comes from another file than it should, the
+game's test for "plays already" fails and the song loads again; after a change
+of the settings `music_shuffle::frame` fades the song out and queues the game's
+own start task. `--list-music-shuffle` lists every place.
 
 ## Saves
 

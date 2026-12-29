@@ -27,6 +27,7 @@
 #include "platform/gx/gx_present.h"
 #include "platform/input.h"
 #include "platform/music_pack.h"
+#include "platform/music_shuffle.h"
 #include "platform/crash.h"
 #include "platform/overlay.h"
 #include "platform/party_options.h"
@@ -2027,6 +2028,7 @@ void host_frame() {
     dispatch::frame();      // (the same: the notice when a dispatch's time is over; its test switch)
     bossrush::frame();      // (between two frames: a boss rush's next boss)
     ngplus::frame();        // (between two frames: a New Game+ start on its way)
+    music_shuffle::frame(); // (between two frames: the song that plays changes with the options)
     randomizer::frame();    // (its test switch)
     story_bosses::frame();  // (between two frames: a boss at another place leaves the battle)
     difficulty::test_frame(g_frames);  // --test-difficulty F:NAME
@@ -2803,6 +2805,21 @@ int main(int argc, char** argv) {
         }
         else if (a == "--dump-movie-audio") g_config.dumpMovieAudio = next();
         else if (a == "--list-music") g_config.listMusic = true;
+        // music shuffle (music_shuffle.h): on with a seed, on or off (0) at a frame, the list of places
+        else if (a == "--music-shuffle") {
+            optionSwitches.emplace_back("music_shuffle", "1");
+            optionSwitches.emplace_back("music_shuffle_seed", next());
+        }
+        else if (a == "--list-music-shuffle") g_config.listMusicShuffle = std::max(1, std::atoi(next().c_str()));
+        else if (a == "--test-music-shuffle") {
+            const std::string list = next();
+            for (size_t at = 0; at < list.size();) {
+                const size_t comma = std::min(list.find(',', at), list.size()), colon = list.find(':', at);
+                g_config.testMusicShuffle.emplace_back(
+                    std::atoi(list.c_str() + at), colon < comma ? std::atoi(list.c_str() + colon + 1) : 0);
+                at = comma + 1;
+            }
+        }
         else if (a == "--null-audio") g_config.nullAudio = true;
         else if (a == "--music-thread") g_config.musicThread = true;
         else if (a == "--test-music-rescan") g_config.testMusicRescanFrame = std::atoi(next().c_str());
@@ -3072,7 +3089,13 @@ int main(int argc, char** argv) {
         shutdown();
         return rc;
     }
+    if (g_config.listMusicShuffle) {
+        const int rc = music_shuffle::list_command(g_config.listMusicShuffle);
+        shutdown();
+        return rc;
+    }
     music_pack::init();
+    music_shuffle::init();
     texture_pack::init();
     if (!g_config.inputScript.empty()) input::load_script(g_config.inputScript);
 

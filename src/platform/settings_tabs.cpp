@@ -17,6 +17,7 @@
 #include "platform/input.h"
 #include "platform/menu_ui.h"
 #include "platform/music_pack.h"
+#include "platform/music_shuffle.h"
 #include "platform/overlay.h"
 #include "platform/photo_mode.h"
 #include "platform/quicksave.h"
@@ -323,6 +324,33 @@ void draw_audio() {
     note("Fast-forward at 2x to 4x and the battle speed play the sound faster and higher; unlimited fast-forward "
          "skips parts of it. The sound pauses with the game.");
 
+    ImGui::SeparatorText("Music shuffle");
+    if (begin_options("musicshuffle")) {
+        const char* shuffleTip = "Every area, the normal battles and the boss battles play another song of the game: "
+                                 "areas the songs of other areas, battles those of other battles. A place keeps its "
+                                 "song until you shuffle again. Cut scenes, the title screen, results and the Sky "
+                                 "Room's music list keep the original music.";
+        row("Shuffle music", shuffleTip);
+        if (ImGui::Checkbox("##musicshuffle", &c.musicShuffle)) {
+            settings::changed("music_shuffle");
+            music_shuffle::init();
+        }
+        tip(shuffleTip);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!c.musicShuffle);
+        if (ImGui::SmallButton("Shuffle again")) music_shuffle::shuffle_again();
+        ImGui::EndDisabled();
+        tip("Draws the songs again: every place gets another one than now.");
+        if (c.musicShuffle) {
+            row("Status", nullptr);
+            const std::string playing = music_shuffle::now_playing();
+            ImGui::TextWrapped("Drawing %d. %s", c.musicShuffleSeed,
+                               playing.empty() ? "The song that plays now is the original one."
+                                               : ("Now playing: " + playing + ".").c_str());
+        }
+        ImGui::EndTable();
+    }
+
     ImGui::SeparatorText("Replacement music");
     if (begin_options("musicpack")) {
         const char* packTip = "Your own music files play instead of the game's songs: put them into the folder below, "
@@ -360,7 +388,7 @@ void draw_audio() {
 
 void reset_audio() {
     reset_keys({"volume", "music_volume", "sfx_volume", "voice_volume", "movie_volume", "mute_in_background",
-                "mute_fast_forward", "music_pack", "music_folder"});
+                "mute_fast_forward", "music_shuffle", "music_shuffle_seed", "music_pack", "music_folder"});
     music_pack::rescan();
 }
 

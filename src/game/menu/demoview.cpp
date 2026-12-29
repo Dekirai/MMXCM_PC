@@ -8261,6 +8261,7 @@ void bgmplayer(task_st* t) {
                 {
                   t->at<u16>(42) = P(v20);
                   t->at<u8>(53) = 1;
+                  music_start_original();  // port: music shuffle
                   Stream_Start(mem<s16>(gc<u8>(0x80316CF8) + 2 * (t->at<s16>(40) - 1)));
                   t->at<u16>(56) = 1;
                   t->at<u8>(58) = 30;
@@ -8318,6 +8319,7 @@ LABEL_57:
               t->at<u16>(42) = P(v23);
               t->at<u16>(44) = P(t->at<u16>(40));
               t->at<u8>(53) = 1;
+              music_start_original();  // port: music shuffle
               Stream_Start(mem<s16>(gc<u8>(0x80316CF8) + 2 * (t->at<s16>(40) - 1)));
               t->at<u16>(56) = 1;
               t->at<u8>(58) = 30;
@@ -8413,6 +8415,7 @@ LABEL_75:
           t->at<u16>(42) = P(t->at<u16>(44));
         }
       }
+      music_start_original();  // port: music shuffle
       result = (s32)Stream_Start(mem<s16>(gc<u8>(0x80316CF8) + 2 * (t->at<s16>(44) - 1)));
 LABEL_104:
       v34 = t->at<s16>(56);

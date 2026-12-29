@@ -31,7 +31,7 @@ after loading, the Challenges window after New Game) can be switched off: see
 - [Graphics](#graphics): [widescreen](#widescreen),
   [frame interpolation](#frame-interpolation), [shaders](#shaders),
   [HD font](#hd-font), [accessibility](#accessibility)
-- [Sound](#sound)
+- [Sound](#sound): [music shuffle](#music-shuffle)
 - [Gameplay options](#gameplay-options): [speed](#speed),
   [enemy info](#enemy-info), [difficulty](#difficulty),
   [party options](#party-options), [other options](#other-options)
@@ -208,7 +208,7 @@ list. The line at the bottom names the buttons of your controller.
 | Tab | What is in it |
 | --- | --- |
 | Graphics | [Display, picture, texture packs, accessibility](#graphics) |
-| Audio | [Volumes and replacement music](#sound) |
+| Audio | [Volumes, music shuffle and replacement music](#sound) |
 | Controls | [Keys, buttons, hotkeys, controller options](#changing-the-controls) |
 | Gameplay | [Difficulty, speed, enemy info, fast-forward](#gameplay-options), [quick save](#quick-save-autosave-and-save-slots), [radar](#treasure-radar), pause, [screenshots](#screenshots), on-screen display, language, [Discord](#discord) |
 | Extras | [Achievements, statistics](#achievements-and-statistics), [enemy lexicon](#enemy-lexicon), [boss rush](#boss-rush), [New Game+](#new-game), [randomizer](#randomizer) |
@@ -323,6 +323,30 @@ The Audio tab has the master volume and one volume each for music, sound
 effects, voices and movies. The sound can be muted while the window is in the
 background and during fast-forward. For your own music see
 [Music packs](#music-packs).
+
+### Music shuffle
+
+F1, Audio, Shuffle music (off by default): the areas, the normal battles and the
+boss battles play another song of the game than their own. Areas get the songs of
+other areas or one of two songs from cut scenes, normal battles and bosses those
+of other battles or a character's theme. No song is used twice.
+
+- A place keeps its song, also after a restart of the game, until you press
+  Shuffle again. Then every place gets another song.
+- A song belongs to the original one: areas that share a song in the game share
+  the new one too, and a boss brings his song along, also in the boss rush and
+  where the randomizer has moved him.
+- Cut scenes, the title screen, the chapter titles, results, the escape in
+  chapter 2, saving, game over, the staff roll and the Sky Room's music list keep
+  the original music. So does the menu of the dispatches.
+- You can switch it on and off at any time: the song that plays fades out and the
+  other one starts.
+- With a [music pack](#music-packs) you hear your file for the song that was
+  drawn.
+
+It only changes what you hear. It is not part of the randomizer, of a save or of
+a code. The number behind "Drawing" is `music_shuffle_seed` in `settings.ini`:
+with the same number another PC draws the same songs.
 
 ## Gameplay options
 

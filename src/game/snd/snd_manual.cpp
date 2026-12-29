@@ -11,6 +11,7 @@
 #include "platform/dsp_ax.h"
 #include "platform/host.h"
 #include "platform/music_pack.h"
+#include "platform/music_shuffle.h"
 #include "platform/sdk/dolphin.h"
 
 #include <algorithm>
@@ -175,7 +176,7 @@ bool pointer(u32 a) { return a != 0 && a != 0xFFFFFFFFu; }
 // stream's song instead (its voices are then muted and tapped, `instance` names the stream).
 bool set_voice_options(s16& song, u32& instance) {
     const HostConfig& c = host_config();
-    song = mem<s16>(kBgmSong);
+    song = static_cast<s16>(music_shuffle::heard(mem<s16>(kBgmSong)));  // (the file of the song that is heard)
     instance = 0;
     const bool replace = music_pack::replaces(song);
     if (!replace && c.musicVolume == 100 && c.sfxVolume == 100 && c.voiceVolume == 100) return false;

@@ -658,6 +658,7 @@ s32* Stream_Start(s16 a1) {
     s16 Task_Mono = 0;
     s32* result = nullptr;
 
+  music_start(a1);  // port: music shuffle
   v1 = 0;
   if ( mem<u16>((gc<u8>(0x802FE240)) + 2 * (16 * a1)) )
   {
