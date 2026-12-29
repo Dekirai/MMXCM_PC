@@ -5749,13 +5749,13 @@ LABEL_17:
       goto LABEL_18;
     }
     v5 = 7;
-    if ( v2 < 3 && mem<u16>(v4 + 2) == 5 )
+    if ( v2 < 3 && recipe_victim(mem<u16>(v4 + 2)) )  // port: recipes with fewer than three fighters
       flag_on(1297);
   }
   else if ( v3 == 1 )
   {
     v5 = 5;
-    if ( v2 < 3 && mem<u16>(v4 + 2) == 5 )
+    if ( v2 < 3 && recipe_victim(mem<u16>(v4 + 2)) )  // port: recipes with fewer than three fighters
       flag_on(1291);
   }
   else
@@ -5763,7 +5763,7 @@ LABEL_17:
     if ( (at<u16>(a1, 30) & 7) == 0 )
       goto LABEL_17;
     v5 = 24;
-    if ( v2 < 3 && mem<u16>(v4 + 2) == 5 )
+    if ( v2 < 3 && recipe_victim(mem<u16>(v4 + 2)) )  // port: recipes with fewer than three fighters
       flag_on(1294);
   }
 LABEL_18:

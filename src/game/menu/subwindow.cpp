@@ -919,6 +919,7 @@ s32 recipe_open() {
     flag_on(1281);
   if ( mem<s32>(gc<u8>(0x804A3828)) >= 200000 )
     flag_on(1282);
+  recipe_generator_opened();  // port: recipes with fewer than three fighters
   v35 = 0;
   v36 = P(gc<u8>(0x802699D8));
   v37 = 0;
@@ -6667,7 +6668,8 @@ void subwin_fmg_menu(task_st* t) {
         v56 = name2id("subgamen");
         disp_mes(at<u16>(v3, 26) + 56, 248, v56, 90, 0, 255, 4);
         v57 = name2id("caption");
-        print_mes2(24, 380, 24, -1, -1, v57, a7, 4);
+        if ( !recipe_condition(24, 380, (s8)v3[376] + (s8)v3[379] + 1) )  // port: recipes with fewer than three fighters
+          print_mes2(24, 380, 24, -1, -1, v57, a7, 4);
       }
     }
   }

@@ -382,7 +382,10 @@ These two are only on the field menu's page More options:
 - **Fighters** (3, 2 or 1): how many of the party fight, from the next battle on.
   The first ones of the formation go. The others wait and get no EXP. There is
   no Rotation and no Final Strike with fewer than three. Three story battles keep
-  the lineup the game forces, and the boss rush always fights with three.
+  the lineup the game forces, and the boss rush always fights with three. Seven Force
+  Metal recipes that need a Final Strike ask for something else as long as fewer
+  than three fight (the list is in [Challenge runs](#challenge-runs), "Recipes
+  without a Final Strike").
 - **Spider** (Leaves or Stays): in the original Spider leaves for good at the end
   of chapter 6. With Stays he is back as soon as X walks freely in chapter 7 or
   later, with his level and the equipment you still have, also in a save that is
@@ -833,10 +836,41 @@ character is in the party from the first minute and plays the whole game alone.
 - Switch the rule off and everybody the story has brought so far is in the party
   at once. Give them sub weapons and Force Metals from your stock again.
 - The Force Metal Generator goes by your fighter's level instead of Cinnamon's,
-  who gets no EXP outside the party.
+  who gets no EXP outside the party. Ten recipes ask for something else, see
+  "Recipes without a Final Strike" below.
 - The weapon shops sell something for the character from chapter 2 on, and Spider
   finds new cards in chapters 6 to 10.
 - Each of the seven has a badge.
+
+**Recipes without a Final Strike**: only three fighters can start a Final Strike, and
+the Force Metal Generator has recipes you learn with one. With Solo battles, or with
+Fighters at 2 or 1 on the page More options, seven of them ask for something one
+fighter can do:
+
+| Recipe | With three fighters: in one Final Strike | With fewer |
+| --- | --- | --- |
+| Protect +3 | 60 hits | 60 Action Triggers used |
+| Protect +5 | 100 hits | 100 Action Triggers used |
+| Protect +10 | 180 hits | 180 Action Triggers used |
+| Full specs +1 | 7,500 damage | 750 damage in one turn |
+| Full specs +3 | 15,000 damage | 1,500 damage in one turn |
+| Full specs +5 | 100,000 damage | 5,000 damage in one turn |
+| Full specs +10 | 200,000 damage | 10,000 damage in one turn |
+
+Three more, Fire, Water and Thunder Resist, want Cinnamon to be hit by the element. In
+a run with another chosen fighter, he or she has to be hit instead.
+
+- The Force Metal Generator and the page Force Metal recipes show the condition that
+  counts at the moment.
+- The Action Triggers are counted by the game itself, over the whole save and for
+  everybody. Those you used before count too, so an older save can know some of the
+  Protect recipes as soon as you open the field menu. Damage has to be dealt anew.
+- What you have learned stays learned when you switch the rule off or fight with three
+  again. Then the original conditions are back for the rest.
+- End to All and FS Canceller keep their conditions, 100 and 50 Final Strikes. Both only
+  have to do with the Final Strike, so with fewer than three fighters you miss nothing.
+- One of the figures in X's Room is for 100 Final Strikes. With fewer than three fighters
+  you cannot get it, nor the figure for having all the others.
 
 **Whose weapons are found**: many boxes, bosses and enemies hold a weapon that only
 one character can use. In a run with a chosen fighter you decide what becomes of

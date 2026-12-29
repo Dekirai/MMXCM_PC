@@ -4244,7 +4244,9 @@ grey when short); the bottom band prints the Force Metal's caption
 (`b_set_fm_caption_string` then `print_mes2` of `caption` entry
 `b_get_fm_caption`, both as the generator does). While it is closed the
 right half has `subgamen` 90 ("NO DATA") and the bottom band the game's
-hint (`b_get_fm_recipe_caption`, "[Conditions for obtaining recipe]");
+hint (`b_get_fm_recipe_caption`, "[Conditions for obtaining recipe]"), or
+the one that counts with fewer than three fighters (`recipe_condition`,
+"Recipes with fewer than three fighters" below);
 with no hint, 91 and the Force Metal's caption only while one is carried
 (the generator's rule). Nothing is written but the message string slots
 51..54 and 60..68 that `b_set_fm_caption_string` fills before a caption,
@@ -4958,6 +4960,7 @@ memory.
     | field menu: `subwin_*_menu`, `disp_basic_status`, `sw_equip*`, `cockpit`, item and sub tank targets | the fighter |
     | sort window of the weapon page (`sw_sort_control`, `sw_sortwin_move`): names in the order of the ids 0 to n - 1, n counted from the story's flags when the field menu opens (`make_cockpit`) | the fighter (`party_sort_names`, `party_sort_member`), and all of them as soon as the rule is switched off |
     | Force Metal Generator (`recipe_open`, `sw_recipe_cheak`): Cinnamon there, the members' EXP for a recipe | the whole party (`WholeParty`) |
+    | what opens ten of the recipes (`recipe_open`, `b_hit_effect_entry`) | "Recipes with fewer than three fighters" below |
     | the level a recipe asks for (`sw_recipe_cheak`, its colour in `subwin_fmg_menu`, the recipes page) | the fighter's (`party_recipe_level`); Cinnamon, aside, stays at level 1, and 73 of the 77 recipes ask for more |
     | shops: who can use it, the change of the values, trade-in (`shop.cpp`) | the fighter; for another one's weapon no portrait |
     | the stock on the item, weapon and Force Metal pages and their caption line, a shop's Sell (`subwin_item_menu`, `subwin_weapon_menu`, `subwin_fm_menu`, `sw_disp_caption`, `shop_sell_menu`) | without what he can neither use nor sell (`FighterLists`, below) |
@@ -5164,6 +5167,82 @@ memory.
     With at least one, a locked form is "????" as an unknown one (`pl06_act_trg_disp`,
     `pl06_act_trg`). `all()` ends the choice for the rest of the run
     (`challenge::all_forms`).
+- Recipes with fewer than three fighters (`btl_recipes_manual.cpp`; issue
+  48). Ten recipes ask for what one fighter cannot do. The rule for all of
+  them: something else counts only while the original's condition is
+  impossible, and nothing new is stored.
+
+  | Force Metal (flag 1249 + id) | the original | while fewer than three may fight |
+  | --- | --- | --- |
+  | 27, 28, 29 Protect +3, +5, +10 | 60, 100, 180 hits in one Final Strike (`0x804A3824`) | 60, 100, 180 Action Triggers used (`0x804A3810`) |
+  | 30, 31, 32, 33 Full specs +1, +3, +5, +10 | 7,500, 15,000, 100,000, 200,000 damage in one Final Strike (`0x804A3828`) | 750, 1,500, 5,000, 10,000 damage of one fighter in one turn |
+  | 42, 45, 48 Fire, Water, Thunder Resist | Cinnamon is hit by the element (`b_hit_effect_entry`) | with a chosen fighter other than her: he is hit |
+
+  - When. The first two rows: `challenge::battle_fighters()` below 3 (the
+    rule Solo battles or the option) and no boss rush; in a battle the list
+    has to be cut as well, so the three story battles with the game's own
+    lineup and the battle in which the option changes keep the original's
+    way. The third row: `challenge::solo_fighter()` 0..6 but 5. With "the
+    first of the party", or the option at 1 or 2, the player can put Cinnamon
+    in front, so nothing changes there. A party that is still small in the
+    story, with the option at 3, changes nothing either.
+  - Where. `b_act_trg` behind the game's own count, `b_player_turn` (state
+    0x1E) with the sum the game compares with 3,000, 5,000 and 10,000 for
+    Power +3, +5 and +10, `b_hit_effect_entry`, and `recipe_open`, which runs
+    when the field menu opens (`make_cockpit`) and when the generator does:
+    the original opens 27 to 33 only there, and the port looks at the Action
+    Triggers there too.
+  - What a save holds. The game's own counters and flags, nothing else: the
+    count of Action Triggers is the one for a figure in X's Room and goes on
+    as ever, the damage of a turn is not kept, and the records of the Final
+    Strike are only read, by the original's lines, which stay beside the new
+    ones. So a save with such a recipe is an ordinary one for the original
+    and for v0.6.0 (checked: it loads there, the recipe is known, and the
+    rest shows the original's conditions). An opened recipe stays open with
+    the rule off. An older save of a Solo run, or any save once Fighters is
+    at 2 or 1, opens 27 to 29 with the next field menu if its count is high
+    enough, by the player's own Action Triggers. New Game+ begins with no
+    recipe and all counters at 0, as in v0.6.0.
+  - The text. `recipe_condition` draws the first line of the game's own
+    caption and the changed second line in its colours, in the generator
+    (`subwin_fmg_menu`) and on the recipes page; false: the caller draws the
+    caption. The widest one (French, 28 and 29) takes about 515 of 592
+    pixels.
+  - Uses, not hits, of the Action Trigger: Cinnamon's lands no hit, Spider's
+    and Massimo's few, and a fighter has the Weapon Energy for about one in a
+    battle. The numbers are the original's hits; 100 is also the game's mark
+    for its figure.
+  - The damage, measured in the port: a battle with one fighter, no Force
+    Metals, main and sub weapons from the chapter's shops, buttons pressed
+    without a plan, the best turn. Below it the Final Strikes of teams of
+    three at the same level against one enemy, for the comparison.
+
+    | level (chapter) | X | Zero | Spider | Massimo | Marino | Cinnamon | Axl | Final Strike |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | 16 (3, 4) | 975 | 1,064 | 1,373 | 1,075 | 1,432 | 1,276 | 864 | 5,939 to 9,195 |
+    | 24 (5) | 1,624 | 2,611 | 1,923 | 1,648 | 2,305 | 1,315 | 1,421 | 8,935 to 16,911 |
+    | 38 (9) | 2,648 | 2,600 | 3,270 | 2,739 | 4,001 | 1,871 | 2,922 | 14,336 to 25,870 |
+    | 60 (10) | 4,250 | 5,491 | 6,145 | 3,405 | 3,536 | 2,750 | 3,709 | 20,228 to 103,195 (groups) |
+    | 60, prepared | 8,377 | 13,538 | 11,636 | 7,104 | 8,814 | 7,669 | 8,277 | |
+    | 60, prepared, power at 150 % | | | | 10,803 | | 11,424 | 12,721 | |
+
+    "Prepared" is Hyper Mode, three Power +10 and a sub weapon the enemies
+    are weak to; the last row has the power that Boost Power gives set to its
+    limit by the test. +1 and +3 are a tenth of the original's number and
+    come in the same chapters. A tenth of 100,000 and 200,000 would be out of
+    reach for most, so +5 and +10 are a twentieth, which is what the game
+    asks of one fighter for Power +5 and Power +10. Those two are ingredients
+    of Full specs +5 and +10 anyway, and Power +10 has no other source, so
+    the mark is no new hurdle.
+  - Left as it is: 77 End to All and 78 FS Canceller (100 and 50 Final
+    Strikes), which do nothing without a Final Strike. 78 is an ingredient of
+    77 and of nothing else. X's Room keeps its figure for 100 Final Strikes,
+    and so the one for all figures; both need three fighters. Protect +3 is an
+    ingredient of 31, 42, 45, 48, 65, 71 and 73, Protect +5 of 32, Protect +10
+    of 33. Other sources: Protect +3 and Full specs +1 in the shops of
+    chapters 5 to 8, Protect +5 and Full specs +3 in chapters 9 and 10, the
+    three resists in shops from chapter 7, 8 and 9 on, Full specs +5 (1 %) and
+    +10 (3 %) as drops, and some of them can be stolen; Protect +10 has none.
 - `spider_stays`: `s_result` still takes Spider out after chapter 6
   (`pl_del(2)`). `frame()` (between two game frames) compares the option with
   the list: in a story game (`game_state::story_game`: `gamemain` started by
