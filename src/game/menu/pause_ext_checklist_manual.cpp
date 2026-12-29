@@ -12,7 +12,8 @@
 //
 // What the player knows: an area counts as visited when the minimap marked a part of it (u16 bits
 // per stage and area at 0x804A21D0 + 2 * (32 * stage + area), minimap_flag_on from field.cpp
-// world(); saved with the game), one of its pickups is opened, or the player stands in it. The stages
+// world(); saved with the game), one of its pickups is opened, or the player stands in it. Not the boxes
+// of the Mechaniloids' parts: the cheat "All Mechaniloids" and a New Game+ open them from afar. The stages
 // with no visited area share one "???" row at the end; an area not visited is "???" (no count, A does
 // not open it); the Special Sealed Area is not listed before the game opens it (listed()); an unopened
 // pickup is "???" (never its contents). Only the game-wide totals count everything. Nothing here
@@ -36,6 +37,7 @@
 #include "game/port_text.h"
 #include "platform/game_text.h"
 #include "platform/host.h"
+#include "platform/mechaniloids.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -75,8 +77,10 @@ bool opened(const Pickup& p) { return p.flag >= 0 && check_flag(p.flag) != 0; }
 bool visited(const AreaRow& a) {
     if (g_stage == a.stage && g_area == a.area) return true;
     if (mem<u16>(kVisited + 2u * static_cast<u32>(32 * a.stage + a.area))) return true;
-    for (int i = 0; i < a.count; ++i)
-        if (opened(pickups()[static_cast<size_t>(a.first + i)])) return true;
+    for (int i = 0; i < a.count; ++i) {
+        const Pickup& p = pickups()[static_cast<size_t>(a.first + i)];
+        if (opened(p) && !mechaniloids::part_place(p.flag)) return true;
+    }
     return false;
 }
 

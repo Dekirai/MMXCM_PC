@@ -27,4 +27,7 @@ int give_all();
 // never found stand in the field as ever. Returns how many units came along (without the three of a new game).
 int carry(const u8* master);
 
+// Whether `flag` is that of a place that gives a part: both of the above set it for a player who was never there.
+bool part_place(s16 flag);
+
 }  // namespace mechaniloids

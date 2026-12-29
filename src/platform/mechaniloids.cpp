@@ -86,7 +86,7 @@ void empty_boxes() {
     for (int n = 0; n < 256 && in_pool(t) && t->next != end; ++n, t = t->next) {
         if (!itembox_closed(t)) continue;
         const s16 flag = t->at<s16>(150);
-        if (std::none_of(std::begin(kParts), std::end(kParts), [flag](const Part& p) { return p.place == flag; })) continue;
+        if (!part_place(flag)) continue;
         itembox_empty(t);
         log_info("mechaniloids: the box with flag %d on screen is empty now", flag);
     }
@@ -98,6 +98,10 @@ int owned() {
     int n = 0;
     for (int id = 0; id < kUnits; ++id) n += mem<s16>(record(id)) != kNotOwned;
     return n;
+}
+
+bool part_place(s16 flag) {
+    return std::any_of(std::begin(kParts), std::end(kParts), [flag](const Part& p) { return p.place == flag; });
 }
 
 int give_all() {

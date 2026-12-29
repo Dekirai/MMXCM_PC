@@ -4274,7 +4274,9 @@ Visited: an area whose minimap marked a part (`0x804A21D0`, u16 per
 player walks; saved with the game; `0x804A2450..` for stage 10 lies after
 the 640 bytes a new game clears and before the dispatch states at
 `0x804A2490`), an area with an opened pickup, or the area the player is
-in. An area seen only in a cut scene stays "???" (the user's chapter 2
+in. A box that holds a Mechaniloid's part does not count for this
+(`mechaniloids::part_place`): the cheat and a New Game+ open it from afar, and
+who opens it by hand has the minimap mark. An area seen only in a cut scene stays "???" (the user's chapter 2
 save: Lagrano Ruins 5F: Test Hall 2, where chapter 1 ends in demo 3, has
 no minimap bits). Areas are named as the banner names them: `nammap` of
 the stage/area table `0x802EF474`, the place by `namstage` 1..10.
@@ -4690,7 +4692,7 @@ frame and fade out as after a talk; a box looks at it only when it is built, so
 `gimmick.cpp` `itembox_empty` turns a closed one into the opened one it builds
 for a set flag. The checklist and the achievements read the same flags, so these
 boxes count as opened: five of the six, as the Bone Key's (1411, script04) is
-not in their list.
+not in their list. An area counts as visited only by its other pickups.
 
 The table's last group, `Group::NoCheat`, holds what was a cheat in v0.1.0
 and is none any more: the walking speed (`walk_speed`, below) and the
