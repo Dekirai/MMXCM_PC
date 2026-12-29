@@ -1,6 +1,7 @@
 // New Game+ (new_game_plus.cpp): a new game that starts with what the player built in a cleared
 // game: levels, EXP and stats of every character, their equipment, Action Trigger levels, items,
-// Force Metals, weapons, sub weapons, sub tanks, zenny and Force Metal Energy.
+// Force Metals, weapons, sub weapons, sub tanks, zenny, Force Metal Energy and the Mechaniloids of the
+// Deployment Center.
 //
 // The original game has no New Game+. After the ending, s_result counts the game as cleared
 // (g_word21BC, the master work area's "games cleared" count, +0x15C), sets event flag 1926 the
@@ -14,8 +15,9 @@
 // title screen; the title then starts a new game exactly as its New Game does and, right after
 // start_new_game set up the new game's data, the carried fields are copied from the save's master
 // work area (apply). Story state (chapter, event flags, area, party, treasure, X's room, records)
-// stays that of the new game. The games-cleared count is carried too, so the game's own count is
-// the New Game+ cycle: a game with a count above 0 and flag 1926 off is cycle count + 1.
+// stays that of the new game, but for the flags that belong to a carried Mechaniloid or its parts. The
+// games-cleared count is carried too, so the game's own count is the New Game+ cycle: a game with a count
+// above 0 and flag 1926 off is cycle count + 1.
 //
 // What comes along is the player's choice (the first line of the Challenges window that opens before a
 // New Game+ starts, challenge_select_manual.cpp; the last choice is kept in ngplus_carry and
@@ -45,6 +47,7 @@ enum CarryGroup : int {
     kCarryItems,      // items, sub tanks and their energy
     kCarryMoney,      // zenny, Force Metal Energy, the vending machine tokens
     kCarryLibrary,    // the Data library's records of weapons and Force Metals
+    kCarryMechaniloids,  // the units of the Deployment Center, their parts, the places both came from (mechaniloids.h)
     kCarryGroups
 };
 constexpr u32 kCarryAll = (1u << kCarryGroups) - 1;

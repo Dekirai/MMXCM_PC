@@ -976,11 +976,12 @@ const Entry kEntries[] = {
          static const char* const names[] = {"everything", "levels", "custom"};
          return std::string(names[std::clamp(c.ngplusCarry, 0, 2)]);
      }},
-    {{"ngplus_custom", "levels,equipment,items,money,library",
+    {{"ngplus_custom", "levels,equipment,items,money,library,mechaniloids",
       "ngplus_carry=custom: the groups that come along, separated by commas (none: nothing): levels, equipment "
       "(weapons, sub weapons, Force Metals and the Force Metal slots), items (with the sub tanks), money (zenny, "
       "Force Metal Energy, vending machine tokens), library (the Data library's records of weapons and Force "
-      "Metals).",
+      "Metals), mechaniloids (the units of the Deployment Center with their levels and parts; the boxes of these "
+      "parts stay open if they were opened).",
       Apply::Live, true},
      [](HostConfig& c, const std::string& v) {
          u32 groups = 0;

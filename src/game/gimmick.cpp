@@ -1147,6 +1147,13 @@ s32 gift_weapon(s32 item, u64 mes, s16 index) {
 bool itembox_task(const task_st* t) { return t->func == itembox; }
 bool itembox_closed(const task_st* t) { return itembox_task(t) && t->at<s32>(216) == 1; }
 bool gba_itembox_task(const task_st* t) { return t->func == gba_itembox; }
+void itembox_empty(task_st* t) {
+    if (!itembox_closed(t) || t->mode != 0) return;
+    remove_clg_rect(&t->at<CLG_RECT>(124));
+    remove_minimap_tbl(&t->at<u8>(152));
+    t->at<s32>(216) = 0;  // (the model with the open lid; its crystal, effect 43, ends)
+    t->mode = 3;
+}
 
 void make_ibg_stopper(task_st* parent) {
     for (ItemPanel& p : g_itemPanels) {

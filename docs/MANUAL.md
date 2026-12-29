@@ -567,11 +567,25 @@ over": everything, the levels only, or your own choice of these groups:
 | Items and Sub Tanks | All items, the sub tanks and their energy |
 | Money | Zenny, Force Metal Energy, vending machine tokens |
 | Data library | The records of weapons and Force Metals |
+| Mechaniloids | The units of the Deployment Center, their levels, and the parts some of them need |
 
 The story, the party, the treasure chests and hidden items start over.
 Characters who join later bring their old level and equipment along. Force
 Metals too heavy for someone who starts at a low level wait in the stock. The
 vending machines have the extra lines of a cleared game from the start.
+
+Mechaniloids you have do not stand in the field again; the ones you never found
+are still there. Units that were on a deployment are back home, without what they
+were sent for. The Deployment Center opens in chapter 4 as before, and its areas
+start over. The six boxes that hold parts for Mechaniloids stay open if you
+opened them in the cleared game. The Checklist and the achievements count them
+as opened, so you can still find everything in the new game. (The one in chapter
+4's Rare Item Storage Room is not on their list, as in a first game.) The same
+goes for the two parts that are in no box, both in chapter 7: the hammer on the
+ground and the Mini Battery a broken Mechaniloid gives you.
+
+If you made your own choice in an older version, the Mechaniloids are off in it
+until you switch them on. "Everything" always includes them.
 
 **Enemies** (the second line of the window, later on the field menu's page More
 options as "NG+ enemies"):
@@ -913,12 +927,20 @@ X walks freely in the field, and those that change your game ask first.
 - **Party**: Full heal, Party level (+1, +10, to the limit), Max sub tanks, Sub
   tanks always full
 - **Items & money**: Max zenny, Max Force Metal Energy, All items, All Force
-  Metals, All weapons, All sub weapons. Key items are never touched.
+  Metals, All weapons, All sub weapons, All Mechaniloids. Key items are never
+  touched, except the parts some Mechaniloids need.
 - **Original debug inputs**: Controller 2 debug gives a second controller the
   developers' test functions. They can break a save.
 
 Story battles still cannot be escaped, and bosses end their fights the way the
 story wants.
+
+"All Mechaniloids" gives you every unit of the Deployment Center you do not have
+yet, as if you had just found it. Units you have keep their level and stay on
+their deployment. The others are gone from the field, and the parts some of them
+need (Mini Battery, Bone Key and so on) count as used, so their boxes are open.
+You can press it early in the game, but the Deployment Center itself still opens
+in chapter 4.
 
 **What a cheat costs**: while one is on, and in a game where one was used,
 achievements do not unlock and their statistics do not count, the boss rush keeps
@@ -1077,6 +1099,8 @@ care:
 - Older versions refuse randomizer codes with options they do not know, and
   versions up to 0.4.0 know no run codes. The codes of older versions still give
   the same game here.
+- A New Game+ of version 0.6.0 or earlier leaves the Mechaniloids behind. A game
+  that has them already can be played there.
 - A randomized game with an option the older version does not know (for example
   "Shuffled, similar difficulty" in version 0.5.0) goes on there as the original
   game, and a save made there stays that way.

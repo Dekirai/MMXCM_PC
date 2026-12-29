@@ -7,6 +7,7 @@
 #include "platform/dispatch.h"
 #include "platform/host.h"
 #include "platform/level_limit.h"
+#include "platform/mechaniloids.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
 #include "platform/quicksave.h"
@@ -191,6 +192,14 @@ std::string act_sub_weapons(int) {
     return counted(added, kinds, "sub weapon");
 }
 
+std::string act_mechaniloids(int) {
+    const int n = mechaniloids::give_all();
+    if (!n) return "every Mechaniloid is there already";
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%d Mechaniloid%s added", n, n == 1 ? "" : "s");
+    return buf;
+}
+
 std::string act_dispatch(int) {
     const int n = dispatch::recall();
     if (!n) return "no team is under way";
@@ -273,6 +282,11 @@ const std::vector<Def>& table() {
          {"Give"}, {}, act_weapons, true, {"weapons"}},
         {"sub_weapons", Group::Items, "All sub weapons", "Every sub weapon up to 9 each.", Kind::Action, nullptr,
          {"Give"}, {}, act_sub_weapons, true, {"sub_weapons"}},
+        {"mechaniloids", Group::Items, "All Mechaniloids",
+         "Every Mechaniloid for the Deployment Center you do not have yet, as if you had found it; the ones you have "
+         "keep their level. None of them stands in the field any more, and the parts some of them need (Mini Battery, "
+         "Bone Key, ...) are used up, their boxes open. The Deployment Center itself opens in chapter 4 as ever.",
+         Kind::Action, nullptr, {"Give"}, {}, act_mechaniloids, true, {"mechaniloids"}},
         // ---- the original game's debug inputs
         {"debug_controller2", Group::Debug, "Controller 2 debug",
          "The game still holds its developers' test inputs for a second controller, which the released game never "
@@ -453,11 +467,11 @@ void log_state(const char* when) {
     }
     const std::string blocker = quicksave::save_blocker();
     log_info("test: cheats state %s (frame %u, %s): zenny %d, Force Metal Energy %d, sub tanks %d (+%d parts, energy %d); "
-             "%s; items %d kinds/%d, Force Metals %d/%d, weapons %d/%d, sub weapons %d/%d; dispatch%s; cheat lock %s",
+             "%s; items %d kinds/%d, Force Metals %d/%d, weapons %d/%d, sub weapons %d/%d, Mechaniloids %d; dispatch%s; cheat lock %s",
              when, host_frame_count(), blocker.empty() ? "free in the field" : blocker.c_str(),
              static_cast<s32>(mem<s32>(kZenny)), static_cast<s32>(mem<s32>(kFmEnergy)), static_cast<int>(mem<u8>(kTankCount)),
              static_cast<int>(mem<u8>(kTankPieces)), static_cast<int>(mem<s16>(kTankEnergy)), levels.c_str(), ik, it, fk, ft, wk, wt, sk, st,
-             away.c_str(), active() ? "on" : "off");
+             mechaniloids::owned(), away.c_str(), active() ? "on" : "off");
 }
 
 bool on(const Def& d) {
