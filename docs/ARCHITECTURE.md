@@ -21,7 +21,7 @@ src/platform   native platform layer
   overlay.cpp    Dear ImGui overlay: settings menu (settings_menu.cpp,
                  controls_menu.cpp, settings_tabs.cpp), OSD
   menu_scroll.cpp the settings menu's scrolling with a controller
-  menu_ui.cpp    its texts beside buttons (menu_ui.h: rows, tooltips)
+  menu_ui.cpp    its sliders with steps, texts beside buttons (menu_ui.h: rows, tooltips)
   gx/            GX graphics API on OpenGL
   sdk/           Dolphin SDK subset: OS, DVD, CARD, PAD, MTX, AR/ARQ
   audio.cpp      SDL audio output
@@ -1415,6 +1415,12 @@ with an option stands in the option's row, not on a line of its own above others
 (the HD font's combo says when a pack's font is shown), and the text to the right
 of a row's buttons goes below them in a narrow window (`menu_ui::text_beside`):
 wrapped to a few letters a line a path made its row higher than the page.
+
+The difficulty's and photo mode's sliders move in steps of 5 % and the gamma's in
+steps of 0.05 (`menu_ui::step_slider`): ImGui moves a slider with the D-pad or
+the arrow keys by a hundredth of its range, 4 % between 25 and 400 %, which passes
+100 %. The text of `step_slider` is the stored value's, so that it does not show
+the pointer's place between two steps; a typed value counts as it is.
 
 Reduced flashing works in the game's own panel drawer: fades (`fade_proc`),
 flashes (`flash_proc`) and every `disp_panel` (the full-screen panels of

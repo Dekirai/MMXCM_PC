@@ -799,18 +799,25 @@ void draw_difficulty(HostConfig& c) {
         row(v.label, tooltip.c_str());
         ImGui::BeginDisabled(!custom);
         int shown = custom ? *v.field : difficulty::percent(c.difficulty, v.value);
-        if (ImGui::SliderInt(v.id, &shown, difficulty::min_percent(v.value), difficulty::max_percent(v.value),
-                             "%d %%", ImGuiSliderFlags_AlwaysClamp) &&
-            custom) {
+        bool changed = step_slider(v.id, shown, difficulty::min_percent(v.value), difficulty::max_percent(v.value), 5);
+        tip(tooltip.c_str());
+        ImGui::SameLine();
+        ImGui::PushID(v.id);
+        if (ImGui::SmallButton("100 %") && shown != 100) {
+            shown = 100;
+            changed = true;
+        }
+        tip("Back to the original.");
+        ImGui::PopID();
+        if (changed && custom) {
             *v.field = shown;
             settings::changed(v.key);
         }
-        tip(tooltip.c_str());
         ImGui::EndDisabled();
     }
     ImGui::EndTable();
-    note(custom ? "Ctrl+click a slider to type a value. Boss rush best times are only kept with enemy life energy "
-                  "and damage at 100 %."
+    note(custom ? "The sliders move in steps of 5 %; Ctrl+click one to type any value. Boss rush best times are only "
+                  "kept with enemy life energy and damage at 100 %."
                 : "Choose Custom to set the four values yourself. Boss rush best times are only kept at Normal "
                   "difficulty.");
     note("A challenge run keeps its badges while enemy life energy and damage are at 100 % or more, EXP and zenny no "

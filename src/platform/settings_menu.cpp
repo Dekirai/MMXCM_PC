@@ -528,11 +528,7 @@ void draw_picture() {
     const char* gammaTip = "Gamma of the picture in the window (not in screenshots): above 1.00 brightens the dark "
                            "parts, below darkens them.";
     row("Gamma", gammaTip);
-    float gamma = c.gamma / 100.0f;
-    if (ImGui::SliderFloat("##gamma", &gamma, 0.5f, 2.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) {
-        c.gamma = static_cast<int>(std::lround(gamma * 100.0f));
-        settings::changed("gamma");
-    }
+    if (step_slider_hundredths("##gamma", c.gamma, 50, 200, 5)) settings::changed("gamma");
     tip(gammaTip);
 
     if (caps.maxAnisotropy >= 2) {

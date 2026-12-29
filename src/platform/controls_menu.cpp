@@ -888,13 +888,13 @@ void draw_hotkeys() {
         const char* moveTip = "How fast the photo mode camera moves (W A S D, Q / E, the left stick and the "
                               "triggers). Shift moves four times as fast, Ctrl a quarter as fast.";
         menu_ui::row("Camera move speed", moveTip);
-        if (ImGui::SliderInt("##photo_move", &c.photoMoveSpeed, 25, 400, "%d %%", ImGuiSliderFlags_AlwaysClamp))
+        if (menu_ui::step_slider("##photo_move", c.photoMoveSpeed, 25, 400, 5))
             changed_other("photo_move_speed");
         menu_ui::tip(moveTip);
         const char* lookTip = "How fast the photo mode camera turns (the mouse while a button is held, the arrow "
                               "keys, the right stick).";
         menu_ui::row("Camera turn speed", lookTip);
-        if (ImGui::SliderInt("##photo_look", &c.photoLookSpeed, 25, 400, "%d %%", ImGuiSliderFlags_AlwaysClamp))
+        if (menu_ui::step_slider("##photo_look", c.photoLookSpeed, 25, 400, 5))
             changed_other("photo_look_speed");
         menu_ui::tip(lookTip);
         ImGui::EndTable();

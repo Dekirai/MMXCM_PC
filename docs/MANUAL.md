@@ -370,6 +370,9 @@ before; the others show "???".
 | Hard | 150 % | 150 % | 100 % | 100 % |
 | Custom | 25 to 400 % | 25 to 400 % | 0 to 500 % | 0 to 500 % |
 
+Custom's sliders are in F1, Gameplay, and move in steps of 5 %; Ctrl+click types
+any value, and the button beside each goes back to 100 %.
+
 The enemies' life energy changes with the next battle, the rest at once. Fights
 easier than the original unlock no boss feats
 ([Achievements](#achievements-and-statistics)), and settings that are too easy
