@@ -3012,7 +3012,8 @@ system's. `--test-randomizer-ui` (host.cpp `test_randomizer_frame`, steps of
 back in lower case with spaces, a mistyped code, a run code and the spoiler view.
 
 `platform/run_code.cpp` is the code for a whole run. A game has one when it is
-randomized or began with a challenge rule. `MMXCMRUN1-` and 9 to 29 characters
+randomized or began with a challenge rule; a rule added or given up later does not
+change it. `MMXCMRUN1-` and 9 to 29 characters
 in groups of 5, the first bit of a field the highest:
 
 | Bits | Content |
@@ -3058,7 +3059,11 @@ a preset's are that preset). It stays in memory until `title`, another load or
 the boss rush's start. `save/runs/saves.txt` keeps it: `<place> <FNV-1a 64 of
 the master work area> <code>`, the places and hooks of
 `save/randomizer/saves.txt`, called after them; a code of a newer version stays
-as it is. `loaded` without a line there makes one from the two other records:
+as it is. A game without a code whose first rule was added later (`challenge::switch_on`)
+has `-` (`kNoCode`) in its place: without the line `loaded` would make up a code that
+says the game began with that rule. v0.6.0 drops such a line as damaged (a warning) and
+makes up that code, which then stays with the save (checked with the published build).
+`loaded` without a line there makes one from the two other records:
 the rules on and switched off, the fighter, the randomizer; New Game+ if
 `level_limit::available`, not known if the game was cleared more than once
 (`g_word21BC`), without the difficulty and the New Game+ choice, which no
@@ -3109,7 +3114,8 @@ their elements.
 
 `platform/challenge.cpp` holds the rules of the game in play (a mask of
 ten bits, `challenge::Rule`, and a mask of the rules switched off during
-the run; a new rule goes at the end, the bits are in the records);
+the run; a new rule goes at the end, the bits are in the records). Both are the same
+for a rule chosen at New Game and for one added later (Adding rules, below);
 `battle/btl_challenge_manual.cpp` enforces rules 0..5 through
 `work/tools/fixups.py` hooks (its `HOOKS` list, applied only where that
 file exists), rules 6 and 7 fix a setting (below), rule 8 ends with the
@@ -3164,9 +3170,13 @@ randomizer's; `undo()` takes them out at the places of `solo_finds::undo`.
   the ones after it.
 - They are shuffled with splitmix64 (the randomizer's seed, 0 without; the chapter)
   and dealt to the chapter's Tank boxes in the order of `pickups()`, whether a box is
-  open or not. The rules counted are the ones the run started with (`rules()` and
+  open or not. The rules counted are the ones the run has or had (`rules()` and
   `broken()`). So the contents are the same after every load, on every PC with the
   same run code, and do not depend on what was opened when.
+- A rule can be added until the boss of chapter 1. Chapter 1 therefore leaves out what
+  any of those three rules would make useless (`kUselessBy`), whatever the run has: a
+  box opened there stays what it was. The boxes of the later chapters, none of them open
+  then, are dealt anew (`switch_on` calls `refresh()` and writes the spoiler log).
 - The kind stays the place's own in a randomized game with shuffled boxes and
   `kColorsPlaces`, where a color says nothing.
 - An open box keeps what the player got. The records' mask (`tank=`, below) names the
@@ -3302,7 +3312,7 @@ rows need: ten rows 23 pixels apart (top 18); with the two New Game+ rows
 twelve 21 pixels apart and only one small line under the title (top 14), at priority 6, its frame and the cursor's pulsing bar at 5, the text at
 4: a lower number is drawn over a higher one), `title_draw` leaves the
 menu sprites out in that mode. Under the title and the subtitle a grey
-line says rules can later only be switched off; under Start the cursor's
+line says until when a rule can be switched on and off later (`kLater`); under Start the cursor's
 help line (on Start, in orange, that the settings the run would start with
 earn no badges: `settings_easier`), then the buttons. Each rule's name has 264 px from x 120, its
 value 120 px right-aligned at x 520 (a `static_assert` keeps 16 px
@@ -3397,7 +3407,7 @@ master work area> <rules hex> <switched off hex> <marks hex>" per line (a
 line without the fifth field, from an older version, reads as no marks; a
 sixth field, hex, is the character id + 1 of a chosen fighter of Solo
 battles, written only when one was chosen, also after the rule was switched
-off; a run started with Ironman has the sixth always, 0 for none, then the
+off; a run with Ironman, chosen or added, has the sixth always, 0 for none, then the
 run's id, eight hex digits, and 0 or 1, Ironman lost; a ninth, 1, means that only
 the fighter's weapons are found, with the two before it 0 in a run without
 Ironman; a tenth, 1, that Axl learns his forms boss by boss, the ninth then 0 in a
@@ -3454,8 +3464,8 @@ save's run either.
 Badges (`challenge::game_cleared`, called by `s_result` in `gamemain.cpp`
 right before its chapter-10 branch counts the clear in `g_word21BC`: the
 ending movie, the staff roll, the epilogue and demo 104 are over): a badge
-per rule of `challenge::rules()` (on now, so on since the start: rules are
-only ever switched off), `three-rules` when three or more are on, and one for
+per rule of `challenge::rules()` (on now, so on since the first boss at the latest:
+after it rules are only ever switched off), `three-rules` when three or more are on, and one for
 the chosen fighter of Solo battles (`solo-x`, `solo-zero`, `solo-spider`,
 `solo-massimo`, `solo-marino`, `solo-cinnamon`, `solo-axl`) beside
 `solo-battles`: 18 in all (`kBadges`; the order is the rules' bits, then
@@ -3526,10 +3536,40 @@ badges start over, an entry that is no date of that form counts as not
 earned (a warning), unknown keys are ignored. It is written only when a
 clear earns a badge not earned before.
 
+Adding rules (`challenge::switch_on`, only from the page Challenges):
+`open_for_rules()` is chapter 1 (`g_scenario`) without flag 7, which `script01` sets
+right before the boss (event battle 2, whoever the randomizer put there); a New Game+
+starts there too. `not_added(rule)` says why a rule that is off stays off:
+
+| Answer | From |
+| --- | --- |
+| given up, lost | the run's mask of rules switched off, `ironman_lost` |
+| too late | not `open_for_rules()` |
+| run from a battle (No running) | `0x804A38D4`, the escapes `b_pl_esc` counts |
+| bought something (No shop purchases) | `0x804A2A88`, `2A90`, `2A98`, `2AA0`, the four purchase counts of `shop.cpp` |
+| a random battle (No random battles) | `0x804A3760`, the battles `battle_core_init` counts, above 1, or above 0 before flag 39: the only event battle ahead of the boss (Retry puts the count back) |
+| EXP (No EXP) | `0x804A380C`, the EXP `make_result` adds up |
+
+They are in the master work area and 0 in every new game, New Game+ included. Nothing
+there counts items used in battle, Sub Tanks, Hyper Mode or battles with a Force Metal
+on, so these rules are not refused. `switch_on` sets the rule's bit and does at once what
+the rule needs: No Force Metals takes the worn ones off (`challenge_party_start`), Ironman
+gets the run's id (`new_run_id`; older saves have none and are never touched by a
+defeat), No Sub Tanks and the rules that decide what is of use deal the Tank boxes. In a
+game with an earlier cheat (`achievements::game_cheated`) it marks the run
+(`kMarkCheat`). Fights at an easier difficulty before that are not known: without a rule
+nothing marks a game. Only the window can choose what shapes a run from its start: a
+fighter with his finds and Axl's forms, and True Ironman.
+
+The records have no new field. A save made before the switch has no line or one without
+the rule, so it loads without it and the page offers it again; v0.6.0 and older read an
+added rule as any other (checked with the published v0.6.0: loaded, saved there, back
+here).
+
 The Extras page Challenges (`menu/pause_ext_challenge_manual.cpp`, always
 listed) has two views; a visit starts in the run view while
-`challenge::active()` (rules or rules switched off), in the badges view
-otherwise, and X switches between them in a run. The run view shows each
+`challenge::active()` (rules or rules switched off) or `open_for_rules()`, in the
+badges view otherwise, and X switches between them where there is a run view. The run view shows each
 rule ON / OFF / Switched off, for Solo battles who fights instead of ON
 (`challenge_fighter_text`; with a chosen character the small line at the
 bottom says that nobody else is in the party, and while the page asks, that
@@ -3537,8 +3577,9 @@ the others come back and, while a `pl_del` of the story is still
 ahead of Zero, Spider or Massimo (`story_takes_out`: chapter, flags 384 and
 784), that the character may leave it later); A on a rule that is on asks, A again calls
 `challenge::switch_off` (the bit moves to the switched-off mask, which the
-next save records); a rule that is off gives the buzzer: a rule is never
-switched on during a run. Bars 0..7 are the rules, which scroll with the
+next save records); A on one that is off and can be added asks as well (`kAskAdd`), the
+ninth bar then counting it in (`outlook(added)`); on any other that is off it is the
+buzzer, and the bottom band says why (`kNotAdded`). Bars 0..7 are the rules, which scroll with the
 cursor; with a chosen fighter in play the row "Weapons found" comes below Solo
 battles, whose A, Left and Right change `challenge::set_own_finds` at once, and with
 Axl below it "Axl's forms", "Boss by boss" with how many he has, which A gives up after a
@@ -3549,7 +3590,7 @@ what a defeat costs in the small line and, while the page asks, what giving it u
 The ninth bar says what the run can still earn
 (or, orange, the mark that keeps it from badges, or what has to be set first
 (`outlook`): the enemies to 100 % or more, EXP or zenny to the limit at most,
-Encounters to 100 %; grey: every rule off). The badges view lists
+Encounters to 100 %; grey: every rule off, or none on yet). The badges view lists
 the rules' badges and `three-rules`
 (light yellow name and the date in the game language's form, green, or a
 grey name and "Not earned") and, in its last row, the seven characters in the
