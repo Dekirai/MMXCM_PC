@@ -10,7 +10,8 @@
 namespace menu_scroll {
 
 // ---- overlay.cpp
-// The menu (or a dialog) opens: nothing of the last time goes on.
+// The menu (or a dialog) opens: nothing of the last time goes on. The log gets the sticks' positions, here and when a
+// stick first scrolls.
 void opened();
 // Every menu frame, the rest:
 // Between the backend's NewFrame and ImGui's: takes the sticks out of ImGui's input (its own scrolling with

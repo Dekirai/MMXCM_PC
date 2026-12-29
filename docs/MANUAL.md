@@ -142,7 +142,8 @@ things is shown in orange.
   the control stick halfway while it is held.
 - Gamepad: up to two inputs for each button (a trigger or a stick direction
   works too), which stick or the D-pad moves the control stick and the C stick,
-  Xbox or GameCube button positions, a stick deadzone, and rumble with its
+  Xbox or GameCube button positions, a stick deadzone (for a worn stick that no
+  longer rests in its middle; it counts in photo mode as well), and rumble with its
   strength. "Bindings for" switches between standard and GameCube controllers.
 - Hotkeys: the keys of the second table above, a controller button for them, and
   the camera speeds of [photo mode](#photo-mode).
@@ -368,6 +369,9 @@ before; the others show "???".
 | Normal | 100 % | 100 % | 100 % | 100 % |
 | Hard | 150 % | 150 % | 100 % | 100 % |
 | Custom | 25 to 400 % | 25 to 400 % | 0 to 500 % | 0 to 500 % |
+
+Custom's sliders are in F1, Gameplay, and move in steps of 5 %; Ctrl+click types
+any value, and the button beside each goes back to 100 %.
 
 The enemies' life energy changes with the next battle, the rest at once. Fights
 easier than the original unlock no boss feats
@@ -977,12 +981,14 @@ the radar is on).
 
 Your own music can play instead of the game's songs. The port comes with none.
 
-1. Open a command prompt in the folder of `MMXCM_PC.exe` and run
-   `MMXCM_PC.exe --list-music`. It lists every song with its number, its name and
-   where it plays.
-2. Put your files into the folder `music` next to `MMXCM_PC.exe`, named by the
-   number (`013.ogg`) or by the name (`zako_battle.ogg`). Ogg Vorbis, FLAC, WAV
-   and MP3 work.
+1. In F1, Audio, Replacement music, press Write beside "Song list". It writes
+   `music_list.txt` into the folder `music` next to `MMXCM_PC.exe`: every song with
+   its number, its name and where it plays in the original game. Without the menu:
+   open a command prompt in the folder of `MMXCM_PC.exe` and run
+   `MMXCM_PC.exe --list-music music\music_list.txt`, which writes the same file;
+   without a file name it shows the list.
+2. Put your files into the folder `music`, named by the number (`013.ogg`) or by the
+   name (`zako_battle.ogg`). Ogg Vorbis, FLAC, WAV and MP3 work.
 3. If the game is running, press Rescan (F1, Audio, Replacement music). The same
    section shows how many songs are replaced, and can name another folder.
 
@@ -1041,7 +1047,8 @@ photo mode can also have a [controller button](#hotkeys-on-a-controller).
 | Back to the game | F10 or Esc | B |
 
 The pictures are saved in the screenshot folder, at the internal resolution. The
-camera speeds are in F1, Controls, Hotkeys.
+faster movement is six times the normal one and grows to ten times on a long way.
+The camera speeds are in F1, Controls, Hotkeys.
 
 The game only draws what its own camera needs, so things behind it or in other
 rooms may be missing, and flat effects keep facing the original camera. During

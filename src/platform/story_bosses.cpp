@@ -412,6 +412,13 @@ int original_boss(int battle) {
     return i < 0 ? -1 : kBosses[i].forms[0];
 }
 
+int original_song(int battle) {
+    const int i = g_shuffled ? index_of(battle) : -1;  // (else the record in memory is the disc's)
+    if (i < 0) return mem<s16>(mem<u32>(kTable + 4u * static_cast<u32>(battle)) + kSong);
+    const Record& r = g_disc[static_cast<size_t>(i)];
+    return static_cast<s16>(r[kSong] << 8 | r[kSong + 1]);
+}
+
 bool weakened(int battle) {
     const int p = place_of_another(battle);
     return p >= 0 && life_percent(g_rule, p, g_order[static_cast<size_t>(p)]) < 100;

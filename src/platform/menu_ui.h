@@ -61,9 +61,11 @@ inline void tag(settings::Apply a, bool show = true) {
     ImGui::TextDisabled(a == settings::Apply::OnApply ? "(Apply)" : "(restart)");
 }
 
-inline bool combo(const char* id, int& value, const char* const* items, int count, const char* tooltip) {
+// `shown`: what the closed combo says instead of the item's name.
+inline bool combo(const char* id, int& value, const char* const* items, int count, const char* tooltip,
+                  const char* shown = nullptr) {
     bool changed = false;
-    if (ImGui::BeginCombo(id, items[std::clamp(value, 0, count - 1)])) {
+    if (ImGui::BeginCombo(id, shown ? shown : items[std::clamp(value, 0, count - 1)])) {
         for (int i = 0; i < count; ++i) {
             if (ImGui::Selectable(items[i], i == value)) {
                 changed = i != value;
@@ -76,6 +78,16 @@ inline bool combo(const char* id, int& value, const char* const* items, int coun
     tip(tooltip);
     return changed;
 }
+
+// A slider of percents that moves in multiples of `step`, with the mouse, the keyboard and a controller. A value
+// between two steps (typed with Ctrl+click, or from settings.ini) stays until the slider is moved.
+bool step_slider(const char* id, int& value, int min, int max, int step);
+// The same for a value in hundredths, shown as 1.00; the mouse reaches every hundredth.
+bool step_slider_hundredths(const char* id, int& value, int min, int max, int step);
+
+// A wrapped text (a path, a status) to the right of a row's buttons, or below them where that leaves it only a
+// few letters a line. `longest`: the longest text the row can show, so that the text never changes sides.
+void text_beside(const char* text, const char* longest = nullptr);
 
 // A warning line under the current row of an options table.
 inline void warning_row(const char* text) {

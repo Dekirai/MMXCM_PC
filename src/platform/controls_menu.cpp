@@ -627,6 +627,23 @@ void draw_device_combo(const char* tooltip) {
     tip(tooltip);
 }
 
+// A grey line of its own under a row's control that names a device: "Used last: DualSense" (`none`: said instead when
+// there is none to name). It wraps in a narrow window and is always as high as the longest name makes it, so that the
+// rows below stay where they are when the player takes another device.
+void device_line(const char* what, const input::Family* family, const char* after = "", const char* none = "") {
+    const float width = ImGui::GetContentRegionAvail().x;  // (the row above ends in the same column)
+    const auto height = [&](const std::string& s) { return ImGui::CalcTextSize(s.c_str(), nullptr, false, width).y; };
+    const auto line = [&](input::Family f) { return std::string(what) + input::family_name(f) + after; };
+    float tallest = height(none);
+    for (int f = 0; f < static_cast<int>(input::Family::kCount); ++f)
+        tallest = std::max(tallest, height(line(static_cast<input::Family>(f))));
+    ImGui::TableNextRow(ImGuiTableRowFlags_None, tallest + 2.0f * ImGui::GetStyle().CellPadding.y);
+    ImGui::TableSetColumnIndex(1);
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", family ? line(*family).c_str() : none);
+    ImGui::PopTextWrapPos();
+}
+
 // Player 1's controller as detected, and the device used last.
 void draw_detected() {
     const char* detectedTip = "The controller playing as player 1 and the kind it was recognised as. The button "
@@ -642,16 +659,9 @@ void draw_detected() {
         ImGui::TextDisabled("No controller connected");
     }
     tip(detectedTip);
-    ImGui::TableNextRow();
-    ImGui::TableSetColumnIndex(1);
-    const bool test = !host_config().testPadFamily.empty();
-    ImGui::PushTextWrapPos(0.0f);
-    if (p)
-        ImGui::TextDisabled("Kind: %s. Used last: %s%s", input::family_name(input::pad_family(0)),
-                            input::family_name(input::active_family()), test ? " (test)" : "");
-    else
-        ImGui::TextDisabled("Used last: %s%s", input::family_name(input::active_family()), test ? " (test)" : "");
-    ImGui::PopTextWrapPos();
+    const input::Family kind = input::pad_family(0), last = input::active_family();
+    if (p) device_line("Kind: ", &kind);
+    device_line("Used last: ", &last, host_config().testPadFamily.empty() ? "" : " (test)");
 }
 
 // Which kind of controllers the page shows and changes the bindings of (rows of an options table).
@@ -664,11 +674,9 @@ void profile_rows(const char* label, const char* tooltip) {
         end_capture();
         g_profile = static_cast<Profile>(profile);
     }
-    if (active_profile() == g_profile && active_family() != Family::kKeyboard) {
-        ImGui::TableNextRow();
-        ImGui::TableSetColumnIndex(1);
-        ImGui::TextDisabled("In use: %s", family_name(active_family()));
-    }
+    const Family family = active_family();
+    device_line("In use: ", active_profile() == g_profile && family != Family::kKeyboard ? &family : nullptr, "",
+                "Not in use now");
 }
 
 void draw_gamepad() {
@@ -706,8 +714,8 @@ void draw_gamepad() {
         }
 
         const char* deadzoneTip = "Stick movement this close to the center is ignored, for worn sticks that drift. "
-                                  "The rest of the range is stretched, so full tilt stays full tilt. It counts for "
-                                  "scrolling in this menu as well. The game has a small deadzone of its own.";
+                                  "The rest of the range is stretched, so full tilt stays full tilt. The game has a "
+                                  "small deadzone of its own; scrolling in this menu needs a tilt of 40 % at least.";
         row("Stick deadzone", deadzoneTip);
         if (ImGui::SliderInt("##deadzone", &b.deadzone, 0, 50, "%d %%", ImGuiSliderFlags_AlwaysClamp))
             changed_other("pad_deadzone");
@@ -889,15 +897,16 @@ void draw_hotkeys() {
     if (menu_ui::begin_options("##photo_mode")) {
         HostConfig& c = host_config();
         const char* moveTip = "How fast the photo mode camera moves (W A S D, Q / E, the left stick and the "
-                              "triggers). Shift moves four times as fast, Ctrl a quarter as fast.";
+                              "triggers). With Shift or the left stick's click held it moves six times as fast, and "
+                              "up to ten times on a long way; with Ctrl a quarter as fast.";
         menu_ui::row("Camera move speed", moveTip);
-        if (ImGui::SliderInt("##photo_move", &c.photoMoveSpeed, 25, 400, "%d %%", ImGuiSliderFlags_AlwaysClamp))
+        if (menu_ui::step_slider("##photo_move", c.photoMoveSpeed, 25, 400, 5))
             changed_other("photo_move_speed");
         menu_ui::tip(moveTip);
         const char* lookTip = "How fast the photo mode camera turns (the mouse while a button is held, the arrow "
                               "keys, the right stick).";
         menu_ui::row("Camera turn speed", lookTip);
-        if (ImGui::SliderInt("##photo_look", &c.photoLookSpeed, 25, 400, "%d %%", ImGuiSliderFlags_AlwaysClamp))
+        if (menu_ui::step_slider("##photo_look", c.photoLookSpeed, 25, 400, 5))
             changed_other("photo_look_speed");
         menu_ui::tip(lookTip);
         ImGui::EndTable();

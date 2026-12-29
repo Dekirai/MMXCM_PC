@@ -3,7 +3,8 @@
 // ImGui itself scrolls the focused window with the left stick, a hundred lines of text a second and nothing at
 // all while the tab bar, the footer or a text box has the focus; the D-pad moves the focus and brings the item
 // it reaches into view, however much text lies between. Here instead:
-// - Both sticks scroll, in proportion to their tilt and to the time passed, fully tilted kLinesPerSecond.
+// - Both sticks scroll, in proportion to their tilt past kRestTilt and to the time passed, fully tilted
+//   kLinesPerSecond.
 //   The focused area scrolls first (a popup, the list or the text box under the focus), at its end the page
 //   goes on; until the stick is let go the area it changed to keeps it. The game's own stick options
 //   (exchanged sticks) do not count in the menu, as for its other buttons.
@@ -13,6 +14,7 @@
 //   of the D-pad takes the nearest one in view (ImGui starts there then).
 #include "platform/menu_scroll.h"
 
+#include "common/log.h"
 #include "platform/host.h"
 #include "platform/input.h"
 #include "platform/overlay.h"
@@ -34,6 +36,7 @@ namespace {
 constexpr float kLinesPerSecond = 40.0f;  // a page of the menu in about two thirds of a second
 constexpr float kReach = 1.0f / 3.0f;     // of the visible height
 constexpr float kMostSeconds = 0.1f;      // a slow frame scrolls no further than this much time
+constexpr float kRestTilt = 0.4f;         // a stick tilted less scrolls nothing (past_deadzone)
 
 ImGuiID g_page = 0;  // the page's window
 std::string g_pageName;
@@ -46,6 +49,7 @@ float g_glide = 0.0f;
 float g_glideRest = 0.0f;
 double g_paceUntil = 0.0;   // (ImGui's time) a held D-pad moves on after this
 bool g_scrolled = false;    // the controller scrolled since the last look at the focus
+bool g_stickNoted = false;  // log_sticks: a stick scrolled since the menu opened
 
 struct TextBox {
     ImGuiID id = 0;           // the text box these lines are about
@@ -121,12 +125,31 @@ int whole_pixels(float amount, float& rest) {
     return px;
 }
 
+// How the sticks of every controller stand, in percent of the full way (right and down: positive). For a page that
+// scrolls by itself: the log then tells which controller does it.
+void log_sticks(const char* when) {
+    int count = 0;
+    SDL_JoystickID* ids = SDL_GetGamepads(&count);
+    for (int i = 0; i < count; ++i) {
+        SDL_Gamepad* pad = SDL_GetGamepadFromID(ids[i]);
+        if (!pad) continue;
+        const auto percent = [&](SDL_GamepadAxis a) { return static_cast<int>(std::lround(SDL_GetGamepadAxis(pad, a) / 327.67)); };
+        const char* name = SDL_GetGamepadName(pad);
+        log_info("settings menu: %s: %s: left stick %d %% %d %%, right stick %d %% %d %%", when, name ? name : "controller",
+                 percent(SDL_GAMEPAD_AXIS_LEFTX), percent(SDL_GAMEPAD_AXIS_LEFTY), percent(SDL_GAMEPAD_AXIS_RIGHTX),
+                 percent(SDL_GAMEPAD_AXIS_RIGHTY));
+    }
+    SDL_free(ids);
+}
+
 void scroll_by_stick(float seconds) {
     if (g_tilt == 0.0f) {
         g_rest = 0.0f;
         g_stickArea = 0;
         return;
     }
+    if (!g_stickNoted) log_sticks("a stick scrolls");
+    g_stickNoted = true;
     int px = whole_pixels(g_tilt * speed() * seconds, g_rest);
     if (!px) return;
     g_glide = 0.0f;
@@ -163,12 +186,13 @@ void scroll_by_glide(float seconds) {
     if (const int px = whole_pixels(step, g_glideRest)) scroll(w, px);
 }
 
-// The backend's value of a stick direction (0 at its own dead zone, 1 fully tilted) with the player's stick
-// deadzone instead where that one is larger, the rest of the way stretched as in the game (input.cpp).
+// The backend's value of a stick direction (0 at its own dead zone, 1 fully tilted) with kRestTilt, or the
+// player's stick deadzone where that one is larger, as the dead zone instead; the rest of the way is stretched as in
+// the game (input.cpp). With the backend's 24 % a stick that rests about 30 % off its middle or more crept the page up
+// by itself, took the focus away and turned the mouse wheel back.
 float past_deadzone(float value) {
     constexpr float kBackend = 8000.0f / 32767.0f;  // (thumb_dead_zone, imgui_impl_sdl3.cpp)
-    const float own = static_cast<float>(host_config().controls.deadzone) / 100.0f;
-    if (own <= kBackend) return value;
+    const float own = std::max(kRestTilt, static_cast<float>(host_config().controls.deadzone) / 100.0f);
     return std::max(0.0f, (kBackend + value * (1.0f - kBackend) - own) / (1.0f - own));
 }
 
@@ -323,6 +347,8 @@ int section_at(float y) {
 void opened() {
     g_box.reading = false;
     g_glide = 0.0f;
+    g_stickNoted = false;
+    log_sticks("opened");
 }
 
 void before_new_frame() {

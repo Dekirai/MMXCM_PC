@@ -278,8 +278,7 @@ void path_row(const char* label, const std::filesystem::path& path, bool folder,
         else if (!host_open(path)) overlay::notify("Could not open %s", utf8(path).c_str());
     }
     ImGui::PopID();
-    ImGui::SameLine();
-    ImGui::TextWrapped("%s", utf8(path).c_str());
+    text_beside(utf8(path).c_str());
 }
 
 }  // namespace
@@ -327,8 +326,8 @@ void draw_audio() {
     if (begin_options("musicpack")) {
         const char* packTip = "Your own music files play instead of the game's songs: put them into the folder below, "
                               "named by the song id (013.ogg) or the song's name (zako_battle.ogg); Ogg Vorbis, FLAC, "
-                              "WAV or MP3. A song without a file plays as in the game. MMXCM_PC.exe --list-music "
-                              "prints the song ids and where they play; the manual explains the loop files.";
+                              "WAV or MP3. A song without a file plays as in the game. The song list below has the "
+                              "song ids and where they play; the manual explains the loop files.";
         row("Replacement music", packTip);
         if (ImGui::Checkbox("##musicpack", &c.musicPack)) {
             settings::changed("music_pack");
@@ -349,8 +348,19 @@ void draw_audio() {
         tip("Reads the folder again after you added or renamed files (a song that plays goes on if its file stays "
             "the same).");
         ImGui::PopID();
-        ImGui::SameLine();
-        ImGui::TextWrapped("%s", utf8(music_pack::folder()).c_str());
+        text_beside(utf8(music_pack::folder()).c_str());
+        const char* listTip = "Writes a text file with every song of the game into the folder above: its number, its "
+                              "name and where it plays. MMXCM_PC.exe --list-music shows the same list in a command prompt.";
+        row("Song list", listTip);
+        static std::string said = music_pack::kListFile;
+        if (ImGui::SmallButton("Write")) {
+            const std::filesystem::path file = music_pack::folder() / music_pack::kListFile;
+            said = music_pack::write_list(file) ? std::string(music_pack::kListFile) + " written"
+                                                : "Could not write " + utf8(file);
+            music_pack::rescan();  // (a folder it created changes the status)
+        }
+        tip(listTip);
+        text_beside(said.c_str(), "music_list.txt written");
         row("Status", nullptr);
         ImGui::TextWrapped("%s", music_pack::status().c_str());
         ImGui::EndTable();
@@ -392,8 +402,7 @@ void draw_texture_pack() {
     if (ImGui::SmallButton("Rescan")) texture_pack::rescan();
     tip("Reads the folder again after you added or changed files: every texture is loaded again.");
     ImGui::PopID();
-    ImGui::SameLine();
-    ImGui::TextWrapped("%s", utf8(texture_pack::folder()).c_str());
+    text_beside(utf8(texture_pack::folder()).c_str());
     row("Status", nullptr);
     ImGui::TextWrapped("%s", texture_pack::status().c_str());
     const char* dumpTip = "Writes every texture the game shows once as a PNG file into textures_dump/GXRP08 next to "
@@ -410,8 +419,8 @@ void draw_texture_pack() {
     if (ImGui::SmallButton("Open")) open_folder(texture_pack::dump_folder());
     tip("Opens the dump folder (and creates it if it is not there yet).");
     ImGui::PopID();
-    ImGui::SameLine();
-    ImGui::TextWrapped("%s", texture_pack::dump_status().c_str());
+    // (the row keeps its height when the dump is switched on or off)
+    text_beside(texture_pack::dump_status().c_str(), "99999 new textures written");
     ImGui::EndTable();
 }
 
@@ -802,18 +811,25 @@ void draw_difficulty(HostConfig& c) {
         row(v.label, tooltip.c_str());
         ImGui::BeginDisabled(!custom);
         int shown = custom ? *v.field : difficulty::percent(c.difficulty, v.value);
-        if (ImGui::SliderInt(v.id, &shown, difficulty::min_percent(v.value), difficulty::max_percent(v.value),
-                             "%d %%", ImGuiSliderFlags_AlwaysClamp) &&
-            custom) {
+        bool changed = step_slider(v.id, shown, difficulty::min_percent(v.value), difficulty::max_percent(v.value), 5);
+        tip(tooltip.c_str());
+        ImGui::SameLine();
+        ImGui::PushID(v.id);
+        if (ImGui::SmallButton("100 %") && shown != 100) {
+            shown = 100;
+            changed = true;
+        }
+        tip("Back to the original.");
+        ImGui::PopID();
+        if (changed && custom) {
             *v.field = shown;
             settings::changed(v.key);
         }
-        tip(tooltip.c_str());
         ImGui::EndDisabled();
     }
     ImGui::EndTable();
-    note(custom ? "Ctrl+click a slider to type a value. Boss rush best times are only kept with enemy life energy "
-                  "and damage at 100 %."
+    note(custom ? "The sliders move in steps of 5 %; Ctrl+click one to type any value. Boss rush best times are only "
+                  "kept with enemy life energy and damage at 100 %."
                 : "Choose Custom to set the four values yourself. Boss rush best times are only kept at Normal "
                   "difficulty.");
     note("A challenge run keeps its badges while enemy life energy and damage are at 100 % or more, EXP and zenny no "

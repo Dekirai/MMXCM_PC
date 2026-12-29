@@ -21,6 +21,7 @@ src/platform   native platform layer
   overlay.cpp    Dear ImGui overlay: settings menu (settings_menu.cpp,
                  controls_menu.cpp, settings_tabs.cpp), OSD
   menu_scroll.cpp the settings menu's scrolling with a controller
+  menu_ui.cpp    its sliders with steps, texts beside buttons (menu_ui.h: rows, tooltips)
   gx/            GX graphics API on OpenGL
   sdk/           Dolphin SDK subset: OS, DVD, CARD, PAD, MTX, AR/ARQ
   audio.cpp      SDL audio output
@@ -712,7 +713,7 @@ of a font page at the archive's load, also when the pack's files are read
 where they are drawn. With `hd_font=over_pack` (`hdfont::over_pack`, only
 while `scale()` is set) the pack is not asked for font pages. The log says
 once per page which of the two is shown (`note_pack_page`), and the settings
-menu shows a note while the pack's font wins (`pack_has_font`). Dumping
+menu's combo says so while the pack's font wins (`pack_has_font`). Dumping
 writes the original
 pixels. A page is rebuilt when the setting or the internal resolution
 changes: `Entry::hdFontKey` keeps the state asked for at the last upload
@@ -1389,9 +1390,13 @@ whose D-pad jumps to the next item however much text lies between.
 `before_new_frame` takes the stick events out of ImGui's queue; both sticks
 then scroll by 40 lines of text a second when fully tilted (720 pixels at
 100 %), in proportion to the tilt and to the frame's time; their dead zone is
-the backend's 24 % or the player's `pad_deadzone`, the larger one. The area that
-scrolls is the focused one: a popup, the lexicon's list, the spoiler log; at
-its end the page goes on. ImGui looks for the D-pad's next item while it
+40 % (`kRestTilt`) or the player's `pad_deadzone`, the larger one. With the
+backend's 24 % a stick that rested about 30 % off its middle or more crept the page
+up all the time: rows moved away under the D-pad and the mouse, and the focus was
+let go. The log says how every controller's sticks stand when the menu opens and
+when a stick first scrolls it (`log_sticks`), for reports of a page that moves by
+itself. The area that scrolls is the focused one: a popup, the lexicon's list,
+the spoiler log; at its end the page goes on. ImGui looks for the D-pad's next item while it
 builds a frame and moves the focus at the start of the next one, so in
 between `check_move` can take the move back: when the item is more than a
 third of the page outside the view, or when the focus would leave a page
@@ -1407,6 +1412,21 @@ page draws it (after a change of tab B closes the menu again): up and down
 scroll, left and right jump to the chapters and sections, whose rows are
 counted with ImGui's own word wrap when the focus enters. Mouse, wheel and
 keyboard are untouched.
+
+A row must not move while the player works on it. So a text that comes and goes
+with an option stands in the option's row, not on a line of its own above others
+(the HD font's combo says when a pack's font is shown, its tooltip in full), a
+status is short enough for one line (the path stands in the row "Folder"), a line
+that names the device used last is as high as the longest name makes it
+(`device_line` in `controls_menu.cpp`), and the text to the right of a row's
+buttons goes below them in a narrow window (`menu_ui::text_beside`): wrapped to
+a few letters a line a path made its row higher than the page.
+
+The difficulty's and photo mode's sliders move in steps of 5 % and the gamma's in
+steps of 0.05 (`menu_ui::step_slider`): ImGui moves a slider with the D-pad or
+the arrow keys by a hundredth of its range, 4 % between 25 and 400 %, which passes
+100 %. The text of `step_slider` is the stored value's, so that it does not show
+the pointer's place between two steps; a typed value counts as it is.
 
 Reduced flashing works in the game's own panel drawer: fades (`fade_proc`),
 flashes (`flash_proc`) and every `disp_panel` (the full-screen panels of
@@ -2889,8 +2909,9 @@ Rafflesian (40), whom a party can meet without him. `pl_add(6)` leaves `0x804A32
 A run in which he learns them boss by boss has its own way (Axl's forms, under Party options).
 
 Names: `event_boss` (achievements, the boss rush's list, `--list-music`) gives the
-boss of the original story (`original_boss`), Discord Rich Presence reads the running record,
-so the one who fights. Achievements, statistics, the lineup and Ironman go by the battle's
+boss of the original story (`original_boss`), and the song list beside him the song of the
+original battle (`original_song`: the record holds the other boss's, and F1 can write the list
+during such a game). Discord Rich Presence reads the running record, so the one who fights. Achievements, statistics, the lineup and Ironman go by the battle's
 id, which is the place. `write` runs with the other tables
 (`write_tables`), so the title, a boss rush and every other game have the disc's
 records back. The spoiler log's enemy drops name, for a story boss, who pays them now and in

@@ -27,6 +27,9 @@ namespace {
 
 constexpr int kArmFrames = 8;          // game frames photo mode waits for the record at most
 constexpr f32 kMoveUnits = 400.0f;     // world units a second at photo_move_speed 100 (a room is about 1500)
+// Shift or the left stick's click held: so many times as fast at once, and more while the camera moves on, up to
+// kFastest after kFastSeconds (a short push still places it, a long way does not take long)
+constexpr f32 kFast = 6.0f, kFastest = 10.0f, kFastSeconds = 1.0f;
 constexpr f32 kMouseDegrees = 0.15f;   // per mouse pixel at photo_look_speed 100
 constexpr f32 kStickDegrees = 90.0f;   // a second, a stick at full tilt
 constexpr f32 kKeyDegrees = 60.0f;     // a second, the arrow keys
@@ -51,6 +54,7 @@ GxPhotoInfo g_info;      // the record when photo mode started
 f32 g_rot[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
 f32 g_pos[3] = {};
 f32 g_zoom = 1.0f;
+f32 g_fastFor = 0.0f;     // seconds the camera has moved fast without a break
 u64 g_last = 0;           // performance counter of the last update (0: none yet)
 std::string g_saved;      // the last screenshot (panel)
 u64 g_savedUntil = 0;     // SDL_GetTicks
@@ -240,8 +244,11 @@ void save_screenshot() {
 // Controller inputs: a stick axis or a trigger past the deadzone, -1..1 (0..1 for triggers).
 f32 axis(SDL_Gamepad* pad, SDL_GamepadAxis a) {
     const f32 v = std::clamp(SDL_GetGamepadAxis(pad, a) / 32767.0f, -1.0f, 1.0f);
-    if (std::fabs(v) < kDeadzone) return 0.0f;
-    return (v - std::copysign(kDeadzone, v)) / (1.0f - kDeadzone);
+    // (the player's stick deadzone, for a worn stick, where that one is larger)
+    const bool trigger = a == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || a == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+    const f32 dead = trigger ? kDeadzone : std::max(kDeadzone, static_cast<f32>(host_config().controls.deadzone) / 100.0f);
+    if (std::fabs(v) < dead) return 0.0f;
+    return (v - std::copysign(dead, v)) / (1.0f - dead);
 }
 
 // The controller's buttons pressed since the last update (edges), and the held ones.
@@ -259,9 +266,8 @@ void inputs(f32 dt) {
     const bool* keys = SDL_GetKeyboardState(nullptr);
     const bool keyboard = keys && host_window() && (SDL_GetWindowFlags(host_window()) & SDL_WINDOW_INPUT_FOCUS);
     const auto key = [&](SDL_Scancode s) { return keyboard && keys[s] ? 1.0f : 0.0f; };
-    f32 fast = 1.0f;
-    if (key(SDL_SCANCODE_LSHIFT) || key(SDL_SCANCODE_RSHIFT)) fast = 4.0f;
-    else if (key(SDL_SCANCODE_LCTRL) || key(SDL_SCANCODE_RCTRL)) fast = 0.25f;
+    bool fast = key(SDL_SCANCODE_LSHIFT) || key(SDL_SCANCODE_RSHIFT);
+    const bool slow = key(SDL_SCANCODE_LCTRL) || key(SDL_SCANCODE_RCTRL);
     f32 right = key(SDL_SCANCODE_D) - key(SDL_SCANCODE_A);
     f32 forward = key(SDL_SCANCODE_W) - key(SDL_SCANCODE_S);
     f32 rise = key(SDL_SCANCODE_Q) - key(SDL_SCANCODE_E);
@@ -279,7 +285,7 @@ void inputs(f32 dt) {
                  SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) *
                 kRollDegrees;
         zoom += SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP) - SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
-        if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK)) fast = 4.0f;
+        if (SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK)) fast = true;
         const input::Family family = input::pad_family(0);
         if (pad_pressed(pad, face_button(family, kFaceA))) save_screenshot();
         if (pad_pressed(pad, face_button(family, kFaceX))) g_hud = !g_hud;
@@ -290,8 +296,12 @@ void inputs(f32 dt) {
             return;
         }
     }
-    if (right != 0.0f || forward != 0.0f || rise != 0.0f)
-        move(right * moveSpeed * fast * dt, 0.0f, forward * moveSpeed * fast * dt, rise * moveSpeed * fast * dt);
+    const bool moves = right != 0.0f || forward != 0.0f || rise != 0.0f;
+    g_fastFor = fast && moves ? std::min(g_fastFor + dt, kFastSeconds) : 0.0f;
+    if (moves) {
+        const f32 way = moveSpeed * dt * (fast ? kFast + (kFastest - kFast) * g_fastFor / kFastSeconds : slow ? 0.25f : 1.0f);
+        move(right * way, 0.0f, forward * way, rise * way);
+    }
     if (yaw != 0.0f || pitch != 0.0f || roll != 0.0f) {
         // (turning slows down with the zoom, so a long lens can still be aimed)
         const f32 k = lookSpeed * dt / g_zoom;
@@ -616,6 +626,9 @@ void test_picture() {
         const SDL_Scancode sc = SDL_GetScancodeFromName(arg.c_str());
         if (sc == SDL_SCANCODE_UNKNOWN) log_warn("--test-photo: unknown key %s", arg.c_str());
         else press_key(sc);
+    } else if (cmd == "where") {
+        log_info("--test-photo: camera at %.1f %.1f %.1f after %llu ms", g_pos[0], g_pos[1], g_pos[2],
+                 static_cast<unsigned long long>(SDL_GetTicks()));
     } else if (cmd == "wait") {
         s >> g_scriptWait;
     } else if (cmd == "exit") {

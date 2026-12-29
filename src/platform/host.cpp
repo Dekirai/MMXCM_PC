@@ -2802,7 +2802,11 @@ int main(int argc, char** argv) {
             g_config.musicPackTest = true;
         }
         else if (a == "--dump-movie-audio") g_config.dumpMovieAudio = next();
-        else if (a == "--list-music") g_config.listMusic = true;
+        else if (a == "--list-music") {
+            // (a file may follow)
+            g_config.listMusic = true;
+            if (i + 1 < argc && std::strncmp(argv[i + 1], "--", 2) != 0) g_config.listMusicFile = next();
+        }
         else if (a == "--null-audio") g_config.nullAudio = true;
         else if (a == "--music-thread") g_config.musicThread = true;
         else if (a == "--test-music-rescan") g_config.testMusicRescanFrame = std::atoi(next().c_str());
@@ -3068,7 +3072,7 @@ int main(int argc, char** argv) {
     if (!dol::load(g_config.gameRoot / "sys" / "main.dol", error)) host_fatal("%s", error.c_str());
     // --list-music: the song ids for music packs, from the game's tables
     if (g_config.listMusic) {
-        const int rc = music_pack::list_command();
+        const int rc = music_pack::list_command(g_config.listMusicFile);
         shutdown();
         return rc;
     }
