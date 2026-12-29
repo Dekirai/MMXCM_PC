@@ -664,7 +664,9 @@ void draw_extras() {
                 "40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on (with the level limit at 150 also 115, 130 "
                 "and 150 in cycles 7 to 9). By party level: regular enemies 5 levels "
                 "below the fighting party, bosses a third above it (15 at most). No enemy is ever weaker than the "
-                "original one. Stronger ones give more EXP and zenny; the Difficulty options count on top.";
+                "original one. Stronger ones give more EXP and zenny; the Difficulty options count on top.\n\n"
+                "By cycle suits a party that starts low. A party that brought levels more than 20 above the cycle's "
+                "outgrows it: the early chapters are easy and levels come slowly. By party level suits that one.";
             row("Enemies", enemiesTip);
             if (combo("##ngenemies", cfg.ngplusEnemies, enemies, ngplus_enemies::kModes, enemiesTip))
                 settings::changed("ngplus_enemies");

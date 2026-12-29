@@ -591,6 +591,23 @@ options as "NG+ enemies"):
 No enemy is ever weaker than in the original. Stronger ones give more EXP and
 zenny, and the [Difficulty](#difficulty) options count on top.
 
+Which one suits you: **By cycle** is made for a party that starts low or climbs
+from cycle to cycle. If you brought levels more than about 20 above the cycle's
+number, choose **By party level**. Otherwise the early chapters are easy, and
+levels come slowly, because every level from 50 on needs 65,535 EXP. Random
+battles for one level in cycle 2, for a chosen Solo fighter at level 85 (level
+limit 150, EXP 100 %; at 400 % a quarter of it):
+
+| | Chapter 1 | Chapter 5 | Chapter 10 |
+| --- | --- | --- | --- |
+| Original | 4600 | 110 | 28 |
+| By cycle | 135 | 50 | 27 |
+| By party level | 32 | 17 | 12 |
+
+In a full party of seven everybody gets a share: with the raised enemies each of
+them needs up to twice as many. With the level limit at 150, one fighter alone
+meets enemies that are raised only half as far.
+
 **Level limit**: 99 as in the original, or 150 (F1, Extras, New Game+, or More
 options). It counts in a New Game+ only; a first game always ends at 99. The
 limit of 150 is meant for stronger enemies: they then grow up to level 150 as

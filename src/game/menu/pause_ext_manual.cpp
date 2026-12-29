@@ -571,13 +571,13 @@ std::string enemies_text() {
 const PortText kOptEnemies{{"NG+ enemies", "Ennemis NG+", "NG+-Gegner"}, 184};
 const PortText kHelpEnemies{{"New Game+: the original enemies.", "Partie+ : les ennemis d'origine.", "Spiel+: die ursprünglichen Gegner."},
                             592};
-const PortText kHelpEnemiesCycle{{"From the next battle: stronger every New Game+.",
-                                  "Dès le prochain combat, selon le cycle NG+.",
-                                  "Ab dem nächsten Kampf: stärker je Spiel+."},
+const PortText kHelpEnemiesCycle{{"Next battle: from level 40, more each New Game+.",
+                                  "Prochain combat : niv. 40, plus à chaque partie+.",
+                                  "Nächster Kampf: ab Level 40, mehr je Spiel+."},
                                  592};
-const PortText kHelpEnemiesLevel{{"From the next battle they match your party.",
-                                  "Dès le prochain combat, au niveau de l'équipe.",
-                                  "Ab dem nächsten Kampf: auf Höhe des Teams."},
+const PortText kHelpEnemiesLevel{{"Next battle: they grow with you. For high levels.",
+                                  "Prochain combat : ils vous suivent (haut niveau).",
+                                  "Nächster Kampf: sie wachsen mit. Für hohe Level."},
                                  592};
 
 // ngplus_level_limit (99, 150: platform/level_limit.h): only listed while it means something
