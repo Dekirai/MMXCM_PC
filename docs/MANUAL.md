@@ -528,6 +528,11 @@ Dispatched units show the eight destinations with the time left.
   they left, so it is no cheat.
 - What they bring is not shown. A longer time than usual for the same team and
   place is a hint that a unit will fail.
+- These units also bring the films and most of the music for the Sky Room, as in
+  the original: reaching a chapter adds none by itself, and skipped scenes cost
+  none. The stars after "Disk" show where there is something to find. Films 48 to
+  55 and 57 lie in the Special Sealed Area, film 56 comes with the ending. A New
+  Game+ starts with film 1 again.
 
 ## Boss rush
 

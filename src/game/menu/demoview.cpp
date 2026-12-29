@@ -8984,6 +8984,7 @@ void disp_demoview(task_st* t) {
       else
       {
         v176 = name2id("dff");
+        v177 = (u32)v176;
       }
       v178 = mem<f32>(v171);
       v176 = set_lodword(v176, P(v177));
@@ -9057,6 +9058,7 @@ void disp_demoview(task_st* t) {
       else
       {
         v102 = name2id("dff");
+        v103 = (u32)v102;
       }
       v102 = set_lodword(v102, P(v103));
       v104 = 20 * mem<u32>(v91 - (1));
