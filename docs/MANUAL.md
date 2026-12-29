@@ -606,7 +606,7 @@ by side.
 | Option | What it does |
 | --- | --- |
 | Treasure boxes | Shuffles what the boxes hold, within nearby chapters or anywhere |
-| Box colours | Shuffles each colour by itself, so the colour still tells what kind of thing is inside: blue items and zenny, green weapons and Force Metals, yellow Tank Energy, pink Tank Parts |
+| Box colours | Whether the colour of a box still tells what kind of thing is inside: blue items and zenny, green weapons and Force Metals, yellow Tank Energy, pink Tank Parts. Either each colour is shuffled by itself, or all boxes are shuffled together and each takes the colour of what it holds now |
 | Shop inventories | The shops sell other things of the same kind. Everything is still sold somewhere, and healing items stay in the item shops |
 | Prices | Up to 10, 25 or 50 % up or down |
 | Enemy drops | Shuffled among the enemies |

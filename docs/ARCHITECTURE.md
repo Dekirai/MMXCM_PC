@@ -2373,7 +2373,14 @@ the stages are numbered in story order). With `randomizer_chest_colors` the same
 is done with the boxes of each kind one after the other, each with its own count
 as N; without it one pass over all boxes, as before, so older codes keep their
 tables. The disc's kinds already separate the categories, so there is no second
-scheme. Shops (`draw_shop_rows`): per kind
+scheme. With 2 (`kColorsContents`) the boxes are drawn exactly as with 0, and
+`write_tables` also writes the kind (+0): the one things of that category have in
+the original game (`color_of`: weapons, Force Metals and sub weapons 1, Tank Parts
+2, Tank Energy 4, the rest 0). `make_itembox` copies it into the box task (+40),
+which the crystal (effect 43) and the minimap (its table entry, `chest_markers`)
+take the color from. Nothing counts boxes by kind: the game's records and the
+checklist go by the flags (`dv_get_item_data` by the item, for the GBA radar's
+tokens), `pickups()` asks for -1 and 3 only. Shops (`draw_shop_rows`): per kind
 the pool of every id its table sells, and per id its span, the first to the
 last row that sold it (row 9, the special stock, counts as the chapter after
 10); an id may stand in a row within one chapter of its span. First the
@@ -2948,10 +2955,12 @@ refused as "a newer version"), 8..9 the weapon stats (0 off, 1 shuffled, 2 +-25 
 values and 12..13 the Force Metal values (0 off, 1 +-25 %, 2 +-50 %; 3 is
 refused as "a newer version", as 0.1.0 and 0.2.0 refuse any of the four), 14
 the box colours and 15..16 the starting equipment (0 off, 1 similar, 2 any, 3
-refused; 0.3.0 and older refuse both), 17..18 the enemy weaknesses (0 off, 1
+refused; 0.3.0 and older refuse both; the box colours have a second, higher bit
+at 21: 0 of the places, 1 each by itself, 2 of the contents, 3 refused; 0.6.0
+and older refuse bit 21), 17..18 the enemy weaknesses (0 off, 1
 elements, 2 similar, 3 refused; 0.4.0 and older refuse them), 19..20 the story
 bosses (0 off, 1 shuffled, 2 similar difficulty, 3 refused; 0.4.0 and older
-refuse them too, 0.5.0 knows bit 19 only and refuses bit 20), 21..22 are 0,
+refuse them too, 0.5.0 knows bit 19 only and refuses bit 20), 22 is 0,
 23..27 the second check below) and a check character (FNV-1a 64 of the payload mod 32). That one does
 not see the three highest bits of every payload byte, so about 7 % of the
 single wrong characters pass, and those bits include 14, 15 and the encounter
@@ -2961,7 +2970,7 @@ weighted sum of the 11 characters after it mod 31, plus 1), which is 0 in every
 other code: one wrong character never switches such an option on or off, and
 in such a code none passes. The older codes stay as they were, and older
 versions still find the check character right and say "a newer version". New
-options go into bits 21..22 and are covered as they are.
+options go into bit 22 and are covered as they are.
 Decoding ignores case, spaces and dashes, reads O / I / L as 0 / 1 / 1, and
 refuses other versions (`MMXCMR2...`) and option bits this version does not know
 ("a newer version"). `--test-randomizer-codes` checks 500 random round trips, the
@@ -3012,7 +3021,7 @@ and L are read as 0, 1 and 1, the last two also as the digit of `MMXCMRUN1`
 (and of `MMXCMR1`): that font draws a 1 as a bare stroke.
 `decode` writes what it read again and refuses the code if that differs
 ("newer"), so every unused value or bit is free for a later version: rules from
-bit 10 to 14, option bits 21..22, the 0 bit (more blocks at the end),
+bit 10 to 14, option bit 22, the 0 bit (more blocks at the end),
 kinds of game 6 and 7, difficulties 5 to 7. A later version must give its
 additions a value this one never writes; a new layout is `MMXCMRUN2`. (Bit 15 of the
 rules, True Ironman, is no rule of its own: new rules go on from bit 10.) A code

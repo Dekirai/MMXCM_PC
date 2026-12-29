@@ -753,9 +753,10 @@ void test_codes() {
             if (known) expect(decode(text_of(w.out), back) == Problem::kNone && back.options == o, "randomizer option");
             else refused(w.out, "randomizer option");
         }
-        for (const int at : {10, 12, 15, 17, 19}) {  // (options of two bits with three values)
+        // options of two bits with three values (the colors of the boxes stand in the bits 14 and 21)
+        for (const u32 bits : {3u << 10, 3u << 12, 3u << 15, 3u << 17, 3u << 19, 1u << 14 | 1u << 21}) {
             w = raw(1, 0, 1, 0, 0, 0, 0);
-            w.put(3u << at, 23);
+            w.put(bits, 23);
             w.put(7, 32);
             refused(w.out, "randomizer option's value");
         }

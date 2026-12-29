@@ -681,11 +681,20 @@ const Entry kEntries[] = {
          return std::string(names[std::clamp(c.randomizerChests, 0, 2)]);
      }},
     {{"randomizer_chest_colors", "0",
-      "Randomizer: 1 shuffles the treasure boxes of each colour by themselves, so the colour still tells what is "
-      "inside: blue items, Figure Tokens, zenny and Force Metal Energy, green weapons, sub weapons and Force "
-      "Metals, yellow Tank Energy, pink Tank Parts and key items. With chapter and anywhere. Part of no preset.",
+      "Randomizer: 1 and 2 let the colour of a treasure box tell what is inside: blue items, Figure Tokens, zenny "
+      "and Force Metal Energy, green weapons, sub weapons and Force Metals, yellow Tank Energy, pink Tank Parts and "
+      "key items. 1 shuffles the boxes of each colour by themselves; 2 shuffles all together and gives each box the "
+      "colour of what it holds now. 0: the colours stay at their places and tell nothing. With chapter and anywhere. "
+      "Part of no preset.",
       Apply::Live, true},
-     BOOL_KEY(randomizerChestColors)},
+     [](HostConfig& c, const std::string& v) {
+         if (bool b = false; parse_bool(v, b)) {  // (up to 0.6.0 it was a yes or no)
+             c.randomizerChestColors = b ? 1 : 0;
+             return true;
+         }
+         return parse_choice(v, {"0", "1", "2"}, c.randomizerChestColors);
+     },
+     [](const HostConfig& c) { return std::to_string(std::clamp(c.randomizerChestColors, 0, 2)); }},
     {{"randomizer_shops", "1",
       "Randomizer: what the shops sell, drawn anew from what each kind of shop sells within one chapter of where "
       "it was sold; everything that was for sale is still sold somewhere (every item shop keeps Cure One or Cure "

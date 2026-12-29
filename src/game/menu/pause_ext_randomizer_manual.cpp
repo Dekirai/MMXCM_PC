@@ -148,6 +148,11 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
     }
     case 2:
         if (!o.chests) break;
+        if (o.chestColors == randomizer::kColorsContents)
+            return o.chestsByChapter ? pick("Colour of contents, nearby", "Couleur du contenu, voisins",
+                                            "Farbe des Inhalts, nahe")
+                                     : pick("Shuffled, colour of contents", "Mélangés, couleur du contenu",
+                                            "Gemischt, Farbe des Inhalts");
         if (o.chestColors)
             return o.chestsByChapter ? pick("By colour, nearby chapters", "Par couleur, chapitres voisins",
                                             "Nach Farbe, nahe Kapitel")
