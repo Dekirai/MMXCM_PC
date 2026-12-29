@@ -1,17 +1,19 @@
 // What the boxes of Tank Energy and Tank Parts hold in a run with the challenge rule No Sub Tanks (challenge.h).
 //
-// The game has 53 such boxes, 41 yellow ones (Tank Energy) and 12 pink ones (Tank Parts), all in the chapters 1 to
-// 10. While the rule is on nobody can use what they hold, so each of them that is still closed holds something from
-// the blue boxes instead: an item, Force Metal Energy or zenny out of a blue box of the same chapter of the original
-// game (never one of the three dearest items: Backup, Gain Hyper, Build Hyper; no Figure Token either, the game's
-// records count those), and is blue. What another rule of the run makes useless is left out as well: zenny without
-// shops, Force Metal Energy without Force Metals, items for battles only without items in battle.
+// The game has 54 such boxes, 41 yellow ones (Tank Energy) and 13 pink ones (Tank Parts), all in the chapters 1 to
+// 10. (One of the pink ones is in the Rare Item Storage Room of chapter 4, behind the last door: script04 writes that
+// room's boxes whenever X enters, so no list of the game's boxes has it, and the randomizer leaves it alone.) While
+// the rule is on nobody can use what they hold, so each of them that is still closed holds something from the blue
+// boxes instead: an item, Force Metal Energy or zenny out of a blue box of the same chapter of the original game
+// (never one of the three dearest items: Backup, Gain Hyper, Build Hyper; no Figure Token either, the game's records
+// count those), and is blue. What another rule of the run makes useless is left out as well: zenny without shops,
+// Force Metal Energy without Force Metals, items for battles only without items in battle.
 //
 // The contents of a chapter are shuffled and dealt out to its boxes, by the randomizer's seed (0 in a game that is not
 // randomized) and by the rules the run started with. So they are the same after every load, for everybody who plays
 // the same run code, and whatever was opened already. In a randomized game it goes by where the shuffle put the Tank
 // Energy and Tank Parts. There the new color depends on the randomizer's option: blue where the color tells what is
-// inside, but the place's own when it tells nothing.
+// inside, but the place's own when it tells nothing (the storage room's box is blue there too: it is not shuffled).
 //
 // Only closed boxes change. A box opened before (a save of v0.6.0 or older) stays what it was; one opened while the
 // rule was on stays what the player got, also after the rule was switched off, which turns the closed ones back into
@@ -35,6 +37,9 @@ void read_originals();
 // A new game or a loaded save is in play: puts its finds into the boxes' tables. `opened`: which of its boxes were
 // opened with something else in them (a bit each, in the order of pickups(); 0 in a new game).
 void start(u64 opened);
+// A box with this record (its address) is about to be built (gimmick.cpp make_itembox): the storage room's, which
+// script04 has just written, gets its find.
+void room_box(u32 box);
 // The rule was switched off (challenge.cpp): the closed boxes hold Tank Energy and Tank Parts again.
 void refresh();
 // Takes the finds out of the tables again and forgets the game's boxes: the tables as they were.
@@ -49,9 +54,10 @@ int parts_gone();
 s32 item_in(u32 box, s32 item);
 s32 kind_of(u32 box, s32 kind);
 
-// For the randomizer's spoiler log: a line for its head and the list of the boxes; "" when nothing is changed.
+// For the randomizer's spoiler log: a line for its head and the list of the boxes (`roomOnly`: the storage room's
+// alone, for a log that lists the others already); "" when nothing is changed.
 std::string head_line();
-std::string spoiler(std::string (*name)(s32 item));
+std::string spoiler(std::string (*name)(s32 item), bool roomOnly);
 
 // --test-randomizer-codes (randomizer.cpp calls it for the original game and for randomized ones): "" or what is wrong.
 std::string check();

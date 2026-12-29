@@ -1447,8 +1447,9 @@ std::string spoiler_text(const Options& o, const Tables& t) {
             s << "\n";
         }
     }
-    if (const std::string tanks = o.chests ? std::string() : tank_finds::spoiler(item_name); !tanks.empty())
-        s << "\n== Boxes of Tank Energy and Tank Parts, without Sub Tanks (chapter, place: item, originally)\n" << tanks;
+    if (const std::string tanks = tank_finds::spoiler(item_name, o.chests); !tanks.empty())
+        s << (o.chests ? "\n== The box of Tank Parts that is never shuffled" : "\n== Boxes of Tank Energy and Tank Parts")
+          << ", without Sub Tanks (chapter, place: item, originally)\n" << tanks;
     if (o.shops || o.prices > 0) {
         s << "\n== Shops (price in zenny)\n";
         for (int k = 0; k < kShopKinds; ++k)

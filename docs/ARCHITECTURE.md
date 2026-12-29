@@ -3129,8 +3129,8 @@ action +220, set from the Options page's `g_option21C5` (0 `b_z_sub_tank`,
 | Ironman (8) | `battle_event_die` (`btl_core.cpp`) calls `challenge_battle_lost` in the step that shows the defeat's message; `b_die_task` (`btl_die.cpp`, the choice Retry / Load / Game Over) draws Retry grey, gives sound 3 for A on it and draws two port lines in place of its help (Ironman, below) |
 | No EXP (9) | `difficulty_results` (called first in `make_result`) sets the battle's EXP `0x804A3838` to 0, before the results screen shows and credits it; the screen's own line for 0 EXP ("Unable to obtain EXP") comes by itself |
 
-The Tank boxes of No Sub Tanks (`platform/tank_finds.cpp`). 53 boxes hold Tank
-Energy (41, yellow) or Tank Parts (12, pink), all in the chapters 1 to 10. While the
+The Tank boxes of No Sub Tanks (`platform/tank_finds.cpp`). 54 boxes hold Tank
+Energy (41, yellow) or Tank Parts (13, pink), all in the chapters 1 to 10. While the
 rule is on, each of them that is closed holds something else: `put()` writes the item
 (+12) and the kind (+0, blue) into its 20 bytes of the area tables, on top of the
 randomizer's; `undo()` takes them out at the places of `solo_finds::undo`.
@@ -3159,6 +3159,15 @@ randomizer's; `undo()` takes them out at the places of `solo_finds::undo`.
   effects, prio `0x24291000` and `0x24298000`, whose +196 is the address of the box's
   +216), and the spoiler log is written anew. `parts_gone()` is the number in the
   question.
+- 53 of them are in `pickups()`. The last one (`kRoom`, the highest bit) is in the
+  Rare Item Storage Room, stage 4 area 14: behind door 21 `set_houmotu` (`script04`)
+  writes Tank Parts, pink, flag 1414 into the fifth record of `0x802FA540`, which
+  behind the other doors holds something else or nothing. `make_itembox` therefore
+  asks `room_box()` first, which writes the find into the record it is about to build;
+  `put()`, `take_out()` and `fit_area` touch that record only while it has the flag.
+  It is dealt to after the chapter's other boxes, and blue in every game: the
+  randomizer does not shuffle that room. The spoiler log of a game with shuffled boxes
+  lists it by itself.
 
 Nothing counts boxes by their kind: the game's records, the achievements and the
 checklist go by the flags, which stay. Tank Parts and Tank Energy are asked for by

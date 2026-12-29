@@ -747,7 +747,7 @@ The field menu's page Challenges shows the rules of the run. A rule can be
 switched off there for the rest of the run, but never on again. Blocked menu
 entries are grey, and no story battle needs one of them.
 
-**No Sub Tanks** and the treasure boxes: while the rule is on, the 53 boxes of
+**No Sub Tanks** and the treasure boxes: while the rule is on, the 54 boxes of
 Tank Energy and Tank Parts are blue boxes with items, zenny or Force Metal Energy
 of the kind you find in the other blue boxes of the chapter. They stay the same
 after loading, and saves from older versions get them too, in the boxes that are
@@ -756,7 +756,7 @@ Parts again; the Tank Parts of the ones you have opened are gone, and the questi
 says how many. The story, the achievements and the checklist do not need them. Only
 two recipes of the Force Metal Generator do, Auto Recover and Auto Sub Tank: they
 ask for a lot of stored Tank Energy. In a randomized game whose box colours tell
-nothing, the boxes keep the colour of their place.
+nothing, the shuffled boxes keep the colour of their place.
 
 **Badges**: clearing the game earns a badge for every rule that is still on, and
 one more for three or more rules at once. They are kept for good and shown on

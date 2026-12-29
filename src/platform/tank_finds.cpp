@@ -22,7 +22,7 @@
 namespace tank_finds {
 namespace {
 
-constexpr u32 kKind = 0, kItem = 12;  // of a box's 20 bytes {s32 kind, f32 x, f32 z, s32 item, s16 flag}
+constexpr u32 kKind = 0, kItem = 12, kFlag = 16;  // of a box's 20 bytes {s32 kind, f32 x, f32 z, s32 item, s16 flag}
 constexpr s32 kBlue = 0;
 constexpr s32 kTankParts = 0x4000B;
 constexpr s32 kZenny = 0x60000, kMetalEnergy = 0x50000, kThing = 0x00000;  // item codes: the kind (the id below it)
@@ -30,6 +30,11 @@ constexpr u32 kItemTable = 0x803263E8u, kItemSize = 36;  // +12 the price, +16 b
 constexpr u32 kDearest = 5000;    // an item of this price or more is never given
 constexpr int kChapters = 10;
 constexpr size_t kFewest = 4;     // different things a chapter's boxes are dealt from
+// One more box of Tank Parts, which is no part of pickups(): the Rare Item Storage Room's (chapter 4). script04
+// (set_houmotu) writes the room's five records anew whenever X enters, by the number of the door; this is what the
+// fifth holds behind door 21, and only there it has this flag.
+constexpr Pickup kRoom{4, 14, 1414, false, 0x802FA590u};
+constexpr s32 kPink = 2;
 
 std::vector<s32> g_pool[kChapters + 1];  // what the blue boxes of a chapter hold, each as often as they do
 
@@ -37,12 +42,19 @@ bool is_tank(s32 item) { return (item >= 0x40001 && item <= 0x40005) || item == 
 
 int chapter_of(const Pickup& p) { return std::clamp<int>(p.stage, 1, kChapters); }
 
-// The boxes with Tank Energy or Tank Parts, as the tables are now.
+// Whether this record is the box's now (the one of the room: only behind its door).
+bool in_table(const Pickup& p) {
+    return p.box != kRoom.box || (mem<s16>(p.box + kFlag) == kRoom.flag && mem<s32>(p.box + kKind) != -1);
+}
+
+// The boxes with Tank Energy or Tank Parts, as the tables are now, and last (so that the others keep their bits and
+// what they are dealt) the one of the room.
 std::vector<Pickup> tank_boxes() {
     std::vector<Pickup> out;
     std::set<u32> seen;
     for (const Pickup& p : pickups())
         if (!p.hidden && is_tank(mem<s32>(p.box + kItem)) && seen.insert(p.box).second) out.push_back(p);
+    out.push_back(kRoom);
     return out;
 }
 
@@ -108,16 +120,21 @@ std::vector<s32> deal(const std::vector<Pickup>& boxes, u32 seed, u32 rules) {
 
 // The boxes that hold something else now.
 struct Swap {
-    u32 box;
+    Pickup at;
     s32 item, kind;          // what the tables had
     s32 newItem, newKind;
-    s16 stage, area, flag;
     int bit;                 // its place among the Tank boxes
 };
 std::vector<Swap> g_swaps;
 u64 g_opened = 0;  // the bits of the loaded save
 
 bool open(const Pickup& p) { return check_flag(p.flag) == 1; }
+
+void write(const Pickup& p, s32 item, s32 kind) {
+    if (!in_table(p)) return;
+    mem<s32>(p.box + kItem) = item;
+    mem<s32>(p.box + kKind) = kind;
+}
 
 // `on`: the rule is on, so the closed boxes change; `opened`: the open ones that had something else in them.
 template <class IsOpen>
@@ -128,18 +145,15 @@ void put(u32 seed, u32 rules, bool on, u64 opened, bool keepColor, IsOpen is_ope
     for (size_t i = 0; i < boxes.size() && i < 64; ++i) {
         const Pickup& p = boxes[i];
         if (!now[i] || !(is_open(p) ? (opened >> i & 1u) != 0 : on)) continue;
-        const s32 item = mem<s32>(p.box + kItem), kind = mem<s32>(p.box + kKind);
-        g_swaps.push_back({p.box, item, kind, now[i], keepColor ? kind : kBlue, p.stage, p.area, p.flag, static_cast<int>(i)});
-        mem<s32>(p.box + kItem) = now[i];
-        mem<s32>(p.box + kKind) = g_swaps.back().newKind;
+        const bool room = p.box == kRoom.box;  // (never shuffled, so its color tells what is inside in every game)
+        const s32 item = room ? kTankParts : mem<s32>(p.box + kItem), kind = room ? kPink : mem<s32>(p.box + kKind);
+        g_swaps.push_back({p, item, kind, now[i], keepColor && !room ? kind : kBlue, static_cast<int>(i)});
+        write(p, now[i], g_swaps.back().newKind);
     }
 }
 
 void take_out() {
-    for (const Swap& s : g_swaps) {
-        mem<s32>(s.box + kItem) = s.item;
-        mem<s32>(s.box + kKind) = s.kind;
-    }
+    for (const Swap& s : g_swaps) write(s.at, s.item, s.kind);
     g_swaps.clear();
 }
 
@@ -190,7 +204,7 @@ void apply() {
     int parts = 0, taken = 0;
     for (const Swap& s : g_swaps) {
         parts += s.item == kTankParts;
-        taken += check_flag(s.flag) == 1;
+        taken += open(s.at);
     }
     log_info("tank finds: %zu boxes hold something else than Tank Energy (%zu) and Tank Parts (%d), %d of them open", g_swaps.size(),
              g_swaps.size() - static_cast<size_t>(parts), parts, taken);
@@ -230,28 +244,34 @@ void refresh() {
     fit_area(boxes);
 }
 
+void room_box(u32 box) {
+    if (box != kRoom.box) return;
+    for (const Swap& s : g_swaps)
+        if (s.at.box == box) write(s.at, s.newItem, s.newKind);
+}
+
 u64 opened() {
     u64 bits = g_opened;
     for (const Swap& s : g_swaps)
-        if (check_flag(s.flag) == 1) bits |= 1ull << s.bit;
+        if (open(s.at)) bits |= 1ull << s.bit;
     return bits;
 }
 
 int parts_gone() {
     return static_cast<int>(std::count_if(g_swaps.begin(), g_swaps.end(), [](const Swap& s) {
-        return s.item == kTankParts && check_flag(s.flag) == 1;
+        return s.item == kTankParts && open(s.at);
     }));
 }
 
 s32 item_in(u32 box, s32 item) {
     for (const Swap& s : g_swaps)
-        if (s.box == box) return s.newItem;
+        if (s.at.box == box) return s.newItem;
     return item;
 }
 
 s32 kind_of(u32 box, s32 kind) {
     for (const Swap& s : g_swaps)
-        if (s.box == box) return s.newKind;
+        if (s.at.box == box) return s.newKind;
     return kind;
 }
 
@@ -260,12 +280,13 @@ std::string head_line() {
     return "Tank boxes: " + std::to_string(g_swaps.size()) + " hold something else (the rule No Sub Tanks)";
 }
 
-std::string spoiler(std::string (*name)(s32 item)) {
+std::string spoiler(std::string (*name)(s32 item), bool roomOnly) {
     std::string out;
     for (const Swap& s : g_swaps) {
-        std::string where = discord_presence::location(s.stage, s.area);
-        if (where.empty()) where = "stage " + std::to_string(s.stage) + " area " + std::to_string(s.area);
-        out += "ch " + std::to_string(s.stage) + "  " + where + " (box " + std::to_string(s.flag) + "): " + name(s.newItem) +
+        if (roomOnly && s.at.box != kRoom.box) continue;
+        std::string where = discord_presence::location(s.at.stage, s.at.area);
+        if (where.empty()) where = "stage " + std::to_string(s.at.stage) + " area " + std::to_string(s.at.area);
+        out += "ch " + std::to_string(s.at.stage) + "  " + where + " (box " + std::to_string(s.at.flag) + "): " + name(s.newItem) +
                "  (was " + name(s.item) + ")\n";
     }
     return out;
@@ -290,7 +311,8 @@ std::string check() {
     const u8* const data = gc<u8>(kDataStart);
     const std::vector<u8> was(data, data + kDataSize);
     const std::vector<Pickup> boxes = tank_boxes();
-    if (boxes.size() != 53) return std::to_string(boxes.size()) + " boxes with Tank Energy or Tank Parts instead of 53";
+    if (boxes.size() != 54) return std::to_string(boxes.size()) + " boxes with Tank Energy or Tank Parts instead of 54";
+    if (in_table(kRoom)) return "the storage room's record has a box before X was there";
     std::set<s32> blue;
     for (const auto& pool : g_pool) blue.insert(pool.begin(), pool.end());
     if (blue.empty()) return "no blue boxes";
@@ -304,12 +326,14 @@ std::string check() {
         g_changed += static_cast<int>(all.size());
         std::vector<u8> want = was;
         if (all.size() != boxes.size()) why = "a Tank box stays";
-        if (!tank_boxes().empty()) why = "something for Tanks is left";
+        if (tank_boxes().size() != 1) why = "something for Tanks is left";  // (the room's, always named)
         for (const Swap& s : all) {
             if (!blue.count(s.newItem) || !of_use(s.newItem, rules)) why = "a thing of no use, or of no blue box";
-            if (s.newKind != (keepColor ? s.kind : kBlue)) why = "the wrong color";
-            wr32(&want[s.box + kItem - kDataStart], static_cast<u32>(s.newItem));
-            wr32(&want[s.box + kKind - kDataStart], static_cast<u32>(s.newKind));
+            const bool room = s.at.box == kRoom.box;
+            if (s.newKind != (keepColor && !room ? s.kind : kBlue)) why = "the wrong color";
+            if (room) continue;
+            wr32(&want[s.at.box + kItem - kDataStart], static_cast<u32>(s.newItem));
+            wr32(&want[s.at.box + kKind - kDataStart], static_cast<u32>(s.newKind));
         }
         if (std::memcmp(data, want.data(), kDataSize) != 0) why = "another byte of main.dol changed";
         take_out();
@@ -327,7 +351,7 @@ std::string check() {
             size_t next = 0;
             for (size_t i = 0; i < boxes.size(); ++i) {
                 if (!(i % 3 == 0 ? i % 2 == 1 : on)) continue;
-                if (next >= g_swaps.size() || g_swaps[next].box != boxes[i].box || g_swaps[next].bit != static_cast<int>(i) ||
+                if (next >= g_swaps.size() || g_swaps[next].at.box != boxes[i].box || g_swaps[next].bit != static_cast<int>(i) ||
                     g_swaps[next].newItem != all[i].newItem)
                     why = "the open boxes change the others";
                 ++next;
@@ -338,6 +362,23 @@ std::string check() {
         if (std::memcmp(data, was.data(), kDataSize) != 0) why = "something stays behind in a run under way";
         if (!why.empty()) return why + " (rules " + challenge::text(rules) + ")";
     }
+    // X in the room: script04 writes the record, make_itembox asks room_box; behind door 21 and behind door 20, whose
+    // fifth box is a figure
+    for (const bool parts : {true, false}) {
+        const s32 item = parts ? kTankParts : 0x70022;
+        put(seed, kTank, true, 0, keepColor, closed);
+        mem<s32>(kRoom.box + kKind) = kPink;
+        mem<s32>(kRoom.box + kItem) = item;
+        mem<s16>(kRoom.box + kFlag) = parts ? kRoom.flag : 1411;
+        room_box(kRoom.box);
+        const Swap& s = g_swaps.back();
+        if (mem<s32>(kRoom.box + kItem) != (parts ? s.newItem : item) || mem<s32>(kRoom.box + kKind) != (parts ? kBlue : kPink))
+            why = "the storage room's box is wrong";
+        take_out();
+        if (mem<s32>(kRoom.box + kItem) != item || mem<s32>(kRoom.box + kKind) != kPink) why = "the storage room's box does not come back";
+        std::memcpy(gc<u8>(kRoom.box), &was[kRoom.box - kDataStart], 20);
+        if (std::memcmp(data, was.data(), kDataSize) != 0) why = "something stays behind of the storage room";
+    }
     return why;
 }
 
@@ -345,7 +386,7 @@ void check_result() {
     std::string pools;
     for (int c = 1; c <= kChapters; ++c) pools += (c > 1 ? " " : "") + std::to_string(g_pool[c].size());
     log_info("tank finds: test: %d games x 5 sets of rules: %d Tank boxes hold something of the blue boxes (chapters 1 to 10: %s "
-             "of them), nothing else changed, and all back afterwards",
+             "of them), nothing else changed, and all back afterwards; the storage room's too",
              g_checks, g_changed, pools.c_str());
 }
 
