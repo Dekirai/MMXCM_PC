@@ -142,7 +142,8 @@ things is shown in orange.
   the control stick halfway while it is held.
 - Gamepad: up to two inputs for each button (a trigger or a stick direction
   works too), which stick or the D-pad moves the control stick and the C stick,
-  Xbox or GameCube button positions, a stick deadzone, and rumble with its
+  Xbox or GameCube button positions, a stick deadzone (for a worn stick that no
+  longer rests in its middle; it counts in photo mode as well), and rumble with its
   strength. "Bindings for" switches between standard and GameCube controllers.
 - Hotkeys: the keys of the second table above, a controller button for them, and
   the camera speeds of [photo mode](#photo-mode).

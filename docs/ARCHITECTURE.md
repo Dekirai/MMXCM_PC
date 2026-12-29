@@ -21,6 +21,7 @@ src/platform   native platform layer
   overlay.cpp    Dear ImGui overlay: settings menu (settings_menu.cpp,
                  controls_menu.cpp, settings_tabs.cpp), OSD
   menu_scroll.cpp the settings menu's scrolling with a controller
+  menu_ui.cpp    its texts beside buttons (menu_ui.h: rows, tooltips)
   gx/            GX graphics API on OpenGL
   sdk/           Dolphin SDK subset: OS, DVD, CARD, PAD, MTX, AR/ARQ
   audio.cpp      SDL audio output
@@ -711,7 +712,7 @@ of a font page at the archive's load, also when the pack's files are read
 where they are drawn. With `hd_font=over_pack` (`hdfont::over_pack`, only
 while `scale()` is set) the pack is not asked for font pages. The log says
 once per page which of the two is shown (`note_pack_page`), and the settings
-menu shows a note while the pack's font wins (`pack_has_font`). Dumping
+menu's combo says so while the pack's font wins (`pack_has_font`). Dumping
 writes the original
 pixels. A page is rebuilt when the setting or the internal resolution
 changes: `Entry::hdFontKey` keeps the state asked for at the last upload
@@ -1388,7 +1389,9 @@ whose D-pad jumps to the next item however much text lies between.
 `before_new_frame` takes the stick events out of ImGui's queue; both sticks
 then scroll by 40 lines of text a second when fully tilted (720 pixels at
 100 %), in proportion to the tilt and to the frame's time; their dead zone is
-the backend's 24 % or the player's `pad_deadzone`, the larger one. The area that
+40 % (`kRestTilt`) or the player's `pad_deadzone`, the larger one. The backend's
+24 % let a worn stick that rests a little off its middle creep the page up all the
+time: rows moved away under the D-pad and the mouse, and the focus was let go. The area that
 scrolls is the focused one: a popup, the lexicon's list, the spoiler log; at
 its end the page goes on. ImGui looks for the D-pad's next item while it
 builds a frame and moves the focus at the start of the next one, so in
@@ -1406,6 +1409,12 @@ page draws it (after a change of tab B closes the menu again): up and down
 scroll, left and right jump to the chapters and sections, whose rows are
 counted with ImGui's own word wrap when the focus enters. Mouse, wheel and
 keyboard are untouched.
+
+A row must not move while the player works on it. So a text that comes and goes
+with an option stands in the option's row, not on a line of its own above others
+(the HD font's combo says when a pack's font is shown), and the text to the right
+of a row's buttons goes below them in a narrow window (`menu_ui::text_beside`):
+wrapped to a few letters a line a path made its row higher than the page.
 
 Reduced flashing works in the game's own panel drawer: fades (`fade_proc`),
 flashes (`flash_proc`) and every `disp_panel` (the full-screen panels of

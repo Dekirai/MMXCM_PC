@@ -278,8 +278,7 @@ void path_row(const char* label, const std::filesystem::path& path, bool folder,
         else if (!host_open(path)) overlay::notify("Could not open %s", utf8(path).c_str());
     }
     ImGui::PopID();
-    ImGui::SameLine();
-    ImGui::TextWrapped("%s", utf8(path).c_str());
+    text_beside(utf8(path).c_str());
 }
 
 }  // namespace
@@ -349,8 +348,7 @@ void draw_audio() {
         tip("Reads the folder again after you added or renamed files (a song that plays goes on if its file stays "
             "the same).");
         ImGui::PopID();
-        ImGui::SameLine();
-        ImGui::TextWrapped("%s", utf8(music_pack::folder()).c_str());
+        text_beside(utf8(music_pack::folder()).c_str());
         row("Status", nullptr);
         ImGui::TextWrapped("%s", music_pack::status().c_str());
         ImGui::EndTable();
@@ -392,8 +390,7 @@ void draw_texture_pack() {
     if (ImGui::SmallButton("Rescan")) texture_pack::rescan();
     tip("Reads the folder again after you added or changed files: every texture is loaded again.");
     ImGui::PopID();
-    ImGui::SameLine();
-    ImGui::TextWrapped("%s", utf8(texture_pack::folder()).c_str());
+    text_beside(utf8(texture_pack::folder()).c_str());
     row("Status", nullptr);
     ImGui::TextWrapped("%s", texture_pack::status().c_str());
     const char* dumpTip = "Writes every texture the game shows once as a PNG file into textures_dump/GXRP08 next to "
@@ -410,8 +407,8 @@ void draw_texture_pack() {
     if (ImGui::SmallButton("Open")) open_folder(texture_pack::dump_folder());
     tip("Opens the dump folder (and creates it if it is not there yet).");
     ImGui::PopID();
-    ImGui::SameLine();
-    ImGui::TextWrapped("%s", texture_pack::dump_status().c_str());
+    // (the row keeps its height when the dump is switched on or off)
+    text_beside(texture_pack::dump_status().c_str(), "99999 new textures written");
     ImGui::EndTable();
 }
 

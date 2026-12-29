@@ -240,8 +240,11 @@ void save_screenshot() {
 // Controller inputs: a stick axis or a trigger past the deadzone, -1..1 (0..1 for triggers).
 f32 axis(SDL_Gamepad* pad, SDL_GamepadAxis a) {
     const f32 v = std::clamp(SDL_GetGamepadAxis(pad, a) / 32767.0f, -1.0f, 1.0f);
-    if (std::fabs(v) < kDeadzone) return 0.0f;
-    return (v - std::copysign(kDeadzone, v)) / (1.0f - kDeadzone);
+    // (the player's stick deadzone, for a worn stick, where that one is larger)
+    const bool trigger = a == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || a == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+    const f32 dead = trigger ? kDeadzone : std::max(kDeadzone, static_cast<f32>(host_config().controls.deadzone) / 100.0f);
+    if (std::fabs(v) < dead) return 0.0f;
+    return (v - std::copysign(dead, v)) / (1.0f - dead);
 }
 
 // The controller's buttons pressed since the last update (edges), and the held ones.

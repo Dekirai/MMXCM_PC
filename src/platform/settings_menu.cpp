@@ -557,14 +557,13 @@ void draw_picture() {
                           "its own wins, unless the third choice puts the HD font over it.";
     row("HD font", fontTip);
     static const char* const fonts[] = {"Off", "On", "On, over a pack's font"};
-    if (combo("##hdfont", c.hdFont, fonts, 3, fontTip)) {
+    // (a line of its own under the row would move the texture pack's rows under the pointer when the pack is
+    // switched on or off)
+    const bool packFont = hdfont::pack_has_font() && !hdfont::over_pack();
+    if (combo("##hdfont", c.hdFont, fonts, 3, fontTip,
+              !packFont ? nullptr : c.hdFont ? "On (the pack's is shown)" : "Off (the pack's is shown)")) {
         gx_set_hd_font(c.hdFont);
         settings::changed("hd_font");
-    }
-    if (hdfont::pack_has_font() && !hdfont::over_pack()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("The texture pack has its own font: that one is shown.");
-        ImGui::PopTextWrapPos();
     }
 
     const char* flickerTip = "The console's vertical filter on the picture: softer, like on a TV.";

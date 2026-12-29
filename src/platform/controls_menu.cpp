@@ -645,13 +645,9 @@ void draw_detected() {
     ImGui::TableNextRow();
     ImGui::TableSetColumnIndex(1);
     const bool test = !host_config().testPadFamily.empty();
-    ImGui::PushTextWrapPos(0.0f);
-    if (p)
-        ImGui::TextDisabled("Kind: %s. Used last: %s%s", input::family_name(input::pad_family(0)),
-                            input::family_name(input::active_family()), test ? " (test)" : "");
-    else
-        ImGui::TextDisabled("Used last: %s%s", input::family_name(input::active_family()), test ? " (test)" : "");
-    ImGui::PopTextWrapPos();
+    // (two lines: one that wraps or not with the names would move the rows below)
+    if (p) ImGui::TextDisabled("Kind: %s", input::family_name(input::pad_family(0)));
+    ImGui::TextDisabled("Used last: %s%s", input::family_name(input::active_family()), test ? " (test)" : "");
 }
 
 // Which kind of controllers the page shows and changes the bindings of (rows of an options table).
@@ -664,11 +660,12 @@ void profile_rows(const char* label, const char* tooltip) {
         end_capture();
         g_profile = static_cast<Profile>(profile);
     }
-    if (active_profile() == g_profile && active_family() != Family::kKeyboard) {
-        ImGui::TableNextRow();
-        ImGui::TableSetColumnIndex(1);
-        ImGui::TextDisabled("In use: %s", family_name(active_family()));
-    }
+    // (always a line: the slots below must not move when the player takes the keyboard or another controller)
+    ImGui::TableNextRow();
+    ImGui::TableSetColumnIndex(1);
+    const bool inUse = active_profile() == g_profile && active_family() != Family::kKeyboard;
+    if (inUse) ImGui::TextDisabled("In use: %s", family_name(active_family()));
+    else ImGui::TextDisabled("Not in use now");
 }
 
 void draw_gamepad() {
@@ -706,8 +703,8 @@ void draw_gamepad() {
         }
 
         const char* deadzoneTip = "Stick movement this close to the center is ignored, for worn sticks that drift. "
-                                  "The rest of the range is stretched, so full tilt stays full tilt. It counts for "
-                                  "scrolling in this menu as well. The game has a small deadzone of its own.";
+                                  "The rest of the range is stretched, so full tilt stays full tilt. The game has a "
+                                  "small deadzone of its own; scrolling in this menu needs a tilt of 40 % at least.";
         row("Stick deadzone", deadzoneTip);
         if (ImGui::SliderInt("##deadzone", &b.deadzone, 0, 50, "%d %%", ImGuiSliderFlags_AlwaysClamp))
             changed_other("pad_deadzone");
