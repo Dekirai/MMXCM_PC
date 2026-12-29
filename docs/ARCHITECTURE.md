@@ -4689,7 +4689,8 @@ them. In the area on screen the units and the hammer look at their flag every
 frame and fade out as after a talk; a box looks at it only when it is built, so
 `gimmick.cpp` `itembox_empty` turns a closed one into the opened one it builds
 for a set flag. The checklist and the achievements read the same flags, so these
-boxes count as opened.
+boxes count as opened: five of the six, as the Bone Key's (1411, script04) is
+not in their list.
 
 The table's last group, `Group::NoCheat`, holds what was a cheat in v0.1.0
 and is none any more: the walking speed (`walk_speed`, below) and the

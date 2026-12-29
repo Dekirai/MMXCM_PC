@@ -579,7 +579,8 @@ are still there. Units that were on a deployment are back home, without what the
 were sent for. The Deployment Center opens in chapter 4 as before, and its areas
 start over. The six boxes that hold parts for Mechaniloids stay open if you
 opened them in the cleared game. The Checklist and the achievements count them
-as opened, so you can still find everything in the new game.
+as opened, so you can still find everything in the new game. (The one in chapter
+4's Rare Item Storage Room is not on their list, as in a first game.)
 
 If you made your own choice in an older version, the Mechaniloids are off in it
 until you switch them on. "Everything" always includes them.
