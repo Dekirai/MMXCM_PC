@@ -41,6 +41,7 @@ after loading, the Challenges window after New Game) can be switched off: see
 - [Achievements and statistics](#achievements-and-statistics)
 - [Enemy lexicon](#enemy-lexicon)
 - [Dispatch timers](#dispatch-timers)
+- [The EXP bonus of boss battles](#the-exp-bonus-of-boss-battles)
 - [Boss rush](#boss-rush)
 - [New Game+](#new-game)
 - [Randomizer](#randomizer)
@@ -534,6 +535,30 @@ Dispatched units show the eight destinations with the time left.
   55 and 57 lie in the Special Sealed Area, film 56 comes with the ending. A New
   Game+ starts with film 1 again.
 
+## The EXP bonus of boss battles
+
+The results of a boss battle show the turns and an EXP bonus. This is the
+original's rule. It is the same for every boss, chapter and level, also for a boss
+the [randomizer](#randomizer) has moved and for a fighter alone. The battle earns
+points:
+
+| Turns, up to | 8 | 16 | 24 | 32 | 40 | 48 | 64 | more |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Points | 100 | 50 | 40 | 30 | 20 | 10 | 5 | 0 |
+
+- 10 more if nobody was defeated, 10 for at least one critical hit, and 10 if
+  nobody used a Hyper Mode.
+- 5 if an Action Trigger ends the battle. A Final Strike that ends it gives one for
+  each of its hits.
+
+| Points, up to | 10 | 20 | 40 | 60 | 80 | 100 | more |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| EXP bonus | 0 % | 10 % | 20 % | 30 % | 50 % | 75 % | 100 % |
+
+So 20 turns give 50 % if all three of the first group are met, else 30 % at most
+(without an Action Trigger or Final Strike at the end). Everybody's turn counts, the
+enemies' as well.
+
 ## Boss rush
 
 All story bosses in story order, one after the other. It starts from the title
@@ -657,7 +682,9 @@ Story bosses (experimental):
   his attacks, helpers, music, weaknesses and second form, but he fights with the
   level, life energy, power, armour, shield and speed of the boss he replaces,
   and gives that one's EXP, zenny and drops. So a boss of chapter 8 in chapter 2
-  is as strong as the one of chapter 2.
+  is as strong as the one of chapter 2. The
+  [EXP bonus](#the-exp-bonus-of-boss-battles) for few turns has the same limits
+  everywhere.
 - **Shuffled**: any boss who suits the place. What differs is how he fights, so
   some fights take twice as long or cost two to three times as much life energy.
   Bosses who are far too hard for a place do not come up there.
