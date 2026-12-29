@@ -149,8 +149,8 @@ std::string option_value(int row, const randomizer::Options& o, s16& color) {
     case 2:
         if (!o.chests) break;
         if (o.chestColors == randomizer::kColorsContents)
-            return o.chestsByChapter ? pick("Colour of contents, nearby", "Couleur du contenu, voisins",
-                                            "Farbe des Inhalts, nahe")
+            return o.chestsByChapter ? pick("Colour of contents, nearby", "Couleur du contenu, chapitres voisins",
+                                            "Farbe des Inhalts, nahe Kapitel")
                                      : pick("Shuffled, colour of contents", "Mélangés, couleur du contenu",
                                             "Gemischt, Farbe des Inhalts");
         if (o.chestColors)
@@ -238,7 +238,8 @@ void draw_summary(s16 dx) {
         s16 color = 0;
         g_value[row].set(option_value(row, o, color));
         const s32 name = kNameX + port_text_width(kOptNames[row]) + 16;
-        const s32 room = kRight - (row ? std::max<s32>(kValueLeft, name) : name);  // (a run code can be long)
+        const bool wide = row == 0 || row == 2;  // (a run code can be long, and so can the boxes' options)
+        const s32 room = kRight - (wide ? name : std::max<s32>(kValueLeft, name));
         draw_fit(static_cast<s16>(kRight + dx), ty, g_value[row], color, room, TextAlign::kRight, "a value");
     }
     draw_shared_bars(dx, o);
