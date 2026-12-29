@@ -3355,8 +3355,8 @@ void draw_extras() {
         }
         tip("One code for everything this run started with: the randomizer, the challenge rules, the fighter of Solo "
             "battles, whose weapons are found and Axl's forms, New Game or New Game+ with its enemies, the difficulty and the "
-            "encounter rate. Whoever enters it below starts the same run. What you change during the run does not "
-            "change the code.\n"
+            "encounter rate. Whoever enters it below starts the same run. What you change during the run, rules added "
+            "or given up included, does not change the code.\n"
             "In a New Game+ the levels, the equipment and the cycle come from each player's own cleared game, so "
             "stronger enemies are not equally strong for everyone.");
         ImGui::PushTextWrapPos(0.0f);

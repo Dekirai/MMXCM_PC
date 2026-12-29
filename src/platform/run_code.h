@@ -8,12 +8,13 @@
 // missed once in 32768 times. The layout is in run_code.cpp and docs/ARCHITECTURE.md; whatever this version would
 // not write itself is refused ("newer").
 //
-// The code of the game in play tells how it started: a rule switched off, Ironman lost or another difficulty later
-// do not change it. A game has one if it is randomized or began with a rule. save/runs/saves.txt keeps it per save
-// ("<place> <FNV-1a 64 of the saved master work area> <code>", the places and the hooks of
+// The code of the game in play tells how it started: a rule switched off or added later (challenge::switch_on),
+// Ironman lost or another difficulty do not change it. A game has one if it is randomized or began with a rule.
+// save/runs/saves.txt keeps it per save ("<place> <FNV-1a 64 of the saved master work area> <code>", the places and the hooks of
 // save/randomizer/saves.txt); versions without run codes never touch that file. A save without a line there (made
 // by such a version) gets its code from the randomizer's and the challenge run's records, which do not know the
-// difficulty and the New Game+ choice: the code then says so instead of guessing them.
+// difficulty and the New Game+ choice: the code then says so instead of guessing them. A game without a code whose first
+// rule was added later has a "-" there, so that nobody takes that rule for one it began with.
 //
 // The code chosen for the next new game is the setting run_code (F1's Paste and Use in the randomizer's section,
 // settings.ini, --randomizer). It changes nothing by itself: the Challenges window opens with what it says

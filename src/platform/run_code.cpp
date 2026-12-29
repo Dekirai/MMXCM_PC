@@ -226,6 +226,11 @@ u64 fnv64(const u8* p, size_t n) {
     return h;
 }
 
+// In the place of a code: the game began with nothing a code holds and got its first rule later (challenge::switch_on).
+// Without this line the save would look like one of a version without run codes, and loaded() would make up a code that
+// says it began with those rules. (v0.6.0 drops the line as damaged, and does so.)
+constexpr const char* kNoCode = "-";
+
 struct SaveRecord {
     u64 hash = 0;
     std::string code;
@@ -253,7 +258,7 @@ void read_saves() {
         unsigned long long hash = 0;
         if (std::sscanf(line.c_str(), "%15s %llx %95s", place, &hash, code) != 3 || !known_place(place)) continue;
         Run r;
-        if (const Problem p = decode(code, r); p != Problem::kNone && p != Problem::kNewer) {
+        if (const Problem p = decode(code, r); p != Problem::kNone && p != Problem::kNewer && std::strcmp(code, kNoCode) != 0) {
             log_warn("run code: the record of %s is damaged (%s): %s", place, code, problem_text(p));
             continue;
         }
@@ -292,7 +297,7 @@ bool write_saves() {
 // removed. Nothing is written while the file has nothing to change.
 void remember(const std::string& place, const u8* master, const char* what) {
     read_saves();
-    SaveRecord rec{fnv64(master, kMasterSize), g_code};
+    SaveRecord rec{fnv64(master, kMasterSize), g_code.empty() && challenge::active() ? kNoCode : g_code};
     if (rec.code.empty())
         if (const SaveRecord* copy = find_save(rec.hash)) rec = *copy;
     const auto it = g_saves.find(place);
@@ -542,8 +547,9 @@ void loaded(const u8* master) {
     if (bossrush::active()) return;  // (the rush's way back to the title: no game is loaded)
     read_saves();
     if (const SaveRecord* rec = find_save(fnv64(master, kMasterSize))) {
-        g_code = rec->code;
-        log_info("run code: the loaded save is of the run %s", g_code.c_str());
+        g_code = rec->code == kNoCode ? std::string() : rec->code;
+        if (g_code.empty()) log_info("run code: the loaded save has none: the game began without rules and got them later");
+        else log_info("run code: the loaded save is of the run %s", g_code.c_str());
     } else {
         // a save of a version without run codes: what the other records tell. The count of cleared games and the
         // flag alone do not tell a cleared New Game+ from a first game whose last boss was beaten twice.
