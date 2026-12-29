@@ -3592,14 +3592,16 @@ what a defeat costs in the small line and, while the page asks, what giving it u
 The ninth bar says what the run can still earn
 (or, orange, the mark that keeps it from badges, or what has to be set first
 (`outlook`): the enemies to 100 % or more, EXP or zenny to the limit at most,
-Encounters to 100 %; grey: every rule off, or none on yet). The badges view lists
+Encounters to 100 %; grey, without a rule: no badges so far while one can still be
+added (`any_to_add`), no badges at all otherwise). The badges view lists
 the rules' badges and `three-rules`
 (light yellow name and the date in the game language's form, green, or a
 grey name and "Not earned") and, in its last row, the seven characters in the
 16 px font, each green once its badge is earned; Up/Down scroll its twelve
 rows. A rail at the right edge (x 616, `disp_panel`) shows the part of the
 list on screen. The bottom band explains them or, outside a run,
-how to start one (`challenge_select` on: New Game; off: the setting first),
+how to start one (at New Game or on this page before the first boss; with
+`challenge_select` off only the latter),
 or in a marked run why it earns none. Both views have nine bars 34 pixels
 apart, the most that fit (as on More options), and small (16 px) at the
 bottom left, beside the page indicator, the rule for every badge and, in the

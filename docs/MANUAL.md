@@ -742,7 +742,7 @@ game, so the same code is not equally hard for everybody.
 After New Game a window offers rules for the playthrough. All are off; press Start
 to play the original game. A switches a rule on or off, Start begins the game. To
 get no window at all, switch Challenges off on the field menu's page Hints and
-markers.
+markers. You can then still add rules before the first boss (see below).
 
 | Rule | What it means |
 | --- | --- |

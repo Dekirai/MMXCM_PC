@@ -157,8 +157,9 @@ const PortText kOutlook{{"At the ending: a badge for each rule still on.", "À l
 const PortText kAllOff{{"Every rule is off: this run earns no badges.", "Toutes les règles retirées : aucun badge.",
                         "Alle Regeln aus: keine Abzeichen mehr."},
                        560};
-const PortText kNoneYet{{"No rule is on yet: no badges so far.", "Pas encore de règle, donc pas encore de badge.",
-                         "Noch keine Regel an: bisher keine Abzeichen."},
+// (before the first boss: rules can still be added, whether one was given up or not)
+const PortText kNoneNow{{"No rule is on: no badges so far.", "Aucune règle active : pas encore de badge.",
+                         "Keine Regel ist an: bisher keine Abzeichen."},
                         560};
 const PortText kMarkCheat{{"A cheat was on in this run: it earns no badges.",
                            "Triche utilisée dans cette partie : aucun badge.",
@@ -258,8 +259,10 @@ const PortText kHowTo{{"Choose rules at New Game or before the first boss.",
                        "Règles : à la nouvelle partie ou avant le 1er boss.",
                        "Regeln: bei Neues Spiel oder vor dem ersten Boss."},
                       592};
-const PortText kHowToOff{{"Turn on Challenges in Hints and markers first.", "Activez d'abord Défis dans Aides et repères.",
-                          "Unter Hinweise und Markierungen einschalten."},
+// (without the window after New Game: the option Challenges of the page Hints and markers)
+const PortText kHowToOff{{"New game: add rules here before the first boss.",
+                          "Nouvelle partie : règles ici, avant le 1er boss.",
+                          "Regeln im neuen Spiel: hier, vor dem ersten Boss."},
                          592};
 
 int g_cur = 0;                      // the run view's row
@@ -351,6 +354,12 @@ bool can_add(int r) {
            challenge::not_added(static_cast<challenge::Rule>(r)) == challenge::NotAdded::kNo;
 }
 
+bool any_to_add() {
+    for (int r = 0; r < challenge::kRules; ++r)
+        if (can_add(r)) return true;
+    return false;
+}
+
 // Somebody in the party has a Force Metal on.
 bool metals_worn() {
     const u8 count = mem<u8>(0x804A3294);  // (the party: {u8 count, u8 id[7]}; a status block has four at +192)
@@ -373,7 +382,7 @@ const PortText* mark_note() {
 // The ninth bar of the run view, with the rules `added` (the question about switching one on).
 void draw_outlook(s16 x, s16 y, u32 added) {
     if (const PortText* mark = mark_note()) return disp_port_text(x, y, *mark, 2);
-    if (!challenge::rules() && !added) return disp_port_text(x, y, challenge::active() ? kAllOff : kNoneYet, 7);
+    if (!challenge::rules() && !added) return disp_port_text(x, y, any_to_add() ? kNoneNow : kAllOff, 7);
     const challenge::Easier easier = challenge::outlook(added);
     if (easier == challenge::Easier::kNo) return disp_port_text(x, y, kOutlook);
     if (easier == challenge::Easier::kFights) return disp_port_text(x, y, kRaiseEnemies, 2);
