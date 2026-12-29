@@ -1764,9 +1764,15 @@ drawn one and "the same song goes on" holds. Every start is a place's, unless
 the caller marks it before `Stream_Start` (scenes, the title, the escape
 countdown, the Sky Room's list: the original; the return from the save screen:
 as before). When the song that plays comes from another file than it should, the
-game's test for "plays already" fails and the song loads again; after a change
-of the settings `music_shuffle::frame` fades the song out and queues the game's
-own start task. `--list-music-shuffle` lists every place.
+game's test for "plays already" fails and the song loads again. After a change
+of the settings `music_shuffle::change_song`, called after the game's tasks
+(`game_main`), fades the song out, opens its new file and starts it, step by step
+as the game's start task (`streamstart`) does. The steps are kept outside the
+game's task list, since the game ends all tasks of the field with an encounter or
+an area change, and the song number stays set all the time, so for the game the
+song never stopped. Any start, stop or fade of the game itself
+(`Stream_Start`, `Stream_Stop_*`, `Stream_FadeOut_Stereo`) ends the change.
+`--list-music-shuffle` lists every place.
 
 Replacement sound effects (`sound_pack.cpp`, the game side in
 `game/snd/sound_pack_manual.cpp`): the sound library plays an effect in the slot

@@ -5775,6 +5775,7 @@ s32 Stream_Stop_Mono(s32 a1) {
 s32* Stream_FadeOut_Stereo(s32 a1) {
     s32* result = nullptr;
 
+  music_fade_out();  // port: music shuffle
   mem<s32>(gc<u8>(0x805A2BA0)) = 0;
   mem<s32>(gc<u8>(0x805A2BA4)) = 0;
   mem<s32>(gc<u8>(0x805A2BA8)) = 0;

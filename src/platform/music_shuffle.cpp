@@ -4,13 +4,14 @@
 
 #include "common/dol.h"
 #include "common/log.h"
-#include "game/engine.h"
+#include "game/game.h"
 #include "game/memory.h"
 #include "game/menu/menu.h"
 #include "game/snd/snd.h"
 #include "platform/discord_presence.h"
 #include "platform/host.h"
 #include "platform/music_pack.h"
+#include "platform/sdk/dolphin.h"
 #include "platform/settings.h"
 
 #include <algorithm>
@@ -31,6 +32,8 @@ constexpr u32 kEventBattles = 0x803242E8u;  // 117 pointers: +0 s16 the battle's
 constexpr int kEventBattleCount = 117;
 constexpr u32 kBgmSong = 0x805AC4FAu;    // s16: the song the game plays (-1: none)
 constexpr u32 kBgmLoading = 0x805AC4F0u;  // s16: a song's stream is being opened
+constexpr u32 kLastOpened = 0x805AC4ECu;  // s32: the frame that opened a stream last (one a frame)
+constexpr u32 kSongFiles[] = {0x805A23FCu, 0x805A23C0u};  // DVDFileInfo: the reads that open a song's stream
 constexpr u32 kStereoSlot = 0x803D48E8u;  // s32: the stereo stream's left slot (255: none) ...
 constexpr u32 kSlots = 0x805A4820u;       // ... of these (384 bytes each; +376 == 1: it fades out)
 constexpr int kSongs = 80;
@@ -107,8 +110,12 @@ Start g_next = Start::Place;
 bool g_place[kSongs] = {};  // the song's last start was a place's
 int g_loadedSong = -1;      // the song whose files were opened last ...
 int g_loadedFile = -1;      // ... and the song they belong to
-task_st* g_change = nullptr;  // frame()'s start task while the song it changes fades out
-constexpr u32 kChangeMark = 0x4D534846u;  // (at +60 of that task, which streamstart does not use)
+
+// change_song: the song g_loadedSong fades out for its new file, then that file is being opened. This is kept
+// here and not in a task of the game, because the game ends its field tasks (field.cpp, ex_kill_task) at any
+// moment of a change.
+enum class Change { None, Fading, Opening };
+Change g_change = Change::None;
 
 bool valid(int song) { return song >= 0 && song < kSongs; }
 
@@ -138,9 +145,19 @@ int new_seed() {
     return 1 + static_cast<int>(device() % static_cast<unsigned>(kSeeds));
 }
 
-// frame()'s start task still waits for the end of the song it changes.
-bool changing() {
-    return g_change && g_change->func == streamstart && g_change->at<u32>(60) == kChangeMark && g_change->mode == 2;
+// The game has not touched the change: its number is still the song's, so for the game the song plays. While
+// the game opens a song by itself the number is -1.
+bool untouched(bool opening) { return mem<s16>(kBgmSong) == g_loadedSong && (mem<s16>(kBgmLoading) != 0) == opening; }
+
+// The change's file is not opened after all.
+void stop_opening() {
+    for (u32 file : kSongFiles) DVDCancel(gc<void>(file));  // (as Stream_Stop_All; nothing if they are read)
+    mem<s16>(kBgmLoading) = 0;
+}
+
+void end_change() {
+    if (g_change == Change::Opening && untouched(true)) stop_opening();
+    g_change = Change::None;
 }
 
 void set_seed(int seed) {
@@ -157,14 +174,20 @@ void next_start(Start kind) { g_next = kind; }
 void started(int song) {
     const Start kind = g_next;
     g_next = Start::Place;
-    if (valid(song) && kind != Start::Keep) g_place[song] = kind == Start::Place;
-    if (valid(song) && changing()) {  // the game wants a song itself now
-        kill_task(g_change);
-        g_change = nullptr;
-    }
+    if (!valid(song)) return;  // (a spoken line)
+    if (kind != Start::Keep) g_place[song] = kind == Start::Place;
+    if (g_change == Change::None) return;
+    // the song that changes is to go on: it does, unless the wrong file is being opened; any other start is the game's
+    const bool opening = g_change == Change::Opening;
+    if (song != g_loadedSong || !untouched(opening) || (opening && wanted(song) != g_loadedFile)) end_change();
 }
 
-bool must_reload(int song) { return song == g_loadedSong && wanted(song) != g_loadedFile; }
+void fade_out() { end_change(); }
+
+// (while the song fades for a change, the change starts it again)
+bool must_reload(int song) {
+    return song == g_loadedSong && g_change != Change::Fading && wanted(song) != g_loadedFile;
+}
 
 int load(int song) {
     g_loadedSong = song;
@@ -214,22 +237,39 @@ void frame() {
         host_config().musicShuffle = seed != 0;
         if (seed) host_config().musicShuffleSeed = seed;
     }
-    if (g_change && !changing()) g_change = nullptr;
-    const int song = g_loadedSong < 0 ? -1 : mem<s16>(kBgmSong);
-    if (g_change || !valid(song) || !must_reload(song) || mem<s16>(kBgmLoading)) return;  // (being opened: later)
-    const u32 slot = mem<u32>(kStereoSlot);
-    if (slot >= 4 || mem<u8>(kSlots + 384 * slot + 376) == 1 || !Stream_Check(2)) return;  // (it ends anyway)
-    // as the game changes from one song to another: a fade, then the start task waits for its end
-    // (streamstart's step 2: Stream_Check, Stream_Load_Task_Stereo until the new stream opens)
-    log_info("music shuffle: song %03d changes to %03d", song, wanted(song));
-    Stream_FadeOut_Stereo(400);
-    task_st* t = make_task(streamstart, nullptr, 0x242EFFFFu);
-    t->mode = 2;
-    t->at<s32>(32) = 0;
-    t->at<u16>(40) = static_cast<u16>(song);
-    t->at<u16>(42) = 2;
-    t->at<u32>(60) = kChangeMark;
-    g_change = t;
+}
+
+// As the game changes from one song to another (streamstart, menu/sound_test.cpp): a fade, then the new stream
+// is opened and starts. The game's number stays the song's all the time.
+void change_song() {
+    const int song = g_loadedSong;
+    if (song < 0) return;
+    // (the game stopped it)
+    if (g_change != Change::None && !untouched(g_change == Change::Opening)) g_change = Change::None;
+    if (g_change == Change::None) {
+        if (!must_reload(song) || !untouched(false)) return;
+        const u32 slot = mem<u32>(kStereoSlot);
+        if (slot >= 4 || mem<u8>(kSlots + 384 * slot + 376) == 1 || !Stream_Check(2)) return;  // (it ends anyway)
+        log_info("music shuffle: song %03d changes to %03d", song, wanted(song));
+        Stream_FadeOut_Stereo(400);
+        g_change = Change::Fading;
+        return;
+    }
+    if (g_change == Change::Opening) {
+        if (wanted(song) == g_loadedFile) {
+            if (!Stream_Load_Task_Wait(2)) return;
+            Stream_Load_Start_Stereo(static_cast<s16>(song));
+            g_change = Change::None;
+            return;
+        }
+        stop_opening();  // changed again
+        g_change = Change::Fading;
+    }
+    if (Stream_Check(2) || mem<s32>(kLastOpened) == g_frameCount) return;  // (a spoken line was opened in this frame)
+    Stream_Stop_Stereo();
+    const bool opened = Stream_Load_Task_Stereo(static_cast<s16>(song)) == 0;
+    mem<s16>(kBgmSong) = static_cast<s16>(song);
+    if (opened) g_change = Change::Opening;
 }
 
 // ---------------------------------------------------------------- --list-music-shuffle

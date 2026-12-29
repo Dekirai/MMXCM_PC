@@ -35,6 +35,7 @@ u32 sub_8022E284(u32 offset, u32 size);
 void music_start_original();      // the next Stream_Start plays the game's own song
 void music_start_again();         // ... the song it played before (back from the save screen)
 void music_start(s16 song);       // Stream_Start(song)
+void music_fade_out();            // Stream_FadeOut_Stereo
 bool music_other_file(s16 song);  // the song that plays has to be loaded again from another file
 s32 music_file(s16 song);         // the BGM table entry whose stream files the song plays
 

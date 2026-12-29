@@ -2030,7 +2030,7 @@ void host_frame() {
     bossrush::frame();      // (between two frames: a boss rush's next boss)
     ngplus::frame();        // (between two frames: a New Game+ start on its way)
     sound_pack::frame();    // (its test switch)
-    music_shuffle::frame(); // (between two frames: the song that plays changes with the options)
+    music_shuffle::frame(); // (its test switch)
     randomizer::frame();    // (its test switch)
     story_bosses::frame();  // (between two frames: a boss at another place leaves the battle)
     difficulty::test_frame(g_frames);  // --test-difficulty F:NAME

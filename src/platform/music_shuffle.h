@@ -37,6 +37,8 @@ enum class Start {
 void next_start(Start kind);
 // Stream_Start(song).
 void started(int song);
+// Stream_FadeOut_Stereo: the game ends the music.
+void fade_out();
 // Stream_Load_Task_Stereo: the game asks for the song it plays already. True when it plays from
 // another file than it should now (another drawing, or a scene with the area's own song), so it has to
 // load it again.
@@ -56,8 +58,10 @@ void shuffle_again();
 // "song 008 (s09) instead of 005 (s06)" while another song than the place's own plays, else an empty string.
 std::string now_playing();
 
-// Between two frames (host_frame): after a change of the settings the song that plays fades out and
-// starts from its new file; the test switch --test-music-shuffle.
+// Every frame after the game's tasks (game_main): after a change of the settings the song that plays fades
+// out and starts from its new file. The game's own starts, stops and fades end such a change.
+void change_song();
+// Between two frames (host_frame): the test switch --test-music-shuffle.
 void frame();
 
 // --list-music-shuffle SEED: every place that starts a song, with the song drawn for it.
