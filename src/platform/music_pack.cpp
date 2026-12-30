@@ -53,6 +53,7 @@ const Note kNotes[] = {
     {55, "game over"},                       {44, "staff roll"},
     {70, "save and load screens"},           {62, "battle results"},
     {64, "battle results"},                  {31, "escape countdown (chapter 2)"},
+    {25, "dispatch desk"},                   {63, "boss battle results (second part)"},
 };
 
 std::string lower(std::string s) {

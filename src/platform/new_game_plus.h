@@ -75,7 +75,7 @@ bool apply();
 // pl_add (fixups.py hook): the character `id` joins; true when it keeps its set-up status block
 // (a New Game+ cycle and the block holds that character's data). At the first join of a character whose
 // equipment stayed behind it adds the starting equipment to the stock, where pl_add's end
-// takes it from; a carried weapon that was sold meanwhile is replaced by the starting weapon.
+// takes it from. The later randomizer_on_join hook handles a carried weapon sold meanwhile.
 bool keep_on_join(s32 id);
 // The same question without the equipment's work: a character that keeps its block would join.
 bool carries(s32 id);

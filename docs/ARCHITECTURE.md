@@ -28,7 +28,7 @@ src/platform   native platform layer
   dsp_ax.cpp     AX DSP microcode, high-level emulation
   music_pack.cpp music packs: the player's files instead of the game's songs
                  (audio_decoders.c: miniaudio and stb_vorbis from third_party/)
-  music_shuffle.cpp areas and battles play another song (Shuffle music)
+  music_shuffle.cpp areas, battles and menus play another song (Shuffle music)
   sound_pack.cpp the player's files instead of the game's sound effects
   game_state.cpp what the game shows (battle_speed's battle state), read only
   party_options.cpp Spider after chapter 6, fighters in battle (Party options)
@@ -1392,7 +1392,10 @@ whose D-pad jumps to the next item however much text lies between.
 `before_new_frame` takes the stick events out of ImGui's queue; both sticks
 then scroll by 40 lines of text a second when fully tilted (720 pixels at
 100 %), in proportion to the tilt and to the frame's time; their dead zone is
-40 % (`kRestTilt`) or the player's `pad_deadzone`, the larger one. With the
+40 % (`kRestTilt`) or the player's `pad_deadzone`, the larger one. On opening the
+menu and after a click, wheel event or button press, each stick must return to
+its dead zone before it can scroll. A stuck stick cannot move a row out from
+under the mouse or prevent the other stick from scrolling. With the
 backend's 24 % a stick that rested about 30 % off its middle or more crept the page
 up all the time: rows moved away under the D-pad and the mouse, and the focus was
 let go. The log says how every controller's sticks stand when the menu opens and
@@ -1777,9 +1780,10 @@ Music shuffle (`music_shuffle.cpp`, hooks in `game/snd/music_shuffle_manual.cpp`
 only changes which files a song's stream opens: `Stream_Load_Task_Stereo` takes
 the two file names from the drawn song's entry of the BGM table, while the song
 number the game keeps (`0x805AC4FA`), the volume and all starts, stops and
-fades stay the game's own. The drawing maps the 29 songs of the areas (from the
-area table), the normal battles and the boss battles (from the event battle
-table) to other songs of three pools with a fixed random generator
+fades stay the game's own. The drawing maps 31 songs across four pools. The
+areas (from the area table), normal battles and boss battles (from the event
+battle table) come first. The dispatch desk and save screens draw last from
+their own short loops and the five demo loops. All four use a fixed generator
 (`music_shuffle_seed`), so a place that shares a song in the game shares the
 drawn one and "the same song goes on" holds. Every start is a place's, unless
 the caller marks it before `Stream_Start` (scenes, the title, the escape
@@ -2185,10 +2189,9 @@ to the Force Metal Hazard at the start of every battle. The maximum of the
 life energy (+20, with the Force Metals' bonus) is worked out again in both
 cases. Without the library group the bits of the carried weapons and Force
 Metals are set all the same, as the field menu does for whatever is in the
-lists. A joining character whose carried weapon is no longer in the stock
-(sold) gets the original starting weapon (`randomizer::start_weapon`: no shop
-takes that one, and with `randomizer_start_equipment` it is in the stock too),
-or `pl_add` would count one as equipped that the block does not hold.
+lists. A joining character whose carried weapon was sold gets the original
+starting weapon. The `randomizer_on_join` hook checks this before `pl_add`
+takes a weapon from the stock, keeping the equipped count and status block in sync.
 
 The level limit (`ngplus_level_limit`, 99 or 150; `platform/level_limit.cpp`):
 the table `0x803282D8` has 99 steps of 20 bytes for each of the seven
@@ -2351,7 +2354,10 @@ reaches from 26 levels above the step on (66 in cycle 2, 81 in cycle 3, 96 in
 cycle 4), so a party up to level 65 never meets it. It stays below "by party level"
 (20 levels, bosses 25 less where that is not capped), rises by at most one level
 with each level of the party, and the relief for one or two fighters at the limit of
-150 (below) is taken from it as well. Without it a character who came back at 85
+150 (below) is taken from it as well. At the limit of 99 the floor alone has that
+relief, 3/6 or 4/6 of the way from the enemy's own level to it, but nobody is lower
+than without the floor: in cycle 2 one fighter meets it from level 84 on (early
+bosses) and 96 (the weakest enemies), two from 75 and 83. Without it a character who came back at 85
 met chapter 1 at levels 21 (alone) to 40 however long the cycle took.
 
 Special cases: an enemy that another one calls (told by
@@ -2458,28 +2464,24 @@ the life bars the party loses in all (enemy level in brackets).
 | two Preon Soldiers, three fighters at 99 | 0.04 (46) | 0.20 (74) | |
 | two Red Stingers, three at 99 | | 0.43 (74) | 1.38 (94) |
 | Hippopressor, X and Zero at 99, limit 150 | 0.17 (42) | 0.49 (64) | |
-| the same, limit 99 | 0.48 (55) | 1.04 (89) | 1.66 (99) |
+| the same, limit 99 | 0.48 (55) | 0.49 (64) | 1.66 (99) |
 | Spider, X alone at 99, limit 150 | 0.09 (31) | 0.34 (48) | 0.69 (61) |
-| the same, limit 99 | 0.52 (55) | 4.5 (89) | 7.2 (99) |
-| the same at 85 | 0.80 (55) | 3.6 (75) | |
+| the same, limit 99 | 0.52 (55) | 0.52 (55) | 7.2 (99) |
+| the same at 85 | 0.80 (55) | 0.80 (55) | |
 | Shadow (battle 73), Zero as Solo fighter at 99, limit 150 | 1.9 (51) | 2.9 (66) | |
-| the same, limit 99 | 2.4 (59) | 7.2 (89) | 12.7 (99) |
-| the same at 85 | 3.1 (59) | 4.6 (75) | |
+| the same, limit 99 | 2.4 (59) | 2.9 (66) | 12.7 (99) |
+| the same at 85 | 3.1 (59) | 3.1 (59) | |
 | the same, Zero, X and Axl at 99 (as in the story) | 1.1 (59) | 4.7 (89), lost | 7.7 (99), lost |
-| three wild dogs, X alone at 99, limit 99 | 0.43 (40) | 2.1 (74) | 4.5 (94) |
-| two wild dogs, X alone at 99, limit 99 | 0.19 (40) | 0.66 (74) | |
-| the same at 85 | 0.19 (40) | 1.0 (60) | |
-| two Preon Soldiers, X alone at 99, limit 99 | 0.41 (46) | 0.99 (74) | |
-| the same at 85 | 0.49 (46) | lost (60) | |
+| three wild dogs, X alone at 99, limit 99 | 0.43 (40) | 0.38 (40) | 4.5 (94) |
+| two wild dogs, X alone at 99, limit 99 | 0.19 (40) | 0.19 (40) | |
+| two Preon Soldiers, X alone at 99, limit 99 | 0.41 (46) | 0.41 (48) | |
+| the same at 85 | 0.49 (46) | 0.49 (46) | |
 
 (Above 1 for one fighter: he was defeated, worked out from the damage he had dealt
-by then; "lost" is worked out the same way.) At the limit of 99 nobody is relieved,
-so the floor counts in full against one fighter: where the story leaves X alone, as
-against Spider (battle 3), and in everything a chosen Solo fighter meets, random
-battles as well. More levels do not help him there: in cycle 2 Spider takes 1.4 bars
-at 70, 2.1 at 75, 3.6 at 85 and 4.5 at 99, without the floor 1.05 at most; Shadow
-against Zero alone 4.5, 5.1, 4.6 and 7.2, without it 4.4 down to 2.4 (in the original
-4.5 at level 29, and 2.9 for the story's three). Groups of
+by then; "lost" is worked out the same way.) The relief at the limit of 99 is there
+because the floor in full beat one fighter where he had won with ease: at 99 Spider
+(level 89) took 4.5 bars, and two Preon Soldiers (74) 0.99. In the original Shadow
+takes 4.5 bars of Zero alone at level 29, and 2.9 of the story's three. Groups of
 chapter 10 whose Redips Guards call others in are long at every setting: three
 fighters at 99 won five of five without the floor, three of five with it.
 
@@ -2495,8 +2497,9 @@ by a checksum that the values at the limit of 99 are those of the first version
 (`0 faults`). The checksum is taken without the floor of "by cycle"; further
 checks hold every level at both limits against the one without it: the same where
 the floor does not reach, always up to party level 60 and by the party's level;
-elsewhere exactly the floor, not above "by party level", and at most one level more
-for each level of the party.
+elsewhere exactly the floor for three fighters, relieved for fewer, never below the
+level without it, not above "by party level", and at most one level more for each
+level of the party.
 
 ### Randomizer
 
@@ -2727,11 +2730,11 @@ shop, box, drop, steal or recipe (`irreplaceable`: flag 4 of the price, not for
 sale). `pl_add` calls `randomizer::joined` (`battle/btl_start_gear_manual.cpp`,
 fixups hook) after it put the joining character's equipment into the stock and
 before its end takes it from there: each of them that is nowhere in the stock is
-added, once however often the character comes. So the Data library can be
-completed, and the starting weapon nobody can sell, which New Game+ and Spider's
-option (Party) fall back to, is there (`start_weapon` gives its id from the
-originals). `joined` also gives a block whose drawn weapon was sold (a character
-who left and comes back) that weapon, and sets the maximum life energy again,
+added so the Data library can be completed. Switching Spider back on skips this
+step to prevent a free spare with every switch. With any settings, if the
+block's weapon was sold, `joined` equips the original starting weapon instead
+(`start_weapon`), adding one only if the stock lacks it too. With randomized
+starting equipment it also sets the maximum life energy again,
 which `pl_status_set` works out before the Force Metals count. The challenge No
 Force Metals follows in `pl_add` (`challenge_on_join`) and in `start_new_game`:
 the drawn ones go to the stock. New Game+: `ngplus::apply` writes the carried
@@ -2746,8 +2749,8 @@ their tables. `--test-randomizer-codes` checks 200 seeds per value: the masks, t
 limits, the Erosion, the values' 10 percent, that every other table is the one
 without the option as far as it does not depend on the start, that only the seven
 numbers change in memory and come back, and the stock at a join of every
-character (each original thing once, twice joined or not, a sold weapon replaced;
-nothing at all without the option). No story script or help page needs a certain
+character (each original thing once, a sold weapon replaced) and the spare and
+reserved copies on the Sell page. No story script or help page needs a certain
 weapon or sub weapon.
 
 Enemy weaknesses (stream 10, `draw_weaknesses`). The disc's table: of the 115
@@ -2784,9 +2787,9 @@ enemy's own element.
 
 Fairness: a set only ever helps or hinders attacks with an element. Every
 character's starting weapon has none, neither have most of their weapons, and with
-`randomizer_start_equipment` the original starting weapon is in the stock; so an
-enemy that absorbs something can be beaten by anybody, also in Solo battles, as in
-the original game. The stronger enemies of a New Game+ (`ngplus_enemy_setup`)
+`randomizer_start_equipment` the original starting weapon goes into the stock.
+The manual recommends keeping an element-free weapon when selling spares.
+The stronger enemies of a New Game+ (`ngplus_enemy_setup`)
 and the difficulty change other fields of the unit. Who shows the values: the
 analyzer and the battle info read the unit, the enemy lexicon (F1 and the field menu's
 page, `lexicon::entry`) asks `active_weakness`, so what it tells of an enemy known
@@ -2866,7 +2869,7 @@ place's. A New Game+ with stronger enemies then raises these values (`level` giv
 it the level of the unit that calls a helper) and the difficulty applies to the
 result, as in any battle.
 
-The EXP bonus in the results (`get_bonus_exp`) is one rule for every event battle: points for the
+The original EXP bonus in the results (`get_bonus_exp`) uses one rule for every event battle: points for the
 turns (work +1921640: up to 8, 16, 24, 32, 40, 48 and 64 give 100, 50, 40, 30, 20, 10 and 5), 10 each if
 nobody fell (+1940952 is 0), if a fighter hit a weak point (+1940948) and if nobody used a Hyper Mode
 (+1940956 is 0), 5 for an Action Trigger as the last blow and the number of hits of a Final Strike (+1940960).
@@ -2879,6 +2882,14 @@ counts the points as reached when the boss who fights has no weak point and the 
 looked up in the battle's enemy table, so randomized weaknesses count. Nothing is taken away where it is
 the other way round. The turns start again at 0 when Psyche changes into Mad Nautilus (`battle_event_s04_02_hensin`,
 the only place that resets them), at 20 as elsewhere; Epsilon's change does not touch them.
+
+For a boss away from home, `story_boss_bonus_turns` gives one extra turn per eight for each
+missing fighter. At the results the party list still includes any guest and defeated fighters,
+so a defeat cannot extend the limits. The score uses the ceiling of eight times the turn
+count divided by 9 for a pair or 10 for one. The counter itself, its display, the rest of the
+points and the EXP percentages stay unchanged. A party of three and a boss at home keep
+the original limits. The place already sets the boss's strength and base EXP, including
+any adjustments for party level in New Game+.
 
 Two things do not follow the values:
 
@@ -5140,14 +5151,13 @@ memory.
     back. He fights with what he wears, as in the original: Heat Haze and a
     Micro Missile, or the randomizer's starting equipment (v0.6.0 took it off
     him the moment he joined, so he had no sub weapon in his only battle). The
-    story's own `pl_del(1)` behind the battle puts it into the stock, once. A
-    Zero without a single sub weapon and Force Metal, the one of a New Game+
-    from a run in which he was aside, gets those of his starting block
-    (`0x80327C38 + 212`; no Force Metals with the rule against them) for the
-    length of the battle (`lend`, `take_back`), with the life energy a lent
-    Force Metal adds (`get_pl_max_le`; only the randomizer's starting equipment
-    has one): in the status block only, the lists do not change, so nothing
-    comes out of it. Retry puts the copy of the work area back that
+    story's own `pl_del(1)` behind the battle puts it into the stock, once.
+    Empty sub weapon slots in older saves or New Game+ borrow equipment from
+    Zero's starting block (`0x80327C38 + 212`) for this battle. With no sub
+    weapons or Force Metals he also borrows that block's Force Metals when
+    allowed, including their life bonus (`get_pl_max_le`). `lend` records the
+    slots it filled in a bit mask so `take_back` only clears borrowed items.
+    The stock counts never change. Retry puts the copy of the work area back that
     `make_battle_core` makes before the loan, and the loan is made anew.
     `b_make_exp_haibun` runs with the fighter alone
     (`OnlyFighter`), so the EXP is not shared. With the fighter down and Zero
@@ -5165,7 +5175,7 @@ memory.
     | what opens ten of the recipes (`recipe_open`, `b_hit_effect_entry`) | "Recipes with fewer than three fighters" below |
     | the level a recipe asks for (`sw_recipe_cheak`, its colour in `subwin_fmg_menu`, the recipes page) | the fighter's (`party_recipe_level`); Cinnamon, aside, stays at level 1, and 73 of the 77 recipes ask for more |
     | shops: who can use it, the change of the values, trade-in (`shop.cpp`) | the fighter; for another one's weapon no portrait |
-    | the stock on the item, weapon and Force Metal pages and their caption line, a shop's Sell (`subwin_item_menu`, `subwin_weapon_menu`, `subwin_fm_menu`, `sw_disp_caption`, `shop_sell_menu`) | without what he can neither use nor sell (`FighterLists`, below) |
+    | the stock on the item, weapon and Force Metal pages and their caption line, a shop's Sell (`subwin_item_menu`, `subwin_weapon_menu`, `subwin_fm_menu`, `sw_disp_caption`, `shop_sell_menu`) | his weapons (`FighterLists`), also saleable spares in the shop (`SellLists`) |
     | `check_encount` -> `b_get_range`: Force Metals 81 and 82, `subwin_config_menu`: 79 | the fighter's (the others wear none) |
     | `b_pl_recover_bed` (rest, chapter end) | the fighter |
     | scripts 1 to 5, `s_result`, `battle_in_fin`: `pl_add`, `pl_del` | the whole party (`WholeParty`) |
@@ -5180,18 +5190,19 @@ memory.
     wear with it, and no shop takes a character's starting weapon: flag 4 of
     its record (+16; 25, 50, 77, 100, 125, 150 and 175, also 51, 74 and 199,
     the sub weapons 34, 49 and 50 and the Force Metals 34, 37, 72 and 74)
-    makes `b_get_wep_nedan` and its two sisters return -1. Most of them have
-    the price 0, and there is a reason for the rule: they are what a character
-    is sure to have, so a returning one falls back on it (`pl_add`'s end,
-    `spider_joins`, the randomizer's joins). So nothing about the rule is
-    changed, in no kind of game; in the run of a chosen fighter those things
-    are only left out of the pages. `his_lists_begin` hides an entry of the
-    three lists that he cannot equip if none of it is in stock (somebody aside
-    wears it) or no shop takes it. So Heat Haze (34), Massimo Plus (34), Fat
+    makes `b_get_wep_nedan` and its two sisters return -1. In every game
+    `SellLists` clears the flag and sets the price to 4 (Sell pays 1 zenny)
+    only for spare starting weapons and Z Saber+ that have this flag. For an
+    absent member one first weapon stays reserved, counted as worn while the
+    shop handles quantities. The scope ends with `shop_sell_menu`, restoring
+    the reservation, prices and flags before buying or trading in. In Solo
+    battles `his_lists_begin` hides other characters' weapons in the field
+    menu. Sell still lists saleable spares. Both hide what others wear and
+    what only they can equip and no shop takes. So Heat Haze (34), Massimo Plus (34), Fat
     Slicer (37), Bluff (72) and X Heart (74) are not listed for anybody but their
     owner, although Zero, Massimo, Marino and Spider put theirs into the stock
     and Heat Haze and X Heart can be found; the manual says so. For the length
-    of a page's call (`FighterLists`, a hook at the start of the five functions;
+    of a page's call (`FighterLists` or `SellLists` at the start of the five functions,
     a call inside another one does nothing) the lists hold the other entries without gaps,
     so the pages' own indices, sorting, moving, equipping and selling work on
     what is seen; `his_lists_end` puts the result back between the hidden
@@ -5470,10 +5481,9 @@ memory.
   stock, except that it does not check the weapon, so a weapon that is gone is
   replaced by the original starting one first, and life and weapon
   energy go back to what he left with (else off and on would be a free
-  rest). The starting weapon 77 has the "not for sale" flag
-  (`b_get_wep_nedan` -1: the shops neither buy it nor take it in part
-  exchange), so it is in the stock when another one was sold and no weapon
-  is made; `item_add` is there for a save that lacks it altogether. Off and
+  rest). The shop reserves one copy of weapon 77 while Spider is away.
+  If both it and the weapon Spider wore are gone, `randomizer::joined`
+  supplies one copy of 77 for him to wear. Off and
   present: `pl_del(2)`, but only when the player switched the row from Stays
   to Leaves in this game (`spider_switched`, forgotten when the game is
   left). Off alone does nothing, so a save with him (made at Stays, or with

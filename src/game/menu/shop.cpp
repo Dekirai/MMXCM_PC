@@ -873,7 +873,7 @@ s32 disp_basic_win(u8* a1, s32 a2, s32 a3, s32 a4) {
 
 // 800CEB38 shop_sell_menu__FP9SHOP_WORK
 s32 shop_sell_menu(u8* a1) {
-    const FighterLists fighterLists;  // port: Solo battles, the fighter alone
+    const SellLists sellLists;  // port: spare starting weapons and the Solo fighter's stock
     alignas(8) u8 frame_[288] = {};  // original stack layout
     s64& v79 = *reinterpret_cast<s64*>(frame_ + 104);
     f64& v80 = *reinterpret_cast<f64*>(frame_ + 112);

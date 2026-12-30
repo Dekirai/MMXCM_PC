@@ -94,8 +94,8 @@
 //   Force Metals as the character has slots. The Erosion together never exceeds what the character bears at the
 //   level of the join (+200 and the levels' rows at 0x803282D8): no Hazard.
 //   The original starting weapons, Massimo Plus, Fat Slicer and Bluff are in no shop, box, drop or recipe:
-//   they come into the stock at the join (joined), so nothing is missing from the game, and the starting
-//   weapon nobody can sell is there to fall back to (start_weapon). The other options' "starting equipment
+//   they come into the stock at the join (joined), so nothing is missing from the game. A returning character
+//   falls back to the original weapon (start_weapon) if necessary. The other options' "starting equipment
 //   changes by at most 10 percent" goes for the new equipment and what comes into the stock with it.
 // - weaknesses: three s32 at +108 of an enemy's data (b_enc.arc, as the drops): what it takes from fire, water
 //   and thunder, 0..7 for 200, 150, 100, 75, 50, 25, 0 and -100 percent. b_enemy_add copies them into the
@@ -138,6 +138,7 @@
 #include "platform/menu_scroll.h"
 #include "platform/menu_ui.h"
 #include "platform/overlay.h"
+#include "platform/party_options.h"
 #include "platform/run_code.h"
 #include "platform/settings.h"
 #include "platform/solo_finds.h"
@@ -2536,7 +2537,7 @@ void test_encounters() {
 // start with; without the option the originals; in memory the blocks hold it, nothing else changes, and the
 // originals come back byte for byte. And what comes into the stock at a join (joined), on an empty one: every
 // original thing that is nowhere else, once however often the character comes, and a sold weapon gives way to
-// the original one; without the option nothing.
+// the original one in every game. Also check the stock, price and flags after selling spare starting weapons.
 void test_start_equipment() {
     int checks = 0, failed = 0;
     std::string firstFail;
@@ -2687,14 +2688,13 @@ void test_start_equipment() {
             std::memset(&G<u8>(kStatus), 0, kStatusBytes);
             const u32 b = kStatusBlocks + kBlockSize * static_cast<u32>(owner_of(c));
             mem<s16>(b + kGearWeapon) = g_tables.gear[static_cast<size_t>(c)].weapon;  // (not in the stock: sold)
-            const std::vector<u8> untouched(&G<u8>(kStatus), &G<u8>(kStatus) + kStatusBytes);
             std::string why;
             for (int times = 0; times < 2; ++times) joined(c == 7 ? 17 : c);
+            const s32 starter = start_weapon(owner_of(c));
             for (const s32 item : replaced(g_gear[static_cast<size_t>(c)]))
-                if (held(item) != (option == kStartOff ? 0 : 1)) why = "an original thing not in the stock once";
+                if (held(item) != (option != kStartOff || item == (0x10000 | starter) ? 1 : 0)) why = "an original thing not in the stock once";
             if (replaced(g_gear[static_cast<size_t>(c)]).empty()) why = "nothing to put into the stock";
-            if (option == kStartOff && std::memcmp(untouched.data(), &G<u8>(kStatus), kStatusBytes) != 0) why = "something changed without the option";
-            if (option != kStartOff && mem<s16>(b + kGearWeapon) != start_weapon(owner_of(c))) why = "a sold weapon stays";
+            if (mem<s16>(b + kGearWeapon) != starter || held(0x10000 | starter) != 1) why = "missing or doubled fallback weapon";
             ++checks;
             if (!why.empty()) {
                 ++failed;
@@ -2702,11 +2702,46 @@ void test_start_equipment() {
             }
         }
     deactivate();
+    // Sell takes only the spare copies. Test the same stock counts used by the shop's confirmation and
+    // payment, including a sale of the maximum quantity and leaving the page without selling anything.
+    constexpr u32 party = 0x804A3294u;
+    for (int c = 0; c < kGears; ++c) {
+        const s16 id = g_gear[static_cast<size_t>(c)].weapon;
+        const u32 record = kWeaponTable + kWeaponSize * static_cast<u32>(id);
+        const s32 price = mem<s32>(record + 12);
+        const u16 flags = mem<u16>(record + 16);
+        for (const bool away : {false, true}) {
+            std::memset(&G<u8>(kStatus), 0, kStatusBytes);
+            mem<u8>(party) = away ? 0 : 1;
+            mem<u8>(party + 1) = static_cast<u8>(owner_of(c));
+            mem<u16>(kWeaponStock) = static_cast<u16>(id);
+            mem<u8>(kWeaponStock + 2) = 2;
+            mem<u8>(kWeaponStock + 3) = away ? 0 : 1;
+            const int reserve = away && c != 7 ? 1 : 0;
+            bool ok = b_get_wep_nedan(id) == -1;
+            for (const bool confirm : {false, true}) {
+                {
+                    const SellLists sale;
+                    if (b_get_wep_nedan(id) != 4 || mem<u8>(kWeaponStock + 2) != 2 - reserve) ok = false;
+                    if (confirm) mem<u8>(kWeaponStock + 2) = 0;
+                }
+                if (mem<s32>(record + 12) != price || mem<u16>(record + 16) != flags ||
+                    mem<u8>(kWeaponStock + 2) != (confirm ? reserve : 2) || mem<u8>(kWeaponStock + 3) != (away ? 0 : 1)) ok = false;
+            }
+            const SellLists after;
+            if (b_get_wep_nedan(id) != -1) ok = false;
+            ++checks;
+            if (!ok) {
+                ++failed;
+                if (firstFail.empty()) firstFail = "selling starting weapon " + std::to_string(id);
+            }
+        }
+    }
     std::memcpy(&G<u8>(kStatus), status.data(), kStatusBytes);
     std::string bears;
     for (const int b : g_bears) bears += (bears.empty() ? "" : " ") + std::to_string(b);
     if (failed) log_warn("randomizer: test: starting equipment: %d of %d failed, first: %s", failed, checks, firstFail.c_str());
-    else log_info("randomizer: test: starting equipment: %d of %d checks passed (200 seeds x similar, any, and the stock at 24 joins; "
+    else log_info("randomizer: test: starting equipment: %d of %d checks passed (200 seeds x similar, any, stock at 24 joins and 16 sales; "
                   "different weapons/sub weapons/Force Metals per block: %s; Erosion borne at the join: %s)", checks, checks, kinds.c_str(), bears.c_str());
 }
 
@@ -2914,6 +2949,59 @@ void test_bosses(int rule) {
     if (rule == kBossesSimilar) log_info("randomizer: test: story bosses: %s: %llu orders in all", what, static_cast<unsigned long long>(story_bosses::orders()));
 }
 
+// The actual result calculation. Shuffled seed 12345 puts Dr. Psyche / Mad Nautilus in Wild Jango's
+// chapter 2 battle. Use the disc's weaknesses and make sure the displayed turn count stays intact.
+void test_boss_bonus() {
+    std::vector<u8> disc;
+    constexpr u32 entries = 67;  // through the last of the story bosses
+    if (!read_enc_chunk(0x14, disc) || disc.size() < 8 || be32(disc.data()) < entries ||
+        static_cast<u64>(be32(&disc[4])) + entries * kEnemySize > disc.size())
+        return log_warn("randomizer: test: boss EXP bonus: no enemy table");
+    BeFrame enemies(entries * kEnemySize);
+    std::memcpy(enemies.base, &disc[be32(&disc[4])], entries * kEnemySize);
+    std::vector<u8> work(1940960 + 4);
+    constexpr u32 kWork = 0x805ABDF8u, kParty = 0x804A3294u;
+    u8* const datWas = g_enemyDat;
+    const s32 countWas = g_enemyDatCount;
+    const u32 workWas = G<u32>(kWork);
+    const u8 partyWas = mem<u8>(kParty);
+    g_enemyDat = enemies.base;
+    g_enemyDatCount = entries;
+    G<u32>(kWork) = reinterpret_cast<u32>(work.data());
+    int failed = 0;
+    const auto check = [&](u32 battle, u8 fighters, u32 turns, u32 points, u32 bonus) {
+        mem<u8>(kParty) = fighters;
+        at<u32>(work.data(), 614544) = 0x10000000u | battle;
+        at<u32>(work.data(), 1921640) = turns;
+        alignas(u32) u8 result[24]{};
+        get_bonus_exp(result);
+        if (at<u32>(result, 16) != points || at<u32>(result, 20) != bonus || at<u32>(work.data(), 1921640) != turns)
+            ++failed;
+    };
+    check(20, 1, 20, 60, 30);  // the original boss at home
+    Options o{12345u, false, false, false, 0, false, 0};
+    o.bosses = kBossesShuffled;
+    activate(o);
+    check(10, 3, 20, 70, 50);  // 10 points for the weak point that is no longer there
+    check(10, 2, 18, 80, 50);
+    check(10, 2, 19, 70, 50);
+    check(10, 1, 20, 80, 50);
+    check(21, 1, 21, 70, 50);  // also the second form's record
+    check(10, 1, 10, 130, 100);
+    check(10, 1, 11, 80, 50);
+    check(10, 1, 80, 35, 20);
+    check(10, 1, 81, 30, 20);
+    check(103, 1, 20, 60, 30);  // an event outside the shuffle
+    deactivate();
+    check(10, 1, 20, 60, 30);
+    mem<u8>(kParty) = partyWas;
+    G<u32>(kWork) = workWas;
+    g_enemyDatCount = countWas;
+    g_enemyDat = datWas;
+    if (failed) log_warn("randomizer: test: boss EXP bonus: %d checks failed", failed);
+    else log_info("randomizer: test: boss EXP bonus: turns and points passed for one, two and three fighters");
+}
+
 // --test-randomizer-codes, part 9: a Solo battles run that finds only the fighter's weapons (solo_finds.h), each of the
 // seven fighters in the original game and in 200 randomized ones, with the enemy table a battle loads.
 void test_finds() {
@@ -2982,6 +3070,7 @@ void init() {
         run_code::test_codes();
         test_bosses(kBossesShuffled);
         test_bosses(kBossesSimilar);
+        test_boss_bonus();
         test_finds();
         test_tanks();
         crash_watch_frames(true);
@@ -3218,15 +3307,21 @@ void originals_to_stock(s32 who) {
 
 void joined(s32 who) {
     const int id = who & 15;
-    if (!g_active || g_options.startEquipment <= kStartOff || id >= 7) return;
-    originals_to_stock(who);
-    // a weapon sold while the character was away: the starting weapon nobody can sell
+    if (id >= 7) return;
+    const bool shuffled = g_active && g_options.startEquipment > kStartOff;
+    // Toggling "Spider stays" must not give him another spare to sell.
+    if (shuffled && !party_options::keep_on_join(id)) originals_to_stock(who);
+    // pl_add takes a weapon from the stock even if the status block's weapon has been sold. Keep the two
+    // in step on every return (story, Spider or New Game+). Even the spare starter may have been sold
+    // before the character left. Supply one only when needed and let pl_add equip it immediately.
     const u32 b = kStatusBlocks + kBlockSize * static_cast<u32>(id);
     if (const s16 weapon = mem<s16>(b + kGearWeapon); !owned(kWeaponStock, kWeaponStockCount, weapon, true)) {
-        mem<s16>(b + kGearWeapon) = static_cast<s16>(start_weapon(id));
-        log_info("randomizer: character %d's weapon %d is gone: the original starting weapon %d", id, weapon,
-                 static_cast<int>(start_weapon(id)));
+        const s32 starter = start_weapon(id);
+        if (!owned(kWeaponStock, kWeaponStockCount, starter, true)) item_add(0x10000 | starter);
+        mem<s16>(b + kGearWeapon) = static_cast<s16>(starter);
+        log_info("party: character %d's weapon %d is gone: the original starting weapon %d", id, weapon, starter);
     }
+    if (!shuffled) return;
     // the life energy the Force Metals add (pl_add only counts it at a level up; nobody originally starts with one)
     mem<s32>(b + 20) = get_pl_max_le(id, mem<s16>(b + kGearMetals), mem<s16>(b + kGearMetals + 2), mem<s16>(b + kGearMetals + 4),
                                      mem<s16>(b + kGearMetals + 6));

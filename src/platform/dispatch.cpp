@@ -373,11 +373,12 @@ void draw_tab() {
             }
             ImGui::EndTable();
         }
-        if (any)
-            ImGui::TextDisabled("The times count the game's own clock: they stop while the game is paused, in this "
-                                "menu and in photo mode, and run faster with fast-forward or a battle speed above "
-                                "1x. When a time is over, the units come back the next time you open the dispatch "
-                                "menu at the Hunter Base.");
+        if (any) {
+            ImGui::TextDisabled("Timers stop on pause, in this menu and in photo mode. Fast-forward and faster "
+                                "battles speed them up. When time runs out, open the dispatch menu at the Hunter Base "
+                                "to bring your units back.");
+            ImGui::TextDisabled("Units can bring back Sky Room films. Look for stars next to \"Disk\" in the dispatch menu.");
+        }
     }
     ImGui::PopTextWrapPos();
     if (unlocked) {

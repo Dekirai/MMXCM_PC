@@ -490,7 +490,7 @@ const Entry kEntries[] = {
      },
      [](const HostConfig& c) { return c.soundFolder; }},
     {{"music_shuffle", "0",
-      "Shuffle music: the areas, the normal battles and the boss battles play another song of the game. Cut scenes, "
+      "Shuffle music: areas, battles and the save and dispatch menus play another song of the game. Cut scenes, "
       "the title screen, results and the Sky Room's music list keep theirs.",
       Apply::Live, true},
      BOOL_KEY(musicShuffle)},
@@ -1031,8 +1031,8 @@ const Entry kEntries[] = {
       "New Game+: how strong the enemies are: off (the original ones), cycle (every New Game+ makes them "
       "stronger: from level 40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on, with ngplus_level_limit=150 "
       "115, 130 and 150 in cycles 7 to 9; raised at least to 25 levels below the party that fights, bosses to 10 "
-      "below it) or level (they keep up with the level of that party). With the limit at 150 one or two fighters "
-      "meet them raised less. "
+      "below it) or level (they keep up with the level of that party). One or two fighters face a smaller "
+      "increase at limit 150. At 99 this applies only to the party-based minimum in cycle. "
       "Stronger enemies give more EXP and zenny. Only a running New Game+ "
       "game has it, from the next battle on; a first game, a cleared one and the boss rush keep the original "
       "enemies. Asked for in the window that opens before a New Game+ starts, and on the field menu's Extras page "

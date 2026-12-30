@@ -117,6 +117,20 @@ struct FighterLists {  // while it lives the weapon, sub weapon and Force Metal 
 private:
     bool open_;
 };
+struct SellLists {  // shop_sell_menu sees spare starting weapons at their selling price
+    SellLists();
+    ~SellLists();
+    SellLists(const SellLists&) = delete;
+    SellLists& operator=(const SellLists&) = delete;
+
+private:
+    struct Offer {
+        u32 record, reserved;
+        s32 price;
+        u16 flags;
+    } offers_[8]{};  // the seven starting weapons and Zero's return
+    bool open_;
+};
 void party_save_image(u8* master);           // the copy of the master work area that is saved
 s32 party_card_level(s32 level);             // the level on the save screen: `level` is Mega Man X's
 bool party_card_name(s16 x, s16 y, u32 members);  // ... and the name, if it is not his (`members`: count, ids)
@@ -134,6 +148,7 @@ s32 story_boss_sub_amount(s32 attacker, s32 target, u32 effect, s32 amount);
 bool story_boss_early_form(s32 enemy);
 // ... and into get_bonus_exp (btl_boss_out.cpp): true: a moved boss has no weak point to hit, the place's own one has
 bool story_boss_weak_point();
+s32 story_boss_bonus_turns(s32 turns);  // the turns for scoring only, when fewer than three face a moved boss
 
 // btl_axl_forms_manual.cpp: a Solo battles run whose Axl learns his forms boss by boss (platform/axl_forms.h);
 // fixups.py inserts the calls into the translated functions

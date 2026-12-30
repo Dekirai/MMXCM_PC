@@ -15,16 +15,16 @@
 //   them as the field menu opens): in such a run only the fighter's. The count itself stays as it is, since the
 //   rule can be switched off while the menu is open.
 // - The pages that list the stock (subwin_item_menu, subwin_weapon_menu, subwin_fm_menu, the caption line below them
-//   and shop_sell_menu; everything they call works on the same rows) leave out what the others wear and what only
-//   they can equip and no shop takes. cockpit, which notes in the Data library what is there, sees the whole lists.
-//
-// In every other game each of them returns what the original does.
+//   and shop_sell_menu; everything they call works on the same rows) leave out what the others wear. Only Sell
+//   shows their spare weapons. In every game it also takes spare starting weapons. cockpit, which notes in the
+//   Data library what is there, sees the whole lists.
 #include "game/battle/battle.h"
 
 #include "game/mdlware.h"
 #include "game/memory.h"
 #include "platform/challenge.h"
 #include "platform/party_options.h"
+#include "platform/randomizer.h"
 
 WholeParty::WholeParty() : open_(party_options::whole_begin()) {}
 WholeParty::~WholeParty() {
@@ -39,6 +39,46 @@ OnlyFighter::~OnlyFighter() {
 FighterLists::FighterLists() : open_(party_options::his_lists_begin()) {}
 FighterLists::~FighterLists() {
     if (open_) party_options::his_lists_end();
+}
+
+// The list, caption, confirmation and payment all ask b_get_wep_nedan. Give the shop one price for the
+// duration of Sell, never for buying or trading in. Only the original starting weapons flagged "not for sale"
+// qualify (a Solo Zero run already has a shop price for Z Saber+). Leave equipped copies alone. While an
+// owner is away, count one copy of their first weapon as equipped so even Sell All leaves it for their return.
+SellLists::SellLists() {
+    constexpr u32 weapons = 0x80345508u, stock = 0x804A34B8u;
+    for (int i = 0; i < 8; ++i) {
+        const s32 id = i == 7 ? 51 : randomizer::start_weapon(i);
+        if (id <= 0 || b_get_wep_nedan(id) != -1) continue;
+        for (u32 row = stock; row < stock + 120 * 4; row += 4) {
+            if (mem<u16>(row) != id || !mem<u8>(row + 2)) continue;
+            const bool reserve = i < 7 && !party_options::belongs(i);
+            if (reserve && mem<u8>(row + 2) == 1) break;
+            const u32 record = weapons + 44u * static_cast<u32>(id);
+            offers_[i] = {record, reserve ? row : 0, mem<s32>(record + 12), mem<u16>(record + 16)};
+            if (reserve) {
+                --mem<u8>(row + 2);
+                ++mem<u8>(row + 3);
+            }
+            mem<s32>(record + 12) = 4;  // Sell pays a quarter: 1 zenny
+            mem<u16>(record + 16) = static_cast<u16>(offers_[i].flags & ~4);
+            break;
+        }
+    }
+    open_ = party_options::his_lists_begin(true);
+}
+
+SellLists::~SellLists() {
+    if (open_) party_options::his_lists_end();  // first restore the row positions
+    for (const Offer& o : offers_) {
+        if (!o.record) continue;
+        mem<s32>(o.record + 12) = o.price;
+        mem<u16>(o.record + 16) = o.flags;
+        if (o.reserved) {
+            ++mem<u8>(o.reserved + 2);
+            --mem<u8>(o.reserved + 3);
+        }
+    }
 }
 
 void party_save_image(u8* master) { party_options::whole_image(master); }

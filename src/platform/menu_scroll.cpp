@@ -50,6 +50,7 @@ float g_glideRest = 0.0f;
 double g_paceUntil = 0.0;   // (ImGui's time) a held D-pad moves on after this
 bool g_scrolled = false;    // the controller scrolled since the last look at the focus
 bool g_stickNoted = false;  // log_sticks: a stick scrolled since the menu opened
+bool g_waitForCentre[2] = {};  // left and right stick independently
 
 struct TextBox {
     ImGuiID id = 0;           // the text box these lines are about
@@ -200,21 +201,30 @@ float past_deadzone(float value) {
 // never sees a tilted stick, so the backend queues it again every frame.
 float take_sticks() {
     ImGuiContext& g = *ImGui::GetCurrentContext();
-    float up = 0.0f, down = 0.0f;
+    float tilt[2] = {};
     int kept = 0;
     for (const ImGuiInputEvent& e : g.InputEventsQueue) {
         if (e.Type == ImGuiInputEventType_Key && e.Key.Key >= ImGuiKey_GamepadLStickLeft &&
             e.Key.Key <= ImGuiKey_GamepadRStickDown) {
+            const int stick = e.Key.Key >= ImGuiKey_GamepadRStickLeft ? 1 : 0;
             if (e.Key.Key == ImGuiKey_GamepadLStickUp || e.Key.Key == ImGuiKey_GamepadRStickUp)
-                up = std::max(up, e.Key.AnalogValue);
+                tilt[stick] -= past_deadzone(e.Key.AnalogValue);
             if (e.Key.Key == ImGuiKey_GamepadLStickDown || e.Key.Key == ImGuiKey_GamepadRStickDown)
-                down = std::max(down, e.Key.AnalogValue);
+                tilt[stick] += past_deadzone(e.Key.AnalogValue);
             continue;
         }
+        // A held stick must not undo the wheel or move a row during a click or a D-pad press.
+        if (e.Type == ImGuiInputEventType_MouseWheel || (e.Type == ImGuiInputEventType_MouseButton && e.MouseButton.Down) ||
+            (e.Type == ImGuiInputEventType_Key && e.Key.Down))
+            g_waitForCentre[0] = g_waitForCentre[1] = true;
         g.InputEventsQueue[kept++] = e;
     }
     g.InputEventsQueue.resize(kept);
-    return past_deadzone(down) - past_deadzone(up);
+    for (int i = 0; i < 2; ++i) {
+        if (tilt[i] == 0.0f) g_waitForCentre[i] = false;
+        if (g_waitForCentre[i]) tilt[i] = 0.0f;
+    }
+    return std::max({0.0f, tilt[0], tilt[1]}) + std::min({0.0f, tilt[0], tilt[1]});
 }
 
 // The item ImGui would focus for the last frame's D-pad press (as NavMoveRequestApplyResult picks it).
@@ -347,6 +357,7 @@ int section_at(float y) {
 void opened() {
     g_box.reading = false;
     g_glide = 0.0f;
+    g_waitForCentre[0] = g_waitForCentre[1] = true;
     g_stickNoted = false;
     log_sticks("opened");
 }

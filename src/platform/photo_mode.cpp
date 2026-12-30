@@ -70,6 +70,7 @@ void reset_view() {
     static const f32 kIdentity[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
     std::memcpy(g_rot, kIdentity, sizeof(g_rot));
     g_pos[0] = g_pos[1] = g_pos[2] = 0.0f;
+    g_fastFor = 0.0f;
     g_zoom = 1.0f;
 }
 

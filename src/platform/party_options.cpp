@@ -73,28 +73,9 @@ bool in_party(s32 id) {
     return false;
 }
 
-int weapons_in_stock(s32 id) {
-    for (int i = 0; i < kWeaponSlots; ++i) {
-        const u32 e = kWeaponList + 4u * static_cast<u32>(i);
-        if (mem<u8>(e + 2) + mem<u8>(e + 3) && mem<u16>(e) == id) return mem<u8>(e + 2);
-    }
-    return 0;
-}
-
 void spider_joins() {
     const u32 st = kStatusBlocks + kStatusSize * static_cast<u32>(kSpider);
-    // pl_add's end takes the weapon of the status block out of the stock without a look at how many
-    // there are; sub weapons and Force Metals that are gone it leaves out by itself. A weapon sold
-    // meanwhile is replaced by his starting weapon: no shop takes that one (b_get_wep_nedan: -1), so
-    // it is in the stock (the randomizer's starting equipment leaves it there too, and only replaces what he
-    // wears); it is only made for a save that lacks it altogether
-    const s32 weapon = mem<s16>(st + 184);
-    if (weapons_in_stock(weapon) <= 0) {
-        const s32 start = randomizer::start_weapon(kSpider);
-        if (weapons_in_stock(start) <= 0) item_add(start | 0x10000);
-        mem<s16>(st + 184) = static_cast<s16>(start);
-        log_info("party: Spider's weapon %d is gone: he takes his starting weapon %d", weapon, start);
-    }
+    // pl_add's randomizer_on_join also replaces a weapon sold while he was away.
     // pl_add fills up his energy: he comes as he left, so that leaving and joining is no way to rest
     const s32 life = mem<s32>(st + 12);
     const s16 energy = mem<s16>(st + 208);
@@ -224,43 +205,56 @@ int step_aside(s32 fighter) {
     return items;
 }
 
-// A guest without a single sub weapon and Force Metal gets those he starts the story with, for the battle only. In
-// chapter 1 he has them; in the New Game+ of such a run he brings what he wore as he went aside: nothing.
+// The guest can have empty slots in an older save or a New Game+. Lend the missing sub weapons just for
+// the battle. Only a guest with nothing equipped gets the starting Force Metals as well.
 struct Loan {
-    bool on = false;
+    u32 slots = 0;
     s32 maximum = 0;  // of his life energy, without the loan
 };
 Loan g_loan;
 
 void lend(s32 id) {
     const u32 st = block(id), start = kStartBlocks + kStatusSize * static_cast<u32>(id);
-    g_loan.on = false;
+    g_loan.slots = 0;
+    if (mem<s16>(st + 186) >= 0 && mem<s16>(st + 188) >= 0) return;
+    bool bare = true;
     for (u32 k = 0; k < 7; ++k)  // (+190 is no slot)
-        if (k != 2 && mem<s16>(st + 186 + 2 * k) >= 0) return;
+        if (k != 2 && mem<s16>(st + 186 + 2 * k) >= 0) bare = false;
     g_loan.maximum = mem<s32>(st + 20);
     const bool full = mem<s32>(st + 12) >= g_loan.maximum;
     int items = 0;
-    for (u32 k = 0; k < 7; ++k)
-        if (const s16 item = mem<s16>(start + 186 + 2 * k); k != 2 && item >= 0 && (k < 2 || !challenge::blocks(challenge::kNoForceMetals))) {
-            mem<s16>(st + 186 + 2 * k) = item;
-            ++items;
+    for (u32 k = 0; k < 7; ++k) {
+        if (k == 2 || (k > 2 && (!bare || challenge::blocks(challenge::kNoForceMetals)))) continue;
+        const u32 offset = 186 + 2 * k;
+        if (mem<s16>(st + offset) >= 0) continue;
+        s16 item = mem<s16>(start + offset);
+        // A carried sub weapon can be in the other slot. Lend its counterpart instead of a second copy.
+        if (k < 2 && item >= 0) {
+            const u32 other = k == 0 ? 188 : 186;
+            if (item == mem<s16>(st + other)) item = mem<s16>(start + other);
         }
+        if (item < 0) continue;
+        mem<s16>(st + offset) = item;
+        g_loan.slots |= 1u << k;
+        ++items;
+    }
     if (!items) return;
     // (with the life energy a lent Force Metal adds: the randomizer's starting equipment can have one)
-    mem<s32>(st + 20) = get_pl_max_le(id, mem<s16>(st + 192), mem<s16>(st + 194), mem<s16>(st + 196), mem<s16>(st + 198));
-    if (full) mem<s32>(st + 12) = mem<s32>(st + 20);
-    g_loan.on = true;
-    log_info("party: the guest %s has no sub weapon and no Force Metal: %d of what he starts with are lent to him (sub weapons %d, %d; "
+    if (g_loan.slots >> 3) {
+        mem<s32>(st + 20) = get_pl_max_le(id, mem<s16>(st + 192), mem<s16>(st + 194), mem<s16>(st + 196), mem<s16>(st + 198));
+        if (full) mem<s32>(st + 12) = mem<s32>(st + 20);
+    }
+    log_info("party: the guest %s borrows %d starting items (sub weapons %d, %d; "
              "life energy %d/%d)", kNames[id], items, static_cast<int>(mem<s16>(st + 186)), static_cast<int>(mem<s16>(st + 188)),
              static_cast<s32>(mem<s32>(st + 12)), static_cast<s32>(mem<s32>(st + 20)));
 }
 
 void take_back(s32 id) {
-    if (!g_loan.on) return;
-    g_loan.on = false;
+    if (!g_loan.slots) return;
     const u32 st = block(id);
     for (u32 k = 0; k < 7; ++k)
-        if (k != 2) mem<s16>(st + 186 + 2 * k) = -1;
+        if (g_loan.slots & (1u << k)) mem<s16>(st + 186 + 2 * k) = -1;
+    g_loan.slots = 0;
     mem<s32>(st + 20) = g_loan.maximum;
     mem<s32>(st + 12) = std::min<s32>(mem<s32>(st + 12), g_loan.maximum);
 }
@@ -295,11 +289,11 @@ StockEntry g_stock[kStockKinds][kWeaponSlots];  // the lists as they are, while 
 bool g_left_out[kStockKinds][kWeaponSlots];     // ... and which of their entries are not in it
 bool g_his_lists = false;
 
-// Of no use to the fighter and nothing to clear away either: what the others aside wear, and what no shop takes.
-bool left_out(const StockList& l, const StockEntry& e) {
+// The field menu only needs the fighter's weapons. Sell also needs the spares from the others.
+bool left_out(const StockList& l, const StockEntry& e, bool selling) {
     if (!e.used()) return false;
     const s32 item = e.id[0] << 8 | e.id[1];
-    return !l.usable(item, g_alone) && (!e.stock || l.price(item) < 0);
+    return !l.usable(item, g_alone) && ((!selling && l.list == kWeaponList) || !e.stock || l.price(item) < 0);
 }
 
 // The list follows the rule: alone in a game with a chosen fighter, whole in every other one and once the rule
@@ -464,7 +458,7 @@ void whole_image(u8* master) {
 void loaded() {
     g_alone = -1;
     g_joined = 0;
-    g_loan.on = false;
+    g_loan.slots = 0;
 }
 
 s32 alone() { return alone_now() ? g_alone : -1; }
@@ -552,13 +546,13 @@ void only_fighter_end() {
         if (id != g_alone) mem<s32>(kExpShares + 4u * static_cast<u32>(id)) = 0;
 }
 
-bool his_lists_begin() {
+bool his_lists_begin(bool selling) {
     if (g_his_lists || !alone_now()) return false;
     for (std::size_t n = 0; n < kStockKinds; ++n) {
         const StockList& l = kStockLists[n];
         for (int i = 0; i < l.slots; ++i) {
             g_stock[n][i] = l.entries()[i];
-            g_left_out[n][i] = left_out(l, g_stock[n][i]);
+            g_left_out[n][i] = left_out(l, g_stock[n][i], selling);
             g_his_lists |= g_left_out[n][i];
         }
     }

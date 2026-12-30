@@ -40,7 +40,7 @@ after loading, the Challenges window after New Game) can be switched off: see
 - [Quick save, autosave and save slots](#quick-save-autosave-and-save-slots)
 - [Achievements and statistics](#achievements-and-statistics)
 - [Enemy lexicon](#enemy-lexicon)
-- [Dispatch timers](#dispatch-timers)
+- [Dispatch timers](#dispatch-timers) and [Sky Room films](#sky-room-films)
 - [The EXP bonus of boss battles](#the-exp-bonus-of-boss-battles)
 - [Boss rush](#boss-rush)
 - [New Game+](#new-game)
@@ -204,7 +204,9 @@ F1, Esc, Back or B closes it. Rest the mouse on a row to read what it does.
 
 With a controller: LB / RB change the tab, the D-pad moves through the rows and
 scrolls where there is only text, and both sticks scroll, faster the further you
-tilt them. A long list (the enemy lexicon, the randomizer's spoiler log) scrolls
+tilt them. If a stick is already tilted when you open the menu or use another
+control, let it return to the centre before scrolling. A long list (the enemy
+lexicon, the randomizer's spoiler log) scrolls
 once the D-pad has reached it; B leaves it again. In the lexicon A goes into the
 list. The line at the bottom names the buttons of your controller.
 
@@ -329,10 +331,11 @@ background and during fast-forward. For your own files see
 
 ### Music shuffle
 
-F1, Audio, Shuffle music (off by default): the areas, the normal battles and the
-boss battles play another song of the game than their own. Areas get the songs of
-other areas or one of two songs from cut scenes, normal battles and bosses those
-of other battles or a character's theme. No song is used twice.
+Switch on Shuffle music under F1, Audio to change the music in areas, normal
+battles and boss battles. Areas get the songs of other areas or one of two songs
+from cut scenes. Battles get other battle songs or a character's theme. The save
+and load screens and the dispatch desk draw from a separate group of short
+loops. No song is drawn twice.
 
 - A place keeps its song, also after a restart of the game, until you press
   Shuffle again. Then every place gets another song.
@@ -340,8 +343,8 @@ of other battles or a character's theme. No song is used twice.
   the new one too, and a boss brings his song along, also in the boss rush and
   where the randomizer has moved him.
 - Cut scenes, the title screen, the chapter titles, results, the escape in
-  chapter 2, saving, game over, the staff roll and the Sky Room's music list keep
-  the original music. So does the menu of the dispatches.
+  chapter 2, game over, the staff roll and the Sky Room's music list keep
+  the original music.
 - You can switch it on and off at any time: the song that plays fades out and the
   other one starts.
 - With a [music pack](#music-packs) you hear your file for the song that was
@@ -421,6 +424,13 @@ These two are only on the field menu's page More options:
   later, with his level and the equipment you still have, also in a save that is
   long past that point. The story's scenes do not know about it. Leaves takes him
   out again; his equipment goes back into the stock.
+
+**Selling starting weapons** works in every run. On a shop's Sell page, a spare
+starting weapon such as the X Buster is worth 1 zenny. Weapons that already
+have a shop price keep it. You cannot sell what someone is wearing. While a
+character is away, the shop keeps one copy of their first weapon for them if
+you still have it. Keep a weapon without an element for enemies that absorb
+elemental attacks.
 
 ### Other options
 
@@ -561,17 +571,38 @@ Dispatched units show the eight destinations with the time left.
   they left, so it is no cheat.
 - What they bring is not shown. A longer time than usual for the same team and
   place is a hint that a unit will fail.
-- These units also bring the films and most of the music for the Sky Room, as in
-  the original: reaching a chapter adds none by itself, and skipped scenes cost
-  none. The stars after "Disk" show where there is something to find. Films 48 to
-  55 and 57 lie in the Special Sealed Area, film 56 comes with the ending. A New
-  Game+ starts with film 1 again.
+
+### Sky Room films
+
+You start with film 1, including in New Game+. A question mark means the film is
+still missing. Finishing a chapter does not add its films, and skipping a scene
+does not cost you the film.
+
+Send units to the destination below for each missing film. Stars next to **Disk**
+in the dispatch menu show where disks remain. Units also bring back most of the
+music.
+
+| Films | Destination |
+| --- | --- |
+| 2–5 | Lagrano Ruins |
+| 6–15 | Central Tower |
+| 16–19 | Tianna Camp |
+| 20–26 | Gaudile Laboratory |
+| 27–32 | Ulfat Factory |
+| 33–39 | Gimialla Mine |
+| 40–42 | Vanallia Desert |
+| 43–47 | Melda Ore Plant |
+
+Two films come as special rewards even if no Disk stars remain. Film 15 comes
+with the second successful dispatch to Central Tower and film 39 with the third
+to Gimialla Mine.
+
+Find films 48–55 and 57 in the Special Sealed Area. Film 56 comes with the ending.
 
 ## The EXP bonus of boss battles
 
-The results of a boss battle show the turns and an EXP bonus. The rule is the
-original's and the same in every chapter, at every level and for a fighter alone.
-The battle earns points:
+The results of a boss battle show the turns and an EXP bonus. In every chapter,
+the game awards points for finishing quickly.
 
 | Turns, up to | 8 | 16 | 24 | 32 | 40 | 48 | 64 | more |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -588,14 +619,20 @@ The battle earns points:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | EXP bonus | 0 % | 10 % | 20 % | 30 % | 50 % | 75 % | 100 % |
 
-So 20 turns give 50 % if all three of the first group are met, else 30 % at most
-(without an Action Trigger or Final Strike at the end). Everybody's turn counts, the
-enemies' as well. Against Dr. Psyche the count starts again when Mad Nautilus
-appears.
+At the usual limits, 20 turns give 50 % if all three 10-point conditions are met.
+Otherwise the bonus is at most 30 % unless an Action Trigger or Final Strike ends
+the battle. Everybody's turn counts, the enemies' as well. Against Dr. Psyche the
+count starts again when Mad Nautilus appears.
 
 Some bosses have no weak point, for example Hippopressor and Mad Nautilus, so
 those 10 points are out of reach there. If the [randomizer](#randomizer) has moved
 such a boss to the place of one who has a weak point, you get them all the same.
+
+When the randomizer moves a boss, a smaller party gets more time to earn the
+bonus. For every 8 turns in the table, two fighters get 9 turns and one fighter
+gets 10. For example, the limit for 50 points is 16 turns with three fighters,
+18 with two or 20 alone. A guest counts, as does a fighter who fell. The
+results still show how many turns the battle actually took.
 
 ## Boss rush
 
@@ -683,11 +720,11 @@ EXP. Random battles for one level in cycle 2, for a chosen Solo fighter at level
 | By cycle | 57 | 27 | 22 |
 | By party level | 32 | 17 | 12 |
 
-In a full party of seven everybody gets a share: with the raised enemies each of
-them needs up to twice as many. With the level limit at 150, one fighter alone
-meets enemies that are raised only half as far. At 99 there is no such relief: a
-strong fighter alone has a hard time there, in random battles, too. The story also
-leaves X alone at times, for example against Spider in chapter 2.
+In a full party of seven everybody gets a share. With stronger enemies each
+character needs up to twice as many battles. With the level limit at 150, one
+fighter faces half the usual increase in enemy levels and two face two thirds.
+At 99 the same adjustment applies only to the minimum level based on your
+party. The normal increase for each cycle still applies in full.
 
 **Level limit**: 99 as in the original, or 150 (F1, Extras, New Game+, or More
 options). It counts in a New Game+ only; a first game always ends at 99. The
@@ -739,8 +776,8 @@ Story bosses (experimental):
   level, life energy, power, armour, shield and speed of the boss he replaces,
   and gives that one's EXP, zenny and drops. So a boss of chapter 8 in chapter 2
   is as strong as the one of chapter 2. The
-  [EXP bonus](#the-exp-bonus-of-boss-battles) has the same limits everywhere, and a
-  boss without a weak point does not cost you the points for one.
+  [EXP bonus](#the-exp-bonus-of-boss-battles) allows a smaller party more turns,
+  and a boss without a weak point does not cost you the points for one.
 - **Shuffled**: any boss who suits the place. What differs is how he fights, so
   some fights take twice as long or cost two to three times as much life energy.
   Bosses who are far too hard for a place do not come up there.
@@ -941,13 +978,12 @@ character is in the party from the first minute and plays the whole game alone.
   unless you chose him, with his own weapon and sub weapons. When he leaves, his sub
   weapons go into your stock (you will not see Heat Haze there, see the next point).
   He gets no EXP for that battle, and if your fighter is down at its end, nobody does.
-- The menus and the shops' selling page do not list what your fighter can neither
-  use nor sell. That is what the others wear, their starting weapons, such as the
-  X Buster, and five things that only one character can use and no shop buys: the
-  sub weapon Heat Haze (Zero) and the Force Metals X Heart (X), Bluff (Spider),
-  Massimo Plus (Massimo) and Fat Slicer (Marino). They are not listed either if you
-  find one during the run. All of it is kept, and it is listed again when the rule is
-  off. What a shop buys stays listed.
+- The field menu shows only weapons your fighter can use. The shop's Sell page
+  also lists the others' spare weapons, including [starting weapons](#party-options).
+  Both hide what the others wear and things only another fighter can use and
+  no shop buys. These include Heat Haze (Zero), X Heart (X), Bluff (Spider),
+  Massimo Plus (Massimo) and Fat Slicer (Marino). Hidden equipment stays in
+  your save and is listed again when you switch the rule off.
 - Switch the rule off and everybody the story has brought so far is in the party
   at once. Give them sub weapons and Force Metals from your stock again.
 - The Force Metal Generator goes by your fighter's level instead of Cinnamon's,

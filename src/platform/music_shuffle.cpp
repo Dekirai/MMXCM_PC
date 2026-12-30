@@ -60,6 +60,9 @@ const Pool kPools[] = {
     {"boss battles",
      {14, 15, 16, 17, 19, 20, 23, 29, 48, 71},
      {14, 15, 17, 19, 20, 23, 24, 26, 29, 48, 71}},
+    // The dispatch desk and the save screens can also draw the five short demo loops.
+    // Draw last so that existing seeds keep their area and battle songs.
+    {"menus", {25, 70}, {25, 65, 66, 67, 68, 69, 70}},
 };
 
 using Table = std::array<s16, kSongs>;

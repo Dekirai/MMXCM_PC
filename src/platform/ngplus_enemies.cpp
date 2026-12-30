@@ -92,6 +92,11 @@ s32 plus(s32 v, const double (&c)[2], double from, double to) {
 
 int floor_level(bool boss, int party) { return party - (boss ? kBossFloor : kRegularFloor); }
 
+// The groups are made for three: fewer meet them raised by two thirds or by half of the levels.
+int for_fighters(int level, int to, int fighters) {
+    return fighters < 3 ? level + (to - level) * (fighters == 2 ? 4 : 3) / 6 : to;
+}
+
 // target_level; without `floor`, "by cycle" is the rule of the first version (the self-test compares both).
 int raised_level(int mode, int level, bool boss, const Game& g, bool floor) {
     int to = level;
@@ -106,12 +111,14 @@ int raised_level(int mode, int level, bool boss, const Game& g, bool floor) {
         int above = std::max(0, g.party - kStoryLevel) / 2;                            // (only a weak party meets this)
         if (!boss && g.limit > level_limit::kOriginal) above = std::min(above, kCycleAboveNear);
         to = std::min(to, near_party + above);
-        if (floor) to = std::max(to, floor_level(boss, g.party));                      // (only a strong party meets this)
+        if (floor) {                                                                   // (only a strong party meets this)
+            const int least = std::max(level, floor_level(boss, g.party));
+            // (at the limit of 99 the floor alone is relieved, never below the values of the first version)
+            to = std::max(to, g.limit > level_limit::kOriginal ? least : for_fighters(level, least, g.fighters));
+        }
     }
     to = std::max(level, std::min(to, g.limit));
-    // (the groups are made for three: fewer meet them raised by two thirds or by half of the levels)
-    if (g.limit > level_limit::kOriginal && g.fighters < 3) to = level + (to - level) * (g.fighters == 2 ? 4 : 3) / 6;
-    return to;
+    return g.limit > level_limit::kOriginal ? for_fighters(level, to, g.fighters) : to;
 }
 
 }  // namespace
@@ -265,9 +272,10 @@ void write_table(const char* path) {
             for (int party = 1; party <= limit; ++party) {
                 add(first(kLevel, {2, party, 3, limit}));
                 for (int cycle = 2; cycle <= 8; ++cycle) add(first(kCycle, {cycle, party, 3, limit}));
+                // Without the party-based minimum, the original limit ignores the number of fighters.
                 for (int m = kCycle; m <= kLevel; ++m)
                     for (int cycle = 2; cycle <= 8; ++cycle)
-                        if (const Stats few = value(m, {cycle, party, 1, limit}), all = value(m, {cycle, party, 3, limit}); below(few, all))
+                        if (const Stats few = first(m, {cycle, party, 1, limit}), all = first(m, {cycle, party, 3, limit}); below(few, all))
                             fault(id, "fewer fighters count at the limit of 99", m, {cycle, party, 1, limit});
             }
         }
@@ -296,6 +304,10 @@ void write_table(const char* path) {
                             }
                             if (target_level(kCycle, level, boss != 0, all) != floor) fault(-level, "not at the floor", kCycle, g);
                             if (to > by_level) fault(-level, "the floor is above \"by party level\"", kCycle, g);
+                            const int baseline = raised_level(kCycle, level, boss != 0, g, false);
+                            const int increase = floor - level;
+                            const int minimum = level + (fighters == 1 ? increase / 2 : fighters == 2 ? increase * 2 / 3 : increase);
+                            if (to != std::max(baseline, minimum)) fault(-level, "wrong floor for party size", kCycle, g);
                             if (const int step = to - target_level(kCycle, level, boss != 0, less); step < 0 || step > 1)
                                 fault(-level, "the floor jumps with the party's level", kCycle, g);
                         }

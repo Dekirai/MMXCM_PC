@@ -1,21 +1,20 @@
-// Music shuffle (music_shuffle, music_shuffle_seed): the areas, the normal battles and the boss
-// battles play another song of the game than their own. An audio setting: it changes no other part
+// Music shuffle (music_shuffle, music_shuffle_seed): areas, battles, the dispatch desk and the save
+// screens play another song of the game. An audio setting: it changes no other part
 // of the game, no save and no code.
 //
 // The game goes on as if it played its own song: the song number it keeps (0x805AC4FA), the volume
 // and every start, stop and fade are its own. Only the two stream files of a song are taken from
 // another entry of the BGM table (slib Stream_Load_Task_Stereo), and a music pack is asked for the
-// file of that song. One drawing (kept by its seed) gives each of the 29 songs of the areas and
-// battles another one, so every place that shares a song in the game shares the drawn one: "the same
+// file of that song. One drawing (kept by its seed) gives each of the 31 songs another one,
+// so every place that shares a song in the game shares the drawn one: "the same
 // song goes on" between two areas, into an event battle and back from a menu as in the game.
 //
-// The songs are drawn from three pools, areas among area songs, normal battles among battle songs,
-// boss battles among boss songs, only full songs that loop (no jingles, silence, short menu loops, nor
-// the songs written for one scene), and no song is drawn twice.
+// The four pools keep short menu loops separate from areas, normal battles and boss battles.
+// No song is drawn twice.
 //
 // A start keeps the original song where the caller says so (next_start): the cut scenes, the title
 // screen, the escape countdown and the songs chosen in the Sky Room's music list. Every other song the
-// game starts by itself (results, chapter title, game over, staff roll, saving, dispatches) is in no
+// game starts by itself (results, chapter title, game over, staff roll) is in no
 // pool and stays as it is anyway.
 #pragma once
 
@@ -26,7 +25,7 @@
 namespace music_shuffle {
 
 enum class Start {
-    Place,     // an area or a battle: may be shuffled (any start whose caller says nothing)
+    Place,     // an area, battle or menu: may be shuffled (any start whose caller says nothing)
     Original,  // the game's own song
     Keep,      // as this song was started before (it comes back after the save screen)
 };

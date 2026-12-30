@@ -49,7 +49,7 @@ s32 get_bonus_exp(u8* a1) {
     at<u32>(a1, 16) += 10;
   if ( !mem<u32>(G<s32>(0x805ABDF8) + 1940956) )
     at<u32>(a1, 16) += 10;
-  v2 = mem<u32>(G<s32>(0x805ABDF8) + 1921640);
+  v2 = story_boss_bonus_turns(mem<u32>(G<s32>(0x805ABDF8) + 1921640));  // port: randomized story bosses
   if ( v2 > 8 )
   {
     if ( v2 > 16 )

@@ -362,14 +362,6 @@ void record_owned() {
             if (const u32 e = list + 4 * i; mem<u8>(e + 2) + mem<u8>(e + 3) > 0) set(first + mem<u16>(e));
 }
 
-// pl_add is about to take a kept block's weapon from the stock: it must be there, or pl_add would count
-// the starting weapon as equipped and leave the sold one in the block.
-bool in_stock(u32 list, u32 entries, s32 id) {
-    for (u32 i = 0; i < entries; ++i)
-        if (mem<u16>(list + 4 * i) == static_cast<u16>(id) && mem<u8>(list + 4 * i + 2) > 0) return true;
-    return false;
-}
-
 }  // namespace
 
 // ---------------------------------------------------------------- interface
@@ -566,11 +558,6 @@ bool keep_on_join(s32 id) {
             if (const s16 fm = mem<s16>(blk + 192 + 2 * k); fm >= 0) item_add(fm | 0x20000);
         log_info("new game+: %s gets the starting equipment (weapon %d)", kNames[id],
                  static_cast<int>(mem<s16>(blk + 184)));
-    } else if (!in_stock(kWeapons, 120, mem<s16>(blk + 184))) {
-        const s16 weapon = static_cast<s16>(randomizer::start_weapon(id));  // (no shop buys it: it is in the stock)
-        log_info("new game+: %s: weapon %d is not in the stock any more: the starting weapon %d", kNames[id],
-                 static_cast<int>(mem<s16>(blk + 184)), static_cast<int>(weapon));
-        mem<s16>(blk + 184) = weapon;
     }
     return true;
 }
@@ -669,8 +656,9 @@ void draw_extras() {
                 "40 up in cycle 2, then 55, 70, 85 and 99 from cycle 6 on (with the level limit at 150 also 115, 130 "
                 "and 150 in cycles 7 to 9), and at least to 25 levels below the fighting party, bosses to 10 below it. "
                 "By party level: regular enemies 5 levels below the fighting party, bosses a third above it (15 at "
-                "most). With the level limit at 150, one or two fighters meet them raised less. No enemy is ever weaker "
-                "than the original one. Stronger ones give more EXP and zenny; the Difficulty options count on top.\n\n"
+                "most). With one or two fighters the increase is smaller at level limit 150. At 99 this only affects "
+                "the minimum based on party level in By cycle. Stronger enemies give more EXP and zenny. "
+                "The Difficulty options count on top.\n\n"
                 "By cycle suits a party that starts low. For one that brought levels far above the cycle's, the fights "
                 "are easier and levels come more slowly than with By party level.";
             row("Enemies", enemiesTip);

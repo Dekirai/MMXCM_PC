@@ -363,8 +363,8 @@ void draw_audio() {
 
     ImGui::SeparatorText("Music shuffle");
     if (begin_options("musicshuffle")) {
-        const char* shuffleTip = "Every area, the normal battles and the boss battles play another song of the game: "
-                                 "areas the songs of other areas, battles those of other battles. A place keeps its "
+        const char* shuffleTip = "Areas, normal battles, boss battles and the save and dispatch menus each draw "
+                                 "music from their own group. A place keeps its "
                                  "song until you shuffle again. Cut scenes, the title screen, results and the Sky "
                                  "Room's music list keep the original music.";
         row("Shuffle music", shuffleTip);

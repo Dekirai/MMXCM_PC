@@ -16,7 +16,9 @@
 //   below the step (levels left behind at the start) limits it: up to level 20 to what "level" gives, then
 //   to half a level more for each of its levels. A party far above the step (levels brought along) meets a
 //   floor: a regular enemy is raised at least to 25 levels below the party, a boss to 10 below it. It counts
-//   from a party 26 levels above the step on, so never up to party level 60.
+//   from a party 26 levels above the step on, so never up to party level 60. With two fighters the floor
+//   is two thirds of the way from the original enemy level to that target, with one fighter half.
+//   At the limit of 99 the cycle's own increase still counts in full.
 // The curves are fits of the game's enemy table (docs/ARCHITECTURE.md): life energy, attack base damage
 // and the damage that interrupts an enemy grow by a factor, power, armor and shield by an amount. Speed
 // stays. A regular enemy's life energy is raised to at most 1.5 times the curve (what the toughest one of

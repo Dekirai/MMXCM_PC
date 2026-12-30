@@ -12,7 +12,8 @@
 // weapon attacks to the place he fights at; his values come through ngplus_enemy_setup. story_boss_early_form in
 // b_pl06_act_trg_lv_check keeps the form Axl learns from a boss who is defeated before Axl joins; in a run where he
 // learns them boss by boss (platform/axl_forms.h) it notes the ones the game takes for known. story_boss_weak_point in
-// get_bonus_exp gives the EXP bonus's points for a weak point where the moved boss has none.
+// get_bonus_exp gives the EXP bonus's points for a weak point where the moved boss has none. story_boss_bonus_turns
+// allows a smaller party more turns against a moved boss, without changing the battle's counter.
 #include "game/battle/battle.h"
 
 #include "game/battle/battle_manual.h"
@@ -44,3 +45,5 @@ s32 story_boss_sub_amount(s32 attacker, s32 target, u32 effect, s32 amount) {
 bool story_boss_early_form(s32 enemy) { return axl_forms::beaten(enemy) || story_bosses::early_form(enemy); }
 
 bool story_boss_weak_point() { return story_bosses::weak_point_given(); }
+
+s32 story_boss_bonus_turns(s32 turns) { return story_bosses::bonus_turns(turns); }

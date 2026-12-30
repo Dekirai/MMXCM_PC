@@ -484,6 +484,16 @@ bool weak_point_given() {
     return true;
 }
 
+s32 bonus_turns(s32 turns) {
+    // The party list still holds the line-up for this battle, including a guest and anyone who fell.
+    // The original thresholds are multiples of eight. Round up so that the very next turn misses a threshold.
+    if (!g_shuffled || turns <= 8 || turns > 80 || place_now() < 0) return turns;
+    const int fighters = mem<u8>(kParty);
+    if (fighters != 1 && fighters != 2) return turns;
+    const int span = 8 + (3 - fighters);
+    return (turns * 8 + span - 1) / span;
+}
+
 int level(int enemy, int own) {
     const int p = place_now();
     if (p < 0) return own;

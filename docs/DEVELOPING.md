@@ -351,6 +351,13 @@ an automated one.
 | `--test-encounter-group REC` | test switch: every random encounter brings the enemy group of record REC (the third number of an `enc` line of `--randomizer-tables`), whatever the area, to fight any group in any arena; `mmxcm.log` names the group |
 | `--test-randomizer-ui F` | as `--test-settings`; after frame F the settings menu opens at the Extras tab's randomizer section: the Standard preset, Chaos, custom options, their flags copied and pasted back in lower case with spaces, a mistyped code, a run code (taken, a mistyped one refused) and the spoiler view of the game in play, each logged (`randomizer: test: ui:`) with its window picture (`randomizer_standard.png`, `randomizer_chaos.png`, `randomizer_custom.png`, `randomizer_pasted.png`, `randomizer_mistyped.png`, `randomizer_run_code.png`, `randomizer_spoiler.png`), then it closes; the clipboard of an automated run is the program's own, never the system's |
 
+`--test-randomizer-codes` checks spare starting weapons on the Sell page for
+present and absent owners, including selling the maximum quantity and leaving
+without a sale. It also checks the EXP bonus with Mad Nautilus in chapter 2
+(Shuffled, seed 12345). Look for `randomizer: test: boss EXP bonus:` in the log.
+It checks the points, percentage and displayed turns for one to three fighters,
+including the turn limits and the original rules when the shuffle is off.
+
 ### Cheats
 
 | Option | Meaning |

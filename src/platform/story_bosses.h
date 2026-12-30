@@ -74,6 +74,8 @@ s32 sub_weapon_amount(s32 attacker, s32 target, u32 effect, s32 amount);
 // more by element or kind of attack). True: another boss fights here who has none, but the place's own one has one. The
 // points belong to the place like the EXP, so they count as reached.
 bool weak_point_given();
+// The same bonus: only for a moved boss, allow one extra turn per eight for each missing fighter.
+s32 bonus_turns(s32 turns);
 // b_pl06_act_trg_lv_check, for every enemy of a battle that is won: Axl learns the forms of Mach Jentra and Incentas.
 // True: one of them fell before Axl joined, and the form is his already (the game forgets it when he joins).
 bool early_form(int enemy);
